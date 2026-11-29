@@ -18,6 +18,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Trube compressibility follows Trube's (1957) procedure: the pseudo-critical
+  temperature comes from the oil gravity **and** its bubble-point pressure at 60 °F
+  (Standing), and the pseudo-critical pressure from the gravity curve at that
+  temperature. Both charts re-digitised from the original paper. Brill & Beggs
+  Example 2.2 is reproduced within 6 % (was 20 %).
 - Shiu & Beggs (Set 2) uses the printed constant 0.0149 (was e^−4.2051 = 0.014918).
 - Beggs & Brill with Palmer factors: the 0.924 factor applies to uphill flow only;
   horizontal holdup is no longer corrected (Brill & Beggs 1991).

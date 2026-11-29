@@ -406,13 +406,183 @@ def saturated_oil_fvf(
 # --------------------------------------------------------------------------- #
 # Undersaturated oil compressibility
 # --------------------------------------------------------------------------- #
-# Trube (1957): pseudo-critical properties of undersaturated oil vs in-situ SG at 60 °F.
-_TRUBE_SG: Final = np.array([0.62, 0.68, 0.72, 0.76, 0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.89])
-_TRUBE_PPC: Final = np.array(
-    [540.0, 520.0, 500.0, 470.0, 455.0, 435.0, 410.0, 370.0, 320.0, 260.0, 230.0]
+# Trube (1957) Fig. 3: pseudo-critical temperature [°R] and pressure [psia] of
+# undersaturated oil vs its specific gravity at 60 °F (digitised from the paper).
+_TRUBE_SG: Final = np.array(
+    [
+        0.61,
+        0.62,
+        0.63,
+        0.64,
+        0.65,
+        0.66,
+        0.67,
+        0.68,
+        0.69,
+        0.70,
+        0.71,
+        0.72,
+        0.73,
+        0.74,
+        0.75,
+        0.76,
+        0.77,
+        0.78,
+        0.79,
+        0.80,
+        0.81,
+        0.82,
+        0.83,
+        0.84,
+        0.85,
+        0.86,
+        0.87,
+        0.88,
+        0.89,
+    ]
 )
 _TRUBE_TPC: Final = np.array(
-    [760.0, 790.0, 820.0, 860.0, 895.0, 920.0, 955.0, 1010.0, 1085.0, 1200.0, 1300.0]
+    [
+        752.2,
+        759.8,
+        766.1,
+        771.7,
+        777.2,
+        782.7,
+        788.7,
+        795.2,
+        802.3,
+        810.2,
+        818.7,
+        828,
+        837.8,
+        848.1,
+        859,
+        870.4,
+        882.3,
+        894.8,
+        908.2,
+        922.7,
+        938.9,
+        957.5,
+        979.2,
+        1005.3,
+        1037.3,
+        1077.3,
+        1128.1,
+        1193.2,
+        1277.9,
+    ]
+)
+_TRUBE_PPC: Final = np.array(
+    [
+        549.9,
+        547.3,
+        544.5,
+        541.5,
+        538.2,
+        534.6,
+        530.5,
+        526.1,
+        521.3,
+        516,
+        510.3,
+        504.2,
+        497.6,
+        490.5,
+        482.9,
+        474.6,
+        465.6,
+        455.9,
+        445.2,
+        433.4,
+        420.4,
+        406,
+        389.7,
+        371.5,
+        351,
+        327.7,
+        301.2,
+        271.2,
+        236.9,
+    ]
+)
+# Trube (1957) Fig. 2: Tpc [°R] = slope·log10(p_b,60) + intercept for each specific gravity
+# at 60 °F; lines straight to < 1 °R over the printed bubble-point range [psia].
+_TRUBE2_SG: Final = np.array(
+    [
+        0.66,
+        0.68,
+        0.70,
+        0.72,
+        0.74,
+        0.76,
+        0.78,
+        0.80,
+        0.82,
+        0.84,
+        0.86,
+    ]
+)
+_TRUBE2_SLOPE: Final = np.array(
+    [
+        -269.01,
+        -258.39,
+        -243.55,
+        -221.56,
+        -206.22,
+        -180.94,
+        -157.21,
+        -134.15,
+        -116.83,
+        -103.64,
+        -88.82,
+    ]
+)
+_TRUBE2_INTERCEPT: Final = np.array(
+    [
+        1608.01,
+        1596.56,
+        1572.59,
+        1522.25,
+        1489.74,
+        1428.11,
+        1371.47,
+        1317.9,
+        1286.6,
+        1272.94,
+        1261.22,
+    ]
+)
+_TRUBE2_PB_MIN: Final = np.array(
+    [
+        878,
+        728,
+        728,
+        665,
+        625,
+        587,
+        547,
+        414,
+        372,
+        253,
+        168,
+    ]
+)
+_TRUBE2_PB_MAX: Final = np.array(
+    [
+        3303,
+        4169,
+        4854,
+        4360,
+        3881,
+        3916,
+        3951,
+        2940,
+        2459,
+        2074,
+        1600,
+    ]
 )
 # Trube (1957): log10 of pseudo-reduced compressibility on a (Tr, log10 Pr) grid.
 _TRUBE_TR: Final = np.array([1.1, 1.0, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50, 0.40])
@@ -432,6 +602,34 @@ _TRUBE_LOGCR: Final = np.array(
 ).T  # shape (len(_TRUBE_TR), len(_TRUBE_LOGPR))
 
 
+def _trube_tpc(sg60: FloatArray, pb60: FloatArray) -> FloatArray:
+    """Pseudo-critical temperature [°R] from Trube's Fig. 2.
+
+    Uses gravity and bubble point at 60 °F, interpolated linearly in gravity between the
+    printed lines; Fig. 3 (gravity only) outside the gravity range of Fig. 2 or without
+    a bubble point.
+    """
+    sg60, pb60 = np.broadcast_arrays(as_array(sg60), as_array(pb60))
+    fig3 = interp1(sg60, _TRUBE_SG, _TRUBE_TPC)
+    inside = (sg60 >= _TRUBE2_SG[0]) & (sg60 <= _TRUBE2_SG[-1]) & (pb60 > 0.0)
+    i = np.clip(((sg60 - _TRUBE2_SG[0]) / 0.02).astype(int), 0, len(_TRUBE2_SG) - 2)
+    x = np.log10(np.where(pb60 > 0.0, pb60, 1.0))
+    t_lo = _TRUBE2_SLOPE[i] * x + _TRUBE2_INTERCEPT[i]
+    t_hi = _TRUBE2_SLOPE[i + 1] * x + _TRUBE2_INTERCEPT[i + 1]
+    w = (sg60 - _TRUBE2_SG[i]) / (_TRUBE2_SG[i + 1] - _TRUBE2_SG[i])
+    outside_lines = inside & (
+        (pb60 < np.minimum(_TRUBE2_PB_MIN[i], _TRUBE2_PB_MIN[i + 1]))
+        | (pb60 > np.maximum(_TRUBE2_PB_MAX[i], _TRUBE2_PB_MAX[i + 1]))
+    )
+    if np.any(outside_lines):
+        warnings.warn(
+            "bubble-point pressure outside Trube's Fig. 2; the lines are extrapolated",
+            CorrelationRangeWarning,
+            stacklevel=4,
+        )
+    return np.asarray(np.where(inside, t_lo + w * (t_hi - t_lo), fig3))
+
+
 def _co_trube_field(
     p: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, rs: FloatArray
 ) -> FloatArray:
@@ -441,8 +639,10 @@ def _co_trube_field(
     m_gas = 0.0764 * sg * rs
     m_oil = 350.3 * sgo
     sg60 = (m_gas + m_oil) / (5.615 + m_gas / rho_app) / 62.4
-    ppc = interp1(sg60, _TRUBE_SG, _TRUBE_PPC)
-    tpc = interp1(sg60, _TRUBE_SG, _TRUBE_TPC)
+    tpc = _trube_tpc(
+        sg60, _pb_field("standing", rs, np.full_like(sg60, 60.0), api, sg, _DEFAULT_SEPARATOR)
+    )
+    ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
     pr = p / ppc
     tr = (t + 459.67) / tpc
     cr = 10.0 ** interp2(tr, np.log10(pr), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)

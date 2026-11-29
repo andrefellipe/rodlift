@@ -281,3 +281,19 @@ def test_trube_reduced_compressibility_decreases_with_pressure() -> None:
     """Each Trube isotherm falls monotonically with reduced pressure (chart nodes)."""
     assert np.all(np.diff(oil._TRUBE_LOGPR) > 0)
     assert np.all(np.diff(oil._TRUBE_LOGCR, axis=1) < 0)
+
+
+def test_trube_route_brill_beggs_example_2_2() -> None:
+    """Brill & Beggs (1991) Example 2.2: γ_o,60 = 0.79, p_b,60 = 2150 psia -> T_pc = 860 °R;
+    c_o = 2.08e-5 /psi at 2150 psia and 200 °F (the book takes p_b from Lasater; rodlift,
+    like Trube, from Standing, which gives about 6 % less)."""
+    assert float(oil._trube_tpc(np.array(0.79), np.array(2150.0))) == pytest.approx(860.0, abs=3.0)
+    co = oil.oil_compressibility(
+        u.psi_to_pa(2150.0),
+        u.degf_to_k(200.0),
+        30.0,
+        0.8,
+        u.scf_per_stb_to_m3_per_m3(530.0),
+        method="trube",
+    )
+    assert u.per_pa_to_per_psi(co) == pytest.approx(2.08e-5, rel=0.08)
