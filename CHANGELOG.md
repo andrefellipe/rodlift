@@ -8,10 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- Chawla holdup checked against Chawla (1969): the holdup chart matches the published
-  figure within 3 % up to ε ≈ 0.07; the ε = 0.1 node was re-read from the figure (was
-  up to 6 % low). The documentation now states the method's range (horizontal and
-  upward vertical flow, relative roughness ≤ 2.5·10⁻³) and cites Chawla (1968) for ε.
+- Chawla holdup checked against both original papers. The ε chart (Chawla 1968) was
+  re-digitised: the old table had no nodes between ε-parameter values of 0.004 and 0.2
+  and read up to 11 % low there, which made the holdup up to about 7 % low. The holdup
+  chart (Chawla 1969) matched within 3 % up to ε ≈ 0.07; its ε = 0.1 node was re-read
+  (was up to 6 % low). The documentation now states the method's limits.
 
 ## [0.1.0a3] - 2026-11-29
 

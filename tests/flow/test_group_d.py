@@ -6,6 +6,7 @@ from __future__ import annotations
 import dataclasses
 import math
 
+import numpy as np
 import pytest
 
 from rodlift import units as u
@@ -308,3 +309,29 @@ def test_chawla_holdup_chart_matches_published_figure(
     """Points traced from Chawla (1969), Abb. 1 (1 − α against ε and θ = μ_L/μ_G)."""
     got = 10.0 ** float(interp2(theta, math.log10(eps), hu._CH_VISC, hu._CH_LOG_EPS, hu._CH_HL))
     assert got == pytest.approx(holdup, rel=0.05)
+
+
+@pytest.mark.parametrize(
+    ("rough", "param", "eps"),
+    [
+        (1.0e-3, 1.0e-2, 4.385e-2),
+        (1.0e-4, 1.0e-2, 3.485e-2),
+        (1.0e-5, 1.0e-2, 2.677e-2),
+        (1.0e-6, 1.0e-2, 2.134e-2),
+        (1.0e-3, 7.079e-2, 9.282e-2),
+        (1.0e-6, 7.079e-2, 5.936e-2),
+        (1.0e-3, 2.169e-3, 1.879e-2),
+        (1.0e-6, 2.169e-3, 9.036e-3),
+    ],
+)
+def test_chawla_eps_chart_matches_published_figure(rough: float, param: float, eps: float) -> None:
+    """Points traced from Chawla (1968), Bild 12 (ε against the two-phase parameter)."""
+    got = 10.0 ** float(interp2(rough, math.log10(param), hu._CH_ED, hu._CH_X, hu._CH_E))
+    assert got == pytest.approx(eps, rel=0.04)
+
+
+def test_chawla_eps_low_branch_is_proportional() -> None:
+    """Bild 12: below the split the curve is a single line, ε ≈ 8.6 × parameter."""
+    for lp in (-5.5, -4.5, -3.8):
+        le = float(np.interp(lp, hu._CH_X_LOW, hu._CH_E_LOW))
+        assert 10.0**le / 10.0**lp == pytest.approx(8.6, rel=0.05)
