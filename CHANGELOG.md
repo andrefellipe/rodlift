@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0a1] - 2026-11-29
+
+First public pre-release. Some constants are still being checked against the original
+publications; see [Verification status](https://rodlift.andrefellipelabs.com/verification/).
+
 ### Added
 
 - `rodlift.units`: SI/oilfield unit conversions and standard conditions.
@@ -43,3 +48,6 @@ All notable changes to this project are documented here. The format follows
   with liquid and gas compressibility and tubing stretch, rod–fluid viscous damping;
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
+
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...HEAD
+[0.1.0a1]: https://github.com/andrefellipe/rodlift/releases/tag/v0.1.0a1

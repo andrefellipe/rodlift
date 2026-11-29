@@ -3,8 +3,10 @@
 ## Installation
 
 ```bash
-pip install rodlift
+pip install --pre rodlift
 ```
+
+rodlift is currently in alpha, so `--pre` is needed.
 
 ## A black-oil fluid
 
