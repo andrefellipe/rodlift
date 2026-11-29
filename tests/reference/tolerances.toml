@@ -75,3 +75,11 @@ atol = 1e-9
 [traverse]
 rtol = 1e-4
 atol = 1e-3       # psi
+
+# --------------------------------------------------------------------------- #
+# Rod-pump simulator: loads relative to the peak polished-rod load, positions
+# relative to the plunger stroke (the reference evaluates PVT in single precision).
+# --------------------------------------------------------------------------- #
+[rodpump]
+rtol = 2e-4
+atol = 1e-6

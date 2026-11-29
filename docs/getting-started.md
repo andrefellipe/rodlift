@@ -85,3 +85,41 @@ result = pressure_traverse(
 result.end_pressure   # flowing bottomhole pressure, Pa
 result.holdup         # liquid holdup per segment
 ```
+
+## A sucker-rod pumping simulation
+
+Predictive surface and downhole dynamometer cards:
+
+```python
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
+
+IN = 0.0254
+rods = RodString(
+    (RodSection(600.0, 0.875 * IN), RodSection(700.0, 0.75 * IN)),  # top section first
+    polished_rod_diameter=1.25 * IN,
+)
+tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
+pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
+motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+
+result = simulate(
+    rods, tubing, pump, motion, fluid,
+    intake_pressure=1.5e6,       # Pa
+    wellhead_pressure=1.0e6,     # Pa
+    pump_temperature=340.0,      # K
+    surface_temperature=300.0,   # K
+    fluid_viscosity=0.01,        # Pa·s
+    points_per_cycle=400,
+)
+result.surface_position, result.surface_load   # surface card (m, N)
+result.pump_position, result.pump_load         # downhole card (m, N)
+result.peak_polished_rod_load                  # N
+result.liquid_rate * 86400                     # m³/d delivered
+```
+
+!!! tip "Grid resolution"
+    The scheme needs a grid spacing of at least the speed of sound times the time step.
+    If a rod section ends up with fewer than two elements, rodlift warns: increase
+    `points_per_cycle` (a few hundred is typical).

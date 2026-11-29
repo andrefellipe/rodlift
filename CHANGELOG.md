@@ -38,3 +38,8 @@ All notable changes to this project are documented here. The format follows
   multi-section geometry, marching with or against the flow with any correlation,
   linear or Shiu–Beggs/Ramey temperature profiles, Flanigan hilly-terrain correction,
   optional mechanistic flow patterns per segment.
+- `rodlift.rodpump`: predictive sucker-rod pumping simulation — damped wave equation
+  for tapered strings (up to four sections), Fourier polished-rod motion, pump chamber
+  with liquid and gas compressibility and tubing stretch, rod–fluid viscous damping;
+  surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
+  pump displacement and surface liquid rate.

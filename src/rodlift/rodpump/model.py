@@ -1,0 +1,224 @@
+"""Description of a sucker-rod pumping system: rods, tubing, pump and surface motion."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+__all__ = ["Pump", "RodSection", "RodString", "SurfaceMotion", "Tubing"]
+
+_STEEL_E = 30.0e6 * 6894.757293168361  # 30e6 psi in Pa
+_STEEL_RHO = 7850.0
+
+
+@dataclass(frozen=True, slots=True)
+class RodSection:
+    """One section of a (tapered) rod string.
+
+    Attributes
+    ----------
+    length
+        Section length, m.
+    diameter
+        Rod body diameter, m.
+    """
+
+    length: float
+    diameter: float
+
+    def __post_init__(self) -> None:
+        if self.length <= 0 or self.diameter <= 0:
+            msg = "rod section length and diameter must be positive"
+            raise ValueError(msg)
+
+    @property
+    def area(self) -> float:
+        """Cross-sectional area, m²."""
+        return math.pi * self.diameter**2 / 4.0
+
+
+@dataclass(frozen=True, slots=True)
+class RodString:
+    """A rod string of up to four sections, listed from the **surface down** to the pump.
+
+    Attributes
+    ----------
+    sections
+        Rod sections, top (polished rod end) first.
+    polished_rod_diameter
+        Polished-rod diameter, m (buoyancy correction at the wellhead).
+    density
+        Rod material density, kg/m³.
+    elastic_modulus
+        Young's modulus of the rod material, Pa.
+    weight_factor
+        Ratio of the actual rod weight to the weight of the rod bodies alone, to account
+        for couplings and upset ends (default 1.0868).
+    """
+
+    sections: tuple[RodSection, ...]
+    polished_rod_diameter: float
+    density: float = _STEEL_RHO
+    elastic_modulus: float = _STEEL_E
+    weight_factor: float = 1.0868
+
+    def __post_init__(self) -> None:
+        if not 1 <= len(self.sections) <= 4:
+            msg = "a rod string needs one to four sections"
+            raise ValueError(msg)
+        if self.polished_rod_diameter <= 0:
+            msg = "polished_rod_diameter must be positive"
+            raise ValueError(msg)
+
+    @property
+    def length(self) -> float:
+        """Total length (pump setting depth), m."""
+        return sum(s.length for s in self.sections)
+
+    @property
+    def sound_speed(self) -> float:
+        """Speed of stress waves in the rod material, m/s."""
+        return math.sqrt(self.elastic_modulus / self.density)
+
+
+@dataclass(frozen=True, slots=True)
+class Tubing:
+    """Production tubing.
+
+    Attributes
+    ----------
+    inner_diameter, outer_diameter
+        Tubing diameters, m.
+    anchored
+        Whether the tubing is anchored at the pump (no tubing stretch).
+    elastic_modulus
+        Young's modulus of the tubing material, Pa.
+    """
+
+    inner_diameter: float
+    outer_diameter: float
+    anchored: bool = True
+    elastic_modulus: float = _STEEL_E
+
+    def __post_init__(self) -> None:
+        if not 0 < self.inner_diameter < self.outer_diameter:
+            msg = "tubing needs 0 < inner_diameter < outer_diameter"
+            raise ValueError(msg)
+
+    @property
+    def flow_area(self) -> float:
+        """Inside area, m²."""
+        return math.pi * self.inner_diameter**2 / 4.0
+
+    @property
+    def steel_area(self) -> float:
+        """Metal cross-sectional area, m²."""
+        return math.pi * (self.outer_diameter**2 - self.inner_diameter**2) / 4.0
+
+
+@dataclass(frozen=True, slots=True)
+class Pump:
+    """Downhole (insert or tubing) pump.
+
+    Attributes
+    ----------
+    plunger_diameter
+        Plunger diameter, m.
+    dead_space
+        Distance between the travelling and standing valves at the bottom of the
+        plunger stroke, m.
+    gas_separation_efficiency
+        Fraction of the free gas at the pump intake that is separated and vented
+        up the casing (0-1).
+    """
+
+    plunger_diameter: float
+    dead_space: float
+    gas_separation_efficiency: float = 0.0
+
+    def __post_init__(self) -> None:
+        if self.plunger_diameter <= 0 or self.dead_space <= 0:
+            msg = "plunger_diameter and dead_space must be positive"
+            raise ValueError(msg)
+        if not 0.0 <= self.gas_separation_efficiency <= 1.0:
+            msg = "gas_separation_efficiency must be in [0, 1]"
+            raise ValueError(msg)
+
+    @property
+    def area(self) -> float:
+        """Plunger area, m²."""
+        return math.pi * self.plunger_diameter**2 / 4.0
+
+
+# Fourier coefficients of the normalised polished-rod velocity of a conventional
+# crank-balanced pumping unit (6 harmonics).
+_CONV_A = (0.0078489, 0.012368, -0.017086, -0.002505, -0.000555, -0.000123)
+_CONV_B = (0.4973054, 0.0630766, 0.0071585, 0.0014288, -0.000832, -0.000070)
+_CONV_C0 = 0.5314016
+
+
+@dataclass(frozen=True, slots=True)
+class SurfaceMotion:
+    """Polished-rod motion described by a Fourier series in the crank angle θ.
+
+    Normalised velocity ``T(θ) = Σ aₙ cos nθ + bₙ sin nθ``; polished-rod velocity
+    ``v = ω S T(θ)`` and position ``x = S (c₀ − Σ (bₙ/n) cos nθ − (aₙ/n) sin nθ)``,
+    with stroke length ``S`` and angular speed ``ω = 2π N/60``.
+
+    The default coefficients describe a conventional crank-balanced unit; any unit can
+    be represented by fitting its kinematics.
+
+    Attributes
+    ----------
+    stroke_length
+        Polished-rod stroke, m.
+    strokes_per_minute
+        Pumping speed, strokes per minute.
+    a, b
+        Fourier coefficients (equal length).
+    c0
+        Position offset so that the stroke starts at the bottom.
+    """
+
+    stroke_length: float
+    strokes_per_minute: float
+    a: tuple[float, ...] = field(default=_CONV_A)
+    b: tuple[float, ...] = field(default=_CONV_B)
+    c0: float = _CONV_C0
+
+    def __post_init__(self) -> None:
+        if self.stroke_length <= 0 or self.strokes_per_minute <= 0:
+            msg = "stroke_length and strokes_per_minute must be positive"
+            raise ValueError(msg)
+        if len(self.a) != len(self.b):
+            msg = "Fourier coefficient lists must have equal length"
+            raise ValueError(msg)
+
+    @property
+    def period(self) -> float:
+        """Duration of one pumping cycle, s."""
+        return 60.0 / self.strokes_per_minute
+
+    @property
+    def angular_speed(self) -> float:
+        """Crank angular speed, rad/s."""
+        return 2.0 * math.pi / self.period
+
+    def normalised_velocity(self, theta: float) -> float:
+        """``T(θ)``."""
+        return sum(
+            an * math.cos(n * theta) + bn * math.sin(n * theta)
+            for n, (an, bn) in enumerate(zip(self.a, self.b, strict=True), start=1)
+        )
+
+    def velocity(self, theta: float) -> float:
+        """Polished-rod velocity at crank angle ``theta``, m/s (upward positive)."""
+        return self.angular_speed * self.stroke_length * self.normalised_velocity(theta)
+
+    def position(self, theta: float) -> float:
+        """Polished-rod position above the bottom of the stroke, m."""
+        c = sum(
+            bn / n * math.cos(n * theta) - an / n * math.sin(n * theta)
+            for n, (an, bn) in enumerate(zip(self.a, self.b, strict=True), start=1)
+        )
+        return self.stroke_length * (self.c0 - c)

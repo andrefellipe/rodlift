@@ -283,9 +283,7 @@ _FIELD_CONVERSIONS: dict[str, Callable[[FluidProperties], Any]] = {
     "mu_gas": lambda p: u.pa_s_to_cp(p.gas_viscosity),
 }
 _GAS_FIELDS = {"z", "bg", "mu_gas"}
-# Without gas the reference skips the water calculation and reports Bw = 1;
-# rodlift evaluates the water FVF regardless (it does not depend on gas).
-_SKIPPED_WITHOUT_GAS = _GAS_FIELDS | {"bw"}
+_SKIPPED_WITHOUT_GAS = _GAS_FIELDS
 
 
 @pytest.mark.parametrize(
