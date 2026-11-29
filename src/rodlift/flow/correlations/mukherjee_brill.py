@@ -85,7 +85,7 @@ def _holdup(s: FieldState, regime: FlowRegime) -> float:
     sin_t = math.sin(s.theta)
     c1, c2, c3, c4, c5, c6 = c
     expo = (c1 + c2 * sin_t + c3 * sin_t**2 + c4 * s.n_l**2) * s.n_gv**c5 / s.n_lv**c6
-    hl = math.exp(expo)
+    hl = 1.0 if expo >= 0.0 else math.exp(expo)  # capped at 1 below; avoids overflow
     if s.theta >= 0.0:
         hl = max(hl, s.lam)
     return min(hl, 1.0)

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from rodlift.exceptions import RodliftWarning
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, Correlations
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -186,3 +186,18 @@ def test_pump_tagging_detected() -> None:
     assert r.status == "pump_tagging"
     assert r.min_valve_spacing <= 0.0
     assert r.pump_displacement == 0.0
+
+
+def test_measured_viscosity_fluid_reaches_discharge_traverse() -> None:
+    """The tubing traverse keeps every fluid option (here two measured viscosities)."""
+    fluid = BlackOil(
+        api=30.0,
+        gas_sg=0.7,
+        gor=50.0,
+        water_cut=0.2,
+        correlations=Correlations(dead_oil_viscosity="astm_d341"),
+        viscosity_reference=((311.0, 0.012), (372.0, 0.004)),
+    )
+    r = run(fluid=fluid)
+    assert r.status == "ok"
+    assert r.discharge_pressure > 1.0e6

@@ -23,6 +23,7 @@ References
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import warnings
 from collections.abc import Callable
@@ -128,19 +129,8 @@ def discharge_pressure(
     The tubing flow is computed with the hydraulic diameter of the annulus around the
     bottom rod section and the gas left after downhole separation.
     """
-    tubing_fluid = BlackOil(
-        api=fluid.api,
-        gas_sg=fluid.gas_sg,
-        gor=fluid.gor * (1.0 - gas_separation_efficiency),
-        water_cut=fluid.water_cut,
-        water_sg=fluid.water_sg,
-        y_n2=fluid.y_n2,
-        y_co2=fluid.y_co2,
-        y_h2s=fluid.y_h2s,
-        separator=fluid.separator,
-        correlations=fluid.correlations,
-        pvt_table=fluid.pvt_table,
-    )
+    # Same fluid (all options, e.g. measured viscosities), less the separated gas.
+    tubing_fluid = dataclasses.replace(fluid, gor=fluid.gor * (1.0 - gas_separation_efficiency))
     depth = rods.length
     hydraulic = tubing.inner_diameter - rods.sections[-1].diameter
     segments = min(max(int(depth / units.FT / 328.0), 1), 99)
