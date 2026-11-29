@@ -82,6 +82,7 @@ def _pearson(s: FieldState) -> FieldGradient:
     else:
         slip = 10.0 ** float(interp1(log_ratio, _SLIP_X, _SLIP_Y))
         hl = slip * s.vsl / (s.vsg + slip * s.vsl)
+    hl = min(max(hl, 0.0), 1.0)  # downward drift can push the slug holdup out of [0, 1]
 
     s_factor = 10.0 ** float(interp2(quality, log_ratio, _S_QUALITY, _S_LOG_RATIO, _S_TABLE))
     rho_n = s.rho_ns

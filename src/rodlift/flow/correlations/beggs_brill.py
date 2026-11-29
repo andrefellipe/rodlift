@@ -112,6 +112,7 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
             hl = max(hl * 0.924, lam)  # uphill holdup never below the no-slip holdup
         elif s.theta < 0.0:
             hl *= 0.685
+    hl = min(hl, 1.0)  # the inclination factor can push the holdup above 1
 
     rho_s = hl * s.rho_l + (1.0 - hl) * s.rho_g
 
