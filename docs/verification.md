@@ -26,6 +26,7 @@ monograph's worked examples are part of the test suite (`tests/flow/test_publish
 | Beggs & Brill coefficients, revised flow-pattern map, friction ratio, Palmer/Payne holdup factors | Brill & Mukherjee (1999); Example 4.7 |
 | Mukherjee & Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table | Brill & Mukherjee (1999) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
+| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations | Hasan & Kabir (1988), Appendix, and the authors' 1989 erratum |
 | Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), as reproduced in the open literature |
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Published reproduction and Gibbs' patent description |
 | Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
@@ -37,7 +38,6 @@ monograph's worked examples are part of the test suite (`tests/flow/test_publish
 
 | Area | Item |
 |---|---|
-| Hasan & Kabir | Taylor-bubble and churn-flow constants; slug-flow friction form |
 | Barnea (annular transition) | Gas-core friction coefficient |
 | Griffith et al. ("Pearson") | Flow-regime map and friction chart |
 | Lockhart & Martinelli; Eaton et al.; Guzhov et al.; Olujić; Yocum; Chawla | Curve fits, chart coefficients and digitisations; Flanigan's velocity definition |
@@ -56,5 +56,7 @@ documentation. Notable cases:
   them as alternatives. Set the fluid viscosity to zero for Gibbs damping alone.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
+  Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
 - **Pump displacement** is the plunger stroke relative to the pump barrel, so tubing
   stretch reduces it for unanchored tubing.

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Hasan & Kabir now follows the model summarised in the Appendix of the 1988 paper
+  (with the 1989 erratum): the paper's own flow-pattern transitions (bubble/slug at
+  f_g = 0.25, dispersed bubble, Hewitt & Roberts churn boundary, annular), churn-flow
+  distribution parameter 1.15, slug/churn friction on ρ_L(1 − f_g) with the liquid
+  Reynolds number, and bubble-flow equations for dispersed bubble flow.
+
 ## [0.1.0a1] - 2026-11-29
 
 First public pre-release. Some constants are still being checked against the original
