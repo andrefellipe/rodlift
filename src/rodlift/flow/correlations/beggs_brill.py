@@ -26,6 +26,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["beggs_brill", "beggs_brill_palmer"]
@@ -136,6 +137,7 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
     return FieldGradient(friction, elevation, accel, hl, _REGIME[pattern])
 
 
+@two_phase
 def beggs_brill(state: FlowState) -> GradientResult:
     """Beggs & Brill (1973) correlation [BeggsBrill1973]_.
 
@@ -150,6 +152,7 @@ def beggs_brill(state: FlowState) -> GradientResult:
     return to_result(_beggs_brill(to_field(state), revised=False, palmer=False))
 
 
+@two_phase
 def beggs_brill_palmer(state: FlowState) -> GradientResult:
     """Beggs & Brill with the revised flow-pattern map and Palmer's holdup factors.
 

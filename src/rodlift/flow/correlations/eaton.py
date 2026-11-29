@@ -38,7 +38,16 @@ from typing import Final
 import numpy as np
 
 from rodlift._interp import interp2
-from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow._field import (
+    GC,
+    RE_FIELD,
+    FieldGradient,
+    FieldState,
+    is_two_phase,
+    to_field,
+    to_result,
+)
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.correlations.dukler import holdup_elevation, segment_ends
 from rodlift.flow.holdup import FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -81,7 +90,12 @@ _ABSCISSA_COEF: Final = 0.057 * RE_FIELD  # with μ_g in cP
 
 
 def _velocities(s: FieldState) -> tuple[float, float]:
-    """In-situ liquid and gas velocities, ft/s, from Eaton's holdup."""
+    """In-situ liquid and gas velocities, ft/s, from Eaton's holdup.
+
+    At a single-phase segment end both phases move at the mixture velocity.
+    """
+    if not is_two_phase(s.lam):
+        return s.vm, s.vm
     hl = _holdup(s)
     return s.vsl / hl, s.vsg / (1.0 - hl)
 
@@ -97,6 +111,7 @@ def _acceleration(state: FlowState, s: FieldState, q_m: float) -> float:
     return work / (2.0 * GC * length * 144.0 * q_m)
 
 
+@two_phase
 def eaton(state: FlowState) -> GradientResult:
     """Eaton et al. method for horizontal pipelines [Eaton1967]_.
 

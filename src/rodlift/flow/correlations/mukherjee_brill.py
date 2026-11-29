@@ -29,6 +29,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -156,6 +157,7 @@ def _mukherjee_brill(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, accel, hl, regime)
 
 
+@two_phase
 def mukherjee_brill(state: FlowState) -> GradientResult:
     """Mukherjee & Brill (1985) correlation for any inclination [MukherjeeBrill1985a]_.
 

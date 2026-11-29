@@ -38,6 +38,7 @@ from typing import Final
 
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import GC, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["baxendell_thomas", "fancher_brown", "poettmann_carpenter"]
@@ -152,6 +153,7 @@ def _fancher_brown(s: FieldState) -> FieldGradient:
     return _homogeneous(s, 10.0 ** _interp(_FB_X[k], _FB_Y[k], x, "log10(d v rho)"))
 
 
+@two_phase
 def poettmann_carpenter(state: FlowState) -> GradientResult:
     """Poettmann & Carpenter (1952) correlation [PoettmannCarpenter1952]_.
 
@@ -168,6 +170,7 @@ def poettmann_carpenter(state: FlowState) -> GradientResult:
     return to_result(_poettmann_carpenter(to_field(state)))
 
 
+@two_phase
 def baxendell_thomas(state: FlowState) -> GradientResult:
     """Baxendell & Thomas (1961) correlation [BaxendellThomas1961]_.
 
@@ -183,6 +186,7 @@ def baxendell_thomas(state: FlowState) -> GradientResult:
     return to_result(_baxendell_thomas(to_field(state)))
 
 
+@two_phase
 def fancher_brown(state: FlowState) -> GradientResult:
     """Fancher & Brown (1963) correlation [FancherBrown1963]_.
 

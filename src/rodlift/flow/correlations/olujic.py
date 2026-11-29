@@ -21,6 +21,7 @@ import math
 from typing import Final
 
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -92,6 +93,7 @@ def _olujic(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, 0.0, hl, regime)
 
 
+@two_phase
 def olujic(state: FlowState) -> GradientResult:
     """Olujić (1985) correlation [Olujic1985]_.
 

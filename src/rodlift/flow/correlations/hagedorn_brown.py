@@ -44,7 +44,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
-from rodlift.flow.correlations._common import griffith_bubble
+from rodlift.flow.correlations._common import griffith_bubble, two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -138,6 +138,7 @@ def _hagedorn_brown(s: FieldState, *, modified: bool) -> FieldGradient:
     return FieldGradient(friction, elevation, accel, hl, FlowRegime.UNKNOWN)
 
 
+@two_phase
 def hagedorn_brown(state: FlowState) -> GradientResult:
     """Original Hagedorn & Brown (1965) correlation [HagedornBrown1965]_.
 
@@ -155,6 +156,7 @@ def hagedorn_brown(state: FlowState) -> GradientResult:
     return to_result(_hagedorn_brown(to_field(state), modified=False))
 
 
+@two_phase
 def hagedorn_brown_modified(state: FlowState) -> GradientResult:
     """Hagedorn & Brown with the Brill & Beggs modifications [BrillBeggs1991]_.
 

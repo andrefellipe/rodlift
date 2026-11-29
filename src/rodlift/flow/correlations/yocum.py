@@ -13,6 +13,7 @@ from typing import Final
 
 from rodlift._interp import interp2
 from rodlift.flow._field import GC, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["yocum"]
@@ -43,6 +44,7 @@ def _yocum(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, 0.0, s.lam, FlowRegime.UNKNOWN)
 
 
+@two_phase
 def yocum(state: FlowState) -> GradientResult:
     """Yocum (1973) correlation [Yocum1973]_.
 

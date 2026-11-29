@@ -29,6 +29,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -130,6 +131,7 @@ def _regime(s: FieldState) -> FlowRegime:
     return FlowRegime.CHURN if s.vsg**2 * s.rho_g > churn else FlowRegime.SLUG
 
 
+@two_phase
 def hasan_kabir(state: FlowState) -> GradientResult:
     """Hasan & Kabir (1988) mechanistic model for vertical and deviated wells.
 

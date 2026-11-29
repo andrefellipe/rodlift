@@ -33,6 +33,7 @@ from typing import Final
 
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import FieldGradient, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.correlations.dukler import holdup_elevation
 from rodlift.flow.holdup import FIELD_METHODS, martinelli_parameter
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -59,6 +60,7 @@ _X_MAX: Final[dict[tuple[bool, bool], float]] = {
 }
 
 
+@two_phase
 def lockhart_martinelli(state: FlowState) -> GradientResult:
     """Lockhart & Martinelli method [LockhartMartinelli1949]_.
 

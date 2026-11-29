@@ -35,7 +35,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
-from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble
+from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble, two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -229,6 +229,7 @@ def _orkiszewski(s: FieldState, *, modified: bool = False) -> FieldGradient:
     return _slug(s, modified=modified)
 
 
+@two_phase
 def orkiszewski(state: FlowState) -> GradientResult:
     """Orkiszewski (1967) correlation for vertical upward flow [Orkiszewski1967]_.
 
@@ -253,6 +254,7 @@ def orkiszewski(state: FlowState) -> GradientResult:
     return to_result(_orkiszewski(to_field(state)))
 
 
+@two_phase
 def orkiszewski_modified(state: FlowState) -> GradientResult:
     """Orkiszewski correlation with continuous liquid distribution coefficients.
 

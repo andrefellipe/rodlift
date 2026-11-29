@@ -27,6 +27,7 @@ from __future__ import annotations
 import math
 
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.correlations.dukler import holdup_elevation
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.holdup import FIELD_METHODS
@@ -35,6 +36,7 @@ from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 __all__ = ["oliemans"]
 
 
+@two_phase
 def oliemans(state: FlowState) -> GradientResult:
     """Oliemans method [Oliemans1976]_.
 

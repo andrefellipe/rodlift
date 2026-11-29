@@ -24,7 +24,7 @@ from typing import Final
 
 from rodlift import units
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
-from rodlift.flow.correlations._common import duns_ros_mist
+from rodlift.flow.correlations._common import duns_ros_mist, two_phase
 from rodlift.flow.correlations.orkiszewski import interpolate_transition
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -100,6 +100,7 @@ def _aziz(s: FieldState) -> FieldGradient:
     return duns_ros_mist(s)
 
 
+@two_phase
 def aziz_govier_fogarasi(state: FlowState) -> GradientResult:
     """Aziz, Govier & Fogarasi (1972) correlation for vertical upward flow [Aziz1972]_.
 

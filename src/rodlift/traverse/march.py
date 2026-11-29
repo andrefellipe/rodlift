@@ -27,6 +27,7 @@ from rodlift import units
 from rodlift._typing import FloatArray
 from rodlift.exceptions import ConvergenceWarning
 from rodlift.flow import FlowRegime, FlowState, GradientResult, pressure_gradient
+from rodlift.flow._field import is_two_phase
 from rodlift.flow.oil_water import LiquidDensityMethod
 from rodlift.flow.patterns import FlowPattern, flow_pattern
 from rodlift.pvt import BlackOil
@@ -217,7 +218,7 @@ class _Marcher:
             up, down = (end0, end1) if self.with_flow else (end1, end0)
             state = replace(state, upstream=up, downstream=down, segment_length=dl)
         result = pressure_gradient(state, self.method)
-        two_phase = 0.001 < state.no_slip_holdup < 0.999
+        two_phase = is_two_phase(state.no_slip_holdup)
         if self.flanigan_rise > 0.0 and sec.inclination == 0.0 and two_phase:
             extra = (
                 flanigan_factor(state.vsg)

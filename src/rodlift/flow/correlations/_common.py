@@ -12,7 +12,9 @@ References
 
 from __future__ import annotations
 
+import functools
 import math
+from collections.abc import Callable
 
 from rodlift.flow._field import (
     GC,
@@ -22,7 +24,8 @@ from rodlift.flow._field import (
     kinetic_acceleration,
 )
 from rodlift.flow.friction import moody_friction_factor
-from rodlift.flow.state import FlowRegime
+from rodlift.flow.single_phase import single_phase_gradient
+from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 
 def griffith_bubble(s: FieldState, regime: FlowRegime = FlowRegime.BUBBLE) -> FieldGradient:
@@ -80,3 +83,22 @@ def duns_ros_mist(s: FieldState) -> FieldGradient:
     ek = rho_m * vm * vsg / (GC * s.p * 144.0)
     _, accel = kinetic_acceleration(elevation, friction, ek)
     return FieldGradient(friction, elevation, accel, lam, FlowRegime.ANNULAR)
+
+
+def two_phase(
+    func: Callable[[FlowState], GradientResult],
+) -> Callable[[FlowState], GradientResult]:
+    """Decorator for public correlations: single-phase states use the single-phase model.
+
+    The correlations are defined for two-phase flow only; a state without gas or without
+    liquid is passed to :func:`rodlift.flow.single_phase_gradient`.
+    (:func:`rodlift.flow.pressure_gradient` also does so for nearly single-phase flow.)
+    """
+
+    @functools.wraps(func)
+    def wrapper(state: FlowState) -> GradientResult:
+        if state.vsg <= 0.0 or state.vsl <= 0.0:
+            return single_phase_gradient(state)
+        return func(state)
+
+    return wrapper

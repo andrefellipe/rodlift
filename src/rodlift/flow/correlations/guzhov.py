@@ -16,6 +16,7 @@ from typing import Final
 
 from rodlift._interp import interp1, interp2
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -80,6 +81,7 @@ def _guzhov(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, 0.0, hl, regime)
 
 
+@two_phase
 def guzhov(state: FlowState) -> GradientResult:
     """Guzhov et al. (1967) correlation for pipelines [Guzhov1967]_, [BrillBeggs1991]_.
 
