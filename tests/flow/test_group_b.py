@@ -1,0 +1,151 @@
+"""Behavioural tests for the Orkiszewski, Duns & Ros, Chierici and Aziz et al. methods."""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+from typing import Any
+
+import pytest
+
+from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation
+
+NAMES = ["orkiszewski", "duns_ros", "chierici", "aziz_govier_fogarasi"]
+
+
+_BASE = FlowState(
+    vsl=1.0,
+    vsg=1.0,
+    rho_l=850.0,
+    rho_g=40.0,
+    mu_l=3e-3,
+    mu_g=1.5e-5,
+    sigma=0.025,
+    diameter=0.0762,
+    roughness=4.6e-5,
+    pressure=5e6,
+)
+
+
+def _state(vsl: float, vsg: float, **kw: Any) -> FlowState:
+    return dataclasses.replace(_BASE, vsl=vsl, vsg=vsg, **kw)
+
+
+def _run(name: str, state: FlowState) -> GradientResult:
+    return get_correlation(name)(state)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_low_gas_rate_is_bubble_flow(name: str) -> None:
+    s = _state(1.0, 0.05)
+    r = _run(name, s)
+    assert r.regime == FlowRegime.BUBBLE
+    assert s.no_slip_holdup <= r.holdup <= 1.0
+    assert r.acceleration == 0.0
+    assert r.friction > 0.0
+    assert r.elevation == pytest.approx(
+        (r.holdup * s.rho_l + (1 - r.holdup) * s.rho_g) * 9.80665, rel=1e-12
+    )
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_intermediate_gas_rate_is_slug_flow(name: str) -> None:
+    s = _state(0.5, 1.0)
+    r = _run(name, s)
+    assert r.regime == FlowRegime.SLUG
+    assert 0.0 < r.holdup < 1.0
+    if name != "orkiszewski":  # a negative distribution coefficient may go below no-slip
+        assert r.holdup > s.no_slip_holdup
+    assert r.acceleration == 0.0
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_high_gas_rate_is_mist_flow_without_slip(name: str) -> None:
+    s = _state(0.02, 40.0)
+    r = _run(name, s)
+    assert r.regime == FlowRegime.ANNULAR
+    assert r.holdup == pytest.approx(s.no_slip_holdup, rel=1e-12)
+    assert r.acceleration > 0.0
+    assert r.friction > 0.0
+
+
+def _bisect_regime_change(name: str, lo: float, hi: float, vsl: float) -> float:
+    """Gas velocity at which the reported regime changes between lo and hi."""
+    r_lo = _run(name, _state(vsl, lo)).regime
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        if _run(name, _state(vsl, mid)).regime == r_lo:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_gradient_continuous_across_transition_boundaries(name: str) -> None:
+    """Slug -> transition and transition -> mist boundaries do not jump."""
+    vsl = 0.1
+    grid = [0.5 * 1.02**k for k in range(320)]  # 0.5 ... ~280 m/s
+    regimes = [_run(name, _state(vsl, v)).regime for v in grid]
+    edges = [
+        (grid[k], grid[k + 1])
+        for k in range(len(grid) - 1)
+        if regimes[k] != regimes[k + 1] and FlowRegime.TRANSITION in regimes[k : k + 2]
+    ]
+    assert len(edges) == 2
+    for lo, hi in edges:
+        v = _bisect_regime_change(name, lo, hi, vsl)
+        below = _run(name, _state(vsl, v * (1 - 1e-9)))
+        above = _run(name, _state(vsl, v * (1 + 1e-9)))
+        assert below.regime != above.regime
+        assert above.total == pytest.approx(below.total, rel=1e-5)
+        assert above.holdup == pytest.approx(below.holdup, abs=1e-5)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_elevation_scales_with_inclination(name: str) -> None:
+    s = _state(0.5, 2.0)
+    vertical = _run(name, s)
+    tilted = _run(name, dataclasses.replace(s, inclination=math.radians(60.0)))
+    assert tilted.elevation == pytest.approx(vertical.elevation * math.sin(math.radians(60.0)))
+    assert tilted.holdup == pytest.approx(vertical.holdup)
+
+
+def test_bubble_flow_identical_in_orkiszewski_and_chierici() -> None:
+    s = _state(2.0, 0.1)
+    a = _run("orkiszewski", s)
+    b = _run("chierici", s)
+    assert a.regime == b.regime == FlowRegime.BUBBLE
+    assert a == b
+
+
+def test_chierici_slug_holdup_from_bubble_rise_velocity() -> None:
+    """H_L = 1 - v_sg/(v_m + v_b) implies 0 < v_b, i.e. H_L > no-slip holdup."""
+    s = _state(1.0, 4.0)
+    r = _run("chierici", s)
+    assert r.regime == FlowRegime.SLUG
+    vb = s.vsg / (1.0 - r.holdup) - s.vm
+    assert 0.1 < vb < 1.0  # m/s, order of 0.35 sqrt(g d)
+
+
+def test_duns_ros_small_diameter_number_has_no_bubble_flow() -> None:
+    # N_d = 120.872 d[ft] sqrt(rho_l[lbm/ft3] / sigma[dyn/cm]) < 15.7
+    s = _state(1.0, 0.05, diameter=0.0381, rho_l=750.0, sigma=0.07)
+    assert _run("duns_ros", s).regime == FlowRegime.SLUG
+    assert _run("duns_ros", dataclasses.replace(s, diameter=0.1)).regime == FlowRegime.BUBBLE
+
+
+def test_orkiszewski_continuous_phase_changes_slug_gradient() -> None:
+    oil = _state(0.5, 2.0, vso=0.4, vsw=0.1)
+    water = _state(0.5, 2.0, vso=0.1, vsw=0.4)
+    r_oil = _run("orkiszewski", oil)
+    r_water = _run("orkiszewski", water)
+    assert r_oil.regime == r_water.regime == FlowRegime.SLUG
+    assert r_oil.total != pytest.approx(r_water.total, rel=1e-3)
+
+
+def test_aziz_high_liquid_rate_has_no_transition_region() -> None:
+    """For N_y >= 4 slug flow goes directly to mist at N_x = 26.5."""
+    regimes = {_run("aziz_govier_fogarasi", _state(3.0, vsg)).regime for vsg in range(1, 60)}
+    assert FlowRegime.TRANSITION not in regimes
+    assert {FlowRegime.SLUG, FlowRegime.ANNULAR} <= regimes
