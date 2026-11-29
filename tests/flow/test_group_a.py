@@ -88,15 +88,19 @@ def test_poettmann_carpenter_factor_decreases_with_mass_flux() -> None:
         r = poettmann_carpenter(s)
         return r.friction * s.diameter / (2.0 * s.rho_ns * s.vm**2)
 
-    values = [factor(x) for x in (1.0, 3.0, 10.0, 30.0, 70.0)]
+    values = [factor(x) for x in (2.0, 3.0, 10.0, 30.0, 70.0)]
     assert all(a > b for a, b in itertools.pairwise(values))
 
 
-def test_baxendell_thomas_joins_poettmann_carpenter() -> None:
-    # The high-rate curve starts on the Poettmann & Carpenter curve (d v rho ~ 14).
-    s = _with_dvrho(0.9458 / (0.0216 * math.pi) * 1.0001)
-    ratio = baxendell_thomas(s).friction / poettmann_carpenter(s).friction
-    assert ratio == pytest.approx(1.0, abs=0.05)
+def test_baxendell_thomas_composite_curve() -> None:
+    """As printed (Brill & Beggs 1991, Figs 3.3-3.4): close to Poettmann & Carpenter at low
+    rates, flattening to a constant factor above d v rho ~ 30."""
+    for dvrho in (2.5, 5.0, 10.0, 20.0):
+        s = _with_dvrho(dvrho)
+        ratio = baxendell_thomas(s).friction / poettmann_carpenter(s).friction
+        assert 0.78 < ratio < 1.05
+    s = _with_dvrho(80.0)
+    assert baxendell_thomas(s).friction > 1.5 * poettmann_carpenter(s).friction
 
 
 def test_fancher_brown_glr_bands() -> None:

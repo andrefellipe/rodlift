@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
   gradients (also used by the Lockhart & Martinelli holdup) use the pipe's roughness
   instead of commercial steel. Brill & Beggs (1991) Example 4.5 is reproduced.
 - Oliemans: friction factor at the pipe's relative roughness.
+- **Charts re-digitised** from Brill & Beggs (1991): Hagedorn & Brown secondary
+  correction ψ (was up to 0.09 low, i.e. holdup up to 6 % low), Poettmann & Carpenter
+  (13-19 % low on the steep part), and the whole Baxendell & Thomas curve, which
+  follows Poettmann & Carpenter at low rates (the friction factor was extrapolated
+  there and up to 4× too low). The Poettmann & Carpenter chart now starts at
+  d v ρ = 1.97 lbm/(ft·s), as published; lower values are extrapolated with a warning.
 - **Free-gas gravity** below the bubble point is now the material-balance value, capped
   by the total gas gravity (Brill & Beggs 1991). Previously it was always set to the
   total gas gravity, overstating free-gas density and viscosity (by about 17 % in the

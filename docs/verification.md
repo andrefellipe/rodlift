@@ -34,7 +34,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
 | Lasater charts, Standing, Vazquez & Beggs, Beal, Chew & Connally (to Rs = 1400 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker & Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert & Aziz, water viscosity and density | Brill & Beggs (1991), ch. 2; Examples 2.1–2.7 |
 | Eaton et al., Dukler (Case II), Guzhov et al., Lockhart & Martinelli, Yocum, Oliemans, Hughmark, Beggs & Brill (horizontal): equations, curve fits and charts; Taitel & Dukler horizontal map; Flanigan's correction (superficial gas velocity) | Brill & Beggs (1991), *Two-Phase Flow in Pipes*, ch. 4–5; Examples 4.1–4.6 |
-| Poettmann & Carpenter, Hagedorn & Brown, Duns & Ros, Orkiszewski, Aziz et al., Beggs & Brill: worked examples; Duns & Ros and Griffith & Wallis charts; Shiu & Beggs relaxation distance | Brill & Beggs (1991), ch. 3 |
+| Poettmann & Carpenter, Hagedorn & Brown, Duns & Ros, Orkiszewski, Aziz et al., Beggs & Brill: worked examples; Duns & Ros and Griffith & Wallis charts; Hagedorn & Brown ψ, Poettmann & Carpenter and Baxendell & Thomas charts (re-digitised); Shiu & Beggs relaxation distance | Brill & Beggs (1991), ch. 3 |
 | Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
 
@@ -45,7 +45,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Barnea (annular transition) | Gas-core friction coefficient |
 | Griffith et al. ("Pearson") | Flow-regime map and friction chart |
 | Olujić; Chawla | Curve fits and chart digitisations |
-| Hagedorn & Brown (secondary correction ψ); Poettmann & Carpenter, Baxendell & Thomas, Fancher & Brown (friction charts at low ρvd) | Chart digitisations: differences of 5–15 % from the reproductions in Brill & Beggs (1991) being resolved |
+| Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
 | Oil properties | Constants of the one-point viscosity method and two constants of the ASTM D341 low-viscosity extension (not in the checked books); Trube pseudo-critical temperature from bubble-point pressure (Brill & Beggs Fig. 2.7; rodlift reads it from the liquid gravity only); Chew & Connally above Rs = 1400 scf/STB |
 | Water properties | Finer digitisation of the gas-in-water solubility chart; one salinity conversion throughout |
 | Rod pump | Default polished-rod motion coefficients (example set, source not documented); typical Gibbs damping factor; rod weight factor for couplings |
