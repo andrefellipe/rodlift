@@ -1,0 +1,403 @@
+"""Pressure and temperature traverse along a pipe or well.
+
+The pipe is divided into segments. Starting from a known pressure at one end, each
+segment's pressure change is found by fixed-point iteration: guess Δp, evaluate the
+fluid and flow conditions at the segment mid-point (average pressure and temperature),
+compute the pressure gradient with the chosen correlation, and repeat with the average
+of the guess and the result until they agree (Brill & Mukherjee 1999, ch. 1).
+
+References
+----------
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
+.. [Flanigan1958] Flanigan, O. (1958). "Effect of uphill flow on pressure drop in design
+   of two-phase gathering systems." *Oil & Gas J.*, 56(10), 132-141.
+"""
+
+from __future__ import annotations
+
+import math
+import warnings
+from dataclasses import dataclass, field, replace
+from typing import Final, Literal, TypeAlias
+
+import numpy as np
+
+from rodlift import units
+from rodlift._typing import FloatArray
+from rodlift.exceptions import ConvergenceWarning
+from rodlift.flow import FlowRegime, FlowState, GradientResult, pressure_gradient
+from rodlift.flow.oil_water import LiquidDensityMethod
+from rodlift.flow.patterns import FlowPattern, flow_pattern
+from rodlift.pvt import BlackOil
+from rodlift.pvt.black_oil import AIR_DENSITY_STANDARD, WATER_DENSITY_STANDARD
+from rodlift.pvt.liquid import LiquidViscosityMethod
+from rodlift.traverse.geometry import Pipe, PipeSection
+from rodlift.traverse.mixture import Rates, flow_state
+from rodlift.traverse.temperature import (
+    TemperatureModel,
+    TemperatureProfile,
+    shiu_beggs_relaxation_distance,
+)
+
+__all__ = ["TraverseResult", "TraverseStatus", "flanigan_factor", "pressure_traverse"]
+
+TraverseStatus: TypeAlias = Literal["ok", "below_atmospheric", "not_converged"]
+
+# Correlations whose acceleration term is computed from the states at both segment ends.
+_END_STATE_METHODS: Final = frozenset(
+    {"dukler", "dukler_eaton", "dukler_hughmark", "dukler_minami", "eaton"}
+)
+_INITIAL_GRADIENT: Final = 0.2 * units.PSI / units.FT  # 0.2 psi/ft first guess
+
+
+def flanigan_factor(vsg: float) -> float:
+    """Flanigan's elevation factor ``F_E = 1/(1 + 0.3264 v_sg^1.006)``, v_sg in ft/s.
+
+    Fraction of the static liquid head that is not recovered in uphill sections of a
+    near-horizontal gas-liquid pipeline [Flanigan1958]_. ``vsg`` is given in m/s.
+    """
+    v = max(vsg, 0.0) / units.FT
+    return float(1.0 / (1.0 + 0.3264 * v**1.006))
+
+
+@dataclass(frozen=True, slots=True)
+class TraverseResult:
+    """Result of :func:`pressure_traverse`.
+
+    Node arrays have one more element than segment arrays. Distances are measured from
+    the pipe **inlet**; arrays are ordered in the marching direction (from the end where
+    the pressure was given).
+
+    Attributes
+    ----------
+    distance
+        Distance of each node from the inlet, m.
+    elevation
+        Elevation of each node relative to the inlet, m.
+    pressure
+        Absolute pressure at each node, Pa.
+    temperature
+        Temperature at each node, K.
+    holdup, regime
+        Liquid holdup and flow regime in each segment.
+    friction, elevation_gradient, acceleration
+        Pressure-gradient components in each segment, Pa/m.
+    vsl, vsg, rho_l, rho_g
+        Mid-segment superficial velocities (m/s) and phase densities (kg/m³).
+    pattern
+        Mechanistic flow pattern in each segment (only when requested).
+    iterations
+        Fixed-point iterations used in each segment.
+    status
+        ``"ok"``; ``"below_atmospheric"`` if, marching with the flow, the pressure
+        would fall below atmospheric before the end of the pipe (arrays stop at the last
+        valid node); ``"not_converged"`` if some segment hit the iteration limit (its
+        last estimate is kept).
+    """
+
+    distance: FloatArray
+    elevation: FloatArray
+    pressure: FloatArray
+    temperature: FloatArray
+    holdup: FloatArray
+    regime: tuple[FlowRegime, ...]
+    friction: FloatArray
+    elevation_gradient: FloatArray
+    acceleration: FloatArray
+    vsl: FloatArray
+    vsg: FloatArray
+    rho_l: FloatArray
+    rho_g: FloatArray
+    iterations: tuple[int, ...]
+    status: TraverseStatus = "ok"
+    pattern: tuple[FlowPattern, ...] | None = field(default=None)
+
+    @property
+    def end_pressure(self) -> float:
+        """Pressure at the last computed node, Pa."""
+        return float(self.pressure[-1])
+
+
+_Segment: TypeAlias = tuple[float, float, float, float, PipeSection]
+"""(start distance, start elevation, end distance, end elevation, section)."""
+
+
+def _segments(pipe: Pipe, segments: int) -> list[_Segment]:
+    """Segments in inlet-to-outlet order; ``segments`` is distributed by length."""
+    total = pipe.length
+    out: list[_Segment] = []
+    s = z = 0.0
+    for sec in pipe.sections:
+        n = max(1, round(segments * sec.length / total))
+        out.extend(
+            (
+                s + sec.length * k / n,
+                z + sec.rise * k / n,
+                s + sec.length * (k + 1) / n,
+                z + sec.rise * (k + 1) / n,
+                sec,
+            )
+            for k in range(n)
+        )
+        s += sec.length
+        z += sec.rise
+    return out
+
+
+def _temperature_profile(
+    pipe: Pipe,
+    fluid: BlackOil,
+    liquid_rate: float,
+    model: str,
+    inlet_temperature: float,
+    outlet_temperature: float,
+) -> TemperatureProfile:
+    relax = None
+    if model == "shiu_beggs":
+        oil_rate = liquid_rate * (1.0 - fluid.water_cut)
+        liquid_sg = fluid.oil_sg * (1 - fluid.water_cut) + fluid.water_sg * fluid.water_cut
+        rho_liq_std = WATER_DENSITY_STANDARD * liquid_sg
+        mass = (
+            rho_liq_std * liquid_rate + AIR_DENSITY_STANDARD * fluid.gas_sg * fluid.gor * oil_rate
+        )
+        relax = shiu_beggs_relaxation_distance(
+            mass, pipe.sections[0].diameter, fluid.api, fluid.gas_sg, rho_liq_std
+        )
+    elif model != "linear":
+        msg = f"unknown temperature model: {model!r}"
+        raise ValueError(msg)
+    return TemperatureProfile(inlet_temperature, outlet_temperature, pipe.length, pipe.rise, relax)
+
+
+@dataclass(frozen=True, slots=True)
+class _SegmentSolution:
+    p_end: float
+    gradient: GradientResult
+    state: FlowState
+    iterations: int
+    status: TraverseStatus
+    dp: float
+
+
+@dataclass(frozen=True, slots=True)
+class _Marcher:
+    """Evaluates gradients and solves single segments (internal)."""
+
+    fluid: BlackOil
+    rates: Rates
+    method: str
+    with_flow: bool
+    pipe_length: float
+    flanigan_rise: float
+    liquid_viscosity_method: LiquidViscosityMethod
+    liquid_density_method: LiquidDensityMethod
+    tolerance: float
+    max_iterations: int
+
+    def state(self, p: float, t: float, sec: PipeSection) -> FlowState:
+        return flow_state(
+            self.fluid,
+            self.fluid.properties(p, t),
+            self.rates,
+            sec,
+            p,
+            t,
+            liquid_viscosity_method=self.liquid_viscosity_method,
+            liquid_density_method=self.liquid_density_method,
+        )
+
+    def gradient(
+        self, p0: float, p1: float, t0: float, t1: float, sec: PipeSection, dl: float
+    ) -> tuple[GradientResult, FlowState]:
+        """Gradient at the segment mid-point (average pressure and temperature)."""
+        state = self.state(0.5 * (p0 + p1), 0.5 * (t0 + t1), sec)
+        if self.method in _END_STATE_METHODS:
+            end0, end1 = self.state(p0, t0, sec), self.state(p1, t1, sec)
+            up, down = (end0, end1) if self.with_flow else (end1, end0)
+            state = replace(state, upstream=up, downstream=down, segment_length=dl)
+        result = pressure_gradient(state, self.method)
+        two_phase = 0.001 < state.no_slip_holdup < 0.999
+        if self.flanigan_rise > 0.0 and sec.inclination == 0.0 and two_phase:
+            extra = (
+                flanigan_factor(state.vsg)
+                * state.rho_l
+                * 9.80665
+                * self.flanigan_rise
+                / self.pipe_length
+            )
+            result = replace(result, elevation=result.elevation + extra)
+        return result, state
+
+    def solve(
+        self, p0: float, t0: float, t1: float, sec: PipeSection, dl: float, dp: float
+    ) -> _SegmentSolution | None:
+        """Fixed-point iteration on the segment pressure change.
+
+        Returns ``None`` when, marching with the flow, the converged pressure would be
+        below atmospheric.
+        """
+        sign = 1.0 if self.with_flow else -1.0
+        # Trial pressures are kept above atmospheric when marching with the flow; only
+        # a step that keeps asking for more than that is reported.
+        max_drop = p0 - units.P_STANDARD if self.with_flow else math.inf
+        capped = 0
+        result: GradientResult | None = None
+        state: FlowState | None = None
+        for n_it in range(1, self.max_iterations + 1):
+            if dp >= max_drop:
+                if max_drop <= 0.0 or capped >= 3:
+                    return None
+                dp = max_drop * (1.0 - 1e-6)
+            p1 = p0 - sign * dp
+            result, state = self.gradient(p0, p1, t0, t1, sec, dl)
+            dpc = result.total * dl
+            capped = capped + 1 if dpc >= max_drop else 0
+            if abs(dpc - dp) <= self.tolerance * max(abs(dp), 1e-9):
+                return _SegmentSolution(p1, result, state, n_it, "ok", dp)
+            dp = 0.5 * (dpc + dp)
+        assert result is not None
+        assert state is not None
+        return _SegmentSolution(
+            p0 - sign * dp, result, state, self.max_iterations, "not_converged", dp
+        )
+
+
+def pressure_traverse(
+    pipe: Pipe,
+    fluid: BlackOil,
+    liquid_rate: float,
+    pressure: float,
+    *,
+    inlet_temperature: float,
+    outlet_temperature: float,
+    start: Literal["inlet", "outlet"] = "inlet",
+    method: str = "beggs_brill",
+    segments: int = 50,
+    temperature_model: TemperatureModel = "linear",
+    liquid_viscosity_method: LiquidViscosityMethod = "volumetric",
+    liquid_density_method: LiquidDensityMethod = "no_slip",
+    flanigan_rise: float = 0.0,
+    flow_patterns: bool = False,
+    tolerance: float = 1e-6,
+    max_iterations: int = 200,
+) -> TraverseResult:
+    """Pressure and temperature along a pipe or well.
+
+    Parameters
+    ----------
+    pipe
+        Geometry, sections ordered from inlet (e.g. bottom of the well) to outlet.
+    fluid
+        Produced black-oil fluid (GOR and water cut define the stream).
+    liquid_rate
+        Stock-tank liquid rate (oil + water), m³/s.
+    pressure
+        Known absolute pressure at the ``start`` end, Pa.
+    inlet_temperature, outlet_temperature
+        Surrounding (geothermal) temperatures at the inlet and outlet, K.
+    start
+        ``"inlet"`` to march with the flow (e.g. from flowing bottomhole pressure to
+        the wellhead), ``"outlet"`` to march against it (e.g. from wellhead pressure
+        down to the bottom).
+    method
+        Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
+    segments
+        Approximate total number of segments (distributed over the sections by length).
+    temperature_model
+        ``"linear"`` or ``"shiu_beggs"`` (see
+        :class:`rodlift.traverse.temperature.TemperatureProfile`).
+    liquid_viscosity_method, liquid_density_method
+        Oil-water mixing options.
+    flanigan_rise
+        Total uphill rise of a hilly, nominally horizontal pipeline, m. When positive,
+        horizontal two-phase segments get Flanigan's hydrostatic term
+        ``F_E ρ_L g · flanigan_rise / L`` [Flanigan1958]_.
+    flow_patterns
+        Also evaluate the mechanistic flow pattern in each segment.
+    tolerance
+        Relative convergence tolerance on each segment's pressure change.
+    max_iterations
+        Iteration limit per segment.
+    """
+    if liquid_rate <= 0:
+        msg = "liquid_rate must be positive"
+        raise ValueError(msg)
+    if segments < 1:
+        msg = "segments must be at least 1"
+        raise ValueError(msg)
+    where: str = start  # runtime check beyond the static Literal type
+    if where not in ("inlet", "outlet"):
+        msg = "start must be 'inlet' or 'outlet'"
+        raise ValueError(msg)
+
+    profile = _temperature_profile(
+        pipe, fluid, liquid_rate, temperature_model, inlet_temperature, outlet_temperature
+    )
+    segs = _segments(pipe, segments)
+    if where == "outlet":
+        # March from the outlet: reverse the order and the ends of every segment.
+        segs = [(s1, z1, s0, z0, sec) for (s0, z0, s1, z1, sec) in reversed(segs)]
+    marcher = _Marcher(
+        fluid=fluid,
+        rates=Rates.from_liquid(liquid_rate, fluid.water_cut),
+        method=method,
+        with_flow=where == "inlet",
+        pipe_length=pipe.length,
+        flanigan_rise=flanigan_rise,
+        liquid_viscosity_method=liquid_viscosity_method,
+        liquid_density_method=liquid_density_method,
+        tolerance=tolerance,
+        max_iterations=max_iterations,
+    )
+
+    nodes: dict[str, list[float]] = {
+        "distance": [segs[0][0]],
+        "elevation": [segs[0][1]],
+        "pressure": [pressure],
+        "temperature": [profile(segs[0][0])],
+    }
+    solutions: list[_SegmentSolution] = []
+    status: TraverseStatus = "ok"
+    dp = _INITIAL_GRADIENT * pipe.length / len(segs)
+    for i, (s0, _z0, s1, z1, sec) in enumerate(segs, start=1):
+        t1 = profile(s1)
+        sol = marcher.solve(
+            nodes["pressure"][-1], nodes["temperature"][-1], t1, sec, abs(s1 - s0), dp
+        )
+        if sol is None:
+            status = "below_atmospheric"
+            break
+        if sol.status == "not_converged":
+            status = "not_converged"
+            warnings.warn(
+                f"segment {i} did not converge in {max_iterations} iterations",
+                ConvergenceWarning,
+                stacklevel=2,
+            )
+        dp = sol.dp
+        solutions.append(sol)
+        for key, value in zip(nodes, (s1, z1, sol.p_end, t1), strict=True):
+            nodes[key].append(value)
+
+    def seg(values: list[float]) -> FloatArray:
+        return np.asarray(values, dtype=float)
+
+    return TraverseResult(
+        distance=seg(nodes["distance"]),
+        elevation=seg(nodes["elevation"]),
+        pressure=seg(nodes["pressure"]),
+        temperature=seg(nodes["temperature"]),
+        holdup=seg([x.gradient.holdup for x in solutions]),
+        regime=tuple(x.gradient.regime for x in solutions),
+        friction=seg([x.gradient.friction for x in solutions]),
+        elevation_gradient=seg([x.gradient.elevation for x in solutions]),
+        acceleration=seg([x.gradient.acceleration for x in solutions]),
+        vsl=seg([x.state.vsl for x in solutions]),
+        vsg=seg([x.state.vsg for x in solutions]),
+        rho_l=seg([x.state.rho_l for x in solutions]),
+        rho_g=seg([x.state.rho_g for x in solutions]),
+        iterations=tuple(x.iterations for x in solutions),
+        status=status,
+        pattern=tuple(flow_pattern(x.state) for x in solutions) if flow_patterns else None,
+    )

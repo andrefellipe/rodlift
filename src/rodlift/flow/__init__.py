@@ -14,7 +14,7 @@ Examples
 4622
 """
 
-from rodlift.flow import friction, holdup, patterns
+from rodlift.flow import friction, holdup, oil_water, patterns
 from rodlift.flow.correlations import available_correlations, get_correlation
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -27,6 +27,7 @@ __all__ = [
     "friction",
     "get_correlation",
     "holdup",
+    "oil_water",
     "patterns",
     "pressure_gradient",
     "single_phase_gradient",
