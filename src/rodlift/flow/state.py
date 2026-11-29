@@ -111,6 +111,18 @@ class FlowState:
     segment_length: float = math.nan
 
     def __post_init__(self) -> None:
+        for name in ("vsl", "vsg", "roughness"):
+            if not math.isfinite(getattr(self, name)):
+                msg = f"{name} must be finite"
+                raise ValueError(msg)
+        for name in ("rho_l", "rho_g", "mu_l", "mu_g", "sigma", "diameter", "pressure"):
+            value = getattr(self, name)
+            if not (math.isfinite(value) and value > 0.0):
+                msg = f"{name} must be positive and finite, got {value!r}"
+                raise ValueError(msg)
+        if self.roughness < 0.0:
+            msg = "roughness must be non-negative"
+            raise ValueError(msg)
         if self.vsl < 0 or self.vsg < 0:
             msg = "superficial velocities must be non-negative"
             raise ValueError(msg)
