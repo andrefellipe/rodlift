@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0a3] - 2026-11-29
+
+Third pre-release: Hasan & Kabir for deviated wells, and the Pearson method checked
+against the original MIT report.
+
 ### Fixed
 
 - **Pearson (Griffith et al. 1973)** checked against the original MIT report: the
@@ -148,6 +153,7 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a3...HEAD
+[0.1.0a3]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...v0.1.0a3
 [0.1.0a2]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...v0.1.0a2
 [0.1.0a1]: https://github.com/andrefellipe/rodlift/releases/tag/v0.1.0a1
