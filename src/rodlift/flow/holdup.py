@@ -32,6 +32,12 @@ References
    *AIChE J.*, 10(1), 44-51.
 .. [MinamiBrill1987] Minami, K. and Brill, J.P. (1987). "Liquid holdup in wet-gas
    pipelines." *SPE Prod. Eng.*, 2(1), 36-44.
+   General correlation (0 < H_L < 1) as reproduced in [Garcia2005]_ (Eq. A.34) and
+   [Mathure2010]_; the separate wet-gas correlation is not implemented.
+.. [Garcia2005] García, F., García, J.M. and Joseph, D.D. (2005). "Composite power law
+   holdup correlations in horizontal pipes." *Int. J. Multiphase Flow*, 31, 1276-1303.
+.. [Mathure2010] Mathure, N. (2010). *Study of Flow Patterns and Void Fraction in
+   Horizontal Two-Phase Flow*. MS thesis, Oklahoma State University.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph 17.
 """

@@ -4,6 +4,10 @@ References
 ----------
 .. [Woelflin1942] Woelflin, W. (1942). "The viscosity of crude-oil emulsions."
    *Drilling and Production Practice*, API, 148-153.
+.. [Hall1992] Hall, A.R.W. (1992). *Multiphase Flow of Oil, Water and Gas in Horizontal
+   Pipes*. PhD thesis, Imperial College London, §3.3.2.
+.. [Silva2022] Silva, Souza and Ahón (2022). "Predicting emulsion viscosity using
+   artificial intelligence." SPE Brazil Flow Assurance Technology Congress, Table 2.
 .. [BakerSwerdloff1956] Baker, O. and Swerdloff, W. (1956). "Finding surface tension of
    hydrocarbon liquids." *Oil & Gas J.*, 54, 125.
 .. [HoughRzasa1951] Hough, E.W., Rzasa, M.J. and Wood, B.B. (1951). "Interfacial tensions
@@ -32,10 +36,14 @@ __all__ = [
 LiquidViscosityMethod: TypeAlias = Literal["volumetric", "woelflin"]
 """Mixing rules for oil-water viscosity."""
 
-# Woelflin (1942) relative emulsion viscosity versus water fraction.
+# Woelflin (1942) relative emulsion viscosity versus water fraction: the "medium"
+# emulsion curve (within ~10 % of the fits of Hall 1992 and Silva et al. 2022 for water
+# fractions 0.2-0.6). Woelflin's data end at 0.6; the 0.7 entry is never used.
 _WOELFLIN_FW: Final = np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7])
 _WOELFLIN_VR: Final = np.array([1.0, 1.2, 2.0, 3.0, 4.2, 8.0, 15.0, 46.0])
-_WOELFLIN_INVERSION: Final = 0.35
+# Inversion to water-continuous: end of Woelflin's data (60 % brine), within the 60-70 %
+# given by Brill & Beggs (1991).
+_WOELFLIN_INVERSION: Final = 0.60
 
 
 def liquid_viscosity(
@@ -55,9 +63,11 @@ def liquid_viscosity(
         Volume fraction of water in the liquid (0-1).
     method
         * ``"volumetric"`` – volume-fraction weighted average (no emulsion).
-        * ``"woelflin"`` – water-in-oil emulsion after Woelflin [Woelflin1942]_ up to a
-          water fraction of 0.35; above that, a linear blend between the emulsion
-          viscosity at 0.35 and pure water.
+        * ``"woelflin"`` – water-in-oil emulsion after Woelflin [Woelflin1942]_ (his
+          "medium" emulsion curve, as reproduced in [Hall1992]_ and [Silva2022]_) up to a
+          water fraction of 0.60, the end of his data and within the 60-70 % inversion
+          range given by Brill & Beggs (1991); above that, a linear blend between the
+          emulsion viscosity at 0.60 and pure water (a modelling choice).
     """
     mu_o, mu_w, fw = as_array(oil_viscosity), as_array(water_viscosity), as_array(water_fraction)
     name: str = method

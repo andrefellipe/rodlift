@@ -12,6 +12,12 @@ References
    temperature and pressure." *Ind. Eng. Chem.*, 28(9), 1014-1019.
 .. [DAK1975] Dranchuk, P.M. and Abou-Kassem, J.H. (1975). "Calculation of Z factors for
    natural gases using equations of state." *J. Can. Pet. Technol.*, 14(3), 34-36.
+   Constants and equation as reproduced in [Londono2002]_ (Eq. 10) and [Mahmud2018]_.
+.. [Londono2002] Londono, F.E., Archer, R.A. and Blasingame, T.A. (2002). "Simplified
+   correlations for hydrocarbon gas viscosity and gas density." SPE 75721.
+.. [Mahmud2018] Mahmud, W.M., Elmabrouk, S. and Sbiga, H.M. (2018). "Sensitivity
+   analysis of the gas compressibility factor." *Proc. IEOM International Conference*,
+   Bandung, Table 1.
 .. [Lee1966] Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural
    gases." *J. Pet. Technol.*, 18(8), 997-1000.
 """
