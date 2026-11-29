@@ -20,6 +20,7 @@ import math
 from typing import Final
 
 from rodlift._interp import interp1
+from rodlift.exceptions import CorrelationDomainError
 from rodlift.flow._field import (
     GC,
     RE_FIELD,
@@ -113,7 +114,7 @@ def _stratified(s: FieldState, hl: float) -> FieldGradient:
             "Mukherjee-Brill stratified-flow holdup reaches 1 (liquid viscosity number "
             f"N_L = {s.n_l:.3g} is outside the range of the correlation)"
         )
-        raise ValueError(msg)
+        raise CorrelationDomainError(msg)
     d = s.d
     delta = _wetted_angle(hl)
     area = math.pi * d**2 / 4.0
@@ -179,7 +180,7 @@ def mukherjee_brill(state: FlowState) -> GradientResult:
 
     Raises
     ------
-    ValueError
+    CorrelationDomainError
         In stratified flow when the holdup correlation reaches 1 (very viscous liquids,
         large ``N_L``), where the stratified geometry has no gas layer.
     """

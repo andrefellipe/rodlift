@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import math
 from typing import Any
 
@@ -9,6 +10,7 @@ import numpy as np
 import pytest
 
 from rodlift import units as u
+from rodlift.exceptions import CorrelationDomainError, RodliftWarning, UnitsWarning
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
 from rodlift.pvt import BlackOil
 from rodlift.traverse import (
@@ -125,18 +127,22 @@ def test_result_arrays_and_patterns() -> None:
 
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
 def test_below_atmospheric_detected() -> None:
-    r = _traverse(start="inlet", p=2.0e6, rate=50.0 / 86400.0)
+    with pytest.warns(RodliftWarning, match="below atmospheric"):
+        r = _traverse(start="inlet", p=2.0e6, rate=50.0 / 86400.0)
     assert r.status == "below_atmospheric"
+    assert not r.complete
     assert np.all(r.pressure >= u.P_STANDARD)
 
 
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
 def test_flanigan_adds_head_on_hilly_pipeline() -> None:
     line = Pipe.straight(5000.0, 0.0, 0.1)
-    flat = _traverse(pipe=line, start="inlet", p=3e6, rate=1000 / 86400, method="dukler")
+    flat = _traverse(pipe=line, start="inlet", p=6e6, rate=1000 / 86400, method="dukler")
     hilly = _traverse(
-        pipe=line, start="inlet", p=3e6, rate=1000 / 86400, method="dukler", flanigan_rise=60.0
+        pipe=line, start="inlet", p=6e6, rate=1000 / 86400, method="dukler", flanigan_rise=60.0
     )
+    assert flat.complete
+    assert hilly.complete
     assert hilly.end_pressure < flat.end_pressure
     assert flanigan_factor(0.0) == 1.0
     assert 0.0 < flanigan_factor(5.0) < flanigan_factor(1.0) < 1.0
@@ -195,3 +201,51 @@ def test_guzov_slip_increases_water_holdup_at_low_velocity() -> None:
 def test_shiu_beggs_set1_needs_gauge_pressure_above_zero() -> None:
     with pytest.raises(ValueError, match="atmospheric"):
         shiu_beggs_relaxation_distance(5.0, 0.062, 32.0, 0.75, 870.0, wellhead_pressure=1.0e5)
+
+
+@pytest.mark.parametrize(
+    ("kw", "match"),
+    [
+        ({"rate": math.nan}, "liquid_rate"),
+        ({"p": -1.0}, "pressure"),
+        ({"inlet_temperature": math.inf}, "inlet_temperature"),
+        ({"tolerance": 0.0}, "tolerance"),
+        ({"max_iterations": 0}, "max_iterations"),
+        ({"flanigan_rise": -1.0}, "flanigan_rise"),
+        ({"method": "no_such_method"}, "unknown correlation"),
+    ],
+)
+def test_invalid_inputs_rejected(kw: dict[str, Any], match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        _traverse(**kw)
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
+def test_units_mistakes_warn() -> None:
+    # The misread values may then fail; the warning comes first and names the cause.
+    for kw, match in (({"inlet_temperature": 80.0}, "kelvin"), ({"p": 200.0}, "pascal")):
+        with pytest.warns(UnitsWarning, match=match), contextlib.suppress(ValueError):
+            _traverse(**kw)
+
+
+def test_correlation_domain_error_stops_traverse(monkeypatch: pytest.MonkeyPatch) -> None:
+    import rodlift.traverse.march as march  # noqa: PLC0415
+
+    calls = {"n": 0}
+    real = march.pressure_gradient  # type: ignore[attr-defined]
+
+    def failing(state: Any, method: str) -> Any:
+        calls["n"] += 1
+        if calls["n"] > 40:
+            msg = "outside the method's domain"
+            raise CorrelationDomainError(msg)
+        return real(state, method)
+
+    monkeypatch.setattr(march, "pressure_gradient", failing)
+    with pytest.warns(RodliftWarning, match="domain"):
+        r = _traverse(start="outlet")
+    assert r.status == "out_of_correlation_domain"
+    assert not r.complete
+    assert 1 <= len(r.pressure) < 31
+    assert len(r.holdup) == len(r.pressure) - 1
