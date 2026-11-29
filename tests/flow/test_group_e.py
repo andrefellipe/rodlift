@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import dataclasses
 import math
 
 import pytest
 
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import FlowRegime, FlowState, get_correlation, pressure_gradient
 from rodlift.flow.correlations.hasan_kabir import hasan_kabir
 from rodlift.flow.patterns import (
@@ -167,13 +167,52 @@ def test_hasan_kabir_slip_increases_holdup_in_slug_flow() -> None:
     assert hasan_kabir(state).holdup > state.no_slip_holdup
 
 
-def test_hasan_kabir_inclination_scales_hydrostatic_term_only() -> None:
-    vertical = oil_gas(0.5, 1.0)
-    inclined = dataclasses.replace(vertical, inclination=math.radians(60.0))
-    rv, ri = hasan_kabir(vertical), hasan_kabir(inclined)
-    assert ri.elevation == pytest.approx(rv.elevation * math.sin(math.radians(60.0)))
-    assert ri.friction == pytest.approx(rv.friction)
-    assert ri.holdup == pytest.approx(rv.holdup)
+def test_hasan_kabir_deviated_bubble_slug_boundary() -> None:
+    """Deviated well: bubble/slug at v_sg = (0.429 v_sL + 0.357 v_inf) cos θ (Eq. 4)."""
+    deg = 60.0  # inclination from horizontal -> deviation 30°
+    s = oil_gas(0.5, 0.1, deg=deg)
+    v_inf = 1.53 * (9.80665 * s.sigma * (s.rho_l - s.rho_g) / s.rho_l**2) ** 0.25
+    v_bs = (0.429 * 0.5 + 0.357 * v_inf) * math.sin(math.radians(deg))
+    assert hasan_kabir(oil_gas(0.5, 0.99 * v_bs, deg=deg)).regime == FlowRegime.BUBBLE
+    assert hasan_kabir(oil_gas(0.5, 1.01 * v_bs, deg=deg)).regime == FlowRegime.SLUG
+
+
+@pytest.mark.parametrize("deviation", [0.0, 20.0, 50.0, 80.0])
+def test_hasan_kabir_deviated_taylor_bubble_velocity(deviation: float) -> None:
+    """Slug void fraction with v_inf_T √(cos θ)(1 + sin θ)^1.2 (Eq. 15), C1 = 1.2."""
+    s = oil_gas(0.5, 0.5, deg=90.0 - deviation)
+    r = hasan_kabir(s)
+    assert r.regime == FlowRegime.SLUG
+    th = math.radians(deviation)
+    v_t = 0.345 * math.sqrt(9.80665 * s.diameter * (s.rho_l - s.rho_g) / s.rho_l)
+    v_t *= math.sqrt(math.cos(th)) * (1.0 + math.sin(th)) ** 1.2
+    assert 1.0 - r.holdup == pytest.approx(0.5 / (1.2 * 1.0 + v_t), rel=1e-5)
+
+
+def test_hasan_kabir_taylor_velocity_peaks_near_50_degrees() -> None:
+    """The Taylor-bubble factor √(cos θ)(1 + sin θ)^1.2 is largest near 50° (paper, Fig. 5)."""
+    devs = range(0, 90)
+    f = [
+        math.sqrt(math.cos(math.radians(d))) * (1 + math.sin(math.radians(d))) ** 1.2 for d in devs
+    ]
+    assert 45 <= max(devs, key=lambda d: f[d]) <= 55
+    holdups = {d: hasan_kabir(oil_gas(0.5, 0.5, deg=90.0 - d)).holdup for d in (0, 50, 85)}
+    assert holdups[50] > holdups[0] > holdups[85]  # faster bubbles -> less gas held up
+
+
+def test_hasan_kabir_vertical_unchanged_and_elevation_uses_inclination() -> None:
+    vertical = hasan_kabir(oil_gas(0.5, 0.5, deg=90.0))
+    s = oil_gas(0.5, 0.5, deg=30.0)
+    r = hasan_kabir(s)
+    rho = (1.0 - r.holdup) * s.rho_g + r.holdup * s.rho_l
+    assert r.elevation == pytest.approx(rho * 9.80665 * 0.5, rel=1e-9)
+    assert r.holdup != vertical.holdup
+
+
+def test_hasan_kabir_downward_flow_warns() -> None:
+    with pytest.warns(CorrelationRangeWarning, match="upward"):
+        r = hasan_kabir(oil_gas(0.5, 0.5, deg=-10.0))
+    assert r.elevation < 0.0
 
 
 def test_hasan_kabir_via_pressure_gradient() -> None:

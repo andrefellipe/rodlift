@@ -27,7 +27,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Beggs & Brill coefficients, revised flow-pattern map, friction ratio, Palmer/Payne holdup factors | Brill & Mukherjee (1999); Example 4.7 |
 | Mukherjee & Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table | Brill & Mukherjee (1999) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
-| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations | Hasan & Kabir (1988), Appendix, and the authors' 1989 erratum |
+| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
 | Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), as reproduced in the open literature |
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Published reproduction and Gibbs' patent description |
 | Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
@@ -62,6 +62,8 @@ documentation. Notable cases:
   them as alternatives. Set the fluid viscosity to zero for Gibbs damping alone.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Hasan & Kabir in downward flow** is outside the model: slip uses its horizontal limit
+  and a warning is issued.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
   Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
 - **Barnea's annular-flow transition** uses C = 0.046, n = 0.2 for the gas friction

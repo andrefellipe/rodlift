@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Hasan & Kabir for **deviated wells** (Hasan & Kabir 1988, "Predicting multiphase flow
+  behavior in a deviated well"): the bubble/slug boundary scales with cos θ and the
+  Taylor-bubble rise velocity with √(cos θ)(1 + sin θ)^1.2, θ being the deviation from
+  vertical; the other relations are unchanged, as in the paper. Previously only the
+  hydrostatic term depended on inclination. Downward flow is outside the model and
+  now warns.
+
 ## [0.1.0a2] - 2026-11-29
 
 Second pre-release. Equations, constants and charts checked against Brill & Mukherjee
