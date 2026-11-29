@@ -17,6 +17,9 @@ References
    *Chem. Eng. Prog.*, 45(1), 39-48.
 .. [BeggsBrill1973] Beggs, H.D. and Brill, J.P. (1973). "A study of two-phase flow in
    inclined pipes." *J. Pet. Technol.*, 25(5), 607-617.
+.. [Chawla1968] Chawla, J.M. (1968). "Reibungsdruckabfall bei der Strömung von
+   Flüssigkeits-Gas-Gemischen in waagerechten Rohren." *Forschung auf dem Gebiete des
+   Ingenieurwesens*, 34(2), 47-54.
 .. [Chawla1969] Chawla, J.M. (1969). "Flüssigkeitsinhalt in Rohren für
    Flüssigkeits/Gas-Gemische bei der Zweiphasenströmung." *Chem.-Ing.-Tech.*, 41(5-6),
    328-330. doi:10.1002/cite.330410520.
@@ -142,34 +145,58 @@ def _beggs_brill(s: FieldState) -> float:
 # --------------------------------------------------------------------------- #
 # Chawla
 # --------------------------------------------------------------------------- #
-# Low-parameter branch: log10(parameter) -> log10(eps)
+# ε chart of Chawla (1968), Bild 12, traced from the published figure (relative roughness
+# 1e-6 to 1e-3). Low-parameter branch (one straight line): log10(parameter) -> log10(ε)
 _CH_X_LOW: Final = np.array([-5.904203, -3.63770])
-_CH_E_LOW: Final = np.array([-5.000000, -2.70149])
-# Roughness-dependent branch: eps/D (rows) x log10(parameter) (columns) -> log10(eps)
+_CH_E_LOW: Final = np.array([-4.96942, -2.71061])
+# Roughness-dependent branch: ε/D (rows) x log10(parameter) (columns) -> log10(ε)
 _CH_ED: Final = np.array([1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3])
 _CH_X: Final = np.array(
-    [-3.63770, -3.49275, -3.27246, -3.13043, -2.98551, -2.83768, -2.66377, -2.43188, -0.69565]
+    [
+        -3.63770,
+        -3.49275,
+        -3.27246,
+        -3.13043,
+        -2.98551,
+        -2.83768,
+        -2.66377,
+        -2.43188,
+        -2.20000,
+        -2.00000,
+        -1.70000,
+        -1.40000,
+        -1.15000,
+        -0.92000,
+        -0.69565,
+    ]
 )
 _CH_E: Final = np.array(
     [
-        [-2.70149, -2.70149, -2.70149, -2.70149],
-        [-2.61194, -2.55224, -2.55224, -2.55224],
-        [-2.43283, -2.34328, -2.34328, -2.34328],
-        [-2.34328, -2.25373, -2.19403, -2.19403],
-        [-2.26866, -2.16418, -2.07446, -2.07446],
-        [-2.16418, -2.05672, -1.92537, -1.92537],
-        [-2.04478, -1.92537, -1.80597, -1.72836],
-        [-1.92239, -1.80597, -1.68557, -1.56716],
-        [-1.01492, -0.97015, -0.94030, -0.88060],
+        [-2.71061, -2.71061, -2.71061, -2.71061],
+        [-2.60082, -2.55787, -2.55787, -2.55787],
+        [-2.43547, -2.34091, -2.34091, -2.34091],
+        [-2.33527, -2.23975, -2.19175, -2.19175],
+        [-2.23954, -2.13727, -2.05054, -2.05054],
+        [-2.14813, -2.04231, -1.90854, -1.90854],
+        [-2.04404, -1.92966, -1.80560, -1.72609],
+        [-1.90932, -1.79176, -1.67597, -1.53838],
+        [-1.78043, -1.67619, -1.55452, -1.45361],
+        [-1.67078, -1.57238, -1.45774, -1.35801],
+        [-1.51087, -1.42287, -1.32556, -1.23936],
+        [-1.35577, -1.27867, -1.20079, -1.12583],
+        [-1.22649, -1.16120, -1.10265, -1.03236],
+        [-1.10753, -1.05528, -1.01704, -0.94728],
+        [-0.99146, -0.95396, -0.93785, -0.86514],
     ]
 ).T
-# Viscosity ratio (rows) x log10(eps) (columns) -> log10(H_L)
+# Viscosity ratio (rows) x log10(eps) (columns) -> log10(H_L); Chawla (1969) Abb. 1
+# (straight lines in log-log up to ε ≈ 0.07; ε = 0.1 column traced from the figure).
 _CH_VISC: Final = np.array([40.0, 50.0, 100.0, 200.0, 400.0, 800.0, 1200.0, 1600.0, 4000.0])
 _CH_LOG_EPS: Final = np.array([-3.0, -1.0, -0.6989, -0.3010])
 _CH_HL: Final = np.array(
     [
         [-1.6989, -1.6575, -1.5199, -1.3851, -1.2518, -1.1157, -1.0385, -0.9431, -0.8068],
-        [-0.1675, -0.1611, -0.1487, -0.1249, -0.1023, -0.0861, -0.0757, -0.0555, -0.0409],
+        [-0.1618, -0.1397, -0.1198, -0.0996, -0.0794, -0.0660, -0.0526, -0.0381, -0.0146],
         [-0.0222] * 9,
         [0.0] * 9,
     ]
@@ -352,8 +379,15 @@ def chawla(state: FlowState) -> float:
     numbers (from the superficial liquid mass flux), the density ratio and the
     viscosity ratio, ``(1-x)/x (Re_L Fr_L)^(-1/6) (ρ_L/ρ_g)^(-0.9) (μ_L/μ_g)^(-0.5)``,
     gives an intermediate quantity ``ε`` from a chart that depends on the relative
-    roughness (commercial steel, 0.0457 mm); ``H_L`` is then read from a second chart
-    in ``ε`` and the viscosity ratio.
+    roughness (commercial steel, 0.0457 mm) [Chawla1968]_; ``H_L`` is then read from a
+    second chart in ``ε`` and the viscosity ratio [Chawla1969]_.
+
+    Both charts are digitised from the published figures (Chawla 1968, Bild 12, relative
+    roughness 10⁻⁶ to 10⁻³; Chawla 1969, Abb. 1). Chawla (1969) establishes the holdup
+    chart for horizontal and upward vertical flow in pipes with relative roughness up to
+    2.5·10⁻³; it does not represent downward or inclined flow, and rougher pipes hold more
+    liquid than it predicts. For density ratios ρ_L/ρ_G ≤ 200 the ε chart applies only to
+    gas mass fractions above 0.1 (Chawla 1968).
     """
     return _evaluate(state, "chawla")
 

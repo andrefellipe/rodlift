@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Chawla holdup checked against both original papers. The ε chart (Chawla 1968) was
+  re-digitised: the old table had no nodes between ε-parameter values of 0.004 and 0.2
+  and read up to 11 % low there, which made the holdup up to about 7 % low. The holdup
+  chart (Chawla 1969) matched within 3 % up to ε ≈ 0.07; its ε = 0.1 node was re-read
+  (was up to 6 % low). The documentation now states the method's limits.
+
 ## [0.1.0a3] - 2026-11-29
 
 Third pre-release: Hasan & Kabir for deviated wells, and the Pearson method checked

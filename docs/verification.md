@@ -39,6 +39,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | ASTM D341 viscosity–temperature equation, including the low-viscosity terms C–H | ASTM D341-17, Appendix X1 |
 | Shiu & Beggs relaxation distance, both correlations (Set 1 reproduces the paper's example, A = 2085.7 ft) | Shiu & Beggs (1980), Table 2 |
 | Griffith, Lau, Hon & Pearson ("Pearson"): slug/annular transition, slug and annular void fractions, friction with Thom's multiplier, drift coefficient and velocity-ratio charts | Griffith et al. (1973), MIT TR-81, Eqs. 2-5, Figs. 4 and 7, appendix example |
+| Chawla method: two-phase parameter and its definitions, ε chart (re-digitised), holdup chart, validity limits | Chawla (1968), *Forsch. Ing.-Wes.* 34, Bild 12; Chawla (1969), *Chem.-Ing.-Tech.* 41, Abb. 1 |
 | Griffith & Wallis Taylor-bubble coefficient C₁ (chart scale) and bubble slip velocity | Griffith & Wallis (1961) |
 | Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
@@ -48,7 +49,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Area | Item |
 |---|---|
 | Griffith et al. ("Pearson") | Point-by-point digitisation of Thom's friction-multiplier chart (Fig. 6) |
-| Olujić; Chawla | Curve fits and chart digitisations |
+| Olujić | Curve fits and chart digitisations |
 | Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
 | Oil properties | Constants of the one-point viscosity method; Chew & Connally above Rs = 1400 scf/STB |
 | Water properties | Finer digitisation of the gas-in-water solubility chart; one salinity conversion throughout |
