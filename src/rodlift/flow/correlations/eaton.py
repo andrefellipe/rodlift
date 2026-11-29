@@ -33,11 +33,13 @@ References
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Final
 
 import numpy as np
 
 from rodlift._interp import interp2
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
     RE_FIELD,
@@ -123,7 +125,16 @@ def eaton(state: FlowState) -> GradientResult:
     q_m = s.wg / s.rho_g + s.wl / s.rho_l  # ft³/s
 
     x = _ABSCISSA_COEF * math.sqrt(s.wg * wm) / (s.mu_g * float(s.d**2.25))
-    log_f = float(interp2(s.d, math.log10(x), _D_FT, _LOG_X, _LOG_F))
+    log_x = math.log10(x)
+    if not _LOG_X[0] <= log_x <= _LOG_X[-1]:
+        warnings.warn(
+            f"Eaton friction-chart abscissa {x:.4g} is outside the chart; "
+            "using the end of the curve",
+            CorrelationRangeWarning,
+            stacklevel=3,
+        )
+        log_x = min(max(log_x, float(_LOG_X[0])), float(_LOG_X[-1]))
+    log_f = float(interp2(s.d, log_x, _D_FT, _LOG_X, _LOG_F))
     f = float(10.0**log_f) / float((s.wl / wm) ** 0.1)
     friction = f * wm * s.vm**2 / (2.0 * GC * s.d * 144.0 * q_m)
 
