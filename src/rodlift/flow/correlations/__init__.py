@@ -27,6 +27,7 @@ _REGISTRY: Final[dict[str, tuple[str, str]]] = {
     "beggs_brill": ("beggs_brill", "beggs_brill"),
     "beggs_brill_palmer": ("beggs_brill", "beggs_brill_palmer"),
     "orkiszewski": ("orkiszewski", "orkiszewski"),
+    "orkiszewski_modified": ("orkiszewski", "orkiszewski_modified"),
     "duns_ros": ("duns_ros", "duns_ros"),
     "chierici": ("chierici", "chierici"),
     "aziz_govier_fogarasi": ("aziz_govier_fogarasi", "aziz_govier_fogarasi"),

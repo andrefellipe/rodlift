@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `orkiszewski_modified`: Orkiszewski's method with continuous liquid-distribution
+  coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
+  Brill & Mukherjee (1999), Eqs. 4.80–4.84.
+
 ### Fixed
 
 - Hasan & Kabir now follows the model summarised in the Appendix of the 1988 paper

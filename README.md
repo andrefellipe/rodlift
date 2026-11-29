@@ -21,7 +21,7 @@
   Glasø, Singh, Chew–Connally), gas z-factor (Dranchuk–Abou-Kassem with Wichert–Aziz
   sour-gas correction), gas viscosity (Lee–Gonzalez–Eakin), water properties, emulsion
   viscosity and surface tension.
-- **Multiphase flow** – 24 pressure-gradient correlations for vertical, inclined and
+- **Multiphase flow** – 25 pressure-gradient correlations for vertical, inclined and
   horizontal pipes (Beggs–Brill, Hagedorn–Brown, Duns–Ros, Orkiszewski, Aziz et al.,
   Mukherjee–Brill, Hasan–Kabir, Dukler, Eaton, Lockhart–Martinelli and more), seven
   liquid-holdup correlations and mechanistic flow-pattern maps.
