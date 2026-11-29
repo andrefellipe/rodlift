@@ -4,7 +4,7 @@ References
 ----------
 .. [HasanKabir1988] Hasan, A.R. and Kabir, C.S. (1988). "A study of multiphase flow
    behavior in vertical wells." *SPE Prod. Eng.*, 3(2), 263-272.
-.. [TaitelBarneaDukler1980b] Taitel, Y., Bornea, D. and Dukler, A.E. (1980). "Modelling
+.. [TaitelBarneaDukler1980b] Taitel, Y., Barnea, D. and Dukler, A.E. (1980). "Modelling
    flow pattern transitions for steady upward gas-liquid flow in vertical tubes."
    *AIChE J.*, 26(3), 345-354.
 .. [Wallis1969] Wallis, G.B. (1969). *One-Dimensional Two-Phase Flow*. McGraw-Hill.

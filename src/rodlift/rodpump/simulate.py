@@ -1,11 +1,13 @@
 """Dynamic simulation of a sucker-rod pumping system (predictive dynamometer cards).
 
-The rod string is modelled with the damped one-dimensional wave equation
+The rod string is modelled with Gibbs' damped one-dimensional wave equation
+[Gibbs1963]_
 
 ``ρ A ∂²u/∂t² = ∂/∂x (E A ∂u/∂x) − c ρ A ∂u/∂t``
 
-solved with an explicit finite-difference scheme on a grid with ``Δx ≥ a Δt``
-(``a`` = speed of sound in the rods) [Gibbs1963]_, [DotySchmidt1983]_. The upper boundary
+solved here with an explicit finite-difference scheme on a grid with ``Δx ≥ a Δt``
+(``a`` = speed of sound in the rods); Doty & Schmidt [DotySchmidt1983]_ describe a
+related formulation based on the method of characteristics. The upper boundary
 follows the polished-rod motion of the pumping unit; the lower boundary is the pump,
 whose chamber pressure follows from a volume balance of the liquid, the free gas and —
 for unanchored tubing — the tubing stretch, bounded by the intake and discharge

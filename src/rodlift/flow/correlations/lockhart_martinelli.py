@@ -19,7 +19,8 @@ References
    correlation of data for isothermal two-phase, two-component flow in pipes."
    *Chem. Eng. Prog.*, 45(1), 39-48.
 .. [DeGanceAtherton1970] DeGance, A.E. and Atherton, R.W. (1970). "Chemical
-   engineering aspects of two-phase flow." *Chem. Eng.*, 77 (series of articles).
+   engineering aspects of two-phase flow. Part 4: Horizontal flow correlations."
+   *Chem. Eng.*, 77 (July 13, 1970), 95-103.
 """
 
 from __future__ import annotations

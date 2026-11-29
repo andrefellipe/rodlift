@@ -27,7 +27,7 @@ References
 .. [TaitelDukler1976] Taitel, Y. and Dukler, A.E. (1976). "A model for predicting flow
    regime transitions in horizontal and near horizontal gas-liquid flow." *AIChE J.*,
    22(1), 47-55.
-.. [TaitelBarneaDukler1980] Taitel, Y., Bornea, D. and Dukler, A.E. (1980). "Modelling
+.. [TaitelBarneaDukler1980] Taitel, Y., Barnea, D. and Dukler, A.E. (1980). "Modelling
    flow pattern transitions for steady upward gas-liquid flow in vertical tubes."
    *AIChE J.*, 26(3), 345-354.
 .. [BarneaShohamTaitel1982a] Barnea, D., Shoham, O. and Taitel, Y. (1982). "Flow
@@ -244,8 +244,8 @@ def _drift_term(fl: _Fluid) -> float:
 
 
 def _upward_points(fl: _Fluid) -> _UpPoints:
-    d_min = 19.0 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * G))
-    bubble = fl.degrees > 70.0 and fl.d > 0.95 * d_min
+    d_min = 19.01 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * G))
+    bubble = fl.degrees > 70.0 and fl.d > d_min
     vsg3 = float(3.1 * (fl.sigma * G * math.sin(fl.theta) * fl.drho) ** 0.25) / math.sqrt(fl.rho_g)
     vsl2, vsg2 = _db_at_void(fl, _MAX_PACKING)
     if vsg2 >= vsg3:

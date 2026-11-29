@@ -18,7 +18,8 @@ References
 .. [BeggsBrill1973] Beggs, H.D. and Brill, J.P. (1973). "A study of two-phase flow in
    inclined pipes." *J. Pet. Technol.*, 25(5), 607-617.
 .. [Chawla1969] Chawla, J.M. (1969). "Flüssigkeitsinhalt in Rohren für
-   Flüssigkeits/Gas-Gemische bei der Zweiphasenströmung." *Chem.-Ing.-Tech.*, 41(5-6).
+   Flüssigkeits/Gas-Gemische bei der Zweiphasenströmung." *Chem.-Ing.-Tech.*, 41(5-6),
+   328-330. doi:10.1002/cite.330410520.
 .. [Eaton1967] Eaton, B.A., Andrews, D.E., Knowles, C.R., Silberberg, I.H. and
    Brown, K.E. (1967). "The prediction of flow patterns, liquid holdup and pressure
    losses occurring during continuous two-phase flow in horizontal pipelines."

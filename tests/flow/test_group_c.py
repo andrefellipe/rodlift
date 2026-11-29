@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import pytest
 
@@ -178,3 +179,15 @@ def test_olujic_regions() -> None:
 def test_olujic_accelerated_flow_raises() -> None:
     with pytest.raises(ValueError, match="accelerated"):
         olujic(field_state(0.07, 120.0, angle_deg=0.0, dia_in=2.8, deng=5.3, p=600.0))
+
+
+def test_mukherjee_brill_horizontal_uses_uphill_holdup_set() -> None:
+    """Brill & Mukherjee (1999): one coefficient set 'for uphill and horizontal flow'."""
+    kw: dict[str, Any] = {
+        "vsl": 0.3, "vsg": 1.0, "rho_l": 850.0, "rho_g": 30.0, "mu_l": 3e-3,
+        "mu_g": 1.5e-5, "sigma": 0.025, "diameter": 0.1, "pressure": 3e6,
+    }  # fmt: skip
+    mb = get_correlation("mukherjee_brill")
+    at_zero = mb(FlowState(inclination=0.0, **kw)).holdup
+    just_up = mb(FlowState(inclination=math.radians(1e-4), **kw)).holdup
+    assert at_zero == pytest.approx(just_up, rel=1e-4)

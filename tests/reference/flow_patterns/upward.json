@@ -21178,7 +21178,7 @@
     "vsg": 0.010652421973645687
    },
    "outputs": {
-    "pattern": 6,
+    "pattern": 4,
     "level": 0.0,
     "vsg_annular": 3.833075047,
     "vsg_annular_min": 1.946218729,
@@ -27712,7 +27712,7 @@
     "vsg": 0.20312021672725677
    },
    "outputs": {
-    "pattern": 6,
+    "pattern": 4,
     "level": 0.0,
     "vsg_annular": 11.0412302,
     "vsg_annular_min": 4.914002895,

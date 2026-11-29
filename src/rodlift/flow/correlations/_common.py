@@ -48,7 +48,10 @@ def duns_ros_mist(s: FieldState) -> FieldGradient:
 
     No slip between phases. Friction is governed by the gas phase, with an effective wall
     roughness equal to the liquid film thickness, found iteratively from the Weber and
-    viscosity numbers. The gas velocity is corrected for the area taken by the film.
+    viscosity numbers (field units, σ in dyn/cm):
+    ``ε/d = 0.0749 σ/(ρ_g v_sg² d)`` for ``N_we N_μ ≤ 0.005``, otherwise
+    ``ε/d = 0.3713 σ/(ρ_g v_sg² d) (N_we N_μ)^0.302``, bounded by the pipe roughness and
+    0.5. The gas velocity is corrected for the area taken by the film.
     """
     ed_pipe = s.ed
     ed = ed_pipe
@@ -57,7 +60,7 @@ def duns_ros_mist(s: FieldState) -> FieldGradient:
     for _ in range(20):
         prod = 0.093 * (s.rho_g / s.rho_l) * (vsg * s.mu_l / s.sigma) ** 2
         aux = s.rho_g * vsg**2 * s.d
-        edc = 0.0748 * s.sigma / aux if prod <= 0.0045 else 0.338 * prod**0.279 * s.sigma / aux
+        edc = 0.0749 * s.sigma / aux if prod <= 0.005 else 0.3713 * prod**0.302 * s.sigma / aux
         edc = min(max(edc, ed_pipe), 0.5)
         if edc <= 0.05 or abs(edc - ed) <= 1.0e-7:
             break

@@ -165,8 +165,9 @@ class SurfaceMotion:
     ``v = ω S T(θ)`` and position ``x = S (c₀ − Σ (bₙ/n) cos nθ − (aₙ/n) sin nθ)``,
     with stroke length ``S`` and angular speed ``ω = 2π N/60``.
 
-    The default coefficients describe a conventional crank-balanced unit; any unit can
-    be represented by fitting its kinematics.
+    The default coefficients are an example set for a conventional crank-balanced unit,
+    kept for convenience; their original source is not documented. For design work,
+    use coefficients fitted to the kinematics of your pumping unit.
 
     Attributes
     ----------

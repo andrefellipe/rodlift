@@ -1,0 +1,60 @@
+# Verification status
+
+Every correlation in rodlift cites its original publication, and is checked against an
+independent reference implementation (see [Validation](validation.md)). Agreement with a
+reference implementation shows that the code does what it is meant to do; it does not by
+itself prove that each constant matches the printed paper. We are therefore checking the
+constants, equation forms and chart digitisations against the original publications.
+
+!!! warning "Alpha release"
+    Until the items under *Being checked* are confirmed, treat results that depend on
+    them with extra care. Corrections are listed in the [changelog](changelog.md).
+
+## Confirmed
+
+Checked against Brill & Mukherjee (1999), *Multiphase Flow in Wells*, SPE Monograph 17,
+which reproduces the original equations, or against the original publication. Six of the
+monograph's worked examples are part of the test suite (`tests/flow/test_published_examples.py`).
+
+| Item | Source checked |
+|---|---|
+| Duns & Ros dimensionless groups, mist-flow film roughness (Eqs. 4.49–4.50) and rough-wall friction factor (Eq. 4.51) | Brill & Mukherjee (1999) |
+| Hagedorn & Brown chart abscissas, mixture viscosity, friction and acceleration terms; modified method | Brill & Mukherjee (1999); Example 4.2 |
+| Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78) | Brill & Mukherjee (1999); Example 4.4 |
+| Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
+| Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
+| Beggs & Brill coefficients, revised flow-pattern map, friction ratio, Palmer/Payne holdup factors | Brill & Mukherjee (1999); Example 4.7 |
+| Mukherjee & Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table | Brill & Mukherjee (1999) |
+| Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
+| Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), as reproduced in the open literature |
+| Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Published reproduction and Gibbs' patent description |
+| Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
+| Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
+| Guzhov et al. holdup and Eaton et al. holdup group | Published reproductions |
+| Bibliographic details of about 40 references | Publisher and DOI registries |
+
+## Being checked
+
+| Area | Item |
+|---|---|
+| Hasan & Kabir | Taylor-bubble and churn-flow constants; slug-flow friction form |
+| Barnea (annular transition) | Gas-core friction coefficient |
+| Griffith et al. ("Pearson") | Flow-regime map and friction chart |
+| Lockhart & Martinelli; Eaton et al.; Guzhov et al.; Olujić; Yocum; Chawla | Curve fits, chart coefficients and digitisations; Flanigan's velocity definition |
+| Hagedorn & Brown; Duns & Ros; Poettmann & Carpenter; Baxendell & Thomas; Fancher & Brown | Chart digitisations (point by point) |
+| Oil properties | Temperature correction of oil specific gravity (source not found; to be replaced by a standard method); constants of the one-point viscosity method; two constants of the ASTM D341 low-viscosity extension; Lasater, Chew & Connally and Trube chart values |
+| Surface tension | Baker & Swerdloff chart values |
+| Temperature | Shiu & Beggs relaxation-distance coefficient |
+| Rod pump | Default polished-rod motion coefficients (example set, source not documented); typical Gibbs damping factor; rod weight factor for couplings |
+
+## Modelling choices
+
+Where rodlift combines published pieces in its own way, it says so in the API
+documentation. Notable cases:
+
+- **Rod damping** adds Lea's viscous annulus term to Gibbs' coefficient; Lea presents
+  them as alternatives. Set the fluid viscosity to zero for Gibbs damping alone.
+- **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
+  Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Pump displacement** is the plunger stroke relative to the pump barrel, so tubing
+  stretch reduces it for unanchored tubing.

@@ -9,7 +9,7 @@ References
 .. [Palmer1975] Palmer, C.M. (1975). *Evaluation of Inclined Pipe Two-Phase Liquid
    Holdup Correlations Using Experimental Data*. M.S. thesis, University of Tulsa.
 .. [Payne1979] Payne, G.A., Palmer, C.M., Brill, J.P. and Beggs, H.D. (1979).
-   "Evaluation of inclined-pipe, two-phase liquid holdup and pressure-loss correlations
+   "Evaluation of inclined-pipe, two-phase liquid holdup and pressure-loss correlation
    using experimental data." *J. Pet. Technol.*, 31(9), 1198-1208.
 """
 
@@ -107,6 +107,8 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
 
     if palmer:
         hl *= 0.685 if s.theta < 0.0 else 0.924
+        if s.theta > 0.0:  # uphill holdup never below the no-slip holdup
+            hl = max(hl, lam)
 
     rho_s = hl * s.rho_l + (1.0 - hl) * s.rho_g
 

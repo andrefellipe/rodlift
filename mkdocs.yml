@@ -75,4 +75,5 @@ nav:
       - Traverse: api/traverse.md
       - Rod pump: api/rodpump.md
   - Validation: validation.md
+  - Verification status: verification.md
   - Changelog: changelog.md

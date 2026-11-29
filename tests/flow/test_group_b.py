@@ -125,7 +125,9 @@ def test_chierici_slug_holdup_from_bubble_rise_velocity() -> None:
     r = _run("chierici", s)
     assert r.regime == FlowRegime.SLUG
     vb = s.vsg / (1.0 - r.holdup) - s.vm
-    assert 0.1 < vb < 1.0  # m/s, order of 0.35 sqrt(g d)
+    # High liquid Reynolds number: v_b = 0.2 v_m + 0.35 sqrt(g d)  (Eq. 4.106 in
+    # Brill & Mukherjee 1999, after Chierici et al.)
+    assert vb == pytest.approx(0.2 * s.vm + 0.35 * math.sqrt(9.80665 * s.diameter), rel=0.02)
 
 
 def test_duns_ros_small_diameter_number_has_no_bubble_flow() -> None:

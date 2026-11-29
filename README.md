@@ -8,9 +8,10 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-rodlift.andrefellipelabs.com-blue.svg)](https://rodlift.andrefellipelabs.com)
 
-> **Status: pre-alpha.** All four layers are available — fluid properties,
+> **Status: alpha.** All four layers are available — fluid properties,
 > multiphase-flow correlations, pressure traverses and the rod-pump simulator. The API
-> may still change before 1.0.
+> may still change before 1.0, and some constants are still being checked against the
+> original publications ([verification status](https://rodlift.andrefellipelabs.com/verification/)).
 
 ## Features
 
@@ -40,7 +41,7 @@
 ## Installation
 
 ```bash
-pip install rodlift
+pip install --pre rodlift   # pre-release (alpha)
 ```
 
 ## Quick start

@@ -75,7 +75,7 @@ def _regime(s: FieldState) -> FlowRegime:
 
 def _holdup(s: FieldState, regime: FlowRegime) -> float:
     """Liquid holdup [MukherjeeBrill1983]_, limited to [λ_L, 1] (λ_L only for θ ≥ 0)."""
-    if s.theta > 0.0:
+    if s.theta >= 0.0:  # "uphill and horizontal flow"
         c = _C_UPHILL
     elif regime == FlowRegime.STRATIFIED:
         c = _C_DOWN_STRATIFIED

@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0a1] - 2026-11-29
+
+First public pre-release. Some constants are still being checked against the original
+publications; see [Verification status](https://rodlift.andrefellipelabs.com/verification/).
+
+### Fixed (verification)
+
+- Duns & Ros mist-flow film-roughness constants (0.0749, 0.3713, exponent 0.302,
+  threshold 0.005) — affects Duns & Ros, Orkiszewski, Aziz et al. and Chierici et al.
+  in mist and transition flow.
+- Corrections confirmed against Brill & Mukherjee (1999), *Multiphase Flow in Wells*:
+  Aziz et al. slug-flow friction f ρ_L H_L v_m²/(2d); Chierici et al. bubble/slug
+  boundary floor 0.13 and bubble-rise velocity v_b = 0.2 v_m + C₁√(gd) at high liquid
+  Reynolds numbers; Beggs & Brill with Palmer factors keeps the uphill holdup at or
+  above the no-slip holdup; Mukherjee & Brill uses the uphill coefficient set for
+  horizontal flow; minimum diameter for bubble flow 19.01[…]^½ without margin.
+- Worked examples 4.2–4.7 of Brill & Mukherjee (1999) added as tests.
+- References: rod–fluid annulus damping now credited to Lea (1991); one-point
+  viscosity method to Puttagunta, Miadonye & Singh (1992); corrected author name in
+  Taitel, Barnea & Dukler (1980); salinity correction of gas solubility credited to
+  Dodson & Standing (1944); completed pages and titles of several references.
+
 ### Added
 
 - `rodlift.units`: SI/oilfield unit conversions and standard conditions.
@@ -43,3 +65,6 @@ All notable changes to this project are documented here. The format follows
   with liquid and gas compressibility and tubing stretch, rod–fluid viscous damping;
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
+
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...HEAD
+[0.1.0a1]: https://github.com/andrefellipe/rodlift/releases/tag/v0.1.0a1
