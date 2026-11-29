@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pearson (Griffith et al. 1973)** checked against the original MIT report: the
+  slug/annular transition is piecewise in the dimensionless liquid velocity (above 1.5,
+  annular needs v_sg ≥ (7 + 0.06 ρ_L/ρ_G) v_sl in superficial velocities; below, the
+  0.9 + 0.6 N_L line), and friction is the liquid-only value at the mixture mass flux
+  divided by the liquid density (was the slip mixture density, overstating friction by
+  ρ_L/ρ_s). The report's worked example is reproduced.
+
 ### Added
 
 - Hasan & Kabir for **deviated wells** (Hasan & Kabir 1988, "Predicting multiphase flow

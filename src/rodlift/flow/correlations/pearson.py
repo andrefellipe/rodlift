@@ -66,9 +66,13 @@ def _pearson(s: FieldState) -> FieldGradient:
     scale = G_FT * s.d * (s.rho_l - s.rho_g)
     n_l = s.vsl * math.sqrt(s.rho_l / scale)
     n_g = s.vsg * math.sqrt(s.rho_g / scale)
-    l_annular = (7.0 + 0.06 * s.rho_l / s.rho_g) * n_l
-    l_slug = 0.9 + 0.6 * n_l
-    regime = FlowRegime.SLUG if n_g <= min(l_annular, l_slug) else FlowRegime.ANNULAR
+    # Slug/annular transition (TR-81, Eqs. 4-5): above N_L = 1.5 annular flow needs
+    # v_sg >= (7 + 0.06 ρ_L/ρ_G) v_sl (superficial velocities); below, N_G >= 0.9 + 0.6 N_L.
+    if n_l > 1.5:
+        annular = s.vsg >= (7.0 + 0.06 * s.rho_l / s.rho_g) * s.vsl
+    else:
+        annular = n_g >= 0.9 + 0.6 * n_l
+    regime = FlowRegime.ANNULAR if annular else FlowRegime.SLUG
 
     if regime == FlowRegime.SLUG:
         k = math.copysign(float(interp1(abs(theta_deg), _K_ANGLE, _K)), theta_deg)
@@ -83,7 +87,8 @@ def _pearson(s: FieldState) -> FieldGradient:
     rho_s = s.rho_l * hl + s.rho_g * (1.0 - hl)
     re = RE_FIELD * rho_n * s.vm * s.d / s.mu_l
     f = 0.184 / re**0.20
-    friction = f * rho_n * s.vm**2 * (rho_n / rho_s * s_factor) / (2.0 * GC * s.d) / 144.0
+    # TR-81 Eq. 4: liquid-only friction at the mixture mass flux G = ρ_n v_m, times r_f.
+    friction = f * (rho_n * s.vm) ** 2 * s_factor / (2.0 * GC * s.rho_l * s.d) / 144.0
     elevation = rho_s * math.sin(s.theta) / 144.0
     return FieldGradient(friction, elevation, 0.0, hl, regime)
 
@@ -91,16 +96,19 @@ def _pearson(s: FieldState) -> FieldGradient:
 def pearson(state: FlowState) -> GradientResult:
     """Griffith, Lau, Hon & Pearson (1973) correlation for inclined wells [Griffith1973]_.
 
-    * **Flow pattern** (slug or annular) from dimensionless velocities
-      ``N = v_s sqrt(ρ/(g d (ρ_L - ρ_G)))``: slug flow when
-      ``N_G <= min[(7 + 0.06 ρ_L/ρ_G) N_L, 0.9 + 0.6 N_L]``.
+    * **Flow pattern** (slug or annular; bubble flow is treated as slug flow) from the
+      dimensionless velocities ``N = v_s sqrt(ρ/(g d (ρ_L - ρ_G)))``: annular when
+      ``N_L > 1.5`` and ``v_sg >= (7 + 0.06 ρ_L/ρ_G) v_sl``, or when ``N_L <= 1.5`` and
+      ``N_G >= 0.9 + 0.6 N_L`` (Eqs. 4-5 of the report).
     * **Slug-flow holdup** ``H_L = 1 - v_sg/(1.15 v_m + K sqrt(g d))``, with the drift
       coefficient ``K`` tabulated against inclination (maximum near 45°).
     * **Annular-flow holdup** from a slip ratio ``v_G/v_L`` that depends on the density
       ratio: ``H_L = S_v v_sl/(v_sg + S_v v_sl)``.
-    * **Friction** ``f ρ_n v_m² (ρ_n/ρ_s) S / (2d)`` with ``f = 0.184 Re^-0.2`` (no-slip
-      density, liquid viscosity) and the parameter ``S`` read from a chart against the
-      gas mass fraction and the density ratio [BrillBeggs1991]_. Acceleration neglected.
+    * **Friction** ``4f G² r_f / (2 ρ_L d)``: liquid flowing alone at the mixture mass
+      flux ``G = ρ_n v_m`` with the Fanning factor ``f = 0.046 Re^-0.2``, ``Re = G d/μ_L``,
+      times Thom's two-phase multiplier ``r_f`` read from a chart against the gas mass
+      fraction and the density ratio (Eq. 4 and Fig. 6 of the report). Acceleration
+      neglected.
 
     The chart values are digitised from a low-quality figure, so results carry the
     corresponding uncertainty. Developed for upward flow; for downward flow the drift

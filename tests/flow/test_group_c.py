@@ -132,6 +132,47 @@ def test_pearson_drift_peaks_at_intermediate_angle() -> None:
     assert hl[45.0] > hl[10.0]
 
 
+def test_pearson_transition_high_liquid_rate_uses_superficial_velocity_ratio() -> None:
+    """N_L > 1.5: annular only when v_sg >= (7 + 0.06 ρ_L/ρ_G) v_sl (TR-81 Eq. 4)."""
+    boundary = (7.0 + 0.06 * 55.0 / 4.0) * 8.0  # ft/s, with denl 55 and deng 4
+    assert pearson(field_state(8.0, 0.97 * boundary)).regime == FlowRegime.SLUG
+    assert pearson(field_state(8.0, 1.03 * boundary)).regime == FlowRegime.ANNULAR
+    assert pearson(field_state(8.0, 40.0)).regime == FlowRegime.SLUG
+
+
+def test_pearson_transition_low_liquid_rate() -> None:
+    """N_L <= 1.5: annular when N_G >= 0.9 + 0.6 N_L (TR-81 Eq. 5)."""
+    s = field_state(1.0, 1.0)
+    scale = 9.80665 * s.diameter * (s.rho_l - s.rho_g)
+    n_l = s.vsl * math.sqrt(s.rho_l / scale)
+    vsg = (0.9 + 0.6 * n_l) / math.sqrt(s.rho_g / scale) / u.FT  # ft/s
+    assert pearson(field_state(1.0, 0.97 * vsg)).regime == FlowRegime.SLUG
+    assert pearson(field_state(1.0, 1.03 * vsg)).regime == FlowRegime.ANNULAR
+
+
+def test_pearson_friction_is_liquid_only_times_thom_multiplier() -> None:
+    """TR-81 Eq. 4: 4f G² r_f/(2 ρ_L d), f = 0.046 Re^-0.2, Re = G d/μ_L."""
+    s = field_state(2.0, 2.0)
+    r = pearson(s)
+    g = s.rho_l * s.vsl + s.rho_g * s.vsg
+    f4 = 4.0 * 0.046 * (g * s.diameter / s.mu_l) ** -0.2
+    r_f = r.friction / (f4 * g**2 / (2.0 * s.rho_l * s.diameter))
+    assert 1.0 < r_f < 3.0  # Thom multiplier at 2-3 % gas quality
+
+
+def test_pearson_report_worked_example() -> None:
+    """TR-81 appendix, well M-3, first step: 80° from horizontal, D = 0.2493 ft (from the
+    report's flow area), j_f = 1.021 ft/s (Q_f/A; the printed 1.205 is a slip),
+    j_g = 0.2299 ft/s, ρ_f = 44.2, ρ_g = 10.02 lbm/ft³. Report: slug flow, α = 8.52 %
+    (with K2 = 0.44 read at 80°; rodlift's K2 curve gives 0.48)."""
+    s = field_state(
+        1.021, 0.2299, angle_deg=80.0, dia_in=0.2493 * 12.0, denl=44.2, deng=10.02, visl=0.752
+    )
+    r = pearson(s)
+    assert r.regime == FlowRegime.SLUG
+    assert 1.0 - r.holdup == pytest.approx(0.0852, rel=0.05)
+
+
 # ----------------------------------------------------------------------- Yocum
 def test_yocum_no_slip_and_curve_choice() -> None:
     s = field_state(2.0, 5.0, angle_deg=0.0, dia_in=4.0)
