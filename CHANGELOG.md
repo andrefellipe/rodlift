@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0a2] - 2026-11-29
+
+Second pre-release. Equations, constants and charts checked against Brill & Mukherjee
+(1999), Brill & Beggs (1991), ASTM D341-17 and the original papers of Hasan & Kabir,
+Trube, Shiu & Beggs, Barnea and Griffith & Wallis. Several results change; see below.
+
 ### Added
 
 - `shiu_beggs_relaxation_distance(..., wellhead_pressure=...)`: the more accurate
@@ -124,5 +130,6 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...HEAD
+[0.1.0a2]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...v0.1.0a2
 [0.1.0a1]: https://github.com/andrefellipe/rodlift/releases/tag/v0.1.0a1
