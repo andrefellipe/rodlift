@@ -6,8 +6,7 @@ core occupies the fraction ``1 - β`` of the pipe, with effective diameter
 ``d_eff = d sqrt(1 - β)``, mass flux ``G = W_m / ((1-β) A)``, and density and
 viscosity ``(ρ_L λ_L + ρ_g (1-H_L)) / (1-β)``, ``(μ_L λ_L + μ_g (1-H_L)) / (1-β)``.
 The friction gradient is ``f G² / (2 g_c d_eff ρ)`` with the Moody friction factor at
-``Re = d_eff G / μ`` for commercial steel pipe (roughness 0.0457 mm), independent of
-``state.roughness``.
+``Re = d_eff G / μ`` and relative roughness ``ε/d_eff``.
 
 Holdup from the Lockhart & Martinelli curve (:func:`rodlift.flow.holdup.lockhart_martinelli`).
 The method has no acceleration term. It was developed for horizontal pipelines; the
@@ -30,7 +29,7 @@ import math
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, to_field, to_result
 from rodlift.flow.correlations.dukler import holdup_elevation
 from rodlift.flow.friction import moody_friction_factor
-from rodlift.flow.holdup import COMMERCIAL_ROUGHNESS_FT, FIELD_METHODS
+from rodlift.flow.holdup import FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["oliemans"]
@@ -50,7 +49,7 @@ def oliemans(state: FlowState) -> GradientResult:
     rho = (s.rho_l * lam + s.rho_g * (1.0 - hl)) / core
     mu = (s.mu_l * lam + s.mu_g * (1.0 - hl)) / core
     re = RE_FIELD * d_eff * g / mu
-    f = moody_friction_factor(re, COMMERCIAL_ROUGHNESS_FT / d_eff)
+    f = moody_friction_factor(re, s.eps / d_eff)
     friction = f * g**2 / (2.0 * GC * d_eff * rho) / 144.0
     elevation = holdup_elevation(s, hl)
     return to_result(FieldGradient(friction, elevation, 0.0, hl, FlowRegime.UNKNOWN))

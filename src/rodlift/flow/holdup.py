@@ -120,7 +120,7 @@ def martinelli_parameter(s: FieldState) -> tuple[float, float, float, float]:
 
     Returns ``(X, dp_l, re_l, re_g)`` with ``dp_l`` in lbf/ft³ (psf/ft).
     """
-    dp_l, dp_g, re_l, re_g = _single_phase_gradients(s, COMMERCIAL_ROUGHNESS_FT / s.d)
+    dp_l, dp_g, re_l, re_g = _single_phase_gradients(s, s.ed)
     return math.sqrt(dp_l / dp_g), dp_l, re_l, re_g
 
 
@@ -329,8 +329,8 @@ def lockhart_martinelli(state: FlowState) -> float:
 
     ``H_L`` is read from the published curve as a function of the Martinelli parameter
     ``X = sqrt((dp/dL)_L / (dp/dL)_g)``, the ratio of the superficial single-phase
-    friction gradients. These use the Moody friction factor of commercial steel pipe
-    (roughness 0.0457 mm), independent of ``state.roughness``. Limited to 1.
+    friction gradients, from the Moody friction factor at the pipe's relative roughness.
+    Limited to 1.
     """
     return _evaluate(state, "lockhart_martinelli")
 

@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Worked examples of Brill & Beggs (1991), chapters 3 and 4, added as tests
+  (12 examples, vertical wells and a gas pipeline).
 - `orkiszewski_modified`: Orkiszewski's method with continuous liquid-distribution
   coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
   Brill & Mukherjee (1999), Eqs. 4.80–4.84.
@@ -22,6 +24,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Lockhart & Martinelli friction was too low by a factor φ_L** (about 4× at X = 1 and
+  30× in a typical gas pipeline): the DeGance & Atherton curve fits give φ_L, and the
+  multiplier is φ_L². The viscous/turbulent limit is now Re = 1000, and the single-phase
+  gradients (also used by the Lockhart & Martinelli holdup) use the pipe's roughness
+  instead of commercial steel. Brill & Beggs (1991) Example 4.5 is reproduced.
+- Oliemans: friction factor at the pipe's relative roughness.
 - Hasan & Kabir now follows the model summarised in the Appendix of the 1988 paper
   (with the 1989 erratum): the paper's own flow-pattern transitions (bubble/slug at
   f_g = 0.25, dispersed bubble, Hewitt & Roberts churn boundary, annular), churn-flow

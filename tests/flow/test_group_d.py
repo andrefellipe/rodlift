@@ -282,6 +282,6 @@ def test_oliemans_friction_formula() -> None:
     d_eff = math.sqrt(core) * s.diameter
     rho = (s.rho_l * lam + s.rho_g * (1 - h)) / core
     mu = (s.mu_l * lam + s.mu_g * (1 - h)) / core
-    f = moody_friction_factor(d_eff * g / mu, 0.00015 * u.FT / d_eff)
+    f = moody_friction_factor(d_eff * g / mu, s.roughness / d_eff)
     assert r.friction == pytest.approx(f * g**2 / (2 * d_eff * rho), rel=1e-10)
     assert r.acceleration == 0.0
