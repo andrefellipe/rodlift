@@ -1,0 +1,85 @@
+"""Registry of multiphase pressure-gradient correlations.
+
+Every correlation is a function ``f(state: FlowState) -> GradientResult``. Use
+:func:`get_correlation` or :func:`rodlift.flow.pressure_gradient` to select one by name,
+and :func:`available_correlations` to list the implemented ones.
+"""
+
+from __future__ import annotations
+
+import importlib
+from collections.abc import Callable
+from typing import Final
+
+from rodlift.flow.state import FlowState, GradientResult
+
+__all__ = ["CorrelationFunction", "available_correlations", "get_correlation"]
+
+CorrelationFunction = Callable[[FlowState], GradientResult]
+
+# name -> (module, function)
+_REGISTRY: Final[dict[str, tuple[str, str]]] = {
+    "poettmann_carpenter": ("poettmann_carpenter", "poettmann_carpenter"),
+    "baxendell_thomas": ("poettmann_carpenter", "baxendell_thomas"),
+    "fancher_brown": ("poettmann_carpenter", "fancher_brown"),
+    "hagedorn_brown": ("hagedorn_brown", "hagedorn_brown"),
+    "hagedorn_brown_modified": ("hagedorn_brown", "hagedorn_brown_modified"),
+    "beggs_brill": ("beggs_brill", "beggs_brill"),
+    "beggs_brill_palmer": ("beggs_brill", "beggs_brill_palmer"),
+    "orkiszewski": ("orkiszewski", "orkiszewski"),
+    "duns_ros": ("duns_ros", "duns_ros"),
+    "chierici": ("chierici", "chierici"),
+    "aziz_govier_fogarasi": ("aziz_govier_fogarasi", "aziz_govier_fogarasi"),
+    "pearson": ("pearson", "pearson"),
+    "mukherjee_brill": ("mukherjee_brill", "mukherjee_brill"),
+    "hasan_kabir": ("hasan_kabir", "hasan_kabir"),
+    "dukler": ("dukler", "dukler"),
+    "dukler_eaton": ("dukler", "dukler_eaton"),
+    "dukler_hughmark": ("dukler", "dukler_hughmark"),
+    "dukler_minami": ("dukler", "dukler_minami"),
+    "eaton": ("eaton", "eaton"),
+    "lockhart_martinelli": ("lockhart_martinelli", "lockhart_martinelli"),
+    "olujic": ("olujic", "olujic"),
+    "guzhov": ("guzhov", "guzhov"),
+    "yocum": ("yocum", "yocum"),
+    "oliemans": ("oliemans", "oliemans"),
+}
+
+
+def get_correlation(name: str) -> CorrelationFunction:
+    """Return the correlation function registered under ``name``.
+
+    Raises
+    ------
+    ValueError
+        If the name is unknown.
+    NotImplementedError
+        If the correlation is registered but not yet available in this version.
+    """
+    try:
+        module_name, func_name = _REGISTRY[name]
+    except KeyError:
+        known = ", ".join(sorted(_REGISTRY))
+        msg = f"unknown correlation {name!r}; known: {known}"
+        raise ValueError(msg) from None
+    try:
+        module = importlib.import_module(f"{__name__}.{module_name}")
+    except ModuleNotFoundError as exc:
+        if exc.name != f"{__name__}.{module_name}":
+            raise
+        msg = f"correlation {name!r} is not available yet"
+        raise NotImplementedError(msg) from None
+    func: CorrelationFunction = getattr(module, func_name)
+    return func
+
+
+def available_correlations() -> list[str]:
+    """Names of the correlations implemented in this version."""
+    names = []
+    for name in _REGISTRY:
+        try:
+            get_correlation(name)
+        except NotImplementedError:
+            continue
+        names.append(name)
+    return names

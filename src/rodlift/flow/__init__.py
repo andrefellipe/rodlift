@@ -1,0 +1,54 @@
+"""Multiphase gas-liquid flow in pipes.
+
+:class:`FlowState` describes the local flow conditions; each correlation turns it into
+a :class:`GradientResult` (friction, elevation and acceleration components of the
+pressure loss per unit length, plus liquid holdup and flow regime).
+
+Examples
+--------
+>>> from rodlift.flow import FlowState, pressure_gradient
+>>> state = FlowState(vsl=1.0, vsg=2.0, rho_l=850.0, rho_g=60.0, mu_l=2e-3,
+...                   mu_g=1.5e-5, sigma=0.025, diameter=0.0762, pressure=8e6)
+>>> g = pressure_gradient(state, method="beggs_brill")
+>>> round(g.total)  # Pa/m
+4622
+"""
+
+from rodlift.flow import friction, holdup, patterns
+from rodlift.flow.correlations import available_correlations, get_correlation
+from rodlift.flow.single_phase import single_phase_gradient
+from rodlift.flow.state import FlowRegime, FlowState, GradientResult
+
+__all__ = [
+    "FlowRegime",
+    "FlowState",
+    "GradientResult",
+    "available_correlations",
+    "friction",
+    "get_correlation",
+    "holdup",
+    "patterns",
+    "pressure_gradient",
+    "single_phase_gradient",
+]
+
+_SINGLE_PHASE_LIMIT = 0.001
+
+
+def pressure_gradient(state: FlowState, method: str = "beggs_brill") -> GradientResult:
+    """Pressure gradient with the named correlation.
+
+    When the no-slip liquid holdup is at most 0.001 or at least 0.999, the flow is
+    treated as single phase (:func:`single_phase_gradient`) regardless of ``method``.
+
+    Parameters
+    ----------
+    state
+        Local flow conditions.
+    method
+        Correlation name; see :func:`available_correlations`.
+    """
+    lam = state.no_slip_holdup
+    if lam <= _SINGLE_PHASE_LIMIT or lam >= 1.0 - _SINGLE_PHASE_LIMIT:
+        return single_phase_gradient(state)
+    return get_correlation(method)(state)

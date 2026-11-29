@@ -1,0 +1,60 @@
+"""Lockhart & Martinelli (1949) two-phase friction multiplier for horizontal pipes.
+
+The friction gradient is the superficial-liquid gradient times the two-phase
+multiplier ``φ_L²(X)``, where ``X = sqrt((dp/dL)_L / (dp/dL)_g)`` is the Martinelli
+parameter. The superficial single-phase gradients use the Moody friction factor of
+commercial steel pipe (roughness 0.0457 mm), independent of ``state.roughness``.
+Each phase is classified as viscous (``Re <= 2000``) or turbulent, and ``φ_L²`` is taken
+from the curve-fits of DeGance & Atherton to the four Lockhart-Martinelli curves
+(viscous-viscous, viscous-turbulent, turbulent-viscous, turbulent-turbulent).
+
+Holdup from the Lockhart & Martinelli curve (:func:`rodlift.flow.holdup.lockhart_martinelli`).
+The method has no acceleration term. It was developed for horizontal pipes; the
+elevation term is added from the slip mixture density, which is only meaningful for
+small inclinations. No flow regime is identified.
+
+References
+----------
+.. [LockhartMartinelli1949] Lockhart, R.W. and Martinelli, R.C. (1949). "Proposed
+   correlation of data for isothermal two-phase, two-component flow in pipes."
+   *Chem. Eng. Prog.*, 45(1), 39-48.
+.. [DeGanceAtherton1970] DeGance, A.E. and Atherton, R.W. (1970). "Chemical
+   engineering aspects of two-phase flow." *Chem. Eng.*, 77 (series of articles).
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Final
+
+from rodlift.flow._field import FieldGradient, to_field, to_result
+from rodlift.flow.correlations.dukler import holdup_elevation
+from rodlift.flow.holdup import FIELD_METHODS, martinelli_parameter
+from rodlift.flow.state import FlowRegime, FlowState, GradientResult
+
+__all__ = ["lockhart_martinelli"]
+
+_RE_VISCOUS: Final = 2000.0
+# ln(φ_L²) = Σ c_k (ln X)^k for (liquid, gas) = (viscous|turbulent, viscous|turbulent)
+_PHI_COEF: Final[dict[tuple[bool, bool], tuple[float, ...]]] = {
+    (False, False): (0.97995, -0.42951, 0.09563, -0.00547, 0.00142, 0.00011),
+    (False, True): (1.23807, -0.46844, 0.07189, -0.00444, -0.00070, 0.00012),
+    (True, False): (1.24907, -0.44314, 0.06680, -0.00521, -0.00057, 0.00012),
+    (True, True): (1.44065, -0.50445, 0.06212, -0.00106, -0.00101, 0.00003, 0.00002),
+}
+
+
+def lockhart_martinelli(state: FlowState) -> GradientResult:
+    """Lockhart & Martinelli method [LockhartMartinelli1949]_.
+
+    See the module description. ``dp/dL = φ_L²(X) (dp/dL)_L``.
+    """
+    s = to_field(state)
+    hl = FIELD_METHODS["lockhart_martinelli"](s)
+    x, dp_l, re_l, re_g = martinelli_parameter(s)
+    y = math.log(x)
+    coef = _PHI_COEF[(re_l > _RE_VISCOUS, re_g > _RE_VISCOUS)]
+    phi_l2 = math.exp(sum(c * y**k for k, c in enumerate(coef)))
+    friction = phi_l2 * dp_l / 144.0
+    elevation = holdup_elevation(s, hl)
+    return to_result(FieldGradient(friction, elevation, 0.0, hl, FlowRegime.UNKNOWN))

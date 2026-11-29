@@ -1,0 +1,418 @@
+"""Liquid-holdup correlations for gas-liquid flow in horizontal pipes.
+
+Each function takes a :class:`~rodlift.flow.FlowState` and returns the in-situ liquid
+volume fraction ``H_L``; :func:`liquid_holdup` selects one by name. These holdups are
+used by the horizontal pressure-loss methods (Dukler, Eaton, Lockhart & Martinelli,
+Oliemans) but can be combined with any other method.
+
+Chart-based correlations are evaluated from digitised curves by piecewise-linear
+interpolation with linear extrapolation beyond the tabulated range.
+
+References
+----------
+.. [Hughmark1962] Hughmark, G.A. (1962). "Holdup in gas-liquid flow."
+   *Chem. Eng. Prog.*, 58(4), 62-65.
+.. [LockhartMartinelli1949] Lockhart, R.W. and Martinelli, R.C. (1949). "Proposed
+   correlation of data for isothermal two-phase, two-component flow in pipes."
+   *Chem. Eng. Prog.*, 45(1), 39-48.
+.. [BeggsBrill1973] Beggs, H.D. and Brill, J.P. (1973). "A study of two-phase flow in
+   inclined pipes." *J. Pet. Technol.*, 25(5), 607-617.
+.. [Chawla1969] Chawla, J.M. (1969). "Flüssigkeitsinhalt in Rohren für
+   Flüssigkeits/Gas-Gemische bei der Zweiphasenströmung." *Chem.-Ing.-Tech.*, 41(5-6).
+.. [Eaton1967] Eaton, B.A., Andrews, D.E., Knowles, C.R., Silberberg, I.H. and
+   Brown, K.E. (1967). "The prediction of flow patterns, liquid holdup and pressure
+   losses occurring during continuous two-phase flow in horizontal pipelines."
+   *J. Pet. Technol.*, 19(6), 815-828.
+.. [Dukler1964] Dukler, A.E., Wicks, M. and Cleveland, R.G. (1964). "Frictional
+   pressure drop in two-phase flow: B. An approach through similarity analysis."
+   *AIChE J.*, 10(1), 44-51.
+.. [MinamiBrill1987] Minami, K. and Brill, J.P. (1987). "Liquid holdup in wet-gas
+   pipelines." *SPE Prod. Eng.*, 2(1), 36-44.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
+   Wells*. SPE Monograph 17.
+"""
+
+from __future__ import annotations
+
+import math
+import warnings
+from collections.abc import Callable
+from typing import Final
+
+import numpy as np
+
+from rodlift._interp import interp1, interp2
+from rodlift.exceptions import ConvergenceWarning
+from rodlift.flow._field import G_FT, RE_FIELD, FieldState, to_field
+from rodlift.flow.friction import moody_friction_factor
+from rodlift.flow.state import FlowState
+
+__all__ = [
+    "HOLDUP_METHODS",
+    "beggs_brill",
+    "chawla",
+    "dukler",
+    "eaton",
+    "hughmark",
+    "liquid_holdup",
+    "lockhart_martinelli",
+    "minami_brill",
+]
+
+COMMERCIAL_ROUGHNESS_FT: Final = 0.00015
+"""Wall roughness of commercial steel pipe, ft, used by the chart methods."""
+
+_MAX_ITER: Final = 200
+
+
+# --------------------------------------------------------------------------- #
+# Hughmark
+# --------------------------------------------------------------------------- #
+def _hughmark_k(z: float) -> float:
+    """Hughmark's flow factor K(Z), polynomial fit of the published curve, 1 <= Z <= 100."""
+    z = min(max(z, 1.0), 100.0)
+    if z <= 10.0:
+        return -0.163673 + 0.310372 * z - 0.0352491 * z**2 + 0.001366 * z**3
+    return 0.726662 + 0.0063636 * z - 7.63565e-5 * z**2 + 3.80839e-7 * z**3
+
+
+def _hughmark(s: FieldState) -> float:
+    lam = s.lam
+    g_m = s.rho_ns * s.vm  # mass flux, lbm/(ft² s)
+    fr_term = float(s.froude**0.125) / float(lam**0.25)
+    hl = lam
+    for _ in range(_MAX_ITER):
+        mu = s.mu_g * (1.0 - hl) + s.mu_l * hl
+        re = RE_FIELD * g_m * s.d / mu
+        z = float(re ** (1.0 / 6.0)) * fr_term
+        new = 1.0 - _hughmark_k(z) * (1.0 - lam)
+        if abs(new - hl) <= 1.0e-12:
+            return new
+        hl = new
+    warnings.warn("Hughmark holdup iteration did not converge", ConvergenceWarning, stacklevel=3)
+    return hl
+
+
+# --------------------------------------------------------------------------- #
+# Lockhart & Martinelli
+# --------------------------------------------------------------------------- #
+# log10(X) -> log10(H_L)
+_LM_LOG_X: Final = np.array(
+    [-1.76829, -1.31707, -0.48780, -0.28049, -0.17070, -0.04878, 0.18536, 0.39024, 1.0]
+)
+_LM_LOG_HL: Final = np.array(
+    [-1.86585, -1.50000, -0.87805, -0.75609, -0.68293, -0.63415, -0.53658, -0.46341, -0.24390]
+)
+
+
+def _single_phase_gradients(s: FieldState, ed: float) -> tuple[float, float, float, float]:
+    """Superficial liquid and gas friction gradients (lbf/ft³) and Reynolds numbers."""
+    re_l = RE_FIELD * s.rho_l * s.vsl * s.d / s.mu_l
+    re_g = RE_FIELD * s.rho_g * s.vsg * s.d / s.mu_g
+    dp_l = moody_friction_factor(re_l, ed) * s.rho_l * s.vsl**2 / (2.0 * G_FT * s.d)
+    dp_g = moody_friction_factor(re_g, ed) * s.rho_g * s.vsg**2 / (2.0 * G_FT * s.d)
+    return dp_l, dp_g, re_l, re_g
+
+
+def martinelli_parameter(s: FieldState) -> tuple[float, float, float, float]:
+    """Martinelli parameter X, superficial liquid gradient and Reynolds numbers (internal).
+
+    Returns ``(X, dp_l, re_l, re_g)`` with ``dp_l`` in lbf/ft³ (psf/ft).
+    """
+    dp_l, dp_g, re_l, re_g = _single_phase_gradients(s, COMMERCIAL_ROUGHNESS_FT / s.d)
+    return math.sqrt(dp_l / dp_g), dp_l, re_l, re_g
+
+
+def _lockhart_martinelli(s: FieldState) -> float:
+    x, _, _, _ = martinelli_parameter(s)
+    q = float(interp1(math.log10(x), _LM_LOG_X, _LM_LOG_HL))
+    return min(float(10.0**q), 1.0)
+
+
+# --------------------------------------------------------------------------- #
+# Beggs & Brill (distributed pattern)
+# --------------------------------------------------------------------------- #
+def _beggs_brill(s: FieldState) -> float:
+    lam = s.lam
+    hl = 1.065 * float(lam**0.5824) / float(s.froude**0.0609)
+    return min(max(hl, lam), 1.0)
+
+
+# --------------------------------------------------------------------------- #
+# Chawla
+# --------------------------------------------------------------------------- #
+# Low-parameter branch: log10(parameter) -> log10(eps)
+_CH_X_LOW: Final = np.array([-5.904203, -3.63770])
+_CH_E_LOW: Final = np.array([-5.000000, -2.70149])
+# Roughness-dependent branch: eps/D (rows) x log10(parameter) (columns) -> log10(eps)
+_CH_ED: Final = np.array([1.0e-6, 1.0e-5, 1.0e-4, 1.0e-3])
+_CH_X: Final = np.array(
+    [-3.63770, -3.49275, -3.27246, -3.13043, -2.98551, -2.83768, -2.66377, -2.43188, -0.69565]
+)
+_CH_E: Final = np.array(
+    [
+        [-2.70149, -2.70149, -2.70149, -2.70149],
+        [-2.61194, -2.55224, -2.55224, -2.55224],
+        [-2.43283, -2.34328, -2.34328, -2.34328],
+        [-2.34328, -2.25373, -2.19403, -2.19403],
+        [-2.26866, -2.16418, -2.07446, -2.07446],
+        [-2.16418, -2.05672, -1.92537, -1.92537],
+        [-2.04478, -1.92537, -1.80597, -1.72836],
+        [-1.92239, -1.80597, -1.68557, -1.56716],
+        [-1.01492, -0.97015, -0.94030, -0.88060],
+    ]
+).T
+# Viscosity ratio (rows) x log10(eps) (columns) -> log10(H_L)
+_CH_VISC: Final = np.array([40.0, 50.0, 100.0, 200.0, 400.0, 800.0, 1200.0, 1600.0, 4000.0])
+_CH_LOG_EPS: Final = np.array([-3.0, -1.0, -0.6989, -0.3010])
+_CH_HL: Final = np.array(
+    [
+        [-1.6989, -1.6575, -1.5199, -1.3851, -1.2518, -1.1157, -1.0385, -0.9431, -0.8068],
+        [-0.1675, -0.1611, -0.1487, -0.1249, -0.1023, -0.0861, -0.0757, -0.0555, -0.0409],
+        [-0.0222] * 9,
+        [0.0] * 9,
+    ]
+).T
+
+
+def _chawla(s: FieldState) -> float:
+    wm = s.wl + s.wg
+    x = s.wg / wm  # gas mass fraction
+    g_l = wm / s.area * (1.0 - x)  # liquid mass flux, lbm/(ft² s)
+    visc_ratio = s.mu_l / s.mu_g
+    re_l = RE_FIELD * g_l * s.d / s.mu_l
+    fr_l = g_l**2 / (G_FT * s.rho_l**2 * s.d)
+    param = (
+        (1.0 - x)
+        / x
+        * float((re_l * fr_l) ** (-1.0 / 6.0))
+        * float((s.rho_l / s.rho_g) ** -0.9)
+        * float(visc_ratio**-0.5)
+    )
+    log_param = math.log10(param)
+    if log_param > _CH_X[0]:
+        ed = COMMERCIAL_ROUGHNESS_FT / s.d
+        log_eps = float(interp2(ed, log_param, _CH_ED, _CH_X, _CH_E))
+    else:
+        log_eps = float(interp1(log_param, _CH_X_LOW, _CH_E_LOW))
+    return float(10.0 ** float(interp2(visc_ratio, log_eps, _CH_VISC, _CH_LOG_EPS, _CH_HL)))
+
+
+# --------------------------------------------------------------------------- #
+# Eaton and Minami & Brill
+# --------------------------------------------------------------------------- #
+_P_BASE: Final = 14.65  # psia
+_N_LB: Final = 0.00226  # base liquid viscosity number
+
+# log10(abscissa) -> H_L
+_EATON_LOG_X: Final = np.array(
+    [
+        -3.0, -2.6990, -2.3979, -2.22185, -2.0969, -2.0, -1.6990, -1.3979, -1.22185,
+        -1.0969, -1.0, -0.6990, -0.3979, -0.22185, -0.0969, 0.0, 0.3010, 0.6020,
+        0.77815, 0.9031, 1.0,
+    ]
+)  # fmt: skip
+_EATON_HL: Final = np.array(
+    [
+        0.0091, 0.0091, 0.0091, 0.0091, 0.0136, 0.0182, 0.0545, 0.1182, 0.1818, 0.2182,
+        0.2454, 0.3818, 0.5364, 0.6364, 0.7000, 0.7454, 0.8500, 0.9182, 0.9454, 0.9591,
+        0.9682,
+    ]
+)  # fmt: skip
+
+
+def eaton_abscissa(s: FieldState) -> float:
+    """Eaton's holdup group, limited to the charted range [0.001, 10] (internal)."""
+    z = (
+        float(s.n_lv**0.575)
+        / (s.n_gv * float(s.n_d**0.0277))
+        * float((s.p / _P_BASE) ** 0.05)
+        * float((s.n_l / _N_LB) ** 0.10)
+    )
+    return min(max(z, 0.001), 10.0)
+
+
+def _eaton(s: FieldState) -> float:
+    return float(interp1(math.log10(eaton_abscissa(s)), _EATON_LOG_X, _EATON_HL))
+
+
+def _minami_brill(s: FieldState) -> float:
+    z = eaton_abscissa(s)
+    return 1.0 - math.exp(-float(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
+
+
+# --------------------------------------------------------------------------- #
+# Dukler
+# --------------------------------------------------------------------------- #
+_DK_RE: Final = np.array(
+    [100.0, 500.0, 1000.0, 2500.0, 5000.0, 1.0e4, 2.5e4, 5.0e4, 1.0e5, 2.0e5, 1.0e7]
+)
+_DK_LAM: Final = np.array([0.001, 0.002, 0.003, 0.005, 0.007, 0.01, 0.02, 0.03, 0.05, 0.1, 1.0])
+# rows: Reynolds number; columns: no-slip holdup
+_DK_HL: Final = np.array(
+    [
+        [0.35, 0.44, 0.48, 0.54, 0.55, 0.57, 0.59, 0.6, 0.62, 0.68, 1.0],
+        [0.14, 0.21, 0.245, 0.3, 0.325, 0.355, 0.41, 0.435, 0.47, 0.53, 1.0],
+        [0.075, 0.125, 0.16, 0.215, 0.25, 0.28, 0.335, 0.365, 0.4, 0.46, 1.0],
+        [0.041, 0.074, 0.1, 0.148, 0.17, 0.21, 0.25, 0.28, 0.32, 0.38, 1.0],
+        [0.024, 0.05, 0.073, 0.11, 0.138, 0.17, 0.235, 0.26, 0.3, 0.38, 1.0],
+        [0.0155, 0.034, 0.053, 0.084, 0.11, 0.13, 0.2, 0.23, 0.265, 0.34, 1.0],
+        [0.01, 0.0205, 0.033, 0.052, 0.07, 0.094, 0.148, 0.175, 0.21, 0.28, 1.0],
+        [0.0061, 0.0125, 0.019, 0.0325, 0.043, 0.06, 0.098, 0.127, 0.16, 0.23, 1.0],
+        [0.0037, 0.0072, 0.011, 0.018, 0.0245, 0.034, 0.06, 0.08, 0.11, 0.17, 1.0],
+        [0.0019, 0.0037, 0.0054, 0.0088, 0.012, 0.017, 0.032, 0.045, 0.066, 0.12, 1.0],
+        [0.001, 0.002, 0.0031, 0.0051, 0.007, 0.01, 0.0205, 0.031, 0.052, 0.105, 1.0],
+    ]
+)
+_DK_LOG_LAM: Final = np.log10(_DK_LAM)
+_DK_LOG_HL: Final = np.log10(_DK_HL)
+
+
+def _dukler(s: FieldState) -> float:
+    lam = s.lam
+    log_lam = math.log10(lam)
+    mu_ns = s.mu_ns
+    hl = lam
+    for _ in range(_MAX_ITER):
+        rho_k = s.rho_l * lam**2 / hl + s.rho_g * (1.0 - lam) ** 2 / (1.0 - hl)
+        re = RE_FIELD * rho_k * s.vm * s.d / mu_ns
+        new = float(10.0 ** float(interp2(re, log_lam, _DK_RE, _DK_LOG_LAM, _DK_LOG_HL)))
+        new = min(max(new, 0.001), 1.0)
+        if abs(new - hl) <= 1.0e-12 or new >= 1.0:
+            return new
+        hl = new
+    warnings.warn("Dukler holdup iteration did not converge", ConvergenceWarning, stacklevel=3)
+    return hl
+
+
+# --------------------------------------------------------------------------- #
+# Public API
+# --------------------------------------------------------------------------- #
+FIELD_METHODS: Final[dict[str, Callable[[FieldState], float]]] = {
+    "hughmark": _hughmark,
+    "lockhart_martinelli": _lockhart_martinelli,
+    "beggs_brill": _beggs_brill,
+    "chawla": _chawla,
+    "eaton": _eaton,
+    "dukler": _dukler,
+    "minami_brill": _minami_brill,
+}
+"""Field-unit implementations by method name (internal)."""
+
+HOLDUP_METHODS: Final = tuple(FIELD_METHODS)
+"""Names accepted by :func:`liquid_holdup`."""
+
+
+def _evaluate(state: FlowState, method: str) -> float:
+    if state.vsg == 0.0:
+        return 1.0
+    if state.vsl == 0.0:
+        return 0.0
+    return FIELD_METHODS[method](to_field(state))
+
+
+def hughmark(state: FlowState) -> float:
+    """Liquid holdup after Hughmark [Hughmark1962]_.
+
+    ``H_L = 1 - K (1 - λ_L)``, with the flow factor ``K`` a function of
+    ``Z = Re^(1/6) Fr^(1/8) / λ_L^(1/4)``. The Reynolds number ``Re = d G_m / μ``
+    uses the holdup-weighted viscosity ``μ = μ_L H_L + μ_g (1 - H_L)``, so the
+    equation is solved by successive substitution. ``Fr = v_m² / (g d)``. ``K(Z)`` is a
+    polynomial fit of the published curve; ``Z`` is limited to [1, 100].
+    """
+    return _evaluate(state, "hughmark")
+
+
+def lockhart_martinelli(state: FlowState) -> float:
+    """Liquid holdup from the Lockhart & Martinelli curve [LockhartMartinelli1949]_.
+
+    ``H_L`` is read from the published curve as a function of the Martinelli parameter
+    ``X = sqrt((dp/dL)_L / (dp/dL)_g)``, the ratio of the superficial single-phase
+    friction gradients. These use the Moody friction factor of commercial steel pipe
+    (roughness 0.0457 mm), independent of ``state.roughness``. Limited to 1.
+    """
+    return _evaluate(state, "lockhart_martinelli")
+
+
+def beggs_brill(state: FlowState) -> float:
+    """Horizontal holdup of the Beggs & Brill *distributed* pattern [BeggsBrill1973]_.
+
+    ``H_L = 1.065 λ_L^0.5824 / Fr^0.0609``, limited to ``[λ_L, 1]``. No flow-pattern
+    selection and no inclination correction (see
+    :func:`rodlift.flow.correlations.beggs_brill.beggs_brill` for the full method).
+    """
+    return _evaluate(state, "beggs_brill")
+
+
+def chawla(state: FlowState) -> float:
+    """Liquid holdup after Chawla [Chawla1969]_.
+
+    A parameter built from the gas mass fraction ``x``, the liquid Reynolds and Froude
+    numbers (from the superficial liquid mass flux), the density ratio and the
+    viscosity ratio, ``(1-x)/x (Re_L Fr_L)^(-1/6) (ρ_L/ρ_g)^(-0.9) (μ_L/μ_g)^(-0.5)``,
+    gives an intermediate quantity ``ε`` from a chart that depends on the relative
+    roughness (commercial steel, 0.0457 mm); ``H_L`` is then read from a second chart
+    in ``ε`` and the viscosity ratio.
+    """
+    return _evaluate(state, "chawla")
+
+
+def eaton(state: FlowState) -> float:
+    """Liquid holdup after Eaton et al. [Eaton1967]_.
+
+    ``H_L`` is read from the published curve as a function of
+    ``N_Lv^0.575 / (N_gv N_d^0.0277) (p/p_b)^0.05 (N_L/N_LB)^0.1`` with
+    ``p_b = 14.65 psia`` and ``N_LB = 0.00226`` [BrillMukherjee1999]_. The abscissa is
+    limited to the charted range [0.001, 10].
+    """
+    return _evaluate(state, "eaton")
+
+
+def dukler(state: FlowState) -> float:
+    """Liquid holdup after Dukler et al. [Dukler1964]_.
+
+    ``H_L`` is read from the published chart as a function of the no-slip holdup and
+    the two-phase Reynolds number ``Re_k = d v_m ρ_k / μ_ns`` with
+    ``ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)``; since ``Re_k`` depends on ``H_L``
+    the chart is applied by successive substitution. Limited to [0.001, 1].
+    """
+    return _evaluate(state, "dukler")
+
+
+def minami_brill(state: FlowState) -> float:
+    """Liquid holdup after Minami & Brill, wet-gas equation [MinamiBrill1987]_.
+
+    ``H_L = 1 - exp(-((ln Z + 9.21) / 8.7115)^4.3374)`` where ``Z`` is Eaton's holdup
+    group (see :func:`eaton`), limited to [0.001, 10].
+    """
+    return _evaluate(state, "minami_brill")
+
+
+def liquid_holdup(state: FlowState, method: str = "eaton") -> float:
+    """Liquid holdup with the named method.
+
+    Parameters
+    ----------
+    state
+        Local flow conditions.
+    method
+        One of :data:`HOLDUP_METHODS`: ``"hughmark"``, ``"lockhart_martinelli"``,
+        ``"beggs_brill"``, ``"chawla"``, ``"eaton"``, ``"dukler"`` or
+        ``"minami_brill"``.
+
+    Returns
+    -------
+    float
+        In-situ liquid volume fraction. 1 when there is no gas, 0 when there is no
+        liquid.
+
+    Raises
+    ------
+    ValueError
+        If the method is unknown.
+    """
+    if method not in FIELD_METHODS:
+        known = ", ".join(HOLDUP_METHODS)
+        msg = f"unknown holdup method {method!r}; known: {known}"
+        raise ValueError(msg)
+    return _evaluate(state, method)

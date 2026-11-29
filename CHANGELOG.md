@@ -21,3 +21,14 @@ All notable changes to this project are documented here. The format follows
   gas–liquid surface tension (Baker–Swerdloff, Hough et al.).
 - `rodlift.pvt.BlackOil`: combined black-oil fluid model with optional laboratory PVT
   table.
+- `rodlift.flow`: `FlowState` / `GradientResult` API, `pressure_gradient` dispatcher and
+  single-phase gradient.
+- 24 multiphase pressure-gradient correlations: Poettmann–Carpenter, Baxendell–Thomas,
+  Fancher–Brown, Hagedorn–Brown (original and modified), Beggs–Brill (original and with
+  Palmer's corrections), Orkiszewski, Duns–Ros, Chierici et al., Aziz–Govier–Fogarasi,
+  Griffith et al. (Pearson), Mukherjee–Brill, Hasan–Kabir, Dukler (four holdup options),
+  Eaton, Lockhart–Martinelli, Oliemans, Olujić, Guzhov and Yocum.
+- `rodlift.flow.holdup`: seven liquid-holdup correlations.
+- `rodlift.flow.patterns`: mechanistic flow-pattern prediction (Taitel–Dukler,
+  Taitel–Barnea–Dukler, Barnea et al.) for all inclinations.
+- `rodlift.flow.friction`: Colebrook / Duns–Ros rough-wall and smooth-pipe factors.
