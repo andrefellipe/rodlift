@@ -3,7 +3,7 @@
 References
 ----------
 .. [Olujic1985] Olujić, Ž. (1985). "Predicting two-phase-flow friction loss in
-   horizontal pipes." *Chem. Eng.*, 92(13), June 24, 1985.
+   horizontal pipes." *Chem. Eng.*, 92(13), 45-50.
 .. [Bankoff1960] Bankoff, S.G. (1960). "A variable density single-fluid model for
    two-phase flow with particular reference to steam-water flow." *J. Heat Transfer*,
    82(4), 265-272.

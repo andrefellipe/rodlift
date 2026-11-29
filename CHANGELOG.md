@@ -11,6 +11,15 @@ All notable changes to this project are documented here. The format follows
 First public pre-release. Some constants are still being checked against the original
 publications; see [Verification status](https://rodlift.andrefellipelabs.com/verification/).
 
+### Fixed (verification)
+
+- Duns & Ros mist-flow film-roughness constants (0.0749, 0.3713, exponent 0.302,
+  threshold 0.005) — affects Duns & Ros, Orkiszewski, Aziz et al. and Chierici et al.
+  in mist and transition flow.
+- References: rod–fluid annulus damping now credited to Lea (1991); one-point
+  viscosity method to Puttagunta, Miadonye & Singh (1992); corrected author name in
+  Taitel, Barnea & Dukler (1980); completed pages and titles of several references.
+
 ### Added
 
 - `rodlift.units`: SI/oilfield unit conversions and standard conditions.

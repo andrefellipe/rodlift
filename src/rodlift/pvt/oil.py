@@ -13,7 +13,8 @@ scalars or arrays (broadcast together).
 References
 ----------
 .. [Standing1947] Standing, M.B. (1947). "A pressure-volume-temperature correlation for
-   mixtures of California oils and gases." *Drilling and Production Practice*, API.
+   mixtures of California oils and gases." *Drilling and Production Practice*, API,
+   275-287.
 .. [Standing1977] Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field
    Hydrocarbon Systems*. SPE, Dallas.
 .. [Lasater1958] Lasater, J.A. (1958). "Bubble point pressure correlation."
@@ -29,15 +30,17 @@ References
 .. [Katz1942] Katz, D.L. (1942). "Prediction of the shrinkage of crude oils."
    *Drilling and Production Practice*, API.
 .. [Beal1946] Beal, C. (1946). "The viscosity of air, water, natural gas, crude oil and
-   its associated gases at oil field temperatures and pressures." *Trans. AIME*, 165.
+   its associated gases at oil field temperatures and pressures." *Trans. AIME*, 165,
+   94-115.
 .. [BeggsRobinson1975] Beggs, H.D. and Robinson, J.R. (1975). "Estimating the viscosity
    of crude oil systems." *J. Pet. Technol.*, 27(9), 1140-1141.
 .. [EgbogahNg1990] Egbogah, E.O. and Ng, J.T. (1990). "An improved temperature-viscosity
    correlation for crude oil systems." *J. Pet. Sci. Eng.*, 4(3), 197-200.
 .. [ChewConnally1959] Chew, J. and Connally, C.A. (1959). "A viscosity correlation for
    gas-saturated crude oils." *Trans. AIME*, 216, 23-25.
-.. [Singh1993] Singh, B., Miadonye, A. and Puttagunta, V.R. (1993). "Heavy oil viscosity
-   range from one test." *Hydrocarbon Processing*, 72(8), 157-162.
+.. [Puttagunta1992] Puttagunta, V.R., Miadonye, A. and Singh, B. (1992).
+   "Viscosity-temperature correlation for prediction of kinematic viscosity of
+   conventional petroleum liquids." *Chem. Eng. Res. Des.*, 70(A6), 627-631.
 .. [ASTMD341] ASTM D341. *Standard Practice for Viscosity-Temperature Equations and
    Charts for Liquid Petroleum or Hydrocarbon Products*. ASTM International.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
@@ -616,7 +619,8 @@ def dead_oil_viscosity(
           the pour point; requires ``pour_point``.
         * ``"egbogah_ng"`` – Egbogah & Ng's refit of Beggs-Robinson [EgbogahNg1990]_.
         * ``"glaso"`` – [Glaso1980]_.
-        * ``"singh"`` – one-point method of Singh et al. [Singh1993]_. Requires
+        * ``"singh"`` – one-point kinematic-viscosity method of Puttagunta, Miadonye &
+          Singh [Puttagunta1992]_. Requires
           ``reference`` with one point (only the first is used).
     pour_point
         Oil pour point, K (``"egbogah_ng_pour_point"`` only).

@@ -27,7 +27,7 @@ References
 .. [TaitelDukler1976] Taitel, Y. and Dukler, A.E. (1976). "A model for predicting flow
    regime transitions in horizontal and near horizontal gas-liquid flow." *AIChE J.*,
    22(1), 47-55.
-.. [TaitelBarneaDukler1980] Taitel, Y., Bornea, D. and Dukler, A.E. (1980). "Modelling
+.. [TaitelBarneaDukler1980] Taitel, Y., Barnea, D. and Dukler, A.E. (1980). "Modelling
    flow pattern transitions for steady upward gas-liquid flow in vertical tubes."
    *AIChE J.*, 26(3), 345-354.
 .. [BarneaShohamTaitel1982a] Barnea, D., Shoham, O. and Taitel, Y. (1982). "Flow

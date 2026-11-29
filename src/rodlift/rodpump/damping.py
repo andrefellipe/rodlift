@@ -4,18 +4,23 @@ Two contributions are combined:
 
 * Gibbs' equivalent viscous damping coefficient ``c = π a ν / (2 L)`` with a
   dimensionless damping factor ``ν`` [Gibbs1963]_;
-* viscous shear of the produced fluid in the annulus between rods and tubing, from the
-  laminar flow of a Newtonian fluid in a concentric annulus with a moving inner wall
-  (rod) and a pressure-driven return flow. It differs between upstroke and downstroke
-  because the fluid is lifted with the plunger on the upstroke only.
+* viscous shear of the produced fluid in the annulus between rods and tubing, after Lea
+  [Lea1991]_: laminar flow of a Newtonian fluid in a concentric annulus with a moving
+  inner wall (rod) and a pressure-driven flow, which differs between upstroke and
+  downstroke because the fluid is lifted with the plunger on the upstroke only.
+
+Lea presents the annulus model as an alternative to Gibbs' coefficient; rodlift adds
+the two (the Gibbs term then represents the remaining, non-viscous losses). If the
+combined upstroke coefficient would be negative, twice the Gibbs value is used. Set the
+fluid viscosity to zero for Gibbs damping alone.
 
 References
 ----------
 .. [Gibbs1963] Gibbs, S.G. (1963). "Predicting the behavior of sucker-rod pumping
    systems." *J. Pet. Technol.*, 15(7), 769-778.
-.. [LekiaEvans1995] Lekia, S.D.L. and Evans, R.D. (1995). "A coupled rod and fluid
-   dynamic model for predicting the behavior of sucker-rod pumping systems."
-   *SPE Production & Facilities*, 10(1), 26-33.
+.. [Lea1991] Lea, J.F. (1991). "Modeling forces on a beam-pump system during pumping of
+   highly viscous crude." *SPE Production Engineering*, 6(4), 420-426.
+   doi:10.2118/20672-PA.
 """
 
 from __future__ import annotations
