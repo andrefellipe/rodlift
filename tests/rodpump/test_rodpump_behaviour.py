@@ -215,9 +215,10 @@ def _simulate_warning(**kw: Any) -> tuple[RodPumpResult, list[str]]:
         **kw,
     }
     rods, pump, tubing = args.pop("rods", RODS), args.pop("pump", PUMP), args.pop("tubing", TUBING)
+    motion = args.pop("motion", MOTION)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always", RodliftWarning)
-        r = simulate(rods, tubing, pump, MOTION, DEAD_OIL, **args)
+        r = simulate(rods, tubing, pump, motion, DEAD_OIL, **args)
     return r, [str(w.message) for w in caught if issubclass(w.category, RodliftWarning)]
 
 
@@ -241,3 +242,37 @@ def test_early_stop_warns_and_leaves_nan() -> None:
     assert any("stopped" in m for m in messages)
     assert np.isnan(r.surface_load[-1])
     assert np.isfinite(r.peak_polished_rod_load)
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"intake_pressure": math.nan},
+        {"pump_temperature": -1.0},
+        {"fluid_viscosity": -0.1},
+        {"damping_factor": math.inf},
+        {"cycles": 0},
+        {"discharge": 0.0},
+    ],
+)
+def test_simulate_rejects_bad_inputs(kw: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match=r"must|cycles"):
+        run(**kw)
+
+
+def test_model_rejects_nan() -> None:
+    with pytest.raises(ValueError, match="finite"):
+        RodSection(math.nan, 0.02)
+    with pytest.raises(ValueError, match="finite"):
+        Pump(math.nan, dead_space=0.5)
+    with pytest.raises(ValueError, match="finite"):
+        SurfaceMotion(2.5, 8.0, a=(math.nan,), b=(0.5,))
+
+
+def test_default_run_reaches_periodic_state() -> None:
+    fast = SurfaceMotion(stroke_length=2.5, strokes_per_minute=15.0)
+    _, few = _simulate_warning(motion=fast, cycles=4)
+    r, default = _simulate_warning(motion=fast)
+    assert any("not yet periodic" in m for m in few)
+    assert not any("not yet periodic" in m for m in default)
+    assert r.status == "ok"

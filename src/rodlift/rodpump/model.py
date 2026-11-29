@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from rodlift._validate import require_finite
+
 __all__ = ["Pump", "RodSection", "RodString", "SurfaceMotion", "Tubing"]
 
 _STEEL_E = 30.0e6 * 6894.757293168361  # 30e6 psi in Pa
@@ -27,9 +29,8 @@ class RodSection:
     diameter: float
 
     def __post_init__(self) -> None:
-        if self.length <= 0 or self.diameter <= 0:
-            msg = "rod section length and diameter must be positive"
-            raise ValueError(msg)
+        require_finite("rod section length", self.length, positive=True)
+        require_finite("rod section diameter", self.diameter, positive=True)
 
     @property
     def area(self) -> float:
@@ -66,9 +67,10 @@ class RodString:
         if not 1 <= len(self.sections) <= 4:
             msg = "a rod string needs one to four sections"
             raise ValueError(msg)
-        if self.polished_rod_diameter <= 0:
-            msg = "polished_rod_diameter must be positive"
-            raise ValueError(msg)
+        require_finite("polished_rod_diameter", self.polished_rod_diameter, positive=True)
+        require_finite("rod density", self.density, positive=True)
+        require_finite("rod elastic_modulus", self.elastic_modulus, positive=True)
+        require_finite("weight_factor", self.weight_factor, positive=True)
 
     @property
     def length(self) -> float:
@@ -101,9 +103,10 @@ class Tubing:
     elastic_modulus: float = _STEEL_E
 
     def __post_init__(self) -> None:
-        if not 0 < self.inner_diameter < self.outer_diameter:
-            msg = "tubing needs 0 < inner_diameter < outer_diameter"
+        if not 0 < self.inner_diameter < self.outer_diameter < math.inf:
+            msg = "tubing needs 0 < inner_diameter < outer_diameter (finite)"
             raise ValueError(msg)
+        require_finite("tubing elastic_modulus", self.elastic_modulus, positive=True)
 
     @property
     def flow_area(self) -> float:
@@ -137,9 +140,8 @@ class Pump:
     gas_separation_efficiency: float = 0.0
 
     def __post_init__(self) -> None:
-        if self.plunger_diameter <= 0 or self.dead_space <= 0:
-            msg = "plunger_diameter and dead_space must be positive"
-            raise ValueError(msg)
+        require_finite("plunger_diameter", self.plunger_diameter, positive=True)
+        require_finite("dead_space", self.dead_space, positive=True)
         if not 0.0 <= self.gas_separation_efficiency <= 1.0:
             msg = "gas_separation_efficiency must be in [0, 1]"
             raise ValueError(msg)
@@ -188,8 +190,10 @@ class SurfaceMotion:
     c0: float = _CONV_C0
 
     def __post_init__(self) -> None:
-        if self.stroke_length <= 0 or self.strokes_per_minute <= 0:
-            msg = "stroke_length and strokes_per_minute must be positive"
+        require_finite("stroke_length", self.stroke_length, positive=True)
+        require_finite("strokes_per_minute", self.strokes_per_minute, positive=True)
+        if not all(math.isfinite(c) for c in (*self.a, *self.b, self.c0)):
+            msg = "Fourier coefficients must be finite"
             raise ValueError(msg)
         if len(self.a) != len(self.b):
             msg = "Fourier coefficient lists must have equal length"

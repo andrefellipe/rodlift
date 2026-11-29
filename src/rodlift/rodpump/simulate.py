@@ -28,13 +28,14 @@ import math
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal, TypeAlias
+from typing import Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift import units
 from rodlift._typing import FloatArray
-from rodlift.exceptions import RodliftWarning
+from rodlift._validate import check_pressure, check_temperature, require_finite
+from rodlift.exceptions import ConvergenceWarning, RodliftWarning
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
@@ -320,6 +321,12 @@ class _RodModel:
             self.f0[k][:] = self.f1[k]
             self.v0[k][:] = self.v1[k]
 
+    def reset_extremes(self) -> None:
+        """Start a new load envelope (each cycle is tracked on its own)."""
+        for k in range(len(self.secs)):
+            self.fmin[k][:] = np.inf
+            self.fmax[k][:] = -np.inf
+
     # ------------------------------------------------------------------ #
     def rod_weight(self, polished_rod_diameter: float, weight_factor: float) -> float:
         """Rod weight in air less the wellhead pressure on the polished-rod shoulder, N."""
@@ -360,15 +367,127 @@ class _RodModel:
         return {key: np.asarray(val, dtype=float) for key, val in out.items()}
 
 
+_MAX_CYCLES: Final = 100
+"""Cap on the number of cycles when running to a periodic state."""
+_PERIODIC_TOL: Final = 1e-3
+"""Largest change of the surface loads over a cycle, relative to their range, at which
+the default run stops."""
+
+
+@dataclass(slots=True)
+class _CycleRun:
+    card: FloatArray  # rows: surface position, surface load, pump position, pump load
+    previous: FloatArray  # surface loads of the cycle before the last
+    status: RodPumpStatus
+    stroke: float  # plunger stroke relative to the barrel in the last cycle, m
+    min_valve_spacing: float
+    cycle: int
+    step: int
+
+
+def _run_cycles(
+    model: _RodModel,
+    motion: SurfaceMotion,
+    points_per_cycle: int,
+    n_min: int,
+    n_max: int,
+    *,
+    adaptive: bool,
+) -> _CycleRun:
+    """March the rod model cycle by cycle; with ``adaptive``, stop once periodic."""
+    dtheta = 2.0 * math.pi / points_per_cycle
+    card = np.full((4, points_per_cycle), np.nan)
+    previous = np.full(points_per_cycle, np.nan)
+    status: RodPumpStatus = "ok"
+    stv_min, u_min, u_max = math.inf, math.inf, -math.inf
+    cycle = step = 0
+    while cycle < n_max:
+        cycle += 1
+        previous = card[1].copy()
+        model.reset_extremes()
+        u_min, u_max = math.inf, -math.inf
+        for step in range(1, points_per_cycle + 1):
+            theta = step * dtheta
+            model.update_velocities(motion.velocity(theta))
+            if not model.solve_plunger():
+                status = "plunger_not_converged"
+                break
+            u_min, u_max = min(u_min, model.stv), max(u_max, model.stv)
+            stv_min = min(stv_min, model.stv)
+            if model.stv <= 0.0:
+                status = "pump_tagging"
+                break
+            model.update_loads(track_extremes=True)
+            card[:, step - 1] = (
+                motion.position(theta),
+                model.f1[-1][-1],
+                model.u_pump,
+                model.f1[0][0],
+            )
+        if status != "ok":
+            card[:, step - 1 :] = np.nan  # the rest belongs to an earlier cycle
+            break
+        if adaptive and cycle >= n_min:
+            change = float(np.max(np.abs(card[1] - previous)))
+            if change <= _PERIODIC_TOL * float(np.ptp(card[1])):
+                break
+    return _CycleRun(card, previous, status, u_max - u_min, stv_min, cycle, step)
+
+
+def _check_inputs(
+    *,
+    points_per_cycle: int,
+    cycles: int | None,
+    discharge: float | None,
+    intake_pressure: float,
+    wellhead_pressure: float,
+    pump_temperature: float,
+    surface_temperature: float,
+    water_compressibility: float,
+    fluid_viscosity: float,
+    damping_factor: float,
+) -> None:
+    """Validate the scalar inputs of :func:`simulate` (warn on suspicious units)."""
+    if not 2 <= points_per_cycle <= 1000:
+        msg = "points_per_cycle must be between 2 and 1000"
+        raise ValueError(msg)
+    if cycles is not None and cycles < 1:
+        msg = "cycles must be at least 1"
+        raise ValueError(msg)
+    for name, value in (
+        ("intake_pressure", intake_pressure),
+        ("wellhead_pressure", wellhead_pressure),
+        ("pump_temperature", pump_temperature),
+        ("surface_temperature", surface_temperature),
+        ("water_compressibility", water_compressibility),
+    ):
+        require_finite(name, value, positive=True)
+    if discharge is not None:
+        require_finite("discharge", discharge, positive=True)
+    for name, value in (("fluid_viscosity", fluid_viscosity), ("damping_factor", damping_factor)):
+        require_finite(name, value)
+        if value < 0.0:
+            msg = f"{name} must be non-negative"
+            raise ValueError(msg)
+    check_pressure("intake_pressure", intake_pressure, stacklevel=4)
+    check_pressure("wellhead_pressure", wellhead_pressure, stacklevel=4)
+    check_temperature("pump_temperature", pump_temperature, stacklevel=4)
+    check_temperature("surface_temperature", surface_temperature, stacklevel=4)
+
+
 def _warn_about_result(
     status: RodPumpStatus,
     card: FloatArray,
+    previous: FloatArray,
     stroke_length: float,
-    cycle: int,
-    step: int,
-    n_cycles: int,
+    where: tuple[int, int, int],
 ) -> None:
-    """Warn about results that are not a normal pumping cycle."""
+    """Warn about results that are not a normal, periodic pumping cycle.
+
+    ``previous`` holds the surface loads of the cycle before the last; ``where`` is
+    ``(cycle, step, number of cycles)`` when the run ended.
+    """
+    cycle, step, n_cycles = where
     if status != "ok":
         what = {
             "pump_tagging": "the plunger hit the standing valve",
@@ -396,6 +515,15 @@ def _warn_about_result(
             RodliftWarning,
             stacklevel=3,
         )
+    if n_cycles > 1:
+        change = float(np.max(np.abs(card[1] - previous)))
+        if change > 0.01 * float(np.ptp(card[1])):
+            warnings.warn(
+                f"the surface card changed by {change:.4g} N over the last cycle (more than "
+                "1 % of the load range): not yet periodic; increase cycles",
+                ConvergenceWarning,
+                stacklevel=3,
+            )
 
 
 def simulate(
@@ -438,8 +566,9 @@ def simulate(
     points_per_cycle
         Time steps per pumping cycle (also the number of card points).
     cycles
-        Number of cycles to simulate (the last one is returned). Default: enough
-        cycles to cover 15 s, plus one.
+        Number of cycles to simulate (the last one is returned). Default: run until
+        the surface card is periodic (its loads change by less than 0.1 % of their
+        range over a cycle), at least 15 s plus one cycle and at most 100 cycles.
     damping_factor
         Gibbs' dimensionless damping factor.
     water_compressibility
@@ -447,19 +576,33 @@ def simulate(
 
     Warns
     -----
+    ConvergenceWarning
+        If the surface card still changes by more than 1 % of its load range over the
+        last cycle (increase ``cycles``).
+    UnitsWarning
+        If a pressure or temperature looks like psi/bar or °C/°F.
     RodliftWarning
         If the intake pressure is not below the discharge pressure; if the simulation
         stops early (see ``status``); if the plunger hardly moves; or if the
         polished-rod load becomes negative.
     """
-    if not 2 <= points_per_cycle <= 1000:
-        msg = "points_per_cycle must be between 2 and 1000"
-        raise ValueError(msg)
+    _check_inputs(
+        points_per_cycle=points_per_cycle,
+        cycles=cycles,
+        discharge=discharge,
+        intake_pressure=intake_pressure,
+        wellhead_pressure=wellhead_pressure,
+        pump_temperature=pump_temperature,
+        surface_temperature=surface_temperature,
+        water_compressibility=water_compressibility,
+        fluid_viscosity=fluid_viscosity,
+        damping_factor=damping_factor,
+    )
     es = pump.gas_separation_efficiency
     t_cycle = motion.period
-    n_cycles = cycles if cycles is not None else int(15.0 / t_cycle + 1.0)
+    n_min = cycles if cycles is not None else int(15.0 / t_cycle + 1.0)
+    n_max = cycles if cycles is not None else max(n_min, _MAX_CYCLES)
     dt = t_cycle / points_per_cycle
-    dtheta = 2.0 * math.pi / points_per_cycle
 
     if discharge is None:
         alpha0 = free_gas_fraction(fluid, intake_pressure, pump_temperature, separation=es)
@@ -505,38 +648,14 @@ def simulate(
             RodliftWarning,
             stacklevel=2,
         )
-    card = np.full((4, points_per_cycle), np.nan)
-    u_min, u_max, stv_min = math.inf, -math.inf, math.inf
-    status: RodPumpStatus = "ok"
-    for cycle in range(1, n_cycles + 1):
-        last = cycle == n_cycles
-        for j in range(1, points_per_cycle + 1):
-            theta = j * dtheta
-            model.update_velocities(motion.velocity(theta))
-            if not model.solve_plunger():
-                status = "plunger_not_converged"
-                break
-            if last:  # stroke relative to the barrel (includes tubing stretch)
-                u_min, u_max = min(u_min, model.stv), max(u_max, model.stv)
-            stv_min = min(stv_min, model.stv)
-            if model.stv <= 0.0:
-                status = "pump_tagging"
-                break
-            model.update_loads(track_extremes=last)
-            card[:, j - 1] = (
-                motion.position(theta),
-                model.f1[-1][-1],
-                model.u_pump,
-                model.f1[0][0],
-            )
-        if status != "ok":
-            card[:, j - 1 :] = np.nan  # the rest belongs to an earlier cycle
-            break
-
-    card[1] += model.rod_weight(rods.polished_rod_diameter, rods.weight_factor)
+    run = _run_cycles(model, motion, points_per_cycle, n_min, n_max, adaptive=cycles is None)
+    card, previous, status = run.card, run.previous, run.status
+    weight = model.rod_weight(rods.polished_rod_diameter, rods.weight_factor)
+    card[1] += weight
+    previous += weight
     prof = model.profiles(rods.weight_factor)
-    displacement = (u_max - u_min) * pump.area / t_cycle if status == "ok" else 0.0
-    _warn_about_result(status, card, motion.stroke_length, cycle, j, n_cycles)
+    displacement = run.stroke * pump.area / t_cycle if status == "ok" else 0.0
+    _warn_about_result(status, card, previous, motion.stroke_length, (run.cycle, run.step, n_max))
     rate = surface_liquid_rate(
         fluid, intake_pressure, pump_temperature, displacement, separation=es
     )
@@ -550,7 +669,7 @@ def simulate(
         max_load=prof["max_load"],
         min_stress=prof["min_stress"],
         max_stress=prof["max_stress"],
-        min_valve_spacing=stv_min,
+        min_valve_spacing=run.min_valve_spacing,
         pump_displacement=displacement,
         liquid_rate=rate,
         discharge_pressure=pd,

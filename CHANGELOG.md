@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows
   at the given conditions (Guzhov, Olujić, Mukherjee & Brill); a traverse then stops
   with status `"out_of_correlation_domain"`. `RodliftError` base class.
 - `TraverseResult.complete`.
+- Property-based test: all 25 correlations give finite gradients and a holdup in
+  [0, 1] over a wide range of states.
 
 ### Fixed
 
@@ -38,6 +40,9 @@ All notable changes to this project are documented here. The format follows
   (card points not reached are NaN instead of an earlier cycle's values); a plunger that
   hardly moves; a negative polished-rod load.
 - The rod load and stress envelopes include the pump end.
+- `simulate()` runs until the card is periodic by default (it used a fixed 15 s, which
+  left a transient at higher pumping speeds: up to 9 % on the minimum polished-rod load
+  at 15 strokes/min); a `ConvergenceWarning` reports a card that is not yet periodic.
 
 ### Changed
 

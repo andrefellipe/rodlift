@@ -249,3 +249,20 @@ def test_correlation_domain_error_stops_traverse(monkeypatch: pytest.MonkeyPatch
     assert not r.complete
     assert 1 <= len(r.pressure) < 31
     assert len(r.holdup) == len(r.pressure) - 1
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
+@pytest.mark.parametrize(
+    "method", ["dukler", "dukler_eaton", "dukler_hughmark", "dukler_minami", "eaton", "beggs_brill"]
+)
+def test_traverse_across_bubble_point(method: str) -> None:
+    """All-liquid at the bottom, gas at the top: no division by zero at the transition."""
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=100.0, water_cut=0.3)
+    r = pressure_traverse(
+        Pipe.vertical_well(2000.0, 0.0759), fluid, 100.0 / 86400.0, 20e6,
+        inlet_temperature=360.0, outlet_temperature=300.0, method=method,
+    )  # fmt: skip
+    assert r.complete
+    assert r.holdup[0] == pytest.approx(1.0)
+    assert r.holdup[-1] < 1.0
+    assert np.all(np.isfinite(r.pressure))
