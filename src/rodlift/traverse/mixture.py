@@ -1,0 +1,119 @@
+"""In-situ flow conditions of a black-oil stream at a point in a pipe."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from rodlift._typing import FloatOrArray
+from rodlift.flow.oil_water import LiquidDensityMethod, liquid_mixture_density
+from rodlift.flow.state import FlowState
+from rodlift.pvt import BlackOil, FluidProperties
+from rodlift.pvt.liquid import LiquidViscosityMethod, liquid_surface_tension, liquid_viscosity
+from rodlift.traverse.geometry import PipeSection
+
+__all__ = ["Rates", "flow_state"]
+
+
+@dataclass(frozen=True, slots=True)
+class Rates:
+    """Standard-condition volumetric rates, m³/s.
+
+    Attributes
+    ----------
+    oil, water
+        Stock-tank oil and water rates.
+    """
+
+    oil: float
+    water: float
+
+    @classmethod
+    def from_liquid(cls, liquid_rate: float, water_cut: float) -> Rates:
+        """Split a stock-tank liquid rate with the given water cut."""
+        return cls(oil=liquid_rate * (1.0 - water_cut), water=liquid_rate * water_cut)
+
+
+def _f(x: FloatOrArray) -> float:
+    return float(x)
+
+
+def flow_state(
+    fluid: BlackOil,
+    props: FluidProperties,
+    rates: Rates,
+    section: PipeSection,
+    pressure: float,
+    temperature: float,
+    *,
+    liquid_viscosity_method: LiquidViscosityMethod = "volumetric",
+    liquid_density_method: LiquidDensityMethod = "no_slip",
+) -> FlowState:
+    """Local two-phase :class:`FlowState` from fluid properties and standard rates.
+
+    In-situ liquid rate ``q_L = q_o B_o + q_w B_w``; free-gas rate
+    ``q_g = ((GOR − R_s) q_o − R_w q_w) B_g``. Liquid viscosity and surface tension
+    are mixed with the in-situ water fraction; the liquid density can account for
+    oil-water slip (:mod:`rodlift.flow.oil_water`).
+
+    Parameters
+    ----------
+    fluid
+        The black-oil fluid (its GOR and water cut describe the produced stream).
+    props
+        ``fluid.properties(pressure, temperature)`` evaluated at this point (scalar).
+    rates
+        Standard-condition oil and water rates, m³/s.
+    section
+        Pipe section at this point.
+    pressure, temperature
+        Absolute pressure (Pa) and temperature (K).
+    liquid_viscosity_method, liquid_density_method
+        Oil-water mixing options.
+    """
+    area = section.diameter**2 * 3.141592653589793 / 4.0
+    bo, bw, bg = _f(props.bo), _f(props.bw), _f(props.bg)
+    rs, rw = _f(props.rs), _f(props.rw)
+    q_oil = rates.oil * bo
+    q_water = rates.water * bw
+    q_liq = q_oil + q_water
+    q_gas = max(((fluid.gor - rs) * rates.oil - rw * rates.water) * bg, 0.0)
+    fw = q_water / q_liq if q_liq > 0 else 0.0
+
+    mu_l = _f(
+        liquid_viscosity(
+            props.oil_viscosity, props.water_viscosity, fw, method=liquid_viscosity_method
+        )
+    )
+    sigma = _f(liquid_surface_tension(pressure, temperature, fluid.api, fw))
+    vsl = q_liq / area
+    rho_l = liquid_mixture_density(
+        fw,
+        vsl,
+        _f(props.oil_density),
+        _f(props.water_density),
+        diameter=section.diameter,
+        inclination=section.inclination,
+        mu_liquid=mu_l,
+        method=liquid_density_method,
+    )
+    return FlowState(
+        vsl=vsl,
+        vsg=q_gas / area,
+        rho_l=rho_l,
+        rho_g=_f(props.gas_density),
+        mu_l=mu_l,
+        mu_g=_f(props.gas_viscosity),
+        sigma=sigma,
+        diameter=section.diameter,
+        roughness=section.roughness,
+        inclination=section.inclination,
+        pressure=pressure,
+        temperature=temperature,
+        vso=q_oil / area,
+        vsw=q_water / area,
+        gas_sg=_f(props.free_gas_sg),
+        z=_f(props.z),
+        gas_liquid_ratio=fluid.gor * (1.0 - fluid.water_cut),
+        liquid_sg_standard=fluid.oil_sg * (1.0 - fluid.water_cut)
+        + fluid.water_sg * fluid.water_cut,
+    )

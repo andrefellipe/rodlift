@@ -67,3 +67,11 @@ atol = 1e-7
 [flow]
 rtol = 2e-5
 atol = 1e-9
+
+# --------------------------------------------------------------------------- #
+# Pressure traverses: node pressures are compared relative to the total pressure
+# change along the pipe (float32 reference accumulates rounding over the segments).
+# --------------------------------------------------------------------------- #
+[traverse]
+rtol = 1e-4
+atol = 1e-3       # psi

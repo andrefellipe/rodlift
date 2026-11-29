@@ -32,3 +32,9 @@ All notable changes to this project are documented here. The format follows
 - `rodlift.flow.patterns`: mechanistic flow-pattern prediction (Taitel–Dukler,
   Taitel–Barnea–Dukler, Barnea et al.) for all inclinations.
 - `rodlift.flow.friction`: Colebrook / Duns–Ros rough-wall and smooth-pipe factors.
+- `rodlift.flow.oil_water`: in-situ water holdup and liquid density of flowing oil–water
+  mixtures (no slip, Guzov–Litvinov, Mukhopadhyay).
+- `rodlift.traverse`: pressure and temperature traverses along wells and pipelines —
+  multi-section geometry, marching with or against the flow with any correlation,
+  linear or Shiu–Beggs/Ramey temperature profiles, Flanigan hilly-terrain correction,
+  optional mechanistic flow patterns per segment.

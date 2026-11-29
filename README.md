@@ -8,8 +8,8 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-rodlift.andrefellipelabs.com-blue.svg)](https://rodlift.andrefellipelabs.com)
 
-> **Status: pre-alpha.** Fluid properties and multiphase-flow correlations are available;
-> pressure traverses and the rod-pump simulator are in progress.
+> **Status: pre-alpha.** Fluid properties, multiphase-flow correlations and pressure
+> traverses are available; the rod-pump simulator is in progress.
 
 ## Features
 
@@ -23,6 +23,9 @@
   horizontal pipes (Beggs–Brill, Hagedorn–Brown, Duns–Ros, Orkiszewski, Aziz et al.,
   Mukherjee–Brill, Hasan–Kabir, Dukler, Eaton, Lockhart–Martinelli and more), seven
   liquid-holdup correlations and mechanistic flow-pattern maps.
+- **Pressure traverses** – pressure and temperature along wells and pipelines with any
+  correlation, from either end, with Shiu–Beggs/Ramey temperatures and Flanigan's
+  hilly-terrain correction.
 - **SI units everywhere**, with explicit converters for oilfield units in
   `rodlift.units`.
 - **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow
@@ -65,7 +68,7 @@ rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 
 1. Fluid properties (PVT) ✅
 2. Multiphase-flow correlations ✅
-3. Pressure and temperature traverses along wells and pipelines
+3. Pressure and temperature traverses along wells and pipelines ✅
 4. Sucker-rod pumping simulator (wave equation, dynamometer cards, rod loads and stresses)
 
 ## Contributing

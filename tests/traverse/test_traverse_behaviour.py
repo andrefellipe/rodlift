@@ -1,0 +1,192 @@
+"""Behavioural tests for pressure traverses, temperature profiles and oil-water slip."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import numpy as np
+import pytest
+
+from rodlift import units as u
+from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
+from rodlift.pvt import BlackOil
+from rodlift.traverse import (
+    Pipe,
+    PipeSection,
+    TemperatureProfile,
+    TraverseResult,
+    flanigan_factor,
+    pressure_traverse,
+    shiu_beggs_relaxation_distance,
+)
+
+FLUID = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
+WELL = Pipe.vertical_well(depth=2000.0, diameter=0.062)
+T_IN, T_OUT = float(u.degc_to_k(80.0)), float(u.degc_to_k(30.0))
+RATE = 300.0 / 86400.0
+
+
+def _traverse(**kw: Any) -> TraverseResult:
+    args: dict[str, Any] = {
+        "inlet_temperature": T_IN,
+        "outlet_temperature": T_OUT,
+        "segments": 30,
+        **kw,
+    }
+    pipe = args.pop("pipe", WELL)
+    fluid = args.pop("fluid", FLUID)
+    rate = args.pop("rate", RATE)
+    p = args.pop("p", 1.5e6)
+    return pressure_traverse(pipe, fluid, rate, p, **args)
+
+
+# --------------------------------------------------------------------------- #
+# Geometry
+# --------------------------------------------------------------------------- #
+def test_geometry() -> None:
+    pipe = Pipe(
+        (
+            PipeSection(1000.0, math.pi / 2, 0.062),
+            PipeSection(500.0, math.radians(30.0), 0.062),
+            PipeSection(200.0, math.radians(-10.0), 0.062),
+        )
+    )
+    assert pipe.length == 1700.0
+    assert pipe.rise == pytest.approx(1000 + 250 - 200 * math.sin(math.radians(10)))
+    assert pipe.uphill_rise == pytest.approx(1250.0)
+    with pytest.raises(ValueError, match="length"):
+        PipeSection(0.0, 0.0, 0.1)
+    with pytest.raises(ValueError, match="diameter"):
+        PipeSection(1.0, 0.0, -0.1)
+    with pytest.raises(ValueError, match="inclination"):
+        PipeSection(1.0, 2.0, 0.1)
+    with pytest.raises(ValueError, match="roughness"):
+        PipeSection(1.0, 0.0, 0.1, roughness=-1.0)
+    with pytest.raises(ValueError, match="at least one"):
+        Pipe(())
+
+
+# --------------------------------------------------------------------------- #
+# Temperature
+# --------------------------------------------------------------------------- #
+def test_linear_temperature_profile_hits_both_ends() -> None:
+    prof = TemperatureProfile(T_IN, T_OUT, 2000.0, 2000.0)
+    assert prof(0.0) == pytest.approx(T_IN)
+    assert prof(2000.0) == pytest.approx(T_OUT)
+    assert prof(1000.0) == pytest.approx(0.5 * (T_IN + T_OUT))
+
+
+def test_ramey_profile_is_warmer_than_surroundings() -> None:
+    prof = TemperatureProfile(T_IN, T_OUT, 2000.0, 2000.0, relaxation_distance=500.0)
+    assert prof(0.0) == pytest.approx(T_IN)
+    for z in (100.0, 1000.0, 2000.0):
+        assert prof(z) > prof.surrounding(z)
+    flat = TemperatureProfile(T_IN, T_OUT, 2000.0, 0.0, relaxation_distance=500.0)
+    assert flat(1000.0) == pytest.approx(flat.surrounding(1000.0))
+
+
+def test_shiu_beggs_relaxation_distance_scales_with_rate() -> None:
+    a1 = shiu_beggs_relaxation_distance(5.0, 0.062, 32.0, 0.75, 870.0)
+    a2 = shiu_beggs_relaxation_distance(20.0, 0.062, 32.0, 0.75, 870.0)
+    assert 0.0 < a1 < a2
+    assert a2 / a1 == pytest.approx(4.0**0.5253)
+
+
+# --------------------------------------------------------------------------- #
+# Traverse
+# --------------------------------------------------------------------------- #
+def test_round_trip_down_and_up() -> None:
+    down = _traverse(start="outlet")
+    up = _traverse(start="inlet", p=down.end_pressure)
+    assert down.status == "ok"
+    assert up.end_pressure == pytest.approx(1.5e6, rel=1e-4)
+
+
+@pytest.mark.parametrize("method", ["beggs_brill", "hagedorn_brown_modified", "duns_ros", "eaton"])
+def test_pressure_monotonic_in_vertical_well(method: str) -> None:
+    r = _traverse(start="outlet", method=method)
+    p = np.asarray(r.pressure)
+    assert np.all(np.diff(p) > 0)  # pressure rises going down the well
+    assert len(r.holdup) == len(p) - 1
+    assert np.all((r.holdup >= 0) & (r.holdup <= 1))
+
+
+def test_result_arrays_and_patterns() -> None:
+    r = _traverse(start="outlet", flow_patterns=True, temperature_model="shiu_beggs")
+    n = len(r.pressure)
+    assert r.distance[0] == pytest.approx(2000.0)
+    assert r.distance[-1] == pytest.approx(0.0)
+    assert r.pattern is not None
+    assert len(r.pattern) == n - 1
+    assert r.temperature[0] > T_OUT  # Ramey: produced fluid warmer than surface
+    assert max(r.iterations) < 200
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
+def test_below_atmospheric_detected() -> None:
+    r = _traverse(start="inlet", p=2.0e6, rate=50.0 / 86400.0)
+    assert r.status == "below_atmospheric"
+    assert np.all(r.pressure >= u.P_STANDARD)
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
+def test_flanigan_adds_head_on_hilly_pipeline() -> None:
+    line = Pipe.straight(5000.0, 0.0, 0.1)
+    flat = _traverse(pipe=line, start="inlet", p=3e6, rate=1000 / 86400, method="dukler")
+    hilly = _traverse(
+        pipe=line, start="inlet", p=3e6, rate=1000 / 86400, method="dukler", flanigan_rise=60.0
+    )
+    assert hilly.end_pressure < flat.end_pressure
+    assert flanigan_factor(0.0) == 1.0
+    assert 0.0 < flanigan_factor(5.0) < flanigan_factor(1.0) < 1.0
+
+
+def test_multi_section_well() -> None:
+    pipe = Pipe(
+        (
+            PipeSection(800.0, math.radians(60.0), 0.062),
+            PipeSection(1200.0, math.pi / 2, 0.062),
+        )
+    )
+    r = _traverse(pipe=pipe, start="outlet")
+    assert r.status == "ok"
+    assert r.elevation[0] == pytest.approx(pipe.rise)
+    assert r.elevation[-1] == pytest.approx(0.0)
+
+
+def test_input_validation() -> None:
+    with pytest.raises(ValueError, match="liquid_rate"):
+        _traverse(rate=0.0)
+    with pytest.raises(ValueError, match="segments"):
+        _traverse(segments=0)
+    with pytest.raises(ValueError, match="start"):
+        _traverse(start="middle")
+    with pytest.raises(ValueError, match="temperature model"):
+        _traverse(temperature_model="ramey")
+
+
+# --------------------------------------------------------------------------- #
+# Oil-water slip
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("method", ["no_slip", "guzov_litvinov", "mukhopadhyay"])
+@pytest.mark.parametrize("theta_deg", [-60.0, -10.0, 0.0, 15.0, 90.0])
+def test_water_holdup_finite_all_angles(method: str, theta_deg: float) -> None:
+    hw = in_situ_water_holdup(
+        0.4, 0.5, 850.0, 1050.0, diameter=0.1, inclination=math.radians(theta_deg),
+        mu_liquid=5e-3, method=method,  # type: ignore[arg-type]
+    )  # fmt: skip
+    assert math.isfinite(hw)
+    assert hw > 0.0
+
+
+def test_guzov_slip_increases_water_holdup_at_low_velocity() -> None:
+    kw = {"diameter": 0.062, "inclination": math.pi / 2, "mu_liquid": 5e-3}
+    slow = in_situ_water_holdup(0.3, 0.05, 850.0, 1050.0, method="guzov_litvinov", **kw)
+    fast = in_situ_water_holdup(0.3, 5.0, 850.0, 1050.0, method="guzov_litvinov", **kw)
+    assert slow > 0.3
+    assert fast == pytest.approx(0.3)
+    rho = liquid_mixture_density(0.3, 0.05, 850.0, 1050.0, method="guzov_litvinov", **kw)
+    assert rho == pytest.approx(850.0 * (1 - slow) + 1050.0 * slow)
+    with pytest.raises(ValueError, match="unknown"):
+        in_situ_water_holdup(0.3, 1.0, 850.0, 1050.0, method="nope", **kw)  # type: ignore[arg-type]
