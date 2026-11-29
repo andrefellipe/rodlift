@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0a4] - 2026-11-29
+
+Fourth pre-release: the Chawla, Olujić and one-point viscosity methods checked against
+their original papers or published reproductions, the Lockhart & Martinelli fits limited
+to the published range, and an evidence level for every method on the verification page.
+
 ### Added
 
 - Verification page: the evidence each method has (original publication, a reproduction
@@ -181,7 +187,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a3...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...HEAD
+[0.1.0a4]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a3...v0.1.0a4
 [0.1.0a3]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...v0.1.0a3
 [0.1.0a2]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...v0.1.0a2
 [0.1.0a1]: https://github.com/andrefellipe/rodlift/releases/tag/v0.1.0a1
