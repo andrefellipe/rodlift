@@ -297,3 +297,18 @@ def test_trube_route_brill_beggs_example_2_2() -> None:
         method="trube",
     )
     assert u.per_pa_to_per_psi(co) == pytest.approx(2.08e-5, rel=0.08)
+
+
+def test_one_point_viscosity_matches_published_form_at_100f() -> None:
+    """Puttagunta et al. as reproduced by Santos et al. (2021): from ν at 37.8 °C,
+    log ν_T = B (559.67/(T + 459.67))^S − 0.86960, B = log ν + 0.86960,
+    S = 0.28008 log ν + 1.8616 (T in °F)."""
+    nu1 = 25.0  # cSt at 100 °F
+    for t_f in (60.0, 150.0, 250.0):
+        lg = math.log10(nu1)
+        b, s = lg + 0.86960, 0.28008 * lg + 1.8616
+        expected = 10.0 ** (b * (559.67 / (t_f + 459.67)) ** s - 0.86960)
+        got = oil._singh_kinematic(
+            np.array(nu1), np.array((100.0 - 32.0) / 1.8), np.array((t_f - 32.0) / 1.8)
+        )
+        assert float(got) == pytest.approx(expected, rel=2e-4)

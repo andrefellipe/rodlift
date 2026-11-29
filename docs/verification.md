@@ -67,7 +67,7 @@ Every method is also checked against the independent reference implementation
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
 | Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
 | Dead-oil viscosity: `egbogah_ng`, `egbogah_ng_pour_point` | ⚙️ | Not checked |
-| Dead-oil viscosity: `singh` | ⚙️ | Original (Puttagunta et al. 1992) not obtained |
+| Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
 | Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991); worked example |
 | Undersaturated viscosity: `beal`, `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
@@ -126,7 +126,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Griffith et al. ("Pearson") | Point-by-point digitisation of Thom's friction-multiplier chart (Fig. 6) |
 | Olujić | Curve fits and chart digitisations |
 | Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
-| Oil properties | Constants of the one-point viscosity method; Chew & Connally above Rs = 1400 scf/STB |
+| Oil properties | Chew & Connally above Rs = 1400 scf/STB |
 | Water properties | Finer digitisation of the gas-in-water solubility chart; one salinity conversion throughout |
 | Rod pump | Default polished-rod motion coefficients (example set, source not documented); typical Gibbs damping factor; rod weight factor for couplings |
 

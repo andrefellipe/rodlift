@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The one-point dead-oil viscosity method (`singh`) is now verified through two
+  independent reproductions of Puttagunta, Miadonye & Singh (1992); citations and
+  documentation updated (no change in results).
 - Lockhart & Martinelli: the curve fits are evaluated only within the range of the
   published curves (X = 0.01–100 for turbulent–turbulent flow, 0.01–10 otherwise, Brill &
   Beggs 1991, Fig. 4.7); beyond it φ_L is held at the end value with a warning. One fit
