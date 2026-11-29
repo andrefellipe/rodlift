@@ -285,3 +285,26 @@ def test_oliemans_friction_formula() -> None:
     f = moody_friction_factor(d_eff * g / mu, s.roughness / d_eff)
     assert r.friction == pytest.approx(f * g**2 / (2 * d_eff * rho), rel=1e-10)
     assert r.acceleration == 0.0
+
+
+@pytest.mark.parametrize(
+    ("theta", "eps", "holdup"),
+    [
+        (4000.0, 0.00316, 0.246),
+        (400.0, 0.00316, 0.108),
+        (40.0, 0.00316, 0.047),
+        (4000.0, 0.0316, 0.601),
+        (400.0, 0.0316, 0.409),
+        (40.0, 0.0316, 0.278),
+        (4000.0, 0.0708, 0.827),
+        (40.0, 0.0708, 0.526),
+        (4000.0, 0.1, 0.967),
+        (40.0, 0.1, 0.689),
+    ],
+)
+def test_chawla_holdup_chart_matches_published_figure(
+    theta: float, eps: float, holdup: float
+) -> None:
+    """Points traced from Chawla (1969), Abb. 1 (1 − α against ε and θ = μ_L/μ_G)."""
+    got = 10.0 ** float(interp2(theta, math.log10(eps), hu._CH_VISC, hu._CH_LOG_EPS, hu._CH_HL))
+    assert got == pytest.approx(holdup, rel=0.05)

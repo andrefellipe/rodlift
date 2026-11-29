@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Chawla holdup checked against Chawla (1969): the holdup chart matches the published
+  figure within 3 % up to ε ≈ 0.07; the ε = 0.1 node was re-read from the figure (was
+  up to 6 % low). The documentation now states the method's range (horizontal and
+  upward vertical flow, relative roughness ≤ 2.5·10⁻³) and cites Chawla (1968) for ε.
+
 ## [0.1.0a3] - 2026-11-29
 
 Third pre-release: Hasan & Kabir for deviated wells, and the Pearson method checked
