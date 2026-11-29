@@ -32,6 +32,7 @@ monograph's worked examples are part of the test suite (`tests/flow/test_publish
 | Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
 | Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
 | Guzhov et al. holdup and Eaton et al. holdup group | Published reproductions |
+| Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
 
 ## Being checked
@@ -42,7 +43,7 @@ monograph's worked examples are part of the test suite (`tests/flow/test_publish
 | Griffith et al. ("Pearson") | Flow-regime map and friction chart |
 | Lockhart & Martinelli; Eaton et al.; Guzhov et al.; Olujić; Yocum; Chawla | Curve fits, chart coefficients and digitisations; Flanigan's velocity definition |
 | Hagedorn & Brown; Duns & Ros; Poettmann & Carpenter; Baxendell & Thomas; Fancher & Brown | Chart digitisations (point by point) |
-| Oil properties | Temperature correction of oil specific gravity (source not found; to be replaced by a standard method); constants of the one-point viscosity method; two constants of the ASTM D341 low-viscosity extension; Lasater, Chew & Connally and Trube chart values |
+| Oil properties | Constants of the one-point viscosity method; two constants of the ASTM D341 low-viscosity extension; Lasater, Chew & Connally and Trube chart values |
 | Surface tension | Baker & Swerdloff chart values |
 | Temperature | Shiu & Beggs relaxation-distance coefficient |
 | Rod pump | Default polished-rod motion coefficients (example set, source not documented); typical Gibbs damping factor; rod weight factor for couplings |

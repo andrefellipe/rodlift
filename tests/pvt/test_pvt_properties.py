@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import get_args
 
@@ -14,6 +15,7 @@ from rodlift import units as u
 from rodlift._interp import interp1, interp2
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, gas, liquid, oil, water
+from rodlift.pvt.oil import _sg_at_temperature
 
 pressure_psia = st.floats(100.0, 5000.0)
 temperature_f = st.floats(80.0, 280.0)
@@ -252,3 +254,15 @@ def test_black_oil_all_finite(corr: Correlations) -> None:
         if name == "oil_compressibility":
             continue
         assert np.all(np.isfinite(getattr(props, name))), name
+
+
+def test_oil_density_temperature_correction_is_astm_d1250() -> None:
+    """Crude-oil VCF of ASTM D1250-80 / API MPMS 11.1: exp[-a dT (1 + 0.8 a dT)]."""
+    sg = 141.5 / (131.5 + 30.0)  # 30 °API
+    alpha = 341.0957 / (sg * 999.016) ** 2
+    vcf_100 = math.exp(-alpha * 40.0 * (1.0 + 0.8 * alpha * 40.0))
+    out = _sg_at_temperature(np.array([sg, sg, sg]), np.array([60.0, 100.0, 20.0]))
+    assert out[0] == sg
+    assert out[1] == pytest.approx(sg * vcf_100, rel=1e-12)
+    assert vcf_100 == pytest.approx(0.9821, abs=5e-4)
+    assert out[2] > sg

@@ -43,6 +43,9 @@ References
    conventional petroleum liquids." *Chem. Eng. Res. Des.*, 70(A6), 627-631.
 .. [ASTMD341] ASTM D341. *Standard Practice for Viscosity-Temperature Equations and
    Charts for Liquid Petroleum or Hydrocarbon Products*. ASTM International.
+.. [ASTMD1250] ASTM D1250-80 / API MPMS Chapter 11.1 (1980). *Petroleum Measurement
+   Tables*, Volume X (Background, Development and Program Documentation), generalized
+   crude oils (Tables 5A/6A). ASTM International / American Petroleum Institute.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
@@ -125,6 +128,8 @@ class Separator:
 
 
 _DEFAULT_SEPARATOR: Final = Separator()
+_WATER_DENSITY_60F: Final = 999.016
+"""Density of pure water at 60 °F, kg/m³."""
 
 
 # --------------------------------------------------------------------------- #
@@ -505,9 +510,16 @@ def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
 # Dead-oil viscosity
 # --------------------------------------------------------------------------- #
 def _sg_at_temperature(sgo: FloatArray, t: FloatArray) -> FloatArray:
-    """Correct the 60 °F oil specific gravity to temperature ``t`` [°F]."""
-    slope = -0.0004055 + 5.08015e-5 * sgo - 1.32796e-5 * sgo**2
-    return sgo + slope * (t - 60.0)
+    """Oil density at temperature ``t`` [°F] relative to water at 60 °F.
+
+    Volume correction factor of ASTM D1250 / API MPMS 11.1 (1980) for generalized crude
+    oils [ASTMD1250]_: ``VCF = exp[−α ΔT (1 + 0.8 α ΔT)]`` with ΔT = t − 60 °F and
+    ``α = 341.0957/ρ₆₀²`` per °F, ρ₆₀ in kg/m³.
+    """
+    rho60 = sgo * _WATER_DENSITY_60F
+    alpha = 341.0957 / rho60**2
+    dt = t - 60.0
+    return np.asarray(sgo * np.exp(-alpha * dt * (1.0 + 0.8 * alpha * dt)))
 
 
 def _astm_z(nu: FloatArray) -> FloatArray:

@@ -12,6 +12,14 @@ All notable changes to this project are documented here. The format follows
   coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
   Brill & Mukherjee (1999), Eqs. 4.80–4.84.
 
+### Changed
+
+- The measured-viscosity dead-oil methods (`astm_d341`, `singh`) convert between
+  dynamic and kinematic viscosity with the oil density from the ASTM D1250-80 /
+  API MPMS 11.1 crude-oil volume correction factor, replacing an unsourced linear
+  temperature correction of the oil specific gravity. The oil density changes by
+  about 0.5 % for typical oils, and up to about 5 % for very light oils far from 60 °F.
+
 ### Fixed
 
 - Hasan & Kabir now follows the model summarised in the Appendix of the 1988 paper
