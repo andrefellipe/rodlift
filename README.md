@@ -7,8 +7,8 @@
 [![Python](https://img.shields.io/pypi/pyversions/rodlift.svg)](https://pypi.org/project/rodlift/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-> **Status: pre-alpha.** The fluid-property (PVT) layer is available; multiphase-flow
-> correlations, pressure traverses and the rod-pump simulator are in progress.
+> **Status: pre-alpha.** Fluid properties and multiphase-flow correlations are available;
+> pressure traverses and the rod-pump simulator are in progress.
 
 ## Features
 
@@ -18,9 +18,14 @@
   Glasø, Singh, Chew–Connally), gas z-factor (Dranchuk–Abou-Kassem with Wichert–Aziz
   sour-gas correction), gas viscosity (Lee–Gonzalez–Eakin), water properties, emulsion
   viscosity and surface tension.
+- **Multiphase flow** – 24 pressure-gradient correlations for vertical, inclined and
+  horizontal pipes (Beggs–Brill, Hagedorn–Brown, Duns–Ros, Orkiszewski, Aziz et al.,
+  Mukherjee–Brill, Hasan–Kabir, Dukler, Eaton, Lockhart–Martinelli and more), seven
+  liquid-holdup correlations and mechanistic flow-pattern maps.
 - **SI units everywhere**, with explicit converters for oilfield units in
   `rodlift.units`.
-- **Vectorised** – every function accepts scalars or NumPy arrays.
+- **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow
+  correlations evaluate one `FlowState` at a time.
 - **Typed** (`py.typed`, mypy-strict) and validated against an independent reference
   implementation; every correlation cites its original publication.
 
@@ -58,8 +63,7 @@ rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 ## Roadmap
 
 1. Fluid properties (PVT) ✅
-2. Multiphase-flow correlations (28 methods: Beggs–Brill, Hagedorn–Brown, Duns–Ros,
-   Orkiszewski, Aziz–Govier–Fogarasi, Mukherjee–Brill, mechanistic models, …)
+2. Multiphase-flow correlations ✅
 3. Pressure and temperature traverses along wells and pipelines
 4. Sucker-rod pumping simulator (wave equation, dynamometer cards, rod loads and stresses)
 

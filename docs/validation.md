@@ -23,6 +23,8 @@ agreement is expected to a few parts in 10⁵.
 | Water solubility, FVF, viscosity | 240 |
 | Liquid viscosity and surface tension | 360 |
 | Black-oil model, end to end | 288 |
+| Multiphase-flow correlations (24 correlations × ~300 states) | 7,195 |
+| Flow-pattern maps (upward, near-horizontal, downward, rough wall) | 5,100 |
 
 ## Physical invariants
 

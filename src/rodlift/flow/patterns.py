@@ -1,0 +1,563 @@
+"""Mechanistic gas-liquid flow-pattern prediction for any pipe inclination.
+
+The map combines the classic mechanistic transition models of the Taitel-Dukler family:
+
+* **Near-horizontal flow** (|θ| ≤ 15°): Taitel & Dukler [TaitelDukler1976]_. Equilibrium
+  stratified liquid level from the combined momentum balance, Kelvin-Helmholtz
+  stratified/non-stratified transition, h_L/D = 0.5 for annular versus intermittent flow,
+  wave-generation criterion (sheltering coefficient 0.01) for smooth versus wavy
+  stratified flow and the turbulent-fluctuation criterion for dispersed bubbles.
+* **Upward flow** (θ > 15°): Taitel, Barnea & Dukler [TaitelBarneaDukler1980]_ with the
+  inclination corrections and the unified dispersed-bubble and annular transitions of
+  Barnea [Barnea1986]_, [Barnea1987]_. Bubble flow exists only for θ > 70° and pipes
+  larger than the critical diameter; the bubble/slug boundary corresponds to a void
+  fraction of 0.25; dispersed bubbles are limited by the maximum packing void fraction
+  0.52; annular flow requires the gas core to sustain the film (minimum interfacial shear
+  stress, with film bridging at a liquid holdup of 0.24) and v_SG above the
+  Taitel-Barnea-Dukler droplet-lifting velocity.
+* **Downward flow**: Barnea, Shoham & Taitel [BarneaShohamTaitel1982a]_ (inclined) and
+  [BarneaShohamTaitel1982b]_ (vertical, θ ≤ -89.9°).
+
+Friction factors are Fanning factors; by default the smooth-pipe correlation of Drew,
+Koo & McAdams is used (as in the original models, which use Blasius-type smooth-pipe
+laws); ``rough_wall=True`` uses Colebrook with the pipe roughness instead.
+
+References
+----------
+.. [TaitelDukler1976] Taitel, Y. and Dukler, A.E. (1976). "A model for predicting flow
+   regime transitions in horizontal and near horizontal gas-liquid flow." *AIChE J.*,
+   22(1), 47-55.
+.. [TaitelBarneaDukler1980] Taitel, Y., Bornea, D. and Dukler, A.E. (1980). "Modelling
+   flow pattern transitions for steady upward gas-liquid flow in vertical tubes."
+   *AIChE J.*, 26(3), 345-354.
+.. [BarneaShohamTaitel1982a] Barnea, D., Shoham, O. and Taitel, Y. (1982). "Flow
+   pattern transition for downward inclined two phase flow; horizontal to vertical."
+   *Chem. Eng. Sci.*, 37(5), 735-740.
+.. [BarneaShohamTaitel1982b] Barnea, D., Shoham, O. and Taitel, Y. (1982). "Flow
+   pattern transition for vertical downward two phase flow." *Chem. Eng. Sci.*, 37(5),
+   741-744.
+.. [Barnea1986] Barnea, D. (1986). "Transition from annular flow and from dispersed
+   bubble flow - unified models for the whole range of pipe inclinations." *Int. J.
+   Multiphase Flow*, 12(5), 733-744.
+.. [Barnea1987] Barnea, D. (1987). "A unified model for predicting flow-pattern
+   transitions for the whole range of pipe inclinations." *Int. J. Multiphase Flow*,
+   13(1), 1-12.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import IntEnum
+from typing import Final, NamedTuple
+
+from rodlift.flow.friction import fanning_friction_factor, smooth_pipe_fanning
+from rodlift.flow.state import FlowState
+
+__all__ = [
+    "FlowPattern",
+    "UpwardTransitions",
+    "flow_pattern",
+    "stratified_liquid_level",
+    "upward_transitions",
+]
+
+G: Final = 9.80665
+"""Standard gravity, m/s²."""
+_SINGLE_PHASE_LIMIT: Final = 0.001
+_MAX_PACKING: Final = 0.52
+_SHELTERING: Final = 0.01
+
+
+class FlowPattern(IntEnum):
+    """Flow pattern predicted by the mechanistic map."""
+
+    SINGLE_PHASE = 0
+    """Liquid or gas only (no-slip holdup ≤ 0.001 or ≥ 0.999)."""
+    STRATIFIED_SMOOTH = 1
+    STRATIFIED_WAVY = 2
+    ANNULAR = 3
+    """Annular or annular-mist flow."""
+    SLUG = 4
+    """Slug (intermittent) flow, including elongated bubbles and churn flow."""
+    DISPERSED_BUBBLE = 5
+    BUBBLE = 6
+
+
+@dataclass(frozen=True, slots=True)
+class UpwardTransitions:
+    """Transition boundaries of the upward-flow map at the state's conditions.
+
+    Attributes
+    ----------
+    vsg_annular
+        Superficial gas velocity above which the flow is annular at the state's v_SL,
+        m/s (never below ``vsg_annular_min``).
+    vsg_annular_min
+        Droplet-lifting velocity 3.1 [σ g sinθ (ρ_L − ρ_G)]^¼ / ρ_G^½, m/s.
+    vsl_dispersed, vsg_dispersed
+        Point where the dispersed-bubble boundary meets the maximum-packing line
+        (void fraction 0.52), or the annular boundary if that comes first, m/s.
+    vsg_bubble
+        Superficial gas velocity of the bubble/slug boundary at the state's v_SL, m/s;
+        NaN when bubble flow cannot exist (θ ≤ 70° or pipe too small).
+    """
+
+    vsg_annular: float
+    vsg_annular_min: float
+    vsl_dispersed: float
+    vsg_dispersed: float
+    vsg_bubble: float
+
+
+@dataclass(frozen=True, slots=True)
+class _Fluid:
+    d: float
+    eps: float
+    rho_l: float
+    rho_g: float
+    mu_l: float
+    mu_g: float
+    sigma: float
+    theta: float
+    rough: bool
+
+    @property
+    def drho(self) -> float:
+        return self.rho_l - self.rho_g
+
+    @property
+    def area(self) -> float:
+        return math.pi * self.d**2 / 4.0
+
+    @property
+    def degrees(self) -> float:
+        return round(math.degrees(self.theta), 9)
+
+    def fanning(self, re: float) -> float:
+        if self.rough:
+            return fanning_friction_factor(re, self.eps / self.d)
+        return smooth_pipe_fanning(re)
+
+
+def _fluid(state: FlowState, rough_wall: bool) -> _Fluid:
+    return _Fluid(
+        d=state.diameter,
+        eps=state.roughness,
+        rho_l=state.rho_l,
+        rho_g=state.rho_g,
+        mu_l=state.mu_l,
+        mu_g=state.mu_g,
+        sigma=state.sigma,
+        theta=state.inclination,
+        rough=rough_wall,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Root finding
+# --------------------------------------------------------------------------- #
+def _bisect(f: Callable[[float], float], a: float, fa: float, b: float, xtol: float) -> float:
+    """Root of ``f`` in the bracket [a, b] (``f(a)`` = ``fa`` and ``f(b)`` of opposite sign)."""
+    for _ in range(200):
+        m = 0.5 * (a + b)
+        if abs(b - a) <= xtol or m in (a, b):
+            return m
+        fm = f(m)
+        if fm == 0.0:
+            return m
+        if (fm < 0.0) == (fa < 0.0):
+            a, fa = m, fm
+        else:
+            b = m
+    return 0.5 * (a + b)  # pragma: no cover
+
+
+def _increasing_root(f: Callable[[float], float], lo: float, hi: float) -> float:
+    """Root of an increasing function with ``f(lo) < 0``; ``hi`` is expanded as needed."""
+    flo = f(lo)
+    for _ in range(200):
+        fhi = f(hi)
+        if fhi > 0.0:
+            break
+        lo, flo = hi, fhi
+        hi *= 2.0
+    return _bisect(f, lo, flo, hi, 1e-14 * hi)
+
+
+# --------------------------------------------------------------------------- #
+# Dispersed-bubble transition (Barnea 1986)
+# --------------------------------------------------------------------------- #
+def _db_residual(fl: _Fluid, vm: float, hg: float) -> float:
+    """Breakup criterion: d_crit (ρ_L/σ)^0.6 (2 f_m/D)^0.4 v_m^1.2 − (0.725 + 4.15 √α)."""
+    c = (
+        2.0
+        * math.sqrt(0.4 * fl.sigma / (fl.drho * G))
+        * float((fl.rho_l / fl.sigma) ** 0.6)
+        * float((2.0 / fl.d) ** 0.4)
+    )
+    rho_m = fl.rho_l * (1.0 - hg) + fl.rho_g * hg
+    mu_m = fl.mu_l * (1.0 - hg) + fl.mu_g * hg
+    re = fl.d * rho_m * vm / mu_m
+    fm = fl.fanning(re)
+    return float(c * fm**0.4 * vm**1.2) - (0.725 + 4.15 * math.sqrt(hg))
+
+
+def _db_at_void(fl: _Fluid, hg: float) -> tuple[float, float]:
+    """(v_SL, v_SG) on the dispersed-bubble boundary at gas void fraction ``hg``."""
+    vm = _increasing_root(lambda v: _db_residual(fl, v, hg), 1e-9, 1.0)
+    return vm * (1.0 - hg), vm * hg
+
+
+def _db_vsl(fl: _Fluid, vsg: float) -> float:
+    """v_SL on the dispersed-bubble boundary at the given v_SG (0 if none)."""
+    if vsg <= 0.0:
+        return _db_at_void(fl, 0.0)[0]
+
+    def f(vm: float) -> float:
+        return _db_residual(fl, vm, min(vsg / vm, 1.0))
+
+    if f(vsg) >= 0.0:
+        return 0.0
+    return _increasing_root(f, vsg, 2.0 * vsg + 1.0) - vsg
+
+
+def _packing_vsl(vsg: float) -> float:
+    """v_SL on the maximum-packing line (gas void fraction 0.52)."""
+    return vsg / _MAX_PACKING - vsg
+
+
+# --------------------------------------------------------------------------- #
+# Upward flow
+# --------------------------------------------------------------------------- #
+class _UpPoints(NamedTuple):
+    bubble_exists: bool
+    vsg3: float
+    vsl2: float
+    vsg2: float
+
+
+def _drift_term(fl: _Fluid) -> float:
+    """1.15 [g Δρ σ / ρ_L²]^¼ sinθ (bubble/slug boundary at void fraction 0.25)."""
+    return float(1.15 * (G * fl.drho * fl.sigma / fl.rho_l**2) ** 0.25 * math.sin(fl.theta))
+
+
+def _upward_points(fl: _Fluid) -> _UpPoints:
+    d_min = 19.0 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * G))
+    bubble = fl.degrees > 70.0 and fl.d > 0.95 * d_min
+    vsg3 = float(3.1 * (fl.sigma * G * math.sin(fl.theta) * fl.drho) ** 0.25) / math.sqrt(fl.rho_g)
+    vsl2, vsg2 = _db_at_void(fl, _MAX_PACKING)
+    if vsg2 >= vsg3:
+        vsg2 = vsg3
+        vsl2 = _db_vsl(fl, vsg3)
+    return _UpPoints(bubble, vsg3, vsl2, vsg2)
+
+
+def _annular_vsg(fl: _Fluid, vsl: float, vsg_min: float) -> float:
+    """Minimum v_SG for annular flow: minimum interfacial shear over the film thickness.
+
+    The film momentum balance gives the interfacial shear needed to carry the film,
+    τ_i(δ̃) = (1−2δ̃)[τ_L + Δρ g D δ̃(1−δ̃) sinθ]; its first minimum over δ̃ = δ/D (up to
+    the bridging limit, liquid holdup 0.24) is converted to the superficial gas velocity
+    with the Wallis interfacial friction factor f_i = f_SG (1 + 300 δ̃).
+    """
+    rho_l, rho_g, d = fl.rho_l, fl.rho_g, fl.d
+    re_sl = rho_l * vsl * d / fl.mu_l
+    cl, n = (16.0, 1.0) if re_sl <= 2100.0 else (0.046, 0.2)
+    t2 = cl * rho_l * float((d * rho_l / fl.mu_l) ** -n) / 32.0
+    t3c = float(vsl ** (2.0 - n))
+    scale = fl.drho * d * G
+    best, delta = math.inf, 0.0
+    for i in range(1, 65):
+        dt = 0.06411 if i == 64 else i / 1000.0
+        a1 = 1.0 - 2.0 * dt
+        a2 = dt - dt * dt
+        t1 = G * math.sin(fl.theta) * fl.drho * d * a2 * a1
+        tau = (t1 + t2 * t3c * a1 / (a2 * a2)) / scale
+        if tau < best:
+            best, delta = tau, dt
+        else:
+            break
+    tau_i = best * scale
+    a1 = 1.0 - 2.0 * delta
+    u1 = 2.0 * tau_i * a1**4
+
+    def vsg_for(cg: float, m: float) -> float:
+        u2 = (1.0 + 300.0 * delta) * cg * float((d * rho_g / fl.mu_g) ** -m)
+        return float((u1 / (u2 * rho_g)) ** (1.0 / (2.0 - m)))
+
+    vsg = vsg_for(0.042, 0.2)
+    if rho_g * d * vsg / (fl.mu_g * a1**2) <= 2100.0:
+        vsg = vsg_for(16.0, 1.0)
+    return max(vsg, vsg_min)
+
+
+def _upward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
+    pts = _upward_points(fl)
+    if vsg >= _annular_vsg(fl, vsl, pts.vsg3):
+        return FlowPattern.ANNULAR
+    if vsg > pts.vsg2:
+        if vsl >= _packing_vsl(vsg):
+            return FlowPattern.DISPERSED_BUBBLE
+        return FlowPattern.SLUG
+    if vsl >= _db_vsl(fl, vsg):
+        return FlowPattern.DISPERSED_BUBBLE
+    if not pts.bubble_exists:
+        return FlowPattern.SLUG
+    if vsg <= (vsl + _drift_term(fl)) / 3.0:
+        return FlowPattern.BUBBLE
+    return FlowPattern.SLUG
+
+
+# --------------------------------------------------------------------------- #
+# Stratified equilibrium (Taitel & Dukler 1976)
+# --------------------------------------------------------------------------- #
+class _Strat(NamedTuple):
+    h: float  # h_L / D
+    a_l: float
+    a_g: float
+    s_i: float
+    v_l: float
+    v_g: float
+    f_l: float
+    value: float
+
+
+def _stratified(fl: _Fluid, vsl: float, vsg: float, x: float) -> _Strat:
+    """Geometry, velocities and momentum-balance residual at x = 2 h_L/D."""
+    d, ap = fl.d, fl.area
+    c = x - 1.0
+    gam = math.acos(c)
+    sr = math.sqrt(max(1.0 - c * c, 0.0))
+    a_l = (d / 2.0) ** 2 * (math.pi - gam + c * sr)
+    a_g = ap - a_l
+    s_l = d * (math.pi - gam)
+    s_i = d * sr
+    s_g = d * gam
+    v_l = vsl * ap / a_l
+    v_g = vsg * ap / a_g
+    f_l = fl.fanning(fl.rho_l * v_l * (4.0 * a_l / s_l) / fl.mu_l)
+    f_g = fl.fanning(fl.rho_g * v_g * (4.0 * a_g / (s_g + s_i)) / fl.mu_g)
+    tau_l = f_l * fl.rho_l * v_l**2 / 2.0
+    tau_g = f_g * fl.rho_g * v_g**2 / 2.0
+    value = (
+        tau_l * s_l / a_l
+        - tau_g * s_g / a_g
+        - tau_g * s_i * (1.0 / a_l + 1.0 / a_g)
+        + fl.drho * G * math.sin(fl.theta)
+    )
+    return _Strat(x / 2.0, a_l, a_g, s_i, v_l, v_g, f_l, value)
+
+
+def _stratified_level(fl: _Fluid, vsl: float, vsg: float) -> _Strat:
+    """Equilibrium stratified flow: first root of the momentum balance scanning up from 0."""
+
+    def f(x: float) -> float:
+        return _stratified(fl, vsl, vsg, x).value
+
+    x, dx = 1.0e-3, 0.1
+    fx = f(x)
+    while True:
+        xn = x + dx
+        if xn >= 2.0:
+            dx *= 0.1
+            if dx < 1.0e-6:
+                return _stratified(fl, vsl, vsg, x)
+            continue
+        fn = f(xn)
+        if fx * fn < 0.0:
+            return _stratified(fl, vsl, vsg, _bisect(f, x, fx, xn, 1e-13))
+        x, fx = xn, fn
+
+
+def _vgv(fl: _Fluid, st: _Strat) -> float:
+    """Kelvin-Helmholtz in-situ gas velocity (stratified/non-stratified)."""
+    return (1.0 - st.h) * math.sqrt(fl.drho / fl.rho_g * G * math.cos(fl.theta) * st.a_g / st.s_i)
+
+
+def _vgk(fl: _Fluid, st: _Strat) -> float:
+    """Wave-generation in-situ gas velocity (smooth/wavy)."""
+    return math.sqrt(
+        4.0
+        * fl.mu_l
+        * fl.drho
+        * G
+        * math.cos(fl.theta)
+        / (fl.rho_l * _SHELTERING * fl.rho_g * st.v_l)
+    )
+
+
+def _near_horizontal(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
+    st = _stratified_level(fl, vsl, vsg)
+    if st.v_g <= _vgv(fl, st):
+        if st.v_g <= _vgk(fl, st):
+            return FlowPattern.STRATIFIED_SMOOTH
+        return FlowPattern.STRATIFIED_WAVY
+    if st.h <= 0.5:
+        return FlowPattern.ANNULAR
+    vld = math.sqrt(4.0 * st.a_g * G * math.cos(fl.theta) / (st.s_i * st.f_l) * fl.drho / fl.rho_l)
+    if st.v_l <= vld:
+        return FlowPattern.SLUG
+    return FlowPattern.DISPERSED_BUBBLE
+
+
+# --------------------------------------------------------------------------- #
+# Downward flow (Barnea, Shoham & Taitel 1982)
+# --------------------------------------------------------------------------- #
+def _dispersed_vsl(fl: _Fluid, vsg: float) -> float:
+    """Dispersed-bubble boundary v_SL (breakup line, then maximum packing)."""
+    _, vsg2 = _db_at_void(fl, _MAX_PACKING)
+    return _packing_vsl(vsg) if vsg > vsg2 else _db_vsl(fl, vsg)
+
+
+def _inclined_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
+    vslb = _dispersed_vsl(fl, vsg)
+    if vsl >= vslb:
+        return FlowPattern.DISPERSED_BUBBLE
+    st = _stratified_level(fl, vsl, vsg)
+    ap = fl.area
+    cos_t = math.cos(fl.theta)
+    # Stratified/annular: droplet atomisation, u_L = [g D (1 − h_L/D) cosθ / f_L]^½;
+    # smooth/wavy: liquid Froude number u_L / (g h_L)^½ = 1.5.
+    vl_wavy = math.sqrt(G * fl.d * cos_t * (1.0 - st.h) / st.f_l)
+    vl_smooth = 1.5 * math.sqrt(G * fl.d * st.h)
+    vsl_wavy = min(vl_wavy * st.a_l / ap, vslb)
+    vsg_wavy = _vgv(fl, st) * st.a_g / ap
+    vsl_smooth = vl_smooth * st.a_l / ap
+    vsg_smooth = _vgk(fl, st) * st.a_g / ap
+    if vsl <= vsl_smooth and vsg <= vsg_smooth:
+        return FlowPattern.STRATIFIED_SMOOTH
+    if vsl <= vsl_wavy and vsg <= vsg_wavy:
+        return FlowPattern.STRATIFIED_WAVY
+    return FlowPattern.ANNULAR if st.h <= 0.35 else FlowPattern.SLUG
+
+
+def _film(fl: _Fluid, vsl: float, vsg: float, dd: float) -> float:
+    """Annular-film momentum-balance residual for vertical downward flow at δ/D = dd."""
+    d, ap = fl.d, fl.area
+    s_l = math.pi * d
+    s_i = math.pi * d * (1.0 - 2.0 * dd)
+    a_l = math.pi * d**2 * (dd - dd * dd)
+    a_g = ap - a_l
+    v_l = vsl * ap / a_l
+    v_g = vsg * ap / a_g
+    f_l = fl.fanning(4.0 * a_l / s_l * fl.rho_l * v_l / fl.mu_l)
+    f_g = fl.fanning(4.0 * a_g / s_i * fl.rho_g * v_g / fl.mu_g)
+    tau_i = f_g * fl.rho_g * v_g**2 / 2.0
+    tau_l = f_l * fl.rho_l * v_l**2 / 2.0
+    return tau_i * s_i * (1.0 / a_l + 1.0 / a_g) + G * fl.drho - tau_l * s_l / a_l
+
+
+def _film_holdup(fl: _Fluid, vsl: float, vsg: float) -> float:
+    """Liquid holdup of the equilibrium falling film (1 if no film solution exists)."""
+
+    def f(dd: float) -> float:
+        return _film(fl, vsl, vsg, dd)
+
+    prev: tuple[float, float] | None = None
+    for k in range(200):
+        x = 0.00025 + 0.0025 * k
+        fx = f(x)
+        if prev is not None and prev[1] * fx < 0.0:
+            dd = _bisect(f, prev[0], prev[1], x, 1e-13)
+            return 4.0 * (dd - dd * dd)
+        prev = (x, fx)
+    return 1.0
+
+
+def _vertical_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
+    if _film_holdup(fl, vsl, vsg) <= 0.35:
+        return FlowPattern.ANNULAR
+    _, vsg2 = _db_at_void(fl, _MAX_PACKING)
+    if vsg > vsg2:
+        if vsl > _packing_vsl(vsg):
+            return FlowPattern.DISPERSED_BUBBLE
+        return FlowPattern.SLUG
+    if vsl >= _db_vsl(fl, vsg):
+        return FlowPattern.DISPERSED_BUBBLE
+    return FlowPattern.SLUG
+
+
+# --------------------------------------------------------------------------- #
+# Public API
+# --------------------------------------------------------------------------- #
+def _two_phase_pattern(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
+    deg = fl.degrees
+    if -15.0 <= deg <= 15.0:
+        return _near_horizontal(fl, vsl, vsg)
+    if deg > 15.0:
+        return _upward(fl, vsl, vsg)
+    if deg > -89.9:
+        return _inclined_downward(fl, vsl, vsg)
+    return _vertical_downward(fl, vsl, vsg)
+
+
+def flow_pattern(state: FlowState, *, rough_wall: bool = False) -> FlowPattern:
+    """Mechanistic flow pattern at the given conditions.
+
+    Selects the model by inclination: near-horizontal for |θ| ≤ 15°
+    [TaitelDukler1976]_, upward for θ > 15° [TaitelBarneaDukler1980]_, [Barnea1986]_,
+    inclined downward for −89.9° < θ < −15° [BarneaShohamTaitel1982a]_ and vertical
+    downward otherwise [BarneaShohamTaitel1982b]_.
+
+    Parameters
+    ----------
+    state
+        Local flow conditions (SI).
+    rough_wall
+        Use Colebrook friction factors with the pipe roughness instead of the smooth-pipe
+        correlation.
+
+    Returns
+    -------
+    FlowPattern
+        ``SINGLE_PHASE`` when the no-slip liquid holdup is ≤ 0.001 or ≥ 0.999.
+    """
+    lam = state.no_slip_holdup
+    if lam <= _SINGLE_PHASE_LIMIT or lam >= 1.0 - _SINGLE_PHASE_LIMIT:
+        return FlowPattern.SINGLE_PHASE
+    return _two_phase_pattern(_fluid(state, rough_wall), state.vsl, state.vsg)
+
+
+def upward_transitions(state: FlowState, *, rough_wall: bool = False) -> UpwardTransitions:
+    """Transition boundaries of the upward-flow map (used for θ > 15°).
+
+    Raises
+    ------
+    ValueError
+        If the pipe is not inclined upward.
+    """
+    if state.inclination <= 0.0:
+        msg = "upward_transitions requires an upward inclination"
+        raise ValueError(msg)
+    fl = _fluid(state, rough_wall)
+    pts = _upward_points(fl)
+    vsgb = (state.vsl + _drift_term(fl)) / 3.0 if pts.bubble_exists else math.nan
+    return UpwardTransitions(
+        vsg_annular=_annular_vsg(fl, state.vsl, pts.vsg3),
+        vsg_annular_min=pts.vsg3,
+        vsl_dispersed=pts.vsl2,
+        vsg_dispersed=pts.vsg2,
+        vsg_bubble=vsgb,
+    )
+
+
+def stratified_liquid_level(state: FlowState, *, rough_wall: bool = False) -> float:
+    """Dimensionless liquid level h_L/D of equilibrium stratified flow [TaitelDukler1976]_.
+
+    Root of the combined gas/liquid momentum balance (interfacial friction factor equal
+    to the gas wall factor). When several roots exist, the lowest level is returned.
+
+    Raises
+    ------
+    ValueError
+        If either superficial velocity is zero, or the pipe is vertical.
+    """
+    if state.vsl <= 0.0 or state.vsg <= 0.0:
+        msg = "stratified flow needs both phases"
+        raise ValueError(msg)
+    if math.cos(state.inclination) <= 1e-12:
+        msg = "stratified flow is undefined in a vertical pipe"
+        raise ValueError(msg)
+    return _stratified_level(_fluid(state, rough_wall), state.vsl, state.vsg).h
