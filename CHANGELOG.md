@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Rod-pump simulator checked against Takacs (2015), *Sucker-Rod Pumping Handbook*:
+  predicted cards of Example 4.12 (peak load, polished-rod and hydraulic power within
+  2 %) and the API RP 11L Examples 4.5 and 4.6 (plunger stroke and displacement within
+  2 %, peak load within 4 %).
+- Input validation: `BlackOil`, `FlowState` and `pressure_traverse` reject NaN,
+  infinite or non-physical inputs, and an unknown correlation name fails at once.
+- `UnitsWarning` when a pressure or temperature looks like psi/bar or °C/°F instead of
+  Pa and K.
+- `CorrelationDomainError` (a `ValueError`) for correlations that cannot be evaluated
+  at the given conditions (Guzhov, Olujić, Mukherjee & Brill); a traverse then stops
+  with status `"out_of_correlation_domain"`. `RodliftError` base class.
+- `TraverseResult.complete`.
+
+### Fixed
+
+- A traverse that crosses the bubble point no longer fails with Dukler or Eaton
+  (division by zero at an all-liquid segment end).
+- Every correlation called directly with a state without gas or without liquid uses the
+  single-phase model.
+- Mukherjee & Brill no longer overflows at large exponents.
+- Physical bounds: Beggs & Brill and Pearson holdup at most 1; Orkiszewski slug density
+  between the phase densities and friction not negative.
+- Eaton's friction chart is read within its printed range (with a
+  `CorrelationRangeWarning`) instead of being extrapolated.
+- The rod-pump tubing traverse keeps every fluid option (e.g. measured viscosities).
+- No overflow warning for saturated black-oil states.
+- Silent results now warn: a traverse that stops early; a rod-pump run that stops early
+  (card points not reached are NaN instead of an earlier cycle's values); a plunger that
+  hardly moves; a negative polished-rod load.
+- The rod load and stress envelopes include the pump end.
+
 ### Changed
 
 - **Woelflin emulsion viscosity:** the emulsion inverts at 60 % water (the end of
