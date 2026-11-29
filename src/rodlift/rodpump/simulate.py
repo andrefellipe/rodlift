@@ -36,6 +36,7 @@ from rodlift import units
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import ConvergenceWarning, RodliftWarning
+from rodlift.flow import CorrelationName
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
@@ -124,7 +125,7 @@ def discharge_pressure(
     pump_temperature: float,
     surface_temperature: float,
     gas_separation_efficiency: float = 0.0,
-    method: str = "hagedorn_brown_modified",
+    method: CorrelationName = "hagedorn_brown_modified",
     roughness: float = 1.83e-4,
 ) -> float:
     """Pump discharge pressure from a flowing traverse down the tubing-rod annulus, Pa.
@@ -140,8 +141,8 @@ def discharge_pressure(
     r = pressure_traverse(
         Pipe.vertical_well(depth, hydraulic, roughness),
         tubing_fluid,
-        liquid_rate,
-        wellhead_pressure,
+        liquid_rate=liquid_rate,
+        pressure=wellhead_pressure,
         start="outlet",
         inlet_temperature=pump_temperature,
         outlet_temperature=surface_temperature,
@@ -149,6 +150,9 @@ def discharge_pressure(
         segments=segments,
     )
     return r.end_pressure
+
+
+_tubing_discharge_pressure = discharge_pressure  # simulate() has a parameter of that name
 
 
 def _root(
@@ -280,7 +284,10 @@ class _RodModel:
             self.fluid, self.pb, self.t_pump, water_compressibility=self.water_compressibility
         )
         al = free_gas_fraction(
-            self.fluid, self.pb, self.t_pump, separation=self.pump.gas_separation_efficiency
+            self.fluid,
+            self.pb,
+            self.t_pump,
+            gas_separation_efficiency=self.pump.gas_separation_efficiency,
         )
         a0, ds0, pd, ap = self.area[0], self.ds[0], self.pd, self.ap
         f_prev = (pd - self.pb) * ap - pd * a0
@@ -438,7 +445,7 @@ def _check_inputs(
     *,
     points_per_cycle: int,
     cycles: int | None,
-    discharge: float | None,
+    discharge_pressure: float | None,
     intake_pressure: float,
     wellhead_pressure: float,
     pump_temperature: float,
@@ -462,8 +469,8 @@ def _check_inputs(
         ("water_compressibility", water_compressibility),
     ):
         require_finite(name, value, positive=True)
-    if discharge is not None:
-        require_finite("discharge", discharge, positive=True)
+    if discharge_pressure is not None:
+        require_finite("discharge_pressure", discharge_pressure, positive=True)
     for name, value in (("fluid_viscosity", fluid_viscosity), ("damping_factor", damping_factor)):
         require_finite(name, value)
         if value < 0.0:
@@ -538,7 +545,7 @@ def simulate(
     pump_temperature: float,
     surface_temperature: float,
     fluid_viscosity: float,
-    discharge: float | None = None,
+    discharge_pressure: float | None = None,
     points_per_cycle: int = 200,
     cycles: int | None = None,
     damping_factor: float = 0.05,
@@ -560,7 +567,7 @@ def simulate(
         Temperatures at the pump and at the surface, K.
     fluid_viscosity
         Viscosity of the fluid around the rods, Pa·s (rod-fluid shear damping).
-    discharge
+    discharge_pressure
         Pump discharge pressure, Pa. If omitted it is computed with
         :func:`discharge_pressure` for the pump's apparent liquid rate.
     points_per_cycle
@@ -589,7 +596,7 @@ def simulate(
     _check_inputs(
         points_per_cycle=points_per_cycle,
         cycles=cycles,
-        discharge=discharge,
+        discharge_pressure=discharge_pressure,
         intake_pressure=intake_pressure,
         wellhead_pressure=wellhead_pressure,
         pump_temperature=pump_temperature,
@@ -604,10 +611,12 @@ def simulate(
     n_max = cycles if cycles is not None else max(n_min, _MAX_CYCLES)
     dt = t_cycle / points_per_cycle
 
-    if discharge is None:
-        alpha0 = free_gas_fraction(fluid, intake_pressure, pump_temperature, separation=es)
+    if discharge_pressure is None:
+        alpha0 = free_gas_fraction(
+            fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es
+        )
         q_apparent = pump.area * motion.stroke_length * motion.strokes_per_minute / 60.0
-        pd = discharge_pressure(
+        pd = _tubing_discharge_pressure(
             rods,
             tubing,
             fluid,
@@ -618,7 +627,7 @@ def simulate(
             gas_separation_efficiency=es,
         )
     else:
-        pd = discharge
+        pd = discharge_pressure
     if intake_pressure >= pd:
         warnings.warn(
             f"pump intake pressure ({intake_pressure:.4g} Pa) is not below the discharge "
@@ -657,7 +666,7 @@ def simulate(
     displacement = run.stroke * pump.area / t_cycle if status == "ok" else 0.0
     _warn_about_result(status, card, previous, motion.stroke_length, (run.cycle, run.step, n_max))
     rate = surface_liquid_rate(
-        fluid, intake_pressure, pump_temperature, displacement, separation=es
+        fluid, intake_pressure, pump_temperature, displacement, gas_separation_efficiency=es
     )
     return RodPumpResult(
         surface_position=card[0].copy(),

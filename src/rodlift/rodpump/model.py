@@ -13,7 +13,7 @@ _STEEL_E = 30.0e6 * 6894.757293168361  # 30e6 psi in Pa
 _STEEL_RHO = 7850.0
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RodSection:
     """One section of a (tapered) rod string.
 
@@ -83,7 +83,7 @@ class RodString:
         return math.sqrt(self.elastic_modulus / self.density)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Tubing:
     """Production tubing.
 
@@ -119,7 +119,7 @@ class Tubing:
         return math.pi * (self.outer_diameter**2 - self.inner_diameter**2) / 4.0
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Pump:
     """Downhole (insert or tubing) pump.
 
@@ -159,7 +159,7 @@ _CONV_B = (0.4973054, 0.0630766, 0.0071585, 0.0014288, -0.000832, -0.000070)
 _CONV_C0 = 0.5314016
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SurfaceMotion:
     """Polished-rod motion described by a Fourier series in the crank angle θ.
 

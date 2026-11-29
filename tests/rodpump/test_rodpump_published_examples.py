@@ -49,10 +49,10 @@ def _run(
     rods: RodString, *, anchored: bool, plunger_in: float, stroke_in: float, spm: float,
     sg: float, damping: float, **kw: Any,
 ) -> tuple[RodPumpResult, float]:  # fmt: skip
-    motion = SurfaceMotion(stroke_in * IN, spm)
+    motion = SurfaceMotion(stroke_length=stroke_in * IN, strokes_per_minute=spm)
     tubing, pump = (
-        Tubing(TUBING_ID, TUBING_OD, anchored=anchored),
-        Pump(plunger_in * IN, dead_space=0.5),
+        Tubing(inner_diameter=TUBING_ID, outer_diameter=TUBING_OD, anchored=anchored),
+        Pump(plunger_diameter=plunger_in * IN, dead_space=0.5),
     )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)  # gas properties of a dead liquid
@@ -70,9 +70,9 @@ def test_example_4_12_predictive_cards() -> None:
     """Example 4.12 (Fig. 4.11): 6,000 ft, three tapers, 1.75 in plunger, 88 in x 8 SPM."""
     rods = RodString(
         (
-            RodSection(2268 * FT, 0.875 * IN),
-            RodSection(2226 * FT, 0.75 * IN),
-            RodSection(1506 * FT, 0.625 * IN),
+            RodSection(length=2268 * FT, diameter=0.875 * IN),
+            RodSection(length=2226 * FT, diameter=0.75 * IN),
+            RodSection(length=1506 * FT, diameter=0.625 * IN),
         ),
         polished_rod_diameter=1.25 * IN,
     )
@@ -106,16 +106,19 @@ def test_api_rp_11l_examples(case: str, expected: dict[str, float]) -> None:
         depth, level, sg, whp, anchored, plunger = 5000.0, 4800.0, 0.95, 0.0, False, 1.5
         rods = RodString(
             (
-                RodSection(0.423 * depth * FT, 0.75 * IN),
-                RodSection(0.404 * depth * FT, 0.625 * IN),
-                RodSection(0.173 * depth * FT, 0.5 * IN),
+                RodSection(length=0.423 * depth * FT, diameter=0.75 * IN),
+                RodSection(length=0.404 * depth * FT, diameter=0.625 * IN),
+                RodSection(length=0.173 * depth * FT, diameter=0.5 * IN),
             ),
             polished_rod_diameter=1.25 * IN,
         )
     else:
         depth, level, sg, whp, anchored, plunger = 7500.0, 7000.0, 1.0, 100.0, True, 1.25
         rods = RodString(
-            (RodSection(2850 * FT, 0.75 * IN), RodSection(4650 * FT, 0.625 * IN)),
+            (
+                RodSection(length=2850 * FT, diameter=0.75 * IN),
+                RodSection(length=4650 * FT, diameter=0.625 * IN),
+            ),
             polished_rod_diameter=1.25 * IN,
         )
     gradient = 0.433 * sg * PSI / FT  # Pa/m
@@ -123,7 +126,7 @@ def test_api_rp_11l_examples(case: str, expected: dict[str, float]) -> None:
     r, prhp = _run(
         rods, anchored=anchored, plunger_in=plunger, stroke_in=120.0, spm=10.0, sg=sg,
         damping=0.1, intake_pressure=ATM + gradient * (depth - level) * FT,
-        wellhead_pressure=wellhead, discharge=wellhead + gradient * depth * FT,
+        wellhead_pressure=wellhead, discharge_pressure=wellhead + gradient * depth * FT,
     )  # fmt: skip
     net_stroke = r.pump_displacement / (np.pi * (plunger * IN) ** 2 / 4.0) * 60.0 / 10.0
     assert net_stroke / IN == pytest.approx(expected["stroke"], rel=0.02)

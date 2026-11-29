@@ -43,6 +43,7 @@ __all__ = [
     "FT",
     "FT3",
     "INCH",
+    "LBM",
     "LBM_PER_FT3",
     "PSI",
     "P_STANDARD",

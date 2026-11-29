@@ -27,7 +27,14 @@ from rodlift import units
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import ConvergenceWarning, CorrelationDomainError, RodliftWarning
-from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation, pressure_gradient
+from rodlift.flow import (
+    CorrelationName,
+    FlowRegime,
+    FlowState,
+    GradientResult,
+    get_correlation,
+    pressure_gradient,
+)
 from rodlift.flow._field import is_two_phase
 from rodlift.flow.oil_water import LiquidDensityMethod
 from rodlift.flow.patterns import FlowPattern, flow_pattern
@@ -205,7 +212,7 @@ class _Marcher:
 
     fluid: BlackOil
     rates: Rates
-    method: str
+    method: CorrelationName
     with_flow: bool
     pipe_length: float
     flanigan_rise: float
@@ -235,7 +242,7 @@ class _Marcher:
             end0, end1 = self.state(p0, t0, sec), self.state(p1, t1, sec)
             up, down = (end0, end1) if self.with_flow else (end1, end0)
             state = replace(state, upstream=up, downstream=down, segment_length=dl)
-        result = pressure_gradient(state, self.method)
+        result = pressure_gradient(state, method=self.method)
         two_phase = is_two_phase(state.no_slip_holdup)
         if self.flanigan_rise > 0.0 and sec.inclination == 0.0 and two_phase:
             extra = (
@@ -316,13 +323,13 @@ def _check_inputs(
 def pressure_traverse(
     pipe: Pipe,
     fluid: BlackOil,
+    *,
     liquid_rate: float,
     pressure: float,
-    *,
     inlet_temperature: float,
     outlet_temperature: float,
     start: Literal["inlet", "outlet"] = "inlet",
-    method: str = "beggs_brill",
+    method: CorrelationName = "beggs_brill",
     segments: int = 50,
     temperature_model: TemperatureModel = "linear",
     liquid_viscosity_method: LiquidViscosityMethod = "volumetric",

@@ -44,7 +44,7 @@ class FlowRegime(IntEnum):
     """Churn flow."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class FlowState:
     """Gas-liquid flow conditions at one point (or segment mid-point) of a pipe. SI units.
 

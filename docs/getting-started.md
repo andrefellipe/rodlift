@@ -19,7 +19,7 @@ fluid = BlackOil(
     gas_sg=0.75,
     gor=units.scf_per_stb_to_m3_per_m3(500),  # m³/m³
     water_cut=0.3,
-    correlations=Correlations(solution_gor="vasquez_beggs", oil_fvf="vasquez_beggs"),
+    correlations=Correlations(solution_gor="vazquez_beggs", oil_fvf="vazquez_beggs"),
 )
 
 props = fluid.properties(pressure=10e6, temperature=units.degf_to_k(180))
@@ -98,7 +98,7 @@ from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, 
 
 IN = 0.0254
 rods = RodString(
-    (RodSection(600.0, 0.875 * IN), RodSection(700.0, 0.75 * IN)),  # top section first
+    (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=700.0, diameter=0.75 * IN)),  # top section first
     polished_rod_diameter=1.25 * IN,
 )
 tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)

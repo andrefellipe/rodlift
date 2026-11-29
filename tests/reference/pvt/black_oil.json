@@ -35,10 +35,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -77,10 +77,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -119,10 +119,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -161,10 +161,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -203,10 +203,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -245,10 +245,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -287,10 +287,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -329,10 +329,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -371,10 +371,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -413,10 +413,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -455,10 +455,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -497,10 +497,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -539,10 +539,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -581,10 +581,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -623,10 +623,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -665,10 +665,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -707,10 +707,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -749,10 +749,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -791,10 +791,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -833,10 +833,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -875,10 +875,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -917,10 +917,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -959,10 +959,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1001,10 +1001,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1043,10 +1043,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1085,10 +1085,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1127,10 +1127,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1169,10 +1169,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1211,10 +1211,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1253,10 +1253,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1295,10 +1295,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1337,10 +1337,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1379,10 +1379,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1421,10 +1421,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1463,10 +1463,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1505,10 +1505,10 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -1546,7 +1546,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1588,7 +1588,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1630,7 +1630,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1672,7 +1672,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1714,7 +1714,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1756,7 +1756,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1798,7 +1798,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1840,7 +1840,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1882,7 +1882,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1924,7 +1924,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -1966,7 +1966,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2008,7 +2008,7 @@
     "t_sep": 83.59532928466797,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2050,7 +2050,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2092,7 +2092,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2134,7 +2134,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2176,7 +2176,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2218,7 +2218,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2260,7 +2260,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2302,7 +2302,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2344,7 +2344,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2386,7 +2386,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2428,7 +2428,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2470,7 +2470,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2512,7 +2512,7 @@
     "t_sep": 61.10907745361328,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2554,7 +2554,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2596,7 +2596,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2638,7 +2638,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2680,7 +2680,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2722,7 +2722,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2764,7 +2764,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2806,7 +2806,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2848,7 +2848,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2890,7 +2890,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2932,7 +2932,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -2974,7 +2974,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -3016,7 +3016,7 @@
     "t_sep": 109.63433074951172,
     "correlations": {
      "solution_gor": "lasater",
-     "oil_fvf": "vasquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "chew_connally",
@@ -3057,12 +3057,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3099,12 +3099,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3141,12 +3141,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3183,12 +3183,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3225,12 +3225,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3267,12 +3267,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3309,12 +3309,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3351,12 +3351,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3393,12 +3393,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3435,12 +3435,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3477,12 +3477,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3519,12 +3519,12 @@
     "p_sep": 173.04190063476562,
     "t_sep": 77.00467681884766,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3561,12 +3561,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3603,12 +3603,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3645,12 +3645,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3687,12 +3687,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3729,12 +3729,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3771,12 +3771,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3813,12 +3813,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3855,12 +3855,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3897,12 +3897,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3939,12 +3939,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -3981,12 +3981,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4023,12 +4023,12 @@
     "p_sep": 199.7568359375,
     "t_sep": 113.24967956542969,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4065,12 +4065,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4107,12 +4107,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4149,12 +4149,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4191,12 +4191,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4233,12 +4233,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4275,12 +4275,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4317,12 +4317,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4359,12 +4359,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4401,12 +4401,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4443,12 +4443,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4485,12 +4485,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4527,12 +4527,12 @@
     "p_sep": 180.4066925048828,
     "t_sep": 116.20635223388672,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
-     "oil_compressibility": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -4571,7 +4571,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4613,7 +4613,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4655,7 +4655,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4697,7 +4697,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4739,7 +4739,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4781,7 +4781,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4823,7 +4823,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4865,7 +4865,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4907,7 +4907,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4949,7 +4949,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -4991,7 +4991,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5033,7 +5033,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5075,7 +5075,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5117,7 +5117,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5159,7 +5159,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5201,7 +5201,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5243,7 +5243,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5285,7 +5285,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5327,7 +5327,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5369,7 +5369,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5411,7 +5411,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5453,7 +5453,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5495,7 +5495,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5537,7 +5537,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5579,7 +5579,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5621,7 +5621,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5663,7 +5663,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5705,7 +5705,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5747,7 +5747,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5789,7 +5789,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5831,7 +5831,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5873,7 +5873,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5915,7 +5915,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5957,7 +5957,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -5999,7 +5999,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -6041,7 +6041,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "glaso",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -6083,10 +6083,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6125,10 +6125,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6167,10 +6167,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6209,10 +6209,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6251,10 +6251,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6293,10 +6293,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6335,10 +6335,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6377,10 +6377,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6419,10 +6419,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6461,10 +6461,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6503,10 +6503,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6545,10 +6545,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6587,10 +6587,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6629,10 +6629,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6671,10 +6671,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6713,10 +6713,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6755,10 +6755,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6797,10 +6797,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6839,10 +6839,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6881,10 +6881,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6923,10 +6923,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -6965,10 +6965,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7007,10 +7007,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7049,10 +7049,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7091,10 +7091,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7133,10 +7133,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7175,10 +7175,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7217,10 +7217,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7259,10 +7259,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7301,10 +7301,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7343,10 +7343,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7385,10 +7385,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7427,10 +7427,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7469,10 +7469,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7511,10 +7511,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7553,10 +7553,10 @@
     "correlations": {
      "solution_gor": "kartoatmodjo_schmidt",
      "oil_fvf": "kartoatmodjo_schmidt",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "chew_connally",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7593,12 +7593,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7635,12 +7635,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7677,12 +7677,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7719,12 +7719,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7761,12 +7761,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7803,12 +7803,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7845,12 +7845,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7887,12 +7887,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7929,12 +7929,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -7971,12 +7971,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8013,12 +8013,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8055,12 +8055,12 @@
     "p_sep": 143.86236572265625,
     "t_sep": 87.23455047607422,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8097,12 +8097,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8139,12 +8139,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8181,12 +8181,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8223,12 +8223,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8265,12 +8265,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8307,12 +8307,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8349,12 +8349,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8391,12 +8391,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8433,12 +8433,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8475,12 +8475,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8517,12 +8517,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8559,12 +8559,12 @@
     "p_sep": 167.27626037597656,
     "t_sep": 62.18979263305664,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8601,12 +8601,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8643,12 +8643,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8685,12 +8685,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8727,12 +8727,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8769,12 +8769,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8811,12 +8811,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8853,12 +8853,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8895,12 +8895,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8937,12 +8937,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -8979,12 +8979,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -9021,12 +9021,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -9063,12 +9063,12 @@
     "p_sep": 199.4431915283203,
     "t_sep": 63.997093200683594,
     "correlations": {
-     "solution_gor": "vasquez_beggs",
-     "oil_fvf": "vasquez_beggs",
+     "solution_gor": "vazquez_beggs",
+     "oil_fvf": "vazquez_beggs",
      "oil_compressibility": "trube",
      "dead_oil_viscosity": "beggs_robinson",
      "live_oil_viscosity": "beggs_robinson",
-     "undersaturated_oil_viscosity": "vasquez_beggs"
+     "undersaturated_oil_viscosity": "vazquez_beggs"
     }
    },
    "inputs": {
@@ -9107,7 +9107,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9149,7 +9149,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9191,7 +9191,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9233,7 +9233,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9275,7 +9275,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9317,7 +9317,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9359,7 +9359,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9401,7 +9401,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9443,7 +9443,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9485,7 +9485,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9527,7 +9527,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9569,7 +9569,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9611,7 +9611,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9653,7 +9653,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9695,7 +9695,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9737,7 +9737,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9779,7 +9779,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9821,7 +9821,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9863,7 +9863,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9905,7 +9905,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9947,7 +9947,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -9989,7 +9989,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10031,7 +10031,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10073,7 +10073,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10115,7 +10115,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10157,7 +10157,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10199,7 +10199,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10241,7 +10241,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10283,7 +10283,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10325,7 +10325,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10367,7 +10367,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10409,7 +10409,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10451,7 +10451,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10493,7 +10493,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10535,7 +10535,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10577,7 +10577,7 @@
     "correlations": {
      "solution_gor": "standing",
      "oil_fvf": "standing",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "beal",
      "live_oil_viscosity": "beggs_robinson",
      "undersaturated_oil_viscosity": "beal"
@@ -10619,7 +10619,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10661,7 +10661,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10703,7 +10703,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10745,7 +10745,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10787,7 +10787,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10829,7 +10829,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10871,7 +10871,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10913,7 +10913,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10955,7 +10955,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -10997,7 +10997,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11039,7 +11039,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11081,7 +11081,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11123,7 +11123,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11165,7 +11165,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11207,7 +11207,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11249,7 +11249,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11291,7 +11291,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11333,7 +11333,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11375,7 +11375,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11417,7 +11417,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11459,7 +11459,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11501,7 +11501,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11543,7 +11543,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11585,7 +11585,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11627,7 +11627,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11669,7 +11669,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11711,7 +11711,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11753,7 +11753,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11795,7 +11795,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11837,7 +11837,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11879,7 +11879,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11921,7 +11921,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -11963,7 +11963,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -12005,7 +12005,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -12047,7 +12047,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
@@ -12089,7 +12089,7 @@
     "correlations": {
      "solution_gor": "glaso",
      "oil_fvf": "glaso",
-     "oil_compressibility": "vasquez_beggs",
+     "oil_compressibility": "vazquez_beggs",
      "dead_oil_viscosity": "egbogah_ng",
      "live_oil_viscosity": "chew_connally",
      "undersaturated_oil_viscosity": "beal"
