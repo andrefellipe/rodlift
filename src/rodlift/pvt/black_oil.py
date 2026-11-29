@@ -1,0 +1,383 @@
+"""Black-oil fluid model combining the oil, gas and water correlations.
+
+:class:`BlackOil` describes a produced fluid (stock-tank oil, gas, water and their
+ratios) plus the choice of correlations. :meth:`BlackOil.properties` evaluates every
+phase property at given pressures and temperatures and returns a
+:class:`FluidProperties` record, all in SI units.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Final
+
+import numpy as np
+
+from rodlift import units
+from rodlift._interp import interp1
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift.pvt import gas as _gas
+from rodlift.pvt import oil as _oil
+from rodlift.pvt import water as _water
+
+__all__ = [
+    "AIR_DENSITY_STANDARD",
+    "WATER_DENSITY_STANDARD",
+    "BlackOil",
+    "Correlations",
+    "FluidProperties",
+    "PVTTable",
+]
+
+WATER_DENSITY_STANDARD: Final = 999.016
+"""Density of pure water at 60 °F and 14.696 psia, kg/m³."""
+AIR_DENSITY_STANDARD: Final = (
+    units.P_STANDARD * _gas.AIR_MOLAR_MASS / (_gas.R_GAS * units.T_STANDARD)
+)
+"""Density of air at standard conditions (ideal gas), kg/m³."""
+
+_MIN_GAS_SG: Final = 0.56
+"""Lower bound for free and dissolved gas gravity (pure methane is ≈0.554)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Correlations:
+    """Choice of correlation for each black-oil property.
+
+    See the corresponding functions in :mod:`rodlift.pvt.oil` for the options.
+    """
+
+    solution_gor: _oil.SolutionGORMethod = "standing"
+    oil_fvf: _oil.OilFVFMethod = "standing"
+    oil_compressibility: _oil.OilCompressibilityMethod = "vasquez_beggs"
+    dead_oil_viscosity: _oil.DeadOilViscosityMethod = "beggs_robinson"
+    live_oil_viscosity: _oil.LiveOilViscosityMethod = "beggs_robinson"
+    undersaturated_oil_viscosity: _oil.UndersaturatedViscosityMethod = "vasquez_beggs"
+
+
+@dataclass(frozen=True, slots=True)
+class PVTTable:
+    """Laboratory PVT data used instead of the Rs and Bo correlations.
+
+    Values are interpolated linearly in pressure (and extrapolated linearly outside
+    the table).
+
+    Attributes
+    ----------
+    pressure
+        Absolute pressures, Pa.
+    rs
+        Solution gas-oil ratio at each pressure, m³/m³.
+    bo
+        Oil formation volume factor at each pressure, m³/m³.
+    bubble_point
+        Saturation pressure of the sample, Pa.
+    """
+
+    pressure: tuple[float, ...]
+    rs: tuple[float, ...]
+    bo: tuple[float, ...]
+    bubble_point: float
+
+    def __post_init__(self) -> None:
+        n = len(self.pressure)
+        if n < 2 or len(self.rs) != n or len(self.bo) != n:
+            msg = "PVTTable needs at least two points and equal-length columns"
+            raise ValueError(msg)
+        if len(set(self.pressure)) != n:
+            msg = "PVTTable pressures must be distinct"
+            raise ValueError(msg)
+
+
+@dataclass(frozen=True, slots=True)
+class FluidProperties:
+    """Phase properties at one or more (pressure, temperature) states. SI units.
+
+    Attributes
+    ----------
+    bubble_point
+        Bubble-point pressure of the oil at the producing GOR, Pa.
+    rs
+        Solution gas-oil ratio, m³/m³.
+    bo
+        Oil formation volume factor, m³/m³.
+    oil_compressibility
+        Undersaturated oil compressibility, 1/Pa (NaN where the oil is saturated).
+    dead_oil_viscosity, oil_viscosity
+        Dead-oil and in-situ oil viscosity, Pa·s.
+    oil_density
+        In-situ oil density, kg/m³.
+    rw
+        Gas solubility in water, m³/m³.
+    bw
+        Water formation volume factor, m³/m³.
+    water_viscosity
+        Water viscosity, Pa·s.
+    water_density
+        In-situ water density, kg/m³.
+    free_gas_sg, dissolved_gas_sg
+        Specific gravities (air = 1) of the free gas and of the gas dissolved in oil.
+    z
+        Free-gas compressibility factor.
+    bg
+        Gas formation volume factor, m³/m³.
+    gas_viscosity
+        Free-gas viscosity, Pa·s.
+    gas_density
+        Free-gas density, kg/m³.
+    """
+
+    bubble_point: FloatOrArray
+    rs: FloatOrArray
+    bo: FloatOrArray
+    oil_compressibility: FloatOrArray
+    dead_oil_viscosity: FloatOrArray
+    oil_viscosity: FloatOrArray
+    oil_density: FloatOrArray
+    rw: FloatOrArray
+    bw: FloatOrArray
+    water_viscosity: FloatOrArray
+    water_density: FloatOrArray
+    free_gas_sg: FloatOrArray
+    dissolved_gas_sg: FloatOrArray
+    z: FloatOrArray
+    bg: FloatOrArray
+    gas_viscosity: FloatOrArray
+    gas_density: FloatOrArray
+
+
+@dataclass(frozen=True, slots=True)
+class BlackOil:
+    """A produced black-oil fluid.
+
+    Attributes
+    ----------
+    api
+        Stock-tank oil gravity, °API.
+    gas_sg
+        Specific gravity (air = 1) of the total gas liberated from the oil.
+    gor
+        Producing gas-oil ratio, standard m³ of gas per standard m³ of oil.
+    water_cut
+        Water fraction of the produced liquid at standard conditions (0-1).
+    water_sg
+        Water specific gravity (pure water = 1).
+    y_n2, y_co2, y_h2s
+        Mole fractions of non-hydrocarbon gases.
+    separator
+        Separator conditions at which ``gas_sg`` was measured.
+    correlations
+        Correlation choices.
+    pour_point
+        Oil pour point, K (needed by the ``"egbogah_ng_pour_point"`` method).
+    viscosity_reference
+        Measured dead-oil viscosities ``((T_K, μ), ...)`` for the ``"astm_d341"`` and
+        ``"singh"`` methods (see :func:`rodlift.pvt.oil.dead_oil_viscosity`).
+    viscosity_reference_kinematic
+        Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
+    pvt_table
+        Laboratory data replacing the Rs/Bo correlations and the bubble point.
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import BlackOil
+    >>> fluid = BlackOil(api=30.0, gas_sg=0.75, gor=units.scf_per_stb_to_m3_per_m3(500))
+    >>> props = fluid.properties(pressure=10e6, temperature=units.degf_to_k(180))
+    >>> round(props.bo, 3)
+    1.177
+    """
+
+    api: float
+    gas_sg: float
+    gor: float
+    water_cut: float = 0.0
+    water_sg: float = 1.07
+    y_n2: float = 0.0
+    y_co2: float = 0.0
+    y_h2s: float = 0.0
+    separator: _oil.Separator = field(default_factory=_oil.Separator)
+    correlations: Correlations = field(default_factory=Correlations)
+    pour_point: float | None = None
+    viscosity_reference: tuple[tuple[float, float], ...] | None = None
+    viscosity_reference_kinematic: bool = False
+    pvt_table: PVTTable | None = None
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.water_cut < 1.0:
+            msg = "water_cut must be in [0, 1)"
+            raise ValueError(msg)
+        if self.gor < 0.0:
+            msg = "gor must be non-negative"
+            raise ValueError(msg)
+
+    @property
+    def oil_sg(self) -> float:
+        """Stock-tank oil specific gravity (water = 1)."""
+        return 141.5 / (131.5 + self.api)
+
+    def bubble_point(self, temperature: ArrayLike) -> FloatOrArray:
+        """Bubble-point pressure of the oil at the producing GOR, Pa.
+
+        Returns standard pressure when the oil carries no gas.
+        """
+        t = as_array(temperature)
+        if self.pvt_table is not None:
+            return to_output(np.full(t.shape, self.pvt_table.bubble_point))
+        if self.gor <= 0.0:
+            return to_output(np.full(t.shape, units.P_STANDARD))
+        return _oil.bubble_point_pressure(
+            self.gor,
+            t,
+            self.api,
+            self.gas_sg,
+            method=self.correlations.solution_gor,
+            separator=self.separator,
+        )
+
+    # ------------------------------------------------------------------ #
+    def _rs_bo(self, p: FloatArray, t: FloatArray, pb: FloatArray) -> tuple[FloatArray, ...]:
+        """Rs, Bo and co for saturated and undersaturated states."""
+        c = self.correlations
+        nan = np.full(np.broadcast(p, t).shape, np.nan)
+        if self.pvt_table is not None:
+            tab = self.pvt_table
+            rs = interp1(p, tab.pressure, tab.rs) + 0.0 * t
+            bo = interp1(p, tab.pressure, tab.bo) + 0.0 * t
+            return rs, bo, nan
+        if self.gor <= 0.0:
+            return np.zeros_like(nan), np.ones_like(nan), nan
+
+        saturated = p < pb
+        rs_sat = as_array(
+            _oil.solution_gor(
+                p, t, self.api, self.gas_sg, method=c.solution_gor, separator=self.separator
+            )
+        )
+        rs_sat = np.clip(rs_sat, 0.0, self.gor)
+        bo_sat = as_array(
+            _oil.saturated_oil_fvf(
+                rs_sat, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
+            )
+        )
+        co = as_array(
+            _oil.oil_compressibility(
+                p,
+                t,
+                self.api,
+                self.gas_sg,
+                self.gor,
+                method=c.oil_compressibility,
+                separator=self.separator,
+            )
+        )
+        bob = as_array(
+            _oil.saturated_oil_fvf(
+                self.gor, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
+            )
+        )
+        bo_under = bob * np.exp(co * (pb - p))
+        rs = np.where(saturated, rs_sat, self.gor)
+        bo = np.where(saturated, bo_sat, bo_under)
+        co = np.where(saturated, np.nan, co)
+        return rs, bo, co
+
+    def _gas_gravities(self, rs: FloatArray, rw: FloatArray) -> tuple[FloatArray, FloatArray]:
+        """Free and dissolved gas gravity by material balance (dissolved gas: Katz)."""
+        fw = self.water_cut
+        fo = 1.0 - fw
+        sgg = self.gas_sg
+        sggd = as_array(_oil.dissolved_gas_sg_katz(self.api, rs))
+        sggd = np.maximum(np.maximum(sggd, sgg), _MIN_GAS_SG)
+        num = fo * self.gor * sgg - (rs * fo + rw * fw) * sggd
+        den = fo * (self.gor - rs) - fw * rw
+        den = np.where(den <= 0.0, 1.0, den)
+        sggf = np.maximum(np.maximum(num / den, sgg), _MIN_GAS_SG)
+        all_dissolved = rs >= self.gor
+        sggf = np.where(all_dissolved, sgg, sggf)
+        sggd = np.where(all_dissolved, sgg, sggd)
+        return sggf, sggd
+
+    def _oil_viscosity(
+        self, p: FloatArray, t: FloatArray, pb: FloatArray, rs: FloatArray
+    ) -> tuple[FloatArray, FloatArray]:
+        c = self.correlations
+        mu_od = as_array(
+            _oil.dead_oil_viscosity(
+                t,
+                self.api,
+                method=c.dead_oil_viscosity,
+                pour_point=self.pour_point,
+                reference=self.viscosity_reference,
+                kinematic=self.viscosity_reference_kinematic,
+            )
+        )
+        mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
+        mu = as_array(
+            _oil.undersaturated_oil_viscosity(mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
+        )
+        return mu_od, mu
+
+    def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
+        """Evaluate all phase properties.
+
+        Parameters
+        ----------
+        pressure
+            Absolute pressure, Pa.
+        temperature
+            Temperature, K.
+        """
+        p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))
+        pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
+
+        rs, bo, co = self._rs_bo(p, t, pb)
+
+        # Water
+        fw = self.water_cut
+        if fw > 0.0:
+            rw = np.maximum(as_array(_water.water_gas_solubility(p, t, self.water_sg)), 0.0)
+            rw = np.minimum(rw, (1.0 - fw) * (self.gor - rs) / fw)
+            bw = as_array(_water.water_fvf(p, t))
+        else:
+            rw = np.zeros(p.shape)
+            bw = np.ones(p.shape)
+
+        if self.gor > 0.0:
+            sggf, sggd = self._gas_gravities(rs, rw)
+        else:
+            sggf = np.full(p.shape, self.gas_sg)
+            sggd = sggf
+
+        # Free gas
+        z = as_array(_gas.z_factor(p, t, sggf, y_n2=self.y_n2, y_co2=self.y_co2, y_h2s=self.y_h2s))
+        bg = as_array(_gas.gas_fvf(p, t, z))
+        mu_g = as_array(_gas.gas_viscosity_lee(p, t, sggf, z))
+        rho_g = as_array(_gas.gas_density(p, t, sggf, z))
+
+        mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
+        mu_w = as_array(_water.water_viscosity(t, self.water_sg))
+
+        rho_o = (WATER_DENSITY_STANDARD * self.oil_sg + AIR_DENSITY_STANDARD * rs * sggd) / bo
+        rho_w = WATER_DENSITY_STANDARD * self.water_sg / bw
+
+        out = to_output
+        return FluidProperties(
+            bubble_point=out(pb.copy()),
+            rs=out(rs),
+            bo=out(bo),
+            oil_compressibility=out(co),
+            dead_oil_viscosity=out(mu_od),
+            oil_viscosity=out(mu_o),
+            oil_density=out(rho_o),
+            rw=out(rw),
+            bw=out(bw),
+            water_viscosity=out(mu_w),
+            water_density=out(rho_w),
+            free_gas_sg=out(sggf),
+            dissolved_gas_sg=out(sggd),
+            z=out(z),
+            bg=out(bg),
+            gas_viscosity=out(mu_g),
+            gas_density=out(rho_g),
+        )

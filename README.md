@@ -1,0 +1,72 @@
+# rodlift
+
+**Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python.**
+
+[![CI](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml/badge.svg)](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/rodlift.svg)](https://pypi.org/project/rodlift/)
+[![Python](https://img.shields.io/pypi/pyversions/rodlift.svg)](https://pypi.org/project/rodlift/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+> **Status: pre-alpha.** The fluid-property (PVT) layer is available; multiphase-flow
+> correlations, pressure traverses and the rod-pump simulator are in progress.
+
+## Features
+
+- **Black-oil PVT** – solution GOR and bubble point (Standing, Lasater, Vasquez–Beggs,
+  Glasø, Kartoatmodjo–Schmidt), oil FVF, compressibility (Trube, Vasquez–Beggs), dead-,
+  live- and undersaturated-oil viscosity (ASTM D341, Beal, Beggs–Robinson, Egbogah–Ng,
+  Glasø, Singh, Chew–Connally), gas z-factor (Dranchuk–Abou-Kassem with Wichert–Aziz
+  sour-gas correction), gas viscosity (Lee–Gonzalez–Eakin), water properties, emulsion
+  viscosity and surface tension.
+- **SI units everywhere**, with explicit converters for oilfield units in
+  `rodlift.units`.
+- **Vectorised** – every function accepts scalars or NumPy arrays.
+- **Typed** (`py.typed`, mypy-strict) and validated against an independent reference
+  implementation; every correlation cites its original publication.
+
+## Installation
+
+```bash
+pip install rodlift
+```
+
+## Quick start
+
+```python
+from rodlift import units
+from rodlift.pvt import BlackOil, Correlations
+
+fluid = BlackOil(
+    api=30.0,
+    gas_sg=0.75,
+    gor=units.scf_per_stb_to_m3_per_m3(500),
+    water_cut=0.3,
+    correlations=Correlations(solution_gor="vasquez_beggs", oil_fvf="vasquez_beggs"),
+)
+props = fluid.properties(pressure=10e6, temperature=units.degf_to_k(180))
+print(props.bubble_point, props.bo, props.oil_viscosity, props.z)
+```
+
+Individual correlations are plain functions:
+
+```python
+from rodlift.pvt import oil
+
+rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
+```
+
+## Roadmap
+
+1. Fluid properties (PVT) ✅
+2. Multiphase-flow correlations (28 methods: Beggs–Brill, Hagedorn–Brown, Duns–Ros,
+   Orkiszewski, Aziz–Govier–Fogarasi, Mukherjee–Brill, mechanistic models, …)
+3. Pressure and temperature traverses along wells and pipelines
+4. Sucker-rod pumping simulator (wave equation, dynamometer cards, rod loads and stresses)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and pull requests are welcome.
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).

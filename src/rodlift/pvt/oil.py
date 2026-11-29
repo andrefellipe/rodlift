@@ -1,0 +1,781 @@
+"""Black-oil properties: solution GOR, bubble point, FVF, compressibility, viscosity.
+
+Every correlation is implemented in the units of its original publication and
+wrapped so that the public functions take and return SI units:
+
+* pressure in Pa (absolute), temperature in K;
+* gas-oil ratios in standard m³ of gas per standard m³ of oil;
+* formation volume factors in m³/m³; compressibility in 1/Pa; viscosity in Pa·s.
+
+Oil gravity is given in °API and gas gravity relative to air. All functions accept
+scalars or arrays (broadcast together).
+
+References
+----------
+.. [Standing1947] Standing, M.B. (1947). "A pressure-volume-temperature correlation for
+   mixtures of California oils and gases." *Drilling and Production Practice*, API.
+.. [Standing1977] Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field
+   Hydrocarbon Systems*. SPE, Dallas.
+.. [Lasater1958] Lasater, J.A. (1958). "Bubble point pressure correlation."
+   *Trans. AIME*, 213, 379-381.
+.. [VasquezBeggs1980] Vasquez, M. and Beggs, H.D. (1980). "Correlations for fluid
+   physical property prediction." *J. Pet. Technol.*, 32(6), 968-970.
+.. [Glaso1980] Glasø, Ø. (1980). "Generalized pressure-volume-temperature
+   correlations." *J. Pet. Technol.*, 32(5), 785-795.
+.. [Kartoatmodjo1994] Kartoatmodjo, T. and Schmidt, Z. (1994). "Large data bank
+   improves crude physical property correlations." *Oil & Gas J.*, 92(27), 51-55.
+.. [Trube1957] Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon
+   reservoir fluids." *Trans. AIME*, 210, 341-344.
+.. [Katz1942] Katz, D.L. (1942). "Prediction of the shrinkage of crude oils."
+   *Drilling and Production Practice*, API.
+.. [Beal1946] Beal, C. (1946). "The viscosity of air, water, natural gas, crude oil and
+   its associated gases at oil field temperatures and pressures." *Trans. AIME*, 165.
+.. [BeggsRobinson1975] Beggs, H.D. and Robinson, J.R. (1975). "Estimating the viscosity
+   of crude oil systems." *J. Pet. Technol.*, 27(9), 1140-1141.
+.. [EgbogahNg1990] Egbogah, E.O. and Ng, J.T. (1990). "An improved temperature-viscosity
+   correlation for crude oil systems." *J. Pet. Sci. Eng.*, 4(3), 197-200.
+.. [ChewConnally1959] Chew, J. and Connally, C.A. (1959). "A viscosity correlation for
+   gas-saturated crude oils." *Trans. AIME*, 216, 23-25.
+.. [Singh1993] Singh, B., Miadonye, A. and Puttagunta, V.R. (1993). "Heavy oil viscosity
+   range from one test." *Hydrocarbon Processing*, 72(8), 157-162.
+.. [ASTMD341] ASTM D341. *Standard Practice for Viscosity-Temperature Equations and
+   Charts for Liquid Petroleum or Hydrocarbon Products*. ASTM International.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
+"""
+
+from __future__ import annotations
+
+import warnings
+from dataclasses import dataclass
+from typing import Final, Literal, TypeAlias
+
+import numpy as np
+
+from rodlift import units
+from rodlift._interp import interp1, interp2
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
+
+__all__ = [
+    "BubblePointMethod",
+    "DeadOilViscosityMethod",
+    "LiveOilViscosityMethod",
+    "OilCompressibilityMethod",
+    "OilFVFMethod",
+    "Separator",
+    "SolutionGORMethod",
+    "UndersaturatedViscosityMethod",
+    "bubble_point_pressure",
+    "dead_oil_viscosity",
+    "dissolved_gas_sg_katz",
+    "live_oil_viscosity",
+    "oil_compressibility",
+    "saturated_oil_fvf",
+    "solution_gor",
+    "undersaturated_oil_viscosity",
+]
+
+SolutionGORMethod: TypeAlias = Literal[
+    "standing", "lasater", "vasquez_beggs", "glaso", "kartoatmodjo_schmidt"
+]
+"""Correlations available for solution gas-oil ratio and bubble-point pressure."""
+BubblePointMethod: TypeAlias = SolutionGORMethod
+OilFVFMethod: TypeAlias = Literal["standing", "vasquez_beggs", "glaso", "kartoatmodjo_schmidt"]
+"""Correlations available for the saturated oil formation volume factor."""
+OilCompressibilityMethod: TypeAlias = Literal["trube", "vasquez_beggs"]
+"""Correlations available for undersaturated oil compressibility."""
+DeadOilViscosityMethod: TypeAlias = Literal[
+    "astm_d341",
+    "beal",
+    "beggs_robinson",
+    "egbogah_ng_pour_point",
+    "egbogah_ng",
+    "glaso",
+    "singh",
+]
+"""Correlations available for dead-oil viscosity."""
+LiveOilViscosityMethod: TypeAlias = Literal["chew_connally", "beggs_robinson"]
+"""Correlations available for the effect of dissolved gas on oil viscosity."""
+UndersaturatedViscosityMethod: TypeAlias = Literal["beal", "vasquez_beggs"]
+"""Correlations available for oil viscosity above the bubble point."""
+
+
+@dataclass(frozen=True, slots=True)
+class Separator:
+    """Separator conditions at which the gas gravity was measured.
+
+    Used by the Vasquez-Beggs and Kartoatmodjo-Schmidt correlations to normalise the
+    gas gravity to a 100 psig separator. The defaults (114.7 psia, 60 °F) make that
+    normalisation a no-op.
+
+    Attributes
+    ----------
+    pressure
+        Separator pressure, Pa (absolute).
+    temperature
+        Separator temperature, K. Must be above 0 °F for Kartoatmodjo-Schmidt.
+    """
+
+    pressure: float = 114.7 * units.PSI
+    temperature: float = units.T_STANDARD
+
+
+_DEFAULT_SEPARATOR: Final = Separator()
+
+
+# --------------------------------------------------------------------------- #
+# Helpers
+# --------------------------------------------------------------------------- #
+def _field_pt(pressure: ArrayLike, temperature: ArrayLike) -> tuple[FloatArray, FloatArray]:
+    """Convert (Pa, K) to (psia, °F)."""
+    return as_array(units.pa_to_psi(pressure)), as_array(units.k_to_degf(temperature))
+
+
+def _sep_field(sep: Separator) -> tuple[float, float]:
+    return float(units.pa_to_psi(sep.pressure)), float(units.k_to_degf(sep.temperature))
+
+
+def _gas_sg_100_vasquez(gas_sg: FloatArray, api: FloatArray, sep: Separator) -> FloatArray:
+    p_sep, t_sep = _sep_field(sep)
+    factor = 1.0 + 5.912e-5 * api * t_sep * np.log10(p_sep / 114.7)
+    return np.asarray(gas_sg * factor, dtype=np.float64)
+
+
+def _gas_sg_100_kartoatmodjo(gas_sg: FloatArray, api: FloatArray, sep: Separator) -> FloatArray:
+    p_sep, t_sep = _sep_field(sep)
+    if t_sep <= 0.0:
+        msg = "Kartoatmodjo-Schmidt requires a separator temperature above 0 °F"
+        raise ValueError(msg)
+    factor = 1.0 + 0.1595 * api**0.4078 * t_sep**-0.2466 * np.log10(p_sep / 114.7)
+    return np.asarray(gas_sg * factor, dtype=np.float64)
+
+
+def _unknown(kind: str, method: str) -> ValueError:
+    return ValueError(f"unknown {kind} method: {method!r}")
+
+
+# Lasater (1958): bubble-point pressure factor (p·γg/T) versus gas mole fraction,
+# and effective molecular weight of tank oil versus API gravity.
+_LASATER_YG: Final = np.array(
+    [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70,
+     0.75, 0.80, 0.85]
+)  # fmt: skip
+_LASATER_PF: Final = np.array(
+    [0.17, 0.30, 0.43, 0.58, 0.75, 0.94, 1.19, 1.47, 1.74, 2.10, 2.70, 3.29, 3.80, 4.30,
+     4.90, 5.70, 6.70]
+)  # fmt: skip
+_LASATER_API: Final = np.array([52.114, 44.306, 38.303, 33.107, 28.681, 23.676, 18.860, 14.867])
+_LASATER_MO: Final = np.array([151.59, 200.74, 251.42, 303.12, 350.84, 402.01, 452.66, 488.73])
+
+
+def _lasater_mo(api: FloatArray) -> FloatArray:
+    return interp1(api, _LASATER_API, _LASATER_MO)
+
+
+# --------------------------------------------------------------------------- #
+# Solution gas-oil ratio
+# --------------------------------------------------------------------------- #
+def _rs_field(
+    method: str, p: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, sep: Separator
+) -> FloatArray:
+    """Solution GOR in scf/STB from p [psia], t [°F]."""
+    if method == "standing":
+        # Standing prints the exponent as 1.2048, i.e. 1/0.83 rounded; the exact value
+        # keeps this the inverse of the bubble-point equation.
+        x = 0.0125 * api - 0.00091 * t
+        return np.asarray(sg * ((p / 18.2 + 1.4) * 10.0**x) ** (1.0 / 0.83))
+    if method == "lasater":
+        sgo = 141.5 / (131.5 + api)
+        pf = np.clip(p * sg / (t + 459.67), 0.0, 6.7)
+        yg = np.where(pf < 0.17, pf / 3.4, interp1(pf, _LASATER_PF, _LASATER_YG))
+        return np.asarray(132755.0 * sgo / _lasater_mo(api) * yg / (1.0 - yg))
+    if method == "vasquez_beggs":
+        sg100 = _gas_sg_100_vasquez(sg, api, sep)
+        heavy = api <= 30.0
+        c1 = np.where(heavy, 0.0362, 0.0178)
+        c2 = np.where(heavy, 1.0937, 1.1870)
+        c3 = np.where(heavy, 25.7240, 23.9310)
+        return np.asarray(c1 * sg100 * p**c2 * np.exp(c3 * api / (t + 459.67)))
+    if method == "glaso":
+        # Exact inverse of Glasø's bubble-point equation (see _pb_field); Glasø's paper
+        # prints the rounded form 2.8869 - (14.1811 - 3.3093 log p)^0.5.
+        ga, gb, gc = 0.30218, 1.7447, 1.7669
+        x = (gb - np.sqrt(gb * gb + 4.0 * ga * (gc - np.log10(p)))) / (2.0 * ga)
+        return np.asarray(sg * (api**0.989 / t**0.172 * 10.0**x) ** (1.0 / 0.816))
+    if method == "kartoatmodjo_schmidt":
+        sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
+        heavy = api <= 30.0
+        a = np.where(heavy, 0.05958, 0.03150)
+        b = np.where(heavy, 0.7972, 0.7587)
+        c = np.where(heavy, 1.0014, 1.0937)
+        d = np.where(heavy, 13.1405, 11.2895)
+        return np.asarray(a * sg100**b * p**c * 10.0 ** (d * api / (t + 459.67)))
+    raise _unknown("solution GOR", method)
+
+
+def solution_gor(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: SolutionGORMethod = "standing",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """Solution gas-oil ratio of saturated oil, m³/m³.
+
+    The value is the gas in solution at ``pressure`` when the oil is saturated (i.e.
+    for pressures at or below the bubble point). It is not limited by the producing
+    GOR; :class:`rodlift.pvt.BlackOil` applies that limit.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+    gas_sg
+        Gas specific gravity (air = 1).
+    method
+        ``"standing"`` [Standing1947]_, ``"lasater"`` [Lasater1958]_,
+        ``"vasquez_beggs"`` [VasquezBeggs1980]_, ``"glaso"`` [Glaso1980]_ or
+        ``"kartoatmodjo_schmidt"`` [Kartoatmodjo1994]_.
+    separator
+        Separator conditions (Vasquez-Beggs and Kartoatmodjo-Schmidt only).
+
+    Returns
+    -------
+    float or ndarray
+        Solution GOR, standard m³ gas per standard m³ oil.
+    """
+    p, t = _field_pt(pressure, temperature)
+    rs = _rs_field(method, p, t, as_array(api), as_array(gas_sg), separator)
+    return units.scf_per_stb_to_m3_per_m3(rs)
+
+
+# --------------------------------------------------------------------------- #
+# Bubble-point pressure
+# --------------------------------------------------------------------------- #
+def _pb_field(
+    method: str, rs: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, sep: Separator
+) -> FloatArray:
+    """Bubble-point pressure in psia from Rs [scf/STB], t [°F]."""
+    if method == "standing":
+        a = 0.00091 * t - 0.0125 * api
+        return np.asarray(18.2 * ((rs / sg) ** 0.83 * 10.0**a - 1.4))
+    if method == "lasater":
+        sgo = 141.5 / (131.5 + api)
+        yg = rs / (rs + 132755.0 * sgo / _lasater_mo(api))
+        yg = np.clip(yg, 0.0, 0.85)
+        pf = np.where(yg < 0.05, 3.4 * yg, interp1(yg, _LASATER_YG, _LASATER_PF))
+        return np.asarray(pf * (t + 459.67) / sg)
+    if method == "vasquez_beggs":
+        sg100 = _gas_sg_100_vasquez(sg, api, sep)
+        heavy = api <= 30.0
+        c1 = np.where(heavy, 0.0362, 0.0178)
+        c2 = np.where(heavy, 1.0937, 1.1870)
+        c3 = np.where(heavy, 25.7240, 23.9310)
+        return np.asarray((rs / (c1 * sg100 * np.exp(c3 * api / (t + 459.67)))) ** (1.0 / c2))
+    if method == "glaso":
+        pb_star = (rs / sg) ** 0.816 * t**0.172 / api**0.989
+        lg = np.log10(pb_star)
+        return np.asarray(10.0 ** (1.7669 + 1.7447 * lg - 0.30218 * lg**2))
+    if method == "kartoatmodjo_schmidt":
+        sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
+        heavy = api <= 30.0
+        a = np.where(heavy, 0.05958, 0.03150)
+        b = np.where(heavy, 0.7972, 0.7587)
+        c = np.where(heavy, 1.0014, 1.0937)
+        d = np.where(heavy, 13.1405, 11.2895)
+        return np.asarray((rs / (a * sg100**b * 10.0 ** (d * api / (t + 459.67)))) ** (1.0 / c))
+    raise _unknown("bubble-point", method)
+
+
+def bubble_point_pressure(
+    rs: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: BubblePointMethod = "standing",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """Bubble-point pressure for a given solution GOR, Pa (absolute).
+
+    Each method is the exact inverse of the corresponding :func:`solution_gor`
+    correlation.
+
+    Parameters
+    ----------
+    rs
+        Solution (or producing) gas-oil ratio, m³/m³.
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+    gas_sg
+        Gas specific gravity (air = 1).
+    method
+        See :func:`solution_gor`.
+    separator
+        Separator conditions (Vasquez-Beggs and Kartoatmodjo-Schmidt only).
+    """
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    t = as_array(units.k_to_degf(temperature))
+    pb = _pb_field(method, rs_f, t, as_array(api), as_array(gas_sg), separator)
+    return units.psi_to_pa(pb)
+
+
+# --------------------------------------------------------------------------- #
+# Saturated oil formation volume factor
+# --------------------------------------------------------------------------- #
+def _bo_field(
+    method: str, rs: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, sep: Separator
+) -> FloatArray:
+    sgo = 141.5 / (131.5 + api)
+    if method == "standing":
+        f = rs * np.sqrt(sg / sgo) + 1.25 * t
+        bo = 0.972 + 0.000147 * f**1.175
+    elif method == "vasquez_beggs":
+        sg100 = _gas_sg_100_vasquez(sg, api, sep)
+        d = (t - 60.0) * (api / sg100)
+        heavy = api <= 30.0
+        c1 = np.where(heavy, 4.677e-4, 4.670e-4)
+        c2 = np.where(heavy, 1.751e-5, 1.100e-5)
+        c3 = np.where(heavy, -1.811e-8, 1.337e-9)
+        bo = 1.0 + c1 * rs + c2 * d + c3 * rs * d
+    elif method == "glaso":
+        y = rs * (sg / sgo) ** 0.526 + 0.968 * t
+        yl = np.log10(y)
+        bo = 1.0 + 10.0 ** (-6.58511 + 2.91329 * yl - 0.27683 * yl**2)
+    elif method == "kartoatmodjo_schmidt":
+        sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
+        f = rs**0.755 * sg100**0.25 * sgo**-1.5 + 0.45 * t
+        bo = 0.98496 + 0.0001 * f**1.5
+    else:
+        raise _unknown("oil FVF", method)
+    return np.asarray(np.maximum(bo, 1.0))
+
+
+def saturated_oil_fvf(
+    rs: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: OilFVFMethod = "standing",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """Formation volume factor of saturated oil, m³/m³.
+
+    Results are floored at 1.0 (oil cannot shrink below stock-tank volume).
+
+    Parameters
+    ----------
+    rs
+        Solution gas-oil ratio, m³/m³.
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+    gas_sg
+        Gas specific gravity (air = 1).
+    method
+        ``"standing"`` (form given by [BrillMukherjee1999]_), ``"vasquez_beggs"``
+        [VasquezBeggs1980]_, ``"glaso"`` [Glaso1980]_ or ``"kartoatmodjo_schmidt"``
+        [Kartoatmodjo1994]_.
+    separator
+        Separator conditions (Vasquez-Beggs and Kartoatmodjo-Schmidt only).
+    """
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    t = as_array(units.k_to_degf(temperature))
+    return to_output(_bo_field(method, rs_f, t, as_array(api), as_array(gas_sg), separator))
+
+
+# --------------------------------------------------------------------------- #
+# Undersaturated oil compressibility
+# --------------------------------------------------------------------------- #
+# Trube (1957): pseudo-critical properties of undersaturated oil vs in-situ SG at 60 °F.
+_TRUBE_SG: Final = np.array([0.62, 0.68, 0.72, 0.76, 0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.89])
+_TRUBE_PPC: Final = np.array(
+    [540.0, 520.0, 500.0, 470.0, 455.0, 435.0, 410.0, 370.0, 320.0, 260.0, 230.0]
+)
+_TRUBE_TPC: Final = np.array(
+    [760.0, 790.0, 820.0, 860.0, 895.0, 920.0, 955.0, 1010.0, 1085.0, 1200.0, 1300.0]
+)
+# Trube (1957): log10 of pseudo-reduced compressibility on a (Tr, log10 Pr) grid.
+_TRUBE_TR: Final = np.array([1.1, 1.0, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50, 0.40])
+_TRUBE_LOGPR: Final = np.array([0.193, 0.301, 0.477, 0.845, 1.00, 1.161, 1.301, 1.602])
+_TRUBE_LOGCR: Final = np.array(
+    [
+        [-0.398, -0.580, -1.000, -1.376, -1.666, -1.892, -2.157, -2.451, -2.752],
+        [-0.666, -0.795, -1.183, -1.419, -1.709, -1.935, -2.215, -2.473, -2.763],
+        [-0.957, -1.086, -1.376, -1.527, -1.795, -2.021, -2.258, -2.516, -2.806],
+        [-1.226, -1.333, -1.559, -1.656, -1.892, -2.107, -2.333, -2.570, -2.849],
+        [-1.752, -1.892, -1.989, -2.054, -2.236, -2.441, -2.623, -2.774, -2.989],
+        [-1.935, -2.086, -2.172, -2.236, -2.408, -2.623, -2.795, -2.925, -3.075],
+        [-2.094, -2.236, -2.312, -2.387, -2.559, -2.763, -2.935, -3.064, -3.172],
+        [-2.430, -2.559, -2.634, -2.709, -2.881, -3.075, -3.247, -3.365, -3.473],
+    ]
+).T  # shape (len(_TRUBE_TR), len(_TRUBE_LOGPR))
+
+
+def _co_trube_field(
+    p: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, rs: FloatArray
+) -> FloatArray:
+    sgo = 141.5 / (131.5 + api)
+    # Apparent liquid density of the dissolved gas (Katz), lbm/ft³.
+    rho_app = 38.52 * 10.0 ** (-0.00326 * api) + (94.75 - 33.93 * np.log10(api)) * np.log10(sg)
+    m_gas = 0.0764 * sg * rs
+    m_oil = 350.3 * sgo
+    sg60 = (m_gas + m_oil) / (5.615 + m_gas / rho_app) / 62.4
+    ppc = interp1(sg60, _TRUBE_SG, _TRUBE_PPC)
+    tpc = interp1(sg60, _TRUBE_SG, _TRUBE_TPC)
+    pr = p / ppc
+    tr = (t + 459.67) / tpc
+    cr = 10.0 ** interp2(tr, np.log10(pr), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
+    return np.asarray(cr / ppc)
+
+
+def oil_compressibility(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    rs: ArrayLike,
+    *,
+    method: OilCompressibilityMethod = "vasquez_beggs",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """Isothermal compressibility of undersaturated oil, 1/Pa.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure (above the bubble point), Pa.
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+    gas_sg
+        Gas specific gravity (air = 1).
+    rs
+        Solution gas-oil ratio of the undersaturated oil (equal to the GOR at the
+        bubble point), m³/m³.
+    method
+        ``"trube"`` [Trube1957]_ (chart, with the Katz apparent gas density
+        [Katz1942]_) or ``"vasquez_beggs"`` [VasquezBeggs1980]_.
+    separator
+        Separator conditions (Vasquez-Beggs only).
+    """
+    p, t = _field_pt(pressure, temperature)
+    api_a, sg = as_array(api), as_array(gas_sg)
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    if method == "trube":
+        co = _co_trube_field(p, t, api_a, sg, rs_f)
+    elif method == "vasquez_beggs":
+        sg100 = _gas_sg_100_vasquez(sg, api_a, separator)
+        co = (-1433.0 + 5.0 * rs_f + 17.2 * t - 1180.0 * sg100 + 12.61 * api_a) / (p * 1.0e5)
+    else:
+        raise _unknown("oil compressibility", method)
+    return units.per_psi_to_per_pa(co)
+
+
+# --------------------------------------------------------------------------- #
+# Dissolved-gas gravity (Katz)
+# --------------------------------------------------------------------------- #
+def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
+    """Specific gravity of the gas dissolved in oil, after Katz [Katz1942]_.
+
+    ``γ_gd = (API + 12.5)/50 − 3.5715·10⁻⁶ · API · Rs`` with Rs in scf/STB.
+    The caller is responsible for any lower bound (see :class:`rodlift.pvt.BlackOil`).
+    """
+    api_a = as_array(api)
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    return to_output((api_a + 12.5) / 50.0 - 3.5715e-6 * api_a * rs_f)
+
+
+# --------------------------------------------------------------------------- #
+# Dead-oil viscosity
+# --------------------------------------------------------------------------- #
+def _sg_at_temperature(sgo: FloatArray, t: FloatArray) -> FloatArray:
+    """Correct the 60 °F oil specific gravity to temperature ``t`` [°F]."""
+    slope = -0.0004055 + 5.08015e-5 * sgo - 1.32796e-5 * sgo**2
+    return sgo + slope * (t - 60.0)
+
+
+def _astm_z(nu: FloatArray) -> FloatArray:
+    """ASTM D341 ``Z(ν)`` including the low-viscosity extension terms."""
+    c = np.where(nu < 8.23, np.exp(-1.14883 - 2.65858 * nu), 0.0)
+    d = np.where(nu < 1.83, np.exp(-0.00381308 - 12.5645 * nu), 0.0)
+    e = np.where(nu < 0.76, np.exp(5.46491 - 37.6289 * nu), 0.0)
+    f = np.where(nu < 0.48, np.exp(13.0458 - 74.6851 * nu), 0.0)
+    g = np.where(nu < 0.31, np.exp(37.4619 - 192.643 * nu), 0.0)
+    h = np.where(nu < 0.26, np.exp(80.4945 - 400.468 * nu), 0.0)
+    return np.asarray(nu + 0.7 + c - d + e - f + g - h)
+
+
+def _astm_dz(nu: FloatArray) -> FloatArray:
+    c = np.where(nu < 8.23, -2.65858 * np.exp(-1.14883 - 2.65858 * nu), 0.0)
+    d = np.where(nu < 1.83, -12.5645 * np.exp(-0.00381308 - 12.5645 * nu), 0.0)
+    e = np.where(nu < 0.76, -37.6289 * np.exp(5.46491 - 37.6289 * nu), 0.0)
+    f = np.where(nu < 0.48, -74.6851 * np.exp(13.0458 - 74.6851 * nu), 0.0)
+    g = np.where(nu < 0.31, -192.643 * np.exp(37.4619 - 192.643 * nu), 0.0)
+    h = np.where(nu < 0.26, -400.468 * np.exp(80.4945 - 400.468 * nu), 0.0)
+    return np.asarray(1.0 + c - d + e - f + g - h)
+
+
+def _astm_nu_from_z(z: FloatArray) -> FloatArray:
+    """Invert ``Z(ν)`` by Newton's method (ν in cSt)."""
+    nu = np.maximum(z - 0.7, 0.21)
+    for _ in range(100):
+        step = (_astm_z(nu) - z) / _astm_dz(nu)
+        nu_new = np.maximum(nu - step, 0.5 * (nu + 0.2))
+        if np.all(np.abs(nu_new - nu) <= 1e-12 * np.maximum(nu, 1.0)):
+            return np.asarray(nu_new)
+        nu = nu_new
+    warnings.warn("ASTM D341 inversion did not converge", ConvergenceWarning, stacklevel=3)
+    return np.asarray(nu)
+
+
+def _astm_d341_interp(
+    nu1: FloatArray, t1_r: FloatArray, nu2: FloatArray, t2_r: FloatArray, t_r: FloatArray
+) -> FloatArray:
+    """Kinematic viscosity at ``t_r`` from two points, ASTM D341 (absolute temperatures)."""
+    if np.any(np.minimum(nu1, nu2) < 0.21):
+        warnings.warn(
+            "ASTM D341 is defined for kinematic viscosities of 0.21 cSt and above",
+            CorrelationRangeWarning,
+            stacklevel=3,
+        )
+    ll1 = np.log10(np.log10(_astm_z(nu1)))
+    ll2 = np.log10(np.log10(_astm_z(nu2)))
+    b = (ll1 - ll2) / (np.log10(t2_r) - np.log10(t1_r))
+    a = ll1 + b * np.log10(t1_r)
+    z = 10.0 ** (10.0 ** (a - b * np.log10(t_r)))
+    return _astm_nu_from_z(np.asarray(z))
+
+
+def _singh_kinematic(nu1: FloatArray, t1_c: FloatArray, t_c: FloatArray) -> FloatArray:
+    """Singh et al. (1993) one-point kinematic viscosity (cSt), temperatures in °C."""
+    ss, is_, c = 0.28008, 1.618, 0.8696
+    tq = 310.93 / (t1_c + 273.15)
+    lnq = np.log(np.log10(nu1) + c)
+    p1 = np.log(tq)
+    b = np.full(np.broadcast(nu1, t1_c).shape, 0.6)
+    for _ in range(100):
+        fb = np.log(b) + ss * b * p1 + is_ * p1 - lnq
+        b_new = b - fb / (1.0 / b + ss * p1)
+        done = np.all(np.abs(b_new - b) <= 1e-12)
+        b = b_new
+        if done:
+            break
+    else:
+        warnings.warn("Singh viscosity iteration did not converge", ConvergenceWarning, 3)
+    s = ss * b + is_
+    return np.asarray(10.0 ** (b * (310.93 / (t_c + 273.15)) ** s - c))
+
+
+def _clamp_api(api: FloatArray, name: str) -> FloatArray:
+    if np.any(api < 10.0):
+        warnings.warn(
+            f"{name} dead-oil viscosity is not valid below 10 °API; 11 °API is used instead",
+            CorrelationRangeWarning,
+            stacklevel=3,
+        )
+    return np.asarray(np.where(api < 10.0, 11.0, api))
+
+
+def dead_oil_viscosity(
+    temperature: ArrayLike,
+    api: ArrayLike,
+    *,
+    method: DeadOilViscosityMethod = "beggs_robinson",
+    pour_point: ArrayLike | None = None,
+    reference: tuple[tuple[float, float], ...] | None = None,
+    kinematic: bool = False,
+) -> FloatOrArray:
+    """Viscosity of gas-free (dead) oil at atmospheric pressure, Pa·s.
+
+    Parameters
+    ----------
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+    method
+        * ``"astm_d341"`` – interpolation/extrapolation between two measured points
+          with the ASTM D341 viscosity-temperature equation [ASTMD341]_. Requires
+          ``reference`` with two points.
+        * ``"beal"`` – Beal's chart [Beal1946]_ as fitted by Standing [Standing1977]_.
+        * ``"beggs_robinson"`` – [BeggsRobinson1975]_.
+        * ``"egbogah_ng_pour_point"`` – Egbogah & Ng [EgbogahNg1990]_ correlation using
+          the pour point; requires ``pour_point``.
+        * ``"egbogah_ng"`` – Egbogah & Ng's refit of Beggs-Robinson [EgbogahNg1990]_.
+        * ``"glaso"`` – [Glaso1980]_.
+        * ``"singh"`` – one-point method of Singh et al. [Singh1993]_. Requires
+          ``reference`` with one point (only the first is used).
+    pour_point
+        Oil pour point, K (``"egbogah_ng_pour_point"`` only).
+    reference
+        Measured dead-oil viscosities as ``((temperature_K, viscosity), ...)``.
+        Viscosities are dynamic in Pa·s, or kinematic in m²/s when ``kinematic=True``.
+    kinematic
+        Whether the ``reference`` viscosities are kinematic.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
+        API < 10; the value 11 °API is used instead.
+
+    Raises
+    ------
+    ValueError
+        If required inputs are missing, or the temperature is not above the pour point.
+    """
+    t = as_array(units.k_to_degf(temperature))
+    api_a = as_array(api)
+
+    if method in ("astm_d341", "singh"):
+        needed = 2 if method == "astm_d341" else 1
+        if reference is None or len(reference) < needed:
+            msg = f"method {method!r} needs {needed} reference viscosity point(s)"
+            raise ValueError(msg)
+        sgo = 141.5 / (131.5 + api_a)
+        sgo_t = _sg_at_temperature(sgo, t)
+
+        def to_cst(t_ref_k: float, visc: float) -> tuple[FloatArray, FloatArray]:
+            t_ref_f = as_array(units.k_to_degf(t_ref_k))
+            if kinematic:
+                return as_array(visc * 1.0e6), t_ref_f
+            # dynamic Pa·s -> cP -> cSt using SG at the reference temperature
+            return as_array(visc / units.CP / _sg_at_temperature(sgo, t_ref_f)), t_ref_f
+
+        nu1, t1 = to_cst(*reference[0])
+        if method == "astm_d341":
+            nu2, t2 = to_cst(*reference[1])
+            nu = _astm_d341_interp(nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67)
+        else:
+            nu = _singh_kinematic(nu1, (t1 - 32.0) / 1.8, (t - 32.0) / 1.8)
+        mu_cp = nu * sgo_t
+    elif method == "beal":
+        a_api = _clamp_api(api_a, "Beal")
+        a = 10.0 ** (0.43 + 8.33 / a_api)
+        mu_cp = (0.32 + 1.8e7 / a_api**4.53) * (360.0 / (t + 200.0)) ** a
+    elif method == "beggs_robinson":
+        a_api = _clamp_api(api_a, "Beggs-Robinson")
+        x = 10.0 ** (3.0324 - 0.02023 * a_api) * t**-1.163
+        mu_cp = 10.0**x - 1.0
+    elif method == "egbogah_ng_pour_point":
+        if pour_point is None:
+            msg = "method 'egbogah_ng_pour_point' needs pour_point"
+            raise ValueError(msg)
+        tp = as_array(units.k_to_degc(pour_point))
+        tc = (t - 32.0) / 1.8
+        if np.any(tc <= tp):
+            msg = "temperature must be above the pour point for Egbogah-Ng"
+            raise ValueError(msg)
+        sgo = 141.5 / (131.5 + api_a)
+        a = -1.7095 - 0.0087917 * tp + 2.7523 * sgo
+        b = -1.2943 + 0.0033214 * tp + 0.958195 * sgo
+        mu_cp = 10.0 ** (10.0 ** (a + b * np.log10(tc - tp))) - 1.0
+    elif method == "egbogah_ng":
+        a_api = _clamp_api(api_a, "Egbogah-Ng")
+        mu_cp = 10.0 ** (10.0 ** (1.8653 - 0.025086 * a_api - 0.5644 * np.log10(t))) - 1.0
+    elif method == "glaso":
+        a_api = _clamp_api(api_a, "Glasø")
+        mu_cp = 3.141e10 * t**-3.444 * np.log10(a_api) ** (10.313 * np.log10(t) - 36.447)
+    else:
+        raise _unknown("dead-oil viscosity", method)
+    return units.cp_to_pa_s(mu_cp)
+
+
+# --------------------------------------------------------------------------- #
+# Live (saturated) oil viscosity
+# --------------------------------------------------------------------------- #
+# Chew & Connally (1959) A and B coefficients versus Rs [scf/STB].
+_CC_RS: Final = np.array(
+    [0.0, 46.2, 104.0, 201.0, 301.0, 393.0, 599.0, 796.0, 995.0, 1192.0, 1389.0, 1597.0,
+     1680.0, 1886.0, 1991.0, 2083.0]
+)  # fmt: skip
+_CC_A: Final = np.array(
+    [1.000, 0.900, 0.823, 0.704, 0.615, 0.546, 0.442, 0.373, 0.315, 0.273, 0.254, 0.234,
+     0.230, 0.215, 0.211, 0.207]
+)  # fmt: skip
+_CC_B: Final = np.array(
+    [1.000, 0.931, 0.884, 0.815, 0.761, 0.723, 0.661, 0.615, 0.577, 0.550, 0.523, 0.500,
+     0.488, 0.469, 0.461, 0.454]
+)  # fmt: skip
+
+
+def live_oil_viscosity(
+    dead_viscosity: ArrayLike,
+    rs: ArrayLike,
+    *,
+    method: LiveOilViscosityMethod = "beggs_robinson",
+) -> FloatOrArray:
+    """Viscosity of gas-saturated oil, Pa·s.
+
+    Parameters
+    ----------
+    dead_viscosity
+        Dead-oil viscosity at the same temperature, Pa·s.
+    rs
+        Solution gas-oil ratio, m³/m³.
+    method
+        ``"chew_connally"`` [ChewConnally1959]_ (tabulated A, B; Rs limited to
+        2500 scf/STB in the table look-up) or ``"beggs_robinson"`` [BeggsRobinson1975]_.
+    """
+    mu_od = as_array(units.pa_s_to_cp(dead_viscosity))
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    if method == "chew_connally":
+        rs_t = np.minimum(rs_f, 2500.0)
+        a = interp1(rs_t, _CC_RS, _CC_A)
+        b = interp1(rs_t, _CC_RS, _CC_B)
+    elif method == "beggs_robinson":
+        a = 10.715 * (rs_f + 100.0) ** -0.515
+        b = 5.44 * (rs_f + 150.0) ** -0.338
+    else:
+        raise _unknown("live-oil viscosity", method)
+    mu = np.where(rs_f > 0.0, a * mu_od**b, mu_od)
+    return units.cp_to_pa_s(mu)
+
+
+def undersaturated_oil_viscosity(
+    saturated_viscosity: ArrayLike,
+    pressure: ArrayLike,
+    bubble_point: ArrayLike,
+    *,
+    method: UndersaturatedViscosityMethod = "vasquez_beggs",
+) -> FloatOrArray:
+    """Viscosity of oil above its bubble point, Pa·s.
+
+    For ``pressure <= bubble_point`` the saturated viscosity is returned unchanged.
+
+    Parameters
+    ----------
+    saturated_viscosity
+        Oil viscosity at the bubble point, Pa·s.
+    pressure
+        Absolute pressure, Pa.
+    bubble_point
+        Bubble-point pressure, Pa.
+    method
+        ``"beal"`` [Beal1946]_ (equation as given by [Standing1977]_) or
+        ``"vasquez_beggs"`` [VasquezBeggs1980]_.
+    """
+    mu_ob = as_array(units.pa_s_to_cp(saturated_viscosity))
+    p = as_array(units.pa_to_psi(pressure))
+    pb = as_array(units.pa_to_psi(bubble_point))
+    if method == "beal":
+        mu = mu_ob + (0.024 * mu_ob**1.6 + 0.038 * mu_ob**0.56) * (p - pb) / 1000.0
+    elif method == "vasquez_beggs":
+        m = 2.6 * p**1.187 * 10.0 ** (-3.9e-5 * p - 5.0)
+        mu = mu_ob * (p / pb) ** m
+    else:
+        raise _unknown("undersaturated viscosity", method)
+    return units.cp_to_pa_s(np.where(p > pb, mu, mu_ob))

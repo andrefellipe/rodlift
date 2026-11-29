@@ -1,0 +1,131 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rodlift"
+version = "0.1.0.dev0"
+description = "Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Andre Fellipe" }]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26"]
+keywords = [
+    "petroleum engineering",
+    "artificial lift",
+    "sucker rod pump",
+    "rod pump",
+    "multiphase flow",
+    "PVT",
+    "black oil",
+    "production engineering",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+units = ["pint>=0.24"]
+
+[project.urls]
+Homepage = "https://github.com/andrefellipe/rodlift"
+Documentation = "https://andrefellipe.github.io/rodlift"
+Repository = "https://github.com/andrefellipe/rodlift"
+Issues = "https://github.com/andrefellipe/rodlift/issues"
+Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+test = ["pytest>=8.3", "pytest-cov>=6.0", "hypothesis>=6.120"]
+lint = ["ruff>=0.8", "mypy>=1.13"]
+docs = ["mkdocs-material>=9.5", "mkdocstrings[python]>=0.27"]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+    { include-group = "docs" },
+    "pre-commit>=4.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/rodlift", "tests", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rodlift"]
+
+# --------------------------------------------------------------------------- #
+# Testing
+# --------------------------------------------------------------------------- #
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = ["-ra", "--strict-markers", "--strict-config", "--doctest-modules"]
+testpaths = ["src", "tests"]
+pythonpath = ["tests"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["rodlift"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "@overload", "raise NotImplementedError"]
+
+# --------------------------------------------------------------------------- #
+# Lint / type check
+# --------------------------------------------------------------------------- #
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "C4", "UP", "N", "SIM", "RUF", "PT", "NPY", "PERF",
+    "D", "PL", "TID", "ERA",
+]
+ignore = [
+    "PLR0913",  # correlations legitimately take many inputs
+    "PLR2004",  # published correlation constants are magic numbers by nature
+    "PLR0911",
+    "N803",     # allow physics-style argument names where unavoidable
+    "N806",
+    "RUF001", "RUF002", "RUF003",  # Greek letters and math symbols are intentional
+    "D401",     # noun-phrase docstrings read better for physical quantities
+    "D105",
+    "PLR0917",  # private correlation helpers take the physical inputs positionally
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "PLR", "N"]
+"docs/**" = ["D"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+files = ["src", "tests"]
+plugins = []
+
+[[tool.mypy.overrides]]
+module = ["hypothesis.*"]
+follow_untyped_imports = true

@@ -1,0 +1,254 @@
+"""Property-based and behavioural tests for the PVT layer."""
+
+from __future__ import annotations
+
+import warnings
+from typing import get_args
+
+import numpy as np
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from rodlift import units as u
+from rodlift._interp import interp1, interp2
+from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, gas, liquid, oil, water
+
+pressure_psia = st.floats(100.0, 5000.0)
+temperature_f = st.floats(80.0, 280.0)
+api_st = st.floats(15.0, 50.0)
+gas_sg_st = st.floats(0.6, 1.2)
+SEP = Separator(pressure=float(u.psi_to_pa(150.0)), temperature=float(u.degf_to_k(90.0)))
+
+
+# --------------------------------------------------------------------------- #
+# Units and interpolation
+# --------------------------------------------------------------------------- #
+@given(st.floats(-1e6, 1e6))
+def test_unit_round_trips(x: float) -> None:
+    assert u.pa_to_psi(u.psi_to_pa(x)) == pytest.approx(x, abs=1e-9)
+    assert u.k_to_degf(u.degf_to_k(x)) == pytest.approx(x, abs=1e-9)
+    assert u.m3_per_m3_to_scf_per_stb(u.scf_per_stb_to_m3_per_m3(x)) == pytest.approx(x, abs=1e-9)
+
+
+def test_standard_conditions() -> None:
+    assert u.pa_to_psi(u.P_STANDARD) == pytest.approx(14.6959488)
+    assert u.k_to_degf(u.T_STANDARD) == pytest.approx(60.0)
+    assert u.sg_to_api(u.api_to_sg(35.0)) == pytest.approx(35.0)
+
+
+@given(st.floats(0.0, 10.0))
+def test_interp1_matches_numpy_inside_range(x: float) -> None:
+    xp, fp = np.array([0.0, 2.0, 5.0, 10.0]), np.array([1.0, 3.0, -2.0, 4.0])
+    assert interp1(x, xp, fp) == pytest.approx(np.interp(x, xp, fp))
+
+
+def test_interp_extrapolates_and_ignores_order() -> None:
+    assert interp1(-1.0, [2.0, 0.0], [2.0, 0.0]) == pytest.approx(-1.0)
+    assert interp1(12.0, [0.0, 10.0], [0.0, 1.0]) == pytest.approx(1.2)
+    table = np.array([[0.0, 1.0], [10.0, 11.0]])  # f = 10 z + x
+    assert interp2(0.5, 0.25, [0.0, 1.0], [0.0, 1.0], table) == pytest.approx(5.25)
+    assert interp2(2.0, 3.0, [1.0, 0.0], [0.0, 1.0], table[::-1]) == pytest.approx(23.0)
+
+
+# --------------------------------------------------------------------------- #
+# Oil
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("method", get_args(oil.SolutionGORMethod))
+@given(p=pressure_psia, t=temperature_f, api=api_st, sg=gas_sg_st)
+@settings(max_examples=60)
+def test_bubble_point_inverts_solution_gor(
+    method: oil.SolutionGORMethod, p: float, t: float, api: float, sg: float
+) -> None:
+    pa, tk = u.psi_to_pa(p), u.degf_to_k(t)
+    rs = oil.solution_gor(pa, tk, api, sg, method=method, separator=SEP)
+    if method == "lasater" and p * sg / (t + 459.67) >= 6.7:
+        return  # chart limit: Rs is capped, so the inverse is not unique
+    pb = oil.bubble_point_pressure(rs, tk, api, sg, method=method, separator=SEP)
+    assert pb == pytest.approx(pa, rel=1e-9)
+
+
+@pytest.mark.parametrize("method", get_args(oil.SolutionGORMethod))
+def test_solution_gor_increases_with_pressure(method: oil.SolutionGORMethod) -> None:
+    p = u.psi_to_pa(np.linspace(200.0, 5000.0, 50))
+    rs = np.asarray(oil.solution_gor(p, 350.0, 32.0, 0.8, method=method))
+    assert np.all(np.diff(rs) > 0)
+
+
+@pytest.mark.parametrize("method", get_args(oil.OilFVFMethod))
+@given(rs=st.floats(0.0, 300.0), t=temperature_f, api=api_st, sg=gas_sg_st)
+@settings(max_examples=40)
+def test_oil_fvf_at_least_one(
+    method: oil.OilFVFMethod, rs: float, t: float, api: float, sg: float
+) -> None:
+    bo = oil.saturated_oil_fvf(rs, u.degf_to_k(t), api, sg, method=method, separator=SEP)
+    assert bo >= 1.0
+
+
+def test_scalar_and_array_inputs_agree() -> None:
+    p = np.array([5e6, 10e6, 20e6])
+    vec = np.asarray(oil.solution_gor(p, 360.0, 30.0, 0.8))
+    one = [oil.solution_gor(float(x), 360.0, 30.0, 0.8) for x in p]
+    assert isinstance(one[0], float)
+    np.testing.assert_allclose(vec, np.array(one, dtype=float))
+
+
+def test_unknown_method_raises() -> None:
+    with pytest.raises(ValueError, match="unknown"):
+        oil.solution_gor(1e7, 350.0, 30.0, 0.8, method="nope")  # type: ignore[arg-type]
+
+
+def test_dead_oil_viscosity_low_api_warns_and_clamps() -> None:
+    with pytest.warns(CorrelationRangeWarning):
+        low = oil.dead_oil_viscosity(330.0, 8.0, method="beggs_robinson")
+    assert low == pytest.approx(oil.dead_oil_viscosity(330.0, 11.0, method="beggs_robinson"))
+
+
+def test_egbogah_requires_temperature_above_pour_point() -> None:
+    with pytest.raises(ValueError, match="pour point"):
+        oil.dead_oil_viscosity(280.0, 25.0, method="egbogah_ng_pour_point", pour_point=285.0)
+    with pytest.raises(ValueError, match="pour_point"):
+        oil.dead_oil_viscosity(330.0, 25.0, method="egbogah_ng_pour_point")
+
+
+def test_astm_d341_reproduces_reference_points() -> None:
+    ref = ((300.0, 50e-3), (350.0, 8e-3))
+    for t_ref, mu_ref in ref:
+        mu = oil.dead_oil_viscosity(t_ref, 25.0, method="astm_d341", reference=ref)
+        assert mu == pytest.approx(mu_ref, rel=1e-9)
+
+
+def test_undersaturated_viscosity_unchanged_below_bubble_point() -> None:
+    mu = oil.undersaturated_oil_viscosity(2e-3, [5e6, 15e6], 10e6, method="beal")
+    assert np.asarray(mu)[0] == 2e-3
+    assert np.asarray(mu)[1] > 2e-3
+
+
+# --------------------------------------------------------------------------- #
+# Gas
+# --------------------------------------------------------------------------- #
+@given(ppr=st.floats(0.2, 29.0), tpr=st.floats(1.05, 3.0))
+def test_dak_root_satisfies_equation(ppr: float, tpr: float) -> None:
+    z = gas.z_factor_dranchuk_abou_kassem(ppr, tpr)
+    rho = 0.27 * ppr / (z * tpr)
+    c = gas._dak_terms(np.asarray(tpr))
+    f, _ = gas._dak_residual(np.asarray(rho), np.asarray(tpr), np.asarray(ppr), c)
+    assert abs(float(f)) <= 1e-9 * ppr
+
+
+def test_z_tends_to_one_at_low_pressure() -> None:
+    with pytest.warns(CorrelationRangeWarning):
+        z = gas.z_factor_dranchuk_abou_kassem(1e-4, 1.5)
+    assert z == pytest.approx(1.0, abs=1e-4)
+
+
+def test_z_factor_out_of_range_warns() -> None:
+    with pytest.warns(CorrelationRangeWarning):
+        gas.z_factor_dranchuk_abou_kassem(35.0, 2.0)
+
+
+def test_sweet_gas_pseudo_criticals_match_standing() -> None:
+    ppc, tpc = gas.pseudo_critical_properties(0.7)
+    assert u.pa_to_psi(ppc) == pytest.approx(677 + 15 * 0.7 - 37.5 * 0.49)
+    assert u.k_to_degr(tpc) == pytest.approx(168 + 325 * 0.7 - 12.5 * 0.49)
+
+
+def test_sour_gas_lowers_pseudo_critical_temperature() -> None:
+    _, tpc_sweet = gas.pseudo_critical_properties(0.8)
+    _, tpc_sour = gas.pseudo_critical_properties(0.8, y_co2=0.1, y_h2s=0.1)
+    assert tpc_sour != tpc_sweet
+    with pytest.raises(ValueError, match="mole fractions"):
+        gas.pseudo_critical_properties(0.8, y_co2=0.6, y_h2s=0.5)
+
+
+def test_gas_density_ideal_limit() -> None:
+    rho = gas.gas_density(u.P_STANDARD, u.T_STANDARD, 1.0, 1.0)
+    assert rho == pytest.approx(1.2228, rel=1e-3)  # air at 60 °F, 1 atm
+
+
+# --------------------------------------------------------------------------- #
+# Water and liquid mixture
+# --------------------------------------------------------------------------- #
+def test_water_properties_reasonable() -> None:
+    mu = water.water_viscosity(u.degf_to_k(68.0), 1.0)
+    assert u.pa_s_to_cp(mu) == pytest.approx(1.0, rel=0.1)  # correlation accuracy
+    assert water.water_fvf(u.P_STANDARD, u.T_STANDARD) == pytest.approx(1.0)
+    fresh = water.water_gas_solubility(20e6, 350.0, 1.0)
+    brine = water.water_gas_solubility(20e6, 350.0, 1.15)
+    assert brine < fresh
+
+
+def test_woelflin_continuous_at_inversion() -> None:
+    fw = np.array([0.35 - 1e-9, 0.35 + 1e-9])
+    mu = np.asarray(liquid.liquid_viscosity(10e-3, 0.5e-3, fw, method="woelflin"))
+    assert mu[0] == pytest.approx(mu[1], rel=1e-6)
+
+
+# --------------------------------------------------------------------------- #
+# Black-oil model
+# --------------------------------------------------------------------------- #
+FLUID = BlackOil(api=32.0, gas_sg=0.8, gor=float(u.scf_per_stb_to_m3_per_m3(600)), water_cut=0.4)
+
+
+def test_black_oil_rs_capped_and_bo_continuous_at_bubble_point() -> None:
+    t = 360.0
+    pb = float(FLUID.bubble_point(t))
+    p = np.array([0.5 * pb, pb * (1 - 1e-9), pb * (1 + 1e-9), 2 * pb])
+    props = FLUID.properties(p, t)
+    rs, bo = np.asarray(props.rs), np.asarray(props.bo)
+    assert np.all(rs <= FLUID.gor + 1e-12)
+    assert rs[-1] == FLUID.gor
+    assert bo[1] == pytest.approx(bo[2], rel=1e-6)
+    assert bo[3] < bo[2]  # undersaturated oil compresses
+    assert np.isnan(np.asarray(props.oil_compressibility)[0])
+
+
+def test_black_oil_scalar_output_types() -> None:
+    props = FLUID.properties(10e6, 350.0)
+    assert isinstance(props.bo, float)
+    assert isinstance(props.z, float)
+
+
+def test_black_oil_dead_oil_and_validation() -> None:
+    dead = BlackOil(api=20.0, gas_sg=0.7, gor=0.0, water_cut=0.5)
+    props = dead.properties(5e6, 330.0)
+    assert props.rs == 0.0
+    assert props.bo == 1.0
+    assert props.bubble_point == u.P_STANDARD
+    with pytest.raises(ValueError, match="water_cut"):
+        BlackOil(api=20.0, gas_sg=0.7, gor=10.0, water_cut=1.0)
+
+
+def test_black_oil_with_pvt_table() -> None:
+    table = PVTTable(
+        pressure=(1e6, 10e6, 20e6), rs=(10.0, 80.0, 80.0), bo=(1.05, 1.30, 1.28),
+        bubble_point=10e6,
+    )  # fmt: skip
+    fluid = BlackOil(api=30.0, gas_sg=0.8, gor=80.0, pvt_table=table)
+    props = fluid.properties(5.5e6, 350.0)
+    assert props.rs == pytest.approx(45.0)
+    assert props.bo == pytest.approx(1.175)
+    with pytest.raises(ValueError, match="distinct"):
+        PVTTable(pressure=(1.0, 1.0), rs=(0.0, 1.0), bo=(1.0, 1.1), bubble_point=1.0)
+
+
+@pytest.mark.parametrize(
+    "corr",
+    [
+        Correlations(),
+        Correlations(solution_gor="glaso", oil_fvf="glaso", oil_compressibility="trube"),
+        Correlations(dead_oil_viscosity="glaso", live_oil_viscosity="chew_connally",
+                     undersaturated_oil_viscosity="beal"),
+    ],
+)  # fmt: skip
+def test_black_oil_all_finite(corr: Correlations) -> None:
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=90.0, water_cut=0.2, correlations=corr)
+    p = np.geomspace(1e6, 40e6, 25)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        props = fluid.properties(p, 360.0)
+    for name in props.__slots__:
+        if name == "oil_compressibility":
+            continue
+        assert np.all(np.isfinite(getattr(props, name))), name

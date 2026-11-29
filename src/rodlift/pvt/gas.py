@@ -1,0 +1,321 @@
+"""Natural-gas properties: pseudo-critical properties, z-factor, FVF, density, viscosity.
+
+All public functions use SI units (Pa, K, kg/m³, Pa·s) and accept scalars or arrays.
+
+References
+----------
+.. [Standing1977] Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field
+   Hydrocarbon Systems*. SPE, Dallas.
+.. [WichertAziz1972] Wichert, E. and Aziz, K. (1972). "Calculate Z's for sour gases."
+   *Hydrocarbon Processing*, 51(5), 119-122.
+.. [Kay1936] Kay, W.B. (1936). "Density of hydrocarbon gases and vapors at high
+   temperature and pressure." *Ind. Eng. Chem.*, 28(9), 1014-1019.
+.. [DAK1975] Dranchuk, P.M. and Abou-Kassem, J.H. (1975). "Calculation of Z factors for
+   natural gases using equations of state." *J. Can. Pet. Technol.*, 14(3), 34-36.
+.. [Lee1966] Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural
+   gases." *J. Pet. Technol.*, 18(8), 997-1000.
+"""
+
+from __future__ import annotations
+
+import warnings
+from typing import Final, NamedTuple
+
+import numpy as np
+
+from rodlift import units
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
+
+__all__ = [
+    "AIR_MOLAR_MASS",
+    "R_GAS",
+    "PseudoCritical",
+    "gas_density",
+    "gas_fvf",
+    "gas_viscosity_lee",
+    "pseudo_critical_properties",
+    "z_factor",
+    "z_factor_dranchuk_abou_kassem",
+]
+
+R_GAS: Final = 8.314462618
+"""Universal gas constant, J/(mol·K)."""
+AIR_MOLAR_MASS: Final = 28.97e-3
+"""Molar mass of air, kg/mol."""
+
+# Critical properties of non-hydrocarbon components (°R, psia).
+_TC_N2, _PC_N2 = 227.3, 493.1
+_TC_CO2, _PC_CO2 = 547.6, 1071.0
+_TC_H2S, _PC_H2S = 672.4, 1306.0
+
+
+class PseudoCritical(NamedTuple):
+    """Pseudo-critical pressure (Pa) and temperature (K) of a gas mixture."""
+
+    pressure: FloatOrArray
+    temperature: FloatOrArray
+
+
+def _check_fractions(y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray) -> None:
+    total = y_n2 + y_co2 + y_h2s
+    if np.any((y_n2 < 0) | (y_co2 < 0) | (y_h2s < 0)) or np.any(total >= 1.0):
+        msg = "mole fractions must be non-negative and sum to less than 1"
+        raise ValueError(msg)
+
+
+def _standing_pc_field(sg: FloatArray) -> tuple[FloatArray, FloatArray]:
+    """Standing (1977) natural-gas pseudo-criticals; returns (psia, °R)."""
+    ppc = 677.0 + 15.0 * sg - 37.5 * sg**2
+    tpc = 168.0 + 325.0 * sg - 12.5 * sg**2
+    return ppc, tpc
+
+
+def _pseudo_critical_field(
+    sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray
+) -> tuple[FloatArray, FloatArray]:
+    """Pseudo-criticals in field units (psia, °R), with sour/inert corrections."""
+    y_nhc = y_n2 + y_co2 + y_h2s
+    # Gravity of the hydrocarbon fraction only.
+    sg_hc = (sg - 0.967 * y_n2 - 1.52 * y_co2 - 1.18 * y_h2s) / (1.0 - y_nhc)
+    ppc_hc, tpc_hc = _standing_pc_field(sg_hc)
+    # Kay's mixing rule with the non-hydrocarbon components.
+    ppc = (1.0 - y_nhc) * ppc_hc + y_n2 * _PC_N2 + y_co2 * _PC_CO2 + y_h2s * _PC_H2S
+    tpc = (1.0 - y_nhc) * tpc_hc + y_n2 * _TC_N2 + y_co2 * _TC_CO2 + y_h2s * _TC_H2S
+    # Wichert-Aziz correction for acid gases.
+    a = y_co2 + y_h2s
+    b = y_h2s
+    eps = 120.0 * (a**0.9 - a**1.6) + 15.0 * (b**0.5 - b**4.0)
+    tpc_c = tpc - eps
+    ppc_c = ppc * tpc_c / (tpc + b * (1.0 - b) * eps)
+    return ppc_c, tpc_c
+
+
+def pseudo_critical_properties(
+    gas_sg: ArrayLike,
+    y_n2: ArrayLike = 0.0,
+    y_co2: ArrayLike = 0.0,
+    y_h2s: ArrayLike = 0.0,
+) -> PseudoCritical:
+    """Pseudo-critical pressure and temperature of a natural gas.
+
+    Uses Standing's natural-gas correlation [Standing1977]_ for the hydrocarbon fraction.
+    When N₂, CO₂ or H₂S are present, the hydrocarbon gravity is isolated, the
+    non-hydrocarbon critical properties are mixed in with Kay's rule [Kay1936]_, and the
+    result is corrected for acid gases with Wichert and Aziz [WichertAziz1972]_.
+
+    Parameters
+    ----------
+    gas_sg
+        Gas specific gravity (air = 1), including the non-hydrocarbon components.
+    y_n2, y_co2, y_h2s
+        Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide.
+
+    Returns
+    -------
+    PseudoCritical
+        ``(pressure [Pa], temperature [K])``.
+    """
+    sg = as_array(gas_sg)
+    n2, co2, h2s = as_array(y_n2), as_array(y_co2), as_array(y_h2s)
+    _check_fractions(n2, co2, h2s)
+    ppc, tpc = _pseudo_critical_field(sg, n2, co2, h2s)
+    return PseudoCritical(units.psi_to_pa(ppc), units.degr_to_k(tpc))
+
+
+# --------------------------------------------------------------------------- #
+# Dranchuk & Abou-Kassem z-factor
+# --------------------------------------------------------------------------- #
+_DAK: Final = (
+    0.3265, -1.0700, -0.5339, 0.01569, -0.05165,
+    0.5475, -0.7361, 0.1844, 0.1056, 0.6134, 0.7210,
+)  # fmt: skip
+
+
+def _dak_terms(tr: FloatArray) -> tuple[FloatArray, ...]:
+    a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, _ = _DAK
+    c1 = a1 + a2 / tr + a3 / tr**3 + a4 / tr**4 + a5 / tr**5
+    c2 = a6 + a7 / tr + a8 / tr**2
+    c3 = a9 * (a7 / tr + a8 / tr**2)
+    c4 = a10 / tr**3
+    return c1, c2, c3, c4
+
+
+def _dak_residual(
+    rho: FloatArray, tr: FloatArray, pr: FloatArray, c: tuple[FloatArray, ...]
+) -> tuple[FloatArray, FloatArray]:
+    """Residual ``f(rho) = rho*Tr*z(rho) - 0.27*Pr`` and its derivative."""
+    c1, c2, c3, c4 = c
+    a11 = _DAK[10]
+    r2 = rho * rho
+    e = np.exp(-a11 * r2)
+    z = 1.0 + c1 * rho + c2 * r2 - c3 * r2 * r2 * rho + c4 * r2 * (1.0 + a11 * r2) * e
+    f = rho * tr * z - 0.27 * pr
+    dz = (
+        c1
+        + 2.0 * c2 * rho
+        - 5.0 * c3 * r2 * r2
+        + c4 * e * (2.0 * rho + 4.0 * a11 * r2 * rho - 2.0 * a11 * rho * r2 * (1.0 + a11 * r2))
+    )
+    df = tr * (z + rho * dz)
+    return f, df
+
+
+def z_factor_dranchuk_abou_kassem(
+    ppr: ArrayLike, tpr: ArrayLike, *, tol: float = 1e-12, max_iter: int = 100
+) -> FloatOrArray:
+    """Gas compressibility factor from Dranchuk & Abou-Kassem [DAK1975]_.
+
+    The 11-constant equation of state fitted to the Standing-Katz chart is solved for
+    the reduced density. The *smallest* positive root (the vapour root) is located by a
+    coarse scan and refined with safeguarded Newton iterations, which is robust also
+    for pseudo-reduced temperatures at or below 1.
+
+    Parameters
+    ----------
+    ppr
+        Pseudo-reduced pressure (> 0).
+    tpr
+        Pseudo-reduced temperature (> 0).
+    tol
+        Absolute tolerance on the reduced density.
+    max_iter
+        Maximum Newton iterations.
+
+    Returns
+    -------
+    float or ndarray
+        Compressibility factor z.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        Outside the published range 1.0 < Tpr ≤ 3.0, 0.2 ≤ Ppr < 30.
+    ConvergenceWarning
+        If no root is found.
+    """
+    pr, tr = np.broadcast_arrays(as_array(ppr), as_array(tpr))
+    pr = pr.astype(np.float64, copy=True)
+    tr = tr.astype(np.float64, copy=True)
+    if np.any(pr <= 0) or np.any(tr <= 0):
+        msg = "pseudo-reduced pressure and temperature must be positive"
+        raise ValueError(msg)
+    if np.any((tr <= 1.0) | (tr > 3.0) | (pr < 0.2) | (pr >= 30.0)):
+        warnings.warn(
+            "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr <= 3.0, 0.2 <= Ppr < 30",
+            CorrelationRangeWarning,
+            stacklevel=2,
+        )
+    c = _dak_terms(tr)
+
+    # Bracket the smallest root: scan reduced density on (0, 3].
+    grid = np.linspace(0.0, 3.0, 601)[1:]
+    shape = (*pr.shape, 1)
+    f_grid, _ = _dak_residual(
+        grid, tr.reshape(shape), pr.reshape(shape), tuple(ci.reshape(shape) for ci in c)
+    )
+    sign_change = f_grid >= 0.0
+    found = sign_change.any(axis=-1)
+    k = np.argmax(sign_change, axis=-1)
+    hi = grid[k]
+    lo = np.where(k > 0, grid[np.maximum(k - 1, 0)], 0.0)
+
+    # Safeguarded Newton inside [lo, hi].
+    rho = 0.5 * (lo + hi)
+    converged = np.zeros(pr.shape, dtype=bool)
+    for _ in range(max_iter):
+        f, df = _dak_residual(rho, tr, pr, c)
+        lo = np.where(f < 0.0, rho, lo)
+        hi = np.where(f >= 0.0, rho, hi)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            step = np.where(df > 0.0, f / df, np.inf)
+        new = rho - step
+        outside = ~np.isfinite(new) | (new <= lo) | (new >= hi)
+        new = np.where(outside, 0.5 * (lo + hi), new)
+        converged = np.abs(new - rho) <= tol
+        rho = new
+        if np.all(converged | ~found):
+            break
+
+    if not np.all(found & converged):
+        warnings.warn(
+            "Dranchuk-Abou-Kassem z-factor did not converge for some inputs",
+            ConvergenceWarning,
+            stacklevel=2,
+        )
+    z = np.where(found, 0.27 * pr / (rho * tr), np.nan)
+    return to_output(z)
+
+
+def z_factor(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    y_n2: ArrayLike = 0.0,
+    y_co2: ArrayLike = 0.0,
+    y_h2s: ArrayLike = 0.0,
+) -> FloatOrArray:
+    """Gas compressibility factor at pressure and temperature.
+
+    Combines :func:`pseudo_critical_properties` with
+    :func:`z_factor_dranchuk_abou_kassem`.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    gas_sg
+        Gas specific gravity (air = 1).
+    y_n2, y_co2, y_h2s
+        Mole fractions of non-hydrocarbon components.
+    """
+    ppc, tpc = pseudo_critical_properties(gas_sg, y_n2, y_co2, y_h2s)
+    return z_factor_dranchuk_abou_kassem(as_array(pressure) / ppc, as_array(temperature) / tpc)
+
+
+def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatOrArray:
+    """Gas formation volume factor, reservoir m³ per standard m³.
+
+    ``Bg = (p_sc / T_sc) · z T / p`` with standard conditions 14.696 psia and 60 °F
+    (see :data:`rodlift.units.P_STANDARD`, :data:`rodlift.units.T_STANDARD`).
+    """
+    p, t, za = as_array(pressure), as_array(temperature), as_array(z)
+    return to_output(units.P_STANDARD / units.T_STANDARD * za * t / p)
+
+
+def gas_density(
+    pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
+) -> FloatOrArray:
+    """Gas density from the real-gas law, kg/m³: ``ρ = p M / (z R T)``."""
+    p, t, sg, za = as_array(pressure), as_array(temperature), as_array(gas_sg), as_array(z)
+    return to_output(p * AIR_MOLAR_MASS * sg / (za * R_GAS * t))
+
+
+def gas_viscosity_lee(
+    pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
+) -> FloatOrArray:
+    """Gas viscosity from Lee, Gonzalez and Eakin [Lee1966]_, Pa·s.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    gas_sg
+        Gas specific gravity (air = 1).
+    z
+        Gas compressibility factor at ``pressure`` and ``temperature``.
+    """
+    t_r = as_array(units.k_to_degr(temperature))
+    sg = as_array(gas_sg)
+    rho_gcc = as_array(gas_density(pressure, temperature, gas_sg, z)) * 1.0e-3
+    m = 1.0e3 * AIR_MOLAR_MASS * sg  # g/mol
+    k = (9.4 + 0.02 * m) * t_r**1.5 / (209.0 + 19.0 * m + t_r)
+    x = 3.5 + 986.0 / t_r + 0.01 * m
+    y = 2.4 - 0.2 * x
+    mu_cp = 1.0e-4 * k * np.exp(x * rho_gcc**y)
+    return to_output(mu_cp * units.CP)

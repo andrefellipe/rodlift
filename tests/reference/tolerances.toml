@@ -1,0 +1,61 @@
+# Comparison tolerances for golden reference data.
+#
+# The reference implementation runs in single precision (~7 significant digits), so
+# the default relative tolerance is a few float32 ulps. Iterative or chart-based
+# quantities get looser bounds, documented with the reason.
+#
+# A value passes when |python - reference| <= atol + rtol * |reference|.
+
+[default]
+rtol = 2e-5
+atol = 0.0
+
+[solution_gor]
+rtol = 3e-5
+atol = 1e-6         # scf/STB; Lasater can return ~0 at very low pressure
+
+[bubble_point]
+rtol = 3e-5
+
+[oil_fvf]
+rtol = 1e-5
+
+[oil_compressibility]
+rtol = 3e-5
+
+[oil_viscosity]
+rtol = 6e-5         # exponent-of-exponent forms amplify float32 rounding
+atol = 1e-6         # cP
+
+[oil_viscosity.astm_d341]
+rtol = 1e-4         # two-point fit is ill-conditioned when extrapolating far
+
+[oil_viscosity.singh]
+rtol = 1e-4         # iterative, float32 in the reference
+
+[z_factor]
+rtol = 2e-5
+
+[z_factor.subcritical]
+# Tpr <= 1: reference brackets the root by bisection in float32.
+rtol = 5e-5
+
+[gas_viscosity]
+rtol = 2e-5
+
+[water_rw_bw]
+rtol = 2e-5
+atol = 1e-5         # scf/STB near zero solubility
+
+[water_viscosity]
+rtol = 2e-5
+
+[liquid_viscosity]
+rtol = 2e-5
+
+[surface_tension]
+rtol = 2e-5
+
+[black_oil]
+rtol = 5e-5         # compounds several float32 correlations
+atol = 1e-7

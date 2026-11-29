@@ -1,0 +1,2664 @@
+{
+ "units": {
+  "p": "psia",
+  "t": "degF",
+  "t1": "degF",
+  "t2": "degF",
+  "t_sep": "degF",
+  "p_sep": "psia",
+  "rs": "scf/STB",
+  "gor": "scf/STB",
+  "pb": "psia",
+  "co": "1/psi",
+  "mu": "cP",
+  "pour_point": "degC",
+  "rw": "scf/STB",
+  "sigma": "dyn/cm",
+  "bg": "ft3/scf"
+ },
+ "source": "reference implementation (single precision)",
+ "function": "liquid.liquid_viscosity",
+ "n_cases": 240,
+ "cases": [
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 186.9579620361328,
+    "mu_water": 0.49520251154899597,
+    "water_fraction": 0.1299656629562378
+   },
+   "outputs": {
+    "mu": 162.7242126
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 126.34073638916016,
+    "mu_water": 0.48990169167518616,
+    "water_fraction": 0.6440391540527344
+   },
+   "outputs": {
+    "mu": 45.28787231
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 186.58935546875,
+    "mu_water": 1.2181631326675415,
+    "water_fraction": 0.9622161984443665
+   },
+   "outputs": {
+    "mu": 8.222190857
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 187.53695678710938,
+    "mu_water": 0.7272847294807434,
+    "water_fraction": 0.0995679646730423
+   },
+   "outputs": {
+    "mu": 168.9367065
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 153.48904418945312,
+    "mu_water": 0.842136800289154,
+    "water_fraction": 0.33372828364372253
+   },
+   "outputs": {
+    "mu": 102.5464478
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 169.13697814941406,
+    "mu_water": 0.2929686903953552,
+    "water_fraction": 0.2549978196620941
+   },
+   "outputs": {
+    "mu": 126.0821228
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 115.32852935791016,
+    "mu_water": 1.0367387533187866,
+    "water_fraction": 0.7496080994606018
+   },
+   "outputs": {
+    "mu": 29.65447617
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 125.6825942993164,
+    "mu_water": 0.9544062614440918,
+    "water_fraction": 0.05988451838493347
+   },
+   "outputs": {
+    "mu": 118.2133026
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 122.57510375976562,
+    "mu_water": 0.4992421269416809,
+    "water_fraction": 0.8031379580497742
+   },
+   "outputs": {
+    "mu": 24.53134537
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 109.07304382324219,
+    "mu_water": 0.25979453325271606,
+    "water_fraction": 0.8041359782218933
+   },
+   "outputs": {
+    "mu": 21.57239532
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 170.39437866210938,
+    "mu_water": 0.43750956654548645,
+    "water_fraction": 0.6190198659896851
+   },
+   "outputs": {
+    "mu": 65.18769836
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 5.391109943389893,
+    "mu_water": 1.135583758354187,
+    "water_fraction": 0.8933930993080139
+   },
+   "outputs": {
+    "mu": 1.589252234
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 190.91445922851562,
+    "mu_water": 1.0739123821258545,
+    "water_fraction": 0.22663675248622894
+   },
+   "outputs": {
+    "mu": 147.8896179
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 51.56406021118164,
+    "mu_water": 0.47388163208961487,
+    "water_fraction": 0.5037396550178528
+   },
+   "outputs": {
+    "mu": 25.82791138
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 181.57044982910156,
+    "mu_water": 0.6836684346199036,
+    "water_fraction": 0.6559699773788452
+   },
+   "outputs": {
+    "mu": 62.91415405
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 66.18247985839844,
+    "mu_water": 0.8447769284248352,
+    "water_fraction": 0.7783078551292419
+   },
+   "outputs": {
+    "mu": 15.32963276
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 52.84200668334961,
+    "mu_water": 0.613420307636261,
+    "water_fraction": 0.006369742099195719
+   },
+   "outputs": {
+    "mu": 52.50932312
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 29.88493537902832,
+    "mu_water": 0.8925319314002991,
+    "water_fraction": 0.2527986466884613
+   },
+   "outputs": {
+    "mu": 22.55569458
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 91.9665756225586,
+    "mu_water": 1.335267186164856,
+    "water_fraction": 0.7217646241188049
+   },
+   "outputs": {
+    "mu": 26.55210304
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 17.159269332885742,
+    "mu_water": 0.23424826562404633,
+    "water_fraction": 0.7127702236175537
+   },
+   "outputs": {
+    "mu": 5.095618248
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 186.48202514648438,
+    "mu_water": 0.8916293978691101,
+    "water_fraction": 0.4776557683944702
+   },
+   "outputs": {
+    "mu": 97.83370209
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 43.05888748168945,
+    "mu_water": 0.667720377445221,
+    "water_fraction": 0.5086939930915833
+   },
+   "outputs": {
+    "mu": 21.49475479
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 185.48757934570312,
+    "mu_water": 1.029684066772461,
+    "water_fraction": 0.7807976603507996
+   },
+   "outputs": {
+    "mu": 41.46328735
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 1.9262897968292236,
+    "mu_water": 0.4248828887939453,
+    "water_fraction": 0.47962677478790283
+   },
+   "outputs": {
+    "mu": 1.20617485
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 136.384033203125,
+    "mu_water": 0.3107718527317047,
+    "water_fraction": 0.3111955523490906
+   },
+   "outputs": {
+    "mu": 94.03863525
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 128.56671142578125,
+    "mu_water": 1.3758325576782227,
+    "water_fraction": 0.1382315456867218
+   },
+   "outputs": {
+    "mu": 110.9849243
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 32.528438568115234,
+    "mu_water": 0.2459487020969391,
+    "water_fraction": 0.9320244789123535
+   },
+   "outputs": {
+    "mu": 2.440367699
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 145.79144287109375,
+    "mu_water": 0.6233824491500854,
+    "water_fraction": 0.8645078539848328
+   },
+   "outputs": {
+    "mu": 20.2925148
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 106.94142150878906,
+    "mu_water": 1.1975139379501343,
+    "water_fraction": 0.18622979521751404
+   },
+   "outputs": {
+    "mu": 87.24875641
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 194.98556518554688,
+    "mu_water": 0.5015893578529358,
+    "water_fraction": 0.08792158961296082
+   },
+   "outputs": {
+    "mu": 177.8862152
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 184.68682861328125,
+    "mu_water": 0.9136569499969482,
+    "water_fraction": 0.4660177230834961
+   },
+   "outputs": {
+    "mu": 99.04527283
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 56.78817367553711,
+    "mu_water": 0.7080092430114746,
+    "water_fraction": 0.1957431435585022
+   },
+   "outputs": {
+    "mu": 45.81086731
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 167.70457458496094,
+    "mu_water": 1.0965148210525513,
+    "water_fraction": 0.03811987116932869
+   },
+   "outputs": {
+    "mu": 161.3535004
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 61.3228874206543,
+    "mu_water": 1.1393550634384155,
+    "water_fraction": 0.5122106075286865
+   },
+   "outputs": {
+    "mu": 30.49624443
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 86.45196533203125,
+    "mu_water": 0.7388385534286499,
+    "water_fraction": 0.6916185617446899
+   },
+   "outputs": {
+    "mu": 27.171175
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 139.61721801757812,
+    "mu_water": 0.748988687992096,
+    "water_fraction": 0.5891166925430298
+   },
+   "outputs": {
+    "mu": 57.80762482
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 194.2073516845703,
+    "mu_water": 0.8226516842842102,
+    "water_fraction": 0.14962059259414673
+   },
+   "outputs": {
+    "mu": 165.2730255
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 80.88851928710938,
+    "mu_water": 1.3818011283874512,
+    "water_fraction": 0.24942857027053833
+   },
+   "outputs": {
+    "mu": 61.05727386
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 148.27783203125,
+    "mu_water": 1.118242859840393,
+    "water_fraction": 0.39658811688423157
+   },
+   "outputs": {
+    "mu": 89.91609192
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 198.39622497558594,
+    "mu_water": 0.2813809812068939,
+    "water_fraction": 0.4347071945667267
+   },
+   "outputs": {
+    "mu": 112.2742844
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 121.7720947265625,
+    "mu_water": 0.8934847116470337,
+    "water_fraction": 0.9469851851463318
+   },
+   "outputs": {
+    "mu": 7.301841736
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 0.9320704936981201,
+    "mu_water": 0.22340932488441467,
+    "water_fraction": 0.6010956168174744
+   },
+   "outputs": {
+    "mu": 0.5060973763
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 82.64395141601562,
+    "mu_water": 1.3840906620025635,
+    "water_fraction": 0.2634202539920807
+   },
+   "outputs": {
+    "mu": 61.23846054
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 34.51572799682617,
+    "mu_water": 1.4351080656051636,
+    "water_fraction": 0.8612351417541504
+   },
+   "outputs": {
+    "mu": 6.025535583
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 91.04386901855469,
+    "mu_water": 1.2752230167388916,
+    "water_fraction": 0.4665146470069885
+   },
+   "outputs": {
+    "mu": 49.16548157
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 179.45822143554688,
+    "mu_water": 1.0582774877548218,
+    "water_fraction": 0.006497783120721579
+   },
+   "outputs": {
+    "mu": 178.2990265
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 146.80824279785156,
+    "mu_water": 1.076751708984375,
+    "water_fraction": 0.39994528889656067
+   },
+   "outputs": {
+    "mu": 88.52362061
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 82.23595428466797,
+    "mu_water": 0.5788484811782837,
+    "water_fraction": 0.9255831837654114
+   },
+   "outputs": {
+    "mu": 6.655510426
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 90.09341430664062,
+    "mu_water": 0.36907750368118286,
+    "water_fraction": 0.8115230798721313
+   },
+   "outputs": {
+    "mu": 17.28004456
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 85.55084991455078,
+    "mu_water": 0.22983421385288239,
+    "water_fraction": 0.6423814296722412
+   },
+   "outputs": {
+    "mu": 30.7422142
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 163.5695037841797,
+    "mu_water": 0.42951151728630066,
+    "water_fraction": 0.9812421202659607
+   },
+   "outputs": {
+    "mu": 3.489671707
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 147.15940856933594,
+    "mu_water": 0.40892845392227173,
+    "water_fraction": 0.10122084617614746
+   },
+   "outputs": {
+    "mu": 132.3052063
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 171.26171875,
+    "mu_water": 0.32104387879371643,
+    "water_fraction": 0.17659419775009155
+   },
+   "outputs": {
+    "mu": 141.0746002
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 57.37105941772461,
+    "mu_water": 1.378211498260498,
+    "water_fraction": 0.05941854044795036
+   },
+   "outputs": {
+    "mu": 54.04404449
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 98.5492935180664,
+    "mu_water": 1.163150668144226,
+    "water_fraction": 0.8657091856002808
+   },
+   "outputs": {
+    "mu": 14.24121571
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 175.57469177246094,
+    "mu_water": 0.23419806361198425,
+    "water_fraction": 0.7445998787879944
+   },
+   "outputs": {
+    "mu": 45.01618195
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 176.5307159423828,
+    "mu_water": 1.0247788429260254,
+    "water_fraction": 0.37495511770248413
+   },
+   "outputs": {
+    "mu": 110.7238693
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 148.88339233398438,
+    "mu_water": 1.1689034700393677,
+    "water_fraction": 0.7088842988014221
+   },
+   "outputs": {
+    "mu": 44.17090988
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 33.469112396240234,
+    "mu_water": 1.3915996551513672,
+    "water_fraction": 0.5425777435302734
+   },
+   "outputs": {
+    "mu": 16.06456757
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 42.1462287902832,
+    "mu_water": 0.5211772918701172,
+    "water_fraction": 0.10596493631601334
+   },
+   "outputs": {
+    "mu": 37.73543167
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 146.3511505126953,
+    "mu_water": 0.2925059497356415,
+    "water_fraction": 0.8157657980918884
+   },
+   "outputs": {
+    "mu": 27.20150375
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 41.79819869995117,
+    "mu_water": 0.32667115330696106,
+    "water_fraction": 0.3356945514678955
+   },
+   "outputs": {
+    "mu": 27.87643242
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 29.344223022460938,
+    "mu_water": 0.9618956446647644,
+    "water_fraction": 0.5635333061218262
+   },
+   "outputs": {
+    "mu": 13.34983635
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 179.04014587402344,
+    "mu_water": 1.224400520324707,
+    "water_fraction": 0.09635215997695923
+   },
+   "outputs": {
+    "mu": 161.9072266
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 119.75782775878906,
+    "mu_water": 0.7517712116241455,
+    "water_fraction": 0.40465879440307617
+   },
+   "outputs": {
+    "mu": 71.60098267
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 153.5773468017578,
+    "mu_water": 1.2646963596343994,
+    "water_fraction": 0.8251444101333618
+   },
+   "outputs": {
+    "mu": 27.89741516
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 13.500263214111328,
+    "mu_water": 1.2379072904586792,
+    "water_fraction": 0.5291820168495178
+   },
+   "outputs": {
+    "mu": 7.011245251
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 182.39874267578125,
+    "mu_water": 0.371709406375885,
+    "water_fraction": 0.559359610080719
+   },
+   "outputs": {
+    "mu": 80.58016968
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 58.38783645629883,
+    "mu_water": 1.044809341430664,
+    "water_fraction": 0.49796390533447266
+   },
+   "outputs": {
+    "mu": 29.83307838
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 172.51901245117188,
+    "mu_water": 1.0206124782562256,
+    "water_fraction": 0.30105704069137573
+   },
+   "outputs": {
+    "mu": 120.8882141
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 68.16463470458984,
+    "mu_water": 0.4054974615573883,
+    "water_fraction": 0.5731301307678223
+   },
+   "outputs": {
+    "mu": 29.32983208
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 143.9311065673828,
+    "mu_water": 0.27917367219924927,
+    "water_fraction": 0.2936716377735138
+   },
+   "outputs": {
+    "mu": 101.7446136
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 136.14955139160156,
+    "mu_water": 1.315150260925293,
+    "water_fraction": 0.9005120396614075
+   },
+   "outputs": {
+    "mu": 14.72955036
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 4.5335774421691895,
+    "mu_water": 0.5104740858078003,
+    "water_fraction": 0.8903756141662598
+   },
+   "outputs": {
+    "mu": 0.9515043497
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 72.764892578125,
+    "mu_water": 0.5130640268325806,
+    "water_fraction": 0.33014756441116333
+   },
+   "outputs": {
+    "mu": 48.911129
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 181.18646240234375,
+    "mu_water": 1.373032808303833,
+    "water_fraction": 0.5379742383956909
+   },
+   "outputs": {
+    "mu": 84.45146942
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 173.93885803222656,
+    "mu_water": 1.2437258958816528,
+    "water_fraction": 0.07181721925735474
+   },
+   "outputs": {
+    "mu": 161.536377
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 21.545339584350586,
+    "mu_water": 0.48198431730270386,
+    "water_fraction": 0.3082325756549835
+   },
+   "outputs": {
+    "mu": 15.05292797
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 101.42552185058594,
+    "mu_water": 0.7280395030975342,
+    "water_fraction": 0.657907247543335
+   },
+   "outputs": {
+    "mu": 35.17591858
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 153.848876953125,
+    "mu_water": 1.2644422054290771,
+    "water_fraction": 0.2642640173435211
+   },
+   "outputs": {
+    "mu": 113.5263062
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 85.48918914794922,
+    "mu_water": 1.0140111446380615,
+    "water_fraction": 0.33160027861595154
+   },
+   "outputs": {
+    "mu": 57.47719574
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 16.99370765686035,
+    "mu_water": 0.35687455534935,
+    "water_fraction": 0.15966472029685974
+   },
+   "outputs": {
+    "mu": 14.33739185
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 10.433503150939941,
+    "mu_water": 0.9604871869087219,
+    "water_fraction": 0.8421431183815002
+   },
+   "outputs": {
+    "mu": 2.455868006
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 10.906463623046875,
+    "mu_water": 0.28122204542160034,
+    "water_fraction": 0.26585423946380615
+   },
+   "outputs": {
+    "mu": 8.081698418
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 139.72604370117188,
+    "mu_water": 1.272745132446289,
+    "water_fraction": 0.39484262466430664
+   },
+   "outputs": {
+    "mu": 85.05877686
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 164.4239959716797,
+    "mu_water": 1.053160309791565,
+    "water_fraction": 0.8940315842628479
+   },
+   "outputs": {
+    "mu": 18.36530876
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 77.94647979736328,
+    "mu_water": 1.336864709854126,
+    "water_fraction": 0.3752744495868683
+   },
+   "outputs": {
+    "mu": 49.19684982
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 46.69858169555664,
+    "mu_water": 0.47383102774620056,
+    "water_fraction": 0.11833523213863373
+   },
+   "outputs": {
+    "mu": 41.22856522
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 117.45378112792969,
+    "mu_water": 0.708693265914917,
+    "water_fraction": 0.3087315857410431
+   },
+   "outputs": {
+    "mu": 81.41088867
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 196.30274963378906,
+    "mu_water": 0.814753532409668,
+    "water_fraction": 0.7002577185630798
+   },
+   "outputs": {
+    "mu": 59.41077042
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 97.37285614013672,
+    "mu_water": 0.3810734748840332,
+    "water_fraction": 0.9710167050361633
+   },
+   "outputs": {
+    "mu": 3.192214966
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 81.69934844970703,
+    "mu_water": 1.0479966402053833,
+    "water_fraction": 0.5421605706214905
+   },
+   "outputs": {
+    "mu": 37.97336578
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 130.59951782226562,
+    "mu_water": 0.21574807167053223,
+    "water_fraction": 0.702664315700531
+   },
+   "outputs": {
+    "mu": 38.98349762
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 66.31258392333984,
+    "mu_water": 1.0920112133026123,
+    "water_fraction": 0.43045753240585327
+   },
+   "outputs": {
+    "mu": 38.23789978
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 25.403730392456055,
+    "mu_water": 0.34917500615119934,
+    "water_fraction": 0.14739662408828735
+   },
+   "outputs": {
+    "mu": 21.71077347
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 46.64140319824219,
+    "mu_water": 0.9391283988952637,
+    "water_fraction": 0.22060497105121613
+   },
+   "outputs": {
+    "mu": 36.55925369
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 61.742034912109375,
+    "mu_water": 1.0102802515029907,
+    "water_fraction": 0.18174472451210022
+   },
+   "outputs": {
+    "mu": 50.70436096
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 43.30073547363281,
+    "mu_water": 1.327376127243042,
+    "water_fraction": 0.40449661016464233
+   },
+   "outputs": {
+    "mu": 26.32265282
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 124.26477813720703,
+    "mu_water": 0.6771126389503479,
+    "water_fraction": 0.6170074939727783
+   },
+   "outputs": {
+    "mu": 48.01026154
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 171.3529052734375,
+    "mu_water": 1.2520651817321777,
+    "water_fraction": 0.16537652909755707
+   },
+   "outputs": {
+    "mu": 143.2222137
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 64.65731811523438,
+    "mu_water": 0.23298797011375427,
+    "water_fraction": 0.4995044469833374
+   },
+   "outputs": {
+    "mu": 32.47707748
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 149.52191162109375,
+    "mu_water": 1.2863887548446655,
+    "water_fraction": 0.24715456366539001
+   },
+   "outputs": {
+    "mu": 112.8848267
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 56.19837188720703,
+    "mu_water": 0.9694418907165527,
+    "water_fraction": 0.1862868368625641
+   },
+   "outputs": {
+    "mu": 45.90995026
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 174.8219757080078,
+    "mu_water": 0.7767574191093445,
+    "water_fraction": 0.29198265075683594
+   },
+   "outputs": {
+    "mu": 124.0037918
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 71.40760040283203,
+    "mu_water": 0.3847641050815582,
+    "water_fraction": 0.3587653934955597
+   },
+   "outputs": {
+    "mu": 45.9270668
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 78.99928283691406,
+    "mu_water": 0.49684786796569824,
+    "water_fraction": 0.8803194165229797
+   },
+   "outputs": {
+    "mu": 9.892065048
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 56.14108657836914,
+    "mu_water": 0.4305209517478943,
+    "water_fraction": 0.21396329998970032
+   },
+   "outputs": {
+    "mu": 44.22107315
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 181.594970703125,
+    "mu_water": 0.23571281135082245,
+    "water_fraction": 0.31667202711105347
+   },
+   "outputs": {
+    "mu": 124.1635666
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 26.869598388671875,
+    "mu_water": 0.6356227993965149,
+    "water_fraction": 0.8024053573608398
+   },
+   "outputs": {
+    "mu": 5.819315434
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 154.800537109375,
+    "mu_water": 1.394385814666748,
+    "water_fraction": 0.4148213863372803
+   },
+   "outputs": {
+    "mu": 91.16438293
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 25.993513107299805,
+    "mu_water": 1.3792754411697388,
+    "water_fraction": 0.21550707519054413
+   },
+   "outputs": {
+    "mu": 20.68897057
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 126.65300750732422,
+    "mu_water": 1.1928542852401733,
+    "water_fraction": 0.6667371988296509
+   },
+   "outputs": {
+    "mu": 43.00405502
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 13.858759880065918,
+    "mu_water": 1.4316505193710327,
+    "water_fraction": 0.6598065495491028
+   },
+   "outputs": {
+    "mu": 5.659271717
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 41.74227523803711,
+    "mu_water": 1.2983332872390747,
+    "water_fraction": 0.6442479491233826
+   },
+   "outputs": {
+    "mu": 15.68634892
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 132.72189331054688,
+    "mu_water": 0.7420836687088013,
+    "water_fraction": 0.10225285589694977
+   },
+   "outputs": {
+    "mu": 119.2265854
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 15.097905158996582,
+    "mu_water": 1.139256238937378,
+    "water_fraction": 0.7377206087112427
+   },
+   "outputs": {
+    "mu": 4.800322056
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 101.40652465820312,
+    "mu_water": 0.4270520508289337,
+    "water_fraction": 0.6930262446403503
+   },
+   "outputs": {
+    "mu": 31.42509842
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 15.593450546264648,
+    "mu_water": 1.3042691946029663,
+    "water_fraction": 0.2739117443561554
+   },
+   "outputs": {
+    "mu": 11.67947674
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 141.50074768066406,
+    "mu_water": 1.329776644706726,
+    "water_fraction": 0.7105808258056641
+   },
+   "outputs": {
+    "mu": 41.89794159
+   }
+  },
+  {
+   "method": "volumetric",
+   "inputs": {
+    "mu_oil": 35.22622299194336,
+    "mu_water": 0.3930618166923523,
+    "water_fraction": 0.3051275908946991
+   },
+   "outputs": {
+    "mu": 24.59766388
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 74.27085876464844,
+    "mu_water": 1.485219120979309,
+    "water_fraction": 0.335256963968277
+   },
+   "outputs": {
+    "mu": 254.2353363
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 81.3942642211914,
+    "mu_water": 0.2980457842350006,
+    "water_fraction": 0.7658451199531555
+   },
+   "outputs": {
+    "mu": 105.7474594
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 16.385520935058594,
+    "mu_water": 0.6798105835914612,
+    "water_fraction": 0.5590851902961731
+   },
+   "outputs": {
+    "mu": 40.23194504
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 140.085205078125,
+    "mu_water": 0.46506819128990173,
+    "water_fraction": 0.627102792263031
+   },
+   "outputs": {
+    "mu": 289.5130005
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 145.52304077148438,
+    "mu_water": 0.8471794128417969,
+    "water_fraction": 0.43575409054756165
+   },
+   "outputs": {
+    "mu": 454.8791504
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 71.5200424194336,
+    "mu_water": 1.463802695274353,
+    "water_fraction": 0.7627626657485962
+   },
+   "outputs": {
+    "mu": 94.90185547
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 39.77656173706055,
+    "mu_water": 1.101327896118164,
+    "water_fraction": 0.04493546113371849
+   },
+   "outputs": {
+    "mu": 43.35131836
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 46.45158386230469,
+    "mu_water": 1.4027302265167236,
+    "water_fraction": 0.10666806995868683
+   },
+   "outputs": {
+    "mu": 58.21983719
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 99.09746551513672,
+    "mu_water": 0.6384541392326355,
+    "water_fraction": 0.1427038460969925
+   },
+   "outputs": {
+    "mu": 152.771698
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 190.9788055419922,
+    "mu_water": 1.1626074314117432,
+    "water_fraction": 0.2656744122505188
+   },
+   "outputs": {
+    "mu": 507.3818054
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 52.11497497558594,
+    "mu_water": 1.260311245918274,
+    "water_fraction": 0.013318672776222229
+   },
+   "outputs": {
+    "mu": 53.50317764
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 138.99620056152344,
+    "mu_water": 0.7374886870384216,
+    "water_fraction": 0.3730134069919586
+   },
+   "outputs": {
+    "mu": 482.6961365
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 80.1570053100586,
+    "mu_water": 0.8981773853302002,
+    "water_fraction": 0.10946761071681976
+   },
+   "outputs": {
+    "mu": 102.2595673
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 189.72279357910156,
+    "mu_water": 1.1525484323501587,
+    "water_fraction": 0.18072907626628876
+   },
+   "outputs": {
+    "mu": 350.1965027
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 113.05369567871094,
+    "mu_water": 0.24393831193447113,
+    "water_fraction": 0.062168221920728683
+   },
+   "outputs": {
+    "mu": 127.1103973
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 77.75582122802734,
+    "mu_water": 0.8063303232192993,
+    "water_fraction": 0.49291378259658813
+   },
+   "outputs": {
+    "mu": 218.5527496
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 128.09019470214844,
+    "mu_water": 0.9622541069984436,
+    "water_fraction": 0.3792661428451538
+   },
+   "outputs": {
+    "mu": 440.4059448
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 123.19731140136719,
+    "mu_water": 1.3444786071777344,
+    "water_fraction": 0.9798482060432434
+   },
+   "outputs": {
+    "mu": 15.05284023
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 198.58628845214844,
+    "mu_water": 1.2214823961257935,
+    "water_fraction": 0.24983103573322296
+   },
+   "outputs": {
+    "mu": 496.130188
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 116.3915786743164,
+    "mu_water": 1.4801409244537354,
+    "water_fraction": 0.1479819416999817
+   },
+   "outputs": {
+    "mu": 184.3474426
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 21.883085250854492,
+    "mu_water": 1.3984136581420898,
+    "water_fraction": 0.8224878311157227
+   },
+   "outputs": {
+    "mu": 22.53074455
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 73.81201934814453,
+    "mu_water": 0.26072871685028076,
+    "water_fraction": 0.18189696967601776
+   },
+   "outputs": {
+    "mu": 136.9342651
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 159.15579223632812,
+    "mu_water": 0.6592980027198792,
+    "water_fraction": 0.2904406189918518
+   },
+   "outputs": {
+    "mu": 462.2530518
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 82.03455352783203,
+    "mu_water": 1.159150242805481,
+    "water_fraction": 0.04019942507147789
+   },
+   "outputs": {
+    "mu": 88.63004303
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 177.74684143066406,
+    "mu_water": 1.1784559488296509,
+    "water_fraction": 0.6580519080162048
+   },
+   "outputs": {
+    "mu": 337.1872253
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 155.91683959960938,
+    "mu_water": 0.4606633186340332,
+    "water_fraction": 0.3786230981349945
+   },
+   "outputs": {
+    "mu": 536.6036987
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 156.53823852539062,
+    "mu_water": 0.7077284455299377,
+    "water_fraction": 0.3488072454929352
+   },
+   "outputs": {
+    "mu": 561.2970581
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 185.89431762695312,
+    "mu_water": 1.112133264541626,
+    "water_fraction": 0.6688607335090637
+   },
+   "outputs": {
+    "mu": 341.4761353
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 129.0987548828125,
+    "mu_water": 0.8486878275871277,
+    "water_fraction": 0.9658800363540649
+   },
+   "outputs": {
+    "mu": 25.20019913
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 163.6984100341797,
+    "mu_water": 0.2634212076663971,
+    "water_fraction": 0.9143018126487732
+   },
+   "outputs": {
+    "mu": 77.92586517
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 183.56903076171875,
+    "mu_water": 1.3755594491958618,
+    "water_fraction": 0.3983769416809082
+   },
+   "outputs": {
+    "mu": 611.7664795
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 133.3183135986328,
+    "mu_water": 0.8527505397796631,
+    "water_fraction": 0.4417375922203064
+   },
+   "outputs": {
+    "mu": 412.3292236
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 57.91067123413086,
+    "mu_water": 0.858977735042572,
+    "water_fraction": 0.5038812756538391
+   },
+   "outputs": {
+    "mu": 159.3264923
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 12.918365478515625,
+    "mu_water": 0.49863240122795105,
+    "water_fraction": 0.45327821373939514
+   },
+   "outputs": {
+    "mu": 39.19600677
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 113.329833984375,
+    "mu_water": 1.0812971591949463,
+    "water_fraction": 0.559751570224762
+   },
+   "outputs": {
+    "mu": 276.6809387
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 157.66143798828125,
+    "mu_water": 0.5312068462371826,
+    "water_fraction": 0.7262573838233948
+   },
+   "outputs": {
+    "mu": 239.3400116
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 57.729007720947266,
+    "mu_water": 0.5588064193725586,
+    "water_fraction": 0.8091446161270142
+   },
+   "outputs": {
+    "mu": 61.41689301
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 141.68203735351562,
+    "mu_water": 1.3467636108398438,
+    "water_fraction": 0.8363043069839478
+   },
+   "outputs": {
+    "mu": 129.4597015
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 118.7938232421875,
+    "mu_water": 1.141578197479248,
+    "water_fraction": 0.06100905314087868
+   },
+   "outputs": {
+    "mu": 133.2888184
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 26.114831924438477,
+    "mu_water": 1.0104321241378784,
+    "water_fraction": 0.9727470278739929
+   },
+   "outputs": {
+    "mu": 4.909827709
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 117.04029846191406,
+    "mu_water": 1.3411266803741455,
+    "water_fraction": 0.865494966506958
+   },
+   "outputs": {
+    "mu": 88.25288391
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 25.098426818847656,
+    "mu_water": 1.3589775562286377,
+    "water_fraction": 0.36807793378829956
+   },
+   "outputs": {
+    "mu": 87.87917328
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 166.9547882080078,
+    "mu_water": 1.0317811965942383,
+    "water_fraction": 0.2171841859817505
+   },
+   "outputs": {
+    "mu": 362.5993958
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 197.9929656982422,
+    "mu_water": 0.47942158579826355,
+    "water_fraction": 0.5762202739715576
+   },
+   "outputs": {
+    "mu": 464.8736572
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 100.56771087646484,
+    "mu_water": 1.2309420108795166,
+    "water_fraction": 0.6755996346473694
+   },
+   "outputs": {
+    "mu": 181.3044891
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 5.734292984008789,
+    "mu_water": 0.315733939409256,
+    "water_fraction": 0.5699391961097717
+   },
+   "outputs": {
+    "mu": 13.76520348
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 142.20858764648438,
+    "mu_water": 0.4805659055709839,
+    "water_fraction": 0.5480856895446777
+   },
+   "outputs": {
+    "mu": 356.0817566
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 121.59380340576172,
+    "mu_water": 0.7329179644584656,
+    "water_fraction": 0.44952279329299927
+   },
+   "outputs": {
+    "mu": 370.8269958
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 45.344078063964844,
+    "mu_water": 1.222489356994629,
+    "water_fraction": 0.19559542834758759
+   },
+   "outputs": {
+    "mu": 89.09038544
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 51.565433502197266,
+    "mu_water": 0.39473938941955566,
+    "water_fraction": 0.18912442028522491
+   },
+   "outputs": {
+    "mu": 98.64443207
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 159.73110961914062,
+    "mu_water": 0.4003359079360962,
+    "water_fraction": 0.561930775642395
+   },
+   "outputs": {
+    "mu": 387.6748352
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 183.07943725585938,
+    "mu_water": 0.6167351603507996,
+    "water_fraction": 0.13774427771568298
+   },
+   "outputs": {
+    "mu": 274.9769287
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 83.70165252685547,
+    "mu_water": 0.6167414784431458,
+    "water_fraction": 0.7966850399971008
+   },
+   "outputs": {
+    "mu": 94.67624664
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 149.1550750732422,
+    "mu_water": 0.5888000130653381,
+    "water_fraction": 0.5532937049865723
+   },
+   "outputs": {
+    "mu": 369.2035522
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 148.90550231933594,
+    "mu_water": 0.7078220844268799,
+    "water_fraction": 0.22742243111133575
+   },
+   "outputs": {
+    "mu": 338.6445007
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 49.87416076660156,
+    "mu_water": 1.0351557731628418,
+    "water_fraction": 0.7113609910011292
+   },
+   "outputs": {
+    "mu": 80.30511475
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 137.30259704589844,
+    "mu_water": 0.4899745285511017,
+    "water_fraction": 0.19609728455543518
+   },
+   "outputs": {
+    "mu": 270.3183594
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 157.3621063232422,
+    "mu_water": 0.6535278558731079,
+    "water_fraction": 0.7467424869537354
+   },
+   "outputs": {
+    "mu": 221.1239471
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 117.96016693115234,
+    "mu_water": 0.21226677298545837,
+    "water_fraction": 0.03429512307047844
+   },
+   "outputs": {
+    "mu": 126.0510864
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 134.52459716796875,
+    "mu_water": 0.9192799925804138,
+    "water_fraction": 0.072972372174263
+   },
+   "outputs": {
+    "mu": 154.1577606
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 72.89967346191406,
+    "mu_water": 1.2186802625656128,
+    "water_fraction": 0.8464300632476807
+   },
+   "outputs": {
+    "mu": 62.93492889
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 16.899513244628906,
+    "mu_water": 0.4467237591743469,
+    "water_fraction": 0.014656697399914265
+   },
+   "outputs": {
+    "mu": 17.39489555
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 133.19712829589844,
+    "mu_water": 1.4257054328918457,
+    "water_fraction": 0.16296115517616272
+   },
+   "outputs": {
+    "mu": 226.9265137
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 30.317384719848633,
+    "mu_water": 0.6002255082130432,
+    "water_fraction": 0.3985609710216522
+   },
+   "outputs": {
+    "mu": 101.0334702
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 142.97718811035156,
+    "mu_water": 0.4776419997215271,
+    "water_fraction": 0.8019097447395325
+   },
+   "outputs": {
+    "mu": 157.1945343
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 165.19349670410156,
+    "mu_water": 0.5554425716400146,
+    "water_fraction": 0.20918801426887512
+   },
+   "outputs": {
+    "mu": 345.5649719
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 74.54756164550781,
+    "mu_water": 1.1754252910614014,
+    "water_fraction": 0.8997593522071838
+   },
+   "outputs": {
+    "mu": 42.38139343
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 123.72601318359375,
+    "mu_water": 1.3697625398635864,
+    "water_fraction": 0.049340132623910904
+   },
+   "outputs": {
+    "mu": 135.9353333
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 99.65528106689453,
+    "mu_water": 0.8882154226303101,
+    "water_fraction": 0.20181815326213837
+   },
+   "outputs": {
+    "mu": 201.1224518
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 50.81343460083008,
+    "mu_water": 1.0956224203109741,
+    "water_fraction": 0.36482852697372437
+   },
+   "outputs": {
+    "mu": 178.7801819
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 127.9510726928711,
+    "mu_water": 0.40499356389045715,
+    "water_fraction": 0.40644893050193787
+   },
+   "outputs": {
+    "mu": 420.656311
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 100.57349395751953,
+    "mu_water": 0.8385124206542969,
+    "water_fraction": 0.11233468353748322
+   },
+   "outputs": {
+    "mu": 130.6125336
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 159.97251892089844,
+    "mu_water": 0.29020747542381287,
+    "water_fraction": 0.5663858652114868
+   },
+   "outputs": {
+    "mu": 384.2794189
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 116.46385955810547,
+    "mu_water": 1.3152097463607788,
+    "water_fraction": 0.6865596175193787
+   },
+   "outputs": {
+    "mu": 202.8596344
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 116.9909439086914,
+    "mu_water": 0.33896222710609436,
+    "water_fraction": 0.4162231683731079
+   },
+   "outputs": {
+    "mu": 378.2926331
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 45.609764099121094,
+    "mu_water": 0.2585195004940033,
+    "water_fraction": 0.7970640659332275
+   },
+   "outputs": {
+    "mu": 51.44102478
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 21.93480110168457,
+    "mu_water": 1.0547434091567993,
+    "water_fraction": 0.03802744671702385
+   },
+   "outputs": {
+    "mu": 23.60305023
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 95.74698638916016,
+    "mu_water": 0.22085079550743103,
+    "water_fraction": 0.4299083948135376
+   },
+   "outputs": {
+    "mu": 302.3415833
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 155.094970703125,
+    "mu_water": 0.9885286688804626,
+    "water_fraction": 0.2256879210472107
+   },
+   "outputs": {
+    "mu": 350.0306091
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 86.56967163085938,
+    "mu_water": 1.4775851964950562,
+    "water_fraction": 0.29851603507995605
+   },
+   "outputs": {
+    "mu": 258.4243469
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 120.07514190673828,
+    "mu_water": 1.0608619451522827,
+    "water_fraction": 0.9786550998687744
+   },
+   "outputs": {
+    "mu": 15.22105598
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 53.7832145690918,
+    "mu_water": 1.2079702615737915,
+    "water_fraction": 0.5989344716072083
+   },
+   "outputs": {
+    "mu": 119.9305115
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 50.211273193359375,
+    "mu_water": 0.27424654364585876,
+    "water_fraction": 0.3763308823108673
+   },
+   "outputs": {
+    "mu": 173.4492493
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 30.625551223754883,
+    "mu_water": 0.4570881724357605,
+    "water_fraction": 0.42632460594177246
+   },
+   "outputs": {
+    "mu": 97.35958862
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 50.697757720947266,
+    "mu_water": 0.29478582739830017,
+    "water_fraction": 0.1867409348487854
+   },
+   "outputs": {
+    "mu": 96.01787567
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 137.2246551513672,
+    "mu_water": 1.244674563407898,
+    "water_fraction": 0.6171209216117859
+   },
+   "outputs": {
+    "mu": 291.5047302
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 47.60200881958008,
+    "mu_water": 1.3064802885055542,
+    "water_fraction": 0.5741783380508423
+   },
+   "outputs": {
+    "mu": 112.7150192
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 120.5982666015625,
+    "mu_water": 0.8131744265556335,
+    "water_fraction": 0.6370835304260254
+   },
+   "outputs": {
+    "mu": 242.7615051
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 115.37005615234375,
+    "mu_water": 0.6465775370597839,
+    "water_fraction": 0.7546969652175903
+   },
+   "outputs": {
+    "mu": 157.1444855
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 141.71055603027344,
+    "mu_water": 1.4757213592529297,
+    "water_fraction": 0.7832502126693726
+   },
+   "outputs": {
+    "mu": 171.101532
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 8.875689506530762,
+    "mu_water": 0.5979905128479004,
+    "water_fraction": 0.06144705414772034
+   },
+   "outputs": {
+    "mu": 9.966460228
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 7.803647518157959,
+    "mu_water": 1.4415925741195679,
+    "water_fraction": 0.07371226698160172
+   },
+   "outputs": {
+    "mu": 8.954096794
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 13.803857803344727,
+    "mu_water": 1.3529363870620728,
+    "water_fraction": 0.09607254713773727
+   },
+   "outputs": {
+    "mu": 16.45620155
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 94.17417907714844,
+    "mu_water": 1.1755540370941162,
+    "water_fraction": 0.15781348943710327
+   },
+   "outputs": {
+    "mu": 156.5653229
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 51.902313232421875,
+    "mu_water": 1.115503191947937,
+    "water_fraction": 0.003984563052654266
+   },
+   "outputs": {
+    "mu": 52.31592941
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 104.22430419921875,
+    "mu_water": 0.2983689606189728,
+    "water_fraction": 0.16121253371238708
+   },
+   "outputs": {
+    "mu": 176.1078339
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 76.51260375976562,
+    "mu_water": 0.49964848160743713,
+    "water_fraction": 0.5514968633651733
+   },
+   "outputs": {
+    "mu": 190.213501
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 158.2476348876953,
+    "mu_water": 0.41431841254234314,
+    "water_fraction": 0.16578099131584167
+   },
+   "outputs": {
+    "mu": 273.1746521
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 134.95558166503906,
+    "mu_water": 1.0461376905441284,
+    "water_fraction": 0.5225819945335388
+   },
+   "outputs": {
+    "mu": 357.1220703
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 92.73651885986328,
+    "mu_water": 0.8894222378730774,
+    "water_fraction": 0.6235579252243042
+   },
+   "outputs": {
+    "mu": 193.7216034
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 144.35877990722656,
+    "mu_water": 1.1647424697875977,
+    "water_fraction": 0.26023685932159424
+   },
+   "outputs": {
+    "mu": 375.6747437
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 88.05303955078125,
+    "mu_water": 1.2244607210159302,
+    "water_fraction": 0.9162194728851318
+   },
+   "outputs": {
+    "mu": 41.92458344
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 68.97178649902344,
+    "mu_water": 0.7261296510696411,
+    "water_fraction": 0.2732117474079132
+   },
+   "outputs": {
+    "mu": 188.4390259
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 134.2638397216797,
+    "mu_water": 0.21138620376586914,
+    "water_fraction": 0.3382790982723236
+   },
+   "outputs": {
+    "mu": 464.4654541
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 74.66796875,
+    "mu_water": 0.8785262107849121,
+    "water_fraction": 0.44166630506515503
+   },
+   "outputs": {
+    "mu": 231.0203705
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 186.31590270996094,
+    "mu_water": 1.1301630735397339,
+    "water_fraction": 0.7175225615501404
+   },
+   "outputs": {
+    "mu": 292.128418
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 147.3204803466797,
+    "mu_water": 1.360258936882019,
+    "water_fraction": 0.19383825361728668
+   },
+   "outputs": {
+    "mu": 287.3789368
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 91.39556884765625,
+    "mu_water": 1.2478262186050415,
+    "water_fraction": 0.6810950040817261
+   },
+   "outputs": {
+    "mu": 162.0623932
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 34.595829010009766,
+    "mu_water": 1.47267484664917,
+    "water_fraction": 0.3846229016780853
+   },
+   "outputs": {
+    "mu": 117.9894104
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 15.59090518951416,
+    "mu_water": 1.3391551971435547,
+    "water_fraction": 0.9172683358192444
+   },
+   "outputs": {
+    "mu": 8.312556267
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 43.97739791870117,
+    "mu_water": 0.9674960374832153,
+    "water_fraction": 0.6730016469955444
+   },
+   "outputs": {
+    "mu": 80.1268158
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 152.63795471191406,
+    "mu_water": 0.7587378621101379,
+    "water_fraction": 0.03135092556476593
+   },
+   "outputs": {
+    "mu": 162.2086334
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 2.5698094367980957,
+    "mu_water": 0.8332975506782532,
+    "water_fraction": 0.050682585686445236
+   },
+   "outputs": {
+    "mu": 2.830298662
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 83.67317962646484,
+    "mu_water": 0.6026965975761414,
+    "water_fraction": 0.967888593673706
+   },
+   "outputs": {
+    "mu": 15.45401096
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 36.72418212890625,
+    "mu_water": 0.23486436903476715,
+    "water_fraction": 0.9255132079124451
+   },
+   "outputs": {
+    "mu": 15.35822582
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 177.02940368652344,
+    "mu_water": 0.47760817408561707,
+    "water_fraction": 0.7750890254974365
+   },
+   "outputs": {
+    "mu": 220.8309021
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 57.120216369628906,
+    "mu_water": 1.2418514490127563,
+    "water_fraction": 0.8273012638092041
+   },
+   "outputs": {
+    "mu": 55.54655075
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 169.71200561523438,
+    "mu_water": 0.6552725434303284,
+    "water_fraction": 0.6203413605690002
+   },
+   "outputs": {
+    "mu": 357.130127
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 82.6083755493164,
+    "mu_water": 0.43930166959762573,
+    "water_fraction": 0.5745929479598999
+   },
+   "outputs": {
+    "mu": 194.7854309
+   }
+  },
+  {
+   "method": "woelflin",
+   "inputs": {
+    "mu_oil": 165.7442169189453,
+    "mu_water": 0.9257158041000366,
+    "water_fraction": 0.5973252058029175
+   },
+   "outputs": {
+    "mu": 369.9947815
+   }
+  }
+ ]
+}

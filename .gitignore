@@ -1,0 +1,34 @@
+# --- Private material: never published -------------------------------------
+legacy/
+private/
+*.for
+*.f
+*.f90
+*.f77
+*.mod
+DEVIATIONS.md
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# --- Docs -------------------------------------------------------------------
+site/
+
+# --- OS / editors -----------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+*.log

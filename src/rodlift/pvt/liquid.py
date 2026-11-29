@@ -1,0 +1,131 @@
+"""Oil-water liquid mixture properties: viscosity and gas-liquid surface tension.
+
+References
+----------
+.. [Woelflin1942] Woelflin, W. (1942). "The viscosity of crude-oil emulsions."
+   *Drilling and Production Practice*, API, 148-153.
+.. [BakerSwerdloff1956] Baker, O. and Swerdloff, W. (1956). "Finding surface tension of
+   hydrocarbon liquids." *Oil & Gas J.*, 54, 125.
+.. [HoughRzasa1951] Hough, E.W., Rzasa, M.J. and Wood, B.B. (1951). "Interfacial tensions
+   at reservoir pressures and temperatures; apparatus and the water-methane system."
+   *Trans. AIME*, 192, 57-60.
+"""
+
+from __future__ import annotations
+
+from typing import Final, Literal, TypeAlias
+
+import numpy as np
+
+from rodlift import units
+from rodlift._interp import interp1
+from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
+
+__all__ = [
+    "LiquidViscosityMethod",
+    "gas_oil_surface_tension",
+    "gas_water_surface_tension",
+    "liquid_surface_tension",
+    "liquid_viscosity",
+]
+
+LiquidViscosityMethod: TypeAlias = Literal["volumetric", "woelflin"]
+"""Mixing rules for oil-water viscosity."""
+
+# Woelflin (1942) relative emulsion viscosity versus water fraction.
+_WOELFLIN_FW: Final = np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7])
+_WOELFLIN_VR: Final = np.array([1.0, 1.2, 2.0, 3.0, 4.2, 8.0, 15.0, 46.0])
+_WOELFLIN_INVERSION: Final = 0.35
+
+
+def liquid_viscosity(
+    oil_viscosity: ArrayLike,
+    water_viscosity: ArrayLike,
+    water_fraction: ArrayLike,
+    *,
+    method: LiquidViscosityMethod = "volumetric",
+) -> FloatOrArray:
+    """Viscosity of an oil-water mixture, Pa·s.
+
+    Parameters
+    ----------
+    oil_viscosity, water_viscosity
+        Phase viscosities, Pa·s.
+    water_fraction
+        Volume fraction of water in the liquid (0-1).
+    method
+        * ``"volumetric"`` – volume-fraction weighted average (no emulsion).
+        * ``"woelflin"`` – water-in-oil emulsion after Woelflin [Woelflin1942]_ up to a
+          water fraction of 0.35; above that, a linear blend between the emulsion
+          viscosity at 0.35 and pure water.
+    """
+    mu_o, mu_w, fw = as_array(oil_viscosity), as_array(water_viscosity), as_array(water_fraction)
+    name: str = method
+    if name == "volumetric":
+        return to_output(mu_o * (1.0 - fw) + mu_w * fw)
+    if name == "woelflin":
+        vr = interp1(np.minimum(fw, _WOELFLIN_INVERSION), _WOELFLIN_FW, _WOELFLIN_VR)
+        mu_em = vr * mu_o
+        per = (1.0 - fw) / (1.0 - _WOELFLIN_INVERSION)
+        blended = mu_em * per + mu_w * (1.0 - per)
+        return to_output(np.where(fw > _WOELFLIN_INVERSION, blended, mu_em))
+    msg = f"unknown liquid viscosity method: {method!r}"
+    raise ValueError(msg)
+
+
+# Baker & Swerdloff pressure correction (% of the atmospheric value) vs pressure [psia].
+_BS_P: Final = np.array([0.0, 200.0, 400.0, 600.0, 1000.0, 1400.0, 2200.0, 2800.0])
+_BS_PCT: Final = np.array([100.0, 86.0, 73.0, 63.0, 48.0, 37.0, 20.0, 12.0])
+# Hough et al. water-gas surface tension [dyn/cm] at 74 °F and 280 °F vs pressure [psia].
+_HR_P: Final = np.array(
+    [0.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 6000.0, 7000.0, 8000.0, 9000.0]
+)
+_HR_74: Final = np.array([75.0, 63.0, 59.0, 57.0, 54.0, 52.0, 52.0, 51.0, 50.0, 49.0])
+_HR_280: Final = np.array([53.0, 46.0, 40.0, 33.0, 26.0, 21.0, 21.0, 22.0, 23.0, 24.0])
+
+
+def gas_oil_surface_tension(
+    pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike
+) -> FloatOrArray:
+    """Gas-oil surface tension from Baker & Swerdloff [BakerSwerdloff1956]_, N/m.
+
+    The dead-oil value is interpolated between 68 °F and 100 °F (held constant outside
+    that range) and reduced for dissolved gas with the pressure-correction chart, never
+    below 2 % of the dead-oil value.
+    """
+    p = as_array(units.pa_to_psi(pressure))
+    t = as_array(units.k_to_degf(temperature))
+    api_a = as_array(api)
+    s68 = 39.0 - 0.2571 * api_a
+    s100 = 37.5 - 0.2571 * api_a
+    tc = np.clip(t, 68.0, 100.0)
+    s_dead = s68 - (tc - 68.0) * (s68 - s100) / 32.0
+    pct = np.maximum(interp1(p, _BS_P, _BS_PCT), 2.0)
+    return units.dyn_per_cm_to_n_per_m(s_dead * pct / 100.0)
+
+
+def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
+    """Gas-water surface tension from Hough et al. [HoughRzasa1951]_, N/m.
+
+    Linear in temperature between the 74 °F and 280 °F curves (held constant outside).
+    """
+    p = as_array(units.pa_to_psi(pressure))
+    t = as_array(units.k_to_degf(temperature))
+    s74 = interp1(p, _HR_P, _HR_74)
+    s280 = interp1(p, _HR_P, _HR_280)
+    tc = np.clip(t, 74.0, 280.0)
+    return units.dyn_per_cm_to_n_per_m(s74 + (tc - 74.0) * (s280 - s74) / 206.0)
+
+
+def liquid_surface_tension(
+    pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike, water_fraction: ArrayLike
+) -> FloatOrArray:
+    """Gas-liquid surface tension of an oil-water mixture, N/m.
+
+    Volume-fraction weighted average of :func:`gas_oil_surface_tension` and
+    :func:`gas_water_surface_tension`.
+    """
+    fw = as_array(water_fraction)
+    s_o = as_array(gas_oil_surface_tension(pressure, temperature, api))
+    s_w = as_array(gas_water_surface_tension(pressure, temperature))
+    return to_output((1.0 - fw) * s_o + fw * s_w)

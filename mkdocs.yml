@@ -1,0 +1,69 @@
+site_name: rodlift
+site_description: Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python.
+site_url: https://andrefellipe.github.io/rodlift/
+repo_url: https://github.com/andrefellipe/rodlift
+repo_name: andrefellipe/rodlift
+copyright: Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/brightness-7, name: Switch to dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/brightness-4, name: Switch to light mode }
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: false
+            show_root_heading: true
+            members_order: source
+            merge_init_into_class: true
+            show_signature_annotations: true
+            separate_signature: true
+
+markdown_extensions:
+  - admonition
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - tables
+  - toc:
+      permalink: true
+
+extra_javascript:
+  - https://unpkg.com/katex@0.16/dist/katex.min.js
+  - https://unpkg.com/katex@0.16/dist/contrib/auto-render.min.js
+extra_css:
+  - https://unpkg.com/katex@0.16/dist/katex.min.css
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Units: units.md
+  - API reference:
+      - Black-oil model: api/black_oil.md
+      - Oil: api/oil.md
+      - Gas: api/gas.md
+      - Water: api/water.md
+      - Liquid mixture: api/liquid.md
+      - Units: api/units.md
+  - Validation: validation.md
+  - Changelog: changelog.md
