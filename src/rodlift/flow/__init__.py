@@ -15,6 +15,7 @@ Examples
 """
 
 from rodlift.flow import friction, holdup, oil_water, patterns
+from rodlift.flow._field import is_two_phase
 from rodlift.flow.correlations import available_correlations, get_correlation
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -33,8 +34,6 @@ __all__ = [
     "single_phase_gradient",
 ]
 
-_SINGLE_PHASE_LIMIT = 0.001
-
 
 def pressure_gradient(state: FlowState, method: str = "beggs_brill") -> GradientResult:
     """Pressure gradient with the named correlation.
@@ -50,6 +49,6 @@ def pressure_gradient(state: FlowState, method: str = "beggs_brill") -> Gradient
         Correlation name; see :func:`available_correlations`.
     """
     lam = state.no_slip_holdup
-    if lam <= _SINGLE_PHASE_LIMIT or lam >= 1.0 - _SINGLE_PHASE_LIMIT:
+    if not is_two_phase(lam):
         return single_phase_gradient(state)
     return get_correlation(method)(state)

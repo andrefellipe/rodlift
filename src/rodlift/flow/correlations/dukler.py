@@ -40,7 +40,16 @@ from __future__ import annotations
 import math
 
 from rodlift import units
-from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow._field import (
+    GC,
+    RE_FIELD,
+    FieldGradient,
+    FieldState,
+    is_two_phase,
+    to_field,
+    to_result,
+)
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import smooth_pipe_fanning
 from rodlift.flow.holdup import FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -74,7 +83,13 @@ def holdup_elevation(s: FieldState, hl: float) -> float:
 
 
 def _momentum_flux(s: FieldState, method: str) -> float:
-    """``ρ_g v_sg²/(1-H_L) + ρ_L v_sL²/H_L``, lbm/(ft s²)."""
+    """``ρ_g v_sg²/(1-H_L) + ρ_L v_sL²/H_L``, lbm/(ft s²).
+
+    At a single-phase segment end (e.g. above the bubble point) the phases move together,
+    and the flux is the no-slip value ``G v_m``.
+    """
+    if not is_two_phase(s.lam):
+        return (s.rho_l * s.vsl + s.rho_g * s.vsg) * s.vm
     hl = FIELD_METHODS[method](s)
     return s.rho_g * s.vsg**2 / (1.0 - hl) + s.rho_l * s.vsl**2 / hl
 
@@ -107,6 +122,7 @@ def _dukler(state: FlowState, method: str) -> GradientResult:
     return to_result(FieldGradient(friction, elevation, accel, hl, FlowRegime.UNKNOWN))
 
 
+@two_phase
 def dukler(state: FlowState) -> GradientResult:
     """Dukler et al. method with Dukler's holdup chart [Dukler1964b]_.
 
@@ -116,6 +132,7 @@ def dukler(state: FlowState) -> GradientResult:
     return _dukler(state, "dukler")
 
 
+@two_phase
 def dukler_eaton(state: FlowState) -> GradientResult:
     """Dukler et al. friction with the Eaton et al. holdup [Dukler1964b]_.
 
@@ -125,6 +142,7 @@ def dukler_eaton(state: FlowState) -> GradientResult:
     return _dukler(state, "eaton")
 
 
+@two_phase
 def dukler_hughmark(state: FlowState) -> GradientResult:
     """Dukler et al. friction with Hughmark's holdup [Dukler1964b]_.
 
@@ -134,6 +152,7 @@ def dukler_hughmark(state: FlowState) -> GradientResult:
     return _dukler(state, "hughmark")
 
 
+@two_phase
 def dukler_minami(state: FlowState) -> GradientResult:
     """Dukler et al. friction with the Minami & Brill wet-gas holdup [Dukler1964b]_.
 

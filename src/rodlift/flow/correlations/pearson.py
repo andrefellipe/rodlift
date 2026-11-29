@@ -16,6 +16,7 @@ from typing import Final
 
 from rodlift._interp import interp1, interp2
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["pearson"]
@@ -81,6 +82,7 @@ def _pearson(s: FieldState) -> FieldGradient:
     else:
         slip = 10.0 ** float(interp1(log_ratio, _SLIP_X, _SLIP_Y))
         hl = slip * s.vsl / (s.vsg + slip * s.vsl)
+    hl = min(max(hl, 0.0), 1.0)  # downward drift can push the slug holdup out of [0, 1]
 
     s_factor = 10.0 ** float(interp2(quality, log_ratio, _S_QUALITY, _S_LOG_RATIO, _S_TABLE))
     rho_n = s.rho_ns
@@ -93,6 +95,7 @@ def _pearson(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, 0.0, hl, regime)
 
 
+@two_phase
 def pearson(state: FlowState) -> GradientResult:
     """Griffith, Lau, Hon & Pearson (1973) correlation for inclined wells [Griffith1973]_.
 

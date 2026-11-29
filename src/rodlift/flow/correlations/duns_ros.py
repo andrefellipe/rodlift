@@ -21,7 +21,7 @@ from typing import Final
 
 from rodlift._interp import interp1
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
-from rodlift.flow.correlations._common import duns_ros_mist
+from rodlift.flow.correlations._common import duns_ros_mist, two_phase
 from rodlift.flow.correlations.orkiszewski import interpolate_transition
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -240,6 +240,7 @@ def _duns_ros(s: FieldState) -> FieldGradient:
     return _bubble_slug(s, region)
 
 
+@two_phase
 def duns_ros(state: FlowState) -> GradientResult:
     """Duns & Ros (1963) correlation for vertical upward flow [DunsRos1963]_.
 

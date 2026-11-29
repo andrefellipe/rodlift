@@ -20,7 +20,9 @@ from __future__ import annotations
 import math
 from typing import Final
 
+from rodlift.exceptions import CorrelationDomainError
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -62,7 +64,7 @@ def _olujic(s: FieldState) -> FieldGradient:
                 f"Olujic correlation not applicable to accelerated flow "
                 f"(Mach² = {mach2:.4g} > {MACH_LIMIT})"
             )
-            raise ValueError(msg)
+            raise CorrelationDomainError(msg)
         re = g_g * s.d / mu_g
         f = 0.3164 / re**0.25
         dp_gas = f * g_g**2 / (2.0 * GC * s.d * s.rho_g * 144.0)
@@ -92,6 +94,7 @@ def _olujic(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, 0.0, hl, regime)
 
 
+@two_phase
 def olujic(state: FlowState) -> GradientResult:
     """Olujić (1985) correlation [Olujic1985]_.
 
@@ -121,7 +124,7 @@ def olujic(state: FlowState) -> GradientResult:
 
     Raises
     ------
-    ValueError
+    CorrelationDomainError
         In the α region when the flow is accelerated (``Mach² > 0.09``).
     """
     return to_result(_olujic(to_field(state)))

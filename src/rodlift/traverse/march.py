@@ -25,8 +25,10 @@ import numpy as np
 
 from rodlift import units
 from rodlift._typing import FloatArray
-from rodlift.exceptions import ConvergenceWarning
-from rodlift.flow import FlowRegime, FlowState, GradientResult, pressure_gradient
+from rodlift._validate import check_pressure, check_temperature, require_finite
+from rodlift.exceptions import ConvergenceWarning, CorrelationDomainError, RodliftWarning
+from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation, pressure_gradient
+from rodlift.flow._field import is_two_phase
 from rodlift.flow.oil_water import LiquidDensityMethod
 from rodlift.flow.patterns import FlowPattern, flow_pattern
 from rodlift.pvt import BlackOil
@@ -42,7 +44,9 @@ from rodlift.traverse.temperature import (
 
 __all__ = ["TraverseResult", "TraverseStatus", "flanigan_factor", "pressure_traverse"]
 
-TraverseStatus: TypeAlias = Literal["ok", "below_atmospheric", "not_converged"]
+TraverseStatus: TypeAlias = Literal[
+    "ok", "below_atmospheric", "not_converged", "out_of_correlation_domain"
+]
 
 # Correlations whose acceleration term is computed from the states at both segment ends.
 _END_STATE_METHODS: Final = frozenset(
@@ -92,8 +96,11 @@ class TraverseResult:
     status
         ``"ok"``; ``"below_atmospheric"`` if, marching with the flow, the pressure
         would fall below atmospheric before the end of the pipe (arrays stop at the last
-        valid node); ``"not_converged"`` if some segment hit the iteration limit (its
-        last estimate is kept).
+        valid node); ``"out_of_correlation_domain"`` if the correlation cannot be
+        evaluated in some segment (:class:`~rodlift.exceptions.CorrelationDomainError`;
+        arrays stop before it); ``"not_converged"`` if some segment hit the iteration
+        limit (its last estimate is kept). A stop is also reported with a
+        :class:`~rodlift.exceptions.RodliftWarning`.
     """
 
     distance: FloatArray
@@ -114,8 +121,20 @@ class TraverseResult:
     pattern: tuple[FlowPattern, ...] | None = field(default=None)
 
     @property
+    def complete(self) -> bool:
+        """Whether the traverse reached the other end of the pipe.
+
+        True for ``status`` ``"ok"`` or ``"not_converged"``.
+        """
+        return self.status in ("ok", "not_converged")
+
+    @property
     def end_pressure(self) -> float:
-        """Pressure at the last computed node, Pa."""
+        """Pressure at the last computed node, Pa.
+
+        This is the pressure at the other end of the pipe only when :attr:`complete`;
+        otherwise it is the pressure where the traverse stopped (see :attr:`status`).
+        """
         return float(self.pressure[-1])
 
 
@@ -217,7 +236,7 @@ class _Marcher:
             up, down = (end0, end1) if self.with_flow else (end1, end0)
             state = replace(state, upstream=up, downstream=down, segment_length=dl)
         result = pressure_gradient(state, self.method)
-        two_phase = 0.001 < state.no_slip_holdup < 0.999
+        two_phase = is_two_phase(state.no_slip_holdup)
         if self.flanigan_rise > 0.0 and sec.inclination == 0.0 and two_phase:
             extra = (
                 flanigan_factor(state.vsg)
@@ -256,11 +275,42 @@ class _Marcher:
             if abs(dpc - dp) <= self.tolerance * max(abs(dp), 1e-9):
                 return _SegmentSolution(p1, result, state, n_it, "ok", dp)
             dp = 0.5 * (dpc + dp)
-        assert result is not None
-        assert state is not None
+        if result is None or state is None:  # pragma: no cover - max_iterations >= 1
+            msg = "no iteration was performed"
+            raise RuntimeError(msg)
         return _SegmentSolution(
             p0 - sign * dp, result, state, self.max_iterations, "not_converged", dp
         )
+
+
+def _check_inputs(
+    *,
+    liquid_rate: float,
+    pressure: float,
+    inlet_temperature: float,
+    outlet_temperature: float,
+    method: str,
+    flanigan_rise: float,
+    tolerance: float,
+    max_iterations: int,
+) -> None:
+    """Validate the scalar inputs of :func:`pressure_traverse` (warn on suspicious units)."""
+    require_finite("liquid_rate", liquid_rate, positive=True)
+    require_finite("pressure", pressure, positive=True)
+    require_finite("inlet_temperature", inlet_temperature, positive=True)
+    require_finite("outlet_temperature", outlet_temperature, positive=True)
+    require_finite("tolerance", tolerance, positive=True)
+    require_finite("flanigan_rise", flanigan_rise)
+    if flanigan_rise < 0.0:
+        msg = "flanigan_rise must be non-negative"
+        raise ValueError(msg)
+    if max_iterations < 1:
+        msg = "max_iterations must be at least 1"
+        raise ValueError(msg)
+    get_correlation(method)  # unknown names fail now, not only in two-phase segments
+    check_pressure("pressure", pressure, stacklevel=4)
+    check_temperature("inlet_temperature", inlet_temperature, stacklevel=4)
+    check_temperature("outlet_temperature", outlet_temperature, stacklevel=4)
 
 
 def pressure_traverse(
@@ -320,9 +370,16 @@ def pressure_traverse(
     max_iterations
         Iteration limit per segment.
     """
-    if liquid_rate <= 0:
-        msg = "liquid_rate must be positive"
-        raise ValueError(msg)
+    _check_inputs(
+        liquid_rate=liquid_rate,
+        pressure=pressure,
+        inlet_temperature=inlet_temperature,
+        outlet_temperature=outlet_temperature,
+        method=method,
+        flanigan_rise=flanigan_rise,
+        tolerance=tolerance,
+        max_iterations=max_iterations,
+    )
     if segments < 1:
         msg = "segments must be at least 1"
         raise ValueError(msg)
@@ -362,11 +419,26 @@ def pressure_traverse(
     dp = _INITIAL_GRADIENT * pipe.length / len(segs)
     for i, (s0, _z0, s1, z1, sec) in enumerate(segs, start=1):
         t1 = profile(s1)
-        sol = marcher.solve(
-            nodes["pressure"][-1], nodes["temperature"][-1], t1, sec, abs(s1 - s0), dp
-        )
+        try:
+            sol = marcher.solve(
+                nodes["pressure"][-1], nodes["temperature"][-1], t1, sec, abs(s1 - s0), dp
+            )
+        except CorrelationDomainError as exc:
+            status = "out_of_correlation_domain"
+            warnings.warn(
+                f"traverse stopped in segment {i} of {len(segs)}: {exc}",
+                RodliftWarning,
+                stacklevel=2,
+            )
+            break
         if sol is None:
             status = "below_atmospheric"
+            warnings.warn(
+                f"traverse stopped in segment {i} of {len(segs)}: the pressure would fall "
+                "below atmospheric; the result ends where it stopped",
+                RodliftWarning,
+                stacklevel=2,
+            )
             break
         if sol.status == "not_converged":
             status = "not_converged"

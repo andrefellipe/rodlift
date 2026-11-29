@@ -8,6 +8,7 @@ phase property at given pressures and temperatures and returns a
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -16,6 +17,7 @@ import numpy as np
 from rodlift import units
 from rodlift._interp import interp1
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
 from rodlift.pvt import water as _water
@@ -204,6 +206,17 @@ class BlackOil:
     pvt_table: PVTTable | None = None
 
     def __post_init__(self) -> None:
+        require_finite("api", self.api, positive=True)
+        require_finite("gas_sg", self.gas_sg, positive=True)
+        require_finite("water_sg", self.water_sg, positive=True)
+        require_finite("gor", self.gor)
+        impurities = (self.y_n2, self.y_co2, self.y_h2s)
+        if (
+            not all(math.isfinite(y) and 0.0 <= y < 1.0 for y in impurities)
+            or sum(impurities) >= 1.0
+        ):
+            msg = "y_n2, y_co2 and y_h2s must be in [0, 1) and sum to less than 1"
+            raise ValueError(msg)
         if not 0.0 <= self.water_cut < 1.0:
             msg = "water_cut must be in [0, 1)"
             raise ValueError(msg)
@@ -276,7 +289,7 @@ class BlackOil:
                 self.gor, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
             )
         )
-        bo_under = bob * np.exp(co * (pb - p))
+        bo_under = bob * np.exp(np.where(saturated, 0.0, co * (pb - p)))
         rs = np.where(saturated, rs_sat, self.gor)
         bo = np.where(saturated, bo_sat, bo_under)
         co = np.where(saturated, np.nan, co)
@@ -329,6 +342,8 @@ class BlackOil:
         temperature
             Temperature, K.
         """
+        check_pressure("pressure", pressure)
+        check_temperature("temperature", temperature)
         p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))
         pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
 

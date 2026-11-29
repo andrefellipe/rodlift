@@ -35,7 +35,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
-from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble
+from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble, two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -183,11 +183,15 @@ def _slug(s: FieldState, *, modified: bool = False) -> FieldGradient:
         if gamma < gamma_min:
             gamma = gamma_min
             rho_s = rho0 + s.rho_l * gamma
+    # Physical bounds (the published lower bounds on Γ do not always ensure them).
+    rho_s = min(max(rho_s, s.rho_g), s.rho_l)
     hl = (rho_s - s.rho_g) / (s.rho_l - s.rho_g)
     elevation = rho_s * math.sin(s.theta) / 144.0
     rel = RE_FIELD * s.rho_l * s.d * vm / s.mu_l
     f = moody_friction_factor(rel, s.ed)
-    friction = f * s.rho_l * vm**2 / (2.0 * GC * s.d) * ((s.vsl + vb) / (vm + vb) + gamma) / 144.0
+    friction = max(
+        f * s.rho_l * vm**2 / (2.0 * GC * s.d) * ((s.vsl + vb) / (vm + vb) + gamma) / 144.0, 0.0
+    )
     if modified and rho_s < s.rho_ns:
         # Brill & Mukherjee (1999), Eqs. 4.83-4.84: no-slip density and friction.
         f = moody_friction_factor(s.re_ns, s.ed)
@@ -229,6 +233,7 @@ def _orkiszewski(s: FieldState, *, modified: bool = False) -> FieldGradient:
     return _slug(s, modified=modified)
 
 
+@two_phase
 def orkiszewski(state: FlowState) -> GradientResult:
     """Orkiszewski (1967) correlation for vertical upward flow [Orkiszewski1967]_.
 
@@ -253,6 +258,7 @@ def orkiszewski(state: FlowState) -> GradientResult:
     return to_result(_orkiszewski(to_field(state)))
 
 
+@two_phase
 def orkiszewski_modified(state: FlowState) -> GradientResult:
     """Orkiszewski correlation with continuous liquid distribution coefficients.
 

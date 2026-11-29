@@ -23,7 +23,7 @@ from __future__ import annotations
 import math
 
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
-from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble
+from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble, two_phase
 from rodlift.flow.correlations.orkiszewski import bubble_rise_velocity, interpolate_transition
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -56,6 +56,7 @@ def _chierici(s: FieldState) -> FieldGradient:
     return duns_ros_mist(s)
 
 
+@two_phase
 def chierici(state: FlowState) -> GradientResult:
     """Chierici, Ciucci & Sclocchi (1974) correlation [Chierici1974]_.
 

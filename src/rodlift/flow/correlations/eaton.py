@@ -33,12 +33,23 @@ References
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Final
 
 import numpy as np
 
 from rodlift._interp import interp2
-from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
+from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.flow._field import (
+    GC,
+    RE_FIELD,
+    FieldGradient,
+    FieldState,
+    is_two_phase,
+    to_field,
+    to_result,
+)
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.correlations.dukler import holdup_elevation, segment_ends
 from rodlift.flow.holdup import FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -81,7 +92,12 @@ _ABSCISSA_COEF: Final = 0.057 * RE_FIELD  # with μ_g in cP
 
 
 def _velocities(s: FieldState) -> tuple[float, float]:
-    """In-situ liquid and gas velocities, ft/s, from Eaton's holdup."""
+    """In-situ liquid and gas velocities, ft/s, from Eaton's holdup.
+
+    At a single-phase segment end both phases move at the mixture velocity.
+    """
+    if not is_two_phase(s.lam):
+        return s.vm, s.vm
     hl = _holdup(s)
     return s.vsl / hl, s.vsg / (1.0 - hl)
 
@@ -97,6 +113,7 @@ def _acceleration(state: FlowState, s: FieldState, q_m: float) -> float:
     return work / (2.0 * GC * length * 144.0 * q_m)
 
 
+@two_phase
 def eaton(state: FlowState) -> GradientResult:
     """Eaton et al. method for horizontal pipelines [Eaton1967]_.
 
@@ -108,7 +125,16 @@ def eaton(state: FlowState) -> GradientResult:
     q_m = s.wg / s.rho_g + s.wl / s.rho_l  # ft³/s
 
     x = _ABSCISSA_COEF * math.sqrt(s.wg * wm) / (s.mu_g * float(s.d**2.25))
-    log_f = float(interp2(s.d, math.log10(x), _D_FT, _LOG_X, _LOG_F))
+    log_x = math.log10(x)
+    if not _LOG_X[0] <= log_x <= _LOG_X[-1]:
+        warnings.warn(
+            f"Eaton friction-chart abscissa {x:.4g} is outside the chart; "
+            "using the end of the curve",
+            CorrelationRangeWarning,
+            stacklevel=3,
+        )
+        log_x = min(max(log_x, float(_LOG_X[0])), float(_LOG_X[-1]))
+    log_f = float(interp2(s.d, log_x, _D_FT, _LOG_X, _LOG_F))
     f = float(10.0**log_f) / float((s.wl / wm) ** 0.1)
     friction = f * wm * s.vm**2 / (2.0 * GC * s.d * 144.0 * q_m)
 

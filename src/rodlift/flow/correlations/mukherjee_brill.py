@@ -20,6 +20,7 @@ import math
 from typing import Final
 
 from rodlift._interp import interp1
+from rodlift.exceptions import CorrelationDomainError
 from rodlift.flow._field import (
     GC,
     RE_FIELD,
@@ -29,6 +30,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
+from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -84,7 +86,7 @@ def _holdup(s: FieldState, regime: FlowRegime) -> float:
     sin_t = math.sin(s.theta)
     c1, c2, c3, c4, c5, c6 = c
     expo = (c1 + c2 * sin_t + c3 * sin_t**2 + c4 * s.n_l**2) * s.n_gv**c5 / s.n_lv**c6
-    hl = math.exp(expo)
+    hl = 1.0 if expo >= 0.0 else math.exp(expo)  # capped at 1 below; avoids overflow
     if s.theta >= 0.0:
         hl = max(hl, s.lam)
     return min(hl, 1.0)
@@ -112,7 +114,7 @@ def _stratified(s: FieldState, hl: float) -> FieldGradient:
             "Mukherjee-Brill stratified-flow holdup reaches 1 (liquid viscosity number "
             f"N_L = {s.n_l:.3g} is outside the range of the correlation)"
         )
-        raise ValueError(msg)
+        raise CorrelationDomainError(msg)
     d = s.d
     delta = _wetted_angle(hl)
     area = math.pi * d**2 / 4.0
@@ -156,6 +158,7 @@ def _mukherjee_brill(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, accel, hl, regime)
 
 
+@two_phase
 def mukherjee_brill(state: FlowState) -> GradientResult:
     """Mukherjee & Brill (1985) correlation for any inclination [MukherjeeBrill1985a]_.
 
@@ -177,7 +180,7 @@ def mukherjee_brill(state: FlowState) -> GradientResult:
 
     Raises
     ------
-    ValueError
+    CorrelationDomainError
         In stratified flow when the holdup correlation reaches 1 (very viscous liquids,
         large ``N_L``), where the stratified geometry has no gas layer.
     """

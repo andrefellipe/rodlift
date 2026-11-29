@@ -24,6 +24,15 @@ GC: Final = G_FT
 """Unit conversion constant g_c, lbm·ft/(lbf·s²)."""
 RE_FIELD: Final = units.LBM / units.FT / units.CP
 """Reynolds-number constant for ρ [lbm/ft³], v [ft/s], d [ft], μ [cP] (≈ 1488.16)."""
+SINGLE_PHASE_LIMIT: Final = 0.001
+"""No-slip holdup below which (or above 1 minus which) the flow is treated as single phase."""
+
+
+def is_two_phase(lam: float) -> bool:
+    """Whether a no-slip liquid holdup is far enough from 0 and 1 for two-phase methods."""
+    return SINGLE_PHASE_LIMIT < lam < 1.0 - SINGLE_PHASE_LIMIT
+
+
 PSI_PER_FT_TO_PA_PER_M: Final = units.PSI / units.FT
 """Conversion of a gradient from psi/ft to Pa/m."""
 

@@ -1,0 +1,50 @@
+"""Input checks shared by the public entry points (internal)."""
+
+from __future__ import annotations
+
+import math
+import warnings
+
+import numpy as np
+
+from rodlift._typing import ArrayLike
+from rodlift.exceptions import UnitsWarning
+
+_P_MIN = 5.0e3  # Pa absolute; lower values are almost certainly psi or bar
+_P_MAX = 1.0e9  # Pa
+_T_MIN = 200.0  # K; lower values are almost certainly °C or °F
+_T_MAX = 700.0  # K
+
+
+def require_finite(name: str, value: float, *, positive: bool = False) -> None:
+    """Raise ValueError if ``value`` is NaN or infinite (or not > 0 when ``positive``)."""
+    if not math.isfinite(value):
+        msg = f"{name} must be finite, got {value!r}"
+        raise ValueError(msg)
+    if positive and value <= 0.0:
+        msg = f"{name} must be positive, got {value!r}"
+        raise ValueError(msg)
+
+
+def check_pressure(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
+    """Warn if an absolute pressure in Pa looks like psi or bar."""
+    v = np.asarray(value, dtype=float)
+    if np.any(np.isfinite(v) & ((v < _P_MIN) | (v > _P_MAX))):
+        warnings.warn(
+            f"{name} = {float(np.nanmin(v)):.4g} Pa is outside {_P_MIN:g}-{_P_MAX:g} Pa; "
+            "rodlift expects absolute pressure in pascal (did you pass psi or bar?)",
+            UnitsWarning,
+            stacklevel=stacklevel,
+        )
+
+
+def check_temperature(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
+    """Warn if a temperature in K looks like °C or °F."""
+    v = np.asarray(value, dtype=float)
+    if np.any(np.isfinite(v) & ((v < _T_MIN) | (v > _T_MAX))):
+        warnings.warn(
+            f"{name} = {float(np.nanmin(v)):.4g} K is outside {_T_MIN:g}-{_T_MAX:g} K; "
+            "rodlift expects temperature in kelvin (did you pass °C or °F?)",
+            UnitsWarning,
+            stacklevel=stacklevel,
+        )

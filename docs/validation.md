@@ -1,6 +1,6 @@
 # Validation
 
-rodlift is validated in two complementary ways.
+rodlift is validated in three complementary ways.
 
 ## Reference data
 
@@ -27,6 +27,17 @@ agreement is expected to a few parts in 10⁵.
 | Flow-pattern maps (upward, near-horizontal, downward, rough wall) | 5,100 |
 | Pressure traverses (wells and pipelines, all 25 correlations, both directions) | 150 |
 | Rod-pump simulations (1–4 tapers, anchored/unanchored, gas/gas-free, pump tagging) | 71 |
+
+## Published worked examples
+
+Worked examples from the books and papers that reproduce the methods are part of the
+test suite; the [verification page](verification.md) lists them method by method.
+
+- Multiphase flow and fluid properties: Brill & Mukherjee (1999) and Brill & Beggs
+  (1991) (`tests/flow/test_published_examples.py`).
+- Rod pump: Takacs (2015), *Sucker-Rod Pumping Handbook*, Example 4.12 (predicted
+  surface and pump cards) and the API RP 11L Examples 4.5 and 4.6
+  (`tests/rodpump/test_rodpump_published_examples.py`).
 
 ## Physical invariants
 
