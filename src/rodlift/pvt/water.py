@@ -10,6 +10,9 @@ References
 .. [VanWingen1950] Van Wingen, N. (1950). "Viscosity of air, water, natural gas, crude
    oil and its associated gases at oil-field temperatures and pressures."
    *Secondary Recovery of Oil in the United States*, API, 127-132.
+.. [DodsonStanding1944] Dodson, C.R. and Standing, M.B. (1944). "Pressure-volume-
+   temperature and solubility relations for natural-gas-water mixtures." *Drilling and
+   Production Practice*, API.
 .. [Frick1962] Frick, T.C. (ed.) (1962). *Petroleum Production Handbook*, Vol. II.
    McGraw-Hill / SPE.
 """
@@ -68,7 +71,7 @@ def water_gas_solubility(
     """Solubility of natural gas in water or brine, m³/m³.
 
     Pure-water solubility from Culberson & McKetta [CulbersonMcKetta1951]_, corrected for
-    salinity with the chart reproduced by Frick [Frick1962]_. Chart values are
+    salinity with the chart of Dodson & Standing [DodsonStanding1944]_. Chart values are
     interpolated bilinearly (linear extrapolation outside the chart).
 
     Parameters
@@ -105,8 +108,9 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
 
     Pure-water viscosity from Van Wingen [VanWingen1950]_,
     ``μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)`` cP with T in °F, multiplied by the
-    salinity factor ``1 + 0.02·S`` where S is the salt content in weight percent
-    [Frick1962]_, estimated as ``S = 100 (γw − 1) / (0.58 γw)``.
+    salinity factor ``1 + 0.02·S`` — a linear fit to Frick's brine-viscosity chart
+    [Frick1962]_ — where S is the salt content in weight percent, estimated as
+    ``S = 100 (γw − 1) / (0.58 γw)``.
     """
     t = as_array(units.k_to_degf(temperature))
     sg = as_array(water_sg)

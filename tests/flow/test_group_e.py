@@ -77,7 +77,6 @@ def test_horizontal_map(vsl: float, vsg: float, expected: FlowPattern) -> None:
 @pytest.mark.parametrize(
     ("vsl", "vsg", "expected"),
     [
-        (0.3, 0.05, P.BUBBLE),
         (0.3, 1.0, P.SLUG),
         (0.05, 30.0, P.ANNULAR),
         (4.0, 0.5, P.DISPERSED_BUBBLE),
@@ -85,6 +84,12 @@ def test_horizontal_map(vsl: float, vsg: float, expected: FlowPattern) -> None:
 )
 def test_vertical_upward_map(vsl: float, vsg: float, expected: FlowPattern) -> None:
     assert flow_pattern(water_air(vsl, vsg, 90.0)) == expected
+
+
+def test_bubble_flow_needs_large_diameter() -> None:
+    # Air-water: d_min = 19.01 [(ρL - ρG) σ / (ρL² g)]^0.5 ≈ 5.15 cm (Taitel et al. 1980).
+    assert flow_pattern(water_air(0.3, 0.05, 90.0, d=0.10)) == P.BUBBLE
+    assert flow_pattern(water_air(0.3, 0.05, 90.0, d=0.05)) == P.SLUG
 
 
 def test_no_bubble_flow_in_small_or_inclined_pipes() -> None:
@@ -104,8 +109,9 @@ def test_every_pattern_reachable_and_rough_wall_runs() -> None:
     for deg in (-90.0, -45.0, 0.0, 45.0, 90.0):
         for vsl in (0.005, 0.05, 0.5, 5.0):
             for vsg in (0.05, 0.5, 5.0, 40.0):
-                seen.add(flow_pattern(water_air(vsl, vsg, deg)))
-                flow_pattern(water_air(vsl, vsg, deg), rough_wall=True)
+                for d in (0.05, 0.10):
+                    seen.add(flow_pattern(water_air(vsl, vsg, deg, d=d)))
+                    flow_pattern(water_air(vsl, vsg, deg, d=d), rough_wall=True)
     assert seen >= set(P) - {P.SINGLE_PHASE}
 
 

@@ -43,7 +43,7 @@ def _slug(s: FieldState) -> FieldGradient:
 
 
 def _chierici(s: FieldState) -> FieldGradient:
-    lb = max(1.071 - 0.2218 * s.vm**2 / s.d, 0.18)
+    lb = max(1.071 - 0.2218 * s.vm**2 / s.d, 0.13)
     if s.vsg / s.vm <= lb:
         return griffith_bubble(s)
     ngv, nlv = s.n_gv, s.n_lv
@@ -61,7 +61,7 @@ def chierici(state: FlowState) -> GradientResult:
 
     Flow patterns as in Orkiszewski's method [Orkiszewski1967]_:
 
-    * **Bubble** (``v_sg/v_m <= L_B``, ``L_B = 1.071 - 0.2218 v_m²/d`` ≥ 0.18, v in ft/s,
+    * **Bubble** (``v_sg/v_m <= L_B``, ``L_B = 1.071 - 0.2218 v_m²/d`` ≥ 0.13, v in ft/s,
       d in ft): Griffith & Wallis [GriffithWallis1961]_.
     * **Slug** (``N_gv < 50 + 36 N_lv``): holdup ``H_L = 1 - v_sg/(v_m + v_b)`` with the
       Taylor-bubble rise velocity of Griffith & Wallis; for ``N_ReL > 6000`` the

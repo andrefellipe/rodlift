@@ -80,16 +80,10 @@ def _slug(s: FieldState) -> FieldGradient:
     rho_s = s.rho_l * hl + s.rho_g * (1.0 - hl)
     elevation = rho_s * math.sin(s.theta) / 144.0
 
-    # Friction over a slug unit: liquid slug of 10 d and a Taylor bubble whose length
-    # follows from the gas fraction; mixture density with the in-slug gas fraction.
-    hg = 1.0 - hl
-    hgg = float(hg**1.8)
-    l_s = 10.0 * d
-    l_b = (hgg * l_s - 0.526 * d - l_s * hg) / (hg - 0.913)
+    # Friction f ρ_L H_L v_m² / (2d) with N_Re = ρ_L v_m d / μ_L.
     re = RE_FIELD * s.rho_l * s.vm * d / s.mu_l
     f = moody_friction_factor(re, s.ed)
-    rho_f = s.rho_g * hgg + s.rho_l * (1.0 - hgg)
-    friction = f * rho_f * s.vm**2 * (l_s / (l_s + l_b)) / (2.0 * GC * d * 144.0)
+    friction = f * s.rho_l * hl * s.vm**2 / (2.0 * GC * d * 144.0)
     return FieldGradient(friction, elevation, 0.0, hl, FlowRegime.SLUG)
 
 

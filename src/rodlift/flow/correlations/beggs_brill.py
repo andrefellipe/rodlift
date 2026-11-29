@@ -107,6 +107,8 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
 
     if palmer:
         hl *= 0.685 if s.theta < 0.0 else 0.924
+        if s.theta > 0.0:  # uphill holdup never below the no-slip holdup
+            hl = max(hl, lam)
 
     rho_s = hl * s.rho_l + (1.0 - hl) * s.rho_g
 

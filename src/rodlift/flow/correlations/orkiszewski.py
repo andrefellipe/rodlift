@@ -94,7 +94,8 @@ def bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chier
             c2 = float(interp2(rel, reb_c, _C2_REL, _C2_REB, _C2))
             vbc = c1 * c2 * a
         elif extension == "chierici":
-            vbc = c1 * a / (1.0 - 0.2 * reb_c / rel)
+            # C2 = 1/(1 - 0.2 v_m/v_b)  =>  v_b = 0.2 v_m + C1 sqrt(g d)
+            vbc = 0.2 * s.vm + c1 * a
         elif reb <= 3000.0:
             vbc = (0.546 + 8.74e-6 * rel) * a
         elif reb > 8000.0:
