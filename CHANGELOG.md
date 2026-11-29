@@ -6,7 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Verification page: the evidence each method has (original publication, a reproduction
+  cited *apud*, or the reference implementation only), method by method.
+
 ### Changed
+
+- Lockhart & Martinelli: the curve fits are evaluated only within the range of the
+  published curves (X = 0.01–100 for turbulent–turbulent flow, 0.01–10 otherwise, Brill &
+  Beggs 1991, Fig. 4.7); beyond it φ_L is held at the end value with a warning. One fit
+  diverged above X ≈ 10 (φ_L = 3.9 at X = 100 against about 1.1 on the chart).
 
 - Chawla holdup checked against both original papers. The ε chart (Chawla 1968) was
   re-digitised: the old table had no nodes between ε-parameter values of 0.004 and 0.2
