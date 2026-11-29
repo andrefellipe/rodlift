@@ -123,7 +123,8 @@ def test_cards_are_physical() -> None:
     assert r.pump_displacement > r.liquid_rate * 0.9
     # Stress envelope: max ≥ min everywhere; max stress highest near the top.
     assert np.all(r.max_load >= r.min_load)
-    assert r.depth[0] < RODS.length
+    assert r.depth[0] == pytest.approx(RODS.length)  # pump end first
+    assert r.max_load[0] == pytest.approx(np.max(r.pump_load))
     assert r.depth[-1] == pytest.approx(0.0, abs=1e-6)
 
 
@@ -201,3 +202,42 @@ def test_measured_viscosity_fluid_reaches_discharge_traverse() -> None:
     r = run(fluid=fluid)
     assert r.status == "ok"
     assert r.discharge_pressure > 1.0e6
+
+
+def _simulate_warning(**kw: Any) -> tuple[RodPumpResult, list[str]]:
+    args: dict[str, Any] = {
+        "intake_pressure": 1.5e6,
+        "wellhead_pressure": 1.0e6,
+        "pump_temperature": 340.0,
+        "surface_temperature": 300.0,
+        "fluid_viscosity": 0.01,
+        "points_per_cycle": 400,
+        **kw,
+    }
+    rods, pump, tubing = args.pop("rods", RODS), args.pop("pump", PUMP), args.pop("tubing", TUBING)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", RodliftWarning)
+        r = simulate(rods, tubing, pump, MOTION, DEAD_OIL, **args)
+    return r, [str(w.message) for w in caught if issubclass(w.category, RodliftWarning)]
+
+
+def test_unliftable_fluid_load_warns() -> None:
+    r, messages = _simulate_warning(discharge=4.0e8)
+    assert np.ptp(r.pump_position) < 0.01 * MOTION.stroke_length
+    assert any("hardly moves" in m for m in messages)
+
+
+def test_early_stop_warns_and_leaves_nan() -> None:
+    deep = RodString((RodSection(1200.0, 0.875 * IN), RodSection(1300.0, 0.75 * IN)),
+                     polished_rod_diameter=1.25 * IN)  # fmt: skip
+    r, messages = _simulate_warning(
+        rods=deep,
+        pump=Pump(2.25 * IN, dead_space=0.005),
+        tubing=Tubing(2.441 * IN, 2.875 * IN, anchored=False),
+        intake_pressure=3.0e5,
+        wellhead_pressure=2.0e6,
+    )
+    assert r.status == "pump_tagging"
+    assert any("stopped" in m for m in messages)
+    assert np.isnan(r.surface_load[-1])
+    assert np.isfinite(r.peak_polished_rod_load)

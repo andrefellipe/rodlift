@@ -67,7 +67,8 @@ class RodPumpResult:
     depth
         Depth of the rod-string grid points, m (pump end first).
     min_load, max_load
-        Minimum and maximum axial load at each depth during the cycle, N.
+        Minimum and maximum axial load at each depth (pump end included) during the
+        last cycle, N.
     min_stress, max_stress
         Corresponding axial stresses, Pa.
     min_valve_spacing
@@ -82,7 +83,8 @@ class RodPumpResult:
     status
         ``"ok"``; ``"pump_tagging"`` if the plunger hits the standing valve;
         ``"plunger_not_converged"`` if the plunger boundary condition could not be
-        solved. Arrays hold the values computed until the problem occurred.
+        solved. The card arrays hold the values computed until the problem occurred
+        (NaN after it), and a :class:`~rodlift.exceptions.RodliftWarning` is emitted.
     """
 
     surface_position: FloatArray
@@ -103,12 +105,12 @@ class RodPumpResult:
     @property
     def peak_polished_rod_load(self) -> float:
         """Maximum polished-rod load, N."""
-        return float(np.max(self.surface_load))
+        return float(np.nanmax(self.surface_load))
 
     @property
     def minimum_polished_rod_load(self) -> float:
         """Minimum polished-rod load, N."""
-        return float(np.min(self.surface_load))
+        return float(np.nanmin(self.surface_load))
 
 
 def discharge_pressure(
@@ -311,8 +313,9 @@ class _RodModel:
                 vu = self.v1[k + 1]
                 self.f1[k + 1][0] = stiff_u * (vu[1] - vu[0]) + self.f0[k + 1][0]
             if track_extremes:
-                self.fmin[k][1:] = np.minimum(self.fmin[k][1:], f1[1:])
-                self.fmax[k][1:] = np.maximum(self.fmax[k][1:], f1[1:])
+                lo = 0 if k == 0 else 1  # the pump end is a node of the bottom section
+                self.fmin[k][lo:] = np.minimum(self.fmin[k][lo:], f1[lo:])
+                self.fmax[k][lo:] = np.maximum(self.fmax[k][lo:], f1[lo:])
         for k in range(ns):
             self.f0[k][:] = self.f1[k]
             self.v0[k][:] = self.v1[k]
@@ -334,6 +337,9 @@ class _RodModel:
         }
         z, below = self.db, 0.0
         ns = len(self.secs)
+        lo, hi = self.fmin[0][0], self.fmax[0][0]  # pump end
+        for key, val in zip(out, (z, lo, hi, lo / self.area[0], hi / self.area[0]), strict=True):
+            out[key].append(val)
         for k in range(ns):
             for i in range(1, self.m[k] + 1):
                 z -= self.ds[k]
@@ -352,6 +358,44 @@ class _RodModel:
                 ):
                     out[key].append(val)
         return {key: np.asarray(val, dtype=float) for key, val in out.items()}
+
+
+def _warn_about_result(
+    status: RodPumpStatus,
+    card: FloatArray,
+    stroke_length: float,
+    cycle: int,
+    step: int,
+    n_cycles: int,
+) -> None:
+    """Warn about results that are not a normal pumping cycle."""
+    if status != "ok":
+        what = {
+            "pump_tagging": "the plunger hit the standing valve",
+            "plunger_not_converged": "the plunger boundary condition could not be solved",
+        }[status]
+        warnings.warn(
+            f"simulation stopped in cycle {cycle} of {n_cycles} (step {step}): {what}; "
+            "points not reached are NaN and the pump displacement is 0",
+            RodliftWarning,
+            stacklevel=3,
+        )
+        return
+    if np.ptp(card[2]) < 0.01 * stroke_length:
+        warnings.warn(
+            "the plunger hardly moves (stroke below 1 % of the polished-rod stroke): the "
+            "fluid load exceeds what the rod string can lift; check the discharge pressure "
+            "and the fluid viscosity",
+            RodliftWarning,
+            stacklevel=3,
+        )
+    if np.min(card[1]) < 0.0:
+        warnings.warn(
+            "the polished-rod load becomes negative (rod string in compression at the "
+            "surface, e.g. rod float with a viscous fluid)",
+            RodliftWarning,
+            stacklevel=3,
+        )
 
 
 def simulate(
@@ -404,7 +448,9 @@ def simulate(
     Warns
     -----
     RodliftWarning
-        If the intake pressure is not below the discharge pressure.
+        If the intake pressure is not below the discharge pressure; if the simulation
+        stops early (see ``status``); if the plunger hardly moves; or if the
+        polished-rod load becomes negative.
     """
     if not 2 <= points_per_cycle <= 1000:
         msg = "points_per_cycle must be between 2 and 1000"
@@ -459,7 +505,7 @@ def simulate(
             RodliftWarning,
             stacklevel=2,
         )
-    card = np.zeros((4, points_per_cycle))
+    card = np.full((4, points_per_cycle), np.nan)
     u_min, u_max, stv_min = math.inf, -math.inf, math.inf
     status: RodPumpStatus = "ok"
     for cycle in range(1, n_cycles + 1):
@@ -484,11 +530,13 @@ def simulate(
                 model.f1[0][0],
             )
         if status != "ok":
+            card[:, j - 1 :] = np.nan  # the rest belongs to an earlier cycle
             break
 
     card[1] += model.rod_weight(rods.polished_rod_diameter, rods.weight_factor)
     prof = model.profiles(rods.weight_factor)
     displacement = (u_max - u_min) * pump.area / t_cycle if status == "ok" else 0.0
+    _warn_about_result(status, card, motion.stroke_length, cycle, j, n_cycles)
     rate = surface_liquid_rate(
         fluid, intake_pressure, pump_temperature, displacement, separation=es
     )
