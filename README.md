@@ -6,6 +6,7 @@
 [![PyPI](https://img.shields.io/pypi/v/rodlift.svg)](https://pypi.org/project/rodlift/)
 [![Python](https://img.shields.io/pypi/pyversions/rodlift.svg)](https://pypi.org/project/rodlift/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-rodlift.andrefellipelabs.com-blue.svg)](https://rodlift.andrefellipelabs.com)
 
 > **Status: pre-alpha.** Fluid properties and multiphase-flow correlations are available;
 > pressure traverses and the rod-pump simulator are in progress.

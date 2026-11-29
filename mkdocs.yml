@@ -1,6 +1,6 @@
 site_name: rodlift
 site_description: Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python.
-site_url: https://andrefellipe.github.io/rodlift/
+site_url: https://rodlift.andrefellipelabs.com/
 repo_url: https://github.com/andrefellipe/rodlift
 repo_name: andrefellipe/rodlift
 copyright: Copyright &copy; 2026 Andre Fellipe — Apache-2.0

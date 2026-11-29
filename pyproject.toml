@@ -43,7 +43,7 @@ units = ["pint>=0.24"]
 
 [project.urls]
 Homepage = "https://github.com/andrefellipe/rodlift"
-Documentation = "https://andrefellipe.github.io/rodlift"
+Documentation = "https://rodlift.andrefellipelabs.com"
 Repository = "https://github.com/andrefellipe/rodlift"
 Issues = "https://github.com/andrefellipe/rodlift/issues"
 Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
