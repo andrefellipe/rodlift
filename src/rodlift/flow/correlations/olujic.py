@@ -3,7 +3,13 @@
 References
 ----------
 .. [Olujic1985] Olujić, Ž. (1985). "Predicting two-phase-flow friction loss in
-   horizontal pipes." *Chem. Eng.*, 92(13), 45-50.
+   horizontal pipes." *Chem. Eng.*, 92(13), 45-50. Not available to us; equations as
+   reproduced in [Awad2007]_ and [MorenoQuiben2005]_.
+.. [Awad2007] Awad, M.M. (2007). *Two-Phase Flow Modeling in Circular Pipes*. PhD
+   thesis, Memorial University of Newfoundland, §2.2.3, Eqs. 2.130-2.143.
+.. [MorenoQuiben2005] Moreno Quibén, J. (2005). *Experimental and Analytical Study of
+   Two-Phase Pressure Drops during Evaporation in Horizontal Tubes*. Thesis no. 3337,
+   EPFL, Lausanne, §4.4.4. doi:10.5075/epfl-thesis-3337.
 .. [Bankoff1960] Bankoff, S.G. (1960). "A variable density single-fluid model for
    two-phase flow with particular reference to steam-water flow." *J. Heat Transfer*,
    82(4), 265-272.
@@ -68,18 +74,19 @@ def _olujic(s: FieldState) -> FieldGradient:
         if s.ed > 0.006:
             eps *= math.exp((0.006 / s.ed - 1.0) * x**0.2)
         friction = float(dp_gas * (1.0 + (1.0 - x) / (x * eps * r)) ** 2.375)
-        regime = FlowRegime.ANNULAR
+        regime = FlowRegime.UNKNOWN  # wavy, slug or annular flow
     else:
         k2 = 1.2 * num / ((7.0 + 9.0 * n) * (7.0 + 16.0 * n))
         k1 = 1.02
-        mu_tp = mu_l * (1.0 - x * (1.0 - 1.0 / visc_ratio))
+        # Awad (2007) Eq. 2.132: harmonic (McAdams-type) mean of the phase viscosities.
+        mu_tp = mu_l / (1.0 - x * (1.0 - visc_ratio))
         re = g * s.d / mu_tp
         f = moody_friction_factor(re, s.ed)
         a1 = g**2 / (2.0 * GC * s.d * s.rho_l * 144.0)
         a2 = 1.0 + x * (r - 1.0)
         a3 = 1.0 - x * (r - 1.0) * (k2 - 1.0)
         friction = f * k1 * a1 * a2 * a3
-        regime = FlowRegime.SLUG
+        regime = FlowRegime.BUBBLE  # bubble and plug flow
 
     elevation = (s.rho_l * hl + s.rho_g * (1.0 - hl)) * math.sin(s.theta) / 144.0
     return FieldGradient(friction, elevation, 0.0, hl, regime)
@@ -88,20 +95,29 @@ def _olujic(s: FieldState) -> FieldGradient:
 def olujic(state: FlowState) -> GradientResult:
     """Olujić (1985) correlation [Olujic1985]_.
 
-    Two regions are distinguished by comparing the gas-to-liquid volume ratio with a
-    function of a gas Froude number:
+    The original article could not be obtained; the method is implemented as reproduced
+    in two theses [Awad2007]_, [MorenoQuiben2005]_ and in an independent reference
+    implementation. Two regions are distinguished by comparing the gas-to-liquid volume
+    ratio with a function of a gas Froude number:
 
-    * **α region** (gas-continuous: stratified, wavy, annular; reported as annular): gas-
-      alone pressure gradient (Blasius friction factor) times a two-phase multiplier
-      built from density and viscosity ratios, the liquid Froude number and a
-      roughness correction for ε/d > 0.006. Requires the gas specific gravity, ``z`` and
+    * **β region** (low quality: bubble and plug flow, gas and liquid at nearly the same
+      velocity; reported as bubble): homogeneous-type gradient
+      ``f G²/(2 ρ_L d) [1 + x(ρ_L/ρ_G − 1)] [1 − x(ρ_L/ρ_G − 1)(K₂ − 1)]`` with the
+      Moody friction factor at ``Re = G d/μ``, ``μ = μ_L/[1 − x(1 − μ_L/μ_G)]`` (the
+      harmonic mean of the phase viscosities).
+    * **α region** (wavy, slug and annular flow, gas much faster than liquid; reported
+      as unknown): gas-alone gradient with the Blasius friction factor times
+      ``[1 + (1 − x)/(x ε₀ ρ_L/ρ_G)]^(19/8)``, with ε₀ from density and viscosity ratios
+      and a liquid Froude number. Requires the gas specific gravity, ``z`` and
       temperature to check that the flow is not accelerated (two-phase Mach number).
-    * **β region** (liquid-continuous / intermittent; reported as slug): homogeneous-type
-      gradient with the Moody friction factor at a Reynolds number based on the
-      quality-weighted viscosity ``μ_L (1 - x) + μ_G x``, corrected by slip factors.
 
-    Holdup from Bankoff's model [Bankoff1960]_ with Olujić's exponent; it gives the
-    elevation term for inclined pipes. Acceleration is neglected.
+    Not printed in the reproductions, and taken from the reference implementation: the
+    region boundary ``1/β ≥ 84 √Fr/(7 + √Fr)``, the factor 1.02 in the β region, the
+    roughness correction of ε₀ for ε/d > 0.006, the holdup (Bankoff's form
+    [Bankoff1960]_ with Olujić's exponent; it gives the elevation term for inclined
+    pipes) and the Mach-number limit. The two reproductions differ in two constants
+    (0.671 or 0.617 in the slip exponent n; 0.057 or 0.067 in ε₁); rodlift uses 0.671
+    and 0.057. Acceleration is neglected.
 
     Raises
     ------

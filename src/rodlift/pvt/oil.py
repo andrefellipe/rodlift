@@ -40,7 +40,15 @@ References
    gas-saturated crude oils." *Trans. AIME*, 216, 23-25.
 .. [Puttagunta1992] Puttagunta, V.R., Miadonye, A. and Singh, B. (1992).
    "Viscosity-temperature correlation for prediction of kinematic viscosity of
-   conventional petroleum liquids." *Chem. Eng. Res. Des.*, 70(A6), 627-631.
+   conventional petroleum liquids." *Chem. Eng. Res. Des.*, 70(A6), 627-631. Equation
+   and constants as reproduced in [MiadonyeDOrsay2014]_ and [Santos2021]_.
+.. [MiadonyeDOrsay2014] Miadonye, A. and D'Orsay, L. (2014). "Erratum to: Correlation
+   for estimating the effects of temperature on the viscosity of light hydrocarbon
+   solvents." *J. Mater. Eng. Perform.*, 23(4). doi:10.1007/s11665-013-0692-y.
+.. [Santos2021] Santos, S.M., Maciel, M.R.W. and Fregolente, L.V. (2021). "Kinematic
+   viscosity prediction guide: reviewing and evaluating empirical models for diesel
+   fractions, and biodiesel-diesel blends according to the temperature and feedstock."
+   Research Square preprint, doi:10.21203/rs.3.rs-312015/v1.
 .. [ASTMD341] ASTM D341-17. *Standard Practice for Viscosity-Temperature Charts for
    Liquid Petroleum Products*, Appendix X1 (Eq. X1.2). ASTM International.
 .. [ASTMD1250] ASTM D1250-80 / API MPMS Chapter 11.1 (1980). *Petroleum Measurement
@@ -780,7 +788,13 @@ def _astm_d341_interp(
 
 
 def _singh_kinematic(nu1: FloatArray, t1_c: FloatArray, t_c: FloatArray) -> FloatArray:
-    """Singh et al. (1993) one-point kinematic viscosity (cSt), temperatures in °C."""
+    """One-point kinematic viscosity (cSt) of Puttagunta et al., temperatures in °C.
+
+    ``log10 ν = b (310.93/T)^S − 0.8696`` with ``S = 0.28008 b + 1.618`` and T in K, as
+    reproduced in [MiadonyeDOrsay2014]_ and [Santos2021]_; for a measured point at
+    37.78 °C (100 °F), ``b = log10 ν₁ + 0.8696``. At any other temperature, ``b`` is
+    obtained by solving the same equation for the measured point (Newton iteration).
+    """
     ss, is_, c = 0.28008, 1.618, 0.8696
     tq = 310.93 / (t1_c + 273.15)
     lnq = np.log(np.log10(nu1) + c)
@@ -837,8 +851,10 @@ def dead_oil_viscosity(
         * ``"egbogah_ng"`` – Egbogah & Ng's refit of Beggs-Robinson [EgbogahNg1990]_.
         * ``"glaso"`` – [Glaso1980]_.
         * ``"singh"`` – one-point kinematic-viscosity method of Puttagunta, Miadonye &
-          Singh [Puttagunta1992]_. Requires
-          ``reference`` with one point (only the first is used).
+          Singh [Puttagunta1992]_ (equation and constants as reproduced in
+          [MiadonyeDOrsay2014]_ and [Santos2021]_). Requires ``reference`` with one point
+          (only the first is used); the published form takes the point at 100 °F, and a
+          point at another temperature is handled by solving the same equation for it.
     pour_point
         Oil pour point, K (``"egbogah_ng_pour_point"`` only).
     reference

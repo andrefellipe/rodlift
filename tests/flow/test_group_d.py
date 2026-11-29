@@ -11,9 +11,11 @@ import pytest
 
 from rodlift import units as u
 from rodlift._interp import interp2
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import FlowRegime, FlowState, get_correlation
 from rodlift.flow import holdup as hu
 from rodlift.flow._field import RE_FIELD, to_field
+from rodlift.flow.correlations import lockhart_martinelli as lm
 from rodlift.flow.friction import moody_friction_factor
 
 HORIZONTAL = (
@@ -335,3 +337,26 @@ def test_chawla_eps_low_branch_is_proportional() -> None:
     for lp in (-5.5, -4.5, -3.8):
         le = float(np.interp(lp, hu._CH_X_LOW, hu._CH_E_LOW))
         assert 10.0**le / 10.0**lp == pytest.approx(8.6, rel=0.05)
+
+
+def test_lockhart_martinelli_fits_held_at_end_of_published_curve() -> None:
+    """Beyond the printed curve (Brill & Beggs 1991, Fig. 4.7) φ_L is held at the end value."""
+    s = _state(2.0, 0.02)  # liquid-dominated: large X
+    x, _, re_l, re_g = hu.martinelli_parameter(to_field(s))
+    x_max = lm._X_MAX[(re_l > lm._RE_VISCOUS, re_g > lm._RE_VISCOUS)]
+    assert x > x_max
+    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+        far = get_correlation("lockhart_martinelli")(s)
+    with pytest.warns(CorrelationRangeWarning):
+        farther = get_correlation("lockhart_martinelli")(_state(4.0, 0.02))
+    # φ_L² is constant beyond the chart, so friction scales with the liquid gradient only
+    _, dp1, _, _ = hu.martinelli_parameter(to_field(s))
+    _, dp2, _, _ = hu.martinelli_parameter(to_field(_state(4.0, 0.02)))
+    assert far.friction / dp1 == pytest.approx(farther.friction / dp2, rel=1e-9)
+
+
+def test_lockhart_martinelli_inside_chart_does_not_warn() -> None:
+    s = _state(0.6, 3.0)
+    x, *_ = hu.martinelli_parameter(to_field(s))
+    assert 0.01 < x < 10.0
+    get_correlation("lockhart_martinelli")(s)  # warnings are errors in the test suite

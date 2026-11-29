@@ -10,6 +10,81 @@ constants, equation forms and chart digitisations against the original publicati
     Until the items under *Being checked* are confirmed, treat results that depend on
     them with extra care. Corrections are listed in the [changelog](changelog.md).
 
+## Evidence by method
+
+The strongest evidence each method has, from best to weakest:
+
+- **✅ Original** — checked against the original publication.
+- **📗 Reproduction** — checked against a book or paper that reproduces the method
+  (cited *apud*), usually with a published worked example reproduced as a test.
+- **⚙️ Implementation** — the original could not be obtained; the method agrees with an
+  independent reference implementation and is physically consistent, but its constants
+  or charts have not been checked against a publication.
+
+Every method is also checked against the independent reference implementation
+([Validation](validation.md)).
+
+### Pressure-gradient correlations
+
+| Method | Evidence | Checked against |
+|---|---|---|
+| `poettmann_carpenter`, `baxendell_thomas` | 📗 | Brill & Beggs (1991), charts re-digitised; worked example |
+| `fancher_brown` | 📗 | Brill & Beggs (1991) chart (within 3–9 %) |
+| `hagedorn_brown`, `hagedorn_brown_modified` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
+| `duns_ros` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
+| `orkiszewski` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples; Griffith & Wallis (1961) original for the bubble-rise chart |
+| `orkiszewski_modified` | ✅ | Brill & Mukherjee (1999), Eqs. 4.80–4.84, where it is published |
+| `aziz_govier_fogarasi` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
+| `chierici` | 📗 | Brill & Mukherjee (1999); worked example |
+| `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
+| `mukherjee_brill` | 📗 | Brill & Mukherjee (1999) |
+| `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
+| `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
+| `dukler`, `dukler_eaton`, `dukler_hughmark` | 📗 | Brill & Beggs (1991); worked example |
+| `dukler_minami` | 📗 / ⚙️ | Dukler part as above; Minami & Brill holdup not checked |
+| `eaton`, `guzhov`, `yocum`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
+| `lockhart_martinelli` | 📗 | Brill & Beggs (1991): curves, range of the fits, worked example |
+| `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005); region boundary, holdup and Mach limit from the reference implementation only |
+
+### Holdup methods (`liquid_holdup`)
+
+| Method | Evidence | Checked against |
+|---|---|---|
+| `chawla` | ✅ | Chawla (1968, 1969): both charts |
+| `lockhart_martinelli`, `eaton`, `dukler`, `hughmark`, `beggs_brill` | 📗 | Brill & Beggs (1991) |
+| `minami_brill` | ⚙️ | Not checked |
+
+### Fluid properties
+
+| Property and method | Evidence | Checked against |
+|---|---|---|
+| Solution GOR / bubble point: `standing`, `lasater`, `vasquez_beggs` | 📗 | Brill & Beggs (1991); worked examples |
+| Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | ⚙️ | Not checked |
+| Oil FVF: `standing`, `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Oil FVF: `glaso`, `kartoatmodjo_schmidt` | ⚙️ | Not checked |
+| Oil compressibility: `trube` | ✅ | Trube (1957); Brill & Beggs (1991) Example 2.2 |
+| Oil compressibility: `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
+| Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
+| Dead-oil viscosity: `egbogah_ng`, `egbogah_ng_pour_point` | ⚙️ | Not checked |
+| Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
+| Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991); worked example |
+| Undersaturated viscosity: `beal`, `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
+| Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991); worked examples |
+| Gas: Dranchuk & Abou-Kassem z-factor | ⚙️ | Constants not checked (results match published z charts within reading error) |
+| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
+| Emulsion viscosity (`woelflin`) | ⚙️ | Not checked |
+
+### Wells and rod pump
+
+| Item | Evidence | Checked against |
+|---|---|---|
+| Shiu & Beggs relaxation distance | ✅ | Shiu & Beggs (1980); its worked example |
+| Flanigan hilly-terrain factor | 📗 | Brill & Beggs (1991) |
+| Gibbs wave-equation damping; rod–fluid damping | 📗 | Gibbs and Lea (1991), as reproduced in the open literature |
+| Default polished-rod motion | ⚙️ | Example coefficients; source not documented |
+
 ## Confirmed
 
 Checked against Brill & Mukherjee (1999), *Multiphase Flow in Wells*, SPE Monograph 17,
@@ -49,9 +124,9 @@ test suite (`tests/flow/test_published_examples.py`).
 | Area | Item |
 |---|---|
 | Griffith et al. ("Pearson") | Point-by-point digitisation of Thom's friction-multiplier chart (Fig. 6) |
-| Olujić | Curve fits and chart digitisations |
+| Olujić | Region boundary, holdup, roughness correction and Mach limit (not in the available reproductions); two constants on which the reproductions disagree |
 | Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
-| Oil properties | Constants of the one-point viscosity method; Chew & Connally above Rs = 1400 scf/STB |
+| Oil properties | Chew & Connally above Rs = 1400 scf/STB |
 | Water properties | Finer digitisation of the gas-in-water solubility chart; one salinity conversion throughout |
 | Rod pump | Default polished-rod motion coefficients (example set, source not documented); typical Gibbs damping factor; rod weight factor for couplings |
 
