@@ -30,6 +30,8 @@ All notable changes to this project are documented here. The format follows
   gradients (also used by the Lockhart & Martinelli holdup) use the pipe's roughness
   instead of commercial steel. Brill & Beggs (1991) Example 4.5 is reproduced.
 - Oliemans: friction factor at the pipe's relative roughness.
+- ASTM D341 low-viscosity terms: two constants corrected to ASTM D341-17
+  (2.65868 and −0.0038138; effect on viscosity below 10⁻⁵).
 - **Charts re-digitised** from Brill & Beggs (1991): Hagedorn & Brown secondary
   correction ψ (was up to 0.09 low, i.e. holdup up to 6 % low), Poettmann & Carpenter
   (13-19 % low on the steep part), and the whole Baxendell & Thomas curve, which

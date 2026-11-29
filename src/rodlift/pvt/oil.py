@@ -41,8 +41,8 @@ References
 .. [Puttagunta1992] Puttagunta, V.R., Miadonye, A. and Singh, B. (1992).
    "Viscosity-temperature correlation for prediction of kinematic viscosity of
    conventional petroleum liquids." *Chem. Eng. Res. Des.*, 70(A6), 627-631.
-.. [ASTMD341] ASTM D341. *Standard Practice for Viscosity-Temperature Equations and
-   Charts for Liquid Petroleum or Hydrocarbon Products*. ASTM International.
+.. [ASTMD341] ASTM D341-17. *Standard Practice for Viscosity-Temperature Charts for
+   Liquid Petroleum Products*, Appendix X1 (Eq. X1.2). ASTM International.
 .. [ASTMD1250] ASTM D1250-80 / API MPMS Chapter 11.1 (1980). *Petroleum Measurement
    Tables*, Volume X (Background, Development and Program Documentation), generalized
    crude oils (Tables 5A/6A). ASTM International / American Petroleum Institute.
@@ -524,9 +524,13 @@ def _sg_at_temperature(sgo: FloatArray, t: FloatArray) -> FloatArray:
 
 
 def _astm_z(nu: FloatArray) -> FloatArray:
-    """ASTM D341 ``Z(ν)`` including the low-viscosity extension terms."""
-    c = np.where(nu < 8.23, np.exp(-1.14883 - 2.65858 * nu), 0.0)
-    d = np.where(nu < 1.83, np.exp(-0.00381308 - 12.5645 * nu), 0.0)
+    """ASTM D341 ``Z(ν) = ν + 0.7 + C − D + E − F + G − H`` (Eq. X1.2).
+
+    Each term is added below the viscosity where it starts to matter; above it the
+    term is smaller than 10⁻¹⁰, so the result is the complete equation of the standard.
+    """
+    c = np.where(nu < 8.23, np.exp(-1.14883 - 2.65868 * nu), 0.0)
+    d = np.where(nu < 1.83, np.exp(-0.0038138 - 12.5645 * nu), 0.0)
     e = np.where(nu < 0.76, np.exp(5.46491 - 37.6289 * nu), 0.0)
     f = np.where(nu < 0.48, np.exp(13.0458 - 74.6851 * nu), 0.0)
     g = np.where(nu < 0.31, np.exp(37.4619 - 192.643 * nu), 0.0)
@@ -535,8 +539,8 @@ def _astm_z(nu: FloatArray) -> FloatArray:
 
 
 def _astm_dz(nu: FloatArray) -> FloatArray:
-    c = np.where(nu < 8.23, -2.65858 * np.exp(-1.14883 - 2.65858 * nu), 0.0)
-    d = np.where(nu < 1.83, -12.5645 * np.exp(-0.00381308 - 12.5645 * nu), 0.0)
+    c = np.where(nu < 8.23, -2.65868 * np.exp(-1.14883 - 2.65868 * nu), 0.0)
+    d = np.where(nu < 1.83, -12.5645 * np.exp(-0.0038138 - 12.5645 * nu), 0.0)
     e = np.where(nu < 0.76, -37.6289 * np.exp(5.46491 - 37.6289 * nu), 0.0)
     f = np.where(nu < 0.48, -74.6851 * np.exp(13.0458 - 74.6851 * nu), 0.0)
     g = np.where(nu < 0.31, -192.643 * np.exp(37.4619 - 192.643 * nu), 0.0)
