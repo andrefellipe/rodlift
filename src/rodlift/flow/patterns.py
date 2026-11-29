@@ -287,7 +287,9 @@ def _annular_vsg(fl: _Fluid, vsl: float, vsg_min: float) -> float:
         u2 = (1.0 + 300.0 * delta) * cg * float((d * rho_g / fl.mu_g) ** -m)
         return float((u1 / (u2 * rho_g)) ** (1.0 / (2.0 - m)))
 
-    vsg = vsg_for(0.042, 0.2)
+    # Gas friction coefficients are not printed by Barnea (1986); the liquid values
+    # (0.046, 0.2; Taitel & Dukler's for both phases) are used.
+    vsg = vsg_for(0.046, 0.2)
     if rho_g * d * vsg / (fl.mu_g * a1**2) <= 2100.0:
         vsg = vsg_for(16.0, 1.0)
     return max(vsg, vsg_min)

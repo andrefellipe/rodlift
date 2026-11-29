@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import get_args
 
@@ -14,6 +15,7 @@ from rodlift import units as u
 from rodlift._interp import interp1, interp2
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, gas, liquid, oil, water
+from rodlift.pvt.oil import _sg_at_temperature
 
 pressure_psia = st.floats(100.0, 5000.0)
 temperature_f = st.floats(80.0, 280.0)
@@ -252,3 +254,46 @@ def test_black_oil_all_finite(corr: Correlations) -> None:
         if name == "oil_compressibility":
             continue
         assert np.all(np.isfinite(getattr(props, name))), name
+
+
+def test_oil_density_temperature_correction_is_astm_d1250() -> None:
+    """Crude-oil VCF of ASTM D1250-80 / API MPMS 11.1: exp[-a dT (1 + 0.8 a dT)]."""
+    sg = 141.5 / (131.5 + 30.0)  # 30 °API
+    alpha = 341.0957 / (sg * 999.016) ** 2
+    vcf_100 = math.exp(-alpha * 40.0 * (1.0 + 0.8 * alpha * 40.0))
+    out = _sg_at_temperature(np.array([sg, sg, sg]), np.array([60.0, 100.0, 20.0]))
+    assert out[0] == sg
+    assert out[1] == pytest.approx(sg * vcf_100, rel=1e-12)
+    assert vcf_100 == pytest.approx(0.9821, abs=5e-4)
+    assert out[2] > sg
+
+
+def test_free_gas_gravity_material_balance_brill_beggs() -> None:
+    """Brill & Beggs (1991) p. 2-29: 40 °API, γ_g 0.8, Rs 200 of 530 scf/STB -> γ_gf 0.666."""
+    scf_stb = 0.178107607  # m³/m³ per scf/STB
+    b = BlackOil(api=40.0, gas_sg=0.8, gor=530.0 * scf_stb)
+    free, dissolved = b._gas_gravities(np.array([200.0 * scf_stb]), np.array([0.0]))
+    assert float(free[0]) == pytest.approx(0.666, abs=0.002)
+    assert float(dissolved[0]) > 0.8
+
+
+def test_trube_reduced_compressibility_decreases_with_pressure() -> None:
+    """Each Trube isotherm falls monotonically with reduced pressure (chart nodes)."""
+    assert np.all(np.diff(oil._TRUBE_LOGPR) > 0)
+    assert np.all(np.diff(oil._TRUBE_LOGCR, axis=1) < 0)
+
+
+def test_trube_route_brill_beggs_example_2_2() -> None:
+    """Brill & Beggs (1991) Example 2.2: γ_o,60 = 0.79, p_b,60 = 2150 psia -> T_pc = 860 °R;
+    c_o = 2.08e-5 /psi at 2150 psia and 200 °F (the book takes p_b from Lasater; rodlift,
+    like Trube, from Standing, which gives about 6 % less)."""
+    assert float(oil._trube_tpc(np.array(0.79), np.array(2150.0))) == pytest.approx(860.0, abs=3.0)
+    co = oil.oil_compressibility(
+        u.psi_to_pa(2150.0),
+        u.degf_to_k(200.0),
+        30.0,
+        0.8,
+        u.scf_per_stb_to_m3_per_m3(530.0),
+        method="trube",
+    )
+    assert u.per_pa_to_per_psi(co) == pytest.approx(2.08e-5, rel=0.08)

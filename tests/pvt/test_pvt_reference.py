@@ -106,20 +106,22 @@ def test_oil_fvf(method: oil.OilFVFMethod) -> None:
 @pytest.mark.parametrize("method", sorted(_cases_by("oil_compressibility", "method")))
 def test_oil_compressibility(method: oil.OilCompressibilityMethod) -> None:
     cases = _cases_by("oil_compressibility", "method")[method]
-    got = [
-        u.per_pa_to_per_psi(
-            oil.oil_compressibility(
-                u.psi_to_pa(c["inputs"]["p"]),
-                u.degf_to_k(c["inputs"]["t"]),
-                c["inputs"]["api"],
-                c["inputs"]["gas_sg"],
-                u.scf_per_stb_to_m3_per_m3(c["inputs"]["rs"]),
-                method=method,
-                separator=_sep(c),
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        got = [
+            u.per_pa_to_per_psi(
+                oil.oil_compressibility(
+                    u.psi_to_pa(c["inputs"]["p"]),
+                    u.degf_to_k(c["inputs"]["t"]),
+                    c["inputs"]["api"],
+                    c["inputs"]["gas_sg"],
+                    u.scf_per_stb_to_m3_per_m3(c["inputs"]["rs"]),
+                    method=method,
+                    separator=_sep(c),
+                )
             )
-        )
-        for c in cases
-    ]
+            for c in cases
+        ]
     assert_close(got, _col(cases, "outputs", "co"), *tolerance("oil_compressibility"), method)
 
 

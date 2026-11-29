@@ -151,3 +151,41 @@ def test_aziz_high_liquid_rate_has_no_transition_region() -> None:
     regimes = {_run("aziz_govier_fogarasi", _state(3.0, vsg)).regime for vsg in range(1, 60)}
     assert FlowRegime.TRANSITION not in regimes
     assert {FlowRegime.SLUG, FlowRegime.ANNULAR} <= regimes
+
+
+# --------------------------------------------------------------------------- #
+# Orkiszewski, modified (Brill & Mukherjee 1999, Eqs. 4.80-4.84)
+# --------------------------------------------------------------------------- #
+FT = 0.3048
+
+
+def _slug_state(vm_fts: float, *, water: bool, rho_g: float = 40.0) -> FlowState:
+    vm = vm_fts * FT
+    vsl, vsg = 0.6 * vm, 0.4 * vm
+    return _state(vsl, vsg, rho_g=rho_g, vso=0.0 if water else vsl, vsw=vsl if water else 0.0)
+
+
+@pytest.mark.parametrize("water", [False, True])
+def test_orkiszewski_modified_is_continuous_at_10_fts(water: bool) -> None:
+    below = _run("orkiszewski_modified", _slug_state(10.0 - 1e-6, water=water))
+    above = _run("orkiszewski_modified", _slug_state(10.0 + 1e-6, water=water))
+    assert below.regime == above.regime == FlowRegime.SLUG
+    assert above.total == pytest.approx(below.total, rel=1e-4)
+
+
+@pytest.mark.parametrize("water", [False, True])
+def test_orkiszewski_modified_density_not_below_no_slip(water: bool) -> None:
+    for vm in (3.0, 8.0, 12.0, 25.0):
+        s = _slug_state(vm, water=water)
+        r = _run("orkiszewski_modified", s)
+        if r.regime == FlowRegime.SLUG:
+            assert r.holdup >= s.no_slip_holdup - 1e-12
+
+
+def test_orkiszewski_modified_equals_original_when_no_modification_applies() -> None:
+    """Below 10 ft/s with the slip density above the no-slip one, both methods agree."""
+    s = _state(0.3, 0.5, rho_g=10.0, diameter=0.1524)
+    a, b = _run("orkiszewski", s), _run("orkiszewski_modified", s)
+    assert a.regime == FlowRegime.SLUG
+    assert a.holdup > s.no_slip_holdup
+    assert b.total == pytest.approx(a.total, rel=1e-12)

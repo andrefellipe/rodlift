@@ -104,7 +104,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 10.86580181,
+    "vsg_annular": 10.33029175,
     "vsg_annular_min": 2.47540164,
     "vsl_dispersed": 2.625057697,
     "vsg_dispersed": 2.47540164
@@ -258,7 +258,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 2.88297224,
+    "vsg_annular": 2.740887642,
     "vsg_annular_min": 0.8638367057,
     "vsl_dispersed": 5.179483414,
     "vsg_dispersed": 0.8638367057
@@ -324,7 +324,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 14.69402981,
+    "vsg_annular": 13.96984863,
     "vsg_annular_min": 7.173348904,
     "vsl_dispersed": 1.921988249,
     "vsg_dispersed": 2.0821383
@@ -346,7 +346,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 16.10634613,
+    "vsg_annular": 15.31256104,
     "vsg_annular_min": 6.436610699,
     "vsl_dispersed": 2.447796345,
     "vsg_dispersed": 2.651755571
@@ -368,7 +368,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 77.61521149,
+    "vsg_annular": 73.79001617,
     "vsg_annular_min": 9.152256012,
     "vsl_dispersed": 3.587157726,
     "vsg_dispersed": 3.886062145
@@ -412,7 +412,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.175658226,
+    "vsg_annular": 3.969865322,
     "vsg_annular_min": 1.190408945,
     "vsl_dispersed": 2.763434887,
     "vsg_dispersed": 1.190408945
@@ -456,7 +456,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 22.52564812,
+    "vsg_annular": 21.41549301,
     "vsg_annular_min": 6.403079987,
     "vsl_dispersed": 3.55885458,
     "vsg_dispersed": 3.855405331
@@ -676,7 +676,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 15.44075775,
+    "vsg_annular": 14.67977524,
     "vsg_annular_min": 2.108963728,
     "vsl_dispersed": 3.890106201,
     "vsg_dispersed": 2.108963728
@@ -720,7 +720,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 23.29475403,
+    "vsg_annular": 22.14669609,
     "vsg_annular_min": 5.600165367,
     "vsl_dispersed": 3.896824837,
     "vsg_dispersed": 4.221520901
@@ -874,7 +874,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 91.9945755,
+    "vsg_annular": 87.46070862,
     "vsg_annular_min": 12.62413692,
     "vsl_dispersed": 3.948682308,
     "vsg_dispersed": 4.277699471
@@ -962,7 +962,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.978581429,
+    "vsg_annular": 4.733216763,
     "vsg_annular_min": 1.493931532,
     "vsl_dispersed": 4.3711586,
     "vsg_dispersed": 1.493931532
@@ -984,7 +984,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 22.00377464,
+    "vsg_annular": 20.91934204,
     "vsg_annular_min": 6.844895363,
     "vsl_dispersed": 2.479732037,
     "vsg_dispersed": 2.686352253
@@ -1006,7 +1006,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 13.88918495,
+    "vsg_annular": 13.20467091,
     "vsg_annular_min": 3.221276045,
     "vsl_dispersed": 2.607721806,
     "vsg_dispersed": 2.825011253
@@ -1050,7 +1050,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 51.75291824,
+    "vsg_annular": 49.20232391,
     "vsg_annular_min": 4.958930492,
     "vsl_dispersed": 1.587383032,
     "vsg_dispersed": 1.719654322
@@ -1072,7 +1072,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 24.96043015,
+    "vsg_annular": 23.73027992,
     "vsg_annular_min": 1.763650894,
     "vsl_dispersed": 2.795218945,
     "vsg_dispersed": 1.763650894
@@ -1138,7 +1138,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 2.347161531,
+    "vsg_annular": 2.231483936,
     "vsg_annular_min": 2.019817352,
     "vsl_dispersed": 1.88756144,
     "vsg_dispersed": 2.019817352
@@ -1182,7 +1182,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 40.26877213,
+    "vsg_annular": 38.28416443,
     "vsg_annular_min": 7.305679798,
     "vsl_dispersed": 4.716659546,
     "vsg_dispersed": 5.109687805
@@ -1226,7 +1226,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 21.64012527,
+    "vsg_annular": 20.57361412,
     "vsg_annular_min": 14.90250778,
     "vsl_dispersed": 1.407261848,
     "vsg_dispersed": 1.524524212
@@ -1292,7 +1292,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 20.96063423,
+    "vsg_annular": 19.92760849,
     "vsg_annular_min": 5.898583889,
     "vsl_dispersed": 2.59357357,
     "vsg_dispersed": 2.809684277
@@ -1380,7 +1380,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.823056698,
+    "vsg_annular": 4.585357189,
     "vsg_annular_min": 3.98118782,
     "vsl_dispersed": 1.524628282,
     "vsg_dispersed": 1.651669383
@@ -1402,7 +1402,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 15.15642834,
+    "vsg_annular": 14.40945911,
     "vsg_annular_min": 4.054989338,
     "vsl_dispersed": 4.072691917,
     "vsg_dispersed": 4.054989338
@@ -1446,7 +1446,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 24.96857262,
+    "vsg_annular": 23.73801994,
     "vsg_annular_min": 6.046651363,
     "vsl_dispersed": 3.338218689,
     "vsg_dispersed": 3.616383076
@@ -1622,7 +1622,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.564963818,
+    "vsg_annular": 7.192131996,
     "vsg_annular_min": 2.450020313,
     "vsl_dispersed": 3.827346087,
     "vsg_dispersed": 2.450020313
@@ -1688,7 +1688,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.235857964,
+    "vsg_annular": 5.928530216,
     "vsg_annular_min": 2.397035122,
     "vsl_dispersed": 3.284659147,
     "vsg_dispersed": 2.397035122
@@ -1710,7 +1710,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 17.9649353,
+    "vsg_annular": 17.0795517,
     "vsg_annular_min": 7.983017921,
     "vsl_dispersed": 1.56277132,
     "vsg_dispersed": 1.692991018
@@ -1776,7 +1776,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 11.25666618,
+    "vsg_annular": 10.70189285,
     "vsg_annular_min": 10.3668375,
     "vsl_dispersed": 1.956755638,
     "vsg_dispersed": 2.119801283
@@ -1798,7 +1798,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 48.45464706,
+    "vsg_annular": 46.06660461,
     "vsg_annular_min": 4.33865881,
     "vsl_dispersed": 2.248146296,
     "vsg_dispersed": 2.435471535
@@ -1886,7 +1886,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 10.45133495,
+    "vsg_annular": 9.936250687,
     "vsg_annular_min": 5.087984562,
     "vsl_dispersed": 2.409231186,
     "vsg_dispersed": 2.609984875
@@ -1908,7 +1908,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 9.51167202,
+    "vsg_annular": 9.042898178,
     "vsg_annular_min": 2.209435701,
     "vsl_dispersed": 3.382590771,
     "vsg_dispersed": 2.209435701
@@ -1952,7 +1952,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 1.89029336,
+    "vsg_annular": 1.797132254,
     "vsg_annular_min": 1.159619331,
     "vsl_dispersed": 3.10272646,
     "vsg_dispersed": 1.159619331
@@ -2194,7 +2194,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 11.3810997,
+    "vsg_annular": 10.82019424,
     "vsg_annular_min": 9.498461723,
     "vsl_dispersed": 2.073470354,
     "vsg_dispersed": 2.246238232
@@ -2238,7 +2238,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 11.35173798,
+    "vsg_annular": 10.79227924,
     "vsg_annular_min": 3.417748451,
     "vsl_dispersed": 2.235918999,
     "vsg_dispersed": 2.422230244
@@ -2282,7 +2282,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.698867321,
+    "vsg_annular": 7.319436073,
     "vsg_annular_min": 0.8248824477,
     "vsl_dispersed": 3.565505981,
     "vsg_dispersed": 0.8248824477
@@ -2326,7 +2326,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.439725876,
+    "vsg_annular": 4.220918179,
     "vsg_annular_min": 1.553608656,
     "vsl_dispersed": 2.724030018,
     "vsg_dispersed": 1.553608656
@@ -2458,7 +2458,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 9.715259552,
+    "vsg_annular": 9.236452103,
     "vsg_annular_min": 2.800580502,
     "vsl_dispersed": 3.663269043,
     "vsg_dispersed": 2.800580502
@@ -2568,7 +2568,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 37.3947525,
+    "vsg_annular": 35.55178833,
     "vsg_annular_min": 1.635878563,
     "vsl_dispersed": 1.725889206,
     "vsg_dispersed": 1.635878563
@@ -2612,7 +2612,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.558583736,
+    "vsg_annular": 4.333918571,
     "vsg_annular_min": 4.173000813,
     "vsl_dispersed": 2.450820446,
     "vsg_dispersed": 2.655039072
@@ -2634,7 +2634,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.065234184,
+    "vsg_annular": 6.717031002,
     "vsg_annular_min": 1.106568575,
     "vsl_dispersed": 4.73712635,
     "vsg_dispersed": 1.106568575
@@ -2678,7 +2678,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 13.20925522,
+    "vsg_annular": 12.55825043,
     "vsg_annular_min": 2.879838228,
     "vsl_dispersed": 2.084635735,
     "vsg_dispersed": 2.258337975
@@ -2700,7 +2700,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.367070198,
+    "vsg_annular": 7.954707146,
     "vsg_annular_min": 2.384953737,
     "vsl_dispersed": 4.069859982,
     "vsg_dispersed": 2.384953737
@@ -2744,7 +2744,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 15.54670429,
+    "vsg_annular": 14.78050137,
     "vsg_annular_min": 0.9503848553,
     "vsl_dispersed": 1.935322523,
     "vsg_dispersed": 0.9503848553
@@ -2766,7 +2766,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 65.8162384,
+    "vsg_annular": 62.57255173,
     "vsg_annular_min": 7.516023159,
     "vsl_dispersed": 1.836523533,
     "vsg_dispersed": 1.989551425
@@ -2854,7 +2854,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 2.162567616,
+    "vsg_annular": 2.055987597,
     "vsg_annular_min": 1.091665864,
     "vsl_dispersed": 1.901698828,
     "vsg_dispersed": 1.091665864
@@ -2876,7 +2876,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 2.278780699,
+    "vsg_annular": 2.16647315,
     "vsg_annular_min": 1.25949049,
     "vsl_dispersed": 1.828199148,
     "vsg_dispersed": 1.25949049
@@ -3008,7 +3008,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.751207829,
+    "vsg_annular": 7.369197369,
     "vsg_annular_min": 3.327799559,
     "vsl_dispersed": 3.204958439,
     "vsg_dispersed": 3.327799559
@@ -3096,7 +3096,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 48.89636612,
+    "vsg_annular": 46.48656082,
     "vsg_annular_min": 9.075304031,
     "vsl_dispersed": 3.907784462,
     "vsg_dispersed": 4.23340416
@@ -3162,7 +3162,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.459799767,
+    "vsg_annular": 6.141435146,
     "vsg_annular_min": 4.567675591,
     "vsl_dispersed": 1.491873503,
     "vsg_dispersed": 1.6161834
@@ -3228,7 +3228,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 33.56351471,
+    "vsg_annular": 31.90937042,
     "vsg_annular_min": 9.236749649,
     "vsl_dispersed": 2.633096695,
     "vsg_dispersed": 2.85249877
@@ -3294,7 +3294,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 40.56652069,
+    "vsg_annular": 38.56723785,
     "vsg_annular_min": 2.389382839,
     "vsl_dispersed": 2.646252155,
     "vsg_dispersed": 2.389382839
@@ -3426,7 +3426,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 40.52301025,
+    "vsg_annular": 38.52587509,
     "vsg_annular_min": 13.52898312,
     "vsl_dispersed": 3.03943634,
     "vsg_dispersed": 3.292697191
@@ -3558,7 +3558,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.632601738,
+    "vsg_annular": 8.20715332,
     "vsg_annular_min": 3.441679478,
     "vsl_dispersed": 1.530294538,
     "vsg_dispersed": 1.65780735
@@ -3646,7 +3646,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 32.69655228,
+    "vsg_annular": 31.08513451,
     "vsg_annular_min": 9.791696548,
     "vsl_dispersed": 2.618059397,
     "vsg_dispersed": 2.836213827
@@ -3668,7 +3668,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 10.34089184,
+    "vsg_annular": 9.831251144,
     "vsg_annular_min": 5.710961819,
     "vsl_dispersed": 1.899267435,
     "vsg_dispersed": 2.05752492
@@ -3712,7 +3712,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 3.231289625,
+    "vsg_annular": 3.072038651,
     "vsg_annular_min": 1.135184884,
     "vsl_dispersed": 2.772314548,
     "vsg_dispersed": 1.135184884
@@ -3866,7 +3866,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 22.76049805,
+    "vsg_annular": 21.63876915,
     "vsg_annular_min": 3.233332396,
     "vsl_dispersed": 4.512696266,
     "vsg_dispersed": 3.233332396
@@ -3910,7 +3910,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 87.34794617,
+    "vsg_annular": 83.04308319,
     "vsg_annular_min": 6.273091793,
     "vsl_dispersed": 3.726588964,
     "vsg_dispersed": 4.037112236
@@ -3932,7 +3932,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 7.331005096,
+    "vsg_annular": 6.969703674,
     "vsg_annular_min": 0.6100952625,
     "vsl_dispersed": 2.332132578,
     "vsg_dispersed": 0.6100952625
@@ -3998,7 +3998,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 12.50228214,
+    "vsg_annular": 11.88611889,
     "vsg_annular_min": 4.653071404,
     "vsl_dispersed": 2.444193363,
     "vsg_dispersed": 2.647850275
@@ -4020,7 +4020,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 25.78659439,
+    "vsg_annular": 24.515728,
     "vsg_annular_min": 8.634821892,
     "vsl_dispersed": 1.95019865,
     "vsg_dispersed": 2.11269927
@@ -4130,7 +4130,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 17.75994682,
+    "vsg_annular": 16.88466644,
     "vsg_annular_min": 13.02336025,
     "vsl_dispersed": 2.063673019,
     "vsg_dispersed": 2.235631704
@@ -4218,7 +4218,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 1.775338888,
+    "vsg_annular": 1.687843084,
     "vsg_annular_min": 1.354039073,
     "vsl_dispersed": 1.56939888,
     "vsg_dispersed": 1.354039073
@@ -4240,7 +4240,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 14.57186985,
+    "vsg_annular": 13.85371017,
     "vsg_annular_min": 6.489167213,
     "vsl_dispersed": 2.687026262,
     "vsg_dispersed": 2.91092515
@@ -4262,7 +4262,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 6.958332062,
+    "vsg_annular": 6.615396976,
     "vsg_annular_min": 1.559961915,
     "vsl_dispersed": 5.997816086,
     "vsg_dispersed": 1.559961915
@@ -4306,7 +4306,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.930786133,
+    "vsg_annular": 4.687777042,
     "vsg_annular_min": 1.671540856,
     "vsl_dispersed": 1.898577213,
     "vsg_dispersed": 1.671540856
@@ -4328,7 +4328,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 10.37991428,
+    "vsg_annular": 9.868350029,
     "vsg_annular_min": 2.493443012,
     "vsl_dispersed": 4.463585854,
     "vsg_dispersed": 2.493443012
@@ -4350,7 +4350,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 5.729972363,
+    "vsg_annular": 5.447576523,
     "vsg_annular_min": 1.201447725,
     "vsl_dispersed": 3.518885612,
     "vsg_dispersed": 1.201447725
@@ -4372,7 +4372,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 69.83882904,
+    "vsg_annular": 66.39689636,
     "vsg_annular_min": 7.670104027,
     "vsl_dispersed": 2.047756672,
     "vsg_dispersed": 2.218384981
@@ -4416,7 +4416,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 35.11029434,
+    "vsg_annular": 33.37992096,
     "vsg_annular_min": 6.658910751,
     "vsl_dispersed": 2.916128159,
     "vsg_dispersed": 3.159120321
@@ -4438,7 +4438,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.274930716,
+    "vsg_annular": 3.113528967,
     "vsg_annular_min": 1.337386966,
     "vsl_dispersed": 3.339021921,
     "vsg_dispersed": 1.337386966
@@ -4460,7 +4460,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 117.8423996,
+    "vsg_annular": 112.0346603,
     "vsg_annular_min": 6.74148941,
     "vsl_dispersed": 3.777592182,
     "vsg_dispersed": 4.092365265
@@ -4482,7 +4482,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 14.26285267,
+    "vsg_annular": 13.55992222,
     "vsg_annular_min": 7.890946865,
     "vsl_dispersed": 2.149033546,
     "vsg_dispersed": 2.328096867
@@ -4504,7 +4504,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 39.96766281,
+    "vsg_annular": 37.9978981,
     "vsg_annular_min": 6.9072752,
     "vsl_dispersed": 3.389393091,
     "vsg_dispersed": 3.671808481
@@ -4614,7 +4614,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 24.58210754,
+    "vsg_annular": 23.37060356,
     "vsg_annular_min": 1.60698998,
     "vsl_dispersed": 4.210615158,
     "vsg_dispersed": 1.60698998
@@ -4680,7 +4680,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 7.729355335,
+    "vsg_annular": 7.348421574,
     "vsg_annular_min": 4.975174427,
     "vsl_dispersed": 1.989614487,
     "vsg_dispersed": 2.155401945
@@ -4790,7 +4790,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 1.220893145,
+    "vsg_annular": 1.160722613,
     "vsg_annular_min": 0.9906096458,
     "vsl_dispersed": 2.38216877,
     "vsg_dispersed": 0.9906096458
@@ -4812,7 +4812,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.469527245,
+    "vsg_annular": 8.052114487,
     "vsg_annular_min": 5.138801098,
     "vsl_dispersed": 1.367454648,
     "vsg_dispersed": 1.481399655
@@ -4878,7 +4878,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 1.80800271,
+    "vsg_annular": 1.718897104,
     "vsg_annular_min": 0.8227970004,
     "vsl_dispersed": 1.948449373,
     "vsg_dispersed": 0.8227970004
@@ -4922,7 +4922,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 15.57620239,
+    "vsg_annular": 14.80854416,
     "vsg_annular_min": 5.366139412,
     "vsl_dispersed": 3.794118881,
     "vsg_dispersed": 4.110268116
@@ -4944,7 +4944,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 14.25668812,
+    "vsg_annular": 13.55406284,
     "vsg_annular_min": 10.06707287,
     "vsl_dispersed": 1.449143052,
     "vsg_dispersed": 1.569893956
@@ -4966,7 +4966,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 14.77231789,
+    "vsg_annular": 14.04428005,
     "vsg_annular_min": 3.103207827,
     "vsl_dispersed": 5.739753723,
     "vsg_dispersed": 3.103207827
@@ -4988,7 +4988,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 6.814329147,
+    "vsg_annular": 6.478491783,
     "vsg_annular_min": 1.772159696,
     "vsl_dispersed": 1.802550554,
     "vsg_dispersed": 1.772159696
@@ -5010,7 +5010,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.544390202,
+    "vsg_annular": 4.320424557,
     "vsg_annular_min": 2.09424305,
     "vsl_dispersed": 1.385284424,
     "vsg_dispersed": 1.500716567
@@ -5142,7 +5142,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 3.974894047,
+    "vsg_annular": 3.778995275,
     "vsg_annular_min": 0.8004392385,
     "vsl_dispersed": 2.871604204,
     "vsg_dispersed": 0.8004392385
@@ -5164,7 +5164,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.627656937,
+    "vsg_annular": 3.448871136,
     "vsg_annular_min": 1.393244267,
     "vsl_dispersed": 4.677265644,
     "vsg_dispersed": 1.393244267
@@ -5186,7 +5186,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 9.609787941,
+    "vsg_annular": 9.13617897,
     "vsg_annular_min": 3.913680077,
     "vsl_dispersed": 2.838158131,
     "vsg_dispersed": 3.074653625
@@ -5296,7 +5296,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.059585571,
+    "vsg_annular": 5.760944843,
     "vsg_annular_min": 4.078907013,
     "vsl_dispersed": 1.977181196,
     "vsg_dispersed": 2.141932487
@@ -5340,7 +5340,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 4.25684309,
+    "vsg_annular": 4.047048569,
     "vsg_annular_min": 0.9333717227,
     "vsl_dispersed": 1.916226506,
     "vsg_dispersed": 0.9333717227
@@ -5384,7 +5384,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.213202477,
+    "vsg_annular": 6.857707024,
     "vsg_annular_min": 1.794032693,
     "vsl_dispersed": 5.233094215,
     "vsg_dispersed": 1.794032693
@@ -5406,7 +5406,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.787822723,
+    "vsg_annular": 3.601143599,
     "vsg_annular_min": 1.045730114,
     "vsl_dispersed": 1.430324554,
     "vsg_dispersed": 1.045730114
@@ -5450,7 +5450,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 2.527051449,
+    "vsg_annular": 2.402508259,
     "vsg_annular_min": 0.7894500494,
     "vsl_dispersed": 3.073840141,
     "vsg_dispersed": 0.7894500494
@@ -5494,7 +5494,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 10.36843872,
+    "vsg_annular": 9.857440948,
     "vsg_annular_min": 1.332490563,
     "vsl_dispersed": 4.809656143,
     "vsg_dispersed": 1.332490563
@@ -5670,7 +5670,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 90.88185883,
+    "vsg_annular": 86.40283966,
     "vsg_annular_min": 16.43541145,
     "vsl_dispersed": 4.427091599,
     "vsg_dispersed": 4.795971394
@@ -5780,7 +5780,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 18.15551567,
+    "vsg_annular": 17.26074028,
     "vsg_annular_min": 1.436963081,
     "vsl_dispersed": 3.919261456,
     "vsg_dispersed": 1.436963081
@@ -5802,7 +5802,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.60513401,
+    "vsg_annular": 3.427458763,
     "vsg_annular_min": 0.9690089226,
     "vsl_dispersed": 4.943106174,
     "vsg_dispersed": 0.9690089226
@@ -5934,7 +5934,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 26.18688583,
+    "vsg_annular": 24.89629173,
     "vsg_annular_min": 11.5464983,
     "vsl_dispersed": 2.335537434,
     "vsg_dispersed": 2.530142784
@@ -6000,7 +6000,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 29.22978592,
+    "vsg_annular": 27.78922653,
     "vsg_annular_min": 13.12656975,
     "vsl_dispersed": 2.329727173,
     "vsg_dispersed": 2.523848295
@@ -6022,7 +6022,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 4.758733273,
+    "vsg_annular": 4.524203777,
     "vsg_annular_min": 3.143385649,
     "vsl_dispersed": 2.461275578,
     "vsg_dispersed": 2.666354656
@@ -6088,7 +6088,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.857993126,
+    "vsg_annular": 4.618571281,
     "vsg_annular_min": 3.668242693,
     "vsl_dispersed": 2.032184601,
     "vsg_dispersed": 2.201520681
@@ -6176,7 +6176,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 16.93868065,
+    "vsg_annular": 16.10387421,
     "vsg_annular_min": 10.50347328,
     "vsl_dispersed": 2.228669405,
     "vsg_dispersed": 2.414378881
@@ -6198,7 +6198,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.440859556,
+    "vsg_annular": 3.27128005,
     "vsg_annular_min": 2.76859045,
     "vsl_dispersed": 1.279676676,
     "vsg_dispersed": 1.386305332
@@ -6264,7 +6264,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 23.15000534,
+    "vsg_annular": 22.00908089,
     "vsg_annular_min": 4.449548244,
     "vsl_dispersed": 1.809321642,
     "vsg_dispersed": 1.960079908
@@ -6286,7 +6286,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 51.90001678,
+    "vsg_annular": 49.34217834,
     "vsg_annular_min": 10.58041,
     "vsl_dispersed": 4.431435585,
     "vsg_dispersed": 4.800681114
@@ -6396,7 +6396,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 149.1086884,
+    "vsg_annular": 141.760025,
     "vsg_annular_min": 5.491068363,
     "vsl_dispersed": 1.745424747,
     "vsg_dispersed": 1.890863538
@@ -6418,7 +6418,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 16.85093689,
+    "vsg_annular": 16.02045441,
     "vsg_annular_min": 3.087807178,
     "vsl_dispersed": 5.190235138,
     "vsg_dispersed": 3.087807178
@@ -6440,7 +6440,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 24.60090637,
+    "vsg_annular": 23.38847542,
     "vsg_annular_min": 10.07002544,
     "vsl_dispersed": 1.547033429,
     "vsg_dispersed": 1.675938129
@@ -6550,7 +6550,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.922512293,
+    "vsg_annular": 3.729195356,
     "vsg_annular_min": 1.097637177,
     "vsl_dispersed": 1.990462065,
     "vsg_dispersed": 1.097637177
@@ -6638,7 +6638,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 10.5817585,
+    "vsg_annular": 10.06024742,
     "vsg_annular_min": 2.166184187,
     "vsl_dispersed": 3.516674042,
     "vsg_dispersed": 2.166184187
@@ -6660,7 +6660,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.117677689,
+    "vsg_annular": 3.914741993,
     "vsg_annular_min": 3.035737038,
     "vsl_dispersed": 2.170128345,
     "vsg_dispersed": 2.350954771
@@ -6814,7 +6814,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 24.07551384,
+    "vsg_annular": 22.88897896,
     "vsg_annular_min": 5.667252064,
     "vsl_dispersed": 3.485662937,
     "vsg_dispersed": 3.776100874
@@ -6836,7 +6836,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 13.44263935,
+    "vsg_annular": 12.78013229,
     "vsg_annular_min": 3.021869898,
     "vsl_dispersed": 5.262951851,
     "vsg_dispersed": 3.021869898
@@ -6858,7 +6858,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 61.17764282,
+    "vsg_annular": 58.16256332,
     "vsg_annular_min": 10.16950417,
     "vsl_dispersed": 3.719997406,
     "vsg_dispersed": 4.029972076
@@ -6880,7 +6880,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 14.58881378,
+    "vsg_annular": 13.86981869,
     "vsg_annular_min": 12.28946304,
     "vsl_dispersed": 1.518037558,
     "vsg_dispersed": 1.644524574
@@ -6990,7 +6990,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 18.66130638,
+    "vsg_annular": 17.74160385,
     "vsg_annular_min": 4.702633858,
     "vsl_dispersed": 3.757911205,
     "vsg_dispersed": 4.07104826
@@ -7012,7 +7012,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 21.24108505,
+    "vsg_annular": 20.19424057,
     "vsg_annular_min": 4.947582722,
     "vsl_dispersed": 4.768304825,
     "vsg_dispersed": 4.947582722
@@ -7056,7 +7056,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 13.71715546,
+    "vsg_annular": 13.04111958,
     "vsg_annular_min": 7.314111233,
     "vsl_dispersed": 1.833091736,
     "vsg_dispersed": 1.985837102
@@ -7100,7 +7100,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 11.92325306,
+    "vsg_annular": 11.33562851,
     "vsg_annular_min": 7.786313534,
     "vsl_dispersed": 1.676943421,
     "vsg_dispersed": 1.816674113
@@ -7166,7 +7166,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.168963909,
+    "vsg_annular": 5.864932537,
     "vsg_annular_min": 1.05442071,
     "vsl_dispersed": 4.82304287,
     "vsg_dispersed": 1.05442071
@@ -7210,7 +7210,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 5.543450356,
+    "vsg_annular": 5.270246983,
     "vsg_annular_min": 1.14176333,
     "vsl_dispersed": 1.85044241,
     "vsg_dispersed": 1.14176333
@@ -7298,7 +7298,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 42.69232178,
+    "vsg_annular": 40.58827209,
     "vsg_annular_min": 8.598976135,
     "vsl_dispersed": 4.378864288,
     "vsg_dispersed": 4.743728161
@@ -7364,7 +7364,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.915498018,
+    "vsg_annular": 3.722526789,
     "vsg_annular_min": 1.679649949,
     "vsl_dispersed": 2.151054144,
     "vsg_dispersed": 1.679649949
@@ -7496,7 +7496,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 18.50167847,
+    "vsg_annular": 17.58984184,
     "vsg_annular_min": 1.073424697,
     "vsl_dispersed": 4.548397064,
     "vsg_dispersed": 1.073424697
@@ -7518,7 +7518,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 7.826353073,
+    "vsg_annular": 7.440638542,
     "vsg_annular_min": 1.763932347,
     "vsl_dispersed": 4.581715107,
     "vsg_dispersed": 1.763932347
@@ -7584,7 +7584,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.708539486,
+    "vsg_annular": 4.476483822,
     "vsg_annular_min": 2.390466928,
     "vsl_dispersed": 2.690336227,
     "vsg_dispersed": 2.390466928
@@ -7606,7 +7606,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.422575951,
+    "vsg_annular": 6.1060462,
     "vsg_annular_min": 1.437312007,
     "vsl_dispersed": 4.343018532,
     "vsg_dispersed": 1.437312007
@@ -7716,7 +7716,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 1.880074739,
+    "vsg_annular": 1.787417173,
     "vsg_annular_min": 0.7221916914,
     "vsl_dispersed": 1.856220245,
     "vsg_dispersed": 0.7221916914
@@ -7782,7 +7782,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.992860794,
+    "vsg_annular": 8.549656868,
     "vsg_annular_min": 1.731262565,
     "vsl_dispersed": 5.820501804,
     "vsg_dispersed": 1.731262565
@@ -7826,7 +7826,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 24.10629463,
+    "vsg_annular": 22.9182415,
     "vsg_annular_min": 12.38919544,
     "vsl_dispersed": 2.264547348,
     "vsg_dispersed": 2.453243732
@@ -7936,7 +7936,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 21.31066132,
+    "vsg_annular": 20.26038551,
     "vsg_annular_min": 7.755648136,
     "vsl_dispersed": 2.871118546,
     "vsg_dispersed": 3.110360146
@@ -7958,7 +7958,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 28.11342239,
+    "vsg_annular": 26.72788048,
     "vsg_annular_min": 9.982124329,
     "vsl_dispersed": 3.57605505,
     "vsg_dispersed": 3.874035358
@@ -8090,7 +8090,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 21.23933411,
+    "vsg_annular": 20.19257545,
     "vsg_annular_min": 6.169221878,
     "vsl_dispersed": 1.615200281,
     "vsg_dispersed": 1.749791145
@@ -8134,7 +8134,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.772874832,
+    "vsg_annular": 8.340512276,
     "vsg_annular_min": 3.321960926,
     "vsl_dispersed": 2.776286602,
     "vsg_dispersed": 3.00762701
@@ -8156,7 +8156,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 22.21917534,
+    "vsg_annular": 21.12412834,
     "vsg_annular_min": 7.63282156,
     "vsl_dispersed": 3.260715723,
     "vsg_dispersed": 3.532422066
@@ -8178,7 +8178,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 6.430017471,
+    "vsg_annular": 6.113121033,
     "vsg_annular_min": 3.641097307,
     "vsl_dispersed": 2.131846428,
     "vsg_dispersed": 2.309488058
@@ -8244,7 +8244,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 42.19758606,
+    "vsg_annular": 40.11791992,
     "vsg_annular_min": 8.960613251,
     "vsl_dispersed": 3.294013739,
     "vsg_dispersed": 3.568485737
@@ -8310,7 +8310,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 24.61700058,
+    "vsg_annular": 23.40377617,
     "vsg_annular_min": 5.85548687,
     "vsl_dispersed": 3.555508137,
     "vsg_dispersed": 3.851775408
@@ -8354,7 +8354,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 21.92110443,
+    "vsg_annular": 20.84074593,
     "vsg_annular_min": 5.893017769,
     "vsl_dispersed": 2.409292936,
     "vsg_dispersed": 2.610043764
@@ -8376,7 +8376,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 95.81518555,
+    "vsg_annular": 91.09302521,
     "vsg_annular_min": 4.595859051,
     "vsl_dispersed": 3.820539951,
     "vsg_dispersed": 4.138883591
@@ -8596,7 +8596,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 5.177157879,
+    "vsg_annular": 4.922006607,
     "vsg_annular_min": 2.171461582,
     "vsl_dispersed": 4.238084793,
     "vsg_dispersed": 2.171461582
@@ -8684,7 +8684,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 5.373568058,
+    "vsg_annular": 5.108736992,
     "vsg_annular_min": 1.310774565,
     "vsl_dispersed": 3.152589798,
     "vsg_dispersed": 1.310774565
@@ -8728,7 +8728,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.570480824,
+    "vsg_annular": 6.246661186,
     "vsg_annular_min": 4.485240459,
     "vsl_dispersed": 1.740198135,
     "vsg_dispersed": 1.885197878
@@ -8750,7 +8750,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 7.512618542,
+    "vsg_annular": 7.142366409,
     "vsg_annular_min": 1.211463213,
     "vsl_dispersed": 3.971709251,
     "vsg_dispersed": 1.211463213
@@ -8772,7 +8772,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.889130592,
+    "vsg_annular": 6.549606323,
     "vsg_annular_min": 1.888708711,
     "vsl_dispersed": 3.712049007,
     "vsg_dispersed": 1.888708711
@@ -8816,7 +8816,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 21.68785667,
+    "vsg_annular": 20.61899185,
     "vsg_annular_min": 4.65372467,
     "vsl_dispersed": 4.522537231,
     "vsg_dispersed": 4.65372467
@@ -8838,7 +8838,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 17.73768997,
+    "vsg_annular": 16.86350632,
     "vsg_annular_min": 10.91994381,
     "vsl_dispersed": 2.451650858,
     "vsg_dispersed": 2.65593195
@@ -8904,7 +8904,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 31.84582901,
+    "vsg_annular": 30.27633858,
     "vsg_annular_min": 7.970169544,
     "vsl_dispersed": 3.686243057,
     "vsg_dispersed": 3.993399858
@@ -8948,7 +8948,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 24.39348221,
+    "vsg_annular": 23.19127464,
     "vsg_annular_min": 10.70618916,
     "vsl_dispersed": 2.440982342,
     "vsg_dispersed": 2.644376278
@@ -9036,7 +9036,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 35.56632996,
+    "vsg_annular": 33.81347656,
     "vsg_annular_min": 11.4072752,
     "vsl_dispersed": 3.783121109,
     "vsg_dispersed": 4.098358154
@@ -9102,7 +9102,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.092040062,
+    "vsg_annular": 3.890367985,
     "vsg_annular_min": 1.478766441,
     "vsl_dispersed": 1.099640608,
     "vsg_dispersed": 1.191268444
@@ -9146,7 +9146,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 24.3289566,
+    "vsg_annular": 23.12992859,
     "vsg_annular_min": 5.823100567,
     "vsl_dispersed": 3.806899309,
     "vsg_dispersed": 4.124110699
@@ -9168,7 +9168,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.12020874,
+    "vsg_annular": 7.720012665,
     "vsg_annular_min": 7.178771019,
     "vsl_dispersed": 1.416620255,
     "vsg_dispersed": 1.53466332
@@ -9212,7 +9212,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.762652397,
+    "vsg_annular": 4.527929783,
     "vsg_annular_min": 3.318948507,
     "vsl_dispersed": 1.698912382,
     "vsg_dispersed": 1.840471625
@@ -9278,7 +9278,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 15.86242294,
+    "vsg_annular": 15.08065891,
     "vsg_annular_min": 6.250768185,
     "vsl_dispersed": 3.929444551,
     "vsg_dispersed": 4.256874084
@@ -9322,7 +9322,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 13.78570938,
+    "vsg_annular": 13.10629463,
     "vsg_annular_min": 2.433669806,
     "vsl_dispersed": 5.792165756,
     "vsg_dispersed": 2.433669806
@@ -9344,7 +9344,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 28.08552551,
+    "vsg_annular": 26.7013588,
     "vsg_annular_min": 11.26877117,
     "vsl_dispersed": 3.061842918,
     "vsg_dispersed": 3.316966057
@@ -9366,7 +9366,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 47.75740051,
+    "vsg_annular": 45.40372467,
     "vsg_annular_min": 3.212410927,
     "vsl_dispersed": 2.014889479,
     "vsg_dispersed": 2.182783127
@@ -9388,7 +9388,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 1.591362476,
+    "vsg_annular": 1.512933731,
     "vsg_annular_min": 0.7398253679,
     "vsl_dispersed": 2.367951393,
     "vsg_dispersed": 0.7398253679
@@ -9498,7 +9498,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 18.80316734,
+    "vsg_annular": 17.87647247,
     "vsg_annular_min": 8.818821907,
     "vsl_dispersed": 2.278917789,
     "vsg_dispersed": 2.468809128
@@ -9542,7 +9542,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 21.29327011,
+    "vsg_annular": 20.24385262,
     "vsg_annular_min": 2.513809443,
     "vsl_dispersed": 3.04569006,
     "vsg_dispersed": 2.513809443
@@ -9586,7 +9586,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.931221008,
+    "vsg_annular": 7.540338516,
     "vsg_annular_min": 0.9519199729,
     "vsl_dispersed": 3.859074116,
     "vsg_dispersed": 0.9519199729
@@ -9784,7 +9784,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 8.384003639,
+    "vsg_annular": 7.970806122,
     "vsg_annular_min": 1.21814394,
     "vsl_dispersed": 5.016828537,
     "vsg_dispersed": 1.21814394
@@ -9872,7 +9872,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 17.14677048,
+    "vsg_annular": 16.30171013,
     "vsg_annular_min": 9.545610428,
     "vsl_dispersed": 1.533208609,
     "vsg_dispersed": 1.660961747
@@ -9916,7 +9916,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.645875454,
+    "vsg_annular": 7.269056797,
     "vsg_annular_min": 1.099022627,
     "vsl_dispersed": 3.521249294,
     "vsg_dispersed": 1.099022627
@@ -10026,7 +10026,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.242886543,
+    "vsg_annular": 7.836644173,
     "vsg_annular_min": 4.455481529,
     "vsl_dispersed": 2.606760979,
     "vsg_dispersed": 2.823975325
@@ -10092,7 +10092,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 19.06669235,
+    "vsg_annular": 18.12700844,
     "vsg_annular_min": 5.534452915,
     "vsl_dispersed": 3.054806709,
     "vsg_dispersed": 3.309351206
@@ -10114,7 +10114,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.591238499,
+    "vsg_annular": 4.364964008,
     "vsg_annular_min": 4.090294361,
     "vsl_dispersed": 2.063204765,
     "vsg_dispersed": 2.23512578
@@ -10136,7 +10136,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 1.783378839,
+    "vsg_annular": 1.695486784,
     "vsg_annular_min": 1.383647919,
     "vsl_dispersed": 1.755873084,
     "vsg_dispersed": 1.383647919
@@ -10222,9 +10222,9 @@
     "vsg": 14.79578971862793
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 14.95814705,
+    "vsg_annular": 14.22094917,
     "vsg_annular_min": 10.32875061,
     "vsl_dispersed": 2.496587515,
     "vsg_dispersed": 2.704618692
@@ -10268,7 +10268,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.474105835,
+    "vsg_annular": 3.302887917,
     "vsg_annular_min": 1.104663253,
     "vsl_dispersed": 2.979211569,
     "vsg_dispersed": 1.104663253
@@ -10334,7 +10334,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.989319324,
+    "vsg_annular": 6.644857883,
     "vsg_annular_min": 2.990595341,
     "vsl_dispersed": 2.943319798,
     "vsg_dispersed": 2.990595341
@@ -10378,7 +10378,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.082441807,
+    "vsg_annular": 3.881242752,
     "vsg_annular_min": 2.726828814,
     "vsl_dispersed": 1.806411505,
     "vsg_dispersed": 1.956932545
@@ -10422,7 +10422,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 34.57610703,
+    "vsg_annular": 32.87205887,
     "vsg_annular_min": 3.788421392,
     "vsl_dispersed": 2.00785923,
     "vsg_dispersed": 2.175164223
@@ -10444,7 +10444,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 62.34490204,
+    "vsg_annular": 59.27229309,
     "vsg_annular_min": 17.80264282,
     "vsl_dispersed": 4.163817406,
     "vsg_dispersed": 4.510773659
@@ -10554,7 +10554,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 1.368136406,
+    "vsg_annular": 1.300709128,
     "vsg_annular_min": 0.985249579,
     "vsl_dispersed": 2.729125023,
     "vsg_dispersed": 0.985249579
@@ -10576,7 +10576,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 56.93497467,
+    "vsg_annular": 54.12899017,
     "vsg_annular_min": 3.938057423,
     "vsl_dispersed": 2.002127171,
     "vsg_dispersed": 2.168953419
@@ -10598,7 +10598,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 3.266662836,
+    "vsg_annular": 3.105668545,
     "vsg_annular_min": 1.654659748,
     "vsl_dispersed": 1.766009808,
     "vsg_dispersed": 1.654659748
@@ -10620,7 +10620,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 21.56494331,
+    "vsg_annular": 20.50213623,
     "vsg_annular_min": 3.666142225,
     "vsl_dispersed": 3.947516441,
     "vsg_dispersed": 3.666142225
@@ -10664,7 +10664,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 5.30629015,
+    "vsg_annular": 5.044775009,
     "vsg_annular_min": 4.440443993,
     "vsl_dispersed": 1.725046158,
     "vsg_dispersed": 1.868784308
@@ -10752,7 +10752,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 5.358727455,
+    "vsg_annular": 5.094628334,
     "vsg_annular_min": 0.9863055348,
     "vsl_dispersed": 5.056837082,
     "vsg_dispersed": 0.9863055348
@@ -10818,7 +10818,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 20.40787888,
+    "vsg_annular": 19.4020977,
     "vsg_annular_min": 4.145525455,
     "vsl_dispersed": 4.370880127,
     "vsg_dispersed": 4.145525455
@@ -10906,7 +10906,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 22.92778969,
+    "vsg_annular": 21.79781723,
     "vsg_annular_min": 11.414814,
     "vsl_dispersed": 2.61172843,
     "vsg_dispersed": 2.829344988
@@ -10972,7 +10972,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.679734707,
+    "vsg_annular": 4.449098587,
     "vsg_annular_min": 0.8311178088,
     "vsl_dispersed": 4.328980446,
     "vsg_dispersed": 0.8311178088
@@ -11016,7 +11016,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 10.65536499,
+    "vsg_annular": 10.13022614,
     "vsg_annular_min": 1.782645822,
     "vsl_dispersed": 6.188187599,
     "vsg_dispersed": 1.782645822
@@ -11126,7 +11126,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 6.699175835,
+    "vsg_annular": 6.369013786,
     "vsg_annular_min": 1.964220643,
     "vsl_dispersed": 2.213436604,
     "vsg_dispersed": 1.964220643
@@ -11148,7 +11148,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 119.5984268,
+    "vsg_annular": 113.7041397,
     "vsg_annular_min": 8.435432434,
     "vsl_dispersed": 2.957524776,
     "vsg_dispersed": 3.203964233
@@ -11236,7 +11236,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 35.72177505,
+    "vsg_annular": 33.96126175,
     "vsg_annular_min": 4.672832966,
     "vsl_dispersed": 4.03853035,
     "vsg_dispersed": 4.375050068
@@ -11302,7 +11302,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 7.650675297,
+    "vsg_annular": 7.273619652,
     "vsg_annular_min": 1.147752523,
     "vsl_dispersed": 4.527111053,
     "vsg_dispersed": 1.147752523
@@ -11346,7 +11346,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 5.267869473,
+    "vsg_annular": 5.008247852,
     "vsg_annular_min": 2.877174616,
     "vsl_dispersed": 1.936081171,
     "vsg_dispersed": 2.097406626
@@ -11368,7 +11368,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 13.68827724,
+    "vsg_annular": 13.0136652,
     "vsg_annular_min": 3.793409824,
     "vsl_dispersed": 2.492062807,
     "vsg_dispersed": 2.699717522
@@ -11390,7 +11390,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 106.7002335,
+    "vsg_annular": 101.4416199,
     "vsg_annular_min": 11.48613453,
     "vsl_dispersed": 2.957629681,
     "vsg_dispersed": 3.204072952
@@ -11412,7 +11412,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.608137131,
+    "vsg_annular": 6.282461643,
     "vsg_annular_min": 1.773719907,
     "vsl_dispersed": 3.42488265,
     "vsg_dispersed": 1.773719907
@@ -11434,7 +11434,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 23.11865425,
+    "vsg_annular": 21.97927666,
     "vsg_annular_min": 5.331934929,
     "vsl_dispersed": 2.815709114,
     "vsg_dispersed": 3.050325632
@@ -11522,7 +11522,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.212835312,
+    "vsg_annular": 7.808073997,
     "vsg_annular_min": 2.110187292,
     "vsl_dispersed": 5.14591217,
     "vsg_dispersed": 2.110187292
@@ -11544,7 +11544,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 27.07820702,
+    "vsg_annular": 25.74368477,
     "vsg_annular_min": 2.993491173,
     "vsl_dispersed": 2.404234409,
     "vsg_dispersed": 2.604569197
@@ -11632,7 +11632,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 9.271001816,
+    "vsg_annular": 8.814089775,
     "vsg_annular_min": 3.126951456,
     "vsl_dispersed": 4.998238564,
     "vsg_dispersed": 3.126951456
@@ -11654,7 +11654,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 49.86345291,
+    "vsg_annular": 47.40597916,
     "vsg_annular_min": 10.50907707,
     "vsl_dispersed": 4.620604515,
     "vsg_dispersed": 5.005620003
@@ -11720,7 +11720,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 32.44464493,
+    "vsg_annular": 30.8456459,
     "vsg_annular_min": 6.669043541,
     "vsl_dispersed": 4.146973133,
     "vsg_dispersed": 4.492519379
@@ -11764,7 +11764,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 16.16430473,
+    "vsg_annular": 15.36766338,
     "vsg_annular_min": 3.052477598,
     "vsl_dispersed": 4.882675171,
     "vsg_dispersed": 3.052477598
@@ -11786,7 +11786,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 1.699452519,
+    "vsg_annular": 1.615696788,
     "vsg_annular_min": 0.9390223026,
     "vsl_dispersed": 2.952111721,
     "vsg_dispersed": 0.9390223026
@@ -11830,7 +11830,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 12.75250149,
+    "vsg_annular": 12.12400723,
     "vsg_annular_min": 6.393922806,
     "vsl_dispersed": 1.877001286,
     "vsg_dispersed": 2.033404827
@@ -11896,7 +11896,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 1.939641118,
+    "vsg_annular": 1.844047785,
     "vsg_annular_min": 0.9434951544,
     "vsl_dispersed": 2.590785027,
     "vsg_dispersed": 0.9434951544
@@ -11940,7 +11940,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 3.165753365,
+    "vsg_annular": 3.009732485,
     "vsg_annular_min": 1.887437582,
     "vsl_dispersed": 2.625927448,
     "vsg_dispersed": 1.887437582
@@ -11984,7 +11984,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 32.29488754,
+    "vsg_annular": 30.70326805,
     "vsg_annular_min": 5.196720123,
     "vsl_dispersed": 3.055727482,
     "vsg_dispersed": 3.310342073
@@ -12138,7 +12138,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 15.01585579,
+    "vsg_annular": 14.27581501,
     "vsg_annular_min": 8.273350716,
     "vsl_dispersed": 2.437918663,
     "vsg_dispersed": 2.641054869
@@ -12160,7 +12160,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 9.395301819,
+    "vsg_annular": 8.932263374,
     "vsg_annular_min": 7.54691124,
     "vsl_dispersed": 1.923539519,
     "vsg_dispersed": 2.083817482
@@ -12204,7 +12204,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.744836807,
+    "vsg_annular": 8.313857079,
     "vsg_annular_min": 2.538346529,
     "vsl_dispersed": 3.892757893,
     "vsg_dispersed": 2.538346529
@@ -12292,7 +12292,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 6.814734459,
+    "vsg_annular": 6.478877544,
     "vsg_annular_min": 2.375114441,
     "vsl_dispersed": 3.248750925,
     "vsg_dispersed": 2.375114441
@@ -12314,7 +12314,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 16.29495621,
+    "vsg_annular": 15.49187374,
     "vsg_annular_min": 12.90255165,
     "vsl_dispersed": 1.926627517,
     "vsg_dispersed": 2.087159634
@@ -12380,7 +12380,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 13.68643665,
+    "vsg_annular": 13.01191425,
     "vsg_annular_min": 1.144506454,
     "vsl_dispersed": 1.399342418,
     "vsg_dispersed": 1.144506454
@@ -12402,7 +12402,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.250734329,
+    "vsg_annular": 4.041241646,
     "vsg_annular_min": 0.9714916348,
     "vsl_dispersed": 1.806362987,
     "vsg_dispersed": 0.9714916348
@@ -12468,7 +12468,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 76.7855072,
+    "vsg_annular": 73.00121307,
     "vsg_annular_min": 12.59627342,
     "vsl_dispersed": 5.388353825,
     "vsg_dispersed": 5.83743
@@ -12556,7 +12556,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 5.604749203,
+    "vsg_annular": 5.32852459,
     "vsg_annular_min": 0.9403973222,
     "vsl_dispersed": 1.82282722,
     "vsg_dispersed": 0.9403973222
@@ -12578,7 +12578,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 6.316925049,
+    "vsg_annular": 6.005601406,
     "vsg_annular_min": 2.717935324,
     "vsl_dispersed": 2.387698174,
     "vsg_dispersed": 2.586649656
@@ -12600,7 +12600,7 @@
    "outputs": {
     "pattern": 6,
     "level": 0.0,
-    "vsg_annular": 15.11998653,
+    "vsg_annular": 14.37481403,
     "vsg_annular_min": 5.595310211,
     "vsl_dispersed": 2.314261436,
     "vsg_dispersed": 2.507094622
@@ -12622,7 +12622,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.611362457,
+    "vsg_annular": 8.18696022,
     "vsg_annular_min": 2.017165899,
     "vsl_dispersed": 3.063483715,
     "vsg_dispersed": 2.017165899
@@ -12666,7 +12666,7 @@
    "outputs": {
     "pattern": 5,
     "level": 0.0,
-    "vsg_annular": 58.73261261,
+    "vsg_annular": 55.8380394,
     "vsg_annular_min": 8.127631187,
     "vsl_dispersed": 1.770241976,
     "vsg_dispersed": 1.917743802
@@ -12686,9 +12686,9 @@
     "vsg": 11.56697940826416
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 11.60961151,
+    "vsg_annular": 11.03744411,
     "vsg_annular_min": 2.458732605,
     "vsl_dispersed": 2.492918491,
     "vsg_dispersed": 2.458732605
@@ -12732,7 +12732,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 32.64122009,
+    "vsg_annular": 31.03253174,
     "vsg_annular_min": 7.808649063,
     "vsl_dispersed": 3.687485695,
     "vsg_dispersed": 3.99474144
@@ -12754,7 +12754,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 8.997853279,
+    "vsg_annular": 8.554403305,
     "vsg_annular_min": 2.476653814,
     "vsl_dispersed": 3.615392685,
     "vsg_dispersed": 2.476653814
@@ -12798,7 +12798,7 @@
    "outputs": {
     "pattern": 3,
     "level": 0.0,
-    "vsg_annular": 29.76149178,
+    "vsg_annular": 28.29472733,
     "vsg_annular_min": 14.84450722,
     "vsl_dispersed": 2.612683773,
     "vsg_dispersed": 2.830382347
@@ -12886,7 +12886,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 4.533769608,
+    "vsg_annular": 4.31032753,
     "vsg_annular_min": 2.915616274,
     "vsl_dispersed": 1.975312471,
     "vsg_dispersed": 2.139900923
@@ -12952,7 +12952,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 21.30670547,
+    "vsg_annular": 20.25662422,
     "vsg_annular_min": 7.835229397,
     "vsl_dispersed": 3.05050993,
     "vsg_dispersed": 3.304686069
@@ -13062,7 +13062,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 20.66122055,
+    "vsg_annular": 19.64295387,
     "vsg_annular_min": 8.385829926,
     "vsl_dispersed": 1.830879688,
     "vsg_dispersed": 1.983467817
@@ -13084,7 +13084,7 @@
    "outputs": {
     "pattern": 4,
     "level": 0.0,
-    "vsg_annular": 32.67835617,
+    "vsg_annular": 31.06783676,
     "vsg_annular_min": 6.026659489,
     "vsl_dispersed": 3.136571169,
     "vsg_dispersed": 3.397929668

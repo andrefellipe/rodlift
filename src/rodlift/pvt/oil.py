@@ -41,8 +41,11 @@ References
 .. [Puttagunta1992] Puttagunta, V.R., Miadonye, A. and Singh, B. (1992).
    "Viscosity-temperature correlation for prediction of kinematic viscosity of
    conventional petroleum liquids." *Chem. Eng. Res. Des.*, 70(A6), 627-631.
-.. [ASTMD341] ASTM D341. *Standard Practice for Viscosity-Temperature Equations and
-   Charts for Liquid Petroleum or Hydrocarbon Products*. ASTM International.
+.. [ASTMD341] ASTM D341-17. *Standard Practice for Viscosity-Temperature Charts for
+   Liquid Petroleum Products*, Appendix X1 (Eq. X1.2). ASTM International.
+.. [ASTMD1250] ASTM D1250-80 / API MPMS Chapter 11.1 (1980). *Petroleum Measurement
+   Tables*, Volume X (Background, Development and Program Documentation), generalized
+   crude oils (Tables 5A/6A). ASTM International / American Petroleum Institute.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
@@ -125,6 +128,8 @@ class Separator:
 
 
 _DEFAULT_SEPARATOR: Final = Separator()
+_WATER_DENSITY_60F: Final = 999.016
+"""Density of pure water at 60 °F, kg/m³."""
 
 
 # --------------------------------------------------------------------------- #
@@ -401,29 +406,228 @@ def saturated_oil_fvf(
 # --------------------------------------------------------------------------- #
 # Undersaturated oil compressibility
 # --------------------------------------------------------------------------- #
-# Trube (1957): pseudo-critical properties of undersaturated oil vs in-situ SG at 60 °F.
-_TRUBE_SG: Final = np.array([0.62, 0.68, 0.72, 0.76, 0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.89])
-_TRUBE_PPC: Final = np.array(
-    [540.0, 520.0, 500.0, 470.0, 455.0, 435.0, 410.0, 370.0, 320.0, 260.0, 230.0]
+# Trube (1957) Fig. 3: pseudo-critical temperature [°R] and pressure [psia] of
+# undersaturated oil vs its specific gravity at 60 °F (digitised from the paper).
+_TRUBE_SG: Final = np.array(
+    [
+        0.61,
+        0.62,
+        0.63,
+        0.64,
+        0.65,
+        0.66,
+        0.67,
+        0.68,
+        0.69,
+        0.70,
+        0.71,
+        0.72,
+        0.73,
+        0.74,
+        0.75,
+        0.76,
+        0.77,
+        0.78,
+        0.79,
+        0.80,
+        0.81,
+        0.82,
+        0.83,
+        0.84,
+        0.85,
+        0.86,
+        0.87,
+        0.88,
+        0.89,
+    ]
 )
 _TRUBE_TPC: Final = np.array(
-    [760.0, 790.0, 820.0, 860.0, 895.0, 920.0, 955.0, 1010.0, 1085.0, 1200.0, 1300.0]
+    [
+        752.2,
+        759.8,
+        766.1,
+        771.7,
+        777.2,
+        782.7,
+        788.7,
+        795.2,
+        802.3,
+        810.2,
+        818.7,
+        828,
+        837.8,
+        848.1,
+        859,
+        870.4,
+        882.3,
+        894.8,
+        908.2,
+        922.7,
+        938.9,
+        957.5,
+        979.2,
+        1005.3,
+        1037.3,
+        1077.3,
+        1128.1,
+        1193.2,
+        1277.9,
+    ]
+)
+_TRUBE_PPC: Final = np.array(
+    [
+        549.9,
+        547.3,
+        544.5,
+        541.5,
+        538.2,
+        534.6,
+        530.5,
+        526.1,
+        521.3,
+        516,
+        510.3,
+        504.2,
+        497.6,
+        490.5,
+        482.9,
+        474.6,
+        465.6,
+        455.9,
+        445.2,
+        433.4,
+        420.4,
+        406,
+        389.7,
+        371.5,
+        351,
+        327.7,
+        301.2,
+        271.2,
+        236.9,
+    ]
+)
+# Trube (1957) Fig. 2: Tpc [°R] = slope·log10(p_b,60) + intercept for each specific gravity
+# at 60 °F; lines straight to < 1 °R over the printed bubble-point range [psia].
+_TRUBE2_SG: Final = np.array(
+    [
+        0.66,
+        0.68,
+        0.70,
+        0.72,
+        0.74,
+        0.76,
+        0.78,
+        0.80,
+        0.82,
+        0.84,
+        0.86,
+    ]
+)
+_TRUBE2_SLOPE: Final = np.array(
+    [
+        -269.01,
+        -258.39,
+        -243.55,
+        -221.56,
+        -206.22,
+        -180.94,
+        -157.21,
+        -134.15,
+        -116.83,
+        -103.64,
+        -88.82,
+    ]
+)
+_TRUBE2_INTERCEPT: Final = np.array(
+    [
+        1608.01,
+        1596.56,
+        1572.59,
+        1522.25,
+        1489.74,
+        1428.11,
+        1371.47,
+        1317.9,
+        1286.6,
+        1272.94,
+        1261.22,
+    ]
+)
+_TRUBE2_PB_MIN: Final = np.array(
+    [
+        878,
+        728,
+        728,
+        665,
+        625,
+        587,
+        547,
+        414,
+        372,
+        253,
+        168,
+    ]
+)
+_TRUBE2_PB_MAX: Final = np.array(
+    [
+        3303,
+        4169,
+        4854,
+        4360,
+        3881,
+        3916,
+        3951,
+        2940,
+        2459,
+        2074,
+        1600,
+    ]
 )
 # Trube (1957): log10 of pseudo-reduced compressibility on a (Tr, log10 Pr) grid.
 _TRUBE_TR: Final = np.array([1.1, 1.0, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50, 0.40])
-_TRUBE_LOGPR: Final = np.array([0.193, 0.301, 0.477, 0.845, 1.00, 1.161, 1.301, 1.602])
+_TRUBE_LOGPR: Final = np.array([0.193, 0.301, 0.477, 0.602, 0.845, 1.00, 1.161, 1.301, 1.602])
 _TRUBE_LOGCR: Final = np.array(
     [
         [-0.398, -0.580, -1.000, -1.376, -1.666, -1.892, -2.157, -2.451, -2.752],
         [-0.666, -0.795, -1.183, -1.419, -1.709, -1.935, -2.215, -2.473, -2.763],
         [-0.957, -1.086, -1.376, -1.527, -1.795, -2.021, -2.258, -2.516, -2.806],
         [-1.226, -1.333, -1.559, -1.656, -1.892, -2.107, -2.333, -2.570, -2.849],
+        [-1.563, -1.706, -1.829, -1.900, -2.106, -2.317, -2.509, -2.701, -2.945],
         [-1.752, -1.892, -1.989, -2.054, -2.236, -2.441, -2.623, -2.774, -2.989],
         [-1.935, -2.086, -2.172, -2.236, -2.408, -2.623, -2.795, -2.925, -3.075],
         [-2.094, -2.236, -2.312, -2.387, -2.559, -2.763, -2.935, -3.064, -3.172],
         [-2.430, -2.559, -2.634, -2.709, -2.881, -3.075, -3.247, -3.365, -3.473],
     ]
 ).T  # shape (len(_TRUBE_TR), len(_TRUBE_LOGPR))
+
+
+def _trube_tpc(sg60: FloatArray, pb60: FloatArray) -> FloatArray:
+    """Pseudo-critical temperature [°R] from Trube's Fig. 2.
+
+    Uses gravity and bubble point at 60 °F, interpolated linearly in gravity between the
+    printed lines; Fig. 3 (gravity only) outside the gravity range of Fig. 2 or without
+    a bubble point.
+    """
+    sg60, pb60 = np.broadcast_arrays(as_array(sg60), as_array(pb60))
+    fig3 = interp1(sg60, _TRUBE_SG, _TRUBE_TPC)
+    inside = (sg60 >= _TRUBE2_SG[0]) & (sg60 <= _TRUBE2_SG[-1]) & (pb60 > 0.0)
+    i = np.clip(((sg60 - _TRUBE2_SG[0]) / 0.02).astype(int), 0, len(_TRUBE2_SG) - 2)
+    x = np.log10(np.where(pb60 > 0.0, pb60, 1.0))
+    t_lo = _TRUBE2_SLOPE[i] * x + _TRUBE2_INTERCEPT[i]
+    t_hi = _TRUBE2_SLOPE[i + 1] * x + _TRUBE2_INTERCEPT[i + 1]
+    w = (sg60 - _TRUBE2_SG[i]) / (_TRUBE2_SG[i + 1] - _TRUBE2_SG[i])
+    outside_lines = inside & (
+        (pb60 < np.minimum(_TRUBE2_PB_MIN[i], _TRUBE2_PB_MIN[i + 1]))
+        | (pb60 > np.maximum(_TRUBE2_PB_MAX[i], _TRUBE2_PB_MAX[i + 1]))
+    )
+    if np.any(outside_lines):
+        warnings.warn(
+            "bubble-point pressure outside Trube's Fig. 2; the lines are extrapolated",
+            CorrelationRangeWarning,
+            stacklevel=4,
+        )
+    return np.asarray(np.where(inside, t_lo + w * (t_hi - t_lo), fig3))
 
 
 def _co_trube_field(
@@ -435,8 +639,10 @@ def _co_trube_field(
     m_gas = 0.0764 * sg * rs
     m_oil = 350.3 * sgo
     sg60 = (m_gas + m_oil) / (5.615 + m_gas / rho_app) / 62.4
-    ppc = interp1(sg60, _TRUBE_SG, _TRUBE_PPC)
-    tpc = interp1(sg60, _TRUBE_SG, _TRUBE_TPC)
+    tpc = _trube_tpc(
+        sg60, _pb_field("standing", rs, np.full_like(sg60, 60.0), api, sg, _DEFAULT_SEPARATOR)
+    )
+    ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
     pr = p / ppc
     tr = (t + 459.67) / tpc
     cr = 10.0 ** interp2(tr, np.log10(pr), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
@@ -505,15 +711,26 @@ def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
 # Dead-oil viscosity
 # --------------------------------------------------------------------------- #
 def _sg_at_temperature(sgo: FloatArray, t: FloatArray) -> FloatArray:
-    """Correct the 60 °F oil specific gravity to temperature ``t`` [°F]."""
-    slope = -0.0004055 + 5.08015e-5 * sgo - 1.32796e-5 * sgo**2
-    return sgo + slope * (t - 60.0)
+    """Oil density at temperature ``t`` [°F] relative to water at 60 °F.
+
+    Volume correction factor of ASTM D1250 / API MPMS 11.1 (1980) for generalized crude
+    oils [ASTMD1250]_: ``VCF = exp[−α ΔT (1 + 0.8 α ΔT)]`` with ΔT = t − 60 °F and
+    ``α = 341.0957/ρ₆₀²`` per °F, ρ₆₀ in kg/m³.
+    """
+    rho60 = sgo * _WATER_DENSITY_60F
+    alpha = 341.0957 / rho60**2
+    dt = t - 60.0
+    return np.asarray(sgo * np.exp(-alpha * dt * (1.0 + 0.8 * alpha * dt)))
 
 
 def _astm_z(nu: FloatArray) -> FloatArray:
-    """ASTM D341 ``Z(ν)`` including the low-viscosity extension terms."""
-    c = np.where(nu < 8.23, np.exp(-1.14883 - 2.65858 * nu), 0.0)
-    d = np.where(nu < 1.83, np.exp(-0.00381308 - 12.5645 * nu), 0.0)
+    """ASTM D341 ``Z(ν) = ν + 0.7 + C − D + E − F + G − H`` (Eq. X1.2).
+
+    Each term is added below the viscosity where it starts to matter; above it the
+    term is smaller than 10⁻¹⁰, so the result is the complete equation of the standard.
+    """
+    c = np.where(nu < 8.23, np.exp(-1.14883 - 2.65868 * nu), 0.0)
+    d = np.where(nu < 1.83, np.exp(-0.0038138 - 12.5645 * nu), 0.0)
     e = np.where(nu < 0.76, np.exp(5.46491 - 37.6289 * nu), 0.0)
     f = np.where(nu < 0.48, np.exp(13.0458 - 74.6851 * nu), 0.0)
     g = np.where(nu < 0.31, np.exp(37.4619 - 192.643 * nu), 0.0)
@@ -522,8 +739,8 @@ def _astm_z(nu: FloatArray) -> FloatArray:
 
 
 def _astm_dz(nu: FloatArray) -> FloatArray:
-    c = np.where(nu < 8.23, -2.65858 * np.exp(-1.14883 - 2.65858 * nu), 0.0)
-    d = np.where(nu < 1.83, -12.5645 * np.exp(-0.00381308 - 12.5645 * nu), 0.0)
+    c = np.where(nu < 8.23, -2.65868 * np.exp(-1.14883 - 2.65868 * nu), 0.0)
+    d = np.where(nu < 1.83, -12.5645 * np.exp(-0.0038138 - 12.5645 * nu), 0.0)
     e = np.where(nu < 0.76, -37.6289 * np.exp(5.46491 - 37.6289 * nu), 0.0)
     f = np.where(nu < 0.48, -74.6851 * np.exp(13.0458 - 74.6851 * nu), 0.0)
     g = np.where(nu < 0.31, -192.643 * np.exp(37.4619 - 192.643 * nu), 0.0)

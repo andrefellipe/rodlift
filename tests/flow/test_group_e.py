@@ -145,10 +145,10 @@ def test_hasan_kabir_registered() -> None:
     ("vsl", "vsg", "regime"),
     [
         (0.5, 0.05, FlowRegime.BUBBLE),
-        (0.5, 1.0, FlowRegime.SLUG),
-        (0.3, 5.5, FlowRegime.CHURN),
+        (0.5, 0.5, FlowRegime.SLUG),
+        (0.5, 1.0, FlowRegime.CHURN),
         (0.05, 20.0, FlowRegime.ANNULAR),
-        (4.0, 0.5, FlowRegime.DISPERSED),
+        (3.0, 1.4, FlowRegime.DISPERSED),
     ],
 )
 def test_hasan_kabir_regimes(vsl: float, vsg: float, regime: FlowRegime) -> None:
@@ -162,7 +162,8 @@ def test_hasan_kabir_regimes(vsl: float, vsg: float, regime: FlowRegime) -> None
 
 
 def test_hasan_kabir_slip_increases_holdup_in_slug_flow() -> None:
-    state = oil_gas(0.5, 1.0)
+    state = oil_gas(0.5, 0.5)
+    assert hasan_kabir(state).regime == FlowRegime.SLUG
     assert hasan_kabir(state).holdup > state.no_slip_holdup
 
 
@@ -178,3 +179,25 @@ def test_hasan_kabir_inclination_scales_hydrostatic_term_only() -> None:
 def test_hasan_kabir_via_pressure_gradient() -> None:
     g = pressure_gradient(oil_gas(0.5, 1.0), method="hasan_kabir")
     assert g.total > 0.0
+
+
+def test_hasan_kabir_appendix_transitions() -> None:
+    """Bubble/slug at v_sg = 0.429 v_sL + 0.357 v_inf; annular at 3.1 [σ g Δρ/ρ_g²]^¼."""
+    s = oil_gas(0.5, 0.1)
+    v_inf = 1.53 * (9.80665 * s.sigma * (s.rho_l - s.rho_g) / s.rho_l**2) ** 0.25
+    v_bs = 0.429 * 0.5 + 0.357 * v_inf
+    assert hasan_kabir(oil_gas(0.5, 0.99 * v_bs)).regime == FlowRegime.BUBBLE
+    assert hasan_kabir(oil_gas(0.5, 1.01 * v_bs)).regime == FlowRegime.SLUG
+    v_an = 3.1 * (s.sigma * 9.80665 * (s.rho_l - s.rho_g) / s.rho_g**2) ** 0.25
+    assert hasan_kabir(oil_gas(0.5, 0.99 * v_an)).regime != FlowRegime.ANNULAR
+    assert hasan_kabir(oil_gas(0.5, 1.01 * v_an)).regime == FlowRegime.ANNULAR
+
+
+def test_hasan_kabir_slug_and_churn_constants() -> None:
+    """Slug C1 = 1.2, churn C1 = 1.15, Taylor rise 0.345 √(g d Δρ/ρ_L)."""
+    for vsg, c1, regime in [(0.5, 1.2, FlowRegime.SLUG), (1.0, 1.15, FlowRegime.CHURN)]:
+        s = oil_gas(0.5, vsg)
+        r = hasan_kabir(s)
+        assert r.regime == regime
+        v_t = 0.345 * math.sqrt(9.80665 * s.diameter * (s.rho_l - s.rho_g) / s.rho_l)
+        assert 1.0 - r.holdup == pytest.approx(vsg / (c1 * (0.5 + vsg) + v_t), rel=1e-5)

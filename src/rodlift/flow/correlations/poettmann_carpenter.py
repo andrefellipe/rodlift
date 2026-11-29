@@ -42,29 +42,32 @@ from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["baxendell_thomas", "fancher_brown", "poettmann_carpenter"]
 
-# Poettmann & Carpenter: log10(d v rho) -> log10(f)
+# Poettmann & Carpenter: log10(d v rho) -> log10(f) (Brill & Beggs 1991, Fig. 3.3)
 _PC_X: Final = (
-    -0.10533, -0.073272, -0.034377, 0.022946, 0.066486, 0.11224, 0.16730, 0.21771,
-    0.28881, 0.35985, 0.42866, 0.47680, 0.55708, 0.63281, 0.71315, 0.76594, 0.83255,
-    0.90844, 0.99354, 1.0925, 1.2077, 1.2906, 1.3805, 1.4727, 1.5834, 1.6756, 1.8093,
-    1.8947,
+    0.29459, 0.31452, 0.39424, 0.52236, 0.59069, 0.70458, 0.87825, 0.96651,
+    1.069, 1.1829, 1.2882, 1.4163, 1.4334, 1.4932, 1.6185, 1.7096,
+    1.7665, 1.8548, 2,
 )  # fmt: skip
 _PC_Y: Final = (
-    1.9529, 1.8445, 1.7040, 1.5311, 1.3929, 1.2269, 1.0679, 0.90659, 0.69685, 0.47100,
-    0.27048, 0.12298, -0.11211, -0.32417, -0.54084, -0.68606, -0.85434, -1.0227,
-    -1.2071, -1.4009, -1.6108, -1.7423, -1.8899, -2.0399, -2.2129, -2.3491, -2.5429,
-    -2.6560,
+    0.73412, 0.69167, 0.43288, 0.050534, -0.14519, -0.44631, -0.87764, -1.087,
+    -1.3132, -1.5511, -1.7548, -1.9805, -2.0028, -2.105, -2.2902, -2.4181,
+    -2.4896, -2.5933, -2.7426,
 )  # fmt: skip
-# Baxendell & Thomas: 1e-6 w/d [lbm/(day ft)] -> log10(f)
+# Baxendell & Thomas: 1e-6 w/d [lbm/(day ft)] -> log10(f); the whole published curve,
+# which follows Poettmann & Carpenter at low rates (Brill & Beggs 1991, Fig. 3.4)
 _BT_X: Final = (
-    0.94580, 1.2722, 1.4728, 1.6019, 1.8053, 2.0096, 2.2413, 2.5339, 2.7521, 3.0469,
-    3.3213, 3.6668, 4.0116, 4.4373, 4.8136, 5.1703, 5.5303, 5.9454, 6.3279, 6.7372,
-    7.1581,
+    0.13564, 0.13844, 0.15023, 0.17376, 0.20357, 0.24094, 0.27797, 0.31023,
+    0.34979, 0.38151, 0.41294, 0.4813, 0.54685, 0.61815, 0.70233, 0.8249,
+    0.94927, 0.99139, 1.0327, 1.2006, 1.2995, 1.443, 1.6991, 1.8675,
+    2.0368, 2.1656, 2.3984, 2.7112, 3.0725, 3.5268, 4.1528, 5.0294,
+    6.2325,
 )  # fmt: skip
 _BT_Y: Final = (
-    -1.4856, -1.7029, -1.8174, -1.8837, -1.9660, -2.0376, -2.1054, -2.1567, -2.1942,
-    -2.2198, -2.2323, -2.2350, -2.2463, -2.2587, -2.2790, -2.2776, -2.2998, -2.3100,
-    -2.3218, -2.3361, -2.3421,
+    0.71927, 0.70259, 0.57719, 0.36648, 0.14762, -0.079821, -0.2642, -0.39919,
+    -0.54788, -0.6512, -0.7447, -0.91229, -1.0477, -1.1686, -1.2839, -1.4264,
+    -1.5569, -1.5901, -1.631, -1.7527, -1.8145, -1.8924, -1.9994, -2.0563,
+    -2.1051, -2.1347, -2.1738, -2.2111, -2.2414, -2.2684, -2.2898, -2.3045,
+    -2.3045,
 )  # fmt: skip
 # Fancher & Brown: log10(d v rho) -> log10(f), one curve per GLR band
 _FB_X: Final = (
@@ -154,7 +157,7 @@ def poettmann_carpenter(state: FlowState) -> GradientResult:
 
     No-slip (homogeneous) mixture. The energy-loss factor ``f`` (Fanning type) is read
     from the published curve of ``f`` against ``d v ρ_n`` (lbm/(ft·s), chart range
-    0.784-78.5); the friction gradient is ``2 f ρ_n v_m² / (g_c d)``. Acceleration is
+    1.97-100); the friction gradient is ``2 f ρ_n v_m² / (g_c d)``. Acceleration is
     neglected, the holdup is the no-slip holdup and no regime is identified.
 
     Warns
@@ -170,7 +173,7 @@ def baxendell_thomas(state: FlowState) -> GradientResult:
 
     Same homogeneous model as :func:`poettmann_carpenter`, with the energy-loss factor
     curve extended to high rates and plotted against ``10⁻⁶ w/d``, the mass flow rate
-    (lbm/day) per unit diameter (ft), chart range 0.946-7.16 [BrownBeggs1977]_.
+    (lbm/day) per unit diameter (ft), chart range 0.136-6.23 [BrownBeggs1977]_.
 
     Warns
     -----

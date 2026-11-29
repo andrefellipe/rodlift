@@ -39,7 +39,7 @@ from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
-__all__ = ["orkiszewski"]
+__all__ = ["orkiszewski", "orkiszewski_modified"]
 
 # Griffith & Wallis bubble-rise coefficient C1 versus N_Reb / 10^4 (digitised chart).
 _C1_REB: Final = (
@@ -115,10 +115,12 @@ def bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chier
     return vb
 
 
-def _distribution_coefficient(s: FieldState) -> float:
+def _distribution_coefficient(s: FieldState, *, modified: bool = False) -> float:
     """Orkiszewski's liquid distribution coefficient Γ (before the lower bounds).
 
-    The continuous liquid phase is the one with the larger superficial velocity.
+    The continuous liquid phase is the one with the larger superficial velocity. With
+    ``modified`` the equations for v_m > 10 ft/s are those of Brill & Mukherjee
+    (1999), Eqs. 4.80-4.82, which meet the v_m < 10 ft/s equations at 10 ft/s.
     """
     d, vm = s.d, s.vm
     water = s.vsw >= s.vso
@@ -136,6 +138,22 @@ def _distribution_coefficient(s: FieldState) -> float:
             + 0.167 * math.log10(vm)
             + 0.113 * math.log10(d)
         )
+    if modified:
+        if water:
+            return (
+                0.013 * math.log10(s.mu_l) / float(d**1.38)
+                - 0.287
+                - 0.162 * math.log10(vm)
+                - 0.428 * math.log10(d)
+            )
+        mu1 = math.log10(s.mu_l + 1.0)
+        c = 0.01 * mu1 / float(d**1.571) + 0.397 + 0.63 * math.log10(d)
+        return (
+            0.0127 * mu1 / float(d**1.415)
+            - 0.117
+            + 0.113 * math.log10(d)
+            + c * (1.0 - math.log10(vm))
+        )
     if water:
         return (
             0.045 * math.log10(s.mu_l) / float(d**0.799)
@@ -152,10 +170,10 @@ def _distribution_coefficient(s: FieldState) -> float:
     )
 
 
-def _slug(s: FieldState) -> FieldGradient:
+def _slug(s: FieldState, *, modified: bool = False) -> FieldGradient:
     vb = bubble_rise_velocity(s, "orkiszewski")
     vm = s.vm
-    gamma = _distribution_coefficient(s)
+    gamma = _distribution_coefficient(s, modified=modified)
     if vm <= 10.0:
         gamma = max(gamma, -0.065 * vm)
     rho0 = (s.rho_l * (s.vsl + vb) + s.rho_g * s.vsg) / (vm + vb)
@@ -170,6 +188,12 @@ def _slug(s: FieldState) -> FieldGradient:
     rel = RE_FIELD * s.rho_l * s.d * vm / s.mu_l
     f = moody_friction_factor(rel, s.ed)
     friction = f * s.rho_l * vm**2 / (2.0 * GC * s.d) * ((s.vsl + vb) / (vm + vb) + gamma) / 144.0
+    if modified and rho_s < s.rho_ns:
+        # Brill & Mukherjee (1999), Eqs. 4.83-4.84: no-slip density and friction.
+        f = moody_friction_factor(s.re_ns, s.ed)
+        friction = f * s.rho_ns * vm**2 / (2.0 * GC * s.d * 144.0)
+        elevation = s.rho_ns * math.sin(s.theta) / 144.0
+        hl = s.lam
     return FieldGradient(friction, elevation, 0.0, hl, FlowRegime.SLUG)
 
 
@@ -187,7 +211,7 @@ def interpolate_transition(
     )
 
 
-def _orkiszewski(s: FieldState) -> FieldGradient:
+def _orkiszewski(s: FieldState, *, modified: bool = False) -> FieldGradient:
     vm = s.vm
     lb = max(1.071 - 0.2218 * vm**2 / s.d, 0.13)
     ngv, nlv = s.n_gv, s.n_lv
@@ -196,13 +220,13 @@ def _orkiszewski(s: FieldState) -> FieldGradient:
     if ngv > lm:
         return duns_ros_mist(s)
     if ngv > ls:
-        slug = _slug(s)
+        slug = _slug(s, modified=modified)
         # Mist gradient with the gas density scaled to the mist boundary [DunsRos1963]_.
         mist = duns_ros_mist(dataclasses.replace(s, rho_g=s.rho_g * ngv / lm))
         return interpolate_transition(slug, mist, (lm - ngv) / (lm - ls))
     if s.vsg / vm <= lb:
         return griffith_bubble(s)
-    return _slug(s)
+    return _slug(s, modified=modified)
 
 
 def orkiszewski(state: FlowState) -> GradientResult:
@@ -227,3 +251,23 @@ def orkiszewski(state: FlowState) -> GradientResult:
     Brill & Mukherjee [BrillMukherjee1999]_.
     """
     return to_result(_orkiszewski(to_field(state)))
+
+
+def orkiszewski_modified(state: FlowState) -> GradientResult:
+    """Orkiszewski correlation with continuous liquid distribution coefficients.
+
+    Identical to :func:`orkiszewski` except in slug flow, following the modification
+    given by Brill & Mukherjee [BrillMukherjee1999]_ (Eqs. 4.80-4.84):
+
+    * for v_m > 10 ft/s, Γ keeps the slopes of Orkiszewski's equations but its
+      intercepts are changed so that it is continuous with the v_m < 10 ft/s equations,
+      which removes the pressure-gradient discontinuity at 10 ft/s
+      (water continuous: ``0.013 log μ_L/d^1.38 − 0.287 − 0.162 log v_m − 0.428 log d``;
+      oil continuous: ``0.0127 log(μ_L+1)/d^1.415 − 0.117 + 0.113 log d + C (1 − log v_m)``
+      with ``C = 0.01 log(μ_L+1)/d^1.571 + 0.397 + 0.63 log d``);
+    * if the slug mixture density falls below the no-slip density, the no-slip density
+      is used, with friction ``f ρ_n v_m²/(2d)`` and the no-slip Reynolds number.
+
+    Units in the formulas: μ in cP, d in ft, v in ft/s.
+    """
+    return to_result(_orkiszewski(to_field(state), modified=True))

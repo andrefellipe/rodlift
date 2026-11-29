@@ -24,13 +24,21 @@ Ramey-type transient profile with Shiu & Beggs' relaxation distance."""
 
 
 def shiu_beggs_relaxation_distance(
-    mass_rate: float, diameter: float, api: float, gas_sg: float, liquid_density: float
+    mass_rate: float,
+    diameter: float,
+    api: float,
+    gas_sg: float,
+    liquid_density: float,
+    wellhead_pressure: float | None = None,
 ) -> float:
     """Relaxation distance of Shiu & Beggs [ShiuBeggs1980]_, m.
 
-    Correlation for unknown wellhead pressure,
-    ``A = 0.0149 w^0.5253 d^-0.2904 API^0.2608 γ_g^4.4146 ρ_L^2.9303`` with ``w`` in
-    lbm/s, ``d`` in inches and ``ρ_L`` in lbm/ft³ (``A`` in ft).
+    Without the wellhead pressure, Table 2 Set 2 of the paper:
+    ``A = 0.0149 w^0.5253 d^-0.2904 API^0.2608 γ_g^4.4146 ρ_L^2.9303``. With it, the
+    more accurate Set 1:
+    ``A = 0.0063 w^0.4882 d^-0.3476 p_wh^0.2219 API^0.2519 γ_g^4.7240 ρ_L^2.9150``.
+    Units in the formulas: ``w`` in lbm/s, ``d`` in inches, ``p_wh`` in psig and
+    ``ρ_L`` in lbm/ft³ (``A`` in ft).
 
     Parameters
     ----------
@@ -44,13 +52,41 @@ def shiu_beggs_relaxation_distance(
         Gas specific gravity (air = 1).
     liquid_density
         Stock-tank liquid density, kg/m³.
+    wellhead_pressure
+        Flowing wellhead pressure, Pa absolute (optional; selects Set 1). Must be
+        above atmospheric pressure.
+
+    Examples
+    --------
+    The worked example of Shiu & Beggs (1980): 9.329 lbm/s, 3-in. tubing, 24 °API,
+    γ_g = 0.7, ρ_L = 56.781 lbm/ft³ and 150 psig give A = 2085.7 ft.
+
+    >>> from rodlift import units as u
+    >>> a = shiu_beggs_relaxation_distance(
+    ...     9.329 * u.LBM, 3.0 * u.INCH, 24.0, 0.7, 56.781 * u.LBM_PER_FT3,
+    ...     wellhead_pressure=(150.0 + 14.696) * u.PSI)
+    >>> round(a / u.FT, 1)
+    2085.7
     """
     w = mass_rate / units.LBM
     d_in = diameter / units.INCH
     rho = liquid_density / units.LBM_PER_FT3
-    a_ft = (
-        math.exp(-4.2051) * w**0.5253 * d_in**-0.2904 * api**0.2608 * gas_sg**4.4146 * rho**2.9303
-    )
+    if wellhead_pressure is None:
+        a_ft = 0.0149 * w**0.5253 * d_in**-0.2904 * api**0.2608 * gas_sg**4.4146 * rho**2.9303
+    else:
+        p_g = wellhead_pressure / units.PSI - 14.696
+        if p_g <= 0.0:
+            msg = "wellhead_pressure must be above atmospheric pressure"
+            raise ValueError(msg)
+        a_ft = (
+            0.0063
+            * w**0.4882
+            * d_in**-0.3476
+            * p_g**0.2219
+            * api**0.2519
+            * gas_sg**4.7240
+            * rho**2.9150
+        )
     return float(a_ft * units.FT)
 
 

@@ -4,17 +4,13 @@ References
 ----------
 .. [HasanKabir1988] Hasan, A.R. and Kabir, C.S. (1988). "A study of multiphase flow
    behavior in vertical wells." *SPE Prod. Eng.*, 3(2), 263-272.
-.. [TaitelBarneaDukler1980b] Taitel, Y., Barnea, D. and Dukler, A.E. (1980). "Modelling
-   flow pattern transitions for steady upward gas-liquid flow in vertical tubes."
-   *AIChE J.*, 26(3), 345-354.
+.. [HasanKabir1989] Hasan, A.R. and Kabir, C.S. (1989). "Erratum." *SPE Prod. Eng.*,
+   4(2), 183.
 .. [Wallis1969] Wallis, G.B. (1969). *One-Dimensional Two-Phase Flow*. McGraw-Hill.
-.. [DunsRos1963b] Duns, H. Jr. and Ros, N.C.J. (1963). "Vertical flow of gas and liquid
-   mixtures in wells." *Proc. 6th World Petroleum Congress*, Frankfurt, 451-465.
 """
 
 from __future__ import annotations
 
-import dataclasses
 import math
 from typing import Final
 
@@ -29,9 +25,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
-from rodlift.flow.correlations.duns_ros import _friction as _duns_ros_friction
 from rodlift.flow.friction import moody_friction_factor
-from rodlift.flow.patterns import FlowPattern, _fluid, _two_phase_pattern, upward_transitions
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["hasan_kabir"]
@@ -40,29 +34,31 @@ _SIGMA_FIELD: Final = 1.0e-3 / units.LBM
 """dyn/cm -> lbm/s²."""
 
 
-def _bubble_slug(s: FieldState, regime: FlowRegime) -> FieldGradient:
-    """Drift-flux holdup; friction from the mixture with liquid viscosity."""
+def _rise_velocities(s: FieldState) -> tuple[float, float]:
+    """Small-bubble (Harmathy) and Taylor-bubble rise velocities, ft/s (Eqs. 4 and 28)."""
     drho = s.rho_l - s.rho_g
-    if regime == FlowRegime.BUBBLE:
-        c0 = 1.2
-        v_inf = float(1.53 * (G_FT * s.sigma * _SIGMA_FIELD * drho / s.rho_l**2) ** 0.25)
+    v_inf = float(1.53 * (G_FT * s.sigma * _SIGMA_FIELD * drho / s.rho_l**2) ** 0.25)
+    v_inf_t = 0.345 * math.sqrt(G_FT * s.d * drho / s.rho_l)
+    return v_inf, v_inf_t
+
+
+def _drift_flux(s: FieldState, regime: FlowRegime) -> FieldGradient:
+    """Drift-flux void fraction; friction with the liquid Reynolds number (Appendix)."""
+    v_inf, v_inf_t = _rise_velocities(s)
+    if regime in (FlowRegime.BUBBLE, FlowRegime.DISPERSED):
+        hg = s.vsg / (1.2 * s.vm + v_inf)
     else:
-        c0 = 1.0 if regime == FlowRegime.CHURN else 1.2
-        v_inf = 0.345 * math.sqrt(G_FT * s.d * drho / s.rho_l)
-    hg = s.vsg / (c0 * s.vm + v_inf)
+        c1 = 1.15 if regime == FlowRegime.CHURN else 1.2
+        hg = s.vsg / (c1 * s.vm + v_inf_t)
     rho = (1.0 - hg) * s.rho_l + hg * s.rho_g
-    re = RE_FIELD * s.d * s.vm * rho / s.mu_l
+    re = RE_FIELD * s.d * s.vm * s.rho_l / s.mu_l
     f = moody_friction_factor(re, s.ed)
-    liquid = 1.0 if regime == FlowRegime.BUBBLE else 1.0 - hg
-    friction = f * s.vm**2 * rho * liquid / (2.0 * GC * s.d * 144.0)
+    if regime in (FlowRegime.BUBBLE, FlowRegime.DISPERSED):
+        friction = f * s.vm**2 * rho / (2.0 * GC * s.d * 144.0)
+    else:
+        friction = f * s.vm**2 * s.rho_l * (1.0 - hg) / (2.0 * GC * s.d * 144.0)
     elevation = rho * math.sin(s.theta) / 144.0
     return FieldGradient(friction, elevation, 0.0, 1.0 - hg, regime)
-
-
-def _dispersed(s: FieldState) -> FieldGradient:
-    """No-slip holdup with the Duns & Ros bubble-flow friction [DunsRos1963b]_."""
-    elevation = s.rho_ns * math.sin(s.theta) / 144.0
-    return FieldGradient(_duns_ros_friction(s), elevation, 0.0, s.lam, FlowRegime.DISPERSED)
 
 
 def _annular(s: FieldState) -> FieldGradient:
@@ -86,49 +82,65 @@ def _annular(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, accel, 1.0 - hg, FlowRegime.ANNULAR)
 
 
-def _regime(state: FlowState, s: FieldState) -> FlowRegime:
-    vertical = dataclasses.replace(state, inclination=math.pi / 2)
-    pattern = _two_phase_pattern(_fluid(vertical, rough_wall=False), state.vsl, state.vsg)
-    if pattern == FlowPattern.BUBBLE:
+def _regime(s: FieldState) -> FlowRegime:
+    """Flow-pattern transitions of the paper's Appendix (field units)."""
+    sigma = s.sigma * _SIGMA_FIELD  # lbm/s²
+    drho = s.rho_l - s.rho_g
+    if s.vsg > 3.1 * (sigma * G_FT * drho / s.rho_g**2) ** 0.25:
+        return FlowRegime.ANNULAR
+    v_inf, _ = _rise_velocities(s)
+    if s.vsg < 0.429 * s.vsl + 0.357 * v_inf:
         return FlowRegime.BUBBLE
-    if pattern == FlowPattern.DISPERSED_BUBBLE:
+    mu_l = s.mu_l / RE_FIELD  # lbm/(ft s)
+    dispersed = (
+        4.68
+        * s.d**0.48
+        * (G_FT * drho / sigma) ** 0.5
+        * (sigma / s.rho_l) ** 0.6
+        * (s.rho_l / mu_l) ** 0.08
+    )
+    if s.vsg / (1.2 * s.vm + v_inf) < 0.52 and s.vm**1.12 > dispersed:
         return FlowRegime.DISPERSED
-    if pattern == FlowPattern.SLUG:
-        t = upward_transitions(vertical)
-        vm_churn = (t.vsl_dispersed + t.vsg_dispersed) / units.FT
-        return FlowRegime.CHURN if s.vsg > vm_churn - s.vsl else FlowRegime.SLUG
-    return FlowRegime.ANNULAR
+    liquid_momentum = s.rho_l * s.vsl**2  # lbm/(ft s²)
+    if liquid_momentum > 50.0:
+        churn = 17.1 * math.log10(liquid_momentum) - 23.2
+    else:
+        churn = 0.00673 * liquid_momentum**1.7
+    return FlowRegime.CHURN if s.vsg**2 * s.rho_g > churn else FlowRegime.SLUG
 
 
 def hasan_kabir(state: FlowState) -> GradientResult:
-    """Hasan & Kabir (1988) mechanistic model [HasanKabir1988]_.
+    """Hasan & Kabir (1988) mechanistic model for vertical wells [HasanKabir1988]_.
 
-    The flow pattern comes from the vertical upward map of Taitel, Barnea & Dukler
-    [TaitelBarneaDukler1980b]_ (see :func:`rodlift.flow.patterns.flow_pattern`), with
-    slug flow becoming churn flow once the mixture velocity exceeds that of the
-    dispersed-bubble boundary at maximum bubble packing. Then:
+    Equations as summarised in the paper's Appendix, with the authors' erratum
+    [HasanKabir1989]_.
 
-    * **bubble**: drift flux, C₀ = 1.2 and Harmathy rise velocity
-      1.53 [g σ Δρ/ρ_L²]^¼; friction from the mixture velocity;
-    * **slug / churn**: C₀ = 1.2 (slug) or 1.0 (churn), Taylor-bubble rise velocity
-      0.345 √(g D Δρ/ρ_L); friction acts on the liquid fraction;
-    * **dispersed bubble**: no-slip holdup and Duns & Ros' friction (the paper gives no
-      method for this pattern);
-    * **annular**: void fraction (1 + X^0.8)^−0.378 from the Lockhart-Martinelli
-      parameter, droplet entrainment after Wallis [Wallis1969]_, gas-core density and
-      interfacial friction factor 0.079 [1 + 75(1 − α)]/Re^0.25 (Fanning);
-      acceleration from the kinetic-energy group.
+    Flow pattern (field units, σ in lbm/s², μ_L in lbm/(ft s)):
 
-    The model is for vertical wells: the pattern and slip relations always use the
-    vertical map. For an inclined pipe only the hydrostatic term uses the actual
-    inclination.
+    * **annular** if v_sg > 3.1 [σ g Δρ/ρ_g²]^¼;
+    * **bubble** if v_sg < 0.429 v_sL + 0.357 v_∞, with the Harmathy rise velocity
+      v_∞ = 1.53 [g σ Δρ/ρ_L²]^¼;
+    * **dispersed bubble** if the bubble void fraction is below 0.52 and
+      v_m^1.12 > 4.68 d^0.48 [g Δρ/σ]^½ (σ/ρ_L)^0.6 (ρ_L/μ_L)^0.08; computed with the
+      bubble-flow equations;
+    * otherwise **churn** if ρ_g v_sg² exceeds the Hewitt & Roberts boundary
+      17.1 log₁₀(ρ_L v_sL²) − 23.2 (or 0.00673 (ρ_L v_sL²)^1.7 when ρ_L v_sL² < 50),
+      else **slug**.
+
+    Void fraction f_g = v_sg/(C v_m + v_r): bubble C = 1.2 with v_∞; slug C = 1.2 and
+    churn C = 1.15 with the Taylor-bubble rise velocity 0.345 √(g d Δρ/ρ_L). Friction
+    uses the Moody factor at Re = ρ_L v_m d/μ_L, on the mixture density in bubble flow
+    and on ρ_L (1 − f_g) in slug and churn flow.
+
+    **Annular**: void fraction (1 + X^0.8)^−0.378 from the Lockhart & Martinelli
+    parameter, droplet entrainment after Steen & Wallis [Wallis1969]_, gas-core density
+    and interfacial friction factor 0.079 [1 + 75(1 − f_g)]/Re^0.25 (Fanning);
+    acceleration from the kinetic-energy group.
+
+    The model is for vertical wells: the pattern and slip relations ignore inclination,
+    and only the hydrostatic term uses the actual inclination.
     """
     s = to_field(state)
-    regime = _regime(state, s)
-    if regime == FlowRegime.ANNULAR:
-        g = _annular(s)
-    elif regime == FlowRegime.DISPERSED:
-        g = _dispersed(s)
-    else:
-        g = _bubble_slug(s, regime)
+    regime = _regime(s)
+    g = _annular(s) if regime == FlowRegime.ANNULAR else _drift_flux(s, regime)
     return to_result(g)

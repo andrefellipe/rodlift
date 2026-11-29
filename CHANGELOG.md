@@ -6,6 +6,70 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0a2] - 2026-11-29
+
+Second pre-release. Equations, constants and charts checked against Brill & Mukherjee
+(1999), Brill & Beggs (1991), ASTM D341-17 and the original papers of Hasan & Kabir,
+Trube, Shiu & Beggs, Barnea and Griffith & Wallis. Several results change; see below.
+
+### Added
+
+- `shiu_beggs_relaxation_distance(..., wellhead_pressure=...)`: the more accurate
+  Set 1 correlation of Shiu & Beggs (1980) when the wellhead pressure is known.
+- Worked examples of Brill & Beggs (1991), chapters 3 and 4, added as tests
+  (12 examples, vertical wells and a gas pipeline).
+- `orkiszewski_modified`: Orkiszewski's method with continuous liquid-distribution
+  coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
+  Brill & Mukherjee (1999), Eqs. 4.80–4.84.
+
+### Changed
+
+- Trube compressibility follows Trube's (1957) procedure: the pseudo-critical
+  temperature comes from the oil gravity **and** its bubble-point pressure at 60 °F
+  (Standing), and the pseudo-critical pressure from the gravity curve at that
+  temperature. Both charts re-digitised from the original paper. Brill & Beggs
+  Example 2.2 is reproduced within 6 % (was 20 %).
+- Shiu & Beggs (Set 2) uses the printed constant 0.0149 (was e^−4.2051 = 0.014918).
+- Beggs & Brill with Palmer factors: the 0.924 factor applies to uphill flow only;
+  horizontal holdup is no longer corrected (Brill & Beggs 1991).
+- Barnea's annular-flow transition uses the gas friction coefficients 0.046 and 0.2
+  (was 0.042), the values used for the liquid film; Barnea (1986) does not print the
+  gas values. The minimum gas velocity for annular flow decreases by about 5 %.
+- The measured-viscosity dead-oil methods (`astm_d341`, `singh`) convert between
+  dynamic and kinematic viscosity with the oil density from the ASTM D1250-80 /
+  API MPMS 11.1 crude-oil volume correction factor, replacing an unsourced linear
+  temperature correction of the oil specific gravity. The oil density changes by
+  about 0.5 % for typical oils, and up to about 5 % for very light oils far from 60 °F.
+
+### Fixed
+
+- **Lockhart & Martinelli friction was too low by a factor φ_L** (about 4× at X = 1 and
+  30× in a typical gas pipeline): the DeGance & Atherton curve fits give φ_L, and the
+  multiplier is φ_L². The viscous/turbulent limit is now Re = 1000, and the single-phase
+  gradients (also used by the Lockhart & Martinelli holdup) use the pipe's roughness
+  instead of commercial steel. Brill & Beggs (1991) Example 4.5 is reproduced.
+- Oliemans: friction factor at the pipe's relative roughness.
+- ASTM D341 low-viscosity terms: two constants corrected to ASTM D341-17
+  (2.65868 and −0.0038138; effect on viscosity below 10⁻⁵).
+- **Charts re-digitised** from Brill & Beggs (1991): Hagedorn & Brown secondary
+  correction ψ (was up to 0.09 low, i.e. holdup up to 6 % low), Poettmann & Carpenter
+  (13-19 % low on the steep part), and the whole Baxendell & Thomas curve, which
+  follows Poettmann & Carpenter at low rates (the friction factor was extrapolated
+  there and up to 4× too low). The Poettmann & Carpenter chart now starts at
+  d v ρ = 1.97 lbm/(ft·s), as published; lower values are extrapolated with a warning.
+- **Free-gas gravity** below the bubble point is now the material-balance value, capped
+  by the total gas gravity (Brill & Beggs 1991). Previously it was always set to the
+  total gas gravity, overstating free-gas density and viscosity (by about 17 % in the
+  book's example).
+- **Trube compressibility chart**: the reduced-pressure node labelled 7 held the
+  values of the Pr = 4 curve; both curves are now included. Undersaturated-oil
+  compressibility from Trube changes by up to a factor of 2 for Pr between 3 and 10.
+- Hasan & Kabir now follows the model summarised in the Appendix of the 1988 paper
+  (with the 1989 erratum): the paper's own flow-pattern transitions (bubble/slug at
+  f_g = 0.25, dispersed bubble, Hewitt & Roberts churn boundary, annular), churn-flow
+  distribution parameter 1.15, slug/churn friction on ρ_L(1 − f_g) with the liquid
+  Reynolds number, and bubble-flow equations for dispersed bubble flow.
+
 ## [0.1.0a1] - 2026-11-29
 
 First public pre-release. Some constants are still being checked against the original
@@ -66,5 +130,6 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...HEAD
+[0.1.0a2]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...v0.1.0a2
 [0.1.0a1]: https://github.com/andrefellipe/rodlift/releases/tag/v0.1.0a1
