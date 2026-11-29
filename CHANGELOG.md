@@ -16,6 +16,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Beggs & Brill with Palmer factors: the 0.924 factor applies to uphill flow only;
+  horizontal holdup is no longer corrected (Brill & Beggs 1991).
+- Barnea's annular-flow transition uses the gas friction coefficients 0.046 and 0.2
+  (was 0.042), the values used for the liquid film; Barnea (1986) does not print the
+  gas values. The minimum gas velocity for annular flow decreases by about 5 %.
 - The measured-viscosity dead-oil methods (`astm_d341`, `singh`) convert between
   dynamic and kinematic viscosity with the oil density from the ASTM D1250-80 /
   API MPMS 11.1 crude-oil volume correction factor, replacing an unsourced linear

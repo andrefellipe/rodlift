@@ -45,7 +45,6 @@ test suite (`tests/flow/test_published_examples.py`).
 
 | Area | Item |
 |---|---|
-| Barnea (annular transition) | Gas-core friction coefficient |
 | Griffith et al. ("Pearson") | Flow-regime map and friction chart |
 | Olujić; Chawla | Curve fits and chart digitisations |
 | Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
@@ -64,6 +63,8 @@ documentation. Notable cases:
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
   Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
+- **Barnea's annular-flow transition** uses C = 0.046, n = 0.2 for the gas friction
+  factor; the paper prints these values only for the liquid film.
 - **Oliemans** uses the Lockhart & Martinelli holdup, which Brill & Beggs (1991) report
   worked best with the method; their worked example uses Eaton's holdup instead.
 - **Pump displacement** is the plunger stroke relative to the pump barrel, so tubing

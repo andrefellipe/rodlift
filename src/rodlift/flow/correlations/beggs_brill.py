@@ -106,9 +106,11 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
         hl = _holdup_pattern(s, pattern, fr)
 
     if palmer:
-        hl *= 0.685 if s.theta < 0.0 else 0.924
-        if s.theta > 0.0:  # uphill holdup never below the no-slip holdup
-            hl = max(hl, lam)
+        # Uphill and downhill only; horizontal holdup needs no correction [BrillBeggs1991]_.
+        if s.theta > 0.0:
+            hl = max(hl * 0.924, lam)  # uphill holdup never below the no-slip holdup
+        elif s.theta < 0.0:
+            hl *= 0.685
 
     rho_s = hl * s.rho_l + (1.0 - hl) * s.rho_g
 
@@ -153,6 +155,7 @@ def beggs_brill_palmer(state: FlowState) -> GradientResult:
 
     Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and
     multiplies the holdup by 0.924 for uphill and 0.685 for downhill flow [Palmer1975]_,
-    [Payne1979]_. Otherwise identical to :func:`beggs_brill`.
+    [Payne1979]_; horizontal holdup is not corrected. Otherwise identical to
+    :func:`beggs_brill`.
     """
     return to_result(_beggs_brill(to_field(state), revised=True, palmer=True))

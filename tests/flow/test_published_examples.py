@@ -103,6 +103,8 @@ BB_PUBLISHED = {
     "beggs_brill": (BB_VERTICAL, 0.512, 0.232, 0.015),
     "eaton": (BB_HORIZONTAL, 0.09, 0.0029, 0.04),
     "beggs_brill-horizontal": (BB_HORIZONTAL, 0.13, 0.00236, 0.04),
+    # Palmer's factors apply only uphill/downhill: identical to the book's horizontal case.
+    "beggs_brill_palmer-horizontal": (BB_HORIZONTAL, 0.13, 0.00236, 0.04),
     "dukler": (BB_HORIZONTAL, None, 0.00447, 0.04),
     "guzhov": (BB_HORIZONTAL, 0.216, 0.0106, 0.04),
     "lockhart_martinelli": (BB_HORIZONTAL, None, 0.0077, 0.04),
