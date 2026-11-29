@@ -190,3 +190,8 @@ def test_guzov_slip_increases_water_holdup_at_low_velocity() -> None:
     assert rho == pytest.approx(850.0 * (1 - slow) + 1050.0 * slow)
     with pytest.raises(ValueError, match="unknown"):
         in_situ_water_holdup(0.3, 1.0, 850.0, 1050.0, method="nope", **kw)  # type: ignore[arg-type]
+
+
+def test_shiu_beggs_set1_needs_gauge_pressure_above_zero() -> None:
+    with pytest.raises(ValueError, match="atmospheric"):
+        shiu_beggs_relaxation_distance(5.0, 0.062, 32.0, 0.75, 870.0, wellhead_pressure=1.0e5)

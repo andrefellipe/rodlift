@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `shiu_beggs_relaxation_distance(..., wellhead_pressure=...)`: the more accurate
+  Set 1 correlation of Shiu & Beggs (1980) when the wellhead pressure is known.
 - Worked examples of Brill & Beggs (1991), chapters 3 and 4, added as tests
   (12 examples, vertical wells and a gas pipeline).
 - `orkiszewski_modified`: Orkiszewski's method with continuous liquid-distribution
@@ -16,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Shiu & Beggs (Set 2) uses the printed constant 0.0149 (was e^−4.2051 = 0.014918).
 - Beggs & Brill with Palmer factors: the 0.924 factor applies to uphill flow only;
   horizontal holdup is no longer corrected (Brill & Beggs 1991).
 - Barnea's annular-flow transition uses the gas friction coefficients 0.046 and 0.2
