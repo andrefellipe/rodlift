@@ -44,7 +44,7 @@ Every method is also checked against the independent reference implementation
 | `dukler_minami` | 📗 / ⚙️ | Dukler part as above; Minami & Brill holdup not checked |
 | `eaton`, `guzhov`, `yocum`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
 | `lockhart_martinelli` | 📗 | Brill & Beggs (1991): curves, range of the fits, worked example |
-| `olujic` | ⚙️ | Original (Olujić 1985) not obtained |
+| `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005); region boundary, holdup and Mach limit from the reference implementation only |
 
 ### Holdup methods (`liquid_holdup`)
 
@@ -124,7 +124,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Area | Item |
 |---|---|
 | Griffith et al. ("Pearson") | Point-by-point digitisation of Thom's friction-multiplier chart (Fig. 6) |
-| Olujić | Curve fits and chart digitisations |
+| Olujić | Region boundary, holdup, roughness correction and Mach limit (not in the available reproductions); two constants on which the reproductions disagree |
 | Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
 | Oil properties | Chew & Connally above Rs = 1400 scf/STB |
 | Water properties | Finer digitisation of the gas-in-water solubility chart; one salinity conversion throughout |

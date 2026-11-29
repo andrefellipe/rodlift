@@ -16,6 +16,13 @@ All notable changes to this project are documented here. The format follows
 - The one-point dead-oil viscosity method (`singh`) is now verified through two
   independent reproductions of Puttagunta, Miadonye & Singh (1992); citations and
   documentation updated (no change in results).
+- **Olujić** checked against two reproductions of the original (Awad 2007; Moreno Quibén
+  2005): in the β region (bubble and plug flow) the mixture viscosity is the harmonic
+  mean μ_L/[1 − x(1 − μ_L/μ_G)], as printed by Awad (was the quality-weighted arithmetic
+  mean); β-region friction changes by −70 % to +20 %. The regions are now reported as
+  bubble (β) and unknown (α, which spans wavy, slug and annular flow) instead of slug
+  and annular. The documentation states which parts come only from the reference
+  implementation.
 - Lockhart & Martinelli: the curve fits are evaluated only within the range of the
   published curves (X = 0.01–100 for turbulent–turbulent flow, 0.01–10 otherwise, Brill &
   Beggs 1991, Fig. 4.7); beyond it φ_L is held at the end value with a warning. One fit

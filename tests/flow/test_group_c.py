@@ -213,8 +213,16 @@ def test_guzhov_uses_pipe_roughness() -> None:
 
 # ---------------------------------------------------------------------- Olujic
 def test_olujic_regions() -> None:
-    assert olujic(field_state(0.3, 30.0, angle_deg=0.0)).regime == FlowRegime.ANNULAR
-    assert olujic(field_state(5.0, 1.0, angle_deg=0.0)).regime == FlowRegime.SLUG
+    assert olujic(field_state(0.3, 30.0, angle_deg=0.0)).regime == FlowRegime.UNKNOWN  # α
+    assert olujic(field_state(5.0, 1.0, angle_deg=0.0)).regime == FlowRegime.BUBBLE  # β
+
+
+def test_olujic_beta_viscosity_is_harmonic_mean() -> None:
+    """Awad (2007) Eq. 2.132: Re = G d / (μ_L [1 − x(1 − μ_L/μ_G)]^-1); the mixture
+    viscosity tends to μ_L at x = 0 and to μ_G at x = 1."""
+    mu_l, mu_g = 2.0, 0.015
+    for x, expected in ((0.0, mu_l), (1.0, mu_g)):
+        assert mu_l / (1.0 - x * (1.0 - mu_l / mu_g)) == pytest.approx(expected)
 
 
 def test_olujic_accelerated_flow_raises() -> None:
