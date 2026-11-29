@@ -41,7 +41,7 @@ Every method is also checked against the independent reference implementation
 | `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | 📗 | Brill & Beggs (1991); worked example |
-| `dukler_minami` | 📗 / ⚙️ | Dukler part as above; Minami & Brill holdup not checked |
+| `dukler_minami` | 📗 | Dukler part as above; Minami & Brill (1987) general holdup apud García et al. (2005) and Mathure (2010) |
 | `eaton`, `guzhov`, `yocum`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
 | `lockhart_martinelli` | 📗 | Brill & Beggs (1991): curves, range of the fits, worked example |
 | `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005); region boundary, holdup and Mach limit from the reference implementation only |
@@ -52,29 +52,30 @@ Every method is also checked against the independent reference implementation
 |---|---|---|
 | `chawla` | ✅ | Chawla (1968, 1969): both charts |
 | `lockhart_martinelli`, `eaton`, `dukler`, `hughmark`, `beggs_brill` | 📗 | Brill & Beggs (1991) |
-| `minami_brill` | ⚙️ | Not checked |
+| `minami_brill` | 📗 | Minami & Brill (1987) apud García et al. (2005), Mathure (2010) (general correlation; the wet-gas one is not implemented) |
 
 ### Fluid properties
 
 | Property and method | Evidence | Checked against |
 |---|---|---|
 | Solution GOR / bubble point: `standing`, `lasater`, `vasquez_beggs` | 📗 | Brill & Beggs (1991); worked examples |
-| Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | ⚙️ | Not checked |
+| Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø (1980) and Kartoatmodjo & Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo & Schmidt separator correction in one |
 | Oil FVF: `standing`, `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
-| Oil FVF: `glaso`, `kartoatmodjo_schmidt` | ⚙️ | Not checked |
+| Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
 | Oil compressibility: `trube` | ✅ | Trube (1957); Brill & Beggs (1991) Example 2.2 |
 | Oil compressibility: `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
 | Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
-| Dead-oil viscosity: `egbogah_ng`, `egbogah_ng_pour_point` | ⚙️ | Not checked |
+| Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
+| Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
 | Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
 | Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991); worked example |
 | Undersaturated viscosity: `beal`, `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
 | Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991); worked examples |
-| Gas: Dranchuk & Abou-Kassem z-factor | ⚙️ | Constants not checked (results match published z charts within reading error) |
+| Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
 | Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
-| Emulsion viscosity (`woelflin`) | ⚙️ | Not checked |
+| Emulsion viscosity (`woelflin`) | 📗 | Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill & Beggs (1991) |
 
 ### Wells and rod pump
 

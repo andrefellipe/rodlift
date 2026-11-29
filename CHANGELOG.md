@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Woelflin emulsion viscosity:** the emulsion inverts at 60 % water (the end of
+  Woelflin's data, within the 60–70 % of Brill & Beggs 1991), not at 35 %, which had no
+  source. Above 35 % water the liquid viscosity is therefore higher: it follows
+  Woelflin's medium-emulsion curve up to 60 %, and blends toward water only above that
+  (about 1.3× the previous value at 40 % water, 2.9× at 50 % and 6.7× at 60–80 %).
+- Egbogah & Ng (pour-point form): one constant restored to its published value
+  (0.9581957; effect below 10⁻⁵).
+- Glasø, Kartoatmodjo & Schmidt, Egbogah & Ng, Dranchuk & Abou-Kassem, Woelflin and
+  Minami & Brill checked against published reproductions; citations and evidence
+  levels updated. Every method now has published evidence except the parts of Olujić
+  listed on the verification page.
+
 ## [0.1.0a4] - 2026-11-29
 
 Fourth pre-release: the Chawla, Olujić and one-point viscosity methods checked against

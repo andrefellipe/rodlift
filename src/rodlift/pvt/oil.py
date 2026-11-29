@@ -23,8 +23,20 @@ References
    physical property prediction." *J. Pet. Technol.*, 32(6), 968-970.
 .. [Glaso1980] Glasø, Ø. (1980). "Generalized pressure-volume-temperature
    correlations." *J. Pet. Technol.*, 32(5), 785-795.
+   Bubble point, Rs and FVF constants as reproduced in [Paternina2017]_ and
+   [DiazReina2012]_ (FVF: [Paternina2017]_ and [Ramli]_).
+.. [Paternina2017] Paternina Vergara, A.P. and Sierra Pérez, J.D. (2017). Undergraduate
+   thesis, Universidad Industrial de Santander, eqs. 29-30, 40-41, 46-47, 61.
+.. [DiazReina2012] Díaz Reina, C.A. and Pedraza Velandia, J.J. (2012). *Análisis de
+   sensibilidades para correlaciones PVT: aplicación a aceites negros*. Undergraduate
+   thesis, Universidad Industrial de Santander, eqs. 3.27-3.28, 3.52-3.53, 3.59.
+.. [Ramli] Ramli, N. *Development of Fluid Properties Correlation for Malaysian Crude*.
+   Final-year project report, UTP (Malaysia), eqs. 2.17-2.20, 2.30-2.32.
 .. [Kartoatmodjo1994] Kartoatmodjo, T. and Schmidt, Z. (1994). "Large data bank
    improves crude physical property correlations." *Oil & Gas J.*, 92(27), 51-55.
+   Rs/bubble-point constants as reproduced in [DiazReina2012]_ and [Ramli]_; the
+   separator correction in [Paternina2017]_ and the FVF in [Ramli]_ (one reproduction
+   each).
 .. [Trube1957] Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon
    reservoir fluids." *Trans. AIME*, 210, 341-344.
 .. [Katz1942] Katz, D.L. (1942). "Prediction of the shrinkage of crude oils."
@@ -36,6 +48,8 @@ References
    of crude oil systems." *J. Pet. Technol.*, 27(9), 1140-1141.
 .. [EgbogahNg1990] Egbogah, E.O. and Ng, J.T. (1990). "An improved temperature-viscosity
    correlation for crude oil systems." *J. Pet. Sci. Eng.*, 4(3), 197-200.
+   Original not available: constants of the form without pour point as reproduced in
+   two independent PVT references; those of the pour-point form in one.
 .. [ChewConnally1959] Chew, J. and Connally, C.A. (1959). "A viscosity correlation for
    gas-saturated crude oils." *Trans. AIME*, 216, 23-25.
 .. [Puttagunta1992] Puttagunta, V.R., Miadonye, A. and Singh, B. (1992).
@@ -918,7 +932,7 @@ def dead_oil_viscosity(
             raise ValueError(msg)
         sgo = 141.5 / (131.5 + api_a)
         a = -1.7095 - 0.0087917 * tp + 2.7523 * sgo
-        b = -1.2943 + 0.0033214 * tp + 0.958195 * sgo
+        b = -1.2943 + 0.0033214 * tp + 0.9581957 * sgo
         mu_cp = 10.0 ** (10.0 ** (a + b * np.log10(tc - tp))) - 1.0
     elif method == "egbogah_ng":
         a_api = _clamp_api(api_a, "Egbogah-Ng")

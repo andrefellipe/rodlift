@@ -312,3 +312,15 @@ def test_one_point_viscosity_matches_published_form_at_100f() -> None:
             np.array(nu1), np.array((100.0 - 32.0) / 1.8), np.array((t_f - 32.0) / 1.8)
         )
         assert float(got) == pytest.approx(expected, rel=2e-4)
+
+
+def test_woelflin_emulsion_up_to_inversion_at_60_percent() -> None:
+    """Woelflin's medium curve up to 60 % water (end of his data; Brill & Beggs 1991:
+    inversion at 60-70 %), then a blend toward water that is continuous at the inversion."""
+    mu_o, mu_w = 0.01, 0.0005
+    assert liquid.liquid_viscosity(mu_o, mu_w, 0.5, method="woelflin") == pytest.approx(8.0 * mu_o)
+    below = liquid.liquid_viscosity(mu_o, mu_w, 0.6 - 1e-9, method="woelflin")
+    above = liquid.liquid_viscosity(mu_o, mu_w, 0.6 + 1e-9, method="woelflin")
+    assert below == pytest.approx(15.0 * mu_o)
+    assert above == pytest.approx(below, rel=1e-6)
+    assert liquid.liquid_viscosity(mu_o, mu_w, 1.0, method="woelflin") == pytest.approx(mu_w)
