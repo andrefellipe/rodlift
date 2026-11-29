@@ -125,7 +125,7 @@ def test_single_phase_gas_has_acceleration_and_horizontal_no_elevation() -> None
 
 def test_pressure_gradient_dispatches_single_phase() -> None:
     s = FlowState(vsl=1.0, vsg=1e-6, **BASE)
-    assert pressure_gradient(s, "beggs_brill").regime is FlowRegime.LIQUID
+    assert pressure_gradient(s, method="beggs_brill").regime is FlowRegime.LIQUID
 
 
 # --------------------------------------------------------------------------- #

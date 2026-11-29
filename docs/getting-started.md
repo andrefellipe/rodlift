@@ -19,7 +19,7 @@ fluid = BlackOil(
     gas_sg=0.75,
     gor=units.scf_per_stb_to_m3_per_m3(500),  # m³/m³
     water_cut=0.3,
-    correlations=Correlations(solution_gor="vasquez_beggs", oil_fvf="vasquez_beggs"),
+    correlations=Correlations(solution_gor="vazquez_beggs", oil_fvf="vazquez_beggs"),
 )
 
 props = fluid.properties(pressure=10e6, temperature=units.degf_to_k(180))

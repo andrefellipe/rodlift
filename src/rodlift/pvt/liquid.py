@@ -23,6 +23,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._interp import interp1
+from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
 
 __all__ = [
@@ -69,6 +70,7 @@ def liquid_viscosity(
           range given by Brill & Beggs (1991); above that, a linear blend between the
           emulsion viscosity at 0.60 and pure water (a modelling choice).
     """
+    method = resolve("liquid viscosity", method, LiquidViscosityMethod)
     mu_o, mu_w, fw = as_array(oil_viscosity), as_array(water_viscosity), as_array(water_fraction)
     name: str = method
     if name == "volumetric":

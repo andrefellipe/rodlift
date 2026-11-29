@@ -9,13 +9,47 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable
-from typing import Final
+from typing import Final, Literal, TypeAlias, get_args
 
 from rodlift.flow.state import FlowState, GradientResult
 
-__all__ = ["CorrelationFunction", "available_correlations", "get_correlation"]
+__all__ = [
+    "CorrelationFunction",
+    "CorrelationName",
+    "available_correlations",
+    "get_correlation",
+]
 
 CorrelationFunction = Callable[[FlowState], GradientResult]
+
+CorrelationName: TypeAlias = Literal[
+    "poettmann_carpenter",
+    "baxendell_thomas",
+    "fancher_brown",
+    "hagedorn_brown",
+    "hagedorn_brown_modified",
+    "beggs_brill",
+    "beggs_brill_palmer",
+    "orkiszewski",
+    "orkiszewski_modified",
+    "duns_ros",
+    "chierici",
+    "aziz_govier_fogarasi",
+    "pearson",
+    "mukherjee_brill",
+    "hasan_kabir",
+    "dukler",
+    "dukler_eaton",
+    "dukler_hughmark",
+    "dukler_minami",
+    "eaton",
+    "lockhart_martinelli",
+    "olujic",
+    "guzhov",
+    "yocum",
+    "oliemans",
+]
+"""Names of the registered correlations."""
 
 # name -> (module, function)
 _REGISTRY: Final[dict[str, tuple[str, str]]] = {
@@ -53,34 +87,17 @@ def get_correlation(name: str) -> CorrelationFunction:
     Raises
     ------
     ValueError
-        If the name is unknown.
-    NotImplementedError
-        If the correlation is registered but not yet available in this version.
+        If the name is unknown (the message lists the valid names).
     """
-    try:
-        module_name, func_name = _REGISTRY[name]
-    except KeyError:
-        known = ", ".join(sorted(_REGISTRY))
-        msg = f"unknown correlation {name!r}; known: {known}"
-        raise ValueError(msg) from None
-    try:
-        module = importlib.import_module(f"{__name__}.{module_name}")
-    except ModuleNotFoundError as exc:
-        if exc.name != f"{__name__}.{module_name}":
-            raise
-        msg = f"correlation {name!r} is not available yet"
-        raise NotImplementedError(msg) from None
+    if name not in _REGISTRY:
+        msg = f"unknown correlation {name!r}; valid: {', '.join(_REGISTRY)}"
+        raise ValueError(msg)
+    module_name, func_name = _REGISTRY[name]
+    module = importlib.import_module(f"{__name__}.{module_name}")
     func: CorrelationFunction = getattr(module, func_name)
     return func
 
 
-def available_correlations() -> list[str]:
-    """Names of the correlations implemented in this version."""
-    names = []
-    for name in _REGISTRY:
-        try:
-            get_correlation(name)
-        except NotImplementedError:
-            continue
-        names.append(name)
-    return names
+def available_correlations() -> list[CorrelationName]:
+    """Names of all correlations, in the order of the documentation."""
+    return list(get_args(CorrelationName))

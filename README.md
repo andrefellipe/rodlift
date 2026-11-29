@@ -15,8 +15,8 @@
 
 ## Features
 
-- **Black-oil PVT** – solution GOR and bubble point (Standing, Lasater, Vasquez–Beggs,
-  Glasø, Kartoatmodjo–Schmidt), oil FVF, compressibility (Trube, Vasquez–Beggs), dead-,
+- **Black-oil PVT** – solution GOR and bubble point (Standing, Lasater, Vazquez–Beggs,
+  Glasø, Kartoatmodjo–Schmidt), oil FVF, compressibility (Trube, Vazquez–Beggs), dead-,
   live- and undersaturated-oil viscosity (ASTM D341, Beal, Beggs–Robinson, Egbogah–Ng,
   Glasø, Singh, Chew–Connally), gas z-factor (Dranchuk–Abou-Kassem with Wichert–Aziz
   sour-gas correction), gas viscosity (Lee–Gonzalez–Eakin), water properties, emulsion
@@ -55,7 +55,7 @@ fluid = BlackOil(
     gas_sg=0.75,
     gor=units.scf_per_stb_to_m3_per_m3(500),
     water_cut=0.3,
-    correlations=Correlations(solution_gor="vasquez_beggs", oil_fvf="vasquez_beggs"),
+    correlations=Correlations(solution_gor="vazquez_beggs", oil_fvf="vazquez_beggs"),
 )
 props = fluid.properties(pressure=10e6, temperature=units.degf_to_k(180))
 print(props.bubble_point, props.bo, props.oil_viscosity, props.z)

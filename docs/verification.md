@@ -58,19 +58,19 @@ Every method is also checked against the independent reference implementation
 
 | Property and method | Evidence | Checked against |
 |---|---|---|
-| Solution GOR / bubble point: `standing`, `lasater`, `vasquez_beggs` | 📗 | Brill & Beggs (1991); worked examples |
+| Solution GOR / bubble point: `standing`, `lasater`, `vazquez_beggs` | 📗 | Brill & Beggs (1991); worked examples |
 | Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø (1980) and Kartoatmodjo & Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo & Schmidt separator correction in one |
-| Oil FVF: `standing`, `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Oil FVF: `standing`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
 | Oil compressibility: `trube` | ✅ | Trube (1957); Brill & Beggs (1991) Example 2.2 |
-| Oil compressibility: `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
 | Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
 | Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
 | Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
 | Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
 | Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991); worked example |
-| Undersaturated viscosity: `beal`, `vasquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
 | Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991); worked examples |
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |

@@ -16,6 +16,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._interp import interp1
+from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.pvt import gas as _gas
@@ -51,10 +52,28 @@ class Correlations:
 
     solution_gor: _oil.SolutionGORMethod = "standing"
     oil_fvf: _oil.OilFVFMethod = "standing"
-    oil_compressibility: _oil.OilCompressibilityMethod = "vasquez_beggs"
+    oil_compressibility: _oil.OilCompressibilityMethod = "vazquez_beggs"
     dead_oil_viscosity: _oil.DeadOilViscosityMethod = "beggs_robinson"
     live_oil_viscosity: _oil.LiveOilViscosityMethod = "beggs_robinson"
-    undersaturated_oil_viscosity: _oil.UndersaturatedViscosityMethod = "vasquez_beggs"
+    undersaturated_oil_viscosity: _oil.UndersaturatedViscosityMethod = "vazquez_beggs"
+
+    def __post_init__(self) -> None:
+        options = {
+            "solution_gor": ("solution GOR", _oil.SolutionGORMethod),
+            "oil_fvf": ("oil FVF", _oil.OilFVFMethod),
+            "oil_compressibility": ("oil compressibility", _oil.OilCompressibilityMethod),
+            "dead_oil_viscosity": ("dead-oil viscosity", _oil.DeadOilViscosityMethod),
+            "live_oil_viscosity": ("live-oil viscosity", _oil.LiveOilViscosityMethod),
+            "undersaturated_oil_viscosity": (
+                "undersaturated viscosity",
+                _oil.UndersaturatedViscosityMethod,
+            ),
+        }
+        for name, (kind, literal) in options.items():
+            # Unknown names fail here, not at the first evaluation; old spellings warn.
+            object.__setattr__(
+                self, name, resolve(kind, getattr(self, name), literal, stacklevel=4)
+            )
 
 
 @dataclass(frozen=True, slots=True)

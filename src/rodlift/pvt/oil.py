@@ -19,7 +19,7 @@ References
    Hydrocarbon Systems*. SPE, Dallas.
 .. [Lasater1958] Lasater, J.A. (1958). "Bubble point pressure correlation."
    *Trans. AIME*, 213, 379-381.
-.. [VasquezBeggs1980] Vasquez, M. and Beggs, H.D. (1980). "Correlations for fluid
+.. [VazquezBeggs1980] Vazquez, M. and Beggs, H.D. (1980). "Correlations for fluid
    physical property prediction." *J. Pet. Technol.*, 32(6), 968-970.
 .. [Glaso1980] Glasø, Ø. (1980). "Generalized pressure-volume-temperature
    correlations." *J. Pet. Technol.*, 32(5), 785-795.
@@ -82,6 +82,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._interp import interp1, interp2
+from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
 
@@ -105,13 +106,13 @@ __all__ = [
 ]
 
 SolutionGORMethod: TypeAlias = Literal[
-    "standing", "lasater", "vasquez_beggs", "glaso", "kartoatmodjo_schmidt"
+    "standing", "lasater", "vazquez_beggs", "glaso", "kartoatmodjo_schmidt"
 ]
 """Correlations available for solution gas-oil ratio and bubble-point pressure."""
 BubblePointMethod: TypeAlias = SolutionGORMethod
-OilFVFMethod: TypeAlias = Literal["standing", "vasquez_beggs", "glaso", "kartoatmodjo_schmidt"]
+OilFVFMethod: TypeAlias = Literal["standing", "vazquez_beggs", "glaso", "kartoatmodjo_schmidt"]
 """Correlations available for the saturated oil formation volume factor."""
-OilCompressibilityMethod: TypeAlias = Literal["trube", "vasquez_beggs"]
+OilCompressibilityMethod: TypeAlias = Literal["trube", "vazquez_beggs"]
 """Correlations available for undersaturated oil compressibility."""
 DeadOilViscosityMethod: TypeAlias = Literal[
     "astm_d341",
@@ -125,7 +126,7 @@ DeadOilViscosityMethod: TypeAlias = Literal[
 """Correlations available for dead-oil viscosity."""
 LiveOilViscosityMethod: TypeAlias = Literal["chew_connally", "beggs_robinson"]
 """Correlations available for the effect of dissolved gas on oil viscosity."""
-UndersaturatedViscosityMethod: TypeAlias = Literal["beal", "vasquez_beggs"]
+UndersaturatedViscosityMethod: TypeAlias = Literal["beal", "vazquez_beggs"]
 """Correlations available for oil viscosity above the bubble point."""
 
 
@@ -133,7 +134,7 @@ UndersaturatedViscosityMethod: TypeAlias = Literal["beal", "vasquez_beggs"]
 class Separator:
     """Separator conditions at which the gas gravity was measured.
 
-    Used by the Vasquez-Beggs and Kartoatmodjo-Schmidt correlations to normalise the
+    Used by the Vazquez-Beggs and Kartoatmodjo-Schmidt correlations to normalise the
     gas gravity to a 100 psig separator. The defaults (114.7 psia, 60 °F) make that
     normalisation a no-op.
 
@@ -166,7 +167,7 @@ def _sep_field(sep: Separator) -> tuple[float, float]:
     return float(units.pa_to_psi(sep.pressure)), float(units.k_to_degf(sep.temperature))
 
 
-def _gas_sg_100_vasquez(gas_sg: FloatArray, api: FloatArray, sep: Separator) -> FloatArray:
+def _gas_sg_100_vazquez(gas_sg: FloatArray, api: FloatArray, sep: Separator) -> FloatArray:
     p_sep, t_sep = _sep_field(sep)
     factor = 1.0 + 5.912e-5 * api * t_sep * np.log10(p_sep / 114.7)
     return np.asarray(gas_sg * factor, dtype=np.float64)
@@ -220,8 +221,8 @@ def _rs_field(
         pf = np.clip(p * sg / (t + 459.67), 0.0, 6.7)
         yg = np.where(pf < 0.17, pf / 3.4, interp1(pf, _LASATER_PF, _LASATER_YG))
         return np.asarray(132755.0 * sgo / _lasater_mo(api) * yg / (1.0 - yg))
-    if method == "vasquez_beggs":
-        sg100 = _gas_sg_100_vasquez(sg, api, sep)
+    if method == "vazquez_beggs":
+        sg100 = _gas_sg_100_vazquez(sg, api, sep)
         heavy = api <= 30.0
         c1 = np.where(heavy, 0.0362, 0.0178)
         c2 = np.where(heavy, 1.0937, 1.1870)
@@ -271,16 +272,17 @@ def solution_gor(
         Gas specific gravity (air = 1).
     method
         ``"standing"`` [Standing1947]_, ``"lasater"`` [Lasater1958]_,
-        ``"vasquez_beggs"`` [VasquezBeggs1980]_, ``"glaso"`` [Glaso1980]_ or
+        ``"vazquez_beggs"`` [VazquezBeggs1980]_, ``"glaso"`` [Glaso1980]_ or
         ``"kartoatmodjo_schmidt"`` [Kartoatmodjo1994]_.
     separator
-        Separator conditions (Vasquez-Beggs and Kartoatmodjo-Schmidt only).
+        Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).
 
     Returns
     -------
     float or ndarray
         Solution GOR, standard m³ gas per standard m³ oil.
     """
+    method = resolve("solution GOR", method, SolutionGORMethod)
     p, t = _field_pt(pressure, temperature)
     rs = _rs_field(method, p, t, as_array(api), as_array(gas_sg), separator)
     return units.scf_per_stb_to_m3_per_m3(rs)
@@ -302,8 +304,8 @@ def _pb_field(
         yg = np.clip(yg, 0.0, 0.85)
         pf = np.where(yg < 0.05, 3.4 * yg, interp1(yg, _LASATER_YG, _LASATER_PF))
         return np.asarray(pf * (t + 459.67) / sg)
-    if method == "vasquez_beggs":
-        sg100 = _gas_sg_100_vasquez(sg, api, sep)
+    if method == "vazquez_beggs":
+        sg100 = _gas_sg_100_vazquez(sg, api, sep)
         heavy = api <= 30.0
         c1 = np.where(heavy, 0.0362, 0.0178)
         c2 = np.where(heavy, 1.0937, 1.1870)
@@ -351,8 +353,9 @@ def bubble_point_pressure(
     method
         See :func:`solution_gor`.
     separator
-        Separator conditions (Vasquez-Beggs and Kartoatmodjo-Schmidt only).
+        Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).
     """
+    method = resolve("bubble-point", method, BubblePointMethod)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
     t = as_array(units.k_to_degf(temperature))
     pb = _pb_field(method, rs_f, t, as_array(api), as_array(gas_sg), separator)
@@ -369,8 +372,8 @@ def _bo_field(
     if method == "standing":
         f = rs * np.sqrt(sg / sgo) + 1.25 * t
         bo = 0.972 + 0.000147 * f**1.175
-    elif method == "vasquez_beggs":
-        sg100 = _gas_sg_100_vasquez(sg, api, sep)
+    elif method == "vazquez_beggs":
+        sg100 = _gas_sg_100_vazquez(sg, api, sep)
         d = (t - 60.0) * (api / sg100)
         heavy = api <= 30.0
         c1 = np.where(heavy, 4.677e-4, 4.670e-4)
@@ -414,12 +417,13 @@ def saturated_oil_fvf(
     gas_sg
         Gas specific gravity (air = 1).
     method
-        ``"standing"`` (form given by [BrillMukherjee1999]_), ``"vasquez_beggs"``
-        [VasquezBeggs1980]_, ``"glaso"`` [Glaso1980]_ or ``"kartoatmodjo_schmidt"``
+        ``"standing"`` (form given by [BrillMukherjee1999]_), ``"vazquez_beggs"``
+        [VazquezBeggs1980]_, ``"glaso"`` [Glaso1980]_ or ``"kartoatmodjo_schmidt"``
         [Kartoatmodjo1994]_.
     separator
-        Separator conditions (Vasquez-Beggs and Kartoatmodjo-Schmidt only).
+        Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).
     """
+    method = resolve("oil FVF", method, OilFVFMethod)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
     t = as_array(units.k_to_degf(temperature))
     return to_output(_bo_field(method, rs_f, t, as_array(api), as_array(gas_sg), separator))
@@ -678,7 +682,7 @@ def oil_compressibility(
     gas_sg: ArrayLike,
     rs: ArrayLike,
     *,
-    method: OilCompressibilityMethod = "vasquez_beggs",
+    method: OilCompressibilityMethod = "vazquez_beggs",
     separator: Separator = _DEFAULT_SEPARATOR,
 ) -> FloatOrArray:
     """Isothermal compressibility of undersaturated oil, 1/Pa.
@@ -698,17 +702,18 @@ def oil_compressibility(
         bubble point), m³/m³.
     method
         ``"trube"`` [Trube1957]_ (chart, with the Katz apparent gas density
-        [Katz1942]_) or ``"vasquez_beggs"`` [VasquezBeggs1980]_.
+        [Katz1942]_) or ``"vazquez_beggs"`` [VazquezBeggs1980]_.
     separator
-        Separator conditions (Vasquez-Beggs only).
+        Separator conditions (Vazquez-Beggs only).
     """
+    method = resolve("oil compressibility", method, OilCompressibilityMethod)
     p, t = _field_pt(pressure, temperature)
     api_a, sg = as_array(api), as_array(gas_sg)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
     if method == "trube":
         co = _co_trube_field(p, t, api_a, sg, rs_f)
-    elif method == "vasquez_beggs":
-        sg100 = _gas_sg_100_vasquez(sg, api_a, separator)
+    elif method == "vazquez_beggs":
+        sg100 = _gas_sg_100_vazquez(sg, api_a, separator)
         co = (-1433.0 + 5.0 * rs_f + 17.2 * t - 1180.0 * sg100 + 12.61 * api_a) / (p * 1.0e5)
     else:
         raise _unknown("oil compressibility", method)
@@ -888,6 +893,7 @@ def dead_oil_viscosity(
     ValueError
         If required inputs are missing, or the temperature is not above the pour point.
     """
+    method = resolve("dead-oil viscosity", method, DeadOilViscosityMethod)
     t = as_array(units.k_to_degf(temperature))
     api_a = as_array(api)
 
@@ -981,6 +987,7 @@ def live_oil_viscosity(
         ``"chew_connally"`` [ChewConnally1959]_ (tabulated A, B; Rs limited to
         2500 scf/STB in the table look-up) or ``"beggs_robinson"`` [BeggsRobinson1975]_.
     """
+    method = resolve("live-oil viscosity", method, LiveOilViscosityMethod)
     mu_od = as_array(units.pa_s_to_cp(dead_viscosity))
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
     if method == "chew_connally":
@@ -1001,7 +1008,7 @@ def undersaturated_oil_viscosity(
     pressure: ArrayLike,
     bubble_point: ArrayLike,
     *,
-    method: UndersaturatedViscosityMethod = "vasquez_beggs",
+    method: UndersaturatedViscosityMethod = "vazquez_beggs",
 ) -> FloatOrArray:
     """Viscosity of oil above its bubble point, Pa·s.
 
@@ -1017,14 +1024,15 @@ def undersaturated_oil_viscosity(
         Bubble-point pressure, Pa.
     method
         ``"beal"`` [Beal1946]_ (equation as given by [Standing1977]_) or
-        ``"vasquez_beggs"`` [VasquezBeggs1980]_.
+        ``"vazquez_beggs"`` [VazquezBeggs1980]_.
     """
+    method = resolve("undersaturated viscosity", method, UndersaturatedViscosityMethod)
     mu_ob = as_array(units.pa_s_to_cp(saturated_viscosity))
     p = as_array(units.pa_to_psi(pressure))
     pb = as_array(units.pa_to_psi(bubble_point))
     if method == "beal":
         mu = mu_ob + (0.024 * mu_ob**1.6 + 0.038 * mu_ob**0.56) * (p - pb) / 1000.0
-    elif method == "vasquez_beggs":
+    elif method == "vazquez_beggs":
         m = 2.6 * p**1.187 * 10.0 ** (-3.9e-5 * p - 5.0)
         mu = mu_ob * (p / pb) ** m
     else:

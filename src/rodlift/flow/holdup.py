@@ -47,11 +47,12 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable
-from typing import Final
+from typing import Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift._interp import interp1, interp2
+from rodlift._methods import resolve
 from rodlift.exceptions import ConvergenceWarning
 from rodlift.flow._field import G_FT, RE_FIELD, FieldState, to_field
 from rodlift.flow.friction import moody_friction_factor
@@ -59,6 +60,7 @@ from rodlift.flow.state import FlowState
 
 __all__ = [
     "HOLDUP_METHODS",
+    "HoldupMethod",
     "beggs_brill",
     "chawla",
     "dukler",
@@ -333,6 +335,10 @@ FIELD_METHODS: Final[dict[str, Callable[[FieldState], float]]] = {
 }
 """Field-unit implementations by method name (internal)."""
 
+HoldupMethod: TypeAlias = Literal[
+    "hughmark", "lockhart_martinelli", "beggs_brill", "chawla", "eaton", "dukler", "minami_brill"
+]
+"""Names of the stand-alone holdup methods."""
 HOLDUP_METHODS: Final = tuple(FIELD_METHODS)
 """Names accepted by :func:`liquid_holdup`."""
 
@@ -429,7 +435,7 @@ def minami_brill(state: FlowState) -> float:
     return _evaluate(state, "minami_brill")
 
 
-def liquid_holdup(state: FlowState, method: str = "eaton") -> float:
+def liquid_holdup(state: FlowState, *, method: HoldupMethod = "eaton") -> float:
     """Liquid holdup with the named method.
 
     Parameters
@@ -452,8 +458,4 @@ def liquid_holdup(state: FlowState, method: str = "eaton") -> float:
     ValueError
         If the method is unknown.
     """
-    if method not in FIELD_METHODS:
-        known = ", ".join(HOLDUP_METHODS)
-        msg = f"unknown holdup method {method!r}; known: {known}"
-        raise ValueError(msg)
-    return _evaluate(state, method)
+    return _evaluate(state, resolve("holdup", method, HoldupMethod))

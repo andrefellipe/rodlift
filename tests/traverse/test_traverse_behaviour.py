@@ -11,6 +11,7 @@ import pytest
 
 from rodlift import units as u
 from rodlift.exceptions import CorrelationDomainError, RodliftWarning, UnitsWarning
+from rodlift.flow import CorrelationName
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
 from rodlift.pvt import BlackOil
 from rodlift.traverse import (
@@ -175,7 +176,7 @@ def test_input_validation() -> None:
 # --------------------------------------------------------------------------- #
 # Oil-water slip
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("method", ["no_slip", "guzov_litvinov", "mukhopadhyay"])
+@pytest.mark.parametrize("method", ["no_slip", "guzhov_litvinov", "mukhopadhyay"])
 @pytest.mark.parametrize("theta_deg", [-60.0, -10.0, 0.0, 15.0, 90.0])
 def test_water_holdup_finite_all_angles(method: str, theta_deg: float) -> None:
     hw = in_situ_water_holdup(
@@ -188,11 +189,11 @@ def test_water_holdup_finite_all_angles(method: str, theta_deg: float) -> None:
 
 def test_guzov_slip_increases_water_holdup_at_low_velocity() -> None:
     kw = {"diameter": 0.062, "inclination": math.pi / 2, "mu_liquid": 5e-3}
-    slow = in_situ_water_holdup(0.3, 0.05, 850.0, 1050.0, method="guzov_litvinov", **kw)
-    fast = in_situ_water_holdup(0.3, 5.0, 850.0, 1050.0, method="guzov_litvinov", **kw)
+    slow = in_situ_water_holdup(0.3, 0.05, 850.0, 1050.0, method="guzhov_litvinov", **kw)
+    fast = in_situ_water_holdup(0.3, 5.0, 850.0, 1050.0, method="guzhov_litvinov", **kw)
     assert slow > 0.3
     assert fast == pytest.approx(0.3)
-    rho = liquid_mixture_density(0.3, 0.05, 850.0, 1050.0, method="guzov_litvinov", **kw)
+    rho = liquid_mixture_density(0.3, 0.05, 850.0, 1050.0, method="guzhov_litvinov", **kw)
     assert rho == pytest.approx(850.0 * (1 - slow) + 1050.0 * slow)
     with pytest.raises(ValueError, match="unknown"):
         in_situ_water_holdup(0.3, 1.0, 850.0, 1050.0, method="nope", **kw)  # type: ignore[arg-type]
@@ -235,12 +236,12 @@ def test_correlation_domain_error_stops_traverse(monkeypatch: pytest.MonkeyPatch
     calls = {"n": 0}
     real = march.pressure_gradient  # type: ignore[attr-defined]
 
-    def failing(state: Any, method: str) -> Any:
+    def failing(state: Any, *, method: Any) -> Any:
         calls["n"] += 1
         if calls["n"] > 40:
             msg = "outside the method's domain"
             raise CorrelationDomainError(msg)
-        return real(state, method)
+        return real(state, method=method)
 
     monkeypatch.setattr(march, "pressure_gradient", failing)
     with pytest.warns(RodliftWarning, match="domain"):
@@ -255,7 +256,7 @@ def test_correlation_domain_error_stops_traverse(monkeypatch: pytest.MonkeyPatch
 @pytest.mark.parametrize(
     "method", ["dukler", "dukler_eaton", "dukler_hughmark", "dukler_minami", "eaton", "beggs_brill"]
 )
-def test_traverse_across_bubble_point(method: str) -> None:
+def test_traverse_across_bubble_point(method: CorrelationName) -> None:
     """All-liquid at the bottom, gas at the top: no division by zero at the transition."""
     fluid = BlackOil(api=30.0, gas_sg=0.75, gor=100.0, water_cut=0.3)
     r = pressure_traverse(

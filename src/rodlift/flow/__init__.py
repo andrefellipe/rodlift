@@ -16,11 +16,12 @@ Examples
 
 from rodlift.flow import friction, holdup, oil_water, patterns
 from rodlift.flow._field import is_two_phase
-from rodlift.flow.correlations import available_correlations, get_correlation
+from rodlift.flow.correlations import CorrelationName, available_correlations, get_correlation
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = [
+    "CorrelationName",
     "FlowRegime",
     "FlowState",
     "GradientResult",
@@ -35,7 +36,9 @@ __all__ = [
 ]
 
 
-def pressure_gradient(state: FlowState, method: str = "beggs_brill") -> GradientResult:
+def pressure_gradient(
+    state: FlowState, *, method: CorrelationName = "beggs_brill"
+) -> GradientResult:
     """Pressure gradient with the named correlation.
 
     When the no-slip liquid holdup is at most 0.001 or at least 0.999, the flow is

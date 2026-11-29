@@ -23,12 +23,12 @@ from rodlift.rodpump import (
 
 CASES = load_reference("rodpump", "dynamometer")["cases"]
 
-# Fluid model of the reference: Lasater Rs/pb, Standing Bo, Vasquez-Beggs compressibility,
+# Fluid model of the reference: Lasater Rs/pb, Standing Bo, Vazquez-Beggs compressibility,
 # Beal / Chew-Connally viscosity, separator at standard conditions (101 325 Pa, 20 °C).
 CORRELATIONS = Correlations(
     solution_gor="lasater",
     oil_fvf="standing",
-    oil_compressibility="vasquez_beggs",
+    oil_compressibility="vazquez_beggs",
     dead_oil_viscosity="beal",
     live_oil_viscosity="chew_connally",
     undersaturated_oil_viscosity="beal",

@@ -19,11 +19,12 @@ import math
 from typing import Literal, TypeAlias
 
 from rodlift import units
+from rodlift._methods import resolve
 from rodlift.flow._field import G_FT, RE_FIELD
 
 __all__ = ["LiquidDensityMethod", "in_situ_water_holdup", "liquid_mixture_density"]
 
-LiquidDensityMethod: TypeAlias = Literal["no_slip", "guzov_litvinov", "mukhopadhyay"]
+LiquidDensityMethod: TypeAlias = Literal["no_slip", "guzhov_litvinov", "mukhopadhyay"]
 """Methods for the in-situ water holdup of an oil-water liquid."""
 
 _INTERP_ANGLE = math.radians(30.0)
@@ -66,12 +67,13 @@ def in_situ_water_holdup(
         Liquid-mixture viscosity, Pa·s.
     method
         * ``"no_slip"`` – no slip between oil and water (holdup = input fraction).
-        * ``"guzov_litvinov"`` – slip model of Guzov & Litvinov [GuzovLitvinov1979]_ for
+        * ``"guzhov_litvinov"`` – slip model of Guzov & Litvinov [GuzovLitvinov1979]_ for
           wells; falls back to no slip when the predicted slip velocity is not positive.
         * ``"mukhopadhyay"`` – empirical correlation of Mukhopadhyay
           [Mukhopadhyay1977]_; uphill and downhill equations, linearly interpolated
           between −30° and +30°.
     """
+    method = resolve("oil-water holdup", method, LiquidDensityMethod)
     fw = water_fraction
     name: str = method  # runtime check of user input beyond the static Literal type
     if name == "no_slip" or fw <= 0.0:
@@ -79,7 +81,7 @@ def in_situ_water_holdup(
     v_ft = liquid_velocity / units.FT
     rho_o = rho_oil / units.LBM_PER_FT3
     rho_w = rho_water / units.LBM_PER_FT3
-    if name == "guzov_litvinov":
+    if name == "guzhov_litvinov":
         vm_cm = v_ft * 12.0 * 2.54
         v0 = 18.9 * math.sqrt((rho_w - rho_o) / rho_w)
         vs = v0 - 0.16 * vm_cm

@@ -36,6 +36,7 @@ from rodlift import units
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import ConvergenceWarning, RodliftWarning
+from rodlift.flow import CorrelationName
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
@@ -124,7 +125,7 @@ def discharge_pressure(
     pump_temperature: float,
     surface_temperature: float,
     gas_separation_efficiency: float = 0.0,
-    method: str = "hagedorn_brown_modified",
+    method: CorrelationName = "hagedorn_brown_modified",
     roughness: float = 1.83e-4,
 ) -> float:
     """Pump discharge pressure from a flowing traverse down the tubing-rod annulus, Pa.

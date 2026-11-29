@@ -28,7 +28,7 @@ HORIZONTAL = (
     "oliemans",
 )
 WITH_ACCELERATION = HORIZONTAL[:5]
-DUKLER_HOLDUP = {
+DUKLER_HOLDUP: dict[str, hu.HoldupMethod] = {
     "dukler": "dukler",
     "dukler_eaton": "eaton",
     "dukler_hughmark": "hughmark",
@@ -73,27 +73,27 @@ def _segment(mid: FlowState, dp: float = 2.0e4, length: float = 100.0) -> FlowSt
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("method", hu.HOLDUP_METHODS)
 @pytest.mark.parametrize(("vsl", "vsg"), [(0.05, 10.0), (0.6, 3.0), (3.0, 0.5), (0.1, 30.0)])
-def test_holdup_is_a_fraction(method: str, vsl: float, vsg: float) -> None:
+def test_holdup_is_a_fraction(method: hu.HoldupMethod, vsl: float, vsg: float) -> None:
     s = _state(vsl, vsg)
-    h = hu.liquid_holdup(s, method)
+    h = hu.liquid_holdup(s, method=method)
     assert 0.0 < h <= 1.0
     assert h == getattr(hu, method)(s)
 
 
 @pytest.mark.parametrize("method", hu.HOLDUP_METHODS)
-def test_holdup_single_phase_limits(method: str) -> None:
-    assert hu.liquid_holdup(_state(vsg=0.0), method) == 1.0
-    assert hu.liquid_holdup(_state(vsl=0.0), method) == 0.0
+def test_holdup_single_phase_limits(method: hu.HoldupMethod) -> None:
+    assert hu.liquid_holdup(_state(vsg=0.0), method=method) == 1.0
+    assert hu.liquid_holdup(_state(vsl=0.0), method=method) == 0.0
 
 
 def test_unknown_holdup_method() -> None:
     with pytest.raises(ValueError, match="unknown holdup method"):
-        hu.liquid_holdup(_state(), "nope")
+        hu.liquid_holdup(_state(), method="nope")  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize("method", ["hughmark", "eaton", "dukler", "minami_brill", "chawla"])
-def test_holdup_increases_with_liquid_rate(method: str) -> None:
-    values = [hu.liquid_holdup(_state(vsl=v), method) for v in (0.1, 0.3, 1.0, 3.0)]
+def test_holdup_increases_with_liquid_rate(method: hu.HoldupMethod) -> None:
+    values = [hu.liquid_holdup(_state(vsl=v), method=method) for v in (0.1, 0.3, 1.0, 3.0)]
     assert values == sorted(values)
     assert values[0] < values[-1]
 
@@ -262,7 +262,7 @@ def test_dukler_friction_formula() -> None:
 def test_dukler_variants_use_their_holdup() -> None:
     s = _state()
     for name, method in DUKLER_HOLDUP.items():
-        assert get_correlation(name)(s).holdup == hu.liquid_holdup(s, method)
+        assert get_correlation(name)(s).holdup == hu.liquid_holdup(s, method=method)
     for name in ("lockhart_martinelli", "oliemans"):
         assert get_correlation(name)(s).holdup == hu.lockhart_martinelli(s)
 
