@@ -1,0 +1,287 @@
+"""Behavioural tests: horizontal holdup correlations and the Dukler, Eaton,
+Lockhart-Martinelli and Oliemans pressure-loss methods."""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+
+import pytest
+
+from rodlift import units as u
+from rodlift._interp import interp2
+from rodlift.flow import FlowRegime, FlowState, get_correlation
+from rodlift.flow import holdup as hu
+from rodlift.flow._field import RE_FIELD, to_field
+from rodlift.flow.friction import moody_friction_factor
+
+HORIZONTAL = (
+    "dukler",
+    "dukler_eaton",
+    "dukler_hughmark",
+    "dukler_minami",
+    "eaton",
+    "lockhart_martinelli",
+    "oliemans",
+)
+WITH_ACCELERATION = HORIZONTAL[:5]
+DUKLER_HOLDUP = {
+    "dukler": "dukler",
+    "dukler_eaton": "eaton",
+    "dukler_hughmark": "hughmark",
+    "dukler_minami": "minami_brill",
+    "eaton": "eaton",
+}
+
+
+def _state(vsl: float = 0.6, vsg: float = 3.0, p: float = 2.0e6, **kw: float) -> FlowState:
+    rho_g = 18.0 * p / 2.0e6
+    base = {
+        "vsl": vsl,
+        "vsg": vsg,
+        "rho_l": 850.0,
+        "rho_g": rho_g,
+        "mu_l": 3e-3,
+        "mu_g": 1.5e-5,
+        "sigma": 0.025,
+        "diameter": 0.1016,
+        "roughness": 4.57e-5,
+        "inclination": 0.0,
+        "pressure": p,
+    }
+    base.update(kw)
+    return FlowState(**base)  # type: ignore[arg-type]
+
+
+def _segment(mid: FlowState, dp: float = 2.0e4, length: float = 100.0) -> FlowState:
+    """Mid state with ends at p ± dp/2 (isothermal ideal-gas expansion)."""
+
+    def end(sign: float) -> FlowState:
+        r = (mid.pressure + sign * dp / 2.0) / mid.pressure
+        return dataclasses.replace(
+            mid, pressure=mid.pressure * r, vsg=mid.vsg / r, rho_g=mid.rho_g * r
+        )
+
+    return dataclasses.replace(mid, upstream=end(1.0), downstream=end(-1.0), segment_length=length)
+
+
+# --------------------------------------------------------------------------- #
+# Holdup module
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("method", hu.HOLDUP_METHODS)
+@pytest.mark.parametrize(("vsl", "vsg"), [(0.05, 10.0), (0.6, 3.0), (3.0, 0.5), (0.1, 30.0)])
+def test_holdup_is_a_fraction(method: str, vsl: float, vsg: float) -> None:
+    s = _state(vsl, vsg)
+    h = hu.liquid_holdup(s, method)
+    assert 0.0 < h <= 1.0
+    assert h == getattr(hu, method)(s)
+
+
+@pytest.mark.parametrize("method", hu.HOLDUP_METHODS)
+def test_holdup_single_phase_limits(method: str) -> None:
+    assert hu.liquid_holdup(_state(vsg=0.0), method) == 1.0
+    assert hu.liquid_holdup(_state(vsl=0.0), method) == 0.0
+
+
+def test_unknown_holdup_method() -> None:
+    with pytest.raises(ValueError, match="unknown holdup method"):
+        hu.liquid_holdup(_state(), "nope")
+
+
+@pytest.mark.parametrize("method", ["hughmark", "eaton", "dukler", "minami_brill", "chawla"])
+def test_holdup_increases_with_liquid_rate(method: str) -> None:
+    values = [hu.liquid_holdup(_state(vsl=v), method) for v in (0.1, 0.3, 1.0, 3.0)]
+    assert values == sorted(values)
+    assert values[0] < values[-1]
+
+
+def test_hughmark_solves_its_implicit_equation() -> None:
+    s = _state(0.3, 5.0)
+    f = to_field(s)
+    h = hu.hughmark(s)
+    mu = f.mu_l * h + f.mu_g * (1.0 - h)
+    re = RE_FIELD * f.rho_ns * f.vm * f.d / mu
+    z = re ** (1 / 6) * f.froude**0.125 / f.lam**0.25
+    assert h == pytest.approx(1.0 - hu._hughmark_k(z) * (1.0 - f.lam), abs=1e-12)
+    assert h > f.lam  # slip: liquid accumulates
+
+
+def test_hughmark_k_fit_matches_published_curve() -> None:
+    # Points read from Hughmark's K(Z) curve.
+    for z, k in [(2.0, 0.325), (5.0, 0.675), (10.0, 0.78), (70.0, 0.93)]:
+        assert hu._hughmark_k(z) == pytest.approx(k, abs=0.01)
+    assert hu._hughmark_k(0.1) == hu._hughmark_k(1.0)
+    assert hu._hughmark_k(500.0) == hu._hughmark_k(100.0)
+
+
+def test_beggs_brill_distributed_holdup() -> None:
+    s = _state(2.0, 4.0)
+    f = to_field(s)
+    expected = 1.065 * f.lam**0.5824 / f.froude**0.0609
+    assert hu.beggs_brill(s) == pytest.approx(max(expected, f.lam), rel=1e-14)
+    # very high Froude number: never below the no-slip holdup
+    fast = _state(0.5, 60.0, diameter=0.0254)
+    assert hu.beggs_brill(fast) >= fast.no_slip_holdup
+
+
+def test_minami_brill_equation_and_eaton_group() -> None:
+    s = _state()
+    z = hu.eaton_abscissa(to_field(s))
+    assert hu.minami_brill(s) == pytest.approx(
+        1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374)), rel=1e-14
+    )
+    # Eaton group limited to [0.001, 10]
+    assert hu.eaton_abscissa(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
+    assert hu.eaton_abscissa(to_field(_state(vsl=20.0, vsg=1e-3))) == 10.0
+    # Eaton chart end points
+    assert hu.eaton(_state(vsl=1e-4, vsg=50.0)) == pytest.approx(0.0091)
+    assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
+
+
+def test_dukler_holdup_is_a_fixed_point_of_the_chart() -> None:
+    s = _state(0.2, 6.0)
+    f = to_field(s)
+    h = hu.dukler(s)
+    rho_k = f.rho_l * f.lam**2 / h + f.rho_g * (1 - f.lam) ** 2 / (1 - h)
+    re = RE_FIELD * rho_k * f.vm * f.d / f.mu_ns
+    chart = 10 ** float(interp2(re, math.log10(f.lam), hu._DK_RE, hu._DK_LOG_LAM, hu._DK_LOG_HL))
+    assert h == pytest.approx(chart, abs=1e-10)
+
+
+def test_dukler_chart_nodes() -> None:
+    # Table nodes reproduce exactly (Re = 1e4, lambda = 0.01 -> 0.13).
+    v = interp2(1.0e4, math.log10(0.01), hu._DK_RE, hu._DK_LOG_LAM, hu._DK_LOG_HL)
+    assert 10 ** float(v) == pytest.approx(0.13, rel=1e-12)
+
+
+def test_lockhart_martinelli_holdup_curve() -> None:
+    # Large X (liquid-dominated) -> high holdup; small X -> low holdup.
+    lo = hu.lockhart_martinelli(_state(0.05, 30.0))
+    hi = hu.lockhart_martinelli(_state(3.0, 0.3))
+    assert lo < 0.1 < 0.5 < hi <= 1.0
+
+
+# --------------------------------------------------------------------------- #
+# Pressure-loss methods
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("name", HORIZONTAL)
+def test_horizontal_methods_basic(name: str) -> None:
+    func = get_correlation(name)
+    r = func(_segment(_state()))
+    assert r.friction > 0.0
+    assert r.elevation == 0.0
+    assert r.regime == FlowRegime.UNKNOWN
+    assert 0.0 < r.holdup < 1.0
+    # friction grows with the flow rate
+    assert func(_segment(_state(1.2, 6.0))).friction > r.friction
+
+
+@pytest.mark.parametrize("name", HORIZONTAL)
+def test_elevation_from_slip_density(name: str) -> None:
+    theta = math.radians(5.0)
+    up = get_correlation(name)(_state(inclination=theta))
+    down = get_correlation(name)(_state(inclination=-theta))
+    s = _state()
+    rho_s = s.rho_l * up.holdup + s.rho_g * (1.0 - up.holdup)
+    assert up.elevation == pytest.approx(rho_s * 9.80665 * math.sin(theta), rel=1e-12)
+    assert down.elevation == pytest.approx(-up.elevation, rel=1e-12)
+
+
+@pytest.mark.parametrize("name", WITH_ACCELERATION)
+def test_acceleration_needs_segment_ends(name: str) -> None:
+    func = get_correlation(name)
+    mid = _state()
+    assert func(mid).acceleration == 0.0
+    seg = _segment(mid)
+    r = func(seg)
+    # gas expands downstream -> positive acceleration loss, small vs friction
+    assert 0.0 < r.acceleration < 0.1 * r.friction
+    # same friction and holdup with or without the ends
+    assert r.friction == func(mid).friction
+    assert r.holdup == func(mid).holdup
+    # no length -> no acceleration
+    assert func(dataclasses.replace(seg, segment_length=math.nan)).acceleration == 0.0
+
+
+@pytest.mark.parametrize("name", WITH_ACCELERATION)
+def test_acceleration_with_one_end_uses_half_segment(name: str) -> None:
+    func = get_correlation(name)
+    seg = _segment(_state(), dp=2.0e4, length=100.0)
+    half = dataclasses.replace(seg, upstream=None, segment_length=200.0)
+    # downstream end over half of 200 m: same states as a 100 m segment from mid
+    ref = dataclasses.replace(seg, upstream=_state(), segment_length=100.0)
+    assert func(half).acceleration == pytest.approx(func(ref).acceleration, rel=1e-12)
+
+
+def test_dukler_acceleration_formula() -> None:
+    seg = _segment(_state(), dp=3.0e4, length=150.0)
+    r = get_correlation("dukler_minami")(seg)
+
+    def flux(s: FlowState) -> float:
+        h = hu.minami_brill(s)  # ends use the same holdup method as the mid-point
+        return s.rho_g * s.vsg**2 / (1 - h) + s.rho_l * s.vsl**2 / h
+
+    assert seg.upstream is not None
+    assert seg.downstream is not None
+    expected = (flux(seg.downstream) - flux(seg.upstream)) / 150.0
+    assert r.acceleration == pytest.approx(expected, rel=1e-10)
+
+
+def test_eaton_acceleration_formula() -> None:
+    seg = _segment(_state(), dp=3.0e4, length=150.0)
+    r = get_correlation("eaton")(seg)
+    assert seg.upstream is not None
+    assert seg.downstream is not None
+    s = seg
+
+    def v2(e: FlowState) -> tuple[float, float]:
+        h = hu.eaton(e)
+        return (e.vsl / h) ** 2, (e.vsg / (1 - h)) ** 2
+
+    (l_u, g_u), (l_d, g_d) = v2(s.upstream), v2(s.downstream)  # type: ignore[arg-type]
+    q = s.vsl * s.area + s.vsg * s.area
+    work = s.mass_flow_liquid * (l_d - l_u) + s.mass_flow_gas * (g_d - g_u)
+    assert r.acceleration == pytest.approx(work / (2 * q * 150.0), rel=1e-10)
+
+
+def test_dukler_friction_formula() -> None:
+    s = _state(0.4, 4.0)
+    r = get_correlation("dukler")(s)
+    lam, h = s.no_slip_holdup, r.holdup
+    y = -math.log(lam)
+    ratio = 1 + y / (1.281 - 0.478 * y + 0.444 * y**2 - 0.094 * y**3 + 0.00843 * y**4)
+    rho_k = s.rho_l * lam**2 / h + s.rho_g * (1 - lam) ** 2 / (1 - h)
+    re = s.diameter * s.vm * rho_k / s.mu_ns
+    f_o = 0.0014 + 0.125 * re**-0.32
+    assert r.friction == pytest.approx(2 * ratio * f_o * rho_k * s.vm**2 / s.diameter, rel=1e-10)
+
+
+def test_dukler_variants_use_their_holdup() -> None:
+    s = _state()
+    for name, method in DUKLER_HOLDUP.items():
+        assert get_correlation(name)(s).holdup == hu.liquid_holdup(s, method)
+    for name in ("lockhart_martinelli", "oliemans"):
+        assert get_correlation(name)(s).holdup == hu.lockhart_martinelli(s)
+
+
+def test_lockhart_martinelli_multiplier_exceeds_one() -> None:
+    s = _state(0.6, 3.0)
+    r = get_correlation("lockhart_martinelli")(s)
+    _, dp_l, _, _ = hu.martinelli_parameter(to_field(s))
+    single = dp_l * u.PSI / u.FT / 144.0  # superficial-liquid gradient, Pa/m
+    assert r.friction > single
+    assert r.acceleration == 0.0
+
+
+def test_oliemans_friction_formula() -> None:
+    s = _state(0.6, 3.0)
+    r = get_correlation("oliemans")(s)
+    lam, h = s.no_slip_holdup, r.holdup
+    core = 1.0 - (h - lam)
+    g = (s.mass_flow_liquid + s.mass_flow_gas) / (core * s.area)
+    d_eff = math.sqrt(core) * s.diameter
+    rho = (s.rho_l * lam + s.rho_g * (1 - h)) / core
+    mu = (s.mu_l * lam + s.mu_g * (1 - h)) / core
+    f = moody_friction_factor(d_eff * g / mu, 0.00015 * u.FT / d_eff)
+    assert r.friction == pytest.approx(f * g**2 / (2 * d_eff * rho), rel=1e-10)
+    assert r.acceleration == 0.0

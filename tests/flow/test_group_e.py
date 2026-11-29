@@ -1,0 +1,174 @@
+"""Behavioural tests for the mechanistic flow-pattern map and the Hasan & Kabir model."""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+
+import pytest
+
+from rodlift.flow import FlowRegime, FlowState, get_correlation, pressure_gradient
+from rodlift.flow.correlations.hasan_kabir import hasan_kabir
+from rodlift.flow.patterns import (
+    FlowPattern,
+    flow_pattern,
+    stratified_liquid_level,
+    upward_transitions,
+)
+
+P = FlowPattern
+
+
+def water_air(vsl: float, vsg: float, deg: float, d: float = 0.05) -> FlowState:
+    return FlowState(
+        vsl=vsl,
+        vsg=vsg,
+        rho_l=1000.0,
+        rho_g=1.2,
+        mu_l=1.0e-3,
+        mu_g=1.8e-5,
+        sigma=0.072,
+        diameter=d,
+        inclination=math.radians(deg),
+    )
+
+
+def oil_gas(vsl: float, vsg: float, deg: float = 90.0, d: float = 0.0762) -> FlowState:
+    return FlowState(
+        vsl=vsl,
+        vsg=vsg,
+        rho_l=820.0,
+        rho_g=45.0,
+        mu_l=3.0e-3,
+        mu_g=1.5e-5,
+        sigma=0.022,
+        diameter=d,
+        roughness=4.6e-5,
+        inclination=math.radians(deg),
+        pressure=6.0e6,
+    )
+
+
+def test_pattern_codes() -> None:
+    assert [p.value for p in P] == list(range(7))
+    assert P.STRATIFIED_SMOOTH.value == 1
+    assert P.BUBBLE.value == 6
+
+
+def test_single_phase_limits() -> None:
+    assert flow_pattern(water_air(1.0, 0.0005, 90.0)) == P.SINGLE_PHASE
+    assert flow_pattern(water_air(0.0, 1.0, 0.0)) == P.SINGLE_PHASE
+
+
+@pytest.mark.parametrize(
+    ("vsl", "vsg", "expected"),
+    [
+        (0.01, 0.1, P.STRATIFIED_SMOOTH),
+        (0.01, 5.0, P.STRATIFIED_WAVY),
+        (0.05, 30.0, P.ANNULAR),
+        (0.5, 1.0, P.SLUG),
+        (5.0, 0.2, P.DISPERSED_BUBBLE),
+    ],
+)
+def test_horizontal_map(vsl: float, vsg: float, expected: FlowPattern) -> None:
+    assert flow_pattern(water_air(vsl, vsg, 0.0)) == expected
+
+
+@pytest.mark.parametrize(
+    ("vsl", "vsg", "expected"),
+    [
+        (0.3, 0.05, P.BUBBLE),
+        (0.3, 1.0, P.SLUG),
+        (0.05, 30.0, P.ANNULAR),
+        (4.0, 0.5, P.DISPERSED_BUBBLE),
+    ],
+)
+def test_vertical_upward_map(vsl: float, vsg: float, expected: FlowPattern) -> None:
+    assert flow_pattern(water_air(vsl, vsg, 90.0)) == expected
+
+
+def test_no_bubble_flow_in_small_or_inclined_pipes() -> None:
+    assert flow_pattern(water_air(0.3, 0.05, 90.0, d=0.03)) == P.SLUG  # below critical D
+    assert flow_pattern(water_air(0.3, 0.05, 45.0)) == P.SLUG
+    assert math.isnan(upward_transitions(water_air(0.3, 0.05, 45.0)).vsg_bubble)
+
+
+def test_downward_maps() -> None:
+    assert flow_pattern(water_air(0.01, 0.5, -90.0)) == P.ANNULAR
+    assert flow_pattern(water_air(5.0, 0.2, -90.0)) == P.DISPERSED_BUBBLE
+    assert flow_pattern(water_air(0.01, 0.5, -45.0)) in {P.STRATIFIED_SMOOTH, P.STRATIFIED_WAVY}
+
+
+def test_every_pattern_reachable_and_rough_wall_runs() -> None:
+    seen = set()
+    for deg in (-90.0, -45.0, 0.0, 45.0, 90.0):
+        for vsl in (0.005, 0.05, 0.5, 5.0):
+            for vsg in (0.05, 0.5, 5.0, 40.0):
+                seen.add(flow_pattern(water_air(vsl, vsg, deg)))
+                flow_pattern(water_air(vsl, vsg, deg), rough_wall=True)
+    assert seen >= set(P) - {P.SINGLE_PHASE}
+
+
+def test_stratified_level_trends() -> None:
+    base = stratified_liquid_level(water_air(0.05, 1.0, 0.0))
+    assert 0.0 < base < 1.0
+    assert stratified_liquid_level(water_air(0.2, 1.0, 0.0)) > base
+    assert stratified_liquid_level(water_air(0.05, 5.0, 0.0)) < base
+    assert stratified_liquid_level(water_air(0.05, 1.0, 3.0)) > base  # uphill: more liquid
+    with pytest.raises(ValueError, match="both phases"):
+        stratified_liquid_level(water_air(0.0, 1.0, 0.0))
+
+
+def test_upward_transitions() -> None:
+    t = upward_transitions(oil_gas(0.5, 1.0))
+    assert t.vsg_annular >= t.vsg_annular_min > 0.0
+    assert t.vsg_dispersed <= t.vsg_annular_min
+    assert t.vsg_dispersed / (t.vsl_dispersed + t.vsg_dispersed) <= 0.52 + 1e-12
+    with pytest.raises(ValueError, match="upward"):
+        upward_transitions(oil_gas(0.5, 1.0, deg=-30.0))
+
+
+# --------------------------------------------------------------------------- #
+# Hasan & Kabir
+# --------------------------------------------------------------------------- #
+def test_hasan_kabir_registered() -> None:
+    assert get_correlation("hasan_kabir") is hasan_kabir
+
+
+@pytest.mark.parametrize(
+    ("vsl", "vsg", "regime"),
+    [
+        (0.5, 0.05, FlowRegime.BUBBLE),
+        (0.5, 1.0, FlowRegime.SLUG),
+        (0.3, 5.5, FlowRegime.CHURN),
+        (0.05, 20.0, FlowRegime.ANNULAR),
+        (4.0, 0.5, FlowRegime.DISPERSED),
+    ],
+)
+def test_hasan_kabir_regimes(vsl: float, vsg: float, regime: FlowRegime) -> None:
+    state = oil_gas(vsl, vsg, d=0.1)
+    r = hasan_kabir(state)
+    assert r.regime == regime
+    assert state.no_slip_holdup - 1e-12 <= r.holdup <= 1.0 or regime == FlowRegime.ANNULAR
+    assert r.friction > 0.0
+    assert r.elevation > 0.0
+    assert r.acceleration >= 0.0
+
+
+def test_hasan_kabir_slip_increases_holdup_in_slug_flow() -> None:
+    state = oil_gas(0.5, 1.0)
+    assert hasan_kabir(state).holdup > state.no_slip_holdup
+
+
+def test_hasan_kabir_inclination_scales_hydrostatic_term_only() -> None:
+    vertical = oil_gas(0.5, 1.0)
+    inclined = dataclasses.replace(vertical, inclination=math.radians(60.0))
+    rv, ri = hasan_kabir(vertical), hasan_kabir(inclined)
+    assert ri.elevation == pytest.approx(rv.elevation * math.sin(math.radians(60.0)))
+    assert ri.friction == pytest.approx(rv.friction)
+    assert ri.holdup == pytest.approx(rv.holdup)
+
+
+def test_hasan_kabir_via_pressure_gradient() -> None:
+    g = pressure_gradient(oil_gas(0.5, 1.0), method="hasan_kabir")
+    assert g.total > 0.0

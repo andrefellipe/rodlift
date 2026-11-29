@@ -59,3 +59,11 @@ rtol = 2e-5
 [black_oil]
 rtol = 5e-5         # compounds several float32 correlations
 atol = 1e-7
+
+# --------------------------------------------------------------------------- #
+# Multiphase flow correlations. Gradient components are compared relative to
+# max(|total gradient|, |component|); holdup relative to 1.
+# --------------------------------------------------------------------------- #
+[flow]
+rtol = 2e-5
+atol = 1e-9

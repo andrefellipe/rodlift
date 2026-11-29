@@ -1,0 +1,196 @@
+"""Local two-phase flow conditions and pressure-gradient results.
+
+Sign convention
+---------------
+Pressure gradients are reported as **pressure loss per unit length in the flow
+direction**, ``-dp/dL`` (Pa/m). A positive elevation term means the flow goes uphill;
+a positive friction term always opposes the flow.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from enum import IntEnum
+
+__all__ = ["FlowRegime", "FlowState", "GradientResult"]
+
+# Allows angles rounded through single precision (pi/2 in float32 is 4.4e-8 too large).
+_ANGLE_SLACK = 1e-6
+
+
+class FlowRegime(IntEnum):
+    """Flow regime reported by a correlation."""
+
+    UNKNOWN = 0
+    """The correlation does not identify a regime."""
+    LIQUID = 1
+    """Single-phase liquid."""
+    BUBBLE = 2
+    """Bubble or distributed flow."""
+    SLUG = 3
+    """Slug or intermittent flow."""
+    TRANSITION = 4
+    """Transition between slug and mist/annular."""
+    ANNULAR = 5
+    """Mist, segregated or annular flow."""
+    STRATIFIED = 6
+    """Stratified flow."""
+    GAS = 7
+    """Single-phase gas."""
+    DISPERSED = 8
+    """Dispersed bubble flow."""
+    CHURN = 9
+    """Churn flow."""
+
+
+@dataclass(frozen=True, slots=True)
+class FlowState:
+    """Gas-liquid flow conditions at one point (or segment mid-point) of a pipe. SI units.
+
+    Attributes
+    ----------
+    vsl, vsg
+        Superficial liquid and gas velocities, m/s.
+    rho_l, rho_g
+        In-situ liquid and gas densities, kg/m³.
+    mu_l, mu_g
+        Liquid and gas viscosities, Pa·s.
+    sigma
+        Gas-liquid surface tension, N/m.
+    diameter
+        Pipe inside diameter, m.
+    roughness
+        Absolute pipe roughness, m.
+    inclination
+        Angle from horizontal in the flow direction, rad (+π/2 = vertical upward flow,
+        −π/2 = vertical downward flow).
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K (needed only by a few correlations).
+    vso, vsw
+        Superficial oil and water velocities, m/s. Default: all liquid is oil.
+    gas_sg
+        Free-gas specific gravity (air = 1), for correlations that use the gas law.
+    z
+        Gas compressibility factor, for correlations that use the gas law.
+    gas_liquid_ratio
+        Producing gas-liquid ratio at standard conditions, m³/m³ (correlations based on
+        the total mass per stock-tank barrel).
+    liquid_sg_standard
+        Specific gravity of the stock-tank liquid (oil/water mix, water = 1), for the
+        same correlations.
+    upstream, downstream
+        States at the two ends of the segment, used by correlations that compute the
+        acceleration term from the change in kinetic energy across a segment.
+    segment_length
+        Length of that segment, m.
+    """
+
+    vsl: float
+    vsg: float
+    rho_l: float
+    rho_g: float
+    mu_l: float
+    mu_g: float
+    sigma: float
+    diameter: float
+    roughness: float = 0.0
+    inclination: float = math.pi / 2
+    pressure: float = 101_325.0
+    temperature: float = math.nan
+    vso: float | None = None
+    vsw: float | None = None
+    gas_sg: float = math.nan
+    z: float = math.nan
+    gas_liquid_ratio: float = math.nan
+    liquid_sg_standard: float = math.nan
+    upstream: FlowState | None = field(default=None, repr=False, compare=False)
+    downstream: FlowState | None = field(default=None, repr=False, compare=False)
+    segment_length: float = math.nan
+
+    def __post_init__(self) -> None:
+        if self.vsl < 0 or self.vsg < 0:
+            msg = "superficial velocities must be non-negative"
+            raise ValueError(msg)
+        if self.vsl + self.vsg <= 0:
+            msg = "at least one superficial velocity must be positive"
+            raise ValueError(msg)
+        if self.diameter <= 0:
+            msg = "diameter must be positive"
+            raise ValueError(msg)
+        if not -math.pi / 2 - _ANGLE_SLACK <= self.inclination <= math.pi / 2 + _ANGLE_SLACK:
+            msg = "inclination must be within [-pi/2, pi/2] rad"
+            raise ValueError(msg)
+
+    # ------------------------------------------------------------------ #
+    # Derived quantities
+    # ------------------------------------------------------------------ #
+    @property
+    def area(self) -> float:
+        """Pipe cross-sectional area, m²."""
+        return math.pi * self.diameter**2 / 4.0
+
+    @property
+    def vm(self) -> float:
+        """Mixture velocity, m/s."""
+        return self.vsl + self.vsg
+
+    @property
+    def no_slip_holdup(self) -> float:
+        """No-slip liquid holdup (input liquid fraction) λ_L."""
+        return self.vsl / self.vm
+
+    @property
+    def rho_ns(self) -> float:
+        """No-slip mixture density, kg/m³."""
+        lam = self.no_slip_holdup
+        return self.rho_l * lam + self.rho_g * (1.0 - lam)
+
+    @property
+    def mu_ns(self) -> float:
+        """No-slip mixture viscosity, Pa·s."""
+        lam = self.no_slip_holdup
+        return self.mu_l * lam + self.mu_g * (1.0 - lam)
+
+    @property
+    def relative_roughness(self) -> float:
+        """Relative roughness ε/D."""
+        return self.roughness / self.diameter
+
+    @property
+    def mass_flow_liquid(self) -> float:
+        """In-situ liquid mass flow rate, kg/s."""
+        return self.rho_l * self.vsl * self.area
+
+    @property
+    def mass_flow_gas(self) -> float:
+        """In-situ gas mass flow rate, kg/s."""
+        return self.rho_g * self.vsg * self.area
+
+
+@dataclass(frozen=True, slots=True)
+class GradientResult:
+    """Pressure gradient and holdup returned by a flow correlation.
+
+    Attributes
+    ----------
+    friction, elevation, acceleration
+        Components of the pressure loss per unit length in the flow direction, Pa/m.
+    holdup
+        In-situ (slip) liquid volume fraction.
+    regime
+        Flow regime identified by the correlation.
+    """
+
+    friction: float
+    elevation: float
+    acceleration: float
+    holdup: float
+    regime: FlowRegime = FlowRegime.UNKNOWN
+
+    @property
+    def total(self) -> float:
+        """Total pressure loss per unit length, Pa/m."""
+        return self.friction + self.elevation + self.acceleration
