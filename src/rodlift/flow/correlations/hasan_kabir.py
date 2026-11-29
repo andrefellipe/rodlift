@@ -1,9 +1,11 @@
-"""Hasan & Kabir mechanistic model for upward flow in vertical wells.
+"""Hasan & Kabir mechanistic model for upward flow in vertical and deviated wells.
 
 References
 ----------
 .. [HasanKabir1988] Hasan, A.R. and Kabir, C.S. (1988). "A study of multiphase flow
    behavior in vertical wells." *SPE Prod. Eng.*, 3(2), 263-272.
+.. [HasanKabir1988b] Hasan, A.R. and Kabir, C.S. (1988). "Predicting multiphase flow
+   behavior in a deviated well." *SPE Prod. Eng.*, 3(4), 474-482.
 .. [HasanKabir1989] Hasan, A.R. and Kabir, C.S. (1989). "Erratum." *SPE Prod. Eng.*,
    4(2), 183.
 .. [Wallis1969] Wallis, G.B. (1969). *One-Dimensional Two-Phase Flow*. McGraw-Hill.
@@ -12,9 +14,11 @@ References
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Final
 
 from rodlift import units
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     G_FT,
     GC,
@@ -34,11 +38,27 @@ _SIGMA_FIELD: Final = 1.0e-3 / units.LBM
 """dyn/cm -> lbm/s²."""
 
 
+def _deviation(s: FieldState) -> tuple[float, float]:
+    """``(cos θ, sin θ)`` of the deviation θ from vertical, for upward flow.
+
+    Horizontal and downward pipes are outside the model; they use its horizontal limit.
+    """
+    alpha = max(s.theta, 0.0)  # inclination from horizontal
+    return math.sin(alpha), math.cos(alpha)
+
+
 def _rise_velocities(s: FieldState) -> tuple[float, float]:
-    """Small-bubble (Harmathy) and Taylor-bubble rise velocities, ft/s (Eqs. 4 and 28)."""
+    """Small-bubble (Harmathy) and Taylor-bubble rise velocities, ft/s.
+
+    The small-bubble velocity does not depend on the deviation; the Taylor-bubble velocity
+    is ``v_∞T √(cos θ) (1 + sin θ)^1.2`` [HasanKabir1988b]_ (Eq. 15).
+    """
     drho = s.rho_l - s.rho_g
     v_inf = float(1.53 * (G_FT * s.sigma * _SIGMA_FIELD * drho / s.rho_l**2) ** 0.25)
-    v_inf_t = 0.345 * math.sqrt(G_FT * s.d * drho / s.rho_l)
+    cos_dev, sin_dev = _deviation(s)
+    v_inf_t = (
+        0.345 * math.sqrt(G_FT * s.d * drho / s.rho_l) * math.sqrt(cos_dev) * (1.0 + sin_dev) ** 1.2
+    )
     return v_inf, v_inf_t
 
 
@@ -89,7 +109,8 @@ def _regime(s: FieldState) -> FlowRegime:
     if s.vsg > 3.1 * (sigma * G_FT * drho / s.rho_g**2) ** 0.25:
         return FlowRegime.ANNULAR
     v_inf, _ = _rise_velocities(s)
-    if s.vsg < 0.429 * s.vsl + 0.357 * v_inf:
+    cos_dev, _ = _deviation(s)
+    if s.vsg < (0.429 * s.vsl + 0.357 * v_inf) * cos_dev:
         return FlowRegime.BUBBLE
     mu_l = s.mu_l / RE_FIELD  # lbm/(ft s)
     dispersed = (
@@ -110,16 +131,16 @@ def _regime(s: FieldState) -> FlowRegime:
 
 
 def hasan_kabir(state: FlowState) -> GradientResult:
-    """Hasan & Kabir (1988) mechanistic model for vertical wells [HasanKabir1988]_.
+    """Hasan & Kabir (1988) mechanistic model for vertical and deviated wells.
 
-    Equations as summarised in the paper's Appendix, with the authors' erratum
-    [HasanKabir1989]_.
+    Vertical model as summarised in the Appendix of [HasanKabir1988]_, with the authors'
+    erratum [HasanKabir1989]_; deviation from vertical θ as in [HasanKabir1988b]_.
 
     Flow pattern (field units, σ in lbm/s², μ_L in lbm/(ft s)):
 
     * **annular** if v_sg > 3.1 [σ g Δρ/ρ_g²]^¼;
-    * **bubble** if v_sg < 0.429 v_sL + 0.357 v_∞, with the Harmathy rise velocity
-      v_∞ = 1.53 [g σ Δρ/ρ_L²]^¼;
+    * **bubble** if v_sg < (0.429 v_sL + 0.357 v_∞) cos θ, with the Harmathy rise
+      velocity v_∞ = 1.53 [g σ Δρ/ρ_L²]^¼;
     * **dispersed bubble** if the bubble void fraction is below 0.52 and
       v_m^1.12 > 4.68 d^0.48 [g Δρ/σ]^½ (σ/ρ_L)^0.6 (ρ_L/μ_L)^0.08; computed with the
       bubble-flow equations;
@@ -128,7 +149,8 @@ def hasan_kabir(state: FlowState) -> GradientResult:
       else **slug**.
 
     Void fraction f_g = v_sg/(C v_m + v_r): bubble C = 1.2 with v_∞; slug C = 1.2 and
-    churn C = 1.15 with the Taylor-bubble rise velocity 0.345 √(g d Δρ/ρ_L). Friction
+    churn C = 1.15 with the Taylor-bubble rise velocity
+    0.345 √(g d Δρ/ρ_L) · √(cos θ) (1 + sin θ)^1.2. Friction
     uses the Moody factor at Re = ρ_L v_m d/μ_L, on the mixture density in bubble flow
     and on ρ_L (1 − f_g) in slug and churn flow.
 
@@ -137,10 +159,24 @@ def hasan_kabir(state: FlowState) -> GradientResult:
     and interfacial friction factor 0.079 [1 + 75(1 − f_g)]/Re^0.25 (Fanning);
     acceleration from the kinetic-energy group.
 
-    The model is for vertical wells: the pattern and slip relations ignore inclination,
-    and only the hydrostatic term uses the actual inclination.
+    The other relations do not depend on the deviation [HasanKabir1988b]_; the
+    hydrostatic term uses ρ_m g cos θ.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        For downward flow, which is outside the model: the slip relations then use their
+        horizontal limit (no bubble flow, no Taylor-bubble rise), and the hydrostatic term
+        the actual inclination.
     """
     s = to_field(state)
+    if s.theta < 0.0:
+        warnings.warn(
+            "Hasan & Kabir is a model for upward flow; downward flow uses its horizontal "
+            "limit for slip",
+            CorrelationRangeWarning,
+            stacklevel=2,
+        )
     regime = _regime(s)
     g = _annular(s) if regime == FlowRegime.ANNULAR else _drift_flux(s, regime)
     return to_result(g)
