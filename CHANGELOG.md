@@ -30,6 +30,13 @@ All notable changes to this project are documented here. The format follows
   gradients (also used by the Lockhart & Martinelli holdup) use the pipe's roughness
   instead of commercial steel. Brill & Beggs (1991) Example 4.5 is reproduced.
 - Oliemans: friction factor at the pipe's relative roughness.
+- **Free-gas gravity** below the bubble point is now the material-balance value, capped
+  by the total gas gravity (Brill & Beggs 1991). Previously it was always set to the
+  total gas gravity, overstating free-gas density and viscosity (by about 17 % in the
+  book's example).
+- **Trube compressibility chart**: the reduced-pressure node labelled 7 held the
+  values of the Pr = 4 curve; both curves are now included. Undersaturated-oil
+  compressibility from Trube changes by up to a factor of 2 for Pr between 3 and 10.
 - Hasan & Kabir now follows the model summarised in the Appendix of the 1988 paper
   (with the 1989 erratum): the paper's own flow-pattern transitions (bubble/slug at
   f_g = 0.25, dispersed bubble, Hewitt & Roberts churn boundary, annular), churn-flow

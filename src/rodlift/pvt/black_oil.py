@@ -292,7 +292,8 @@ class BlackOil:
         num = fo * self.gor * sgg - (rs * fo + rw * fw) * sggd
         den = fo * (self.gor - rs) - fw * rw
         den = np.where(den <= 0.0, 1.0, den)
-        sggf = np.maximum(np.maximum(num / den, sgg), _MIN_GAS_SG)
+        # Brill & Beggs (1991), p. 2-29: γ_gt ≥ γ_gf ≥ 0.56.
+        sggf = np.maximum(np.minimum(num / den, sgg), _MIN_GAS_SG)
         all_dissolved = rs >= self.gor
         sggf = np.where(all_dissolved, sgg, sggf)
         sggd = np.where(all_dissolved, sgg, sggd)

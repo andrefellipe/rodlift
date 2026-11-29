@@ -266,3 +266,18 @@ def test_oil_density_temperature_correction_is_astm_d1250() -> None:
     assert out[1] == pytest.approx(sg * vcf_100, rel=1e-12)
     assert vcf_100 == pytest.approx(0.9821, abs=5e-4)
     assert out[2] > sg
+
+
+def test_free_gas_gravity_material_balance_brill_beggs() -> None:
+    """Brill & Beggs (1991) p. 2-29: 40 °API, γ_g 0.8, Rs 200 of 530 scf/STB -> γ_gf 0.666."""
+    scf_stb = 0.178107607  # m³/m³ per scf/STB
+    b = BlackOil(api=40.0, gas_sg=0.8, gor=530.0 * scf_stb)
+    free, dissolved = b._gas_gravities(np.array([200.0 * scf_stb]), np.array([0.0]))
+    assert float(free[0]) == pytest.approx(0.666, abs=0.002)
+    assert float(dissolved[0]) > 0.8
+
+
+def test_trube_reduced_compressibility_decreases_with_pressure() -> None:
+    """Each Trube isotherm falls monotonically with reduced pressure (chart nodes)."""
+    assert np.all(np.diff(oil._TRUBE_LOGPR) > 0)
+    assert np.all(np.diff(oil._TRUBE_LOGCR, axis=1) < 0)

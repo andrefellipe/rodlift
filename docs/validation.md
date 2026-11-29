@@ -26,7 +26,7 @@ agreement is expected to a few parts in 10⁵.
 | Multiphase-flow correlations (25 correlations × ~300 states) | 7,495 |
 | Flow-pattern maps (upward, near-horizontal, downward, rough wall) | 5,100 |
 | Pressure traverses (wells and pipelines, all 25 correlations, both directions) | 148 |
-| Rod-pump simulations (1–4 tapers, anchored/unanchored, gas/gas-free, pump tagging) | 69 |
+| Rod-pump simulations (1–4 tapers, anchored/unanchored, gas/gas-free, pump tagging) | 71 |
 
 ## Physical invariants
 
