@@ -73,5 +73,6 @@ nav:
       - Friction factors: api/flow_friction.md
       - Oil-water slip: api/flow_oil_water.md
       - Traverse: api/traverse.md
+      - Rod pump: api/rodpump.md
   - Validation: validation.md
   - Changelog: changelog.md

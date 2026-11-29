@@ -7,8 +7,7 @@ standard industry correlations as plain, vectorised, typed Python functions — 
 citing its original publication — and composes them into higher-level models.
 
 !!! warning "Pre-alpha"
-    Fluid properties, multiphase-flow correlations and pressure traverses are
-    available. The rod-pump simulator is in progress.
+    All four layers are available. The API may still change before version 1.0.
 
 ## Design principles
 
@@ -26,4 +25,4 @@ citing its original publication — and composes them into higher-level models.
 1. Fluid properties (PVT) — available
 2. Multiphase-flow correlations — available
 3. Pressure and temperature traverses — available
-4. Sucker-rod pumping simulator
+4. Sucker-rod pumping simulator — available

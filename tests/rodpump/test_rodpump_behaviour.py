@@ -1,0 +1,188 @@
+"""Behavioural tests for the sucker-rod pumping simulator."""
+
+from __future__ import annotations
+
+import math
+import warnings
+from typing import Any
+
+import numpy as np
+import pytest
+
+from rodlift.exceptions import RodliftWarning
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import (
+    Pump,
+    RodPumpResult,
+    RodSection,
+    RodString,
+    SurfaceMotion,
+    Tubing,
+    damping_coefficients,
+    free_gas_fraction,
+    simulate,
+)
+from rodlift.rodpump.damping import annulus_k1, annulus_k2
+
+IN = 0.0254
+RODS = RodString(
+    (RodSection(600.0, 0.875 * IN), RodSection(700.0, 0.75 * IN)), polished_rod_diameter=1.25 * IN
+)
+TUBING = Tubing(2.441 * IN, 2.875 * IN, anchored=True)
+PUMP = Pump(1.75 * IN, dead_space=0.5)
+MOTION = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
+GASSY = BlackOil(api=30.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
+
+
+def run(**kw: Any) -> RodPumpResult:
+    args: dict[str, Any] = {
+        "rods": RODS,
+        "tubing": TUBING,
+        "pump": PUMP,
+        "motion": MOTION,
+        "fluid": DEAD_OIL,
+        "intake_pressure": 1.5e6,
+        "wellhead_pressure": 1.0e6,
+        "pump_temperature": 340.0,
+        "surface_temperature": 300.0,
+        "fluid_viscosity": 0.01,
+        "points_per_cycle": 400,
+        **kw,
+    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        return simulate(
+            args.pop("rods"), args.pop("tubing"), args.pop("pump"), args.pop("motion"),
+            args.pop("fluid"), **args,
+        )  # fmt: skip
+
+
+# --------------------------------------------------------------------------- #
+# Model objects
+# --------------------------------------------------------------------------- #
+def test_validation() -> None:
+    with pytest.raises(ValueError, match="positive"):
+        RodSection(0.0, 0.02)
+    with pytest.raises(ValueError, match="one to four"):
+        RodString((), polished_rod_diameter=0.03)
+    with pytest.raises(ValueError, match="one to four"):
+        RodString(tuple(RodSection(100.0, 0.02) for _ in range(5)), polished_rod_diameter=0.03)
+    with pytest.raises(ValueError, match="inner_diameter"):
+        Tubing(0.08, 0.07)
+    with pytest.raises(ValueError, match="efficiency"):
+        Pump(0.04, 0.5, gas_separation_efficiency=1.5)
+    with pytest.raises(ValueError, match="positive"):
+        SurfaceMotion(0.0, 8.0)
+    with pytest.raises(ValueError, match="equal length"):
+        SurfaceMotion(2.0, 8.0, a=(0.1,), b=(0.1, 0.2))
+    with pytest.raises(ValueError, match="points_per_cycle"):
+        run(points_per_cycle=1)
+
+
+def test_surface_motion_kinematics() -> None:
+    th = np.linspace(0.0, 2 * math.pi, 2001)
+    x = np.array([MOTION.position(t) for t in th])
+    assert x[0] == pytest.approx(0.0, abs=5e-3 * MOTION.stroke_length)
+    assert x.max() - x.min() == pytest.approx(MOTION.stroke_length, rel=0.01)
+    # velocity is the time derivative of position (dθ/dt = ω)
+    v = np.array([MOTION.velocity(t) for t in th])
+    dxdt = np.gradient(x, th) * MOTION.angular_speed
+    np.testing.assert_allclose(v[5:-5], dxdt[5:-5], atol=1e-3 * np.abs(v).max())
+    assert MOTION.period == pytest.approx(7.5)
+
+
+def test_annulus_factors_and_damping() -> None:
+    assert math.isfinite(annulus_k1(0.031, 0.011))
+    assert math.isfinite(annulus_k2(0.031, 0.011))
+    d = damping_coefficients(
+        sound_speed=5000.0, rod_length=1300.0, damping_factor=0.05, viscosity=0.0,
+        rod_diameter=0.0222, rod_density=7850.0, tubing_inner_diameter=0.062, plunger_area=1.5e-3,
+    )  # fmt: skip
+    gibbs = math.pi * 5000.0 * 0.05 / (2 * 1300.0)
+    assert d.downstroke == pytest.approx(gibbs)
+    assert d.upstroke in (pytest.approx(gibbs), pytest.approx(2 * gibbs))
+
+
+# --------------------------------------------------------------------------- #
+# Simulation
+# --------------------------------------------------------------------------- #
+def test_cards_are_physical() -> None:
+    r = run()
+    assert r.status == "ok"
+    n = len(r.surface_load)
+    assert n == 400
+    # Polished-rod load swings around the buoyant rod weight.
+    rods_mass = sum(7850.0 * s.area * 1.0868 * s.length for s in RODS.sections)
+    assert r.minimum_polished_rod_load < rods_mass * 9.80665 < r.peak_polished_rod_load
+    # Plunger stroke shorter than the surface stroke (rod stretch), but positive.
+    assert 0.0 < np.ptp(r.pump_position) < MOTION.stroke_length
+    # Steady state: the card closes on itself.
+    assert r.surface_load[-1] == pytest.approx(r.surface_load[0], rel=0.05)
+    assert r.liquid_rate > 0.0
+    assert r.pump_displacement > r.liquid_rate * 0.9
+    # Stress envelope: max ≥ min everywhere; max stress highest near the top.
+    assert np.all(r.max_load >= r.min_load)
+    assert r.depth[0] < RODS.length
+    assert r.depth[-1] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_anchoring_increases_net_stroke() -> None:
+    free = run(tubing=Tubing(2.441 * IN, 2.875 * IN, anchored=False))
+    anchored = run()
+    assert anchored.pump_displacement > free.pump_displacement
+
+
+def test_free_gas_reduces_liquid_rate() -> None:
+    dead = run()
+    gassy = run(fluid=GASSY, intake_pressure=1.0e6)
+    assert free_gas_fraction(GASSY, 1.0e6, 340.0) > 0.3
+    assert gassy.liquid_rate < dead.liquid_rate
+
+
+def test_explicit_discharge_pressure_is_used() -> None:
+    r = run(discharge=9.0e6)
+    assert r.discharge_pressure == 9.0e6
+
+
+def test_more_damping_adds_drag_both_ways() -> None:
+    # Viscous drag opposes rod motion: higher peak load on the upstroke and lower
+    # minimum load on the downstroke.
+    low = run(damping_factor=0.02)
+    high = run(damping_factor=0.3)
+    assert high.peak_polished_rod_load > low.peak_polished_rod_load
+    assert high.minimum_polished_rod_load < low.minimum_polished_rod_load
+
+
+def test_coarse_grid_warns() -> None:
+    with pytest.warns(RodliftWarning, match="points_per_cycle"):
+        simulate(
+            RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=1.5e6,
+            wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
+            fluid_viscosity=0.01, points_per_cycle=50, discharge=1.0e7,
+        )  # fmt: skip
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
+def test_flowing_well_warns() -> None:
+    with pytest.warns(RodliftWarning, match="flow without the pump"):
+        simulate(
+            RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=2.0e7,
+            wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
+            fluid_viscosity=0.01, points_per_cycle=50, discharge=1.0e7,
+        )  # fmt: skip
+
+
+def test_pump_tagging_detected() -> None:
+    deep = RodString((RodSection(1200.0, 0.875 * IN), RodSection(1300.0, 0.75 * IN)),
+                     polished_rod_diameter=1.25 * IN)  # fmt: skip
+    r = run(
+        rods=deep,
+        pump=Pump(2.25 * IN, dead_space=0.005),
+        tubing=Tubing(2.441 * IN, 2.875 * IN, anchored=False),
+        intake_pressure=3.0e5,
+        wellhead_pressure=2.0e6,
+    )
+    assert r.status == "pump_tagging"
+    assert r.min_valve_spacing <= 0.0
+    assert r.pump_displacement == 0.0
