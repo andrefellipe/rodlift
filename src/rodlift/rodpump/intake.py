@@ -65,7 +65,7 @@ def _free_gas_per_liquid(props: FluidProperties, fluid: BlackOil, separation: fl
 
 
 def free_gas_fraction(
-    fluid: BlackOil, pressure: float, temperature: float, *, separation: float = 0.0
+    fluid: BlackOil, pressure: float, temperature: float, *, gas_separation_efficiency: float = 0.0
 ) -> float:
     """No-slip free-gas volume fraction entering the pump.
 
@@ -75,13 +75,13 @@ def free_gas_fraction(
         Produced fluid.
     pressure, temperature
         Conditions at the pump intake (Pa, K).
-    separation
+    gas_separation_efficiency
         Downhole gas-separation efficiency (fraction of free gas vented to the casing).
     """
     if fluid.water_cut >= 1.0 - 1e-5:
         return 0.0
     props = fluid.properties(pressure, temperature)
-    r = _free_gas_per_liquid(props, fluid, separation)
+    r = _free_gas_per_liquid(props, fluid, gas_separation_efficiency)
     return r / (1.0 + r)
 
 
@@ -91,7 +91,7 @@ def surface_liquid_rate(
     temperature: float,
     displacement: float,
     *,
-    separation: float = 0.0,
+    gas_separation_efficiency: float = 0.0,
 ) -> float:
     """Stock-tank liquid rate delivered by a pump displacement, m³/s.
 
@@ -99,7 +99,7 @@ def surface_liquid_rate(
     free gas and liquid; the liquid part is converted to stock-tank conditions.
     """
     props = fluid.properties(pressure, temperature)
-    r = _free_gas_per_liquid(props, fluid, separation)
+    r = _free_gas_per_liquid(props, fluid, gas_separation_efficiency)
     fw = fluid.water_cut
     liquid_fvf = _f(props.bo) * (1.0 - fw) + _f(props.bw) * fw
     return displacement / ((1.0 + r) * liquid_fvf)

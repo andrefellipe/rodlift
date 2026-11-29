@@ -323,9 +323,9 @@ def _check_inputs(
 def pressure_traverse(
     pipe: Pipe,
     fluid: BlackOil,
+    *,
     liquid_rate: float,
     pressure: float,
-    *,
     inlet_temperature: float,
     outlet_temperature: float,
     start: Literal["inlet", "outlet"] = "inlet",

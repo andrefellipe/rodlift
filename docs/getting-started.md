@@ -98,7 +98,7 @@ from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, 
 
 IN = 0.0254
 rods = RodString(
-    (RodSection(600.0, 0.875 * IN), RodSection(700.0, 0.75 * IN)),  # top section first
+    (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=700.0, diameter=0.75 * IN)),  # top section first
     polished_rod_diameter=1.25 * IN,
 )
 tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)

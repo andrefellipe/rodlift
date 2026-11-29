@@ -8,7 +8,7 @@ from dataclasses import dataclass
 __all__ = ["Pipe", "PipeSection"]
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PipeSection:
     """A straight pipe section.
 
@@ -68,7 +68,13 @@ class Pipe:
     @classmethod
     def vertical_well(cls, depth: float, diameter: float, roughness: float = 4.572e-5) -> Pipe:
         """A vertical well of ``depth`` metres, flow upward."""
-        return cls((PipeSection(depth, math.pi / 2, diameter, roughness),))
+        return cls(
+            (
+                PipeSection(
+                    length=depth, inclination=math.pi / 2, diameter=diameter, roughness=roughness
+                ),
+            )
+        )
 
     @classmethod
     def straight(
@@ -79,7 +85,13 @@ class Pipe:
         roughness: float = 4.572e-5,
     ) -> Pipe:
         """A single straight section."""
-        return cls((PipeSection(length, inclination, diameter, roughness),))
+        return cls(
+            (
+                PipeSection(
+                    length=length, inclination=inclination, diameter=diameter, roughness=roughness
+                ),
+            )
+        )
 
     @property
     def length(self) -> float:

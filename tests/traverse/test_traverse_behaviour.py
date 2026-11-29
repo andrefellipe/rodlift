@@ -41,7 +41,7 @@ def _traverse(**kw: Any) -> TraverseResult:
     fluid = args.pop("fluid", FLUID)
     rate = args.pop("rate", RATE)
     p = args.pop("p", 1.5e6)
-    return pressure_traverse(pipe, fluid, rate, p, **args)
+    return pressure_traverse(pipe, fluid, liquid_rate=rate, pressure=p, **args)
 
 
 # --------------------------------------------------------------------------- #
@@ -50,22 +50,22 @@ def _traverse(**kw: Any) -> TraverseResult:
 def test_geometry() -> None:
     pipe = Pipe(
         (
-            PipeSection(1000.0, math.pi / 2, 0.062),
-            PipeSection(500.0, math.radians(30.0), 0.062),
-            PipeSection(200.0, math.radians(-10.0), 0.062),
+            PipeSection(length=1000.0, inclination=math.pi / 2, diameter=0.062),
+            PipeSection(length=500.0, inclination=math.radians(30.0), diameter=0.062),
+            PipeSection(length=200.0, inclination=math.radians(-10.0), diameter=0.062),
         )
     )
     assert pipe.length == 1700.0
     assert pipe.rise == pytest.approx(1000 + 250 - 200 * math.sin(math.radians(10)))
     assert pipe.uphill_rise == pytest.approx(1250.0)
     with pytest.raises(ValueError, match="length"):
-        PipeSection(0.0, 0.0, 0.1)
+        PipeSection(length=0.0, inclination=0.0, diameter=0.1)
     with pytest.raises(ValueError, match="diameter"):
-        PipeSection(1.0, 0.0, -0.1)
+        PipeSection(length=1.0, inclination=0.0, diameter=-0.1)
     with pytest.raises(ValueError, match="inclination"):
-        PipeSection(1.0, 2.0, 0.1)
+        PipeSection(length=1.0, inclination=2.0, diameter=0.1)
     with pytest.raises(ValueError, match="roughness"):
-        PipeSection(1.0, 0.0, 0.1, roughness=-1.0)
+        PipeSection(length=1.0, inclination=0.0, diameter=0.1, roughness=-1.0)
     with pytest.raises(ValueError, match="at least one"):
         Pipe(())
 
@@ -152,8 +152,8 @@ def test_flanigan_adds_head_on_hilly_pipeline() -> None:
 def test_multi_section_well() -> None:
     pipe = Pipe(
         (
-            PipeSection(800.0, math.radians(60.0), 0.062),
-            PipeSection(1200.0, math.pi / 2, 0.062),
+            PipeSection(length=800.0, inclination=math.radians(60.0), diameter=0.062),
+            PipeSection(length=1200.0, inclination=math.pi / 2, diameter=0.062),
         )
     )
     r = _traverse(pipe=pipe, start="outlet")
@@ -260,7 +260,7 @@ def test_traverse_across_bubble_point(method: CorrelationName) -> None:
     """All-liquid at the bottom, gas at the top: no division by zero at the transition."""
     fluid = BlackOil(api=30.0, gas_sg=0.75, gor=100.0, water_cut=0.3)
     r = pressure_traverse(
-        Pipe.vertical_well(2000.0, 0.0759), fluid, 100.0 / 86400.0, 20e6,
+        Pipe.vertical_well(2000.0, 0.0759), fluid, liquid_rate=100.0 / 86400.0, pressure=20e6,
         inlet_temperature=360.0, outlet_temperature=300.0, method=method,
     )  # fmt: skip
     assert r.complete

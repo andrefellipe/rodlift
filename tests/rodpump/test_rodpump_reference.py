@@ -38,7 +38,9 @@ CORRELATIONS = Correlations(
 def run_case(x: dict[str, Any]) -> RodPumpResult:
     ns = int(x["n_sections"])
     # Reference lists sections from the pump upward; RodString lists them from the top.
-    sections = tuple(RodSection(x[f"rod_l{i}"], x[f"rod_d{i}"]) for i in range(ns, 0, -1))
+    sections = tuple(
+        RodSection(length=x[f"rod_l{i}"], diameter=x[f"rod_d{i}"]) for i in range(ns, 0, -1)
+    )
     rods = RodString(
         sections,
         polished_rod_diameter=x["polished_rod_d"],
@@ -46,10 +48,17 @@ def run_case(x: dict[str, Any]) -> RodPumpResult:
         elastic_modulus=x["rod_e"],
     )
     tubing = Tubing(
-        x["tubing_id"], x["tubing_od"], anchored=bool(x["anchored"]), elastic_modulus=x["tubing_e"]
+        inner_diameter=x["tubing_id"],
+        outer_diameter=x["tubing_od"],
+        anchored=bool(x["anchored"]),
+        elastic_modulus=x["tubing_e"],
     )
-    pump = Pump(x["plunger_d"], x["dead_space"], x["separation"])
-    motion = SurfaceMotion(x["stroke"], x["spm"])
+    pump = Pump(
+        plunger_diameter=x["plunger_d"],
+        dead_space=x["dead_space"],
+        gas_separation_efficiency=x["separation"],
+    )
+    motion = SurfaceMotion(stroke_length=x["stroke"], strokes_per_minute=x["spm"])
     fluid = BlackOil(
         api=x["api"],
         gas_sg=x["gas_sg"],

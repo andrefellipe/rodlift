@@ -34,6 +34,7 @@ plugins:
             merge_init_into_class: true
             show_signature_annotations: true
             separate_signature: true
+            filters: public
 
 markdown_extensions:
   - admonition
@@ -74,6 +75,7 @@ nav:
       - Oil-water slip: api/flow_oil_water.md
       - Traverse: api/traverse.md
       - Rod pump: api/rodpump.md
+      - Warnings and errors: api/exceptions.md
   - Validation: validation.md
   - Verification status: verification.md
   - Changelog: changelog.md

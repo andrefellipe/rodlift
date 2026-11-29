@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Breaking changes
+
+The API is settled before 0.1.0; update calls as follows.
+
+| Before | Now |
+|---|---|
+| `pressure_traverse(pipe, fluid, rate, p, ...)` | `pressure_traverse(pipe, fluid, liquid_rate=rate, pressure=p, ...)` |
+| `RodSection(600.0, 0.022)` | `RodSection(length=600.0, diameter=0.022)` |
+| `Tubing(0.062, 0.073)`, `Pump(0.044, 0.5)` | `Tubing(inner_diameter=..., outer_diameter=...)`, `Pump(plunger_diameter=..., dead_space=...)` |
+| `PipeSection(800.0, angle, 0.062)`, `SurfaceMotion(2.5, 8.0)` | keyword arguments (`length=`, `inclination=`, `diameter=`; `stroke_length=`, `strokes_per_minute=`) |
+| `FlowState(...)` positional | keyword arguments only |
+| `pressure_gradient(state, "dukler")`, `liquid_holdup(state, "eaton")` | `method="dukler"`, `method="eaton"` |
+| `simulate(..., discharge=p)` | `simulate(..., discharge_pressure=p)` |
+| `free_gas_fraction(..., separation=e)`, `surface_liquid_rate(..., separation=e)` | `gas_separation_efficiency=e` (as on `Pump`) |
+| method `"vasquez_beggs"` | `"vazquez_beggs"` (the authors' spelling; the old name still works with a `DeprecationWarning`) |
+| method `"guzov_litvinov"` | `"guzhov_litvinov"` (old name still works with a `DeprecationWarning`) |
+
+Also: correlation and holdup method names are typed (`CorrelationName`,
+`HoldupMethod`), so type checkers catch misspellings; unknown names raise
+`ValueError` listing the valid ones, and `Correlations` checks its names when created.
+`get_correlation` no longer documents `NotImplementedError` (all correlations exist).
+
 ### Added
 
 - Rod-pump simulator checked against Takacs (2015), *Sucker-Rod Pumping Handbook*:
@@ -20,6 +42,7 @@ All notable changes to this project are documented here. The format follows
   at the given conditions (Guzhov, Olujić, Mukherjee & Brill); a traverse then stops
   with status `"out_of_correlation_domain"`. `RodliftError` base class.
 - `TraverseResult.complete`.
+- API reference: a page for warnings and errors; internal helpers are no longer listed.
 - Property-based test: all 25 correlations give finite gradients and a holdup in
   [0, 1] over a wide range of states.
 

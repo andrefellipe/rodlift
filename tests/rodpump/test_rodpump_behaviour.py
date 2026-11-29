@@ -26,10 +26,11 @@ from rodlift.rodpump.damping import annulus_k1, annulus_k2
 
 IN = 0.0254
 RODS = RodString(
-    (RodSection(600.0, 0.875 * IN), RodSection(700.0, 0.75 * IN)), polished_rod_diameter=1.25 * IN
+    (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=700.0, diameter=0.75 * IN)),
+    polished_rod_diameter=1.25 * IN,
 )
-TUBING = Tubing(2.441 * IN, 2.875 * IN, anchored=True)
-PUMP = Pump(1.75 * IN, dead_space=0.5)
+TUBING = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
+PUMP = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
 MOTION = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
 DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
 GASSY = BlackOil(api=30.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
@@ -63,19 +64,22 @@ def run(**kw: Any) -> RodPumpResult:
 # --------------------------------------------------------------------------- #
 def test_validation() -> None:
     with pytest.raises(ValueError, match="positive"):
-        RodSection(0.0, 0.02)
+        RodSection(length=0.0, diameter=0.02)
     with pytest.raises(ValueError, match="one to four"):
         RodString((), polished_rod_diameter=0.03)
     with pytest.raises(ValueError, match="one to four"):
-        RodString(tuple(RodSection(100.0, 0.02) for _ in range(5)), polished_rod_diameter=0.03)
+        RodString(
+            tuple(RodSection(length=100.0, diameter=0.02) for _ in range(5)),
+            polished_rod_diameter=0.03,
+        )
     with pytest.raises(ValueError, match="inner_diameter"):
-        Tubing(0.08, 0.07)
+        Tubing(inner_diameter=0.08, outer_diameter=0.07)
     with pytest.raises(ValueError, match="efficiency"):
-        Pump(0.04, 0.5, gas_separation_efficiency=1.5)
+        Pump(plunger_diameter=0.04, dead_space=0.5, gas_separation_efficiency=1.5)
     with pytest.raises(ValueError, match="positive"):
-        SurfaceMotion(0.0, 8.0)
+        SurfaceMotion(stroke_length=0.0, strokes_per_minute=8.0)
     with pytest.raises(ValueError, match="equal length"):
-        SurfaceMotion(2.0, 8.0, a=(0.1,), b=(0.1, 0.2))
+        SurfaceMotion(stroke_length=2.0, strokes_per_minute=8.0, a=(0.1,), b=(0.1, 0.2))
     with pytest.raises(ValueError, match="points_per_cycle"):
         run(points_per_cycle=1)
 
@@ -129,7 +133,7 @@ def test_cards_are_physical() -> None:
 
 
 def test_anchoring_increases_net_stroke() -> None:
-    free = run(tubing=Tubing(2.441 * IN, 2.875 * IN, anchored=False))
+    free = run(tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False))
     anchored = run()
     assert anchored.pump_displacement > free.pump_displacement
 
@@ -142,7 +146,7 @@ def test_free_gas_reduces_liquid_rate() -> None:
 
 
 def test_explicit_discharge_pressure_is_used() -> None:
-    r = run(discharge=9.0e6)
+    r = run(discharge_pressure=9.0e6)
     assert r.discharge_pressure == 9.0e6
 
 
@@ -160,7 +164,7 @@ def test_coarse_grid_warns() -> None:
         simulate(
             RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=1.5e6,
             wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
-            fluid_viscosity=0.01, points_per_cycle=50, discharge=1.0e7,
+            fluid_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
         )  # fmt: skip
 
 
@@ -170,17 +174,22 @@ def test_flowing_well_warns() -> None:
         simulate(
             RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=2.0e7,
             wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
-            fluid_viscosity=0.01, points_per_cycle=50, discharge=1.0e7,
+            fluid_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
         )  # fmt: skip
 
 
 def test_pump_tagging_detected() -> None:
-    deep = RodString((RodSection(1200.0, 0.875 * IN), RodSection(1300.0, 0.75 * IN)),
-                     polished_rod_diameter=1.25 * IN)  # fmt: skip
+    deep = RodString(
+        (
+            RodSection(length=1200.0, diameter=0.875 * IN),
+            RodSection(length=1300.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
     r = run(
         rods=deep,
-        pump=Pump(2.25 * IN, dead_space=0.005),
-        tubing=Tubing(2.441 * IN, 2.875 * IN, anchored=False),
+        pump=Pump(plunger_diameter=2.25 * IN, dead_space=0.005),
+        tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False),
         intake_pressure=3.0e5,
         wellhead_pressure=2.0e6,
     )
@@ -223,18 +232,23 @@ def _simulate_warning(**kw: Any) -> tuple[RodPumpResult, list[str]]:
 
 
 def test_unliftable_fluid_load_warns() -> None:
-    r, messages = _simulate_warning(discharge=4.0e8)
+    r, messages = _simulate_warning(discharge_pressure=4.0e8)
     assert np.ptp(r.pump_position) < 0.01 * MOTION.stroke_length
     assert any("hardly moves" in m for m in messages)
 
 
 def test_early_stop_warns_and_leaves_nan() -> None:
-    deep = RodString((RodSection(1200.0, 0.875 * IN), RodSection(1300.0, 0.75 * IN)),
-                     polished_rod_diameter=1.25 * IN)  # fmt: skip
+    deep = RodString(
+        (
+            RodSection(length=1200.0, diameter=0.875 * IN),
+            RodSection(length=1300.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
     r, messages = _simulate_warning(
         rods=deep,
-        pump=Pump(2.25 * IN, dead_space=0.005),
-        tubing=Tubing(2.441 * IN, 2.875 * IN, anchored=False),
+        pump=Pump(plunger_diameter=2.25 * IN, dead_space=0.005),
+        tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False),
         intake_pressure=3.0e5,
         wellhead_pressure=2.0e6,
     )
@@ -252,7 +266,7 @@ def test_early_stop_warns_and_leaves_nan() -> None:
         {"fluid_viscosity": -0.1},
         {"damping_factor": math.inf},
         {"cycles": 0},
-        {"discharge": 0.0},
+        {"discharge_pressure": 0.0},
     ],
 )
 def test_simulate_rejects_bad_inputs(kw: dict[str, Any]) -> None:
@@ -262,11 +276,11 @@ def test_simulate_rejects_bad_inputs(kw: dict[str, Any]) -> None:
 
 def test_model_rejects_nan() -> None:
     with pytest.raises(ValueError, match="finite"):
-        RodSection(math.nan, 0.02)
+        RodSection(length=math.nan, diameter=0.02)
     with pytest.raises(ValueError, match="finite"):
-        Pump(math.nan, dead_space=0.5)
+        Pump(plunger_diameter=math.nan, dead_space=0.5)
     with pytest.raises(ValueError, match="finite"):
-        SurfaceMotion(2.5, 8.0, a=(math.nan,), b=(0.5,))
+        SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0, a=(math.nan,), b=(0.5,))
 
 
 def test_default_run_reaches_periodic_state() -> None:
