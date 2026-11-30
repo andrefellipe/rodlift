@@ -77,3 +77,12 @@ def test_chew_connally_warns_above_its_table() -> None:
 
     with pytest.warns(CorrelationRangeWarning, match="1600"):
         oil.live_oil_viscosity(1e-3, units.scf_per_stb_to_m3_per_m3(2000.0), method="chew_connally")
+
+
+def test_gas_solubility_in_water_chart_reading() -> None:
+    """Brill & Beggs (1991), Example 2.3: about 14 scf/STB at 2625 psia and 200 °F."""
+    from rodlift import units  # noqa: PLC0415
+    from rodlift.pvt import water  # noqa: PLC0415
+
+    rw = water.water_gas_solubility(units.psi_to_pa(2625.0), units.degf_to_k(200.0), 1.0)
+    assert units.m3_per_m3_to_scf_per_stb(rw) == pytest.approx(14.0, rel=0.05)

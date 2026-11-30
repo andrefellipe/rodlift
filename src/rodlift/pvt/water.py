@@ -25,21 +25,31 @@ import numpy as np
 
 from rodlift import units
 from rodlift._interp import interp2
-from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 
 __all__ = ["salinity_ppm", "water_fvf", "water_gas_solubility", "water_viscosity"]
 
 # Culberson & McKetta (1951): gas solubility in pure water [scf/STB] on a
-# (pressure [psia], temperature [°F]) grid.
-_CM_P: Final = np.array([14.7, 200.0, 1000.0, 3000.0, 10000.0])
-_CM_T: Final = np.array([80.0, 160.0, 220.0, 340.0])
+# (pressure [psia], temperature [°F]) grid, digitised from the chart as reproduced in
+# Brill & Mukherjee (1999), Fig. B-15 (Brill & Beggs 1991, Fig. 2.10, agrees within 3 %
+# from 1000 psia up; at 200 psia the two reproductions differ by up to 0.6 scf/STB).
+_CM_P: Final = np.array(
+    [14.7, 200.0, 600.0, 1000.0, 1500.0, 2000.0, 3000.0, 4000.0, 5000.0, 7000.0, 10000.0]
+)
+_CM_T: Final = np.array([80.0, 110.0, 150.0, 190.0, 230.0, 270.0, 310.0, 340.0])
 _CM_RW: Final = np.array(
     [
-        [0.0, 0.0, 0.0, 0.0],
-        [2.2, 1.5, 1.5, 1.0],
-        [10.3, 7.4, 6.6, 8.9],
-        [20.7, 15.5, 16.3, 25.1],
-        [36.9, 31.0, 34.0, 56.9],
+        [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00],
+        [2.77, 1.94, 1.52, 1.23, 1.23, 1.15, 0.95, 0.83],
+        [6.89, 5.51, 4.58, 3.91, 3.91, 4.10, 4.49, 4.75],
+        [10.16, 8.38, 7.22, 6.60, 6.60, 7.05, 7.67, 8.70],
+        [13.57, 11.50, 9.82, 9.36, 9.65, 10.65, 11.90, 13.80],
+        [16.62, 13.81, 12.26, 11.64, 12.34, 13.83, 15.76, 17.90],
+        [20.92, 17.58, 15.54, 15.52, 16.58, 18.67, 21.80, 24.60],
+        [23.85, 20.92, 18.67, 18.75, 20.26, 22.96, 26.99, 30.40],
+        [27.10, 23.74, 21.40, 21.48, 23.34, 26.72, 31.38, 35.40],
+        [31.50, 28.71, 26.15, 26.06, 28.38, 32.76, 39.24, 44.80],
+        [36.80, 33.55, 31.12, 31.38, 34.27, 40.40, 49.17, 57.30],
     ]
 )
 # Salinity correction: log10(Rw_brine / Rw_pure) on a (temperature [°F], ppm) grid.
@@ -59,10 +69,16 @@ _SAL_LOGR: Final = np.array(
 def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     """Approximate dissolved-solids content (ppm by weight) from water specific gravity.
 
-    ``ppm = (γw − 1)·10⁶ / (0.54·γw)``.
+    ``ppm = 10⁴ S`` with the weight percent ``S = 100 (γw − 1) / (0.66 γw)``, a fit to the
+    brine density versus total dissolved solids chart after McCain, as reproduced in
+    Brill & Beggs (1991), Fig. 2.19 (k = 0.65-0.67 for S = 6-25 %).
     """
-    sg = as_array(water_sg)
-    return to_output((sg - 1.0) * 1.0e6 / (0.54 * sg))
+    return to_output(1.0e4 * _salt_percent(as_array(water_sg)))
+
+
+def _salt_percent(sg: FloatArray) -> FloatArray:
+    """Total dissolved solids, weight percent, from the water specific gravity."""
+    return np.asarray(100.0 * (sg - 1.0) / (0.66 * sg), dtype=np.float64)
 
 
 def water_gas_solubility(
@@ -108,12 +124,11 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
 
     Pure-water viscosity from Van Wingen [VanWingen1950]_,
     ``μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)`` cP with T in °F, multiplied by the
-    salinity factor ``1 + 0.02·S`` — a linear fit to Frick's brine-viscosity chart
-    [Frick1962]_ — where S is the salt content in weight percent, estimated as
-    ``S = 100 (γw − 1) / (0.58 γw)``.
+    salinity factor ``1 + (0.5/24) S`` for Frick's brine-viscosity chart [Frick1962]_ as
+    printed by Brill & Beggs (1991) for about 220 °F, where S is the total dissolved
+    solids in weight percent (see :func:`salinity_ppm`).
     """
     t = as_array(units.k_to_degf(temperature))
-    sg = as_array(water_sg)
     mu_pure = np.exp(1.003 - 1.479e-2 * t + 1.982e-5 * t**2)
-    salt_pct = 100.0 * (sg - 1.0) / (0.58 * sg)
-    return units.cp_to_pa_s(mu_pure * (0.02 * salt_pct + 1.0))
+    salt_pct = _salt_percent(as_array(water_sg))
+    return units.cp_to_pa_s(mu_pure * (0.5 / 24.0 * salt_pct + 1.0))
