@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
+First beta release. Every method has been checked against its original publication or
+published reproductions, and the rod-pump simulator against published worked examples;
+the remaining open items, none of them a default method, are listed on the
+verification page. Breaking changes against 0.1.0a4 are listed below.
+
 ### Breaking changes
 
 The API is settled before 0.1.0; update calls as follows.
@@ -312,7 +319,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...v0.1.0
 [0.1.0a4]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a3...v0.1.0a4
 [0.1.0a3]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...v0.1.0a3
 [0.1.0a2]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...v0.1.0a2

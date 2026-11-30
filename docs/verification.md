@@ -3,12 +3,14 @@
 Every correlation in rodlift cites its original publication, and is checked against an
 independent reference implementation (see [Validation](validation.md)). Agreement with a
 reference implementation shows that the code does what it is meant to do; it does not by
-itself prove that each constant matches the printed paper. We are therefore checking the
-constants, equation forms and chart digitisations against the original publications.
+itself prove that each constant matches the printed paper. The constants, equation forms
+and chart digitisations have therefore also been checked against the original
+publications or, where those could not be obtained, against published reproductions.
 
-!!! warning "Alpha release"
-    Until the items under *Being checked* are confirmed, treat results that depend on
-    them with extra care. Corrections are listed in the [changelog](changelog.md).
+!!! note "Open items"
+    A few parts could not yet be checked because their sources are not available. None
+    of them concerns a default method; they are listed with their possible effect under
+    [*Open items*](#open-items). Corrections are listed in the [changelog](changelog.md).
 
 ## Evidence by method
 
@@ -129,14 +131,19 @@ test suite (`tests/flow/test_published_examples.py`).
 | Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
 
-## Being checked
+## Open items
 
-| Area | Item |
-|---|---|
-| Olujić | Region boundary, holdup, roughness correction and Mach limit (not in the available reproductions; needs the 1985 article); three constants on which the reproductions disagree |
-| Guzhov et al. | Edges of the friction-ratio table (only one reproduction available) |
-| Dukler holdup chart | Re 10,000–25,000 at no-slip holdup ≤ 0.02 (hidden behind labels in the reproduction) |
-| Oil–water slip | Constants of the Guzhov & Litvinov model (original not obtained); mixture viscosity in the Mukhopadhyay Reynolds number |
+Parts not yet checked against a published source, because the source could not be
+obtained. They affect only the methods named, none of which is a default.
+
+| Method | Not yet checked | Missing source | Possible effect |
+|---|---|---|---|
+| `olujic` | Boundary between the two flow regions, holdup, roughness correction and Mach limit; three constants on which the two reproductions disagree | Olujić (1985), *Chemical Engineering* 92(13), 45–50 | Unknown near the region boundary (the other region's equation may be used); the region equations themselves are verified |
+| `liquid_density_method="mukhopadhyay"` | Mixture viscosity in the Reynolds number | A page (Eqs. 7–10) missing from the available copy of Mukherjee, Beggs & Brill (1981) | Small: about 5 % uphill and 15 % downhill in water holdup for a factor-2 difference in viscosity |
+| `liquid_density_method="guzhov_litvinov"` | The constants 18.9 and 0.16 | Guzhov & Litvinov (1979), in Russian | Unknown |
+| `duns_ros` | F5 and F7 at high N_L, where the two reproductions differ by 4–8 % (rodlift follows Brill & Mukherjee, consistent with a third reproduction) | Duns & Ros (1963) | Up to 4–8 % in one slip factor in slug flow, much less in the gradient |
+| `guzhov` | Edges of the friction-ratio table | Guzhov et al. (1967) | Small, at the table edges only |
+| `dukler` | Holdup chart at Re 10,000–25,000 and no-slip holdup ≤ 0.02 (hidden behind labels in the reproduction) | The pipeline design manual the chart comes from | Small, in very wet-gas flow only |
 
 ## Modelling choices
 
