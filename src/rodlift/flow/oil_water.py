@@ -6,9 +6,9 @@ methods estimate the in-situ water holdup and the resulting liquid-mixture densi
 
 References
 ----------
-.. [GuzovLitvinov1979] Guzov, A.I. and Litvinov, A.Y. (1979). "Real phase composition
-   during the movement of oil and water mixtures in wells." *Neft i Gaz*, No. 8
-   (in Russian).
+.. [GuzovLitvinov1979] Guzhov, A.I. and Litvinov, A.Ya. (1979). "True phase content
+   during the movement of oil and water mixtures in wells." *Izv. Vyssh. Uchebn.
+   Zaved., Neft' i Gaz*, No. 8, 29-34 (in Russian).
 .. [Mukhopadhyay1977] Mukhopadhyay, H. (1977). *An Experimental Study of Two-Phase
    Oil-Water Flow in Inclined Pipes*. M.S. thesis, University of Tulsa.
 """
@@ -67,7 +67,7 @@ def in_situ_water_holdup(
         Liquid-mixture viscosity, Pa·s.
     method
         * ``"no_slip"`` – no slip between oil and water (holdup = input fraction).
-        * ``"guzhov_litvinov"`` – slip model of Guzov & Litvinov [GuzovLitvinov1979]_ for
+        * ``"guzhov_litvinov"`` – slip model of Guzhov & Litvinov [GuzovLitvinov1979]_ for
           wells; falls back to no slip when the predicted slip velocity is not positive.
         * ``"mukhopadhyay"`` – empirical correlation of Mukhopadhyay
           [Mukhopadhyay1977]_; uphill and downhill equations, linearly interpolated
