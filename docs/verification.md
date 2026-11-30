@@ -43,7 +43,8 @@ Every method is also checked against the independent reference implementation
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
 | `dukler_minami` | 📗 | Dukler part as above; Minami & Brill (1987) general holdup apud García et al. (2005) and Mathure (2010) |
 | `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
-| `eaton`, `guzhov`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
+| `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
+| `guzhov` | 📗 | Brill & Beggs (1991), worked example; holdup equation also apud Carraretto et al. (2020), *Fluids* 5(3), 101 |
 | `lockhart_martinelli` | 📗 | Brill & Beggs (1991): curves, range of the fits, worked example |
 | `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005), which differ in three constants (rodlift follows Awad); region boundary, holdup, roughness correction and Mach limit from the reference implementation only |
 
