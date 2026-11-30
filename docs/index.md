@@ -31,7 +31,7 @@ original publication — and composes them into higher-level models.
 2. Multiphase-flow correlations — available
 3. Pressure and temperature traverses — available
 4. Sucker-rod pumping simulator — available
+5. Pumping-unit kinematics, gearbox torque and counterbalance, diagnostic analysis
+   (pump cards from measured surface cards) — available since 0.2.0
 
-Planned next: plunger slippage, and inflow performance with nodal analysis. Exact
-pumping-unit kinematics, gearbox torque with counterbalance, and diagnostic analysis
-(pump cards from measured surface cards) are available in the development version.
+Planned next: plunger slippage, and inflow performance with nodal analysis.
