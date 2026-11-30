@@ -50,9 +50,17 @@ z = gas.z_factor(15e6, 360.0, gas_sg=0.7, y_co2=0.05)
 
 ## Warnings
 
-Correlations used outside the range they were developed for emit a
-`rodlift.exceptions.CorrelationRangeWarning` and still return a value. Turn them into
-errors with the standard `warnings` module if you prefer strictness:
+rodlift warns instead of failing silently. All warnings derive from
+`rodlift.exceptions.RodliftWarning`:
+
+- `CorrelationRangeWarning` — a correlation whose published range is coded was used
+  outside it (the value is still returned). Many correlations have no range check.
+- `ConvergenceWarning` — an iterative solver stopped before its tolerance.
+- `UnitsWarning` — an input looks like the wrong units (e.g. °C instead of K).
+- `RodliftWarning` itself — a traverse or rod-pump run stopped early, or a result is
+  unusual (e.g. a plunger that hardly moves); see the result's `status`.
+
+Turn them into errors with the standard `warnings` module if you prefer strictness:
 
 ```python
 import warnings
@@ -98,7 +106,10 @@ from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, 
 
 IN = 0.0254
 rods = RodString(
-    (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=700.0, diameter=0.75 * IN)),  # top section first
+    (  # top section first
+        RodSection(length=600.0, diameter=0.875 * IN),
+        RodSection(length=700.0, diameter=0.75 * IN),
+    ),
     polished_rod_diameter=1.25 * IN,
 )
 tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
@@ -120,6 +131,16 @@ result.pump_position, result.pump_load         # downhole card (m, N)
 result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d delivered
 ```
+
+!!! note "Polished-rod motion"
+    `SurfaceMotion(...)` uses example Fourier coefficients for a conventional
+    crank-balanced unit, which reproduce published conventional-unit results.
+    `SurfaceMotion.harmonic(stroke_length=..., strokes_per_minute=...)` gives simple
+    harmonic motion; for other units pass coefficients `a`, `b`, `c0` fitted to the
+    unit's kinematics. See [Scope and limitations](scope.md).
+
+The default run continues until the card repeats from one cycle to the next; a
+`ConvergenceWarning` says when it did not.
 
 !!! tip "Grid resolution"
     The scheme needs a grid spacing of at least the speed of sound times the time step.

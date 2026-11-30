@@ -10,8 +10,10 @@
 
 > **Status: alpha.** All four layers are available — fluid properties,
 > multiphase-flow correlations, pressure traverses and the rod-pump simulator. The API
-> may still change before 1.0, and some constants are still being checked against the
-> original publications ([verification status](https://rodlift.andrefellipelabs.com/verification/)).
+> may still change before 1.0. Every method's evidence (original publication, published
+> reproduction or worked example) is on the
+> [verification page](https://rodlift.andrefellipelabs.com/verification/), and its limits
+> on [Scope and limitations](https://rodlift.andrefellipelabs.com/scope/).
 
 ## Features
 
@@ -35,8 +37,9 @@
   `rodlift.units`.
 - **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow
   correlations evaluate one `FlowState` at a time.
-- **Typed** (`py.typed`, mypy-strict) and validated against an independent reference
-  implementation; every correlation cites its original publication.
+- **Typed** (`py.typed`, mypy-strict) and validated against published worked examples
+  and an independent reference implementation; every method cites its original
+  publication.
 
 ## Installation
 

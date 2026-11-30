@@ -2,10 +2,18 @@
 
 from rodlift.rodpump.damping import DampingCoefficients, damping_coefficients
 from rodlift.rodpump.intake import free_gas_fraction, liquid_compressibility, surface_liquid_rate
-from rodlift.rodpump.model import Pump, RodSection, RodString, SurfaceMotion, Tubing
+from rodlift.rodpump.model import (
+    CONVENTIONAL_UNIT_EXAMPLE,
+    Pump,
+    RodSection,
+    RodString,
+    SurfaceMotion,
+    Tubing,
+)
 from rodlift.rodpump.simulate import RodPumpResult, RodPumpStatus, discharge_pressure, simulate
 
 __all__ = [
+    "CONVENTIONAL_UNIT_EXAMPLE",
     "DampingCoefficients",
     "Pump",
     "RodPumpResult",

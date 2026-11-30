@@ -42,11 +42,19 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
   at the given conditions (Guzhov, Olujić, Mukherjee & Brill); a traverse then stops
   with status `"out_of_correlation_domain"`. `RodliftError` base class.
 - `TraverseResult.complete`.
+- `SurfaceMotion.harmonic()` (simple harmonic polished-rod motion) and
+  `CONVENTIONAL_UNIT_EXAMPLE`, the named default Fourier coefficients.
+- Documentation: Scope and limitations page, How to cite page and `CITATION.cff`;
+  the warnings section of Getting started lists every warning type.
 - API reference: a page for warnings and errors; internal helpers are no longer listed.
 - Property-based test: all 25 correlations give finite gradients and a holdup in
   [0, 1] over a wide range of states.
 
 ### Fixed
+
+- Documentation no longer over-claims: array inputs are supported by the fluid-property
+  functions only; range warnings exist only where a correlation's published range is
+  coded; one status wording (alpha) throughout.
 
 - Downward flow patterns checked against the Barnea, Shoham & Taitel (1982) papers:
   vertical downflow now has bubble flow in wide pipes and the maximum-packing line

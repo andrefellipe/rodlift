@@ -63,7 +63,7 @@ dev = [
 default-groups = ["dev"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/rodlift", "tests", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md"]
+include = ["src/rodlift", "tests", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "CITATION.cff"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rodlift"]
