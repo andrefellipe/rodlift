@@ -55,3 +55,25 @@ def test_unknown_method_lists_valid_names() -> None:
 
     with pytest.raises(ValueError, match="valid: standing, lasater"):
         Correlations(solution_gor="nope")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("rs", "a", "b"), [(50.0, 0.898, 0.931), (400.0, 0.550, 0.721), (1600.0, 0.234, 0.498)]
+)
+def test_chew_connally_matches_table_3(rs: float, a: float, b: float) -> None:
+    """Chew & Connally (1959), Table 3: μ = A μ_od^b."""
+    from rodlift import units  # noqa: PLC0415
+    from rodlift.pvt import oil  # noqa: PLC0415
+
+    mu_od = units.cp_to_pa_s(10.0)
+    mu = oil.live_oil_viscosity(mu_od, units.scf_per_stb_to_m3_per_m3(rs), method="chew_connally")
+    assert units.pa_s_to_cp(mu) == pytest.approx(a * 10.0**b, rel=1e-9)
+
+
+def test_chew_connally_warns_above_its_table() -> None:
+    from rodlift import units  # noqa: PLC0415
+    from rodlift.exceptions import CorrelationRangeWarning  # noqa: PLC0415
+    from rodlift.pvt import oil  # noqa: PLC0415
+
+    with pytest.warns(CorrelationRangeWarning, match="1600"):
+        oil.live_oil_viscosity(1e-3, units.scf_per_stb_to_m3_per_m3(2000.0), method="chew_connally")

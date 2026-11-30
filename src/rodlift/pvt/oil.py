@@ -954,19 +954,20 @@ def dead_oil_viscosity(
 # --------------------------------------------------------------------------- #
 # Live (saturated) oil viscosity
 # --------------------------------------------------------------------------- #
-# Chew & Connally (1959) A and B coefficients versus Rs [scf/STB].
+# Chew & Connally (1959), Table 3: smoothed A and b versus Rs [scf/STB], 0-1600.
 _CC_RS: Final = np.array(
-    [0.0, 46.2, 104.0, 201.0, 301.0, 393.0, 599.0, 796.0, 995.0, 1192.0, 1389.0, 1597.0,
-     1680.0, 1886.0, 1991.0, 2083.0]
+    [0.0, 50.0, 100.0, 200.0, 300.0, 400.0, 600.0, 800.0, 1000.0, 1200.0, 1400.0, 1600.0]
 )  # fmt: skip
 _CC_A: Final = np.array(
-    [1.000, 0.900, 0.823, 0.704, 0.615, 0.546, 0.442, 0.373, 0.315, 0.273, 0.254, 0.234,
-     0.230, 0.215, 0.211, 0.207]
+    [1.000, 0.898, 0.820, 0.703, 0.621, 0.550, 0.447, 0.373, 0.312, 0.273, 0.251, 0.234]
 )  # fmt: skip
 _CC_B: Final = np.array(
-    [1.000, 0.931, 0.884, 0.815, 0.761, 0.723, 0.661, 0.615, 0.577, 0.550, 0.523, 0.500,
-     0.488, 0.469, 0.461, 0.454]
+    [1.000, 0.931, 0.884, 0.811, 0.761, 0.721, 0.660, 0.615, 0.578, 0.548, 0.522, 0.498]
 )  # fmt: skip
+_CC_RS_MAX: Final = 1600.0
+"""Largest Rs of Chew & Connally's Table 3, scf/STB."""
+_CC_RS_LIMIT: Final = 2500.0
+"""Rs beyond which the extrapolated A and b are held constant, scf/STB."""
 
 
 def live_oil_viscosity(
@@ -984,14 +985,28 @@ def live_oil_viscosity(
     rs
         Solution gas-oil ratio, m³/m³.
     method
-        ``"chew_connally"`` [ChewConnally1959]_ (tabulated A, B; Rs limited to
-        2500 scf/STB in the table look-up) or ``"beggs_robinson"`` [BeggsRobinson1975]_.
+        ``"chew_connally"`` [ChewConnally1959]_ (``μ = A μ_od^b`` with A and b from the
+        authors' Table 3, Rs 0-1600 scf/STB; extrapolated linearly above, as Brill &
+        Beggs (1991) allow "with caution", and held constant above 2500 scf/STB) or
+        ``"beggs_robinson"`` [BeggsRobinson1975]_.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        Chew & Connally with Rs above 1600 scf/STB.
     """
     method = resolve("live-oil viscosity", method, LiveOilViscosityMethod)
     mu_od = as_array(units.pa_s_to_cp(dead_viscosity))
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
     if method == "chew_connally":
-        rs_t = np.minimum(rs_f, 2500.0)
+        if np.any(rs_f > _CC_RS_MAX):
+            warnings.warn(
+                "Chew & Connally used above Rs = 1600 scf/STB (the end of its table); "
+                "A and b are extrapolated",
+                CorrelationRangeWarning,
+                stacklevel=2,
+            )
+        rs_t = np.minimum(rs_f, _CC_RS_LIMIT)
         a = interp1(rs_t, _CC_RS, _CC_A)
         b = interp1(rs_t, _CC_RS, _CC_B)
     elif method == "beggs_robinson":
