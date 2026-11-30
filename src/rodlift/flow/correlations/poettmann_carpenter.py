@@ -192,7 +192,10 @@ def fancher_brown(state: FlowState) -> GradientResult:
 
     Same homogeneous model as :func:`poettmann_carpenter`, with one energy-loss factor
     curve (against ``d v ρ_n``) for each band of producing gas-liquid ratio: up to 1500,
-    1500-3000 and above 3000 scf/STB.
+    1500-3000 and above 3000 scf/STB (the paper gives three curves and no interpolation
+    between them). The data cover 2⅜-in. OD tubing only, gas-liquid ratios of
+    105-9433 scf/bbl and 75-936 bbl/d of mostly water; the authors warn that other tubing
+    sizes may give erroneous results.
 
     Raises
     ------

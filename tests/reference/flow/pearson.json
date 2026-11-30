@@ -2020,10 +2020,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.0005206022179,
+    "friction": 0.0005390339065,
     "elevation": 0.09427507967,
     "acceleration": 0.0,
-    "total": 0.09479568154,
+    "total": 0.09481411427,
     "holdup": 0.3134451509
    }
   },
@@ -3370,10 +3370,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.0007631551125,
+    "friction": 0.0007808501832,
     "elevation": 0.1595629305,
     "acceleration": 0.0,
-    "total": 0.1603260785,
+    "total": 0.1603437811,
     "holdup": 0.3541312218
    }
   },
@@ -3870,10 +3870,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.06289704889,
+    "friction": 0.06508158147,
     "elevation": 0.35683617,
     "acceleration": 0.0,
-    "total": 0.4197332263,
+    "total": 0.4219177365,
     "holdup": 0.8994324207
    }
   },
@@ -5070,10 +5070,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.04321949929,
+    "friction": 0.04539716244,
     "elevation": 0.09317652136,
     "acceleration": 0.0,
-    "total": 0.1363960207,
+    "total": 0.1385736763,
     "holdup": 0.2087311745
    }
   },
@@ -6570,10 +6570,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.06911805272,
+    "friction": 0.06927069277,
     "elevation": 0.2871737778,
     "acceleration": 0.0,
-    "total": 0.3562918305,
+    "total": 0.356444478,
     "holdup": 0.8972843885
    }
   },
@@ -7370,10 +7370,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.002453247085,
+    "friction": 0.002566353884,
     "elevation": 0.2961311638,
     "acceleration": 0.0,
-    "total": 0.2985844016,
+    "total": 0.2986975312,
     "holdup": 0.8658232689
    }
   },
@@ -9120,10 +9120,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 6.536277942e-05,
+    "friction": 6.658036727e-05,
     "elevation": 0.3899424374,
     "acceleration": 0.0,
-    "total": 0.3900077939,
+    "total": 0.3900090158,
     "holdup": 0.9575771093
    }
   },
@@ -10420,10 +10420,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.002180315088,
+    "friction": 0.002195472829,
     "elevation": 0.2596199512,
     "acceleration": 0.0,
-    "total": 0.2618002594,
+    "total": 0.2618154287,
     "holdup": 0.6248562336
    }
   },
@@ -11220,10 +11220,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.300958097,
+    "friction": 0.3145030737,
     "elevation": 0.2634856999,
     "acceleration": 0.0,
-    "total": 0.5644438267,
+    "total": 0.5779887438,
     "holdup": 0.6282814741
    }
   },
@@ -12820,10 +12820,10 @@
    },
    "outputs": {
     "regime": 5,
-    "friction": 0.510379374,
+    "friction": 0.5197616816,
     "elevation": 0.03923844546,
     "acceleration": 0.0,
-    "total": 0.5496178269,
+    "total": 0.5590001345,
     "holdup": 0.1079029515
    }
   },
@@ -13170,10 +13170,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.1512997001,
+    "friction": 0.154200986,
     "elevation": 0.06945628673,
     "acceleration": 0.0,
-    "total": 0.2207559943,
+    "total": 0.2236572802,
     "holdup": 0.1996219754
    }
   },
@@ -13770,10 +13770,10 @@
    },
    "outputs": {
     "regime": 3,
-    "friction": 0.370611012,
+    "friction": 0.3897120953,
     "elevation": 0.1096608862,
     "acceleration": 0.0,
-    "total": 0.4802719057,
+    "total": 0.4993729889,
     "holdup": 0.2612858415
    }
   },
@@ -14920,10 +14920,10 @@
    },
    "outputs": {
     "regime": 5,
-    "friction": 1.246130705,
+    "friction": 1.321357369,
     "elevation": 0.05704596266,
     "acceleration": 0.0,
-    "total": 1.303176641,
+    "total": 1.378403306,
     "holdup": 0.1230191588
    }
   },

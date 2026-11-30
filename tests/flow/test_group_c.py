@@ -240,3 +240,17 @@ def test_mukherjee_brill_horizontal_uses_uphill_holdup_set() -> None:
     at_zero = mb(FlowState(inclination=0.0, **kw)).holdup
     just_up = mb(FlowState(inclination=math.radians(1e-4), **kw)).holdup
     assert at_zero == pytest.approx(just_up, rel=1e-4)
+
+
+def test_yocum_reynolds_controlled_above_froude_4() -> None:
+    """Yocum (1973): from N_f² = 4 up, Colebrook at Re = d G_m / μ_L (Eqs. 8A, 9)."""
+    from rodlift.flow.friction import moody_friction_factor  # noqa: PLC0415
+
+    s = field_state(3.0, 6.0, angle_deg=0.0, dia_in=6.0)  # v_m = 9 ft/s, d = 0.5 ft
+    froude = (9.0 * u.FT) ** 2 / (9.80665 * s.diameter)
+    assert froude >= 4.0
+    rho_ns = s.rho_l * s.no_slip_holdup + s.rho_g * (1.0 - s.no_slip_holdup)
+    vm = s.vsl + s.vsg
+    f = moody_friction_factor(rho_ns * vm * s.diameter / s.mu_l, s.roughness / s.diameter)
+    r = get_correlation("yocum")(s)
+    assert r.friction == pytest.approx(f * rho_ns * vm**2 / (2.0 * s.diameter), rel=1e-9)

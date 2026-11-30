@@ -41,7 +41,10 @@ def test_low_gas_rate_is_bubble_flow(name: str) -> None:
     r = _run(name, s)
     assert r.regime == FlowRegime.BUBBLE
     assert s.no_slip_holdup <= r.holdup <= 1.0
-    assert r.acceleration == 0.0
+    if name == "chierici":  # Eq. 2: acceleration in every pattern
+        assert 0.0 < r.acceleration < 1e-3 * r.total
+    else:
+        assert r.acceleration == 0.0
     assert r.friction > 0.0
     assert r.elevation == pytest.approx(
         (r.holdup * s.rho_l + (1 - r.holdup) * s.rho_g) * 9.80665, rel=1e-12
@@ -56,7 +59,10 @@ def test_intermediate_gas_rate_is_slug_flow(name: str) -> None:
     assert 0.0 < r.holdup < 1.0
     if name != "orkiszewski":  # a negative distribution coefficient may go below no-slip
         assert r.holdup > s.no_slip_holdup
-    assert r.acceleration == 0.0
+    if name == "chierici":
+        assert 0.0 < r.acceleration < 1e-2 * r.total
+    else:
+        assert r.acceleration == 0.0
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -98,7 +104,13 @@ def test_gradient_continuous_across_transition_boundaries(name: str) -> None:
         below = _run(name, _state(vsl, v * (1 - 1e-9)))
         above = _run(name, _state(vsl, v * (1 + 1e-9)))
         assert below.regime != above.regime
-        assert above.total == pytest.approx(below.total, rel=1e-5)
+        if name == "aziz_govier_fogarasi":
+            # The authors' program adds the kinetic term in mist flow only.
+            assert above.total - above.acceleration == pytest.approx(
+                below.total - below.acceleration, rel=1e-5
+            )
+        else:
+            assert above.total == pytest.approx(below.total, rel=1e-5)
         assert above.holdup == pytest.approx(below.holdup, abs=1e-5)
 
 
@@ -111,12 +123,14 @@ def test_elevation_scales_with_inclination(name: str) -> None:
     assert tilted.holdup == pytest.approx(vertical.holdup)
 
 
-def test_bubble_flow_identical_in_orkiszewski_and_chierici() -> None:
+def test_chierici_bubble_flow_differs_from_orkiszewski_as_published() -> None:
+    """Chierici et al. (1974): slip 24 cm/s (Orkiszewski 0.8 ft/s) and Eq. 2 acceleration."""
     s = _state(2.0, 0.1)
     a = _run("orkiszewski", s)
     b = _run("chierici", s)
     assert a.regime == b.regime == FlowRegime.BUBBLE
-    assert a == b
+    assert b.holdup < a.holdup  # smaller slip: gas stays longer, so less liquid holdup
+    assert b.acceleration > 0.0 == a.acceleration
 
 
 def test_chierici_slug_holdup_from_bubble_rise_velocity() -> None:

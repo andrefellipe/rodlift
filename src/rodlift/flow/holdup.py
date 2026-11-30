@@ -38,6 +38,8 @@ References
    holdup correlations in horizontal pipes." *Int. J. Multiphase Flow*, 31, 1276-1303.
 .. [Mathure2010] Mathure, N. (2010). *Study of Flow Patterns and Void Fraction in
    Horizontal Two-Phase Flow*. MS thesis, Oklahoma State University.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
+   6th ed. University of Tulsa.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph 17.
 """
@@ -418,8 +420,11 @@ def eaton(state: FlowState) -> float:
 def dukler(state: FlowState) -> float:
     """Liquid holdup after Dukler et al. [Dukler1964]_.
 
-    ``H_L`` is read from the published chart as a function of the no-slip holdup and
-    the two-phase Reynolds number ``Re_k = d v_m ρ_k / μ_ns`` with
+    ``H_L`` is read from the holdup chart used with Dukler's Case II method, as reproduced
+    by Brill & Beggs (1991, Fig. 4.4, "after Baker et al."; the chart is not in the 1964
+    paper, which pairs Case II with Hughmark's holdup) [BrillBeggs1991]_, as a
+    function of the no-slip holdup and the two-phase Reynolds number
+    ``Re_k = d v_m ρ_k / μ_ns`` with
     ``ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)``; since ``Re_k`` depends on ``H_L``
     the chart is applied by successive substitution. Limited to [0.001, 1].
     """
