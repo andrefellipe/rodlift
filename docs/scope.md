@@ -37,12 +37,14 @@ each one has been checked.
 - **Predictive model of a vertical well.** The damped wave equation with viscous
   damping (Gibbs) and an optional rod–fluid annulus term (Lea). Coulomb (mechanical)
   friction, deviated or crooked wells and fluid inertia are not modelled.
-- **Polished-rod motion** is a Fourier series in the crank angle. The default
-  coefficients are Laine, Cole & Jennings' (1989) average for conventional (Class I)
-  units, which approximates a particular unit within about 9 % of the stroke at worst
-  (3 % on average); `SurfaceMotion.harmonic` gives simple harmonic motion. There is no
-  pumping-unit kinematics model yet, so for a particular unit (or other geometries
-  such as Mark II or air-balanced units) supply coefficients fitted to that unit.
+- **Polished-rod motion**: either the exact kinematics of a beam pumping unit from its
+  API Spec 11E dimensions (`PumpingUnit`: Class I, Class III with crank counterbalance
+  and air-balanced units, at constant crank speed), or a Fourier series in the crank
+  angle (`SurfaceMotion`). The default Fourier coefficients are Laine, Cole &
+  Jennings' (1989) average for conventional units, within about 9 % of the stroke of a
+  particular unit at worst (3 % on average); `SurfaceMotion.harmonic` gives simple
+  harmonic motion. Varying crank speed (motor slip) is not modelled, and the unit's
+  dimensions must be supplied: rodlift ships no catalogue of commercial units.
 - **Not included yet:** diagnostic analysis (pump cards from measured surface cards),
   gearbox torque and counterbalance, prime-mover sizing, plunger slippage, inflow
   performance and nodal analysis, rod-string design checks (e.g. Goodman diagram).

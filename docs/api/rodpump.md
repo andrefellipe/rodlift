@@ -4,6 +4,8 @@
 
 ::: rodlift.rodpump.model
 
+::: rodlift.rodpump.kinematics
+
 ::: rodlift.rodpump.intake
 
 ::: rodlift.rodpump.damping
