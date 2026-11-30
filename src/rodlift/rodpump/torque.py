@@ -1,0 +1,381 @@
+"""Gearbox torque and counterbalance of beam pumping units.
+
+Net torque on the speed reducer at constant crank speed, after the torque-factor method
+of API Spec 11E [API11E]_ (Appendices B-E) extended with the articulating inertia of the
+beam by Gibbs [Gibbs1975]_, as reproduced and applied by Takacs [Takacs2015]_ (§4.6):
+
+``T = TF(θ) · [F(θ) − SU + I_b a(θ)/A²] + T_CB(θ)``
+
+* ``TF`` is the torque factor of :class:`~rodlift.rodpump.PumpingUnit` (positive on the
+  upstroke), ``F`` the polished-rod load, ``SU`` the structural unbalance (force at the
+  polished rod that holds the beam horizontal with the pitmans disconnected; positive
+  downward, i.e. for a tail-heavy beam), ``I_b`` the moment of inertia of the beam,
+  horsehead, equalizer and pitmans about the saddle bearing, ``a`` the polished-rod
+  acceleration and ``A`` the horsehead radius.
+* Crank counterbalance: ``T_CB = −s M sin(θ_API + τ)`` with the maximum counterbalance
+  moment ``M``, the crank phase (offset) angle ``τ`` and ``s = −1`` for reverse rotation.
+  ``τ`` is negative when the counterweights lag the crank pin (phased Class I units) and
+  positive for Class III units with crank counterbalance. The sign is that of API Spec 11E's
+  worked examples; its Eq. E-11 (and Takacs' Eqs. 4.97, 4.111) print ``sin(θ − τ)``.
+* Air counterbalance: ``T_CB = −TF(θ) · CBE(θ)`` with a counterbalance effect at the
+  polished rod that falls linearly with the rod position from the tank pressure at the
+  bottom of the stroke to that at the top (API Spec 11E Appendix D; Takacs Eq. 4.105).
+
+Torques are positive when the reducer drives the crank in its direction of rotation.
+Rotary inertia (cranks, counterweights, gearing) vanishes at constant crank speed and is
+not included; neither is the structural torque efficiency.
+
+References
+----------
+.. [API11E] American Petroleum Institute (1994). *Specification for Pumping Units*,
+   API Spec 11E, 17th ed., Appendices B-E.
+.. [Gibbs1975] Gibbs, S.G. (1975). "Computing gearbox torque and motor loading for beam
+   pumping units with consideration of inertia effects." *J. Pet. Technol.*, 27(9),
+   1153-1159.
+.. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
+   Publishing, Waltham, MA.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Literal, TypeAlias
+
+import numpy as np
+
+from rodlift._typing import FloatArray
+from rodlift._validate import require_finite
+from rodlift.rodpump.kinematics import PumpingUnit
+from rodlift.rodpump.simulate import RodPumpResult
+
+__all__ = [
+    "AirCounterbalance",
+    "Counterbalance",
+    "CrankCounterbalance",
+    "TorqueAnalysis",
+    "TorqueComponents",
+    "gearbox_torque",
+    "max_moment_from_cbe",
+    "optimum_counterbalance",
+    "permissible_load",
+    "torque_analysis",
+]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CrankCounterbalance:
+    """Counterweights on the cranks.
+
+    Attributes
+    ----------
+    max_moment
+        Maximum counterbalance moment about the crankshaft ``M``, N·m.
+    phase
+        Crank phase (offset) angle ``τ``, rad: 0 for conventional units, negative when
+        the weights lag the crank pin, positive for Class III units.
+    """
+
+    max_moment: float
+    phase: float = 0.0
+
+    def __post_init__(self) -> None:
+        require_finite("max_moment", self.max_moment)
+        if self.max_moment < 0.0:
+            msg = "max_moment must be non-negative"
+            raise ValueError(msg)
+        require_finite("phase", self.phase)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AirCounterbalance:
+    """Air cylinder of an air-balanced unit (API Spec 11E Appendix D).
+
+    The counterbalance effect at the polished rod is ``m (p − p_u)`` with the tank gauge
+    pressure ``p`` falling linearly with the rod position from ``pressure_bottom`` to
+    ``pressure_top``.
+
+    Attributes
+    ----------
+    area_factor
+        Constant ``m`` (API "M"): effective piston area referred to the polished rod, m².
+    unbalance_pressure
+        Gauge pressure ``p_u`` (API "S") that balances the beam assembly, Pa.
+    pressure_bottom, pressure_top
+        Tank gauge pressures at the bottom and the top of the stroke, Pa.
+    """
+
+    area_factor: float
+    unbalance_pressure: float
+    pressure_bottom: float
+    pressure_top: float
+
+    def __post_init__(self) -> None:
+        require_finite("area_factor", self.area_factor, positive=True)
+        for name in ("unbalance_pressure", "pressure_bottom", "pressure_top"):
+            require_finite(name, getattr(self, name))
+
+    def effect(self, position_fraction: float) -> float:
+        """Counterbalance effect at the polished rod, N, at a rod position (0 to 1)."""
+        p = self.pressure_bottom - (self.pressure_bottom - self.pressure_top) * position_fraction
+        return self.area_factor * (p - self.unbalance_pressure)
+
+
+Counterbalance: TypeAlias = CrankCounterbalance | AirCounterbalance
+
+
+@dataclass(frozen=True, slots=True)
+class TorqueComponents:
+    """Gearbox torque at one crank angle, N·m (positive: the reducer drives the crank).
+
+    Attributes
+    ----------
+    rod
+        From the polished-rod load and the structural unbalance, ``TF (F − SU)``.
+    counterbalance
+        From the counterweights or the air cylinder.
+    articulating
+        From the inertia of the beam assembly, ``TF I_b a/A²``.
+    net
+        Sum of the three.
+    """
+
+    rod: float
+    counterbalance: float
+    articulating: float
+    net: float
+
+
+def _check(unit: PumpingUnit, counterbalance: Counterbalance) -> None:
+    if isinstance(counterbalance, AirCounterbalance) != (unit.geometry == "air_balanced"):
+        msg = "air-balanced units need an AirCounterbalance, other units a CrankCounterbalance"
+        raise ValueError(msg)
+    phased = isinstance(counterbalance, CrankCounterbalance) and counterbalance.phase != 0.0
+    if phased and unit.reverse_rotation:
+        msg = "units with a crank phase angle turn in their reference direction only"
+        raise ValueError(msg)
+
+
+def _counterbalance_torque(
+    unit: PumpingUnit, counterbalance: Counterbalance, theta: float, tf: float
+) -> float:
+    if isinstance(counterbalance, AirCounterbalance):
+        fraction = unit.position(theta) / unit.stroke_length
+        return -tf * counterbalance.effect(fraction)
+    sign = -1.0 if unit.reverse_rotation else 1.0
+    angle = unit.api_crank_angle(theta) + counterbalance.phase
+    return -sign * counterbalance.max_moment * math.sin(angle)
+
+
+def gearbox_torque(
+    unit: PumpingUnit,
+    counterbalance: Counterbalance,
+    theta: float,
+    load: float,
+    *,
+    structural_unbalance: float = 0.0,
+    beam_inertia: float = 0.0,
+) -> TorqueComponents:
+    """Net gearbox torque at one crank angle (see the module description).
+
+    Parameters
+    ----------
+    unit
+        Pumping unit (its crank speed sets the articulating inertia torque).
+    counterbalance
+        :class:`CrankCounterbalance`, or :class:`AirCounterbalance` for air-balanced units.
+    theta
+        Crank angle from the bottom of the stroke in the direction of rotation, rad.
+    load
+        Polished-rod load, N.
+    structural_unbalance
+        ``SU``, N (positive downward; take the sign from the manufacturer). Not used for
+        air-balanced units, whose ``unbalance_pressure`` plays its part.
+    beam_inertia
+        Moment of inertia of the beam, horsehead, equalizer and pitmans about the saddle
+        bearing, kg·m² (0 neglects articulating inertia, as API Spec 11E does).
+    """
+    _check(unit, counterbalance)
+    require_finite("load", load)
+    require_finite("structural_unbalance", structural_unbalance)
+    require_finite("beam_inertia", beam_inertia)
+    tf = unit.torque_factor(theta)
+    su = 0.0 if isinstance(counterbalance, AirCounterbalance) else structural_unbalance
+    rod = tf * (load - su)
+    articulating = tf * beam_inertia * unit.acceleration(theta) / unit.a**2 if beam_inertia else 0.0
+    cb = _counterbalance_torque(unit, counterbalance, theta, tf)
+    return TorqueComponents(rod, cb, articulating, rod + cb + articulating)
+
+
+def max_moment_from_cbe(
+    unit: PumpingUnit,
+    cbe: float,
+    *,
+    phase: float = 0.0,
+    structural_unbalance: float = 0.0,
+    api_crank_angle: float = math.pi / 2,
+) -> float:
+    """Maximum counterbalance moment from a measured counterbalance effect, N·m.
+
+    ``M = TF (CBE − SU) / (s sin(θ_c + τ))`` [Takacs2015]_ (Eq. 4.99), where the counterbalance
+    effect ``CBE`` (N) is the polished-rod load that balances the counterweights with the
+    crank held at the API crank angle ``θ_c`` (usually 90° or 270°, in rad).
+    """
+    sign = -1.0 if unit.reverse_rotation else 1.0
+    theta = (sign * (api_crank_angle - unit.bottom_crank_angle)) % (2.0 * math.pi)
+    denominator = sign * math.sin(api_crank_angle + phase)
+    if abs(denominator) < 1e-6:
+        msg = "the counterweights exert no torque at this crank angle"
+        raise ValueError(msg)
+    return unit.torque_factor(theta) * (cbe - structural_unbalance) / denominator
+
+
+def permissible_load(
+    unit: PumpingUnit,
+    counterbalance: Counterbalance,
+    theta: float,
+    rating: float,
+    *,
+    structural_unbalance: float = 0.0,
+) -> tuple[float, float]:
+    """Range of polished-rod loads (N) that keeps the gearbox torque within ``±rating``.
+
+    The permissible-load envelope of Gault, as given by Takacs [Takacs2015]_ (Eqs.
+    4.126-4.128, Example 4.20; both torque limits, p. 346). Inertia is neglected. Near the
+    ends of the stroke, where the torque factor vanishes, the range is unbounded.
+    """
+    _check(unit, counterbalance)
+    require_finite("rating", rating, positive=True)
+    tf = unit.torque_factor(theta)
+    if abs(tf) < 1e-9 * unit.stroke_length:
+        return -math.inf, math.inf
+    su = 0.0 if isinstance(counterbalance, AirCounterbalance) else structural_unbalance
+    cb = _counterbalance_torque(unit, counterbalance, theta, tf)
+    upper = (rating - cb) / tf + su
+    lower = (-rating - cb) / tf + su
+    return min(lower, upper), max(lower, upper)
+
+
+@dataclass(frozen=True, slots=True)
+class TorqueAnalysis:
+    """Gearbox torque over a simulated pumping cycle, N·m.
+
+    Attributes
+    ----------
+    theta
+        Crank angle from the bottom of the stroke, rad (the card's points).
+    rod, counterbalance, articulating, net
+        Torque components at each point (see :class:`TorqueComponents`).
+    peak, minimum
+        Largest and smallest net torque.
+    cyclic_load_factor
+        RMS over mean net torque (Takacs Eq. 4.131); NaN when the mean is not positive.
+    """
+
+    theta: FloatArray
+    rod: FloatArray
+    counterbalance: FloatArray
+    articulating: FloatArray
+    net: FloatArray
+    peak: float
+    minimum: float
+    cyclic_load_factor: float
+
+
+def _card_angles(result: RodPumpResult, unit: PumpingUnit) -> FloatArray:
+    n = len(result.surface_load)
+    stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
+    if abs(stroke - unit.stroke_length) > 0.01 * unit.stroke_length:
+        msg = "the card was not simulated with this pumping unit (stroke lengths differ)"
+        raise ValueError(msg)
+    return 2.0 * math.pi * np.arange(1, n + 1) / n
+
+
+def torque_analysis(
+    result: RodPumpResult,
+    unit: PumpingUnit,
+    counterbalance: Counterbalance,
+    *,
+    structural_unbalance: float = 0.0,
+    beam_inertia: float = 0.0,
+) -> TorqueAnalysis:
+    """Gearbox torque over the surface card of :func:`~rodlift.rodpump.simulate`.
+
+    ``result`` must come from simulating with ``unit`` as the polished-rod motion.
+    """
+    thetas = _card_angles(result, unit)
+    parts = [
+        gearbox_torque(
+            unit,
+            counterbalance,
+            float(t),
+            float(f),
+            structural_unbalance=structural_unbalance,
+            beam_inertia=beam_inertia,
+        )
+        for t, f in zip(thetas, result.surface_load, strict=True)
+    ]
+    net = np.array([p.net for p in parts])
+    mean = float(np.nanmean(net))
+    clf = float(np.sqrt(np.nanmean(net**2)) / mean) if mean > 0.0 else math.nan
+    return TorqueAnalysis(
+        theta=thetas,
+        rod=np.array([p.rod for p in parts]),
+        counterbalance=np.array([p.counterbalance for p in parts]),
+        articulating=np.array([p.articulating for p in parts]),
+        net=net,
+        peak=float(np.nanmax(net)),
+        minimum=float(np.nanmin(net)),
+        cyclic_load_factor=clf,
+    )
+
+
+def optimum_counterbalance(
+    result: RodPumpResult,
+    unit: PumpingUnit,
+    *,
+    phase: float = 0.0,
+    structural_unbalance: float = 0.0,
+    beam_inertia: float = 0.0,
+    criterion: Literal["equal_peaks", "minimum_load_factor"] = "equal_peaks",
+) -> float:
+    """Maximum counterbalance moment (N·m) that balances the unit for a simulated card.
+
+    Criteria [Takacs2015]_ (§4.6.4):
+
+    * ``"equal_peaks"``: equal peak net torques on the upstroke and the downstroke (field
+      practice; Takacs Eqs. 4.129-4.130 linearise it, solved here exactly).
+    * ``"minimum_load_factor"``: minimum cyclic load factor (Takacs Eq. 4.131); since
+      the counterweight torque averages to zero over a cycle, this is the moment that
+      minimises the RMS net torque, ``(1/π) ∫ T_rod s sin(θ + τ) dθ`` on the uniform grid.
+
+    Crank-counterbalanced units only.
+    """
+    base = torque_analysis(
+        result,
+        unit,
+        CrankCounterbalance(max_moment=0.0, phase=phase),
+        structural_unbalance=structural_unbalance,
+        beam_inertia=beam_inertia,
+    )
+    sign = -1.0 if unit.reverse_rotation else 1.0
+    g = np.array([sign * math.sin(unit.api_crank_angle(float(t)) + phase) for t in base.theta])
+    loads = base.rod + base.articulating  # torque the counterweights must offset
+    if criterion == "minimum_load_factor":
+        return float(np.sum(loads * g) / np.sum(g * g))
+    upstroke = base.theta <= unit.upstroke_angle
+
+    def imbalance(moment: float) -> float:
+        net = loads - moment * g
+        return float(np.nanmax(net[upstroke]) - np.nanmax(net[~upstroke]))
+
+    lo, hi = 0.0, float(np.nanmax(np.abs(loads)) / max(float(np.nanmax(np.abs(g))), 1e-12)) * 4.0
+    if imbalance(lo) <= 0.0:
+        return 0.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if imbalance(mid) > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)

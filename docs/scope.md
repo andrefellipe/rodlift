@@ -45,8 +45,12 @@ each one has been checked.
   particular unit at worst (3 % on average); `SurfaceMotion.harmonic` gives simple
   harmonic motion. Varying crank speed (motor slip) is not modelled, and the unit's
   dimensions must be supplied: rodlift ships no catalogue of commercial units.
+- **Gearbox torque** (`torque_analysis`, `gearbox_torque`) follows the API torque-factor
+  method with crank or air counterbalance and, optionally, the articulating inertia of
+  the beam; rotary inertia (a varying crank speed) and the structural torque efficiency
+  are not included.
 - **Not included yet:** diagnostic analysis (pump cards from measured surface cards),
-  gearbox torque and counterbalance, prime-mover sizing, plunger slippage, inflow
+  prime-mover sizing, plunger slippage, inflow
   performance and nodal analysis, rod-string design checks (e.g. Goodman diagram).
 - **Pump model.** Free gas and liquid compressibility in the pump chamber, downhole gas
   separation, anchored or unanchored tubing. The intake pressure is an input: a

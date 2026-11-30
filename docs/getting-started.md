@@ -154,6 +154,20 @@ result.liquid_rate * 86400                     # m³/d delivered
     )
     ```
 
+    With the unit's counterbalance, the gearbox torque over the cycle follows:
+
+    ```python
+    from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
+
+    INLB = 0.112984829  # N·m per in-lb
+    torque = torque_analysis(
+        result, unit, CrankCounterbalance(max_moment=250_000 * INLB),
+        structural_unbalance=450 * 4.448,  # N
+    )
+    torque.peak / INLB                      # peak net torque, in-lb
+    optimum_counterbalance(result, unit) / INLB   # moment for equal peaks, in-lb
+    ```
+
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 
