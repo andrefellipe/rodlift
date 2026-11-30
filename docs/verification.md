@@ -78,7 +78,8 @@ Every method is also checked against the independent reference implementation
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
 | Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed |
 | Emulsion viscosity (`woelflin`) | 📗 | Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill & Beggs (1991) |
-| Oil–water slip in traverses (`guzhov_litvinov`, `mukhopadhyay`) | ⚙️ | Originals not obtained (a Russian journal article, whose bibliographic record and abstract were checked, and a Tulsa M.S. thesis); constants from the reference implementation only. The default `no_slip` needs no source |
+| Oil–water slip `mukhopadhyay` | ✅ | Mukherjee, Beggs & Brill (1981), the journal version of the thesis: Eqs. 18 and 20 (one exponent corrected to it) and the Froude number; the viscosity used in its Reynolds number is not yet confirmed (a page of the available copy is missing) |
+| Oil–water slip `guzhov_litvinov` | ⚙️ | Original not obtained (a Russian journal article, whose bibliographic record and abstract were checked); constants from the reference implementation only. The default `no_slip` needs no source |
 
 ### Wells and rod pump
 
@@ -135,7 +136,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Olujić | Region boundary, holdup, roughness correction and Mach limit (not in the available reproductions; needs the 1985 article); three constants on which the reproductions disagree |
 | Guzhov et al. | Edges of the friction-ratio table (only one reproduction available) |
 | Dukler holdup chart | Re 10,000–25,000 at no-slip holdup ≤ 0.02 (hidden behind labels in the reproduction) |
-| Oil–water slip | Constants of the Guzhov & Litvinov and Mukhopadhyay models (originals not obtained) |
+| Oil–water slip | Constants of the Guzhov & Litvinov model (original not obtained); mixture viscosity in the Mukhopadhyay Reynolds number |
 
 ## Modelling choices
 

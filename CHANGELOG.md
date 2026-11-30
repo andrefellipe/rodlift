@@ -74,6 +74,10 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
     the unsourced values above it are replaced by an extrapolation with a warning.
   - Aziz, Govier & Fogarasi (1972): no kinetic term in the transition, as in the
     authors' program.
+  - Mukhopadhyay oil–water holdup (published as Mukherjee, Beggs & Brill 1981): the
+    downhill equation's Froude exponent is 0.0965, not 0.2093 (the Reynolds exponent
+    of the authors' alternative equation); downhill water holdup changes by
+    N_Fr^0.11 (±25 % for N_Fr between 0.1 and 10).
   - Default polished-rod motion traced to Laine, Cole & Jennings (1989).
 - **Charts settled against two reproductions**: Hagedorn & Brown CN_L (was 3–9 % low
   above N_L = 0.02), the rising limb of Duns & Ros F6, one column and one node of
