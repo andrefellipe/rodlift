@@ -168,7 +168,7 @@
     "vsg": 0.010157141834497452
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04391335696,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -256,7 +256,7 @@
     "vsg": 0.09925920516252518
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.6130647063,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -322,7 +322,7 @@
     "vsg": 0.06337418407201767
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06301087141,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -366,7 +366,7 @@
     "vsg": 0.012805266305804253
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05837143585,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -454,7 +454,7 @@
     "vsg": 0.05415809899568558
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03969506547,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -608,7 +608,7 @@
     "vsg": 0.01795862428843975
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07584999502,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -674,7 +674,7 @@
     "vsg": 0.4673435091972351
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1017975658,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1136,7 +1136,7 @@
     "vsg": 1.2089613676071167
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4574632049,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1378,7 +1378,7 @@
     "vsg": 0.01807563565671444
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2494690716,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1400,7 +1400,7 @@
     "vsg": 9.632702827453613
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4753285646,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1532,7 +1532,7 @@
     "vsg": 0.05450398847460747
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04391144589,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1576,7 +1576,7 @@
     "vsg": 0.0184182059019804
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.5263478756,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1598,7 +1598,7 @@
     "vsg": 0.2505864202976227
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1378846169,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1752,7 +1752,7 @@
     "vsg": 0.0590706467628479
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2357777357,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1818,7 +1818,7 @@
     "vsg": 0.01595929078757763
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1859268993,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2016,7 +2016,7 @@
     "vsg": 0.35922572016716003
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09180153906,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2214,7 +2214,7 @@
     "vsg": 14.463257789611816
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4131669402,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2236,7 +2236,7 @@
     "vsg": 0.064825139939785
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2107201517,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2280,7 +2280,7 @@
     "vsg": 0.13681942224502563
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05607308447,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2346,7 +2346,7 @@
     "vsg": 1.5629262924194336
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4829007387,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2434,7 +2434,7 @@
     "vsg": 2.1308488845825195
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3518151641,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2698,7 +2698,7 @@
     "vsg": 0.01219846960157156
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2903969884,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2764,7 +2764,7 @@
     "vsg": 0.03184397518634796
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07364854217,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2852,7 +2852,7 @@
     "vsg": 0.014711076393723488
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02064828202,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3006,7 +3006,7 @@
     "vsg": 0.010411583818495274
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.590814352,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3600,7 +3600,7 @@
     "vsg": 0.2520309388637543
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04690064117,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3622,7 +3622,7 @@
     "vsg": 0.01532645896077156
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02680329233,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3864,7 +3864,7 @@
     "vsg": 9.052693367004395
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4039967656,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -4172,7 +4172,7 @@
     "vsg": 0.39651522040367126
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04058579728,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -4370,7 +4370,7 @@
     "vsg": 0.11296579241752625
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1015393138,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -4546,7 +4546,7 @@
     "vsg": 8.1179780960083
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.3691433668,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5008,7 +5008,7 @@
     "vsg": 0.2873776853084564
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05185555667,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5052,7 +5052,7 @@
     "vsg": 0.025640079751610756
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1542466134,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5096,7 +5096,7 @@
     "vsg": 0.029811689630150795
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1740662456,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5228,7 +5228,7 @@
     "vsg": 0.026585949584841728
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1503022015,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5250,7 +5250,7 @@
     "vsg": 0.06947018951177597
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3272511363,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5338,7 +5338,7 @@
     "vsg": 0.033066071569919586
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.7993668914,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5382,7 +5382,7 @@
     "vsg": 0.07724940776824951
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04856576025,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5536,7 +5536,7 @@
     "vsg": 0.14301128685474396
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1672860235,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5646,7 +5646,7 @@
     "vsg": 0.15433619916439056
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1104847789,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5690,7 +5690,7 @@
     "vsg": 0.8833833932876587
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 5,
     "level": 0.7784875631,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5712,7 +5712,7 @@
     "vsg": 0.3336105942726135
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1087338328,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5756,7 +5756,7 @@
     "vsg": 0.0804196447134018
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09620712698,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -5932,7 +5932,7 @@
     "vsg": 0.14294883608818054
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02664803714,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -6350,7 +6350,7 @@
     "vsg": 0.017425304278731346
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01690949127,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -6460,7 +6460,7 @@
     "vsg": 0.011516502127051353
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.6597749591,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -6570,7 +6570,7 @@
     "vsg": 1.2919650077819824
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02589157969,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -6658,7 +6658,7 @@
     "vsg": 0.399501234292984
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1051144451,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -6790,7 +6790,7 @@
     "vsg": 0.11370576173067093
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.6544465423,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -6878,7 +6878,7 @@
     "vsg": 7.317438125610352
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1038899422,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7142,7 +7142,7 @@
     "vsg": 0.019149018451571465
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1896679848,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7516,7 +7516,7 @@
     "vsg": 0.5476061701774597
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1248074472,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7582,7 +7582,7 @@
     "vsg": 1.0845046043395996
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3491242528,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7692,7 +7692,7 @@
     "vsg": 0.8371764421463013
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2669335604,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7868,7 +7868,7 @@
     "vsg": 0.07150403410196304
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03570717573,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7934,7 +7934,7 @@
     "vsg": 0.5517063140869141
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.08669519424,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8132,7 +8132,7 @@
     "vsg": 0.11895070970058441
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1244107038,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8242,7 +8242,7 @@
     "vsg": 0.0743480697274208
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.150610432,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8550,7 +8550,7 @@
     "vsg": 0.018909195438027382
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02086304873,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8704,7 +8704,7 @@
     "vsg": 0.21186549961566925
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05252274498,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8792,7 +8792,7 @@
     "vsg": 0.05001837760210037
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01960419491,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8858,7 +8858,7 @@
     "vsg": 0.13403339684009552
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2042515725,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8902,7 +8902,7 @@
     "vsg": 0.013553190976381302
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4624673724,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -9144,7 +9144,7 @@
     "vsg": 0.04642249271273613
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1410904676,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -9166,7 +9166,7 @@
     "vsg": 0.026770126074552536
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.6783006191,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -9364,7 +9364,7 @@
     "vsg": 0.08301308751106262
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2906517982,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -9760,7 +9760,7 @@
     "vsg": 9.847079277038574
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.448748529,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -10046,7 +10046,7 @@
     "vsg": 0.03891220688819885
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.195677653,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -10222,7 +10222,7 @@
     "vsg": 3.864616632461548
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.474116981,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -10244,7 +10244,7 @@
     "vsg": 0.04474952444434166
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.6353273392,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -10464,7 +10464,7 @@
     "vsg": 0.02092333324253559
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1460915357,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -10992,7 +10992,7 @@
     "vsg": 0.02538745291531086
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03801812604,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -11256,7 +11256,7 @@
     "vsg": 2.8762664794921875
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09697502851,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -11300,7 +11300,7 @@
     "vsg": 1.6218867301940918
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09738092124,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -11674,7 +11674,7 @@
     "vsg": 0.027187401428818703
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04519585893,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -11740,7 +11740,7 @@
     "vsg": 0.019429495558142662
    },
    "outputs": {
-    "pattern": 2,
+    "pattern": 5,
     "level": 0.4512609243,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12202,7 +12202,7 @@
     "vsg": 0.010728565976023674
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2981263399,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12356,7 +12356,7 @@
     "vsg": 0.960913360118866
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.169339478,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12444,7 +12444,7 @@
     "vsg": 0.1516207605600357
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2167630196,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12554,7 +12554,7 @@
     "vsg": 0.05531919747591019
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.08088044822,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12620,7 +12620,7 @@
     "vsg": 0.06976382434368134
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3021592498,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12642,7 +12642,7 @@
     "vsg": 0.012626047246158123
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1657341868,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12664,7 +12664,7 @@
     "vsg": 0.08511736243963242
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09637841582,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12752,7 +12752,7 @@
     "vsg": 0.04332010820508003
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06495903432,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13060,7 +13060,7 @@
     "vsg": 1.3289008140563965
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2694214582,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13082,7 +13082,7 @@
     "vsg": 0.014733134768903255
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1080368757,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13236,7 +13236,7 @@
     "vsg": 0.6015961766242981
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1406006515,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13302,7 +13302,7 @@
     "vsg": 0.2782277762889862
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03522080183,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13720,7 +13720,7 @@
     "vsg": 0.034887298941612244
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07940301299,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13830,7 +13830,7 @@
     "vsg": 0.07698684930801392
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.69718647,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13940,7 +13940,7 @@
     "vsg": 0.011729792691767216
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1272011548,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14006,7 +14006,7 @@
     "vsg": 0.018551256507635117
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2601212263,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14160,7 +14160,7 @@
     "vsg": 0.060388773679733276
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.109866038,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14204,7 +14204,7 @@
     "vsg": 0.030621828511357307
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04440469295,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14248,7 +14248,7 @@
     "vsg": 1.8100013732910156
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4465742111,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14270,7 +14270,7 @@
     "vsg": 0.012662130407989025
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01923760399,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14292,7 +14292,7 @@
     "vsg": 0.3741611838340759
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1511421949,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14402,7 +14402,7 @@
     "vsg": 0.058607544749975204
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06646052003,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14578,7 +14578,7 @@
     "vsg": 0.019502688199281693
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01765221357,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14864,7 +14864,7 @@
     "vsg": 0.0572672076523304
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4023240209,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -14974,7 +14974,7 @@
     "vsg": 6.012450218200684
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.3664731383,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15194,7 +15194,7 @@
     "vsg": 0.7949384450912476
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3736851811,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15216,7 +15216,7 @@
     "vsg": 0.5995470285415649
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 5,
     "level": 0.8998380899,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15348,7 +15348,7 @@
     "vsg": 0.029462965205311775
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 5,
     "level": 0.7886327505,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15414,7 +15414,7 @@
     "vsg": 0.011636927723884583
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.4391942024,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15546,7 +15546,7 @@
     "vsg": 0.15681208670139313
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.477001667,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15568,7 +15568,7 @@
     "vsg": 0.03609037026762962
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06833466887,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15810,7 +15810,7 @@
     "vsg": 0.2704993188381195
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03036354855,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -15964,7 +15964,7 @@
     "vsg": 0.011317982338368893
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04190911353,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -16140,7 +16140,7 @@
     "vsg": 0.02197152003645897
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.5396237969,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -16206,7 +16206,7 @@
     "vsg": 3.3268215656280518
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4244805574,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -16316,7 +16316,7 @@
     "vsg": 0.07626011222600937
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1861973554,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -16822,7 +16822,7 @@
     "vsg": 0.209786057472229
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.08096207678,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -16866,7 +16866,7 @@
     "vsg": 0.07658553868532181
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3578591347,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -16910,7 +16910,7 @@
     "vsg": 0.02402079664170742
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1763165444,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17020,7 +17020,7 @@
     "vsg": 0.33034059405326843
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3096612096,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17086,7 +17086,7 @@
     "vsg": 0.5809586644172668
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1612202674,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17152,7 +17152,7 @@
     "vsg": 0.027708375826478004
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.0402062349,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17240,7 +17240,7 @@
     "vsg": 0.13775528967380524
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1496266425,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17504,7 +17504,7 @@
     "vsg": 0.023206373676657677
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06019982323,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17570,7 +17570,7 @@
     "vsg": 0.11901987344026566
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3108898997,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17812,7 +17812,7 @@
     "vsg": 0.0357951819896698
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01747559756,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17834,7 +17834,7 @@
     "vsg": 0.014994253404438496
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1002487987,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17944,7 +17944,7 @@
     "vsg": 0.01215275190770626
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04598626494,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -17966,7 +17966,7 @@
     "vsg": 0.0454772412776947
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1215672344,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -18098,7 +18098,7 @@
     "vsg": 9.186326026916504
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4091745019,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -18120,7 +18120,7 @@
     "vsg": 0.8563324809074402
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03460053727,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -18362,7 +18362,7 @@
     "vsg": 0.03740650787949562
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2235874981,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -18538,7 +18538,7 @@
     "vsg": 0.10399402678012848
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2542003989,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -18648,7 +18648,7 @@
     "vsg": 8.02367115020752
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 1,
     "level": 0.1857251078,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -18758,7 +18758,7 @@
     "vsg": 0.05813165009021759
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02289475501,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19066,7 +19066,7 @@
     "vsg": 0.3326774537563324
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 5,
     "level": 0.7075116038,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19088,7 +19088,7 @@
     "vsg": 0.04898013547062874
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.0454705134,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19154,7 +19154,7 @@
     "vsg": 0.03738987073302269
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1276356578,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19330,7 +19330,7 @@
     "vsg": 0.02772209234535694
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.151316151,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19528,7 +19528,7 @@
     "vsg": 0.03558020666241646
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04986428469,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19550,7 +19550,7 @@
     "vsg": 0.04423966631293297
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03836563975,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19682,7 +19682,7 @@
     "vsg": 0.024213546887040138
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1042969525,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19770,7 +19770,7 @@
     "vsg": 15.38637924194336
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.3844834566,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -19880,7 +19880,7 @@
     "vsg": 0.30177822709083557
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4016072154,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -20078,7 +20078,7 @@
     "vsg": 0.014081685803830624
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04902962595,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -20166,7 +20166,7 @@
     "vsg": 0.12329049408435822
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.5968537927,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -20254,7 +20254,7 @@
     "vsg": 2.613964557647705
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4604511857,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -20298,7 +20298,7 @@
     "vsg": 0.012197987176477909
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02692994103,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -20386,7 +20386,7 @@
     "vsg": 0.01400458812713623
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04196366295,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -20782,7 +20782,7 @@
     "vsg": 0.020108826458454132
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02516182885,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -20870,7 +20870,7 @@
     "vsg": 0.051330916583538055
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1878021955,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -21068,7 +21068,7 @@
     "vsg": 0.19930718839168549
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07117699087,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -21112,7 +21112,7 @@
     "vsg": 0.18721719086170197
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3156636357,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -21200,7 +21200,7 @@
     "vsg": 0.019795000553131104
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4733495116,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -21222,7 +21222,7 @@
     "vsg": 0.02615932747721672
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04095048085,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -21266,7 +21266,7 @@
     "vsg": 0.01396156195551157
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3447468877,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -21618,7 +21618,7 @@
     "vsg": 0.08786221593618393
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.0438115038,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -22014,7 +22014,7 @@
     "vsg": 0.06639039516448975
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1900135875,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -22454,7 +22454,7 @@
     "vsg": 0.05991232022643089
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1960118115,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -22630,7 +22630,7 @@
     "vsg": 1.2835991382598877
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4094663262,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -22652,7 +22652,7 @@
     "vsg": 0.020892659202218056
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1251454353,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -22740,7 +22740,7 @@
     "vsg": 0.3205406963825226
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1658654064,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23004,7 +23004,7 @@
     "vsg": 0.11896418780088425
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05058106408,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23334,7 +23334,7 @@
     "vsg": 0.04744807258248329
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05653695017,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23356,7 +23356,7 @@
     "vsg": 0.6706787347793579
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09866569936,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23532,7 +23532,7 @@
     "vsg": 0.03455062583088875
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2301273942,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23730,7 +23730,7 @@
     "vsg": 0.22952648997306824
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1912117749,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23752,7 +23752,7 @@
     "vsg": 1.9250943660736084
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2488205731,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23774,7 +23774,7 @@
     "vsg": 0.17367538809776306
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2392300367,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23796,7 +23796,7 @@
     "vsg": 0.42088782787323
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.0660893321,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -23862,7 +23862,7 @@
     "vsg": 1.5059173107147217
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04538315907,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24170,7 +24170,7 @@
     "vsg": 0.03709585592150688
    },
    "outputs": {
-    "pattern": 2,
+    "pattern": 5,
     "level": 0.5406205654,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24236,7 +24236,7 @@
     "vsg": 0.031353600323200226
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06305740774,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24258,7 +24258,7 @@
     "vsg": 0.28193098306655884
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03100251034,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24280,7 +24280,7 @@
     "vsg": 0.011943058110773563
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.5400602221,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24324,7 +24324,7 @@
     "vsg": 0.470619261264801
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05155915394,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24478,7 +24478,7 @@
     "vsg": 0.05646410211920738
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05194901675,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24500,7 +24500,7 @@
     "vsg": 0.05419471487402916
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4574868679,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24544,7 +24544,7 @@
     "vsg": 0.1733732372522354
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03703774512,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24698,7 +24698,7 @@
     "vsg": 0.10108210891485214
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 5,
     "level": 0.7738260627,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24742,7 +24742,7 @@
     "vsg": 0.3521549105644226
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05164002255,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24896,7 +24896,7 @@
     "vsg": 4.052544593811035
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.485757947,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24918,7 +24918,7 @@
     "vsg": 0.01541986782103777
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4521264434,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -24984,7 +24984,7 @@
     "vsg": 0.07864734530448914
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.5315160751,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -25160,7 +25160,7 @@
     "vsg": 0.01116102747619152
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03810318559,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -25270,7 +25270,7 @@
     "vsg": 0.25700628757476807
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1460877359,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -25336,7 +25336,7 @@
     "vsg": 2.844299077987671
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2902569771,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -25688,7 +25688,7 @@
     "vsg": 0.1319422721862793
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3612939119,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -25996,7 +25996,7 @@
     "vsg": 0.021614979952573776
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2195606828,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26172,7 +26172,7 @@
     "vsg": 1.094916582107544
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.08644303679,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26216,7 +26216,7 @@
     "vsg": 0.01212679035961628
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01690491661,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26348,7 +26348,7 @@
     "vsg": 2.032578468322754
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07392664254,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26502,7 +26502,7 @@
     "vsg": 13.831089973449707
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4004086852,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26612,7 +26612,7 @@
     "vsg": 0.11147794127464294
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.5406385064,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26722,7 +26722,7 @@
     "vsg": 0.17474743723869324
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3624742031,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26744,7 +26744,7 @@
     "vsg": 0.05263304337859154
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2359982431,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26854,7 +26854,7 @@
     "vsg": 0.020826881751418114
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.8361551166,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26876,7 +26876,7 @@
     "vsg": 0.3714316487312317
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2370781749,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27008,7 +27008,7 @@
     "vsg": 0.10074380040168762
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1983410865,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27206,7 +27206,7 @@
     "vsg": 0.7362443208694458
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07678535581,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27272,7 +27272,7 @@
     "vsg": 0.022359630092978477
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.7093281746,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27448,7 +27448,7 @@
     "vsg": 0.038716189563274384
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2712433934,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27646,7 +27646,7 @@
     "vsg": 0.0989019051194191
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3505890965,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27712,7 +27712,7 @@
     "vsg": 31.664825439453125
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.3523335457,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27734,7 +27734,7 @@
     "vsg": 0.0456666499376297
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.297540009,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27756,7 +27756,7 @@
     "vsg": 0.021888867020606995
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1790925115,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27822,7 +27822,7 @@
     "vsg": 1.0039410591125488
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.5802029967,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27998,7 +27998,7 @@
     "vsg": 0.024683069437742233
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09211586416,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28064,7 +28064,7 @@
     "vsg": 0.044101398438215256
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2378796488,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28108,7 +28108,7 @@
     "vsg": 0.01612596958875656
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2644017339,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28130,7 +28130,7 @@
     "vsg": 12.527828216552734
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.3975121975,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28240,7 +28240,7 @@
     "vsg": 0.03275300934910774
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.02139557898,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28438,7 +28438,7 @@
     "vsg": 0.04802709072828293
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2912819982,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28636,7 +28636,7 @@
     "vsg": 6.604721546173096
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1373768598,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28724,7 +28724,7 @@
     "vsg": 0.03838539123535156
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1723305732,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28746,7 +28746,7 @@
     "vsg": 0.9134595394134521
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03531845659,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28878,7 +28878,7 @@
     "vsg": 5.146028518676758
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4899075627,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -28944,7 +28944,7 @@
     "vsg": 0.5101431608200073
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1720837504,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -29296,7 +29296,7 @@
     "vsg": 0.4679371416568756
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.0599186793,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -29318,7 +29318,7 @@
     "vsg": 0.19889838993549347
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 5,
     "level": 0.7201825976,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -29538,7 +29538,7 @@
     "vsg": 0.7028573155403137
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3108102083,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -29648,7 +29648,7 @@
     "vsg": 0.5839343070983887
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.0681130439,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -29692,7 +29692,7 @@
     "vsg": 0.14394286274909973
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03703583777,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -29758,7 +29758,7 @@
     "vsg": 0.35662004351615906
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2742916942,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -29868,7 +29868,7 @@
     "vsg": 0.2076192945241928
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06412781775,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -30572,7 +30572,7 @@
     "vsg": 0.2630792558193207
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06306046247,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -30616,7 +30616,7 @@
     "vsg": 0.010721961967647076
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1956295818,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -30770,7 +30770,7 @@
     "vsg": 0.13160449266433716
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06604738533,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -30858,7 +30858,7 @@
     "vsg": 0.117494598031044
    },
    "outputs": {
-    "pattern": 2,
+    "pattern": 5,
     "level": 0.5994465947,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -30880,7 +30880,7 @@
     "vsg": 0.4594547152519226
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2463112622,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -30968,7 +30968,7 @@
     "vsg": 0.01287037692964077
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2560448647,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -31210,7 +31210,7 @@
     "vsg": 0.29452618956565857
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05437134579,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -31672,7 +31672,7 @@
     "vsg": 0.014077088795602322
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03097466379,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -31804,7 +31804,7 @@
     "vsg": 0.3060607314109802
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.09201668203,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -31892,7 +31892,7 @@
     "vsg": 0.010188395157456398
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1744934916,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -31958,7 +31958,7 @@
     "vsg": 0.12945325672626495
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.0733628124,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32002,7 +32002,7 @@
     "vsg": 0.021118704229593277
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2859661579,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32046,7 +32046,7 @@
     "vsg": 0.032289598137140274
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01684578881,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32156,7 +32156,7 @@
     "vsg": 0.01238379254937172
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4929364324,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32178,7 +32178,7 @@
     "vsg": 0.44719985127449036
    },
    "outputs": {
-    "pattern": 2,
+    "pattern": 5,
     "level": 0.5832192302,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32222,7 +32222,7 @@
     "vsg": 3.0338027477264404
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.4303025603,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32266,7 +32266,7 @@
     "vsg": 0.4157732129096985
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4805073738,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32310,7 +32310,7 @@
     "vsg": 0.10675076395273209
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06819276512,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32354,7 +32354,7 @@
     "vsg": 0.04701118916273117
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2151177078,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32860,7 +32860,7 @@
     "vsg": 0.013547505252063274
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06847542524,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -32948,7 +32948,7 @@
     "vsg": 0.49100446701049805
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3901303411,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
