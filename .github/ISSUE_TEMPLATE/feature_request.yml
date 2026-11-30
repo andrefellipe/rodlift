@@ -1,0 +1,15 @@
+name: Feature or correlation request
+description: A new method, option or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Published source
+      description: For a new correlation or model, the original publication (and any book or paper that reproduces it with a worked example).

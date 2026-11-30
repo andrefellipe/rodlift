@@ -1,6 +1,8 @@
 # Contributing to rodlift
 
 Thanks for your interest! Bug reports, discussions and pull requests are welcome.
+Please follow the [code of conduct](CODE_OF_CONDUCT.md), and report security issues
+privately as described in [SECURITY.md](SECURITY.md).
 
 ## Development setup
 

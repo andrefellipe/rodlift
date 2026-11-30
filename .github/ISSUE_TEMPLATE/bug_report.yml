@@ -1,0 +1,26 @@
+name: Bug report
+description: A wrong result, a crash or unexpected behaviour
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you got. For a wrong value, say which published value or example it should match.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal example
+      description: Short, runnable code with all inputs (SI units).
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: "Output of: python -c \"import rodlift, numpy, sys; print(rodlift.__version__, numpy.__version__, sys.version)\""
+    validations:
+      required: true
