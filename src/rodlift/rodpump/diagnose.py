@@ -1,0 +1,387 @@
+"""Diagnostic analysis: the downhole (pump) card from a measured surface card.
+
+The measured polished-rod position and load over one pumping cycle are the two boundary
+conditions at the top of Gibbs' damped wave equation [Gibbs1963]_
+
+``ρ A (∂²u/∂t² + c ∂u/∂t) = ∂/∂x (E A ∂u/∂x)``,
+
+which is solved downward to the pump. Two methods are provided:
+
+* ``"finite_difference"`` (default): Everitt and Jennings' space-marching finite
+  differences [EverittJennings1992]_ (their Eq. 3), with the time series treated as
+  periodic, a central difference for the damping term, half-cell (second-order) start
+  and load formulas, and lumped node masses at taper junctions. The grid spacing of
+  each section satisfies their stability limit ``Δx ≤ a Δt`` (their Eq. 9), and taper
+  junctions are grid nodes.
+* ``"fourier"``: Gibbs and Neely's Fourier-series solution [GibbsNeely1966]_, written as
+  a transfer of the harmonic amplitudes of displacement and load through each section
+  (exact for the continuous equation). ``fourier_terms`` truncates the series, which
+  filters noise but rounds the corners of the card.
+
+Loads are split into a static part in equilibrium with gravity and the fluid pressure and
+a dynamic part that obeys the wave equation. The static part is that of
+:func:`~rodlift.rodpump.simulate`: the rod weight in air (times the string's weight
+factor), the pressure of a linear tubing-pressure profile on the pump end and on each
+change of rod area, and the wellhead pressure on the polished-rod shoulder. The pump
+load is therefore the true load on the bottom rod (tension positive, buoyancy
+included), directly comparable with a predicted card. The damping coefficient is
+constant over the cycle.
+
+References
+----------
+.. [Gibbs1963] Gibbs, S.G. (1963). "Predicting the behavior of sucker-rod pumping
+   systems." *J. Pet. Technol.*, 15(7), 769-778.
+.. [GibbsNeely1966] Gibbs, S.G. and Neely, A.B. (1966). "Computer diagnosis of down-hole
+   conditions in sucker rod pumping wells." *J. Pet. Technol.*, 18(1), 91-98.
+.. [EverittJennings1992] Everitt, T.A. and Jennings, J.W. (1992). "An improved
+   finite-difference calculation of downhole dynamometer cards for sucker-rod pumps."
+   *SPE Production Engineering*, 7(1), 121-127.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Literal, TypeAlias
+
+import numpy as np
+from numpy.typing import ArrayLike
+
+from rodlift import units
+from rodlift._typing import FloatArray
+from rodlift._validate import require_finite
+from rodlift.rodpump.model import RodString
+
+__all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping"]
+
+DiagnosticMethod: TypeAlias = Literal["finite_difference", "fourier"]
+G: float = 9.80665
+P_ATM: float = units.P_STANDARD
+
+
+@dataclass(frozen=True, slots=True)
+class DiagnosticResult:
+    """Result of :func:`diagnose`. SI units; arrays over one cycle at the input times.
+
+    Attributes
+    ----------
+    pump_position
+        Plunger position, m (upward; relative, its lowest point at 0).
+    pump_load
+        Load on the bottom rod, N (tension positive, buoyancy included).
+    depth
+        Depth of the grid nodes, m (surface first; taper junctions included).
+    min_load, max_load
+        Smallest and largest axial load at each node over the cycle, N (at a junction,
+        in the rod above it; at the surface, the polished-rod load).
+    min_stress, max_stress
+        Corresponding stresses in the rod above each node, Pa.
+    damping_coefficient
+        Damping coefficient used, 1/s.
+    polished_rod_power, pump_power
+        Mean power of the surface and pump cards (card area over the period), W.
+    """
+
+    pump_position: FloatArray
+    pump_load: FloatArray
+    depth: FloatArray
+    min_load: FloatArray
+    max_load: FloatArray
+    min_stress: FloatArray
+    max_stress: FloatArray
+    damping_coefficient: float
+    polished_rod_power: float
+    pump_power: float
+
+    @property
+    def pump_stroke(self) -> float:
+        """Gross plunger stroke (relative to the tubing), m."""
+        return float(np.ptp(self.pump_position))
+
+
+def _ddt(v: FloatArray, dt: float) -> FloatArray:
+    """Periodic central first derivative along the last axis."""
+    return (np.roll(v, -1, -1) - np.roll(v, 1, -1)) / (2.0 * dt)
+
+
+def _operator(v: FloatArray, dt: float, c: float) -> FloatArray:
+    """``∂²v/∂t² + c ∂v/∂t`` with periodic central differences."""
+    d2 = (np.roll(v, -1, -1) - 2.0 * v + np.roll(v, 1, -1)) / dt**2
+    return d2 + c * _ddt(v, dt)
+
+
+def _resample(v: FloatArray, n_new: int) -> FloatArray:
+    """Band-limited periodic resampling (exact for trigonometric polynomials)."""
+    n = v.size
+    if n_new == n:
+        return v.copy()
+    spec = np.fft.rfft(v)
+    out = np.zeros(n_new // 2 + 1, dtype=complex)
+    k = min(spec.size, out.size)
+    out[:k] = spec[:k]
+    if n % 2 == 0 and k == spec.size and n_new > n:
+        out[k - 1] *= 0.5  # the old Nyquist term becomes a pair of ± frequencies
+    return np.asarray(np.fft.irfft(out, n_new) * (n_new / n), dtype=float)
+
+
+@dataclass(frozen=True, slots=True)
+class _Grid:
+    dx: FloatArray  # segment lengths, surface first
+    area: FloatArray  # segment cross sections
+    depth: FloatArray  # node depths (one more than segments)
+
+
+def _grid(rods: RodString, dt: float) -> _Grid:
+    step = rods.sound_speed * dt
+    dx: list[float] = []
+    area: list[float] = []
+    for sec in rods.sections:
+        m = max(math.ceil(sec.length / step - 1e-9), 1)
+        dx += [sec.length / m] * m
+        area += [sec.area] * m
+    d = np.asarray(dx)
+    return _Grid(d, np.asarray(area), np.concatenate(([0.0], np.cumsum(d))))
+
+
+def _static_loads(
+    rods: RodString, grid: _Grid, discharge_pressure: float, wellhead_pressure: float
+) -> tuple[float, FloatArray]:
+    """Static polished-rod load and static load in the rod above each node below it, N."""
+    length = rods.length
+
+    def gauge(z: float) -> float:
+        return wellhead_pressure + (discharge_pressure - wellhead_pressure) * z / length - P_ATM
+
+    # Pressure forces on the pump end and on each change of area (depth, force).
+    steps = [(length, -gauge(length) * rods.sections[-1].area)]
+    z = 0.0
+    for upper, lower in zip(rods.sections[:-1], rods.sections[1:], strict=True):
+        z += upper.length
+        steps.append((z, -gauge(z) * (upper.area - lower.area)))
+    weight = rods.density * rods.weight_factor * G * grid.area * grid.dx  # per segment
+    below = np.concatenate((np.cumsum(weight[::-1])[::-1], [0.0]))  # rods below each node
+    tol = 1e-9 * length
+    nodes = grid.depth[1:]
+    pressure = np.array([sum(f for zs, f in steps if zs >= x - tol) for x in nodes])
+    profile = below[1:] + pressure
+    a_pr = math.pi * rods.polished_rod_diameter**2 / 4.0
+    shoulder = -(wellhead_pressure - P_ATM) * (a_pr - rods.sections[0].area)
+    surface = float(below[0] + sum(f for _, f in steps) + shoulder)
+    return surface, profile
+
+
+def _march(
+    grid: _Grid, rods: RodString, u0: FloatArray, d0: FloatArray, dt: float, c: float
+) -> tuple[FloatArray, FloatArray]:
+    """Displacement (down) and dynamic load at every node; Everitt-Jennings marching."""
+    k = rods.elastic_modulus * grid.area / grid.dx
+    mass = rods.density * grid.area * grid.dx
+    n_seg = grid.dx.size
+    u = np.empty((n_seg + 1, u0.size))
+    f = np.empty_like(u)
+    u[0], f[0] = u0, d0
+    u[1] = u0 + (d0 + 0.5 * mass[0] * _operator(u0, dt, c)) / k[0]
+    for i in range(1, n_seg):
+        m_i = 0.5 * (mass[i - 1] + mass[i])
+        u[i + 1] = u[i] + (k[i - 1] * (u[i] - u[i - 1]) + m_i * _operator(u[i], dt, c)) / k[i]
+    for i in range(1, n_seg + 1):
+        f[i] = k[i - 1] * (u[i] - u[i - 1]) + 0.5 * mass[i - 1] * _operator(u[i], dt, c)
+    return u, f
+
+
+def _transfer(
+    rods: RodString,
+    u0: FloatArray,
+    d0: FloatArray,
+    period: float,
+    c: float,
+    terms: int | None,
+    depth: FloatArray,
+) -> tuple[FloatArray, FloatArray]:
+    """Gibbs-Neely solution: harmonic amplitudes carried down section by section."""
+    n = u0.size
+    uh, fh = np.fft.rfft(u0), np.fft.rfft(d0)
+    harmonic = np.arange(uh.size)
+    if terms is not None:
+        uh[harmonic > terms] = 0.0
+        fh[harmonic > terms] = 0.0
+    omega = 2.0 * math.pi * harmonic / period
+    a2 = rods.elastic_modulus / rods.density
+    lam = np.sqrt((omega**2 - 1j * c * omega) / a2)
+    lam[0] = 1.0  # n = 0 is handled separately below
+    rows_u, rows_f = [np.fft.irfft(uh, n)], [np.fft.irfft(fh, n)]
+    tops = np.concatenate(([0.0], np.cumsum([s.length for s in rods.sections])))
+    for sec, top in zip(rods.sections, tops[:-1], strict=True):
+        ea = rods.elastic_modulus * sec.area
+        inside = depth[(depth > top + 1e-9) & (depth <= top + sec.length + 1e-9)]
+        for x in inside - top:
+            cs, sn = np.cos(lam * x), np.sin(lam * x)
+            u_x = uh * cs + fh * sn / (ea * lam)
+            f_x = -ea * lam * sn * uh + fh * cs
+            u_x[0] = uh[0] + fh[0] * x / ea
+            f_x[0] = fh[0]
+            rows_u.append(np.fft.irfft(u_x, n))
+            rows_f.append(np.fft.irfft(f_x, n))
+        uh, fh = u_x, f_x  # the last point is the bottom of the section
+    return np.asarray(rows_u), np.asarray(rows_f)
+
+
+def diagnose(
+    rods: RodString,
+    surface_position: ArrayLike,
+    surface_load: ArrayLike,
+    *,
+    strokes_per_minute: float,
+    discharge_pressure: float,
+    wellhead_pressure: float = P_ATM,
+    damping_factor: float = 0.05,
+    damping_coefficient: float | None = None,
+    method: DiagnosticMethod = "finite_difference",
+    fourier_terms: int | None = None,
+    resample: int = 1,
+) -> DiagnosticResult:
+    """Pump card and rod-load profile from a surface dynamometer card.
+
+    Parameters
+    ----------
+    rods
+        Rod string (sections from the surface down).
+    surface_position, surface_load
+        Polished-rod position (m, upward) and load (N) over exactly one pumping cycle,
+        equally spaced in time (e.g. ``surface_position`` and ``surface_load`` of
+        :class:`~rodlift.rodpump.RodPumpResult`).
+    strokes_per_minute
+        Pumping speed of the measurement.
+    discharge_pressure
+        Pressure in the tubing at the pump, Pa (absolute); with ``wellhead_pressure`` it
+        sets the pressure forces on the pump end and at taper junctions.
+    wellhead_pressure
+        Tubing-head pressure, Pa (absolute).
+    damping_factor
+        Gibbs' dimensionless damping factor ``ν``; ``c = π a ν / (2 L)``.
+    damping_coefficient
+        Damping coefficient ``c``, 1/s (overrides ``damping_factor``); see
+        :func:`estimate_damping`.
+    method
+        ``"finite_difference"`` or ``"fourier"`` (see the module description).
+    fourier_terms
+        Number of harmonics kept by the Fourier method (default: all).
+    resample
+        Refine the time grid by this factor (band-limited interpolation) before the
+        finite-difference march; refines the depth grid too. Results are returned at the
+        input times.
+    """
+    y = np.asarray(surface_position, dtype=float)
+    load = np.asarray(surface_load, dtype=float)
+    if y.ndim != 1 or y.shape != load.shape or y.size < 8:
+        msg = "surface_position and surface_load must be 1-D arrays of equal length (>= 8)"
+        raise ValueError(msg)
+    if not (np.all(np.isfinite(y)) and np.all(np.isfinite(load))):
+        msg = "the surface card must be finite (no NaN)"
+        raise ValueError(msg)
+    require_finite("strokes_per_minute", strokes_per_minute, positive=True)
+    require_finite("discharge_pressure", discharge_pressure, positive=True)
+    require_finite("wellhead_pressure", wellhead_pressure, positive=True)
+    if method not in ("finite_difference", "fourier"):
+        msg = f"unknown method {method!r}"
+        raise ValueError(msg)
+    if resample < 1 or (fourier_terms is not None and fourier_terms < 1):
+        msg = "resample and fourier_terms must be at least 1"
+        raise ValueError(msg)
+    if damping_coefficient is None:
+        require_finite("damping_factor", damping_factor)
+        c = math.pi * rods.sound_speed * damping_factor / (2.0 * rods.length)
+    else:
+        require_finite("damping_coefficient", damping_coefficient)
+        c = damping_coefficient
+    if c < 0.0:
+        msg = "damping must be non-negative"
+        raise ValueError(msg)
+
+    period = 60.0 / strokes_per_minute
+    n = y.size
+    q = resample if method == "finite_difference" else 1
+    dt = period / (n * q)
+    grid = _grid(rods, dt)
+    surface_static, static = _static_loads(rods, grid, discharge_pressure, wellhead_pressure)
+    u0 = _resample(-y, n * q)
+    d0 = _resample(load - surface_static, n * q)
+    if method == "finite_difference":
+        u, f = _march(grid, rods, u0, d0, dt, c)
+        u, f = u[:, ::q], f[:, ::q]
+    else:
+        u, f = _transfer(rods, u0, d0, period, c, fourier_terms, grid.depth)
+
+    total = f[1:] + static[:, None]
+    pump_position = -u[-1] - float(np.min(-u[-1]))
+    pump_load = total[-1]
+    loads_min = np.concatenate(([load.min()], total.min(axis=1)))
+    loads_max = np.concatenate(([load.max()], total.max(axis=1)))
+    area = np.concatenate(([grid.area[0]], grid.area))
+    dt_out = period / n
+    return DiagnosticResult(
+        pump_position=pump_position,
+        pump_load=pump_load,
+        depth=grid.depth,
+        min_load=loads_min,
+        max_load=loads_max,
+        min_stress=loads_min / area,
+        max_stress=loads_max / area,
+        damping_coefficient=c,
+        polished_rod_power=float(np.mean(load * _ddt(y, dt_out))),
+        pump_power=float(np.mean(pump_load * _ddt(pump_position, dt_out))),
+    )
+
+
+def estimate_damping(
+    rods: RodString,
+    surface_position: ArrayLike,
+    surface_load: ArrayLike,
+    *,
+    strokes_per_minute: float,
+    hydraulic_power: float,
+    discharge_pressure: float,
+    wellhead_pressure: float = P_ATM,
+    tolerance: float = 1e-3,
+    max_iterations: int = 30,
+) -> float:
+    """Damping coefficient (1/s) at which the pump-card power equals the hydraulic power.
+
+    The energy balance of Everitt and Jennings [EverittJennings1992]_ (their Eq. 10 and
+    Fig. 12): the power lost along the rods is the polished-rod power less the hydraulic
+    power ``hydraulic_power`` (W) of the lifted liquid. The pump-card power decreases with
+    the damping coefficient; it is matched with a secant iteration (relative
+    ``tolerance`` on the power), started from the loss of a string in simple harmonic
+    motion, ``c = 2 (P_PR − P_H) T² / (π² M S²)``.
+    """
+    require_finite("hydraulic_power", hydraulic_power, positive=True)
+    y = np.asarray(surface_position, dtype=float)
+
+    def power(c: float) -> float:
+        return diagnose(
+            rods,
+            y,
+            surface_load,
+            strokes_per_minute=strokes_per_minute,
+            discharge_pressure=discharge_pressure,
+            wellhead_pressure=wellhead_pressure,
+            damping_coefficient=c,
+        ).pump_power
+
+    undamped = power(0.0)
+    if undamped <= hydraulic_power:
+        msg = "the surface card does not carry more power than the hydraulic power"
+        raise ValueError(msg)
+    period = 60.0 / strokes_per_minute
+    mass = rods.density * sum(s.area * s.length for s in rods.sections)
+    stroke = float(np.ptp(y))
+    c1 = 2.0 * (undamped - hydraulic_power) * period**2 / (math.pi**2 * mass * stroke**2)
+    c0, p0 = 0.0, undamped - hydraulic_power
+    p1 = power(c1) - hydraulic_power
+    for _ in range(max_iterations):
+        if abs(p1) <= tolerance * hydraulic_power:
+            return c1
+        c0, c1 = c1, max(c1 - p1 * (c1 - c0) / (p1 - p0), 0.5 * c1)
+        p0, p1 = p1, power(c1) - hydraulic_power
+    msg = "damping estimate did not converge"
+    raise ValueError(msg)
