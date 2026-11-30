@@ -1,6 +1,12 @@
 """Sucker-rod pumping: dynamic rod-string simulation and dynamometer cards."""
 
 from rodlift.rodpump.damping import DampingCoefficients, damping_coefficients
+from rodlift.rodpump.diagnose import (
+    DiagnosticMethod,
+    DiagnosticResult,
+    diagnose,
+    estimate_damping,
+)
 from rodlift.rodpump.intake import free_gas_fraction, liquid_compressibility, surface_liquid_rate
 from rodlift.rodpump.kinematics import PolishedRodMotion, PumpingUnit, UnitGeometry
 from rodlift.rodpump.model import (
@@ -31,6 +37,8 @@ __all__ = [
     "Counterbalance",
     "CrankCounterbalance",
     "DampingCoefficients",
+    "DiagnosticMethod",
+    "DiagnosticResult",
     "PolishedRodMotion",
     "Pump",
     "PumpingUnit",
@@ -44,7 +52,9 @@ __all__ = [
     "Tubing",
     "UnitGeometry",
     "damping_coefficients",
+    "diagnose",
     "discharge_pressure",
+    "estimate_damping",
     "free_gas_fraction",
     "gearbox_torque",
     "liquid_compressibility",

@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
   `permissible_load`, `max_moment_from_cbe` and `optimum_counterbalance` (equal peaks
   or minimum cyclic load factor). Verified against Gibbs (1975) Tables 1–2, Takacs
   (2015) Fig. 4.29 and API Spec 11E Appendix D.
+- **Diagnostic analysis**: `diagnose` computes the pump card, plunger stroke, rod-load
+  and stress envelopes and the card powers from a measured surface card, with Everitt &
+  Jennings' (1992) finite differences or Gibbs & Neely's (1966) Fourier series;
+  `estimate_damping` matches the pump-card power to the hydraulic power. Verified
+  against exact solutions, round trips through `simulate`, and Everitt & Jennings'
+  Case 1.
 
 ## [0.1.0] - 2026-11-30
 

@@ -49,8 +49,13 @@ each one has been checked.
   method with crank or air counterbalance and, optionally, the articulating inertia of
   the beam; rotary inertia (a varying crank speed) and the structural torque efficiency
   are not included.
-- **Not included yet:** diagnostic analysis (pump cards from measured surface cards),
-  prime-mover sizing, plunger slippage, inflow
+- **Diagnostic analysis** (`diagnose`) computes the pump card and the rod-load profile
+  from a measured surface card (position and load equally spaced in time over one
+  cycle), by finite differences or Fourier series, with a damping coefficient that is
+  given or estimated from the hydraulic power (`estimate_damping`). The damping is
+  constant over the cycle and the rod string has one material; converting a
+  load-versus-position card to a time series is left to the user.
+- **Not included yet:** prime-mover sizing, plunger slippage, inflow
   performance and nodal analysis, rod-string design checks (e.g. Goodman diagram).
 - **Pump model.** Free gas and liquid compressibility in the pump chamber, downhole gas
   separation, anchored or unanchored tubing. The intake pressure is an input: a

@@ -168,6 +168,22 @@ result.liquid_rate * 86400                     # m³/d delivered
     optimum_counterbalance(result, unit) / INLB   # moment for equal peaks, in-lb
     ```
 
+    Going the other way, `diagnose` computes the pump card from a surface card, for
+    example a measured one, given as position and load equally spaced in time over one
+    cycle (here the simulated card):
+
+    ```python
+    from rodlift.rodpump import diagnose
+
+    pump_card = diagnose(
+        rods, result.surface_position, result.surface_load,
+        strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
+        wellhead_pressure=1.0e6,
+    )
+    pump_card.pump_stroke / IN              # gross plunger stroke, in
+    pump_card.pump_load                     # load on the bottom rod over the cycle, N
+    ```
+
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 

@@ -92,6 +92,7 @@ Every method is also checked against the independent reference implementation
 | Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load, minimum load, polished-rod and hydraulic power, pump stroke within 2–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below) |
 | Gibbs wave-equation damping; rod–fluid damping | 📗 | Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature |
 | Pumping-unit kinematics (`PumpingUnit`): position, torque factor, top/bottom crank angles, velocity, acceleration | ✅ | API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.2 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position |
+| Diagnostic analysis (`diagnose`, `estimate_damping`) | ✅ | Gibbs & Neely (1966) Eqs. 1–8 (Fourier method, written as a transfer of harmonic amplitudes); Everitt & Jennings (1992) Eq. 3 (finite differences, stability limit Eq. 9) and the energy balance of their Eq. 10 / Fig. 12. Exact damped-wave solutions; a string at rest; rigid-rod limit; energy conservation without damping; round trips through `simulate` for uniform and tapered strings (both methods agree to 0.2 % of the fluid load; the residual is the predictive model's time step and shrinks with it); damping recovered within 3 %; Everitt & Jennings Case 1 (pump stroke and fluid load read off their Fig. 4). The published cards are figures only. Refinements over the printed scheme (periodic time series, central damping difference, second-order end formulas) are documented in the module |
 | Gearbox torque and counterbalance (`gearbox_torque`, `torque_analysis`, `permissible_load`, `max_moment_from_cbe`, `optimum_counterbalance`) | ✅ | API Spec 11E (1994), Appendices B–E; Gibbs (1975), Eqs. 1 and 10 and Tables 1–2 (torque factors of a second unit and the complete torque analysis, every row within table rounding); Takacs (2015) Eq. 4.99, Example 4.18 articulating inertia (Fig. 4.29), air counterbalance as in API Appendix D. The phase-angle term is `sin(θ + τ)` as API's worked numbers require (its Eq. E-11 and Takacs' copy print `sin(θ − τ)`). Permissible-load envelope (Gault) apud Takacs (2015) |
 | Default polished-rod motion (`CONVENTIONAL_UNIT_AVERAGE`) | ✅ | Laine, Cole & Jennings (1989), SPE 19724: all 13 average coefficients for conventional units and the Fourier form; with them the simulator also reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
 
@@ -170,6 +171,11 @@ documentation. Notable cases:
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form
   reproduced by Brill & Mukherjee), not its alternative slug-unit form (Eqs. 22, 24a)
   that the authors' program uses.
+- **Diagnostic damping**: Everitt & Jennings' closed-form damping coefficient (their
+  Eq. 10, also in Takacs 2015) divides by √2·π where an energy balance of a string in
+  simple harmonic motion gives π²/2, so it is about 11 % high; `estimate_damping` uses the
+  energy balance itself (their iteration), solved by a secant method, and the closed
+  form only as a starting value.
 - **Optimum counterbalance**: the sources give two criteria with different results for the
   same well (equal up- and downstroke peak torques, and minimum cyclic load factor);
   `optimum_counterbalance` offers both, equal peaks by default and solved exactly rather
