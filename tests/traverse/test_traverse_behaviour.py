@@ -267,3 +267,14 @@ def test_traverse_across_bubble_point(method: CorrelationName) -> None:
     assert r.holdup[0] == pytest.approx(1.0)
     assert r.holdup[-1] < 1.0
     assert np.all(np.isfinite(r.pressure))
+
+
+def test_mukhopadhyay_equations_as_published() -> None:
+    """Mukherjee, Beggs & Brill (1981), Eqs. 18 (uphill) and 20 (downhill)."""
+    from rodlift.flow import oil_water  # noqa: PLC0415
+
+    fw, nre, fr, th = 0.5, 10_000.0, 1.2, math.radians(60.0)
+    up = 2.2142 * fr**0.0193 * fw**1.0498 / (nre**0.0781 * math.sin(th) ** 0.1069)
+    down = 8.4681 * fw**1.2478 * math.sin(th) ** 0.5031 / (nre**0.2080 * fr**0.0965)
+    assert oil_water._mukhopadhyay_up(fw, nre, fr, th) == pytest.approx(up, rel=1e-12)
+    assert oil_water._mukhopadhyay_down(fw, nre, fr, -th) == pytest.approx(down, rel=1e-12)

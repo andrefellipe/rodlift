@@ -3,12 +3,14 @@
 Every correlation in rodlift cites its original publication, and is checked against an
 independent reference implementation (see [Validation](validation.md)). Agreement with a
 reference implementation shows that the code does what it is meant to do; it does not by
-itself prove that each constant matches the printed paper. We are therefore checking the
-constants, equation forms and chart digitisations against the original publications.
+itself prove that each constant matches the printed paper. The constants, equation forms
+and chart digitisations have therefore also been checked against the original
+publications or, where those could not be obtained, against published reproductions.
 
-!!! warning "Alpha release"
-    Until the items under *Being checked* are confirmed, treat results that depend on
-    them with extra care. Corrections are listed in the [changelog](changelog.md).
+!!! note "Open items"
+    A few parts could not yet be checked because their sources are not available. None
+    of them concerns a default method; they are listed with their possible effect under
+    [*Open items*](#open-items). Corrections are listed in the [changelog](changelog.md).
 
 ## Evidence by method
 
@@ -29,22 +31,24 @@ Every method is also checked against the independent reference implementation
 | Method | Evidence | Checked against |
 |---|---|---|
 | `poettmann_carpenter`, `baxendell_thomas` | 📗 | Brill & Beggs (1991), charts re-digitised; worked example |
-| `fancher_brown` | 📗 | Brill & Beggs (1991) chart (within 3–9 %) |
+| `fancher_brown` | ✅ | Fancher & Brown (1963): the three GLR-band curves, friction-factor and abscissa definitions; chart nodes within digitising accuracy (typically 1–6 %) |
 | `hagedorn_brown`, `hagedorn_brown_modified` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
-| `duns_ros` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
+| `duns_ros` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) and Maurer Engineering (1994, F5–F7 and the low-Reynolds f1 curve "after Ros"); worked examples |
 | `orkiszewski` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples; Griffith & Wallis (1961) original for the bubble-rise chart |
 | `orkiszewski_modified` | ✅ | Brill & Mukherjee (1999), Eqs. 4.80–4.84, where it is published |
-| `aziz_govier_fogarasi` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
-| `chierici` | 📗 | Brill & Mukherjee (1999); worked example |
+| `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples |
+| `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
 | `mukherjee_brill` | 📗 | Brill & Mukherjee (1999) |
 | `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
-| `dukler`, `dukler_eaton`, `dukler_hughmark` | 📗 | Brill & Beggs (1991); worked example |
+| `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
 | `dukler_minami` | 📗 | Dukler part as above; Minami & Brill (1987) general holdup apud García et al. (2005) and Mathure (2010) |
-| `eaton`, `guzhov`, `yocum`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
+| `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
+| `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
+| `guzhov` | 📗 | Brill & Beggs (1991), worked example; holdup equation also apud Carraretto et al. (2020), *Fluids* 5(3), 101 |
 | `lockhart_martinelli` | 📗 | Brill & Beggs (1991): curves, range of the fits, worked example |
-| `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005); region boundary, holdup and Mach limit from the reference implementation only |
+| `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005), which differ in three constants (rodlift follows Awad); region boundary, holdup, roughness correction and Mach limit from the reference implementation only |
 
 ### Holdup methods (`liquid_holdup`)
 
@@ -74,8 +78,10 @@ Every method is also checked against the independent reference implementation
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
 | Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991); worked examples |
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
-| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
+| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed |
 | Emulsion viscosity (`woelflin`) | 📗 | Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill & Beggs (1991) |
+| Oil–water slip `mukhopadhyay` | ✅ | Mukherjee, Beggs & Brill (1981), the journal version of the thesis: Eqs. 18 and 20 (one exponent corrected to it) and the Froude number; the viscosity used in its Reynolds number is not yet confirmed (a page of the available copy is missing) |
+| Oil–water slip `guzhov_litvinov` | ⚙️ | Original not obtained (a Russian journal article, whose bibliographic record and abstract were checked); constants from the reference implementation only. The default `no_slip` needs no source |
 
 ### Wells and rod pump
 
@@ -85,7 +91,8 @@ Every method is also checked against the independent reference implementation
 | Flanigan hilly-terrain factor | 📗 | Brill & Beggs (1991) |
 | Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load, minimum load, polished-rod and hydraulic power, pump stroke within 2–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below) |
 | Gibbs wave-equation damping; rod–fluid damping | 📗 | Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature |
-| Default polished-rod motion (`CONVENTIONAL_UNIT_EXAMPLE`) | ⚙️ | Example coefficients for a conventional unit, source not documented; with them the simulator reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
+| Pumping-unit kinematics (`PumpingUnit`): position, torque factor, top/bottom crank angles, velocity, acceleration | ✅ | API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.2 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position |
+| Default polished-rod motion (`CONVENTIONAL_UNIT_AVERAGE`) | ✅ | Laine, Cole & Jennings (1989), SPE 19724: all 13 average coefficients for conventional units and the Fourier form; with them the simulator also reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
 
 ## Confirmed
 
@@ -98,6 +105,7 @@ test suite (`tests/flow/test_published_examples.py`).
 |---|---|
 | Duns & Ros dimensionless groups, mist-flow film roughness (Eqs. 4.49–4.50) and rough-wall friction factor (Eq. 4.51) | Brill & Mukherjee (1999) |
 | Hagedorn & Brown chart abscissas, mixture viscosity, friction and acceleration terms; modified method | Brill & Mukherjee (1999); Example 4.2 |
+| Hagedorn & Brown CN_L chart and the rising limb of the Duns & Ros F6 chart (mean of the two reproductions, which agree within 1.3 % and 0.01–0.1 respectively); Duns & Ros F5 and F7 (the code matches Brill & Mukherjee; Brill & Beggs differ by 4–8 % at high N_L) | Brill & Mukherjee (1999), Figs. 4.3 and 4.9; Brill & Beggs (1991), ch. 3. Brill & Beggs' Hagedorn & Brown example reads CN_L about 4 % below its own chart |
 | Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84) | Brill & Mukherjee (1999); Example 4.4 |
 | Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
 | Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
@@ -108,31 +116,35 @@ test suite (`tests/flow/test_published_examples.py`).
 | Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
 | Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), as reproduced in the open literature |
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
+| Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
 | Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement | Takacs (2015), Examples 4.5, 4.6 and 4.12 (`tests/rodpump/test_rodpump_published_examples.py`). Against the API RP 11L examples the minimum polished-rod load is 7–12 % lower: the wave equation gives a wider load range than the RP 11L chart correlation |
 | Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
 | Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
-| Lasater charts, Standing, Vazquez & Beggs, Beal, Chew & Connally (to Rs = 1400 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker & Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert & Aziz, water viscosity and density | Brill & Beggs (1991), ch. 2; Examples 2.1–2.7 |
+| Lasater charts, Standing, Vazquez & Beggs, Beal, Chew & Connally (Table 3 of the original, to Rs = 1600 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker & Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert & Aziz, water viscosity and density | Brill & Beggs (1991), ch. 2; Examples 2.1–2.7 |
 | Eaton et al., Dukler (Case II), Guzhov et al., Lockhart & Martinelli, Yocum, Oliemans, Hughmark, Beggs & Brill (horizontal): equations, curve fits and charts; Taitel & Dukler horizontal map; Flanigan's correction (superficial gas velocity) | Brill & Beggs (1991), *Two-Phase Flow in Pipes*, ch. 4–5; Examples 4.1–4.6 |
 | Poettmann & Carpenter, Hagedorn & Brown, Duns & Ros, Orkiszewski, Aziz et al., Beggs & Brill: worked examples; Duns & Ros and Griffith & Wallis charts; Hagedorn & Brown ψ, Poettmann & Carpenter and Baxendell & Thomas charts (re-digitised); Shiu & Beggs relaxation distance | Brill & Beggs (1991), ch. 3 |
 | Trube compressibility: procedure and Figs. 1–3 | Trube (1957); Brill & Beggs (1991), Example 2.2 |
 | ASTM D341 viscosity–temperature equation, including the low-viscosity terms C–H | ASTM D341-17, Appendix X1 |
 | Shiu & Beggs relaxation distance, both correlations (Set 1 reproduces the paper's example, A = 2085.7 ft) | Shiu & Beggs (1980), Table 2 |
-| Griffith, Lau, Hon & Pearson ("Pearson"): slug/annular transition, slug and annular void fractions, friction with Thom's multiplier, drift coefficient and velocity-ratio charts | Griffith et al. (1973), MIT TR-81, Eqs. 2-5, Figs. 4 and 7, appendix example |
+| Griffith, Lau, Hon & Pearson ("Pearson"): slug/annular transition, slug and annular void fractions, friction with Thom's multiplier, drift coefficient and velocity-ratio charts | Griffith et al. (1973), MIT TR-81, Eqs. 2-5, Figs. 4, 6 (traced point by point) and 7, appendix example |
 | Chawla method: two-phase parameter and its definitions, ε chart (re-digitised), holdup chart, validity limits | Chawla (1968), *Forsch. Ing.-Wes.* 34, Bild 12; Chawla (1969), *Chem.-Ing.-Tech.* 41, Abb. 1 |
 | Griffith & Wallis Taylor-bubble coefficient C₁ (chart scale) and bubble slip velocity | Griffith & Wallis (1961) |
 | Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
 
-## Being checked
+## Open items
 
-| Area | Item |
-|---|---|
-| Griffith et al. ("Pearson") | Point-by-point digitisation of Thom's friction-multiplier chart (Fig. 6) |
-| Olujić | Region boundary, holdup, roughness correction and Mach limit (not in the available reproductions); two constants on which the reproductions disagree |
-| Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
-| Oil properties | Chew & Connally above Rs = 1400 scf/STB |
-| Water properties | Finer digitisation of the gas-in-water solubility chart; one salinity conversion throughout |
-| Rod pump | Origin of the default polished-rod motion coefficients (they reproduce published conventional-unit cases); rod weight factor for couplings |
+Parts not yet checked against a published source, because the source could not be
+obtained. They affect only the methods named, none of which is a default.
+
+| Method | Not yet checked | Missing source | Possible effect |
+|---|---|---|---|
+| `olujic` | Boundary between the two flow regions, holdup, roughness correction and Mach limit; three constants on which the two reproductions disagree | Olujić (1985), *Chemical Engineering* 92(13), 45–50 | Unknown near the region boundary (the other region's equation may be used); the region equations themselves are verified |
+| `liquid_density_method="mukhopadhyay"` | Mixture viscosity in the Reynolds number | A page (Eqs. 7–10) missing from the available copy of Mukherjee, Beggs & Brill (1981) | Small: about 5 % uphill and 15 % downhill in water holdup for a factor-2 difference in viscosity |
+| `liquid_density_method="guzhov_litvinov"` | The constants 18.9 and 0.16 | Guzhov & Litvinov (1979), in Russian | Unknown |
+| `duns_ros` | F5 and F7 at high N_L, where the two reproductions differ by 4–8 % (rodlift follows Brill & Mukherjee, consistent with a third reproduction) | Duns & Ros (1963) | Up to 4–8 % in one slip factor in slug flow, much less in the gradient |
+| `guzhov` | Edges of the friction-ratio table | Guzhov et al. (1967) | Small, at the table edges only |
+| `dukler` | Holdup chart at Re 10,000–25,000 and no-slip holdup ≤ 0.02 (hidden behind labels in the reproduction) | The pipeline design manual the chart comes from | Small, in very wet-gas flow only |
 
 ## Modelling choices
 
@@ -147,6 +159,16 @@ documentation. Notable cases:
   and a warning is issued.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
   Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
+- **Chew & Connally above Rs = 1600 scf/STB** (the end of the authors' table): A and b
+  are extrapolated along the last tabulated segment, as Brill & Beggs (1991) allow "with
+  caution", held constant above 2500 scf/STB, and a warning is issued.
+- **Chierici mist flow**: the paper gives no bound on the liquid-film thickness;
+  rodlift limits it to a quarter of the diameter.
+- **Dukler friction factor** in laminar flow uses 16/Re; the paper gives only the
+  turbulent smooth-pipe equation.
+- **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form
+  reproduced by Brill & Mukherjee), not its alternative slug-unit form (Eqs. 22, 24a)
+  that the authors' program uses.
 - **Inclined downward dispersed bubbles** are also capped by the maximum-packing void
   fraction 0.52, a limit the inclined-flow paper does not state (it comes from the
   vertical-downflow paper).

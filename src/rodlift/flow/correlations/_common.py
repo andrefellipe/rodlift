@@ -28,13 +28,15 @@ from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 
-def griffith_bubble(s: FieldState, regime: FlowRegime = FlowRegime.BUBBLE) -> FieldGradient:
-    """Bubble flow after Griffith & Wallis with a 0.8 ft/s slip velocity.
+def griffith_bubble(
+    s: FieldState, regime: FlowRegime = FlowRegime.BUBBLE, *, slip: float = 0.8
+) -> FieldGradient:
+    """Bubble flow after Griffith & Wallis with a constant slip velocity (ft/s).
 
     Holdup as given by Orkiszewski [Orkiszewski1967]_ (never below the no-slip value);
     friction from the in-situ liquid velocity; acceleration neglected.
     """
-    vs = 0.8
+    vs = slip
     root = math.sqrt((1.0 + s.vm / vs) ** 2 - 4.0 * s.vsg / vs)
     hl = max(1.0 - 0.5 * (1.0 + s.vm / vs - root), s.lam)
     rho_s = s.rho_l * hl + s.rho_g * (1.0 - hl)

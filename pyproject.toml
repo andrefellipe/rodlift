@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rodlift"
-version = "0.1.0a4"
+version = "0.1.0"
 description = "Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python."
 readme = "README.md"
 license = "Apache-2.0"
@@ -23,7 +23,7 @@ keywords = [
     "production engineering",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",

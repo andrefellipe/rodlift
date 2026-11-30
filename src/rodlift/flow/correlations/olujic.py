@@ -118,9 +118,10 @@ def olujic(state: FlowState) -> GradientResult:
     region boundary ``1/β ≥ 84 √Fr/(7 + √Fr)``, the factor 1.02 in the β region, the
     roughness correction of ε₀ for ε/d > 0.006, the holdup (Bankoff's form
     [Bankoff1960]_ with Olujić's exponent; it gives the elevation term for inclined
-    pipes) and the Mach-number limit. The two reproductions differ in two constants
-    (0.671 or 0.617 in the slip exponent n; 0.057 or 0.067 in ε₁); rodlift uses 0.671
-    and 0.057. Acceleration is neglected.
+    pipes) and the Mach-number limit. The two reproductions differ in three places
+    (0.671 or 0.617 in the slip exponent n; 0.057 or 0.067 in ε₁; the sign of the
+    exponent 0.078 of R in ε₂); rodlift uses 0.671, 0.057 and −0.078 [Awad2007]_.
+    Acceleration is neglected.
 
     Raises
     ------

@@ -6,7 +6,7 @@ rodlift is an open-source library for production engineering. It provides the
 standard industry correlations as plain, typed Python functions — each citing its
 original publication — and composes them into higher-level models.
 
-!!! note "Status: alpha"
+!!! note "Status: beta"
     All four layers are available. The API may still change before version 1.0; see
     [Scope and limitations](scope.md) for what the models cover.
 
@@ -32,6 +32,6 @@ original publication — and composes them into higher-level models.
 3. Pressure and temperature traverses — available
 4. Sucker-rod pumping simulator — available
 
-Planned next: pumping-unit kinematics, diagnostic analysis (pump cards from measured
-surface cards), gearbox torque and counterbalance, plunger slippage, and inflow
-performance with nodal analysis.
+Planned next: gearbox torque and counterbalance, diagnostic analysis (pump cards from
+measured surface cards), plunger slippage, and inflow performance with nodal analysis.
+Exact pumping-unit kinematics is available in the development version.

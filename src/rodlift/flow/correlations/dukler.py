@@ -10,8 +10,9 @@ Friction (Case II, constant slip) [Dukler1964b]_:
 ``ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)``,
 ``f_tp = f_o [1 + y / (1.281 - 0.478 y + 0.444 y² - 0.094 y³ + 0.00843 y⁴)]``,
 ``y = -ln λ_L``, and ``f_o`` the smooth-pipe Fanning factor
-``0.0014 + 0.125 Re_k^-0.32`` (:func:`rodlift.flow.friction.smooth_pipe_fanning`)
-at ``Re_k = d v_m ρ_k / μ_ns``.
+``0.0014 + 0.125 Re_k^-0.32`` (Eq. 27; :func:`rodlift.flow.friction.smooth_pipe_fanning`)
+at ``Re_k = d v_m ρ_k / μ_ns``. For laminar ``Re_k`` the function uses ``16/Re``, a
+modelling choice: the paper gives Eq. 27 only.
 
 Acceleration: ``Δ[ρ_g v_sg²/(1-H_L) + ρ_L v_sL²/H_L] / (g_c ΔL)`` between
 ``state.upstream`` and ``state.downstream`` over ``state.segment_length``, with the
@@ -124,7 +125,11 @@ def _dukler(state: FlowState, method: str) -> GradientResult:
 
 @two_phase
 def dukler(state: FlowState) -> GradientResult:
-    """Dukler et al. method with Dukler's holdup chart [Dukler1964b]_.
+    """Dukler et al. Case II friction [Dukler1964b]_ with the Dukler holdup chart.
+
+    The chart (see :func:`rodlift.flow.holdup.dukler`) comes from the later pipeline
+    design work, as reproduced by Brill & Beggs (1991); the 1964 paper itself pairs Case
+    II with Hughmark's holdup, which is :func:`dukler_hughmark`.
 
     See the module description for the friction and acceleration terms. Holdup:
     :func:`rodlift.flow.holdup.dukler`.

@@ -1,4 +1,11 @@
-"""Description of a sucker-rod pumping system: rods, tubing, pump and surface motion."""
+"""Description of a sucker-rod pumping system: rods, tubing, pump and surface motion.
+
+References
+----------
+.. [LaineColeJennings1989] Laine, R.E., Cole, D.G. and Jennings, J.W. (1989). "Harmonic
+   polished rod motion." Paper SPE 19724, SPE Annual Technical Conference and
+   Exhibition, San Antonio, Texas.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +18,7 @@ from typing import Final
 from rodlift._validate import require_finite
 
 __all__ = [
-    "CONVENTIONAL_UNIT_EXAMPLE",
+    "CONVENTIONAL_UNIT_AVERAGE",
     "Pump",
     "RodSection",
     "RodString",
@@ -64,7 +71,9 @@ class RodString:
         Young's modulus of the rod material, Pa.
     weight_factor
         Ratio of the actual rod weight to the weight of the rod bodies alone, to account
-        for couplings and upset ends (default 1.0868).
+        for couplings and upset ends (default 1.0868: with the default steel density the
+        weight per length is within 0.2 % of Takacs' (2015) API rod data, which add 9 %
+        to the body weight of steel at 487.5 lb/ft³).
     """
 
     sections: tuple[RodSection, ...]
@@ -168,11 +177,12 @@ _CONV_A = (0.0078489, 0.012368, -0.017086, -0.002505, -0.000555, -0.000123)
 _CONV_B = (0.4973054, 0.0630766, 0.0071585, 0.0014288, -0.000832, -0.000070)
 _CONV_C0 = 0.5314016
 
-CONVENTIONAL_UNIT_EXAMPLE: Final[Mapping[str, object]] = MappingProxyType(
+CONVENTIONAL_UNIT_AVERAGE: Final[Mapping[str, object]] = MappingProxyType(
     {"a": _CONV_A, "b": _CONV_B, "c0": _CONV_C0}
 )
-"""Default Fourier coefficients of :class:`SurfaceMotion`: an example conventional
-crank-balanced unit (source not documented; see the class description)."""
+"""Default Fourier coefficients of :class:`SurfaceMotion`: the average set for
+conventional (Class I) pumping units of Laine, Cole & Jennings [LaineColeJennings1989]_
+(summary table of average Fourier coefficients)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -180,15 +190,17 @@ class SurfaceMotion:
     """Polished-rod motion described by a Fourier series in the crank angle θ.
 
     Normalised velocity ``T(θ) = Σ aₙ cos nθ + bₙ sin nθ``; polished-rod velocity
-    ``v = ω S T(θ)`` and position ``x = S (c₀ − Σ (bₙ/n) cos nθ − (aₙ/n) sin nθ)``,
-    with stroke length ``S`` and angular speed ``ω = 2π N/60``.
+    ``v = ω S T(θ)`` and position ``x = S [c₀ − Σ ((bₙ/n) cos nθ − (aₙ/n) sin nθ)]``,
+    with stroke length ``S`` and angular speed ``ω = 2π N/60``; θ = 0 at the bottom of
+    the stroke. This is the form of Laine, Cole & Jennings [LaineColeJennings1989]_ for
+    Class I units turning in the standard direction.
 
-    The default coefficients are an example set for a conventional crank-balanced unit
-    (:data:`CONVENTIONAL_UNIT_EXAMPLE`); their original source is not documented, but
-    with them the simulator reproduces published conventional-unit results (Takacs 2015,
-    Examples 4.5, 4.6 and 4.12). :meth:`harmonic` gives simple harmonic motion, the usual
-    simplification when the unit geometry is not known. For other unit geometries use
-    coefficients fitted to the kinematics of the unit.
+    The default coefficients (:data:`CONVENTIONAL_UNIT_AVERAGE`) are those authors'
+    six-term average over conventional units; they approximate a given unit's motion
+    within 0.092 of the stroke at worst (0.026 on average), and the authors recommend
+    average coefficients for preliminary work and unit-specific ones for final design.
+    With them the simulator reproduces Takacs' (2015) conventional-unit Examples 4.5,
+    4.6 and 4.12. :meth:`harmonic` gives simple harmonic motion.
 
     Attributes
     ----------

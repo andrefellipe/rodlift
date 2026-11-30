@@ -3,10 +3,8 @@
 ## Installation
 
 ```bash
-pip install --pre rodlift
+pip install rodlift
 ```
-
-rodlift is currently in alpha, so `--pre` is needed.
 
 ## A black-oil fluid
 
@@ -133,11 +131,28 @@ result.liquid_rate * 86400                     # m³/d delivered
 ```
 
 !!! note "Polished-rod motion"
-    `SurfaceMotion(...)` uses example Fourier coefficients for a conventional
-    crank-balanced unit, which reproduce published conventional-unit results.
-    `SurfaceMotion.harmonic(stroke_length=..., strokes_per_minute=...)` gives simple
-    harmonic motion; for other units pass coefficients `a`, `b`, `c0` fitted to the
-    unit's kinematics. See [Scope and limitations](scope.md).
+    `SurfaceMotion(...)` uses the published average Fourier coefficients for
+    conventional pumping units (Laine, Cole & Jennings 1989), fine for preliminary
+    work; `SurfaceMotion.harmonic(...)` gives simple harmonic motion. For a particular
+    unit, describe it with its API Spec 11E dimensions instead and pass it as the
+    motion:
+
+    ```python
+    from rodlift.rodpump import PumpingUnit
+
+    unit = PumpingUnit(
+        geometry="class_i",  # conventional; "class_iii" or "air_balanced"
+        a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN, i=96 * IN,
+        strokes_per_minute=8.0,
+    )
+    unit.stroke_length                      # m
+    unit.torque_factor(1.0)                 # m, at 1 rad after the bottom of the stroke
+    result = simulate(
+        rods, tubing, pump, unit, fluid,
+        intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+        pump_temperature=340.0, surface_temperature=300.0, fluid_viscosity=0.01,
+    )
+    ```
 
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.

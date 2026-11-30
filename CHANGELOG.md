@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Pumping-unit kinematics**: `PumpingUnit` gives the exact polished-rod position,
+  velocity, acceleration and torque factor of a beam pumping unit from its API Spec 11E
+  dimensions (Class I, Class III with crank counterbalance, air-balanced; either
+  rotation where allowed), after API Spec 11E Appendices B–D and Svinos (1983).
+  `simulate()` accepts it as the polished-rod motion (any `PolishedRodMotion`).
+  Verified against Takacs (2015) Examples 3.16, 3.17 and 4.12.
+
+## [0.1.0] - 2026-11-30
+
+First beta release. Every method has been checked against its original publication or
+published reproductions, and the rod-pump simulator against published worked examples;
+the remaining open items, none of them a default method, are listed on the
+verification page. Breaking changes against 0.1.0a4 are listed below.
+
 ### Breaking changes
 
 The API is settled before 0.1.0; update calls as follows.
@@ -43,7 +59,8 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
   with status `"out_of_correlation_domain"`. `RodliftError` base class.
 - `TraverseResult.complete`.
 - `SurfaceMotion.harmonic()` (simple harmonic polished-rod motion) and
-  `CONVENTIONAL_UNIT_EXAMPLE`, the named default Fourier coefficients.
+  `CONVENTIONAL_UNIT_AVERAGE`, the default Fourier coefficients, now traced to their
+  source: the average for conventional units of Laine, Cole & Jennings (1989).
 - Documentation: Scope and limitations page, How to cite page and `CITATION.cff`;
   the warnings section of Getting started lists every warning type.
 - API reference: a page for warnings and errors; internal helpers are no longer listed.
@@ -61,6 +78,31 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
 - Security policy (private vulnerability reporting), code of conduct, issue templates.
 
 ### Fixed
+
+- **Checked against more original papers** (and changed where they differ):
+  - Chierici, Ciucci & Sclocchi (1974): bubble/slug boundary 1.071 − 7.35 v_m²/(g d)
+    with floor 0.18 (the reproduction used Orkiszewski's form), slip 24 cm/s,
+    acceleration in every pattern, the authors' own mist-film constants, and the
+    transition evaluated at the boundary gas rates with a modified gas density.
+  - Yocum (1973): above N_f² = 4 the friction factor is Colebrook at the mixture
+    Reynolds number, as in the paper; chart nodes re-digitised from the original.
+  - Chew & Connally (1959): A and b from the authors' table (to Rs = 1600 scf/STB);
+    the unsourced values above it are replaced by an extrapolation with a warning.
+  - Aziz, Govier & Fogarasi (1972): no kinetic term in the transition, as in the
+    authors' program.
+  - Mukhopadhyay oil–water holdup (published as Mukherjee, Beggs & Brill 1981): the
+    downhill equation's Froude exponent is 0.0965, not 0.2093 (the Reynolds exponent
+    of the authors' alternative equation); downhill water holdup changes by
+    N_Fr^0.11 (±25 % for N_Fr between 0.1 and 10).
+  - Default polished-rod motion traced to Laine, Cole & Jennings (1989).
+- **Charts settled against two reproductions**: Hagedorn & Brown CN_L (was 3–9 % low
+  above N_L = 0.02), the rising limb of Duns & Ros F6, one column and one node of
+  Thom's multiplier (Pearson), and the gas-in-water solubility grid (errors up to
+  22 % with the coarse grid).
+- Water: one salinity conversion (from Brill & Beggs' brine-density chart) instead of
+  two unsourced constants; brine-viscosity factor as printed.
+- Citations: Dukler holdup chart, Guzhov & Litvinov, Olujić reproductions, Fancher &
+  Brown data range.
 
 - Documentation no longer over-claims: array inputs are supported by the fluid-property
   functions only; range warnings exist only where a correlation's published range is
@@ -286,7 +328,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...v0.1.0
 [0.1.0a4]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a3...v0.1.0a4
 [0.1.0a3]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...v0.1.0a3
 [0.1.0a2]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...v0.1.0a2
