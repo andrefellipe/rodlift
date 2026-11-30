@@ -63,6 +63,27 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
 
 ### Fixed
 
+- **Checked against more original papers** (and changed where they differ):
+  - Chierici, Ciucci & Sclocchi (1974): bubble/slug boundary 1.071 − 7.35 v_m²/(g d)
+    with floor 0.18 (the reproduction used Orkiszewski's form), slip 24 cm/s,
+    acceleration in every pattern, the authors' own mist-film constants, and the
+    transition evaluated at the boundary gas rates with a modified gas density.
+  - Yocum (1973): above N_f² = 4 the friction factor is Colebrook at the mixture
+    Reynolds number, as in the paper; chart nodes re-digitised from the original.
+  - Chew & Connally (1959): A and b from the authors' table (to Rs = 1600 scf/STB);
+    the unsourced values above it are replaced by an extrapolation with a warning.
+  - Aziz, Govier & Fogarasi (1972): no kinetic term in the transition, as in the
+    authors' program.
+  - Default polished-rod motion traced to Laine, Cole & Jennings (1989).
+- **Charts settled against two reproductions**: Hagedorn & Brown CN_L (was 3–9 % low
+  above N_L = 0.02), the rising limb of Duns & Ros F6, one column and one node of
+  Thom's multiplier (Pearson), and the gas-in-water solubility grid (errors up to
+  22 % with the coarse grid).
+- Water: one salinity conversion (from Brill & Beggs' brine-density chart) instead of
+  two unsourced constants; brine-viscosity factor as printed.
+- Citations: Dukler holdup chart, Guzhov & Litvinov, Olujić reproductions, Fancher &
+  Brown data range.
+
 - Documentation no longer over-claims: array inputs are supported by the fluid-property
   functions only; range warnings exist only where a correlation's published range is
   coded; one status wording (alpha) throughout.
