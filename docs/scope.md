@@ -38,11 +38,11 @@ each one has been checked.
   damping (Gibbs) and an optional rod–fluid annulus term (Lea). Coulomb (mechanical)
   friction, deviated or crooked wells and fluid inertia are not modelled.
 - **Polished-rod motion** is a Fourier series in the crank angle. The default
-  coefficients describe a conventional crank-balanced unit (an example set; it
-  reproduces published conventional-unit results, see the verification page);
-  `SurfaceMotion.harmonic` gives simple harmonic motion. There is no pumping-unit
-  kinematics model yet, so for other unit geometries supply coefficients fitted to
-  the unit.
+  coefficients are Laine, Cole & Jennings' (1989) average for conventional (Class I)
+  units, which approximates a particular unit within about 9 % of the stroke at worst
+  (3 % on average); `SurfaceMotion.harmonic` gives simple harmonic motion. There is no
+  pumping-unit kinematics model yet, so for a particular unit (or other geometries
+  such as Mark II or air-balanced units) supply coefficients fitted to that unit.
 - **Not included yet:** diagnostic analysis (pump cards from measured surface cards),
   gearbox torque and counterbalance, prime-mover sizing, plunger slippage, inflow
   performance and nodal analysis, rod-string design checks (e.g. Goodman diagram).

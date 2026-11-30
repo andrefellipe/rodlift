@@ -43,7 +43,8 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
   with status `"out_of_correlation_domain"`. `RodliftError` base class.
 - `TraverseResult.complete`.
 - `SurfaceMotion.harmonic()` (simple harmonic polished-rod motion) and
-  `CONVENTIONAL_UNIT_EXAMPLE`, the named default Fourier coefficients.
+  `CONVENTIONAL_UNIT_AVERAGE`, the default Fourier coefficients, now traced to their
+  source: the average for conventional units of Laine, Cole & Jennings (1989).
 - Documentation: Scope and limitations page, How to cite page and `CITATION.cff`;
   the warnings section of Getting started lists every warning type.
 - API reference: a page for warnings and errors; internal helpers are no longer listed.

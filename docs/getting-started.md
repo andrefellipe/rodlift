@@ -133,8 +133,9 @@ result.liquid_rate * 86400                     # m³/d delivered
 ```
 
 !!! note "Polished-rod motion"
-    `SurfaceMotion(...)` uses example Fourier coefficients for a conventional
-    crank-balanced unit, which reproduce published conventional-unit results.
+    `SurfaceMotion(...)` uses the published average Fourier coefficients for
+    conventional pumping units (Laine, Cole & Jennings 1989), fine for preliminary
+    work.
     `SurfaceMotion.harmonic(stroke_length=..., strokes_per_minute=...)` gives simple
     harmonic motion; for other units pass coefficients `a`, `b`, `c0` fitted to the
     unit's kinematics. See [Scope and limitations](scope.md).

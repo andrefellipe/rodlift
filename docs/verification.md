@@ -76,6 +76,7 @@ Every method is also checked against the independent reference implementation
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
 | Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
 | Emulsion viscosity (`woelflin`) | 📗 | Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill & Beggs (1991) |
+| Oil–water slip in traverses (`guzhov_litvinov`, `mukhopadhyay`) | ⚙️ | Originals not obtained (a Russian journal article and a Tulsa M.S. thesis); reference implementation only. The default `no_slip` needs no source |
 
 ### Wells and rod pump
 
@@ -85,7 +86,7 @@ Every method is also checked against the independent reference implementation
 | Flanigan hilly-terrain factor | 📗 | Brill & Beggs (1991) |
 | Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load, minimum load, polished-rod and hydraulic power, pump stroke within 2–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below) |
 | Gibbs wave-equation damping; rod–fluid damping | 📗 | Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature |
-| Default polished-rod motion (`CONVENTIONAL_UNIT_EXAMPLE`) | ⚙️ | Example coefficients for a conventional unit, source not documented; with them the simulator reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
+| Default polished-rod motion (`CONVENTIONAL_UNIT_AVERAGE`) | ✅ | Laine, Cole & Jennings (1989), SPE 19724: all 13 average coefficients for conventional units and the Fourier form; with them the simulator also reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
 
 ## Confirmed
 
@@ -108,6 +109,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
 | Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), as reproduced in the open literature |
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
+| Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
 | Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement | Takacs (2015), Examples 4.5, 4.6 and 4.12 (`tests/rodpump/test_rodpump_published_examples.py`). Against the API RP 11L examples the minimum polished-rod load is 7–12 % lower: the wave equation gives a wider load range than the RP 11L chart correlation |
 | Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
 | Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
@@ -132,7 +134,6 @@ test suite (`tests/flow/test_published_examples.py`).
 | Hagedorn & Brown (CN_L above N_L = 0.1); Duns & Ros (F5–F7); Fancher & Brown; Dukler holdup and Guzhov friction-ratio chart edges | Chart digitisations differ by 5–10 % from the reproductions in Brill & Beggs (1991); to be settled against a second reproduction |
 | Oil properties | Chew & Connally above Rs = 1400 scf/STB |
 | Water properties | Finer digitisation of the gas-in-water solubility chart; one salinity conversion throughout |
-| Rod pump | Origin of the default polished-rod motion coefficients (they reproduce published conventional-unit cases); rod weight factor for couplings |
 
 ## Modelling choices
 
