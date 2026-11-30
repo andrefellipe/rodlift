@@ -19,6 +19,7 @@ References
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from typing import Final
 
@@ -96,7 +97,9 @@ def _aziz(s: FieldState) -> FieldGradient:
     if nx < n2:
         return _slug(s)
     if nx < n3:
-        return interpolate_transition(_slug(s), duns_ros_mist(s), (n3 - nx) / (n3 - n2))
+        # As in the authors' program: the kinetic term only in mist flow.
+        g = interpolate_transition(_slug(s), duns_ros_mist(s), (n3 - nx) / (n3 - n2))
+        return dataclasses.replace(g, acceleration=0.0)
     return duns_ros_mist(s)
 
 
@@ -113,12 +116,16 @@ def aziz_govier_fogarasi(state: FlowState) -> GradientResult:
       ``v_bs = 1.41 [g σ (ρ_L - ρ_g)/ρ_L²]^(1/4)``; friction ``f ρ_s v_m²/(2 g_c d)``.
     * **Slug** (``N_1 < N_x < N_2``): same holdup form with the Taylor-bubble velocity
       ``v_bs = C [g d (ρ_L - ρ_g)/ρ_L]^(1/2)``, C from the Eötvös and viscosity numbers
-      [GovierAziz1972]_; friction over a slug unit of liquid-slug length 10 d.
+      [GovierAziz1972]_; hydrostatic term from this holdup (Eqs. 9-10) and friction
+      ``f ρ_L H_L v_m²/(2 g_c d)`` (Eq. 24), as reproduced by Brill & Mukherjee
+      [BrillMukherjee1999]_. The paper also gives, and the authors' program uses, a
+      slug-unit form (Eqs. 17-22 and 24a: gas fraction in the slug ``E_G^1.8``, slug
+      length 10 d), which rodlift does not implement.
     * **Mist** (``N_x >= N_3``): Duns & Ros [DunsRos1963]_.
-    * **Transition**: linear interpolation in N_x between slug and mist.
+    * **Transition**: linear interpolation in N_x between slug and mist, with the actual
+      gas rate and density, as in the authors' program listing.
 
     Friction factors from the Moody chart at ``N_Re = ρ_L v_m d/μ_L``. The acceleration
-    term is neglected except in mist flow. See also Brill & Mukherjee
-    [BrillMukherjee1999]_.
+    term is included only in mist flow (as in the authors' program).
     """
     return to_result(_aziz(to_field(state)))

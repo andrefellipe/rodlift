@@ -104,7 +104,13 @@ def test_gradient_continuous_across_transition_boundaries(name: str) -> None:
         below = _run(name, _state(vsl, v * (1 - 1e-9)))
         above = _run(name, _state(vsl, v * (1 + 1e-9)))
         assert below.regime != above.regime
-        assert above.total == pytest.approx(below.total, rel=1e-5)
+        if name == "aziz_govier_fogarasi":
+            # The authors' program adds the kinetic term in mist flow only.
+            assert above.total - above.acceleration == pytest.approx(
+                below.total - below.acceleration, rel=1e-5
+            )
+        else:
+            assert above.total == pytest.approx(below.total, rel=1e-5)
         assert above.holdup == pytest.approx(below.holdup, abs=1e-5)
 
 
