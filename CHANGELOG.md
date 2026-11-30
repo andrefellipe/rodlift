@@ -14,6 +14,13 @@ All notable changes to this project are documented here. The format follows
   rotation where allowed), after API Spec 11E Appendices B–D and Svinos (1983).
   `simulate()` accepts it as the polished-rod motion (any `PolishedRodMotion`).
   Verified against Takacs (2015) Examples 3.16, 3.17 and 4.12.
+- **Gearbox torque and counterbalance**: `gearbox_torque` and `torque_analysis` (net
+  reducer torque over a simulated card, peak, minimum, cyclic load factor) with
+  `CrankCounterbalance` (including the phase angle of phased-crank units) or
+  `AirCounterbalance`, optional articulating beam inertia (Gibbs 1975);
+  `permissible_load`, `max_moment_from_cbe` and `optimum_counterbalance` (equal peaks
+  or minimum cyclic load factor). Verified against Gibbs (1975) Tables 1–2, Takacs
+  (2015) Fig. 4.29 and API Spec 11E Appendix D.
 
 ## [0.1.0] - 2026-11-30
 

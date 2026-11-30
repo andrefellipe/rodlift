@@ -92,6 +92,7 @@ Every method is also checked against the independent reference implementation
 | Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load, minimum load, polished-rod and hydraulic power, pump stroke within 2–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below) |
 | Gibbs wave-equation damping; rod–fluid damping | 📗 | Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature |
 | Pumping-unit kinematics (`PumpingUnit`): position, torque factor, top/bottom crank angles, velocity, acceleration | ✅ | API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.2 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position |
+| Gearbox torque and counterbalance (`gearbox_torque`, `torque_analysis`, `permissible_load`, `max_moment_from_cbe`, `optimum_counterbalance`) | ✅ | API Spec 11E (1994), Appendices B–E; Gibbs (1975), Eqs. 1 and 10 and Tables 1–2 (torque factors of a second unit and the complete torque analysis, every row within table rounding); Takacs (2015) Eq. 4.99, Example 4.18 articulating inertia (Fig. 4.29), air counterbalance as in API Appendix D. The phase-angle term is `sin(θ + τ)` as API's worked numbers require (its Eq. E-11 and Takacs' copy print `sin(θ − τ)`). Permissible-load envelope (Gault) apud Takacs (2015) |
 | Default polished-rod motion (`CONVENTIONAL_UNIT_AVERAGE`) | ✅ | Laine, Cole & Jennings (1989), SPE 19724: all 13 average coefficients for conventional units and the Fourier form; with them the simulator also reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
 
 ## Confirmed
@@ -169,6 +170,10 @@ documentation. Notable cases:
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form
   reproduced by Brill & Mukherjee), not its alternative slug-unit form (Eqs. 22, 24a)
   that the authors' program uses.
+- **Optimum counterbalance**: the sources give two criteria with different results for the
+  same well (equal up- and downstroke peak torques, and minimum cyclic load factor);
+  `optimum_counterbalance` offers both, equal peaks by default and solved exactly rather
+  than with the published linearisation.
 - **Inclined downward dispersed bubbles** are also capped by the maximum-packing void
   fraction 0.52, a limit the inclined-flow paper does not state (it comes from the
   vertical-downflow paper).

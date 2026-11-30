@@ -6,6 +6,8 @@
 
 ::: rodlift.rodpump.kinematics
 
+::: rodlift.rodpump.torque
+
 ::: rodlift.rodpump.intake
 
 ::: rodlift.rodpump.damping

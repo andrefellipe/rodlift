@@ -12,9 +12,24 @@ from rodlift.rodpump.model import (
     Tubing,
 )
 from rodlift.rodpump.simulate import RodPumpResult, RodPumpStatus, discharge_pressure, simulate
+from rodlift.rodpump.torque import (
+    AirCounterbalance,
+    Counterbalance,
+    CrankCounterbalance,
+    TorqueAnalysis,
+    TorqueComponents,
+    gearbox_torque,
+    max_moment_from_cbe,
+    optimum_counterbalance,
+    permissible_load,
+    torque_analysis,
+)
 
 __all__ = [
     "CONVENTIONAL_UNIT_AVERAGE",
+    "AirCounterbalance",
+    "Counterbalance",
+    "CrankCounterbalance",
     "DampingCoefficients",
     "PolishedRodMotion",
     "Pump",
@@ -24,12 +39,19 @@ __all__ = [
     "RodSection",
     "RodString",
     "SurfaceMotion",
+    "TorqueAnalysis",
+    "TorqueComponents",
     "Tubing",
     "UnitGeometry",
     "damping_coefficients",
     "discharge_pressure",
     "free_gas_fraction",
+    "gearbox_torque",
     "liquid_compressibility",
+    "max_moment_from_cbe",
+    "optimum_counterbalance",
+    "permissible_load",
     "simulate",
     "surface_liquid_rate",
+    "torque_analysis",
 ]
