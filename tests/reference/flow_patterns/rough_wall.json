@@ -586,7 +586,7 @@
     "vsg": 0.2855495512485504
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03951309994,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1334,7 +1334,7 @@
     "vsg": 0.06061404570937157
    },
    "outputs": {
-    "pattern": 2,
+    "pattern": 5,
     "level": 0.6705895662,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -1664,7 +1664,7 @@
     "vsg": 0.2241704910993576
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1025135964,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3050,7 +3050,7 @@
     "vsg": 0.16038061678409576
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.01361817215,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3072,7 +3072,7 @@
     "vsg": 0.016483603045344353
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.1123165935,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3116,7 +3116,7 @@
     "vsg": 0.0888603925704956
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.189793095,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -4194,7 +4194,7 @@
     "vsg": 0.013922613114118576
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.05260361731,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -4722,7 +4722,7 @@
     "vsg": 2.582357406616211
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04021500796,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7406,7 +7406,7 @@
     "vsg": 0.015281007625162601
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07978524268,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7758,7 +7758,7 @@
     "vsg": 17.111249923706055
    },
    "outputs": {
-    "pattern": 3,
+    "pattern": 4,
     "level": 0.3730900288,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -7978,7 +7978,7 @@
     "vsg": 0.10921023786067963
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03069771826,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8066,7 +8066,7 @@
     "vsg": 0.016078418120741844
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.4746709466,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -8550,7 +8550,7 @@
     "vsg": 0.025375990197062492
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2341141552,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -9804,7 +9804,7 @@
     "vsg": 0.07833286374807358
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.07429094613,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -10200,7 +10200,7 @@
     "vsg": 0.024406399577856064
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.872846663,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -11674,7 +11674,7 @@
     "vsg": 0.01127792801707983
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.3727123737,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -11696,7 +11696,7 @@
     "vsg": 0.07764925807714462
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 5,
     "level": 0.9130544662,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -12224,7 +12224,7 @@
     "vsg": 0.041999612003564835
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.03724259138,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13104,7 +13104,7 @@
     "vsg": 0.011028623208403587
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.2162407488,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13192,7 +13192,7 @@
     "vsg": 0.14959290623664856
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.04768647626,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -13214,7 +13214,7 @@
     "vsg": 0.18069475889205933
    },
    "outputs": {
-    "pattern": 1,
+    "pattern": 2,
     "level": 0.06125191972,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,

@@ -2,11 +2,14 @@
 
 The map combines the classic mechanistic transition models of the Taitel-Dukler family:
 
-* **Near-horizontal flow** (|θ| ≤ 15°): Taitel & Dukler [TaitelDukler1976]_. Equilibrium
-  stratified liquid level from the combined momentum balance, Kelvin-Helmholtz
-  stratified/non-stratified transition, h_L/D = 0.5 for annular versus intermittent flow,
-  wave-generation criterion (sheltering coefficient 0.01) for smooth versus wavy
-  stratified flow and the turbulent-fluctuation criterion for dispersed bubbles.
+* **Near-horizontal flow** (−10° ≤ θ ≤ 15°): Taitel & Dukler [TaitelDukler1976]_.
+  Equilibrium stratified liquid level from the combined momentum balance,
+  Kelvin-Helmholtz stratified/non-stratified transition, h_L/D = 0.5 for annular versus
+  intermittent flow, wave-generation criterion (sheltering coefficient 0.01) for smooth
+  versus wavy stratified flow and the turbulent-fluctuation criterion for dispersed
+  bubbles. On downward slopes, as modified by [BarneaShohamTaitel1982a]_: waves also
+  when the liquid Froude number u_L/√(g h_L) exceeds 1.5, and h_L/D = 0.35 for annular
+  versus intermittent flow.
 * **Upward flow** (θ > 15°): Taitel, Barnea & Dukler [TaitelBarneaDukler1980]_ with the
   inclination corrections and the unified dispersed-bubble and annular transitions of
   Barnea [Barnea1986]_, [Barnea1987]_. Bubble flow exists only for θ > 70° and pipes
@@ -15,8 +18,15 @@ The map combines the classic mechanistic transition models of the Taitel-Dukler 
   0.52; annular flow requires the gas core to sustain the film (minimum interfacial shear
   stress, with film bridging at a liquid holdup of 0.24) and v_SG above the
   Taitel-Barnea-Dukler droplet-lifting velocity.
-* **Downward flow**: Barnea, Shoham & Taitel [BarneaShohamTaitel1982a]_ (inclined) and
-  [BarneaShohamTaitel1982b]_ (vertical, θ ≤ -89.9°).
+* **Downward flow** (θ < −10°): Barnea, Shoham & Taitel [BarneaShohamTaitel1982a]_
+  (inclined: turbulent-breakup dispersed-bubble line, droplet-atomisation
+  stratified/annular boundary, liquid Froude number 1.5, h_L/D = 0.35) and
+  [BarneaShohamTaitel1982b]_ (vertical, θ ≤ −89.9°: falling-film annular flow up to a
+  film holdup of 0.35, dispersed bubbles above the breakup and maximum-packing lines with
+  the bubble rise velocity, bubble flow in wide pipes above the void-fraction-0.25 line).
+  In inclined downward flow the dispersed-bubble line is also capped by the
+  maximum-packing void fraction 0.52 (without the rise velocity), a modelling choice
+  taken from the vertical model.
 
 Friction factors are Fanning factors; by default the smooth-pipe correlation of Drew,
 Koo & McAdams is used (as in the original models, which use Blasius-type smooth-pipe
@@ -67,6 +77,14 @@ G: Final = 9.80665
 """Standard gravity, m/s²."""
 _SINGLE_PHASE_LIMIT: Final = 0.001
 _MAX_PACKING: Final = 0.52
+_BUBBLE_VOID: Final = 0.25
+"""Gas void fraction of the bubble/slug boundary."""
+_SLUG_HOLDUP: Final = 0.7
+"""Liquid holdup of a slug near the annular transition (downward flow: annular below half of it)."""
+_FROUDE_WAVY: Final = 1.5
+"""Critical liquid Froude number for waves in downward stratified flow."""
+_DOWNWARD_HORIZONTAL_LIMIT: Final = -10.0
+"""Downward inclination (deg) down to which the near-horizontal model is used."""
 _SHELTERING: Final = 0.01
 
 
@@ -391,12 +409,20 @@ def _vgk(fl: _Fluid, st: _Strat) -> float:
 
 
 def _near_horizontal(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
+    """Taitel & Dukler (1976), with the downward-slope modifications.
+
+    On downward slopes, as modified by Barnea, Shoham & Taitel (1982a): waves also when the
+    liquid Froude number u_L/√(g h_L) exceeds 1.5 (Eq. 1), and annular flow up to
+    h_L/D = 0.35 (half a slug holdup of 0.7) instead of 0.5.
+    """
+    downward = fl.theta < 0.0
     st = _stratified_level(fl, vsl, vsg)
     if st.v_g <= _vgv(fl, st):
-        if st.v_g <= _vgk(fl, st):
-            return FlowPattern.STRATIFIED_SMOOTH
-        return FlowPattern.STRATIFIED_WAVY
-    if st.h <= 0.5:
+        smooth = st.v_g <= _vgk(fl, st)
+        if downward and st.v_l > _FROUDE_WAVY * math.sqrt(G * fl.d * st.h):
+            smooth = False
+        return FlowPattern.STRATIFIED_SMOOTH if smooth else FlowPattern.STRATIFIED_WAVY
+    if st.h <= (_SLUG_HOLDUP / 2.0 if downward else 0.5):
         return FlowPattern.ANNULAR
     vld = math.sqrt(4.0 * st.a_g * G * math.cos(fl.theta) / (st.s_i * st.f_l) * fl.drho / fl.rho_l)
     if st.v_l <= vld:
@@ -423,7 +449,7 @@ def _inclined_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
     # Stratified/annular: droplet atomisation, u_L = [g D (1 − h_L/D) cosθ / f_L]^½;
     # smooth/wavy: liquid Froude number u_L / (g h_L)^½ = 1.5.
     vl_wavy = math.sqrt(G * fl.d * cos_t * (1.0 - st.h) / st.f_l)
-    vl_smooth = 1.5 * math.sqrt(G * fl.d * st.h)
+    vl_smooth = _FROUDE_WAVY * math.sqrt(G * fl.d * st.h)
     vsl_wavy = min(vl_wavy * st.a_l / ap, vslb)
     vsg_wavy = _vgv(fl, st) * st.a_g / ap
     vsl_smooth = vl_smooth * st.a_l / ap
@@ -432,7 +458,7 @@ def _inclined_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
         return FlowPattern.STRATIFIED_SMOOTH
     if vsl <= vsl_wavy and vsg <= vsg_wavy:
         return FlowPattern.STRATIFIED_WAVY
-    return FlowPattern.ANNULAR if st.h <= 0.35 else FlowPattern.SLUG
+    return FlowPattern.ANNULAR if st.h <= _SLUG_HOLDUP / 2.0 else FlowPattern.SLUG
 
 
 def _film(fl: _Fluid, vsl: float, vsg: float, dd: float) -> float:
@@ -468,16 +494,38 @@ def _film_holdup(fl: _Fluid, vsl: float, vsg: float) -> float:
     return 1.0
 
 
+def _harmathy(fl: _Fluid) -> float:
+    """Small-bubble rise velocity u₀ = 1.53 [g Δρ σ / ρ_L²]^¼ (Harmathy)."""
+    return float(1.53 * (G * fl.drho * fl.sigma / fl.rho_l**2) ** 0.25)
+
+
+def _downward_void_line(fl: _Fluid, vsg: float, hg: float) -> float:
+    """v_SL at gas void fraction ``hg`` in vertical downward flow.
+
+    Bubbles rise against the falling liquid: ``u_SL = u_SG (1 − α)/α + (1 − α) u₀``
+    [BarneaShohamTaitel1982b]_ (Eq. 19).
+    """
+    return vsg * (1.0 - hg) / hg + (1.0 - hg) * _harmathy(fl)
+
+
 def _vertical_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
-    if _film_holdup(fl, vsl, vsg) <= 0.35:
+    """Vertical downward flow [BarneaShohamTaitel1982b]_.
+
+    Annular when the falling-film holdup is at most 0.35. Otherwise dispersed bubble above
+    both the turbulent-breakup line (used up to a no-slip void fraction of 0.52) and the
+    maximum-packing line (Eq. 19 at α = 0.52); below them, bubble flow in pipes wide
+    enough for it (D > 19.01 [Δρ σ/(ρ_L² g)]^½, Eq. 21) above the α = 0.25 line, else slug.
+    """
+    if _film_holdup(fl, vsl, vsg) <= _SLUG_HOLDUP / 2.0:
         return FlowPattern.ANNULAR
     _, vsg2 = _db_at_void(fl, _MAX_PACKING)
-    if vsg > vsg2:
-        if vsl > _packing_vsl(vsg):
-            return FlowPattern.DISPERSED_BUBBLE
-        return FlowPattern.SLUG
-    if vsl >= _db_vsl(fl, vsg):
+    packing = _downward_void_line(fl, vsg, _MAX_PACKING)
+    boundary = packing if vsg > vsg2 else max(_db_vsl(fl, vsg), packing)
+    if vsl >= boundary:
         return FlowPattern.DISPERSED_BUBBLE
+    d_min = 19.01 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * G))
+    if fl.d > d_min and vsl >= _downward_void_line(fl, vsg, _BUBBLE_VOID):
+        return FlowPattern.BUBBLE
     return FlowPattern.SLUG
 
 
@@ -486,7 +534,7 @@ def _vertical_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
 # --------------------------------------------------------------------------- #
 def _two_phase_pattern(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
     deg = fl.degrees
-    if -15.0 <= deg <= 15.0:
+    if _DOWNWARD_HORIZONTAL_LIMIT <= deg <= 15.0:
         return _near_horizontal(fl, vsl, vsg)
     if deg > 15.0:
         return _upward(fl, vsl, vsg)
@@ -498,10 +546,11 @@ def _two_phase_pattern(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
 def flow_pattern(state: FlowState, *, rough_wall: bool = False) -> FlowPattern:
     """Mechanistic flow pattern at the given conditions.
 
-    Selects the model by inclination: near-horizontal for |θ| ≤ 15°
-    [TaitelDukler1976]_, upward for θ > 15° [TaitelBarneaDukler1980]_, [Barnea1986]_,
-    inclined downward for −89.9° < θ < −15° [BarneaShohamTaitel1982a]_ and vertical
-    downward otherwise [BarneaShohamTaitel1982b]_.
+    Selects the model by inclination: near-horizontal for −10° ≤ θ ≤ 15°
+    [TaitelDukler1976]_ (with the downward-slope modifications of
+    [BarneaShohamTaitel1982a]_), upward for θ > 15° [TaitelBarneaDukler1980]_,
+    [Barnea1986]_, inclined downward for −89.9° < θ < −10° [BarneaShohamTaitel1982a]_
+    and vertical downward otherwise [BarneaShohamTaitel1982b]_.
 
     Parameters
     ----------

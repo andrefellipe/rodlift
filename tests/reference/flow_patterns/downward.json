@@ -1180,7 +1180,7 @@
     "vsg": 0.3712047338485718
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 6,
     "level": 0.1325524747,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -2324,7 +2324,7 @@
     "vsg": 0.35349783301353455
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 6,
     "level": 0.1020105258,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -3160,7 +3160,7 @@
     "vsg": 0.12296634167432785
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 6,
     "level": 0.1350927651,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -22630,7 +22630,7 @@
     "vsg": 0.36103013157844543
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 6,
     "level": 0.1183367968,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -26216,7 +26216,7 @@
     "vsg": 0.1107170507311821
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 6,
     "level": 0.1091907099,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -27272,7 +27272,7 @@
     "vsg": 0.4477277398109436
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 6,
     "level": 0.1180481091,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,
@@ -30110,7 +30110,7 @@
     "vsg": 0.02504528872668743
    },
    "outputs": {
-    "pattern": 4,
+    "pattern": 6,
     "level": 0.09865727276,
     "vsg_annular": 0.0,
     "vsg_annular_min": 0.0,

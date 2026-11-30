@@ -48,6 +48,12 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
 
 ### Fixed
 
+- Downward flow patterns checked against the Barnea, Shoham & Taitel (1982) papers:
+  vertical downflow now has bubble flow in wide pipes and the maximum-packing line
+  includes the bubble rise velocity; downward slopes to −10° (was −15°) use the
+  near-horizontal model with the paper's Froude-number wave criterion and h_L/D = 0.35
+  for annular flow. Only flow-pattern labels change, not pressure gradients.
+
 - A traverse that crosses the bubble point no longer fails with Dukler or Eaton
   (division by zero at an all-liquid segment end).
 - Every correlation called directly with a state without gas or without liquid uses the

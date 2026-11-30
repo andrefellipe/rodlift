@@ -104,6 +104,27 @@ def test_downward_maps() -> None:
     assert flow_pattern(water_air(0.01, 0.5, -45.0)) in {P.STRATIFIED_SMOOTH, P.STRATIFIED_WAVY}
 
 
+def test_vertical_downward_bubble_flow_needs_a_wide_pipe() -> None:
+    """Barnea, Shoham & Taitel (1982, vertical), Eqs. 19 and 21."""
+    assert flow_pattern(water_air(3.0, 0.3, -90.0, d=0.10)) == P.BUBBLE
+    assert flow_pattern(water_air(3.0, 0.3, -90.0, d=0.05)) != P.BUBBLE  # below D_min
+
+
+def test_vertical_downward_packing_line_includes_rise_velocity() -> None:
+    """Eq. 19: u_SL = u_SG (1 − α)/α + (1 − α) u₀ at α = 0.52."""
+    u0 = 1.53 * (9.80665 * 1000.0 * 0.072 / 1000.0**2) ** 0.25
+    vsg = 8.0
+    line = vsg * 0.48 / 0.52 + 0.48 * u0
+    assert flow_pattern(water_air(line - 0.05, vsg, -90.0)) == P.SLUG
+    assert flow_pattern(water_air(line + 0.05, vsg, -90.0)) == P.DISPERSED_BUBBLE
+
+
+def test_shallow_downward_slopes_use_froude_wave_criterion() -> None:
+    """Barnea, Shoham & Taitel (1982, inclined): Eq. 1 on slopes down to −10°."""
+    assert flow_pattern(water_air(0.05, 1.0, 0.0)) == P.STRATIFIED_SMOOTH
+    assert flow_pattern(water_air(0.05, 1.0, -5.0)) == P.STRATIFIED_WAVY
+
+
 def test_every_pattern_reachable_and_rough_wall_runs() -> None:
     seen = set()
     for deg in (-90.0, -45.0, 0.0, 45.0, 90.0):
