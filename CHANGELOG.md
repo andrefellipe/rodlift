@@ -50,6 +50,16 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
 - Property-based test: all 25 correlations give finite gradients and a holdup in
   [0, 1] over a wide range of states.
 
+### Packaging and project
+
+- Python 3.15 supported and tested; build backend `hatchling>=1.27`; the unused `units`
+  extra (pint) is removed.
+- CI: locked dependencies, documentation built on every pull request, a single
+  `all-green` check, coverage upload once configured, actions pinned to commit SHAs
+  and audited with zizmor. Releases check that the tag matches the package version and
+  run the tests before building.
+- Security policy (private vulnerability reporting), code of conduct, issue templates.
+
 ### Fixed
 
 - Documentation no longer over-claims: array inputs are supported by the fluid-property
