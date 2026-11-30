@@ -45,7 +45,8 @@ from rodlift.rodpump.intake import (
     liquid_compressibility,
     surface_liquid_rate,
 )
-from rodlift.rodpump.model import Pump, RodString, SurfaceMotion, Tubing
+from rodlift.rodpump.kinematics import PolishedRodMotion
+from rodlift.rodpump.model import Pump, RodString, Tubing
 from rodlift.traverse import Pipe, pressure_traverse
 
 __all__ = ["RodPumpResult", "RodPumpStatus", "discharge_pressure", "simulate"]
@@ -394,7 +395,7 @@ class _CycleRun:
 
 def _run_cycles(
     model: _RodModel,
-    motion: SurfaceMotion,
+    motion: PolishedRodMotion,
     points_per_cycle: int,
     n_min: int,
     n_max: int,
@@ -537,7 +538,7 @@ def simulate(
     rods: RodString,
     tubing: Tubing,
     pump: Pump,
-    motion: SurfaceMotion,
+    motion: PolishedRodMotion,
     fluid: BlackOil,
     *,
     intake_pressure: float,

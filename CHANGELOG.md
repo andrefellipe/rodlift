@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Pumping-unit kinematics**: `PumpingUnit` gives the exact polished-rod position,
+  velocity, acceleration and torque factor of a beam pumping unit from its API Spec 11E
+  dimensions (Class I, Class III with crank counterbalance, air-balanced; either
+  rotation where allowed), after API Spec 11E Appendices B–D and Svinos (1983).
+  `simulate()` accepts it as the polished-rod motion (any `PolishedRodMotion`).
+  Verified against Takacs (2015) Examples 3.16, 3.17 and 4.12.
+
 ## [0.1.0] - 2026-11-30
 
 First beta release. Every method has been checked against its original publication or
