@@ -9,8 +9,11 @@ References
 .. [GuzovLitvinov1979] Guzhov, A.I. and Litvinov, A.Ya. (1979). "True phase content
    during the movement of oil and water mixtures in wells." *Izv. Vyssh. Uchebn.
    Zaved., Neft' i Gaz*, No. 8, 29-34 (in Russian).
-.. [Mukhopadhyay1977] Mukhopadhyay, H. (1977). *An Experimental Study of Two-Phase
-   Oil-Water Flow in Inclined Pipes*. M.S. thesis, University of Tulsa.
+.. [Mukhopadhyay1977] Mukhopadhyay (Mukherjee), H. (1977). *An Experimental Study of
+   Two-Phase Oil-Water Flow in Inclined Pipes*. M.S. thesis, University of Tulsa.
+.. [MukherjeeBeggsBrill1981] Mukherjee, H., Brill, J.P. and Beggs, H.D. (1981).
+   "Experimental study of oil-water flow in inclined pipes." *J. Energy Resour.
+   Technol.*, 103(1), 56-66 (the journal version of the thesis).
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ def _mukhopadhyay_up(fw: float, nre: float, fr: float, theta: float) -> float:
 
 
 def _mukhopadhyay_down(fw: float, nre: float, fr: float, theta: float) -> float:
-    return float(8.4681 * fw**1.2478 * math.sin(abs(theta)) ** 0.5031 / (nre**0.208 * fr**0.2093))
+    return float(8.4681 * fw**1.2478 * math.sin(abs(theta)) ** 0.5031 / (nre**0.208 * fr**0.0965))
 
 
 def in_situ_water_holdup(
@@ -70,8 +73,11 @@ def in_situ_water_holdup(
         * ``"guzhov_litvinov"`` – slip model of Guzhov & Litvinov [GuzovLitvinov1979]_ for
           wells; falls back to no slip when the predicted slip velocity is not positive.
         * ``"mukhopadhyay"`` – empirical correlation of Mukhopadhyay
-          [Mukhopadhyay1977]_; uphill and downhill equations, linearly interpolated
-          between −30° and +30°.
+          [Mukhopadhyay1977]_, published as [MukherjeeBeggsBrill1981]_ Eqs. 18
+          (uphill) and 20 (downhill), with ``N_Fr = v_m²/(g d)`` and the no-slip
+          mixture Reynolds number. The authors fitted 1.5-in. data at
+          ``v_m ≈ 2.12 ft/s`` for ±30° to ±90° only and warn against other angles;
+          rodlift interpolates linearly between −30° and +30° (a modelling choice).
     """
     method = resolve("oil-water holdup", method, LiquidDensityMethod)
     fw = water_fraction
