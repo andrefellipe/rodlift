@@ -228,3 +228,44 @@ def test_counterbalance_must_match_the_unit() -> None:
     t_fwd = gearbox_torque(forward, crank, at_api(forward, 60.0), 1e4)
     t_rev = gearbox_torque(reverse, crank, (reverse.bottom_crank_angle - api) % (2 * math.pi), 1e4)
     assert t_rev.net == pytest.approx(-t_fwd.net, rel=1e-9)
+
+
+def test_air_balanced_net_torque() -> None:
+    """API Spec 11E App. D: Tn = TF (W − Wc), with Wc linear in the rod position."""
+    cb = AirCounterbalance(
+        area_factor=52.5 * IN**2,
+        unbalance_pressure=73.0 * PSI,
+        pressure_bottom=328.0 * PSI,
+        pressure_top=262.0 * PSI,
+    )
+    # At PR = 0.332 the example's Wc is 12,238 lb (derived from its printed end values).
+    assert cb.effect(0.332) / LBF == pytest.approx(12_238, abs=1.0)
+    u = unit((150.0, 80.0, 110.0, 36.0, 120.0, 80.0), geometry="air_balanced")
+    theta, load = 1.2, 16_385.0 * LBF
+    t = gearbox_torque(u, cb, theta, load, structural_unbalance=1e5)  # SU ignored
+    fraction = u.position(theta) / u.stroke_length
+    assert t.net == pytest.approx(u.torque_factor(theta) * (load - cb.effect(fraction)))
+    assert t.rod == pytest.approx(u.torque_factor(theta) * load)
+    low, high = permissible_load(u, cb, theta, 1e5)
+    assert gearbox_torque(u, cb, theta, high).net == pytest.approx(1e5)
+    assert gearbox_torque(u, cb, theta, low).net == pytest.approx(-1e5)
+    with pytest.raises(ValueError, match="air-balanced"):
+        gearbox_torque(u, CrankCounterbalance(max_moment=1e4), theta, load)
+
+
+def test_invalid_and_limiting_inputs(card: tuple[PumpingUnit, RodPumpResult]) -> None:
+    u, r = card
+    with pytest.raises(ValueError, match="non-negative"):
+        CrankCounterbalance(max_moment=-1.0)
+    with pytest.raises(ValueError, match="no torque"):
+        max_moment_from_cbe(u, 1e4, api_crank_angle=0.0)
+    # At the bottom of the stroke the torque factor vanishes: any load is permissible.
+    assert permissible_load(u, CrankCounterbalance(max_moment=1e4), 0.0, 1e4) == (
+        -math.inf,
+        math.inf,
+    )
+    other = unit((*DIMS["class_i"][:3], 30.0, *DIMS["class_i"][4:]), spm=8.0)
+    with pytest.raises(ValueError, match="stroke"):
+        torque_analysis(r, other, CrankCounterbalance(max_moment=1e4))
+    # A beam far heavier at the tail than the rod load is already overbalanced.
+    assert optimum_counterbalance(r, u, structural_unbalance=1e7) == 0.0
