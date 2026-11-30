@@ -1,0 +1,67 @@
+# Scope and limitations
+
+rodlift implements published, mostly empirical, production-engineering methods. This
+page says what the models cover and where they stop, so that results are used within
+their limits. The [verification page](verification.md) shows, method by method, how
+each one has been checked.
+
+## Fluid properties
+
+- **Black-oil model only.** Oil, gas and water are described by stock-tank gravities,
+  the producing gas-oil ratio and water cut. There is no compositional (equation of
+  state) model, no condensate or volatile-oil treatment and no wax or asphaltene model.
+- **Empirical correlations.** Each correlation was fitted to a particular data set. Where
+  the published range of a correlation is coded, using it outside that range emits a
+  `CorrelationRangeWarning`; many correlations have no range check, so staying close to
+  the conditions they were developed for is the user's responsibility.
+- **Arrays.** The fluid-property functions and `BlackOil.properties` accept scalars or
+  NumPy arrays. The flow correlations, traverses and the rod-pump simulator work on one
+  state or one well at a time.
+
+## Multiphase flow and traverses
+
+- **Steady state.** Pressure gradients and traverses are steady-state; there is no
+  transient (slugging, start-up, shut-in) model.
+- **Correlations, not a mechanistic simulator.** The 25 pressure-gradient correlations
+  are the published methods, each with its own regime of validity (vertical wells,
+  pipelines, pipe sizes, fluids). Pipeline methods used on slopes add a hydrostatic term
+  from their holdup, which their authors did not test. The mechanistic flow-pattern maps
+  give a flow-pattern label only; they do not change the gradient of any correlation.
+- **Temperatures** follow a linear profile or the Shiu & Beggs relaxation-distance
+  model; there is no coupled energy balance.
+- **Single pipe.** A traverse follows one pipe or well from end to end; there are no
+  networks, chokes or artificial-lift devices inside it.
+
+## Sucker-rod pumping
+
+- **Predictive model of a vertical well.** The damped wave equation with viscous
+  damping (Gibbs) and an optional rod–fluid annulus term (Lea). Coulomb (mechanical)
+  friction, deviated or crooked wells and fluid inertia are not modelled.
+- **Polished-rod motion** is a Fourier series in the crank angle. The default
+  coefficients describe a conventional crank-balanced unit (an example set; it
+  reproduces published conventional-unit results, see the verification page);
+  `SurfaceMotion.harmonic` gives simple harmonic motion. There is no pumping-unit
+  kinematics model yet, so for other unit geometries supply coefficients fitted to
+  the unit.
+- **Not included yet:** diagnostic analysis (pump cards from measured surface cards),
+  gearbox torque and counterbalance, prime-mover sizing, plunger slippage, inflow
+  performance and nodal analysis, rod-string design checks (e.g. Goodman diagram).
+- **Pump model.** Free gas and liquid compressibility in the pump chamber, downhole gas
+  separation, anchored or unanchored tubing. The intake pressure is an input: a
+  pumped-off well (fluid pound from a falling fluid level) is not modelled. Pump
+  tagging is detected and stops the run.
+
+## Numerical behaviour
+
+- Results are computed in double precision and checked against an independent
+  single-precision reference implementation; agreement is a few parts in 10⁵.
+- Iterative solvers report non-convergence with `ConvergenceWarning`; traverses and
+  rod-pump runs that stop early report it with a warning and a `status` field.
+- Inputs that look like the wrong units (for example °C instead of K) emit a
+  `UnitsWarning`; non-physical inputs raise `ValueError`.
+
+## Use of results
+
+rodlift is distributed under the Apache License 2.0, without warranty. Its results are
+estimates from published correlations and simplified models; engineering decisions
+should rest on field data and professional judgement.

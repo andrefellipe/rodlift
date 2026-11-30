@@ -290,3 +290,15 @@ def test_default_run_reaches_periodic_state() -> None:
     assert any("not yet periodic" in m for m in few)
     assert not any("not yet periodic" in m for m in default)
     assert r.status == "ok"
+
+
+def test_harmonic_and_default_motion() -> None:
+    from rodlift.rodpump import CONVENTIONAL_UNIT_EXAMPLE  # noqa: PLC0415
+
+    h = SurfaceMotion.harmonic(stroke_length=2.0, strokes_per_minute=6.0)
+    assert h.position(0.0) == pytest.approx(0.0, abs=1e-12)
+    assert h.position(math.pi) == pytest.approx(2.0)
+    assert h.position(math.pi / 2) == pytest.approx(1.0)
+    default = SurfaceMotion(stroke_length=2.0, strokes_per_minute=6.0)
+    assert default.a == CONVENTIONAL_UNIT_EXAMPLE["a"]
+    assert default.c0 == CONVENTIONAL_UNIT_EXAMPLE["c0"]

@@ -3,11 +3,21 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Final
 
 from rodlift._validate import require_finite
 
-__all__ = ["Pump", "RodSection", "RodString", "SurfaceMotion", "Tubing"]
+__all__ = [
+    "CONVENTIONAL_UNIT_EXAMPLE",
+    "Pump",
+    "RodSection",
+    "RodString",
+    "SurfaceMotion",
+    "Tubing",
+]
 
 _STEEL_E = 30.0e6 * 6894.757293168361  # 30e6 psi in Pa
 _STEEL_RHO = 7850.0
@@ -158,6 +168,12 @@ _CONV_A = (0.0078489, 0.012368, -0.017086, -0.002505, -0.000555, -0.000123)
 _CONV_B = (0.4973054, 0.0630766, 0.0071585, 0.0014288, -0.000832, -0.000070)
 _CONV_C0 = 0.5314016
 
+CONVENTIONAL_UNIT_EXAMPLE: Final[Mapping[str, object]] = MappingProxyType(
+    {"a": _CONV_A, "b": _CONV_B, "c0": _CONV_C0}
+)
+"""Default Fourier coefficients of :class:`SurfaceMotion`: an example conventional
+crank-balanced unit (source not documented; see the class description)."""
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SurfaceMotion:
@@ -167,9 +183,12 @@ class SurfaceMotion:
     ``v = ω S T(θ)`` and position ``x = S (c₀ − Σ (bₙ/n) cos nθ − (aₙ/n) sin nθ)``,
     with stroke length ``S`` and angular speed ``ω = 2π N/60``.
 
-    The default coefficients are an example set for a conventional crank-balanced unit,
-    kept for convenience; their original source is not documented. For design work,
-    use coefficients fitted to the kinematics of your pumping unit.
+    The default coefficients are an example set for a conventional crank-balanced unit
+    (:data:`CONVENTIONAL_UNIT_EXAMPLE`); their original source is not documented, but
+    with them the simulator reproduces published conventional-unit results (Takacs 2015,
+    Examples 4.5, 4.6 and 4.12). :meth:`harmonic` gives simple harmonic motion, the usual
+    simplification when the unit geometry is not known. For other unit geometries use
+    coefficients fitted to the kinematics of the unit.
 
     Attributes
     ----------
@@ -198,6 +217,17 @@ class SurfaceMotion:
         if len(self.a) != len(self.b):
             msg = "Fourier coefficient lists must have equal length"
             raise ValueError(msg)
+
+    @classmethod
+    def harmonic(cls, *, stroke_length: float, strokes_per_minute: float) -> SurfaceMotion:
+        """Simple harmonic polished-rod motion, ``x = S (1 − cos θ)/2``."""
+        return cls(
+            stroke_length=stroke_length,
+            strokes_per_minute=strokes_per_minute,
+            a=(0.0,),
+            b=(0.5,),
+            c0=0.5,
+        )
 
     @property
     def period(self) -> float:

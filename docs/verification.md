@@ -85,7 +85,7 @@ Every method is also checked against the independent reference implementation
 | Flanigan hilly-terrain factor | 📗 | Brill & Beggs (1991) |
 | Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load, minimum load, polished-rod and hydraulic power, pump stroke within 2–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below) |
 | Gibbs wave-equation damping; rod–fluid damping | 📗 | Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature |
-| Default polished-rod motion | ⚙️ | Example coefficients for a conventional unit, source not documented; with them the simulator reproduces the conventional-unit examples above |
+| Default polished-rod motion (`CONVENTIONAL_UNIT_EXAMPLE`) | ⚙️ | Example coefficients for a conventional unit, source not documented; with them the simulator reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
 
 ## Confirmed
 

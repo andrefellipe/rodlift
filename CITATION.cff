@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: >-
+  If you use rodlift, please cite it as below, together with the original
+  publications of the methods you used (listed in the documentation).
+type: software
+title: "rodlift: sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python"
+authors:
+  - given-names: Andre
+    family-names: Fellipe
+repository-code: "https://github.com/andrefellipe/rodlift"
+url: "https://rodlift.andrefellipelabs.com"
+license: Apache-2.0
+keywords:
+  - petroleum engineering
+  - production engineering
+  - sucker-rod pumping
+  - multiphase flow
+  - PVT

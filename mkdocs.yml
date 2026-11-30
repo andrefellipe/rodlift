@@ -59,6 +59,7 @@ nav:
   - Home: index.md
   - Getting started: getting-started.md
   - Units: units.md
+  - Scope and limitations: scope.md
   - API reference:
       - Black-oil model: api/black_oil.md
       - Oil: api/oil.md
@@ -78,4 +79,5 @@ nav:
       - Warnings and errors: api/exceptions.md
   - Validation: validation.md
   - Verification status: verification.md
+  - How to cite: citing.md
   - Changelog: changelog.md
