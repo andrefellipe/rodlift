@@ -135,6 +135,12 @@ you expect with `pytest.warns`, and silence only those you have checked.
 Pull requests are expected to cover all the lines they change (the Codecov *patch*
 check).
 
+`tests/test_work_budgets.py` guards the speed of `simulate`, the pressure traverses and
+the operating-point solvers by counting work (fluid-property evaluations, iterations,
+simulations) rather than timing it, so it gives the same result on every machine. If
+your change legitimately needs more work, raise the budget in the same pull request and
+explain why; otherwise make the change cheaper.
+
 ## Code style
 
 - `ruff format` formats the code and `ruff check` lints it; both run in CI. Lines are
