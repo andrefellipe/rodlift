@@ -84,6 +84,12 @@ All notable changes to this project are documented here. The format follows
   the gas flowing through it (`annulus_void_fraction`, Hasan, Kabir & Rahman 1988). Matches
   Takacs' worked examples within 1 psi.
 
+### Documentation
+
+- **Designing a rod-pumped well**: a worked guide from the well test to a checked design
+  (inflow curve, pump size and speed, gearbox and structure ratings, rod stresses, and the
+  fluid-level check after start-up). Its examples run in the test suite.
+
 ### Changed
 
 - **Faster simulations and traverses:** `simulate` evaluates the pump-chamber fluid

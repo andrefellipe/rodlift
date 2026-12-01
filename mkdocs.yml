@@ -58,6 +58,7 @@ extra_css:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - Designing a rod-pumped well: well-design.md
   - Units: units.md
   - Scope and limitations: scope.md
   - API reference:

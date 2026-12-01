@@ -300,3 +300,8 @@ r.rate * 86400, r.pressure       # m³/d and flowing bottomhole pressure, Pa
     The scheme needs a grid spacing of at least the speed of sound times the time step.
     If a rod section ends up with fewer than two elements, rodlift warns: increase
     `points_per_cycle` (a few hundred is typical).
+
+## Next steps
+
+[Designing a rod-pumped well](well-design.md) puts these pieces together for one well,
+from the well test to a checked pump, rod string and pumping unit.

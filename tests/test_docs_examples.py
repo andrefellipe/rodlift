@@ -20,7 +20,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
-SLOW_PAGES = {"docs/getting-started.md"}  # rod-pump simulations and a nodal solve
+SLOW_PAGES = {"docs/getting-started.md", "docs/well-design.md"}  # rod-pump simulations
 
 _FENCE = re.compile(r"^(?P<indent>[ \t]*)```python[ \t]*$")
 _SKIP = "<!-- skip-test -->"
