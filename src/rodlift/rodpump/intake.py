@@ -39,6 +39,23 @@ def liquid_compressibility(
     Volume-weighted (by water cut) average of the oil compressibility — from the
     fluid's compressibility correlation evaluated with the oil's solution GOR at this
     pressure — and the water compressibility.
+
+    Parameters
+    ----------
+    fluid
+        Produced fluid (its water cut weights the two liquids).
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    water_compressibility
+        Isothermal compressibility of the water, 1/Pa.
+
+    Returns
+    -------
+    float
+        Isothermal compressibility of the liquid at ``pressure`` and ``temperature``,
+        1/Pa (an oil compressibility below zero is taken as zero).
     """
     props = fluid.properties(pressure, temperature)
     return _liquid_compressibility(props, fluid, pressure, temperature, water_compressibility)
@@ -102,9 +119,26 @@ def pump_fluid(
     fluid
         Produced fluid.
     pressure, temperature
-        Conditions at the pump intake (Pa, K).
+        Conditions at the pump intake (Pa absolute, K).
     gas_separation_efficiency
         Fraction of the free gas at the intake vented to the casing, 0-1.
+
+    Returns
+    -------
+    BlackOil
+        ``fluid`` with its producing GOR (standard m³/m³ of stock-tank oil) lowered by
+        the vented gas; ``fluid`` itself when no gas is vented (zero efficiency, no
+        free gas at the intake, a dead oil or water alone).
+
+    Examples
+    --------
+    Venting 60 % of the free gas at a 1.5 MPa, 340 K intake:
+
+    >>> from rodlift.pvt import BlackOil
+    >>> fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+    >>> admitted = pump_fluid(fluid, 1.5e6, 340.0, gas_separation_efficiency=0.6)
+    >>> round(admitted.gor, 1)
+    11.3
     """
     if not 0.0 <= gas_separation_efficiency <= 1.0:
         msg = "gas_separation_efficiency must be in [0, 1]"
@@ -130,9 +164,25 @@ def free_gas_fraction(
     fluid
         Produced fluid.
     pressure, temperature
-        Conditions at the pump intake (Pa, K).
+        Conditions at the pump intake (Pa absolute, K).
     gas_separation_efficiency
-        Downhole gas-separation efficiency (fraction of free gas vented to the casing).
+        Downhole gas-separation efficiency (fraction of free gas vented to the casing),
+        0-1.
+
+    Returns
+    -------
+    float
+        Free-gas volume over the total (gas + oil + water) volume at intake conditions,
+        after separation, as a fraction 0-1 (0 for water alone).
+
+    Examples
+    --------
+    >>> from rodlift.pvt import BlackOil
+    >>> fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+    >>> round(free_gas_fraction(fluid, 1.5e6, 340.0), 2)
+    0.39
+    >>> round(free_gas_fraction(fluid, 1.5e6, 340.0, gas_separation_efficiency=0.6), 2)
+    0.21
     """
     if fluid.water_cut >= 1.0 - 1e-5:
         return 0.0
@@ -158,6 +208,38 @@ def surface_liquid_rate(
 
     The displaced volume (``displacement``, m³/s at pump conditions) is shared between
     free gas and liquid; the liquid part is converted to stock-tank conditions.
+
+    Parameters
+    ----------
+    fluid
+        Produced fluid (before downhole separation).
+    pressure, temperature
+        Conditions at the pump intake (Pa absolute, K).
+    displacement
+        Volume displaced by the pump per unit time, m³/s at pump conditions (≥ 0), e.g.
+        ``pump_displacement`` of :class:`~rodlift.rodpump.RodPumpResult`.
+    gas_separation_efficiency
+        Fraction of the free gas at the intake vented to the casing, 0-1.
+
+    Returns
+    -------
+    float
+        Liquid rate (oil + water) at stock-tank conditions, m³/s.
+
+    Examples
+    --------
+    A displacement of 40 m³/d, without and with a downhole gas separator:
+
+    >>> from rodlift.pvt import BlackOil
+    >>> fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+    >>> q = surface_liquid_rate(fluid, 1.5e6, 340.0, 40.0 / 86400)
+    >>> round(q * 86400, 1)  # m³/d
+    23.4
+    >>> q = surface_liquid_rate(
+    ...     fluid, 1.5e6, 340.0, 40.0 / 86400, gas_separation_efficiency=0.6
+    ... )
+    >>> round(q * 86400, 1)
+    30.6
     """
     require_finite("displacement", displacement)
     if displacement < 0.0:

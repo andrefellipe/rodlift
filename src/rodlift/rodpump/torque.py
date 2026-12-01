@@ -125,6 +125,18 @@ class AirCounterbalance:
         """Counterbalance effect at the polished rod, N, at a rod position (0 to 1).
 
         ``position_fraction`` may be a scalar or an array.
+
+        Parameters
+        ----------
+        position_fraction
+            Polished-rod position above the bottom of the stroke as a fraction of the
+            stroke length, dimensionless (0 at the bottom, 1 at the top).
+
+        Returns
+        -------
+        float or ndarray
+            Counterbalance effect ``m (p − p_u)``, N: the polished-rod load that the air
+            cylinder balances at that position (positive when it opposes the rod load).
         """
         x = as_array(position_fraction)
         p = self.bottom_pressure - (self.bottom_pressure - self.top_pressure) * x
@@ -226,6 +238,29 @@ def gearbox_torque(
     beam_inertia
         Moment of inertia of the beam, horsehead, equalizer and pitmans about the saddle
         bearing, kg·m² (0 neglects articulating inertia, as API Spec 11E does).
+
+    Returns
+    -------
+    TorqueComponents
+        Rod, counterbalance, articulating and net torque, N·m (positive when the reducer
+        drives the crank in its direction of rotation).
+
+    Examples
+    --------
+    A conventional C-160D-173-100 unit with 250,000 in·lbf of counterbalance, a quarter
+    of a turn after the bottom of the stroke, under a polished-rod load of 40 kN:
+
+    >>> import math
+    >>> inch, inlbf = 0.0254, 0.1129848290276167
+    >>> unit = PumpingUnit(
+    ...     geometry="class_i",
+    ...     a=111 * inch, c=96.05 * inch, p=114 * inch, r=37 * inch, k=151.34 * inch,
+    ...     i=96 * inch, strokes_per_minute=8.0,
+    ... )
+    >>> weights = CrankCounterbalance(max_moment=250_000 * inlbf)
+    >>> torque = gearbox_torque(unit, weights, math.pi / 2, 40_000.0)
+    >>> round(torque.rod), round(torque.counterbalance), round(torque.net)  # N·m
+    (41532, -28223, 13309)
     """
     _check(unit, counterbalance)
     require_finite("load", load)
@@ -258,6 +293,25 @@ def max_moment_from_cbe(
     ``M = TF (CBE − SU) / (s sin(θ_c + τ))`` [Takacs2015]_ (Eq. 4.99), where the counterbalance
     effect ``CBE`` (N) is the polished-rod load that balances the counterweights with the
     crank held at the API crank angle ``θ_c`` (usually 90° or 270°, in rad).
+
+    Parameters
+    ----------
+    unit
+        Pumping unit (crank-counterbalanced).
+    cbe
+        Counterbalance effect ``CBE`` measured at the polished rod, N.
+    phase
+        Crank phase (offset) angle ``τ``, rad (see :class:`CrankCounterbalance`).
+    structural_unbalance
+        ``SU``, N (positive downward; take the sign from the manufacturer).
+    api_crank_angle
+        Crank angle ``θ_c`` at which the effect was measured, rad, in the API Spec 11E
+        convention of the unit's geometry (not from the bottom of the stroke).
+
+    Returns
+    -------
+    float
+        Maximum counterbalance moment ``M`` about the crankshaft, N·m.
     """
     sign = -1.0 if unit.reverse_rotation else 1.0
     theta = (sign * (api_crank_angle - unit.bottom_crank_angle)) % (2.0 * math.pi)
@@ -281,6 +335,27 @@ def permissible_load(
     The permissible-load envelope of Gault, as given by Takacs [Takacs2015]_ (Eqs.
     4.126-4.128, Example 4.20; both torque limits, p. 346). Inertia is neglected. Near the
     ends of the stroke, where the torque factor vanishes, the range is unbounded.
+
+    Parameters
+    ----------
+    unit
+        Pumping unit.
+    counterbalance
+        :class:`CrankCounterbalance`, or :class:`AirCounterbalance` for air-balanced units.
+    theta
+        Crank angle from the bottom of the stroke in the direction of rotation, rad.
+    rating
+        Peak torque rating of the gear reducer, N·m (positive).
+    structural_unbalance
+        ``SU``, N (positive downward; take the sign from the manufacturer). Not used for
+        air-balanced units, whose ``unbalance_pressure`` plays its part.
+
+    Returns
+    -------
+    tuple of float
+        Lowest and highest polished-rod load at this crank angle, N, for which the net
+        torque stays between ``−rating`` and ``+rating``; ``(-inf, inf)`` where the
+        torque factor vanishes.
     """
     _check(unit, counterbalance)
     require_finite("rating", rating, positive=True)
@@ -340,6 +415,35 @@ def torque_analysis(
     """Gearbox torque over the surface card of :func:`~rodlift.rodpump.simulate`.
 
     ``result`` must come from simulating with ``unit`` as the polished-rod motion.
+
+    Parameters
+    ----------
+    result
+        Result of :func:`~rodlift.rodpump.simulate`: its surface card gives the
+        polished-rod load (N) at equally spaced crank angles over one cycle.
+    unit
+        Pumping unit the card was simulated with.
+    counterbalance
+        :class:`CrankCounterbalance`, or :class:`AirCounterbalance` for air-balanced units.
+    structural_unbalance
+        ``SU``, N (positive downward; take the sign from the manufacturer). Not used for
+        air-balanced units, whose ``unbalance_pressure`` plays its part.
+    beam_inertia
+        Moment of inertia of the beam, horsehead, equalizer and pitmans about the saddle
+        bearing, kg·m² (0 neglects articulating inertia, as API Spec 11E does).
+
+    Returns
+    -------
+    TorqueAnalysis
+        Torque components at each point of the card, with the peak and minimum net
+        torque, N·m (positive when the reducer drives the crank in its direction of
+        rotation), and the cyclic load factor.
+
+    Examples
+    --------
+    The guide "Designing a rod-pumped well" (section "Can the pumping unit carry it?")
+    runs the complete calculation: ``torque_analysis(result, unit,
+    CrankCounterbalance(max_moment=moment))`` on the result of simulating with ``unit``.
     """
     thetas = _card_angles(result, unit)
     parts = [
@@ -388,6 +492,36 @@ def optimum_counterbalance(
       minimises the RMS net torque, ``(1/π) ∫ T_rod s sin(θ + τ) dθ`` on the uniform grid.
 
     Crank-counterbalanced units only.
+
+    Parameters
+    ----------
+    result
+        Result of :func:`~rodlift.rodpump.simulate` with ``unit`` as the polished-rod
+        motion.
+    unit
+        Pumping unit the card was simulated with.
+    phase
+        Crank phase (offset) angle ``τ``, rad (see :class:`CrankCounterbalance`).
+    structural_unbalance
+        ``SU``, N (positive downward; take the sign from the manufacturer).
+    beam_inertia
+        Moment of inertia of the beam, horsehead, equalizer and pitmans about the saddle
+        bearing, kg·m² (0 neglects articulating inertia, as API Spec 11E does).
+    criterion
+        ``"equal_peaks"`` or ``"minimum_load_factor"``.
+
+    Returns
+    -------
+    float
+        Maximum counterbalance moment ``M`` about the crankshaft, N·m (the
+        ``max_moment`` of :class:`CrankCounterbalance`). With ``"equal_peaks"`` it is 0
+        when the upstroke peak does not exceed the downstroke peak without counterweights.
+
+    Examples
+    --------
+    The guide "Designing a rod-pumped well" balances a unit for each candidate design:
+    ``optimum_counterbalance(result, unit)`` followed by :func:`torque_analysis` with
+    ``CrankCounterbalance(max_moment=...)``.
     """
     base = torque_analysis(
         result,

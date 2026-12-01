@@ -290,6 +290,17 @@ def solution_gor(
     -------
     float or ndarray
         Solution GOR, standard m³ gas per standard m³ oil.
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import oil
+    >>> t = units.degf_to_k(180.0)
+    >>> round(oil.solution_gor(10e6, t, 30.0, 0.75), 2)
+    47.88
+    >>> rs = oil.solution_gor([5e6, 10e6], t, 30.0, 0.75, method="vazquez_beggs")
+    >>> [round(v, 2) for v in rs.tolist()]
+    [21.72, 46.36]
     """
     method = resolve("solution GOR", method, SolutionGORMethod)
     p, t = _field_pt(pressure, temperature)
@@ -371,6 +382,20 @@ def bubble_point_pressure(
         See :func:`solution_gor`.
     separator
         Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).
+
+    Returns
+    -------
+    float or ndarray
+        Bubble-point pressure, Pa (absolute).
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import oil
+    >>> rs = units.scf_per_stb_to_m3_per_m3(500.0)
+    >>> pb = oil.bubble_point_pressure(rs, units.degf_to_k(180.0), 30.0, 0.75)
+    >>> round(pb / 1e6, 3)
+    16.855
     """
     method = resolve("bubble-point", method, BubblePointMethod)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
@@ -439,6 +464,20 @@ def saturated_oil_fvf(
         [Kartoatmodjo1994]_.
     separator
         Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).
+
+    Returns
+    -------
+    float or ndarray
+        Oil formation volume factor, m³ at ``temperature`` and the saturation pressure
+        per standard m³ of stock-tank oil.
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import oil
+    >>> rs = units.scf_per_stb_to_m3_per_m3(500.0)
+    >>> round(oil.saturated_oil_fvf(rs, units.degf_to_k(180.0), 30.0, 0.75), 3)
+    1.289
     """
     method = resolve("oil FVF", method, OilFVFMethod)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
@@ -733,6 +772,18 @@ def oil_compressibility(
         [Katz1942]_) or ``"vazquez_beggs"`` [VazquezBeggs1980]_.
     separator
         Separator conditions (Vazquez-Beggs only).
+
+    Returns
+    -------
+    float or ndarray
+        Oil compressibility, 1/Pa. The Vazquez-Beggs value can be negative outside the
+        range of its data (a warning is issued).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        Vazquez-Beggs when the result is negative; Trube when the inputs fall outside
+        the charts.
     """
     method = resolve("oil compressibility", method, OilCompressibilityMethod)
     p, t = _field_pt(pressure, temperature)
@@ -765,6 +816,18 @@ def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
 
     ``γ_gd = (API + 12.5)/50 − 3.5715·10⁻⁶ · API · Rs`` with Rs in scf/STB.
     The caller is responsible for any lower bound (see :class:`rodlift.pvt.BlackOil`).
+
+    Parameters
+    ----------
+    api
+        Stock-tank oil gravity, °API.
+    rs
+        Solution gas-oil ratio, m³/m³.
+
+    Returns
+    -------
+    float or ndarray
+        Dissolved-gas specific gravity (air = 1), dimensionless.
     """
     api_a = as_array(api)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
@@ -919,6 +982,11 @@ def dead_oil_viscosity(
     kinematic
         Whether the ``reference`` viscosities are kinematic.
 
+    Returns
+    -------
+    float or ndarray
+        Dead-oil dynamic viscosity, Pa·s.
+
     Warns
     -----
     CorrelationRangeWarning
@@ -929,6 +997,16 @@ def dead_oil_viscosity(
     ------
     InvalidInputError
         If required inputs are missing, or the temperature is not above the pour point.
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import oil
+    >>> t = units.degf_to_k(180.0)
+    >>> round(oil.dead_oil_viscosity(t, 30.0) * 1e3, 3)
+    3.313
+    >>> round(oil.dead_oil_viscosity(t, 30.0, method="glaso") * 1e3, 3)
+    3.13
     """
     method = resolve("dead-oil viscosity", method, DeadOilViscosityMethod)
     t = as_array(units.k_to_degf(temperature))
@@ -1027,6 +1105,11 @@ def live_oil_viscosity(
         Beggs (1991) allow "with caution", and held constant above 2500 scf/STB) or
         ``"beggs_robinson"`` [BeggsRobinson1975]_.
 
+    Returns
+    -------
+    float or ndarray
+        Gas-saturated oil viscosity, Pa·s (the dead-oil viscosity where ``rs`` is zero).
+
     Warns
     -----
     CorrelationRangeWarning
@@ -1077,6 +1160,11 @@ def undersaturated_oil_viscosity(
     method
         ``"beal"`` [Beal1946]_ (equation as given by [Standing1977]_) or
         ``"vazquez_beggs"`` [VazquezBeggs1980]_.
+
+    Returns
+    -------
+    float or ndarray
+        Oil viscosity at ``pressure``, Pa·s.
     """
     method = resolve("undersaturated viscosity", method, UndersaturatedViscosityMethod)
     mu_ob = as_array(units.pa_s_to_cp(saturated_viscosity))

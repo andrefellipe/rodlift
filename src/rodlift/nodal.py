@@ -99,6 +99,46 @@ def tubing_outflow(
     Each call marches :func:`rodlift.traverse.pressure_traverse` from the wellhead down to
     the bottom of ``pipe`` (sections ordered from the bottom up) and returns the pressure
     there, Pa; NaN if the traverse cannot reach the bottom.
+
+    Parameters
+    ----------
+    pipe
+        Tubing geometry, sections ordered from the bottom of the well (inlet) to the
+        wellhead (outlet).
+    fluid
+        Produced black-oil fluid (GOR and water cut define the stream).
+    wellhead_pressure
+        Flowing wellhead pressure, Pa (absolute).
+    bottom_temperature, surface_temperature
+        Surrounding (geothermal) temperatures at the bottom of the well and at the
+        wellhead, K.
+    method
+        Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
+    segments
+        Approximate number of segments of each traverse.
+
+    Returns
+    -------
+    Callable[[float], float]
+        Function ``outflow(rate)``: the absolute pressure at the bottom of ``pipe``, Pa,
+        needed to carry the stock-tank liquid rate ``rate`` (oil + water, m³/s, positive)
+        to the wellhead; NaN if the traverse cannot reach the bottom.
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.nodal import tubing_outflow
+    >>> from rodlift.pvt import BlackOil
+    >>> from rodlift.traverse import Pipe
+    >>> well = Pipe.vertical_well(depth=2000.0, diameter=0.062)
+    >>> fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
+    >>> outflow = tubing_outflow(
+    ...     well, fluid, wellhead_pressure=1.5e6,
+    ...     bottom_temperature=units.degc_to_k(80), surface_temperature=units.degc_to_k(30),
+    ...     segments=40,
+    ... )
+    >>> round(float(outflow(300 / 86400)) / 1e6, 2)  # MPa at 300 m³/d
+    14.35
     """
     require_finite("wellhead_pressure", wellhead_pressure, positive=True)
     # Unit mistakes are reported once here; the traverses' own warnings are silenced.
@@ -156,6 +196,30 @@ def operating_point(
         Number of rates scanned.
     tolerance
         Relative tolerance on the rate (positive).
+
+    Returns
+    -------
+    NodalResult
+        Stock-tank liquid rate (m³/s) and node pressure (Pa, absolute) at the operating
+        point, with ``status`` ``"ok"``. If the inflow curve is above the outflow curve
+        at every scanned rate, the maximum inflow rate and its pressure; if the curves
+        do not cross (``status`` ``"no_flow"``), a rate of 0 and the reservoir pressure.
+
+    Examples
+    --------
+    A well with a constant productivity index and an outflow curve that rises linearly
+    with the rate:
+
+    >>> from rodlift.inflow import LinearIPR
+    >>> from rodlift.nodal import operating_point
+    >>> inflow = LinearIPR.from_test(20e6, 100 / 86400, 12e6)
+    >>> point = operating_point(inflow, lambda q: 6e6 + 2e9 * q)
+    >>> point.status
+    'ok'
+    >>> round(float(point.rate) * 86400, 1)  # m³/d
+    135.7
+    >>> round(float(point.pressure) / 1e6, 2)  # MPa
+    9.14
     """
     require_finite("tolerance", tolerance, positive=True)
     if points < 2:
@@ -286,11 +350,24 @@ surface_temperature, damping_viscosity, points_per_cycle
     tolerance
         Relative tolerance on the rate.
 
+    Returns
+    -------
+    RodPumpOperatingPoint
+        Stock-tank liquid rate (m³/s), pump intake and flowing bottomhole pressures (Pa,
+        absolute), plunger slippage (m³/s at pump conditions) and the pump simulation at
+        the operating point. ``status`` is ``"pumped_off"`` when the pump could lift
+        more than the reservoir supplies at ``minimum_intake_pressure``.
+
     Raises
     ------
     InvalidInputError
         If the reservoir pressure is too low for the well to produce above the minimum
         intake pressure.
+
+    Notes
+    -----
+    The "Designing a rod-pumped well" guide of the documentation works through a
+    complete example, from the inflow relationship to the operating point.
     """
     require_finite("pressure_below_pump", pressure_below_pump)
     # Unit mistakes are reported once here; the simulations' own warnings are silenced.

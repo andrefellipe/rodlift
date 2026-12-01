@@ -361,19 +361,39 @@ def plunger_slippage(
         ``"patterson_2007"`` (default), ``"patterson_2000"``, ``"robinson_reekstin"`` or
         ``"laminar"``; see the module documentation.
     strokes_per_minute
-        Pumping speed; required by ``"patterson_2007"``, and by ``"laminar"`` together
-        with ``stroke_length`` to add the drag of the moving plunger.
+        Pumping speed, strokes/min; required by ``"patterson_2007"``, and by
+        ``"laminar"`` together with ``stroke_length`` to add the drag of the moving
+        plunger.
     stroke_length
         Plunger stroke, m (``"laminar"`` only).
     eccentricity
         Plunger offset from the barrel axis as a fraction of the radial clearance,
         0 (concentric) to 1 (touching the barrel); ``"laminar"`` only.
 
+    Returns
+    -------
+    float or ndarray
+        Slippage rate averaged over the pumping cycle, m³/s at pump conditions (an array
+        when any argument is an array, broadcast together).
+
     Warns
     -----
     CorrelationRangeWarning
         ``"patterson_2007"`` with a plunger diameter, clearance or pumping speed outside
         the tested range.
+
+    Examples
+    --------
+    A 1.75 in plunger, 48 in long, with a 0.006 in clearance, 7 MPa across it and a
+    10 mPa·s liquid at 8 strokes/min:
+
+    >>> IN = 0.0254
+    >>> q = plunger_slippage(
+    ...     plunger_diameter=1.75 * IN, clearance=0.006 * IN, plunger_length=48 * IN,
+    ...     pressure_difference=7.0e6, viscosity=0.01, strokes_per_minute=8.0,
+    ... )
+    >>> round(float(q) * 86400, 2)  # m³/d
+    0.24
     """
     return _broadcast(
         _slippage_one,
@@ -416,6 +436,18 @@ def plunger_clearance(
     plunger_diameter, plunger_length, pressure_difference, viscosity, method, \
 strokes_per_minute, stroke_length, eccentricity
         As in :func:`plunger_slippage`.
+
+    Returns
+    -------
+    float or ndarray
+        Diametral clearance (barrel inside diameter minus plunger outside diameter), m
+        (an array when any argument is an array, broadcast together).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        ``"patterson_2007"`` with a plunger diameter, pumping speed or resulting
+        clearance outside the tested range.
     """
     return _broadcast(
         _clearance_one,

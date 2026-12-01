@@ -74,6 +74,17 @@ def flanigan_factor(vsg: float) -> float:
 
     Fraction of the static liquid head that is not recovered in uphill sections of a
     near-horizontal gas-liquid pipeline [Flanigan1958]_. ``vsg`` is given in m/s.
+
+    Parameters
+    ----------
+    vsg
+        Superficial gas velocity, m/s (non-negative).
+
+    Returns
+    -------
+    float
+        Elevation factor ``F_E``, dimensionless (1 at zero gas velocity, falling toward
+        0 as the gas velocity rises).
     """
     require_finite("vsg", vsg)
     if vsg < 0.0:
@@ -447,6 +458,35 @@ def pressure_traverse(
         Relative convergence tolerance on each segment's pressure change.
     max_iterations
         Iteration limit per segment.
+
+    Returns
+    -------
+    TraverseResult
+        Pressure (Pa) and temperature (K) at the segment ends, and the holdup, flow
+        regime, pressure-gradient components (Pa/m), superficial velocities (m/s) and
+        phase densities (kg/m³) in each segment, ordered in the marching direction.
+        Check ``status`` (or ``complete``): a traverse that stops early returns the
+        part computed so far.
+
+    Examples
+    --------
+    Flowing bottomhole pressure of a 2000 m vertical well producing 300 m³/d of liquid
+    against a wellhead pressure of 1.5 MPa:
+
+    >>> from rodlift import units
+    >>> from rodlift.pvt import BlackOil
+    >>> from rodlift.traverse import Pipe, pressure_traverse
+    >>> well = Pipe.vertical_well(depth=2000.0, diameter=0.062)
+    >>> fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
+    >>> r = pressure_traverse(
+    ...     well, fluid, liquid_rate=300 / 86400, pressure=1.5e6, start="outlet",
+    ...     inlet_temperature=units.degc_to_k(80), outlet_temperature=units.degc_to_k(30),
+    ...     method="hagedorn_brown_modified", segments=40,
+    ... )
+    >>> r.status
+    'ok'
+    >>> round(float(r.end_pressure) / 1e6, 2)  # MPa, at the bottom of the well
+    14.35
     """
     _check_inputs(
         liquid_rate=liquid_rate,

@@ -61,6 +61,26 @@ class Correlations:
     """Choice of correlation for each black-oil property.
 
     See the corresponding functions in :mod:`rodlift.pvt.oil` for the options.
+
+    Attributes
+    ----------
+    solution_gor
+        Method for the solution gas-oil ratio and the bubble-point pressure
+        (:func:`rodlift.pvt.oil.solution_gor`).
+    oil_fvf
+        Method for the saturated oil formation volume factor
+        (:func:`rodlift.pvt.oil.saturated_oil_fvf`).
+    oil_compressibility
+        Method for the undersaturated oil compressibility
+        (:func:`rodlift.pvt.oil.oil_compressibility`).
+    dead_oil_viscosity
+        Method for the dead-oil viscosity (:func:`rodlift.pvt.oil.dead_oil_viscosity`).
+    live_oil_viscosity
+        Method for the gas-saturated oil viscosity
+        (:func:`rodlift.pvt.oil.live_oil_viscosity`).
+    undersaturated_oil_viscosity
+        Method for the oil viscosity above the bubble point
+        (:func:`rodlift.pvt.oil.undersaturated_oil_viscosity`).
     """
 
     solution_gor: _oil.SolutionGORMethod = "standing"
@@ -220,6 +240,10 @@ class BlackOil:
     >>> props = fluid.properties(pressure=10e6, temperature=units.degf_to_k(180))
     >>> round(props.bo, 3)
     1.177
+    >>> round(props.rs, 2), round(props.oil_density, 1)
+    (47.88, 784.7)
+    >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
+    16.855
     """
 
     api: float
@@ -265,7 +289,26 @@ class BlackOil:
         """Bubble-point pressure of the oil at the producing GOR, Pa.
 
         Returns standard pressure when the oil carries no gas, or when the correlation
-        gives less (e.g. Standing's at a few scf/STB, where it turns negative).
+        gives less (e.g. Standing's at a few scf/STB, where it turns negative). With a
+        ``pvt_table``, its bubble point is returned at every temperature.
+
+        Parameters
+        ----------
+        temperature
+            Temperature, K (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Bubble-point pressure, Pa (absolute), with the shape of ``temperature``.
+
+        Examples
+        --------
+        >>> from rodlift import units
+        >>> from rodlift.pvt import BlackOil
+        >>> fluid = BlackOil(api=30.0, gas_sg=0.75, gor=units.scf_per_stb_to_m3_per_m3(500))
+        >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
+        16.855
         """
         t = as_array(temperature)
         if self.pvt_table is not None:
@@ -415,9 +458,28 @@ class BlackOil:
         Parameters
         ----------
         pressure
-            Absolute pressure, Pa.
+            Absolute pressure, Pa (scalar or array).
         temperature
-            Temperature, K.
+            Temperature, K (scalar or array, broadcast with ``pressure``).
+
+        Returns
+        -------
+        FluidProperties
+            Oil, water and gas properties in SI units; each field is a float for scalar
+            inputs, otherwise an array with the broadcast shape of the inputs.
+
+        Examples
+        --------
+        >>> from rodlift import units
+        >>> from rodlift.pvt import BlackOil
+        >>> fluid = BlackOil(api=30.0, gas_sg=0.75, gor=units.scf_per_stb_to_m3_per_m3(500))
+        >>> props = fluid.properties([5e6, 10e6, 30e6], units.degf_to_k(180))
+        >>> [round(v, 2) for v in props.rs.tolist()]
+        [21.21, 47.88, 89.05]
+        >>> [round(v, 3) for v in props.bo.tolist()]
+        [1.108, 1.177, 1.269]
+        >>> round(float(props.z[1]), 4)
+        0.8817
         """
         check_pressure("pressure", pressure)
         check_temperature("temperature", temperature)

@@ -124,6 +124,12 @@ def gas_column_pressure(
     y_n2, y_co2, y_h2s
         Mole fractions of non-hydrocarbon components.
 
+    Returns
+    -------
+    float or ndarray
+        Absolute pressure at the bottom of the column, Pa (an array when any argument
+        is an array, broadcast together).
+
     Examples
     --------
     Takacs (2015) Example 2.10: 4,500 ft, 300 psia, gas gravity 0.7, 100 °F at the
@@ -202,6 +208,12 @@ def annulus_void_fraction(
     superficial_liquid_velocity
         Liquid velocity in the annulus, m/s (0 for the stagnant column of a pumping
         well).
+
+    Returns
+    -------
+    float or ndarray
+        Gas void fraction ``f_g`` (gas volume over total volume in the annulus), as a
+        fraction 0-1 (an array when any argument is an array, broadcast together).
     """
     vsg, vsl = as_array(superficial_gas_velocity), as_array(superficial_liquid_velocity)
     rho_l, rho_g, sigma = as_array(liquid_density), as_array(gas_density), as_array(surface_tension)
@@ -296,6 +308,12 @@ def pump_intake_pressure(
         Depth steps of each column.
     y_n2, y_co2, y_h2s
         Mole fractions of non-hydrocarbon components of the gas.
+
+    Returns
+    -------
+    AnnulusPressure
+        Absolute pressures at the pump depth and at the fluid level, Pa, and the mean
+        gradient correction factor of the liquid column (dimensionless).
 
     Examples
     --------

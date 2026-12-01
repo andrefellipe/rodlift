@@ -39,7 +39,20 @@ class Rates:
 
     @classmethod
     def from_liquid(cls, liquid_rate: float, water_cut: float) -> Rates:
-        """Split a stock-tank liquid rate (m³/s) with the given water cut (0-1)."""
+        """Split a stock-tank liquid rate (m³/s) with the given water cut (0-1).
+
+        Parameters
+        ----------
+        liquid_rate
+            Stock-tank liquid rate (oil + water), m³/s.
+        water_cut
+            Water fraction of the stock-tank liquid, 0-1.
+
+        Returns
+        -------
+        Rates
+            Stock-tank oil and water rates, m³/s.
+        """
         require_finite("water_cut", water_cut)
         if not 0.0 <= water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {water_cut!r}"
@@ -84,6 +97,14 @@ def flow_state(
         Absolute pressure (Pa) and temperature (K).
     liquid_viscosity_method, liquid_density_method
         Oil-water mixing options.
+
+    Returns
+    -------
+    FlowState
+        In-situ flow conditions in the section, SI units: superficial velocities (m/s),
+        phase densities (kg/m³), viscosities (Pa·s), surface tension (N/m), the pipe
+        diameter, roughness (m) and inclination (rad from horizontal) and the stream
+        data some correlations need. With no free gas, ``vsg`` is 0.
     """
     area = section.diameter**2 * 3.141592653589793 / 4.0
     bo, bw, bg = _f(properties.bo), _f(properties.bw), _f(properties.bg)

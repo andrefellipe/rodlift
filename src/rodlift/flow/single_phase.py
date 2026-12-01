@@ -18,6 +18,20 @@ def single_phase_gradient(state: FlowState) -> GradientResult:
     The phase is liquid when the no-slip holdup is at least 0.9, gas otherwise. Friction
     uses :func:`rodlift.flow.friction.moody_friction_factor`. For gas, the acceleration
     term is included through the kinetic-energy group ``E_k = ρ v² / (g_c p)``.
+
+    Parameters
+    ----------
+    state
+        Local flow conditions (SI units). Only the density, viscosity and superficial
+        velocity of the flowing phase, the pipe diameter, roughness and inclination and
+        (for gas) the pressure are used.
+
+    Returns
+    -------
+    GradientResult
+        Friction, elevation and acceleration components of the pressure loss per unit
+        length in the flow direction, Pa/m (the acceleration term is 0 for liquid);
+        holdup 1 and regime ``LIQUID``, or holdup 0 and regime ``GAS``.
     """
     s = to_field(state)
     is_liquid = s.lam >= 0.9

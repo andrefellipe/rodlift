@@ -45,6 +45,8 @@ All notable changes to this project are documented here. The format follows
 - **Nodal analysis:** `operating_point` reported `"no_flow"` when the curves crossed
   below the first scanned rate (a fortieth of the maximum inflow rate by default); it now
   also searches below it.
+- `simulate` returned NumPy scalars for `liquid_rate`, `pump_displacement` and
+  `min_valve_spacing`; they are plain `float` as annotated.
 - **Tiny water cuts** (e.g. `1e-308`) no longer overflow in `BlackOil.properties`.
 - **Lasater's chart end:** past the chart's last point (p·γg/T = 6.7, gas mole fraction
   0.85) the solution GOR and the bubble point were held at the chart's last value
@@ -112,6 +114,9 @@ These names keep working with a `DeprecationWarning` and will be removed in 1.0:
 
 ### Documentation
 
+- **Docstrings:** every public function, method and class now documents each argument
+  and return value with its SI unit (and sign convention where there is one), and the
+  main entry points have runnable examples.
 - **Designing a rod-pumped well**: a worked guide from the well test to a checked design
   (inflow curve, pump size and speed, gearbox and structure ratings, rod stresses, and the
   fluid-level check after start-up). Its examples run in the test suite.

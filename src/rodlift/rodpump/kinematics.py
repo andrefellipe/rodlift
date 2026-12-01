@@ -124,11 +124,34 @@ class PolishedRodMotion(Protocol):
         ...
 
     def position(self, theta: float) -> float:
-        """Polished-rod position above the bottom of the stroke, m."""
+        """Polished-rod position above the bottom of the stroke, m.
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke in the direction of rotation, rad.
+
+        Returns
+        -------
+        float
+            Height of the polished rod above the bottom of the stroke, m (0 at
+            ``theta = 0``, upward positive).
+        """
         ...
 
     def velocity(self, theta: float) -> float:
-        """Polished-rod velocity, m/s (upward positive)."""
+        """Polished-rod velocity, m/s (upward positive).
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke in the direction of rotation, rad.
+
+        Returns
+        -------
+        float
+            Polished-rod velocity, m/s (upward positive).
+        """
         ...
 
 
@@ -147,6 +170,36 @@ class PumpingUnit:
     reverse_rotation
         Turn opposite to the API reference direction (Class I and air-balanced units
         only; Class III units must turn in the reference direction).
+
+    Examples
+    --------
+    A conventional (Class I) C-160D-173-100 unit on its longest stroke, at 8 strokes/min
+    (dimensions in inches, converted to metres):
+
+    >>> import math
+    >>> inch = 0.0254
+    >>> unit = PumpingUnit(
+    ...     geometry="class_i",
+    ...     a=111 * inch, c=96.05 * inch, p=114 * inch, r=37 * inch, k=151.34 * inch,
+    ...     i=96 * inch, strokes_per_minute=8.0,
+    ... )
+    >>> round(unit.stroke_length, 2), round(unit.stroke_length / inch, 1)  # m, in
+    (2.24, 88.3)
+
+    A quarter of a turn after the bottom of the stroke: position (m), torque factor (m)
+    and velocity (m/s, upward positive):
+
+    >>> round(unit.position(math.pi / 2), 2)
+    1.32
+    >>> round(unit.torque_factor(math.pi / 2), 2)
+    1.04
+    >>> round(unit.velocity(math.pi / 2), 2)
+    0.87
+
+    The upstroke takes a little more than half a turn of the crank (rad):
+
+    >>> round(unit.upstroke_angle, 2)
+    3.22
     """
 
     geometry: UnitGeometry
@@ -288,7 +341,20 @@ class PumpingUnit:
     @overload
     def api_crank_angle(self, theta: ArrayLike) -> FloatOrArray: ...
     def api_crank_angle(self, theta: ArrayLike) -> FloatOrArray:
-        """API Spec 11E crank angle (rad) of the motion angle ``theta`` (rad from bottom)."""
+        """API Spec 11E crank angle (rad) of the motion angle ``theta`` (rad from bottom).
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke in the direction of rotation, rad
+            (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Crank angle in the API Spec 11E convention of the unit's geometry (see the
+            module description), rad, in [0, 2π).
+        """
         return self._evaluate(self._api_crank_angle, theta)
 
     def _position(self, theta: Any, ops: _Ops) -> Any:
@@ -305,6 +371,18 @@ class PumpingUnit:
         """Polished-rod position above the bottom of the stroke, m.
 
         ``theta`` (rad from the bottom of the stroke) may be a scalar or an array.
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke in the direction of rotation, rad
+            (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Height of the polished rod above the bottom of the stroke, m (0 at
+            ``theta = 0``, upward positive).
         """
         return self._evaluate(self._position, theta)
 
@@ -322,6 +400,18 @@ class PumpingUnit:
         Torque on the crankshaft per unit polished-rod load; equal to the derivative of
         the polished-rod position with respect to the crank angle in the direction of
         rotation, so positive on the upstroke. ``theta`` may be a scalar or an array.
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke in the direction of rotation, rad
+            (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Torque factor, m (N·m of crankshaft torque per N of polished-rod load);
+            positive on the upstroke, negative on the downstroke.
         """
         return self._evaluate(self._torque_factor, theta)
 
@@ -330,7 +420,20 @@ class PumpingUnit:
     @overload
     def velocity(self, theta: ArrayLike) -> FloatOrArray: ...
     def velocity(self, theta: ArrayLike) -> FloatOrArray:
-        """Polished-rod velocity ``TF ω``, m/s (upward positive); scalar or array ``theta``."""
+        """Polished-rod velocity ``TF ω``, m/s (upward positive); scalar or array ``theta``.
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke in the direction of rotation, rad
+            (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Polished-rod velocity at the unit's constant crank speed, m/s (upward
+            positive).
+        """
         return self.torque_factor(theta) * self.angular_speed
 
     def _acceleration(self, theta: Any, ops: _Ops) -> Any:
@@ -396,5 +499,17 @@ class PumpingUnit:
         of each geometry (for Class III units the rod moves opposite to Svinos' beam
         angle; for air-balanced units his crank angle runs counter to the API one).
         ``theta`` may be a scalar or an array.
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke in the direction of rotation, rad
+            (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Polished-rod acceleration at the unit's constant crank speed, m/s² (upward
+            positive).
         """
         return self._evaluate(self._acceleration, theta)

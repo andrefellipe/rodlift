@@ -61,6 +61,11 @@ def shiu_beggs_relaxation_distance(
         Flowing wellhead pressure, Pa absolute (optional; selects Set 1). Must be
         above atmospheric pressure.
 
+    Returns
+    -------
+    float
+        Relaxation distance ``A``, m.
+
     Examples
     --------
     The worked example of Shiu & Beggs (1980): 9.329 lbm/s, 3-in. tubing, 24 °API,
@@ -148,7 +153,18 @@ class TemperatureProfile:
             require_finite("relaxation_distance", self.relaxation_distance, positive=True)
 
     def surrounding(self, distance: float) -> float:
-        """Surrounding temperature at ``distance`` m from the inlet, K."""
+        """Surrounding temperature at ``distance`` m from the inlet, K.
+
+        Parameters
+        ----------
+        distance
+            Distance from the pipe inlet, measured along the pipe, m.
+
+        Returns
+        -------
+        float
+            Surrounding (geothermal) temperature at that distance, K.
+        """
         return self.inlet_temperature + (self.outlet_temperature - self.inlet_temperature) * (
             distance / self.length
         )

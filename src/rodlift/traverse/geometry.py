@@ -57,6 +57,11 @@ class Pipe:
 
     For a producing well the inlet is the bottom (perforations or pump) and the outlet
     the wellhead; for a pipeline, inlet and outlet follow the flow.
+
+    Attributes
+    ----------
+    sections
+        The straight sections, from inlet to outlet (at least one).
     """
 
     sections: tuple[PipeSection, ...]
@@ -68,7 +73,32 @@ class Pipe:
 
     @classmethod
     def vertical_well(cls, depth: float, diameter: float, roughness: float = 4.572e-5) -> Pipe:
-        """A vertical well of ``depth`` metres, flow upward."""
+        """A vertical well of ``depth`` metres, flow upward.
+
+        Parameters
+        ----------
+        depth
+            Depth of the bottom of the well (length of the single vertical section), m.
+        diameter
+            Inside diameter of the flow conduit, m.
+        roughness
+            Absolute wall roughness, m (default: commercial steel, 0.0457 mm).
+
+        Returns
+        -------
+        Pipe
+            A pipe with one section inclined +π/2 rad from horizontal, whose inlet is
+            the bottom of the well and whose outlet is the wellhead.
+
+        Examples
+        --------
+        >>> from rodlift.traverse import Pipe
+        >>> well = Pipe.vertical_well(depth=2000.0, diameter=0.062)
+        >>> len(well.sections)
+        1
+        >>> well.length, well.rise  # m
+        (2000.0, 2000.0)
+        """
         return cls(
             (
                 PipeSection(
@@ -85,7 +115,25 @@ class Pipe:
         diameter: float,
         roughness: float = 4.572e-5,
     ) -> Pipe:
-        """A single straight section."""
+        """A single straight section.
+
+        Parameters
+        ----------
+        length
+            Measured length, m.
+        inclination
+            Angle from horizontal in the flow direction, rad (positive for uphill flow,
+            within ±π/2).
+        diameter
+            Inside diameter, m.
+        roughness
+            Absolute wall roughness, m (default: commercial steel, 0.0457 mm).
+
+        Returns
+        -------
+        Pipe
+            A pipe with one section of the given length, inclination and diameter.
+        """
         return cls(
             (
                 PipeSection(

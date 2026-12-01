@@ -474,3 +474,9 @@ def test_plunger_root_solver_exits() -> None:
     root = _root(lambda x: x * x - 2.0, 0.0, 3.0, 1e-6)  # the tolerance simulate uses
     assert root == pytest.approx(math.sqrt(2.0), abs=1e-5)
     assert _root(math.exp, 0.0, 1.0, 1e-9) is None  # no root
+
+
+def test_scalar_results_are_plain_floats() -> None:
+    r = run(cycles=2)
+    for name in ("liquid_rate", "pump_displacement", "discharge_pressure", "min_valve_spacing"):
+        assert type(getattr(r, name)) is float, name

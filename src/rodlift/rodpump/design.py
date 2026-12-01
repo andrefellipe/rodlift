@@ -129,14 +129,20 @@ def goodman_allowable_stress(
     Parameters
     ----------
     min_stress
-        Minimum rod stress ``S_min`` over the pumping cycle, Pa.
+        Minimum rod stress ``S_min`` over the pumping cycle, Pa (tension positive).
     tensile_strength
         Minimum tensile strength ``T`` of the rod material, Pa (see
         :data:`ROD_GRADE_TENSILE_STRENGTH`).
     service_factor
-        ``SF`` (see :data:`SERVICE_FACTORS`), positive.
+        ``SF`` (see :data:`SERVICE_FACTORS`), dimensionless, positive.
     method
         ``"api"``, ``"high_strength"`` or ``"premium_connection"``.
+
+    Returns
+    -------
+    float or ndarray
+        Allowable maximum rod stress ``S_a``, Pa (tension positive); an array when any
+        of the inputs is one (broadcast together).
 
     Examples
     --------
@@ -238,12 +244,18 @@ def rod_string_loading(
     tensile_strength
         Minimum tensile strength, Pa: one value, or one per section (top first).
     service_factor
-        ``SF``.
+        ``SF``, dimensionless, positive.
     method
         Form of the allowable-stress line (see :func:`goodman_allowable_stress`).
     derating
-        Factor on the allowable stress, e.g. for slimhole couplings (Takacs Table 3.15):
-        one value or one per section.
+        Factor on the allowable stress, e.g. for slimhole couplings (Takacs Table 3.15),
+        dimensionless, in (0, 1]: one value or one per section.
+
+    Returns
+    -------
+    RodStringLoading
+        Stresses (Pa, tension positive), stress loading (percent of allowable) and
+        actual service factor of each section, top first.
     """
     n = len(rods.sections)
     strengths = _per_section(tensile_strength, n, "tensile_strength")
@@ -336,7 +348,13 @@ def critical_pumping_speed(
         Unit geometry: ``"class_i"``, ``"air_balanced"`` or ``"class_iii"`` (as in
         :class:`~rodlift.rodpump.PumpingUnit`).
     constant
-        ``C`` to use instead of the unit type's value.
+        ``C`` to use instead of the unit type's value (for a stroke in inches and a speed
+        in strokes/min, as in the formula above).
+
+    Returns
+    -------
+    float or ndarray
+        Critical pumping speed, strokes/min (an array for an array of stroke lengths).
 
     Examples
     --------
@@ -384,6 +402,12 @@ def reducer_rating_speed(torque_rating: ArrayLike) -> FloatOrArray:
     ----------
     torque_rating
         Peak torque rating of the gear reducer, N·m.
+
+    Returns
+    -------
+    float or ndarray
+        Nominal pumping speed of the rating, strokes/min (an array for an array of
+        ratings).
     """
     t = as_array(torque_rating) / _INLBF
     if np.any(~(t > 0.0)):
@@ -448,6 +472,18 @@ def parse_unit_designation(designation: str) -> UnitRating:
     Table 2 omits it), the reducer peak torque rating in thousands of in·lbf with a
     letter for the gear reduction (optional), the structure capacity in hundreds of lbf,
     and the maximum stroke in inches (Takacs 2015, §3.7.4).
+
+    Parameters
+    ----------
+    designation
+        Unit designation, e.g. ``"C-228D-213-86"`` (case and surrounding spaces are
+        ignored; the geometry and reduction letters are optional).
+
+    Returns
+    -------
+    UnitRating
+        Peak torque rating (N·m), structure capacity (N) and maximum stroke (m),
+        converted to SI, with the geometry and reduction letters.
 
     Examples
     --------
@@ -545,10 +581,23 @@ def check_pumping_unit(
     torque
         Result of :func:`~rodlift.rodpump.torque_analysis` for the card, if available.
     strokes_per_minute
-        Pumping speed, for the speed check.
+        Pumping speed, strokes/min, for the speed check.
     unit
         Unit type for the critical speed; by default from the designation's geometry
         letter.
+
+    Returns
+    -------
+    PumpingUnitCheck
+        Torque, structure, stroke and speed loadings, percent of the ratings, with the
+        critical and rating speeds, strokes/min. Loadings that cannot be evaluated (no
+        torque analysis, no speed) are NaN.
+
+    Examples
+    --------
+    The guide "Designing a rod-pumped well" checks each candidate design against a
+    C-160D-173-100 unit:
+    ``check_pumping_unit("C-160D-173-100", result, torque, strokes_per_minute=speed)``.
     """
     if isinstance(rating, str):
         rating = parse_unit_designation(rating)
