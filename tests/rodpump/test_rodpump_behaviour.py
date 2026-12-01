@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -19,7 +20,9 @@ from rodlift.rodpump import (
     SurfaceMotion,
     Tubing,
     damping_coefficients,
+    discharge_pressure,
     free_gas_fraction,
+    pump_fluid,
     simulate,
 )
 from rodlift.rodpump.damping import annulus_k1, annulus_k2
@@ -105,7 +108,70 @@ def test_annulus_factors_and_damping() -> None:
     )  # fmt: skip
     gibbs = math.pi * 5000.0 * 0.05 / (2 * 1300.0)
     assert d.downstroke == pytest.approx(gibbs)
-    assert d.upstroke in (pytest.approx(gibbs), pytest.approx(2 * gibbs))
+    assert d.upstroke == pytest.approx(gibbs)
+
+
+def test_damping_is_continuous_in_viscosity() -> None:
+    # 3/4 in rods in 2.441 in tubing with a 2.25 in plunger: Lea's upstroke term is
+    # negative; it is floored at zero, so the coefficient stays at Gibbs' value for
+    # any viscosity (no jump at mu > 0) and never falls below it.
+    kw: dict[str, Any] = {
+        "sound_speed": 5000.0, "rod_length": 1300.0, "damping_factor": 0.05,
+        "rod_diameter": 0.75 * 0.0254, "rod_density": 7850.0,
+        "tubing_inner_diameter": 2.441 * 0.0254, "plunger_area": math.pi * (2.25 * 0.0254) ** 2 / 4,
+    }  # fmt: skip
+    gibbs = math.pi * 5000.0 * 0.05 / (2 * 1300.0)
+    for mu in (0.0, 1e-6, 1e-3, 0.1):
+        d = damping_coefficients(viscosity=mu, **kw)
+        assert d.upstroke == pytest.approx(gibbs)
+        assert d.downstroke >= gibbs
+    # Small plunger: the annulus term is positive and grows with the viscosity.
+    small = {**kw, "plunger_area": math.pi * (1.25 * 0.0254) ** 2 / 4}
+    ups = [damping_coefficients(viscosity=mu, **small).upstroke for mu in (0.0, 1e-3, 1e-2)]
+    assert ups[0] == pytest.approx(gibbs)
+    assert ups[0] < ups[1] < ups[2]
+
+
+def test_pump_fluid_separates_only_free_gas() -> None:
+    fluid = BlackOil(api=35.0, gas_sg=0.75, gor=90.0, water_cut=0.3)
+    p, t = 5.5e6, 340.0
+    props = fluid.properties(p, t)
+    fw, rs, rw = 0.3, float(props.rs), float(props.rw)
+    free = (fluid.gor - rs) * (1 - fw) - rw * fw  # free gas per stock-tank liquid
+    for es in (0.0, 0.4, 1.0):
+        admitted = pump_fluid(fluid, p, t, gas_separation_efficiency=es)
+        # Only free gas is vented: R' = R - Es * free / (1 - fw); dissolved gas stays.
+        assert admitted.gor == pytest.approx(fluid.gor - es * free / (1 - fw), rel=1e-12)
+        assert admitted.gor >= rs * (1 - 1e-12)
+        # Free gas entering the pump: (1 - Es) times the intake value (gravity kept: ~1 %).
+        a = free_gas_fraction(admitted, p, t)
+        b = free_gas_fraction(fluid, p, t, gas_separation_efficiency=es)
+        assert a == pytest.approx(b, rel=0.02, abs=1e-9)
+    assert pump_fluid(fluid, p, t, gas_separation_efficiency=0.0) is fluid
+    # Above the bubble point there is no free gas to separate.
+    assert pump_fluid(fluid, 4e7, t, gas_separation_efficiency=0.9).gor == fluid.gor
+    with pytest.raises(ValueError, match="gas_separation_efficiency"):
+        pump_fluid(fluid, p, t, gas_separation_efficiency=1.5)
+
+
+def test_discharge_pressure_keeps_dissolved_gas() -> None:
+    # The old treatment (GOR x (1 - Es)) also removed dissolved gas and made the tubing
+    # column too heavy; with only free gas vented the discharge pressure is lower.
+    rods = RodString(
+        (RodSection(length=1500.0, diameter=0.875 * 0.0254),), polished_rod_diameter=0.0318
+    )
+    tubing = Tubing(inner_diameter=2.441 * 0.0254, outer_diameter=2.875 * 0.0254, anchored=True)
+    fluid = BlackOil(api=35.0, gas_sg=0.75, gor=89.0, water_cut=0.5)
+    kw: dict[str, Any] = {
+        "liquid_rate": 100 / 86400, "wellhead_pressure": 1.0e6,
+        "pump_temperature": 340.0, "surface_temperature": 300.0,
+    }  # fmt: skip
+    pd = discharge_pressure(rods, tubing, fluid, gas_separation_efficiency=0.7,
+                            intake_pressure=5.5e6, **kw)  # fmt: skip
+    old = discharge_pressure(rods, tubing, replace(fluid, gor=fluid.gor * 0.3), **kw)
+    assert pd < old
+    with pytest.raises(ValueError, match="intake_pressure"):
+        discharge_pressure(rods, tubing, fluid, gas_separation_efficiency=0.7, **kw)
 
 
 # --------------------------------------------------------------------------- #

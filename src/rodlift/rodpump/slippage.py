@@ -2,10 +2,11 @@
 
 On the upstroke the travelling valve is closed and the pressure difference across the
 plunger (pump discharge pressure minus barrel pressure) drives liquid down through the
-plunger-barrel clearance. The leaked volume does not reach the surface:
-the delivered rate is the pump displacement less the slippage (Takacs [Takacs2015]_,
-Eq. 4.91). Every method returns the rate averaged over the pumping cycle, in m³/s at
-pump conditions; it is meant to be compared with ``RodPumpResult.pump_displacement``.
+plunger-barrel clearance. The leaked volume does not reach the surface: the delivered
+rate is the pump displacement less the slippage (Takacs [Takacs2015]_, Eq. 4.91). Every
+method returns the rate averaged over the pumping cycle, in m³/s at pump conditions, to
+be compared with ``RodPumpResult.pump_displacement``; the numeric arguments may be
+arrays, broadcast together.
 
 Methods
 -------
@@ -72,9 +73,13 @@ from __future__ import annotations
 
 import math
 import warnings
+from collections.abc import Callable
 from typing import Final, Literal, TypeAlias
 
+import numpy as np
+
 from rodlift import units
+from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import require_finite
 from rodlift.exceptions import CorrelationRangeWarning
 
@@ -191,7 +196,7 @@ def _laminar(
     return 0.5 * (pressure_flow + drag_flow)
 
 
-def plunger_slippage(
+def _slippage_one(
     *,
     plunger_diameter: float,
     clearance: float,
@@ -203,6 +208,140 @@ def plunger_slippage(
     stroke_length: float | None = None,
     eccentricity: float = 0.0,
 ) -> float:
+    """Scalar :func:`plunger_slippage`."""
+    _check(
+        plunger_diameter,
+        plunger_length,
+        pressure_difference,
+        viscosity,
+        eccentricity,
+        method,
+        strokes_per_minute,
+        stroke_length,
+    )
+    require_finite("clearance", clearance, positive=True)
+    if clearance >= plunger_diameter:
+        msg = "clearance must be smaller than plunger_diameter"
+        raise ValueError(msg)
+    if method == "laminar":
+        return _laminar(
+            plunger_diameter + 0.5 * clearance,
+            clearance,
+            plunger_length,
+            pressure_difference,
+            viscosity,
+            eccentricity,
+            strokes_per_minute,
+            stroke_length,
+        )
+    speed = 1.0
+    if method == "patterson_2007":
+        assert strokes_per_minute is not None  # checked above
+        _warn_range(plunger_diameter, clearance, strokes_per_minute, stacklevel=4)
+        speed = 1.0 + 0.14 * strokes_per_minute
+    k, a_d, b_c = _POWER_LAWS[method]
+    bpd = (
+        k
+        * speed
+        * (plunger_diameter / units.INCH) ** a_d
+        * (pressure_difference / units.PSI)
+        * (clearance / units.INCH) ** b_c
+        / ((viscosity / units.CP) * (plunger_length / units.INCH))
+    )
+    return float(bpd * _BPD)
+
+
+def _clearance_one(
+    slippage: float,
+    *,
+    plunger_diameter: float,
+    plunger_length: float,
+    pressure_difference: float,
+    viscosity: float,
+    method: SlippageMethod = "patterson_2007",
+    strokes_per_minute: float | None = None,
+    stroke_length: float | None = None,
+    eccentricity: float = 0.0,
+) -> float:
+    """Scalar :func:`plunger_clearance`."""
+    _check(
+        plunger_diameter,
+        plunger_length,
+        pressure_difference,
+        viscosity,
+        eccentricity,
+        method,
+        strokes_per_minute,
+        stroke_length,
+    )
+    require_finite("slippage", slippage, positive=True)
+    if pressure_difference <= 0.0 and not (method == "laminar" and stroke_length):
+        msg = "pressure_difference must be positive to find a clearance"
+        raise ValueError(msg)
+
+    def residual(c: float) -> float:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)
+            q = _slippage_one(
+                plunger_diameter=plunger_diameter,
+                clearance=c,
+                plunger_length=plunger_length,
+                pressure_difference=pressure_difference,
+                viscosity=viscosity,
+                method=method,
+                strokes_per_minute=strokes_per_minute,
+                stroke_length=stroke_length,
+                eccentricity=eccentricity,
+            )
+        return q - slippage
+
+    # Slippage increases monotonically with the clearance: bisection on a log scale
+    # (60 halvings of a range of 20 in ln C leave a relative width of about 1e-17).
+    lo, hi = 1e-9 * plunger_diameter, 0.5 * plunger_diameter
+    if residual(hi) < 0.0:
+        msg = "the slippage cannot be reached with a clearance below half the plunger diameter"
+        raise ValueError(msg)
+    for _ in range(60):
+        mid = math.sqrt(lo * hi)
+        if residual(mid) < 0.0:
+            lo = mid
+        else:
+            hi = mid
+    c = math.sqrt(lo * hi)
+    if method == "patterson_2007":
+        assert strokes_per_minute is not None
+        _warn_range(plunger_diameter, c, strokes_per_minute, stacklevel=4)
+    return c
+
+
+def _broadcast(
+    fn: Callable[..., float], arrays: dict[str, ArrayLike | None], **fixed: object
+) -> FloatOrArray:
+    """Evaluate a scalar function over broadcast array arguments (None passed through)."""
+    given = {k: as_array(v) for k, v in arrays.items() if v is not None}
+    nones = {k: None for k, v in arrays.items() if v is None}
+    shaped = dict(zip(given, np.broadcast_arrays(*given.values()), strict=True))
+    shape = np.broadcast_shapes(*(a.shape for a in given.values()))
+    if shape == ():
+        return fn(**{k: float(a) for k, a in shaped.items()}, **nones, **fixed)
+    out = np.empty(shape)
+    for idx in np.ndindex(shape):
+        out[idx] = fn(**{k: float(a[idx]) for k, a in shaped.items()}, **nones, **fixed)
+    return out
+
+
+def plunger_slippage(
+    *,
+    plunger_diameter: ArrayLike,
+    clearance: ArrayLike,
+    plunger_length: ArrayLike,
+    pressure_difference: ArrayLike,
+    viscosity: ArrayLike,
+    method: SlippageMethod = "patterson_2007",
+    strokes_per_minute: ArrayLike | None = None,
+    stroke_length: ArrayLike | None = None,
+    eccentricity: ArrayLike = 0.0,
+) -> FloatOrArray:
     """Liquid slippage past the plunger, averaged over the pumping cycle, m³/s.
 
     Parameters
@@ -236,60 +375,34 @@ def plunger_slippage(
         ``"patterson_2007"`` with a plunger diameter, clearance or pumping speed outside
         the tested range.
     """
-    _check(
-        plunger_diameter,
-        plunger_length,
-        pressure_difference,
-        viscosity,
-        eccentricity,
-        method,
-        strokes_per_minute,
-        stroke_length,
+    return _broadcast(
+        _slippage_one,
+        {
+            "plunger_diameter": plunger_diameter,
+            "clearance": clearance,
+            "plunger_length": plunger_length,
+            "pressure_difference": pressure_difference,
+            "viscosity": viscosity,
+            "strokes_per_minute": strokes_per_minute,
+            "stroke_length": stroke_length,
+            "eccentricity": eccentricity,
+        },
+        method=method,
     )
-    require_finite("clearance", clearance, positive=True)
-    if clearance >= plunger_diameter:
-        msg = "clearance must be smaller than plunger_diameter"
-        raise ValueError(msg)
-    if method == "laminar":
-        return _laminar(
-            plunger_diameter + 0.5 * clearance,
-            clearance,
-            plunger_length,
-            pressure_difference,
-            viscosity,
-            eccentricity,
-            strokes_per_minute,
-            stroke_length,
-        )
-    speed = 1.0
-    if method == "patterson_2007":
-        assert strokes_per_minute is not None  # checked above
-        _warn_range(plunger_diameter, clearance, strokes_per_minute, stacklevel=3)
-        speed = 1.0 + 0.14 * strokes_per_minute
-    k, a_d, b_c = _POWER_LAWS[method]
-    bpd = (
-        k
-        * speed
-        * (plunger_diameter / units.INCH) ** a_d
-        * (pressure_difference / units.PSI)
-        * (clearance / units.INCH) ** b_c
-        / ((viscosity / units.CP) * (plunger_length / units.INCH))
-    )
-    return float(bpd * _BPD)
 
 
 def plunger_clearance(
-    slippage: float,
+    slippage: ArrayLike,
     *,
-    plunger_diameter: float,
-    plunger_length: float,
-    pressure_difference: float,
-    viscosity: float,
+    plunger_diameter: ArrayLike,
+    plunger_length: ArrayLike,
+    pressure_difference: ArrayLike,
+    viscosity: ArrayLike,
     method: SlippageMethod = "patterson_2007",
-    strokes_per_minute: float | None = None,
-    stroke_length: float | None = None,
-    eccentricity: float = 0.0,
-) -> float:
+    strokes_per_minute: ArrayLike | None = None,
+    stroke_length: ArrayLike | None = None,
+    eccentricity: ArrayLike = 0.0,
+) -> FloatOrArray:
     """Diametral clearance that gives a slippage rate, m (the inverse of :func:`plunger_slippage`).
 
     Rowlan, McCoy & Lea [Rowlan2012]_ choose the clearance whose slippage is a small
@@ -304,51 +417,17 @@ def plunger_clearance(
 strokes_per_minute, stroke_length, eccentricity
         As in :func:`plunger_slippage`.
     """
-    _check(
-        plunger_diameter,
-        plunger_length,
-        pressure_difference,
-        viscosity,
-        eccentricity,
-        method,
-        strokes_per_minute,
-        stroke_length,
+    return _broadcast(
+        _clearance_one,
+        {
+            "slippage": slippage,
+            "plunger_diameter": plunger_diameter,
+            "plunger_length": plunger_length,
+            "pressure_difference": pressure_difference,
+            "viscosity": viscosity,
+            "strokes_per_minute": strokes_per_minute,
+            "stroke_length": stroke_length,
+            "eccentricity": eccentricity,
+        },
+        method=method,
     )
-    require_finite("slippage", slippage, positive=True)
-    if pressure_difference <= 0.0 and not (method == "laminar" and stroke_length):
-        msg = "pressure_difference must be positive to find a clearance"
-        raise ValueError(msg)
-
-    def residual(c: float) -> float:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", CorrelationRangeWarning)
-            q = plunger_slippage(
-                plunger_diameter=plunger_diameter,
-                clearance=c,
-                plunger_length=plunger_length,
-                pressure_difference=pressure_difference,
-                viscosity=viscosity,
-                method=method,
-                strokes_per_minute=strokes_per_minute,
-                stroke_length=stroke_length,
-                eccentricity=eccentricity,
-            )
-        return q - slippage
-
-    # Slippage increases monotonically with the clearance: bisection on a log scale
-    # (60 halvings of a range of 20 in ln C leave a relative width of about 1e-17).
-    lo, hi = 1e-9 * plunger_diameter, 0.5 * plunger_diameter
-    if residual(hi) < 0.0:
-        msg = "the slippage cannot be reached with a clearance below half the plunger diameter"
-        raise ValueError(msg)
-    for _ in range(60):
-        mid = math.sqrt(lo * hi)
-        if residual(mid) < 0.0:
-            lo = mid
-        else:
-            hi = mid
-    c = math.sqrt(lo * hi)
-    if method == "patterson_2007":
-        assert strokes_per_minute is not None
-        _warn_range(plunger_diameter, c, strokes_per_minute, stacklevel=3)
-    return c

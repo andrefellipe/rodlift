@@ -23,7 +23,6 @@ References
 
 from __future__ import annotations
 
-import dataclasses
 import math
 import warnings
 from collections.abc import Callable
@@ -43,6 +42,7 @@ from rodlift.rodpump.intake import (
     WATER_COMPRESSIBILITY,
     free_gas_fraction,
     liquid_compressibility,
+    pump_fluid,
     surface_liquid_rate,
 )
 from rodlift.rodpump.kinematics import PolishedRodMotion
@@ -126,16 +126,30 @@ def discharge_pressure(
     pump_temperature: float,
     surface_temperature: float,
     gas_separation_efficiency: float = 0.0,
+    intake_pressure: float | None = None,
     method: CorrelationName = "hagedorn_brown_modified",
     roughness: float = 1.83e-4,
 ) -> float:
     """Pump discharge pressure from a flowing traverse down the tubing-rod annulus, Pa.
 
     The tubing flow is computed with the hydraulic diameter of the annulus around the
-    bottom rod section and the gas left after downhole separation.
+    bottom rod section and the gas left after downhole separation (see
+    :func:`~rodlift.rodpump.pump_fluid`), which needs the pump ``intake_pressure`` (Pa)
+    when ``gas_separation_efficiency`` is positive.
     """
-    # Same fluid (all options, e.g. measured viscosities), less the separated gas.
-    tubing_fluid = dataclasses.replace(fluid, gor=fluid.gor * (1.0 - gas_separation_efficiency))
+    if gas_separation_efficiency > 0.0:
+        if intake_pressure is None:
+            msg = "intake_pressure is needed when gas_separation_efficiency is positive"
+            raise ValueError(msg)
+        # Same fluid (all options, e.g. measured viscosities), less the vented free gas.
+        tubing_fluid = pump_fluid(
+            fluid,
+            intake_pressure,
+            pump_temperature,
+            gas_separation_efficiency=gas_separation_efficiency,
+        )
+    else:
+        tubing_fluid = fluid
     depth = rods.length
     hydraulic = tubing.inner_diameter - rods.sections[-1].diameter
     segments = min(max(int(depth / units.FT / 328.0), 1), 99)
@@ -284,12 +298,7 @@ class _RodModel:
         kl = liquid_compressibility(
             self.fluid, self.pb, self.t_pump, water_compressibility=self.water_compressibility
         )
-        al = free_gas_fraction(
-            self.fluid,
-            self.pb,
-            self.t_pump,
-            gas_separation_efficiency=self.pump.gas_separation_efficiency,
-        )
+        al = free_gas_fraction(self.fluid, self.pb, self.t_pump)
         a0, ds0, pd, ap = self.area[0], self.ds[0], self.pd, self.ap
         f_prev = (pd - self.pb) * ap - pd * a0
 
@@ -626,6 +635,7 @@ def simulate(
             pump_temperature=pump_temperature,
             surface_temperature=surface_temperature,
             gas_separation_efficiency=es,
+            intake_pressure=intake_pressure,
         )
     else:
         pd = discharge_pressure
@@ -641,7 +651,9 @@ def simulate(
         rods,
         tubing,
         pump,
-        fluid,
+        # The chamber holds the fluid admitted after downhole separation; its free gas at
+        # any chamber pressure is in equilibrium with the gas admitted.
+        pump_fluid(fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es),
         dt=dt,
         pd=pd,
         psuc=intake_pressure,

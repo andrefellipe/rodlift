@@ -6,8 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `discharge_pressure(..., gas_separation_efficiency=...)` with a positive efficiency now
+  requires the pump `intake_pressure` (only the free gas at the intake can be
+  separated); calls without it raise `ValueError`.
+
 ### Fixed
 
+- **Downhole gas separation** removed a share of all the gas, dissolved gas included:
+  the tubing above the pump carried `GOR × (1 − E_s)` (making the discharge pressure
+  too high, e.g. by 7 % at a high intake pressure) and the pump chamber recomputed the
+  separated free gas at every chamber pressure (too much gas when compressed). Only the
+  free gas at the intake is now separated (`pump_fluid`), and the chamber and tubing
+  carry the admitted fluid.
+- **Rod–fluid damping** jumped to twice Gibbs' coefficient on the upstroke wherever
+  Lea's annulus term was negative, so any non-zero viscosity changed the damping
+  discontinuously; the annulus term is now floored at zero (both strokes).
 - **Near-dead oil:** Standing's bubble point turned negative below a few scf/STB (NaN
   viscosity, failed traverses and simulations); `BlackOil.bubble_point` is now at least
   standard pressure.
@@ -35,8 +50,8 @@ All notable changes to this project are documented here. The format follows
   with pumping speed), Patterson et al. (2000), the modified Robinson–Reekstin equation
   (Patterson & Williams 1998) or laminar gap-flow theory with plunger eccentricity and
   motion (Tao & Donovan 1955; Rowlan, McCoy & Lea 2012); `plunger_clearance` inverts it
-  to choose a clearance. Verified against Takacs (2015) Example 4.13 and the 2007
-  test-well data.
+  to choose a clearance; both accept arrays. Verified against Takacs (2015) Example 4.13
+  and the 2007 test-well data.
 - **Inflow performance** (`rodlift.inflow`): constant productivity index (and Darcy's
   radial productivity index), Vogel (1968) with Standing's (1970) flow efficiency,
   Fetkovich (1973) with a multi-rate fit, Brown's composite curve for oil and water, and

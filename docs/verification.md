@@ -158,6 +158,20 @@ documentation. Notable cases:
 
 - **Rod damping** adds Lea's viscous annulus term to Gibbs' coefficient; Lea presents
   them as alternatives. Set the fluid viscosity to zero for Gibbs damping alone.
+  Where Lea's upstroke term would be negative (a large plunger in a narrow annulus), it
+  is set to zero, so the damping never falls below Gibbs' value and changes continuously
+  with the viscosity.
+- **Gas separated downhole** is taken from the free gas at the pump intake only; the gas
+  still dissolved stays with the liquid. The pump chamber and the tubing above it carry
+  the admitted fluid (its GOR lowered by the vented gas, gas gravity unchanged).
+- **Rod inertia and stiffness** use the bare steel density and E = 30×10⁶ psi: the wave
+  speed is about 5,130 m/s (16,840 ft/s). The coupling factor 1.0868 adds to the rod
+  weight but not to the inertia, and API RP 11L's rod constants correspond to
+  E ≈ 30.7×10⁶ psi; published practice often quotes about 16,300 ft/s including the
+  couplings (Takacs 2015). Adding the coupling mass to the inertia does not improve the
+  agreement with Takacs' worked examples (some quantities closer, the RP 11L minimum
+  loads farther), so the bare-steel values are kept; both can be changed through
+  `RodString(density=..., elastic_modulus=..., weight_factor=...)`.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
 - **Hasan & Kabir in downward flow** is outside the model: slip uses its horizontal limit

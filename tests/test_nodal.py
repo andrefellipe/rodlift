@@ -146,13 +146,15 @@ def test_rod_pump_operating_point_balances_pump_and_reservoir() -> None:
     run = simulate(
         RODS, TUBING, PUMP, MOTION, FLUID, intake_pressure=r.intake_pressure, **CONDITIONS
     )
-    slip = plunger_slippage(
-        plunger_diameter=PUMP.plunger_diameter,
-        clearance=0.006 * IN,
-        plunger_length=48 * IN,
-        pressure_difference=run.discharge_pressure - r.intake_pressure,
-        viscosity=0.01,
-        strokes_per_minute=8.0,
+    slip = float(
+        plunger_slippage(
+            plunger_diameter=PUMP.plunger_diameter,
+            clearance=0.006 * IN,
+            plunger_length=48 * IN,
+            pressure_difference=run.discharge_pressure - r.intake_pressure,
+            viscosity=0.01,
+            strokes_per_minute=8.0,
+        )
     )
     assert r.slippage == pytest.approx(slip, rel=1e-9)
     delivered = surface_liquid_rate(FLUID, r.intake_pressure, 340.0, run.pump_displacement - slip)

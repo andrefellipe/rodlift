@@ -312,14 +312,16 @@ surface_temperature, fluid_viscosity, points_per_cycle
             )
             slip = 0.0
             if plunger_clearance is not None and plunger_length is not None:
-                slip = plunger_slippage(
-                    plunger_diameter=pump.plunger_diameter,
-                    clearance=plunger_clearance,
-                    plunger_length=plunger_length,
-                    pressure_difference=max(result.discharge_pressure - p, 0.0),
-                    viscosity=viscosity,
-                    method=slippage_method,
-                    strokes_per_minute=motion.strokes_per_minute,
+                slip = float(
+                    plunger_slippage(
+                        plunger_diameter=pump.plunger_diameter,
+                        clearance=plunger_clearance,
+                        plunger_length=plunger_length,
+                        pressure_difference=max(result.discharge_pressure - p, 0.0),
+                        viscosity=viscosity,
+                        method=slippage_method,
+                        strokes_per_minute=motion.strokes_per_minute,
+                    )
                 )
             net = max(result.pump_displacement - slip, 0.0)
             rate = surface_liquid_rate(
