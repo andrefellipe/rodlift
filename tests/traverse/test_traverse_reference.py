@@ -67,7 +67,14 @@ def _id(case: dict[str, Any]) -> str:
     return f"{x['method']}-{x['start']}-{x['angv']:.0f}deg"
 
 
-@pytest.mark.parametrize("case", CASES, ids=[_id(c) for c in CASES])
+@pytest.mark.parametrize(
+    "case",
+    [
+        # Dukler's chart holdup is iterated in every segment: the slowest method.
+        pytest.param(c, id=_id(c), marks=[pytest.mark.slow] * (c["inputs"]["method"] == "dukler"))
+        for c in CASES
+    ],
+)
 def test_traverse_matches_reference(case: dict[str, Any]) -> None:
     x, out = case["inputs"], case["outputs"]
     nodes = out["nodes"]
