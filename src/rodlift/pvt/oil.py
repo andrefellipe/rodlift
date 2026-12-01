@@ -84,7 +84,7 @@ from rodlift import units
 from rodlift._interp import interp1, interp2
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
+from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
     "BubblePointMethod",
@@ -177,13 +177,14 @@ def _gas_sg_100_kartoatmodjo(gas_sg: FloatArray, api: FloatArray, sep: Separator
     p_sep, t_sep = _sep_field(sep)
     if t_sep <= 0.0:
         msg = "Kartoatmodjo-Schmidt requires a separator temperature above 0 °F"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     factor = 1.0 + 0.1595 * api**0.4078 * t_sep**-0.2466 * np.log10(p_sep / 114.7)
     return np.asarray(gas_sg * factor, dtype=np.float64)
 
 
-def _unknown(kind: str, method: str) -> ValueError:
-    return ValueError(f"unknown {kind} method: {method!r}")
+def _unknown(kind: str, method: str) -> InvalidInputError:  # pragma: no cover
+    # Unreachable in practice: the public functions check the method name on entry.
+    return InvalidInputError(f"unknown {kind} method: {method!r}")
 
 
 # Lasater (1958): bubble-point pressure factor (p·γg/T) versus gas mole fraction,
@@ -910,7 +911,7 @@ def dead_oil_viscosity(
 
     Raises
     ------
-    ValueError
+    InvalidInputError
         If required inputs are missing, or the temperature is not above the pour point.
     """
     method = resolve("dead-oil viscosity", method, DeadOilViscosityMethod)
@@ -921,7 +922,7 @@ def dead_oil_viscosity(
         needed = 2 if method == "astm_d341" else 1
         if reference is None or len(reference) < needed:
             msg = f"method {method!r} needs {needed} reference viscosity point(s)"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         sgo = 141.5 / (131.5 + api_a)
         sgo_t = _sg_at_temperature(sgo, t)
 
@@ -950,12 +951,12 @@ def dead_oil_viscosity(
     elif method == "egbogah_ng_pour_point":
         if pour_point is None:
             msg = "method 'egbogah_ng_pour_point' needs pour_point"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         tp = as_array(units.k_to_degc(pour_point))
         tc = (t - 32.0) / 1.8
         if np.any(tc <= tp):
             msg = "temperature must be above the pour point for Egbogah-Ng"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         sgo = 141.5 / (131.5 + api_a)
         a = -1.7095 - 0.0087917 * tp + 2.7523 * sgo
         b = -1.2943 + 0.0033214 * tp + 0.9581957 * sgo

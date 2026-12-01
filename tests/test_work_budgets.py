@@ -44,7 +44,7 @@ CONDITIONS: dict[str, Any] = {
     "wellhead_pressure": 1.0e6,
     "pump_temperature": 340.0,
     "surface_temperature": 300.0,
-    "fluid_viscosity": 0.01,
+    "damping_viscosity": 0.01,
 }
 
 

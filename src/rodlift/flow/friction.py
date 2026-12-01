@@ -20,7 +20,7 @@ from typing import Final, overload
 import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift.exceptions import ConvergenceWarning
+from rodlift.exceptions import ConvergenceWarning, InvalidInputError
 
 __all__ = ["fanning_friction_factor", "moody_friction_factor", "smooth_pipe_fanning"]
 
@@ -70,7 +70,7 @@ def _colebrook_array(re: FloatArray, ed: FloatArray) -> FloatArray:
 def _check_reynolds(reynolds: FloatArray) -> None:
     if np.any(reynolds <= 0):
         msg = "Reynolds number must be positive"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
 
 @overload
@@ -116,7 +116,7 @@ def moody_friction_factor(
     _check_reynolds(re)
     if np.any(ed < 0):
         msg = "relative roughness must be non-negative"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     re, ed = np.broadcast_arrays(re, ed)
     out = np.empty(re.shape)
     laminar = re <= laminar_limit
@@ -132,10 +132,10 @@ def moody_friction_factor(
 def _moody_scalar(reynolds: float, relative_roughness: float, laminar_limit: float) -> float:
     if reynolds <= 0:
         msg = "Reynolds number must be positive"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if relative_roughness < 0:
         msg = "relative roughness must be non-negative"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if reynolds <= laminar_limit:
         return 64.0 / reynolds
     if relative_roughness < _ROUGH_LIMIT:
@@ -186,7 +186,7 @@ def smooth_pipe_fanning(reynolds: ArrayLike, *, laminar_limit: float = 2300.0) -
         r = float(re)
         if r <= 0:
             msg = "Reynolds number must be positive"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if r <= laminar_limit:
             return 16.0 / r
         return float(0.0014 + 0.125 * r**-0.32)

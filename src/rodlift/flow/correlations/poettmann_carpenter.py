@@ -36,7 +36,7 @@ import warnings
 from collections.abc import Sequence
 from typing import Final
 
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.flow._field import GC, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -147,7 +147,7 @@ def _fancher_brown(s: FieldState) -> FieldGradient:
     glr = s.glr
     if not math.isfinite(glr) or glr < 0.0:
         msg = "fancher_brown requires a non-negative gas_liquid_ratio"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     k = 0 if glr <= _FB_GLR_BANDS[0] else 1 if glr <= _FB_GLR_BANDS[1] else 2
     x = math.log10(_dvrho(s))
     return _homogeneous(s, 10.0 ** _interp(_FB_X[k], _FB_Y[k], x, "log10(d v rho)"))
@@ -199,7 +199,7 @@ def fancher_brown(state: FlowState) -> GradientResult:
 
     Raises
     ------
-    ValueError
+    InvalidInputError
         If ``state.gas_liquid_ratio`` is not set.
 
     Warns

@@ -129,7 +129,9 @@ def test_inputs_are_validated() -> None:
     with pytest.raises(ValueError, match="vsg"):
         flanigan_factor(-1.0)
     with pytest.raises(ValueError, match="mass_rate"):
-        shiu_beggs_relaxation_distance(-1.0, 0.07, 30.0, 0.7, 800.0)
+        shiu_beggs_relaxation_distance(
+            -1.0, diameter=0.07, api=30.0, gas_sg=0.7, liquid_density=800.0
+        )
     with pytest.raises(ValueError, match="water_fraction"):
         liquid_viscosity(1e-3, 5e-4, 2.0)
     with pytest.raises(ValueError, match="water_fraction"):
@@ -174,3 +176,48 @@ def test_dead_liquid_properties_emit_no_gas_warnings() -> None:
         BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.5).properties(
             np.linspace(1e5, 2e7, 50), 340.0
         )
+
+
+def test_more_input_checks() -> None:
+    from rodlift.exceptions import ConvergenceWarning, InvalidInputError  # noqa: PLC0415
+    from rodlift.flow.patterns import stratified_liquid_level  # noqa: PLC0415
+    from rodlift.pvt import PVTTable, gas  # noqa: PLC0415
+    from rodlift.pvt.oil import Separator, dead_oil_viscosity, solution_gor  # noqa: PLC0415
+
+    with pytest.raises(InvalidInputError, match="unknown oil-water holdup method"):
+        in_situ_water_holdup(
+            0.5, 0.5, 850.0, 1000.0, diameter=0.1, inclination=1.0, mu_liquid=1e-3,
+            method="nope",  # type: ignore[arg-type]
+        )  # fmt: skip
+    one_phase = FlowState(
+        vsl=1.0, vsg=0.0, rho_l=900.0, rho_g=1.0, mu_l=1e-3, mu_g=1e-5,
+        sigma=0.03, diameter=0.1, pressure=1e6, inclination=0.0,
+    )  # fmt: skip
+    with pytest.raises(InvalidInputError, match="both phases"):
+        stratified_liquid_level(one_phase)
+    vertical = FlowState(
+        vsl=1.0, vsg=1.0, rho_l=900.0, rho_g=10.0, mu_l=1e-3, mu_g=1e-5,
+        sigma=0.03, diameter=0.1, pressure=1e6, inclination=math.pi / 2,
+    )  # fmt: skip
+    with pytest.raises(InvalidInputError, match="roughness"):
+        FlowState(
+            vsl=1.0, vsg=1.0, rho_l=900.0, rho_g=10.0, mu_l=1e-3, mu_g=1e-5,
+            sigma=0.03, diameter=0.1, pressure=1e6, roughness=-1.0,
+        )  # fmt: skip
+    with pytest.raises(InvalidInputError, match="vertical pipe"):
+        stratified_liquid_level(vertical)
+    with pytest.raises(InvalidInputError, match="at least two points"):
+        PVTTable(pressure=(1e6,), rs=(10.0,), bo=(1.1,), bubble_point=1e6)
+    with pytest.raises(InvalidInputError, match="gor must be non-negative"):
+        BlackOil(api=30.0, gas_sg=0.7, gor=-1.0)
+    with pytest.raises(InvalidInputError, match="must be positive"):
+        gas.z_factor_dranchuk_abou_kassem(-1.0, 1.5)
+    with pytest.warns(ConvergenceWarning):
+        gas.z_factor_dranchuk_abou_kassem(2.0, 1.5, max_iterations=1)
+    with pytest.raises(InvalidInputError, match="unknown liquid viscosity method"):
+        liquid_viscosity(1e-3, 5e-4, 0.5, method="nope")  # type: ignore[arg-type]
+    cold = Separator(pressure=7e5, temperature=250.0)  # below 0 °F
+    with pytest.raises(InvalidInputError, match="above 0 °F"):
+        solution_gor(5e6, 330.0, 30.0, 0.7, method="kartoatmodjo_schmidt", separator=cold)
+    with pytest.raises(InvalidInputError, match="reference viscosity"):
+        dead_oil_viscosity(330.0, 30.0, method="astm_d341")

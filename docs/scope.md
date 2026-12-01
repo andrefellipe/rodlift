@@ -99,7 +99,17 @@ each one has been checked.
 - Iterative solvers report non-convergence with `ConvergenceWarning`; traverses and
   rod-pump runs that stop early report it with a warning and a `status` field.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
-  `UnitsWarning`; non-physical inputs raise `ValueError`.
+  `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
+  `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
+
+## Stability of the API
+
+Until 1.0, rodlift may still rename or remove public functions and arguments, but never
+silently: the old name keeps working for at least one release and emits a
+`DeprecationWarning` that names the replacement, and the change is listed under
+*Deprecated* in the changelog. From 1.0 on, the project follows semantic versioning:
+breaking changes only in a new major version. Results may change in any release when a
+bug is fixed or an equation is corrected; such changes are listed under *Fixed*.
 
 ## Use of results
 

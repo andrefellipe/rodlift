@@ -50,6 +50,7 @@ from numpy.typing import ArrayLike
 from rodlift import units
 from rodlift._typing import FloatArray
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.model import RodString
 
 __all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping"]
@@ -59,7 +60,7 @@ G: float = 9.80665
 P_ATM: float = units.P_STANDARD
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class DiagnosticResult:
     """Result of :func:`diagnose`. SI units; arrays over one cycle at the input times.
 
@@ -275,19 +276,19 @@ def diagnose(
     load = np.asarray(surface_load, dtype=float)
     if y.ndim != 1 or y.shape != load.shape or y.size < 8:
         msg = "surface_position and surface_load must be 1-D arrays of equal length (>= 8)"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if not (np.all(np.isfinite(y)) and np.all(np.isfinite(load))):
         msg = "the surface card must be finite (no NaN)"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     require_finite("strokes_per_minute", strokes_per_minute, positive=True)
     require_finite("discharge_pressure", discharge_pressure, positive=True)
     require_finite("wellhead_pressure", wellhead_pressure, positive=True)
     if method not in ("finite_difference", "fourier"):
         msg = f"unknown method {method!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if resample < 1 or (fourier_terms is not None and fourier_terms < 1):
         msg = "resample and fourier_terms must be at least 1"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if damping_coefficient is None:
         require_finite("damping_factor", damping_factor)
         c = math.pi * rods.sound_speed * damping_factor / (2.0 * rods.length)
@@ -296,7 +297,7 @@ def diagnose(
         c = damping_coefficient
     if c < 0.0:
         msg = "damping must be non-negative"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
     period = 60.0 / strokes_per_minute
     n = y.size
@@ -371,7 +372,7 @@ def estimate_damping(
     undamped = power(0.0)
     if undamped <= hydraulic_power:
         msg = "the surface card does not carry more power than the hydraulic power"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     period = 60.0 / strokes_per_minute
     mass = rods.density * sum(s.area * s.length for s in rods.sections)
     stroke = float(np.ptp(y))
@@ -384,4 +385,4 @@ def estimate_damping(
         c0, c1 = c1, max(c1 - p1 * (c1 - c0) / (p1 - p0), 0.5 * c1)
         p0, p1 = p1, power(c1) - hydraulic_power
     msg = "damping estimate did not converge"
-    raise ValueError(msg)
+    raise InvalidInputError(msg)

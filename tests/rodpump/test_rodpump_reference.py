@@ -80,7 +80,7 @@ def run_case(x: dict[str, Any]) -> RodPumpResult:
             wellhead_pressure=x["wellhead_p"],
             pump_temperature=x["pump_t"],
             surface_temperature=x["surface_t"],
-            fluid_viscosity=x["viscosity"],
+            damping_viscosity=x["viscosity"],
             points_per_cycle=int(x["points"]),
             cycles=int(15.0 / motion.period + 1.0),  # the reference's fixed cycle count
         )

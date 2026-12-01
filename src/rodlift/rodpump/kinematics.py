@@ -51,6 +51,7 @@ import numpy as np
 
 from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 
 __all__ = ["PolishedRodMotion", "PumpingUnit", "UnitGeometry"]
 
@@ -162,21 +163,21 @@ class PumpingUnit:
         name: str = self.geometry
         if name not in ("class_i", "class_iii", "air_balanced"):
             msg = f"unknown geometry {name!r}; valid: class_i, class_iii, air_balanced"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         for label in ("a", "c", "p", "r", "k", "i", "strokes_per_minute"):
             require_finite(label, getattr(self, label), positive=True)
         if self.i >= self.k:
             msg = "the horizontal offset i must be smaller than k"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         # The crank turns fully only if the pitman-beam pair can span every distance
         # between the crank pin and the saddle bearing (k - r to k + r).
         c, p, r, k = self.c, self.p, self.r, self.k
         if not (r < k and abs(c - p) < k - r and k + r < c + p):
             msg = "these dimensions do not form a linkage in which the crank turns fully"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if self.reverse_rotation and self.geometry == "class_iii":
             msg = "Class III units with crank counterbalance turn in one direction only"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
     # ------------------------------------------------------------------ #
     # API Spec 11E closed forms (crank angle in the API reference direction)

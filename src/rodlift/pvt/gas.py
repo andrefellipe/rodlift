@@ -30,8 +30,9 @@ from typing import Final, NamedTuple
 import numpy as np
 
 from rodlift import units
+from rodlift._deprecate import renamed_arguments
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
+from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
     "AIR_MOLAR_MASS",
@@ -67,7 +68,7 @@ def _check_fractions(y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray) -> 
     total = y_n2 + y_co2 + y_h2s
     if np.any((y_n2 < 0) | (y_co2 < 0) | (y_h2s < 0)) or np.any(total >= 1.0):
         msg = "mole fractions must be non-negative and sum to less than 1"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
 
 def _standing_pc_field(sg: FloatArray) -> tuple[FloatArray, FloatArray]:
@@ -167,8 +168,9 @@ def _dak_residual(
     return f, df
 
 
+@renamed_arguments(tol="tolerance", max_iter="max_iterations")
 def z_factor_dranchuk_abou_kassem(
-    ppr: ArrayLike, tpr: ArrayLike, *, tol: float = 1e-12, max_iter: int = 100
+    ppr: ArrayLike, tpr: ArrayLike, *, tolerance: float = 1e-12, max_iterations: int = 100
 ) -> FloatOrArray:
     """Gas compressibility factor from Dranchuk & Abou-Kassem [DAK1975]_.
 
@@ -183,9 +185,9 @@ def z_factor_dranchuk_abou_kassem(
         Pseudo-reduced pressure (> 0).
     tpr
         Pseudo-reduced temperature (> 0).
-    tol
+    tolerance
         Absolute tolerance on the reduced density.
-    max_iter
+    max_iterations
         Maximum Newton iterations.
 
     Returns
@@ -205,7 +207,7 @@ def z_factor_dranchuk_abou_kassem(
     tr = tr.astype(np.float64, copy=True)
     if np.any(pr <= 0) or np.any(tr <= 0):
         msg = "pseudo-reduced pressure and temperature must be positive"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if np.any((tr <= 1.0) | (tr > 3.0) | (pr < 0.2) | (pr >= 30.0)):
         warnings.warn(
             "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr <= 3.0, 0.2 <= Ppr < 30",
@@ -229,7 +231,7 @@ def z_factor_dranchuk_abou_kassem(
     # Safeguarded Newton inside [lo, hi].
     rho = 0.5 * (lo + hi)
     converged = np.zeros(pr.shape, dtype=bool)
-    for _ in range(max_iter):
+    for _ in range(max_iterations):
         f, df = _dak_residual(rho, tr, pr, c)
         lo = np.where(f < 0.0, rho, lo)
         hi = np.where(f >= 0.0, rho, hi)
@@ -238,7 +240,7 @@ def z_factor_dranchuk_abou_kassem(
         new = rho - step
         outside = ~np.isfinite(new) | (new <= lo) | (new >= hi)
         new = np.where(outside, 0.5 * (lo + hi), new)
-        converged = np.abs(new - rho) <= tol
+        converged = np.abs(new - rho) <= tolerance
         rho = new
         if np.all(converged | ~found):
             break

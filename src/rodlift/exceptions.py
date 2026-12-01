@@ -6,8 +6,10 @@ __all__ = [
     "ConvergenceWarning",
     "CorrelationDomainError",
     "CorrelationRangeWarning",
+    "InvalidInputError",
     "RodliftError",
     "RodliftWarning",
+    "SimulationWarning",
     "UnitsWarning",
 ]
 
@@ -28,6 +30,14 @@ class ConvergenceWarning(RodliftWarning):
     """An iterative solver stopped before reaching its tolerance."""
 
 
+class SimulationWarning(RodliftWarning):
+    """A rod-pump simulation ran but its result needs attention.
+
+    For example the plunger hit the standing valve, the polished-rod load became
+    negative, or the time step was too large for the rod grid. The message says which.
+    """
+
+
 class UnitsWarning(RodliftWarning):
     """An input looks as if it were given in other units than rodlift's SI units.
 
@@ -38,6 +48,14 @@ class UnitsWarning(RodliftWarning):
 
 class RodliftError(ValueError):
     """Base class for errors raised by rodlift (a subclass of :class:`ValueError`)."""
+
+
+class InvalidInputError(RodliftError):
+    """An argument is invalid: NaN, out of its physical range, or inconsistent.
+
+    A subclass of :class:`ValueError` (through :class:`RodliftError`), so code that
+    catches ``ValueError`` keeps working.
+    """
 
 
 class CorrelationDomainError(RodliftError):

@@ -108,8 +108,8 @@ def test_api_11e_appendix_d_air_counterbalance() -> None:
     cb = AirCounterbalance(
         area_factor=52.5 * IN**2,
         unbalance_pressure=73.0 * PSI,
-        pressure_bottom=328.0 * PSI,
-        pressure_top=262.0 * PSI,
+        bottom_pressure=328.0 * PSI,
+        top_pressure=262.0 * PSI,
     )
     assert cb.effect(0.0) / LBF == pytest.approx(13_388, abs=1.0)
     assert cb.effect(1.0) / LBF == pytest.approx(9_923, abs=1.0)
@@ -178,7 +178,7 @@ def card() -> tuple[PumpingUnit, RodPumpResult]:
             wellhead_pressure=101_325.0,
             pump_temperature=300.0,
             surface_temperature=300.0,
-            fluid_viscosity=0.0,
+            damping_viscosity=0.0,
             damping_factor=0.2,
             points_per_cycle=720,
         )
@@ -214,7 +214,7 @@ def test_optimum_counterbalance_criteria(card: tuple[PumpingUnit, RodPumpResult]
 def test_counterbalance_must_match_the_unit() -> None:
     crank = CrankCounterbalance(max_moment=1.0e4)
     air = AirCounterbalance(
-        area_factor=0.03, unbalance_pressure=5e5, pressure_bottom=2e6, pressure_top=1.8e6
+        area_factor=0.03, unbalance_pressure=5e5, bottom_pressure=2e6, top_pressure=1.8e6
     )
     with pytest.raises(ValueError, match="air-balanced"):
         gearbox_torque(unit(DIMS["class_i"]), air, 1.0, 1e4)
@@ -239,8 +239,8 @@ def test_air_balanced_net_torque() -> None:
     cb = AirCounterbalance(
         area_factor=52.5 * IN**2,
         unbalance_pressure=73.0 * PSI,
-        pressure_bottom=328.0 * PSI,
-        pressure_top=262.0 * PSI,
+        bottom_pressure=328.0 * PSI,
+        top_pressure=262.0 * PSI,
     )
     # At PR = 0.332 the example's Wc is 12,238 lb (derived from its printed end values).
     assert cb.effect(0.332) / LBF == pytest.approx(12_238, abs=1.0)
@@ -279,8 +279,8 @@ def test_invalid_and_limiting_inputs(card: tuple[PumpingUnit, RodPumpResult]) ->
 AIR_CB = AirCounterbalance(
     area_factor=52.5 * IN**2,
     unbalance_pressure=73.0 * PSI,
-    pressure_bottom=328.0 * PSI,
-    pressure_top=262.0 * PSI,
+    bottom_pressure=328.0 * PSI,
+    top_pressure=262.0 * PSI,
 )
 AIR_UNIT = unit((150.0, 80.0, 110.0, 36.0, 120.0, 80.0), geometry="air_balanced")
 TORQUE_CASES: list[tuple[PumpingUnit, AirCounterbalance | CrankCounterbalance, float]] = [

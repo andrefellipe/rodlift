@@ -28,7 +28,12 @@ import numpy as np
 from rodlift import units
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import ConvergenceWarning, CorrelationDomainError, RodliftWarning
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationDomainError,
+    InvalidInputError,
+    RodliftWarning,
+)
 from rodlift.flow import (
     CorrelationName,
     FlowRegime,
@@ -73,12 +78,12 @@ def flanigan_factor(vsg: float) -> float:
     require_finite("vsg", vsg)
     if vsg < 0.0:
         msg = f"vsg must be non-negative, got {vsg!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     v = vsg / units.FT
     return float(1.0 / (1.0 + 0.3264 * v**1.006))
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class TraverseResult:
     """Result of :func:`pressure_traverse`.
 
@@ -197,11 +202,15 @@ def _temperature_profile(
             rho_liq_std * liquid_rate + AIR_DENSITY_STANDARD * fluid.gas_sg * fluid.gor * oil_rate
         )
         relax = shiu_beggs_relaxation_distance(
-            mass, pipe.sections[0].diameter, fluid.api, fluid.gas_sg, rho_liq_std
+            mass,
+            diameter=pipe.sections[0].diameter,
+            api=fluid.api,
+            gas_sg=fluid.gas_sg,
+            liquid_density=rho_liq_std,
         )
     elif model != "linear":
         msg = f"unknown temperature model: {model!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return TemperatureProfile(inlet_temperature, outlet_temperature, pipe.length, pipe.rise, relax)
 
 
@@ -372,10 +381,10 @@ def _check_inputs(
     require_finite("flanigan_rise", flanigan_rise)
     if flanigan_rise < 0.0:
         msg = "flanigan_rise must be non-negative"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if max_iterations < 1:
         msg = "max_iterations must be at least 1"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     get_correlation(method)  # unknown names fail now, not only in two-phase segments
     check_pressure("pressure", pressure, stacklevel=4)
     check_temperature("inlet_temperature", inlet_temperature, stacklevel=4)
@@ -451,11 +460,11 @@ def pressure_traverse(
     )
     if segments < 1:
         msg = "segments must be at least 1"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     where: str = start  # runtime check beyond the static Literal type
     if where not in ("inlet", "outlet"):
         msg = "start must be 'inlet' or 'outlet'"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
     profile = _temperature_profile(
         pipe, fluid, liquid_rate, temperature_model, inlet_temperature, outlet_temperature

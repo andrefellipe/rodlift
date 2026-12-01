@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from rodlift._deprecate import renamed_arguments
 from rodlift._typing import FloatOrArray
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 from rodlift.flow.oil_water import LiquidDensityMethod, liquid_mixture_density
 from rodlift.flow.state import FlowState
 from rodlift.pvt import BlackOil, FluidProperties
@@ -33,7 +35,7 @@ class Rates:
             require_finite(name, value)
             if value < 0.0:
                 msg = f"{name} must be non-negative, got {value!r}"
-                raise ValueError(msg)
+                raise InvalidInputError(msg)
 
     @classmethod
     def from_liquid(cls, liquid_rate: float, water_cut: float) -> Rates:
@@ -41,7 +43,7 @@ class Rates:
         require_finite("water_cut", water_cut)
         if not 0.0 <= water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {water_cut!r}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         return cls(oil=liquid_rate * (1.0 - water_cut), water=liquid_rate * water_cut)
 
 
@@ -49,9 +51,10 @@ def _f(x: FloatOrArray) -> float:
     return float(x)
 
 
+@renamed_arguments(props="properties")
 def flow_state(
     fluid: BlackOil,
-    props: FluidProperties,
+    properties: FluidProperties,
     rates: Rates,
     section: PipeSection,
     pressure: float,
@@ -71,7 +74,7 @@ def flow_state(
     ----------
     fluid
         The black-oil fluid (its GOR and water cut describe the produced stream).
-    props
+    properties
         ``fluid.properties(pressure, temperature)`` evaluated at this point (scalar).
     rates
         Standard-condition oil and water rates, m³/s.
@@ -83,8 +86,8 @@ def flow_state(
         Oil-water mixing options.
     """
     area = section.diameter**2 * 3.141592653589793 / 4.0
-    bo, bw, bg = _f(props.bo), _f(props.bw), _f(props.bg)
-    rs, rw = _f(props.rs), _f(props.rw)
+    bo, bw, bg = _f(properties.bo), _f(properties.bw), _f(properties.bg)
+    rs, rw = _f(properties.rs), _f(properties.rw)
     q_oil = rates.oil * bo
     q_water = rates.water * bw
     q_liq = q_oil + q_water
@@ -93,7 +96,7 @@ def flow_state(
 
     mu_l = _f(
         liquid_viscosity(
-            props.oil_viscosity, props.water_viscosity, fw, method=liquid_viscosity_method
+            properties.oil_viscosity, properties.water_viscosity, fw, method=liquid_viscosity_method
         )
     )
     sigma = _f(liquid_surface_tension(pressure, temperature, fluid.api, fw))
@@ -101,8 +104,8 @@ def flow_state(
     rho_l = liquid_mixture_density(
         fw,
         vsl,
-        _f(props.oil_density),
-        _f(props.water_density),
+        _f(properties.oil_density),
+        _f(properties.water_density),
         diameter=section.diameter,
         inclination=section.inclination,
         mu_liquid=mu_l,
@@ -112,9 +115,9 @@ def flow_state(
         vsl=vsl,
         vsg=q_gas / area,
         rho_l=rho_l,
-        rho_g=_f(props.gas_density),
+        rho_g=_f(properties.gas_density),
         mu_l=mu_l,
-        mu_g=_f(props.gas_viscosity),
+        mu_g=_f(properties.gas_viscosity),
         sigma=sigma,
         diameter=section.diameter,
         roughness=section.roughness,
@@ -123,8 +126,8 @@ def flow_state(
         temperature=temperature,
         vso=q_oil / area,
         vsw=q_water / area,
-        gas_sg=_f(props.free_gas_sg),
-        z=_f(props.z),
+        gas_sg=_f(properties.free_gas_sg),
+        z=_f(properties.z),
         gas_liquid_ratio=fluid.gor * (1.0 - fluid.water_cut),
         liquid_sg_standard=fluid.oil_sg * (1.0 - fluid.water_cut)
         + fluid.water_sg * fluid.water_cut,

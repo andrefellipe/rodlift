@@ -81,7 +81,7 @@ import numpy as np
 from rodlift import units
 from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import require_finite
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 
 __all__ = ["SlippageMethod", "plunger_clearance", "plunger_slippage"]
 
@@ -120,37 +120,37 @@ def _check(
     require_finite("pressure_difference", pressure_difference)
     if pressure_difference < 0.0:
         msg = f"pressure_difference must be >= 0, got {pressure_difference!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     require_finite("viscosity", viscosity, positive=True)
     require_finite("eccentricity", eccentricity)
     if not 0.0 <= eccentricity <= 1.0:
         msg = f"eccentricity must be in [0, 1], got {eccentricity!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if method not in (*_POWER_LAWS, "laminar"):
         msg = f"unknown slippage method {method!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if method != "laminar" and eccentricity != 0.0:
         msg = "eccentricity applies to the 'laminar' method only"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if strokes_per_minute is not None:
         require_finite("strokes_per_minute", strokes_per_minute)
         if strokes_per_minute < 0.0:
             msg = f"strokes_per_minute must be >= 0, got {strokes_per_minute!r}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
     if stroke_length is not None:
         require_finite("stroke_length", stroke_length)
         if stroke_length < 0.0:
             msg = f"stroke_length must be >= 0, got {stroke_length!r}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if method != "laminar":
             msg = "stroke_length applies to the 'laminar' method only"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
     if method == "patterson_2007" and strokes_per_minute is None:
         msg = "the 'patterson_2007' method needs strokes_per_minute"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if method == "laminar" and (stroke_length is None) != (strokes_per_minute is None):
         msg = "the 'laminar' method needs both stroke_length and strokes_per_minute, or neither"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
 
 def _warn_range(
@@ -222,7 +222,7 @@ def _slippage_one(
     require_finite("clearance", clearance, positive=True)
     if clearance >= plunger_diameter:
         msg = "clearance must be smaller than plunger_diameter"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if method == "laminar":
         return _laminar(
             plunger_diameter + 0.5 * clearance,
@@ -277,7 +277,7 @@ def _clearance_one(
     require_finite("slippage", slippage, positive=True)
     if pressure_difference <= 0.0 and not (method == "laminar" and stroke_length):
         msg = "pressure_difference must be positive to find a clearance"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
     def residual(c: float) -> float:
         with warnings.catch_warnings():
@@ -300,7 +300,7 @@ def _clearance_one(
     lo, hi = 1e-9 * plunger_diameter, 0.5 * plunger_diameter
     if residual(hi) < 0.0:
         msg = "the slippage cannot be reached with a clearance below half the plunger diameter"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     for _ in range(60):
         mid = math.sqrt(lo * hi)
         if residual(mid) < 0.0:

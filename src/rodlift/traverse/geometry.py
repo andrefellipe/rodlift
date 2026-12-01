@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 
 __all__ = ["Pipe", "PipeSection"]
 
@@ -39,10 +40,10 @@ class PipeSection:
         require_finite("roughness", self.roughness)
         if abs(self.inclination) > math.pi / 2 + 1e-9:
             msg = "inclination must be within [-pi/2, pi/2] rad"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if self.roughness < 0:
             msg = "roughness must be non-negative"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
     @property
     def rise(self) -> float:
@@ -63,7 +64,7 @@ class Pipe:
     def __post_init__(self) -> None:
         if not self.sections:
             msg = "a pipe needs at least one section"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
     @classmethod
     def vertical_well(cls, depth: float, diameter: float, roughness: float = 4.572e-5) -> Pipe:
