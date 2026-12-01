@@ -124,6 +124,9 @@ def tubing_outflow(
     return outflow
 
 
+_LOW_RATE_HALVINGS = 20  # below the first scanned rate, down to about 1e-6 of it
+
+
 def operating_point(
     inflow: InflowPerformance,
     outflow: Callable[[float], float],
@@ -138,7 +141,9 @@ def operating_point(
     the two curves is scanned at ``points`` rates up to the maximum inflow rate and the
     highest-rate crossing is refined by bisection: an outflow curve that first falls and
     then rises with the rate can cut the inflow curve twice, and only the higher rate is
-    a stable operating point.
+    a stable operating point. If the outflow curve is above the inflow curve at every
+    scanned rate, rates below the first one are tried by halving it (down to about a
+    millionth of it) before reporting ``"no_flow"``.
 
     Parameters
     ----------
@@ -161,23 +166,33 @@ def operating_point(
         g = float(inflow.pressure(q)) - outflow(q)
         return -math.inf if math.isnan(g) else g  # no outflow value: too high
 
+    def refine(lo_q: float, hi_q: float) -> NodalResult:
+        # Bisection with inflow above outflow at lo_q and below at hi_q.
+        while hi_q - lo_q > tolerance * hi_q:
+            mid = 0.5 * (lo_q + hi_q)
+            if gap(mid) < 0.0:
+                hi_q = mid
+            else:
+                lo_q = mid
+        q = 0.5 * (lo_q + hi_q)
+        return NodalResult(rate=q, pressure=float(inflow.pressure(q)))
+
     rates = [q_max * (i + 1) / points for i in range(points)]
     rates[-1] = q_max
     gaps = [gap(q) for q in rates]
     for i in range(points - 1, 0, -1):
-        hi_q, hi_g = rates[i], gaps[i]
-        lo_q, lo_g = rates[i - 1], gaps[i - 1]
-        if lo_g >= 0.0 > hi_g:  # inflow above outflow at lo, below at hi
-            while hi_q - lo_q > tolerance * hi_q:
-                mid = 0.5 * (lo_q + hi_q)
-                if gap(mid) < 0.0:
-                    hi_q = mid
-                else:
-                    lo_q = mid
-            q = 0.5 * (lo_q + hi_q)
-            return NodalResult(rate=q, pressure=float(inflow.pressure(q)))
+        if gaps[i - 1] >= 0.0 > gaps[i]:  # inflow above outflow at i - 1, below at i
+            return refine(rates[i - 1], rates[i])
     if gaps[0] >= 0.0:  # inflow above outflow over the whole range scanned
         return NodalResult(rate=q_max, pressure=float(inflow.pressure(q_max)))
+    # Outflow above inflow at every scanned rate: the curves may still cross below the
+    # first one (the outflow curve may not be defined at zero rate), so halve it.
+    hi_q = rates[0]
+    for _ in range(_LOW_RATE_HALVINGS):
+        lo_q = 0.5 * hi_q
+        if gap(lo_q) >= 0.0:
+            return refine(lo_q, hi_q)
+        hi_q = lo_q
     return NodalResult(rate=0.0, pressure=inflow.reservoir_pressure, status="no_flow")
 
 

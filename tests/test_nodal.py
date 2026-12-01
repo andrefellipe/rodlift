@@ -65,6 +65,7 @@ def test_no_flow_and_unrestricted_flow() -> None:
         operating_point(ipr, lambda q: 0.0, points=1)
 
 
+@pytest.mark.slow
 def test_flowing_well_with_tubing_traverse() -> None:
     well = Pipe.vertical_well(depth=2000.0, diameter=2.441 * IN)
     fluid = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
@@ -125,6 +126,7 @@ CONDITIONS: dict[str, Any] = {
 }
 
 
+@pytest.mark.slow
 def test_rod_pump_operating_point_balances_pump_and_reservoir() -> None:
     ipr = LinearIPR(6.0e6, 40 / 86_400 / 2.0e6)  # 40 m³/d per 20 bar of drawdown
     r = rod_pump_operating_point(

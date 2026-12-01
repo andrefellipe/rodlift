@@ -142,6 +142,7 @@ def test_below_atmospheric_detected() -> None:
 
 
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
+@pytest.mark.slow
 def test_flanigan_adds_head_on_hilly_pipeline() -> None:
     line = Pipe.straight(5000.0, 0.0, 0.1)
     flat = _traverse(pipe=line, start="inlet", p=6e6, rate=1000 / 86400, method="dukler")
@@ -262,6 +263,7 @@ def test_correlation_domain_error_stops_traverse(monkeypatch: pytest.MonkeyPatch
 @pytest.mark.parametrize(
     "method", ["dukler", "dukler_eaton", "dukler_hughmark", "dukler_minami", "eaton", "beggs_brill"]
 )
+@pytest.mark.slow
 def test_traverse_across_bubble_point(method: CorrelationName) -> None:
     """All-liquid at the bottom, gas at the top: no division by zero at the transition."""
     fluid = BlackOil(api=30.0, gas_sg=0.75, gor=100.0, water_cut=0.3)

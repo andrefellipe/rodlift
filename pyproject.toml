@@ -76,6 +76,7 @@ testpaths = ["src", "tests"]
 pythonpath = ["tests"]
 xfail_strict = true
 filterwarnings = ["error"]
+markers = ["slow: takes more than a few seconds (deselect with '-m \"not slow\"')"]
 
 [tool.coverage.run]
 source = ["rodlift"]
@@ -83,6 +84,7 @@ branch = true
 
 [tool.coverage.report]
 show_missing = true
+fail_under = 97
 exclude_also = ["if TYPE_CHECKING:", "@overload", "raise NotImplementedError"]
 
 # --------------------------------------------------------------------------- #

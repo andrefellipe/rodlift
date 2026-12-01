@@ -185,6 +185,7 @@ def card() -> tuple[PumpingUnit, RodPumpResult]:
     return u, r
 
 
+@pytest.mark.slow
 def test_cycle_energy_balance(card: tuple[PumpingUnit, RodPumpResult]) -> None:
     """Mean net torque = polished-rod work per radian; counterweights average to zero."""
     u, r = card
@@ -194,6 +195,7 @@ def test_cycle_energy_balance(card: tuple[PumpingUnit, RodPumpResult]) -> None:
     assert abs(float(np.mean(a.counterbalance))) < 1e-6 * float(np.max(np.abs(a.counterbalance)))
 
 
+@pytest.mark.slow
 def test_optimum_counterbalance_criteria(card: tuple[PumpingUnit, RodPumpResult]) -> None:
     u, r = card
     m = optimum_counterbalance(r, u)
@@ -255,6 +257,7 @@ def test_air_balanced_net_torque() -> None:
         gearbox_torque(u, CrankCounterbalance(max_moment=1e4), theta, load)
 
 
+@pytest.mark.slow
 def test_invalid_and_limiting_inputs(card: tuple[PumpingUnit, RodPumpResult]) -> None:
     u, r = card
     with pytest.raises(ValueError, match="non-negative"):

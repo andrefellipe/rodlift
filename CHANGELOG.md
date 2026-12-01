@@ -42,6 +42,10 @@ All notable changes to this project are documented here. The format follows
   mixing functions reject NaN, negative or out-of-range inputs; `tubing_outflow` and
   `rod_pump_operating_point` report unit mistakes.
 - **Gas-free fluids** no longer emit thousands of z-factor range warnings.
+- **Nodal analysis:** `operating_point` reported `"no_flow"` when the curves crossed
+  below the first scanned rate (a fortieth of the maximum inflow rate by default); it now
+  also searches below it.
+- **Tiny water cuts** (e.g. `1e-308`) no longer overflow in `BlackOil.properties`.
 
 ### Added
 

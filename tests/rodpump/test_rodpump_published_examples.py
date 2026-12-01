@@ -66,6 +66,7 @@ def _run(
     return r, prhp
 
 
+@pytest.mark.slow
 def test_example_4_12_predictive_cards() -> None:
     """Example 4.12 (Fig. 4.11): 6,000 ft, three tapers, 1.75 in plunger, 88 in x 8 SPM."""
     rods = RodString(
@@ -101,6 +102,7 @@ def test_example_4_12_predictive_cards() -> None:
         ),
     ],
 )
+@pytest.mark.slow
 def test_api_rp_11l_examples(case: str, expected: dict[str, float]) -> None:
     if case == "4.5":
         depth, level, sg, whp, anchored, plunger = 5000.0, 4800.0, 0.95, 0.0, False, 1.5
