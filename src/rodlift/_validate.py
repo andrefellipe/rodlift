@@ -16,12 +16,25 @@ _T_MIN = 200.0  # K; lower values are almost certainly °C or °F
 _T_MAX = 700.0  # K
 
 
-def require_finite(name: str, value: float, *, positive: bool = False) -> None:
-    """Raise ValueError if ``value`` is NaN or infinite (or not > 0 when ``positive``)."""
-    if not math.isfinite(value):
+def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> None:
+    """Raise ValueError if ``value`` is NaN or infinite (or not > 0 when ``positive``).
+
+    Arrays are checked element by element.
+    """
+    if not isinstance(value, float) and np.ndim(value) != 0:
+        v = np.asarray(value, dtype=float)
+        if not np.all(np.isfinite(v)):
+            msg = f"{name} must be finite"
+            raise ValueError(msg)
+        if positive and not np.all(v > 0.0):
+            msg = f"{name} must be positive, got {float(np.min(v))!r}"
+            raise ValueError(msg)
+        return
+    scalar = value if isinstance(value, float) else float(np.asarray(value, dtype=float))
+    if not math.isfinite(scalar):
         msg = f"{name} must be finite, got {value!r}"
         raise ValueError(msg)
-    if positive and value <= 0.0:
+    if positive and scalar <= 0.0:
         msg = f"{name} must be positive, got {value!r}"
         raise ValueError(msg)
 

@@ -68,6 +68,10 @@ def test_acceleration_is_finite_at_a_dead_point() -> None:
         )
         assert math.isfinite(a)
         assert a == pytest.approx(numeric, rel=1e-3, abs=1e-6)
+    thetas = np.array([0.0, 1.0, 2 * math.pi])
+    np.testing.assert_allclose(
+        unit.acceleration(thetas), [unit.acceleration(float(x)) for x in thetas], rtol=1e-12
+    )
 
 
 def test_compressibility_of_heavy_gas_poor_oil() -> None:
