@@ -280,7 +280,12 @@ class PumpingUnit:
         t4 = math.acos((p * p - c * c - span * span) / (2.0 * c * span)) - beta
         t3d = r * t2d / p * math.sin(t4 - t2) / math.sin(t3 - t4)
         t4d = r * t2d / c * math.sin(t3 - t2) / math.sin(t3 - t4)
-        # Svinos Eq. 23 with a constant crank speed (no angular acceleration term).
+        # Svinos Eq. 23 with a constant crank speed (no angular acceleration term). Where
+        # the crank and pitman align (t2 = t3, a dead point) the last term is 0/0 with a
+        # finite limit: evaluate symmetrically just beside it.
+        if abs(math.sin(t2 - t3)) < 1e-9:
+            h = 1e-6
+            return 0.5 * (self.acceleration(theta + h) + self.acceleration(theta - h))
         t4dd = t4d * (-(t3d - t4d) / math.tan(t3 - t4) + (t2d - t3d) / math.tan(t2 - t3))
         # Reversing the rotation mirrors the position curve: same second derivative.
         return lever * a * t4dd

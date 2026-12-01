@@ -10,9 +10,11 @@ Two contributions are combined:
   downstroke because the fluid is lifted with the plunger on the upstroke only.
 
 Lea presents the annulus model as an alternative to Gibbs' coefficient; rodlift adds
-the two (the Gibbs term then represents the remaining, non-viscous losses). If the
-combined upstroke coefficient would be negative, twice the Gibbs value is used. Set the
-fluid viscosity to zero for Gibbs damping alone.
+the two (the Gibbs term then represents the remaining, non-viscous losses). Lea notes
+that his upstroke coefficient can come out negative (a fluid column lifted faster than
+the rods, e.g. a large plunger in a narrow annulus); rodlift then floors the annulus
+term at zero, so the coefficient never falls below Gibbs' and varies continuously with
+the viscosity. Set the fluid viscosity to zero for Gibbs damping alone.
 
 References
 ----------
@@ -27,6 +29,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+
+from rodlift._validate import require_finite
 
 __all__ = ["DampingCoefficients", "annulus_k1", "annulus_k2", "damping_coefficients"]
 
@@ -94,13 +98,31 @@ def damping_coefficients(
     plunger_area
         Pump plunger area, m².
     """
+    for name, value in (
+        ("sound_speed", sound_speed),
+        ("rod_length", rod_length),
+        ("rod_diameter", rod_diameter),
+        ("rod_density", rod_density),
+        ("tubing_inner_diameter", tubing_inner_diameter),
+        ("plunger_area", plunger_area),
+    ):
+        require_finite(name, value, positive=True)
+    for name, value in (("damping_factor", damping_factor), ("viscosity", viscosity)):
+        require_finite(name, value)
+        if value < 0.0:
+            msg = f"{name} must be non-negative, got {value!r}"
+            raise ValueError(msg)
+    if tubing_inner_diameter <= rod_diameter:
+        msg = "tubing_inner_diameter must exceed rod_diameter"
+        raise ValueError(msg)
     c_gibbs = math.pi * sound_speed * damping_factor / (2.0 * rod_length)
     rr, rt = rod_diameter / 2.0, tubing_inner_diameter / 2.0
     area = math.pi * rod_diameter**2 / 4.0
     annulus = math.pi * tubing_inner_diameter**2 / 4.0 - area
     k1, k2 = annulus_k1(rt, rr), annulus_k2(rt, rr)
     shear = viscosity * math.pi * rod_diameter / (rod_density * area)
-    up = -shear * (k1 - k2 * (plunger_area - area) / annulus)
-    up = 2.0 * c_gibbs if up < 0.0 else up + c_gibbs
-    down = c_gibbs - shear * (k1 + k2 * area / annulus)
-    return DampingCoefficients(upstroke=up, downstroke=down)
+    lea_up = -shear * (k1 - k2 * (plunger_area - area) / annulus)
+    lea_down = -shear * (k1 + k2 * area / annulus)
+    return DampingCoefficients(
+        upstroke=c_gibbs + max(lea_up, 0.0), downstroke=c_gibbs + max(lea_down, 0.0)
+    )

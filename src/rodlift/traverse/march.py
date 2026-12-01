@@ -68,7 +68,11 @@ def flanigan_factor(vsg: float) -> float:
     Fraction of the static liquid head that is not recovered in uphill sections of a
     near-horizontal gas-liquid pipeline [Flanigan1958]_. ``vsg`` is given in m/s.
     """
-    v = max(vsg, 0.0) / units.FT
+    require_finite("vsg", vsg)
+    if vsg < 0.0:
+        msg = f"vsg must be non-negative, got {vsg!r}"
+        raise ValueError(msg)
+    v = vsg / units.FT
     return float(1.0 / (1.0 + 0.3264 * v**1.006))
 
 
@@ -101,11 +105,12 @@ class TraverseResult:
     iterations
         Fixed-point iterations used in each segment.
     status
-        ``"ok"``; ``"below_atmospheric"`` if, marching with the flow, the pressure
-        would fall below atmospheric before the end of the pipe (arrays stop at the last
-        valid node); ``"out_of_correlation_domain"`` if the correlation cannot be
-        evaluated in some segment (:class:`~rodlift.exceptions.CorrelationDomainError`;
-        arrays stop before it); ``"not_converged"`` if some segment hit the iteration
+        ``"ok"``; ``"below_atmospheric"`` if the pressure would fall below atmospheric
+        before the end of the pipe, marching with the flow or against it down a
+        descending pipe (arrays stop at the last valid node);
+        ``"out_of_correlation_domain"`` if the correlation cannot be evaluated in some
+        segment (:class:`~rodlift.exceptions.CorrelationDomainError`; arrays stop
+        before it); ``"not_converged"`` if some segment hit the iteration
         limit (its last estimate is kept). A stop is also reported with a
         :class:`~rodlift.exceptions.RodliftWarning`.
     """
@@ -260,25 +265,28 @@ class _Marcher:
     ) -> _SegmentSolution | None:
         """Fixed-point iteration on the segment pressure change.
 
-        Returns ``None`` when, marching with the flow, the converged pressure would be
-        below atmospheric.
+        Returns ``None`` when the converged pressure would be below atmospheric: marching
+        with the flow, or against it on a descending pipe (where the pressure falls
+        toward the inlet).
         """
         sign = 1.0 if self.with_flow else -1.0
-        # Trial pressures are kept above atmospheric when marching with the flow; only
-        # a step that keeps asking for more than that is reported.
+        # Trial pressures are kept above atmospheric; only a step that keeps asking for
+        # more than that is reported. Against the flow the pressure normally rises, but
+        # a negative gradient (downhill) makes it fall: ``dp`` is then negative.
         max_drop = p0 - units.P_STANDARD if self.with_flow else math.inf
+        max_rise = math.inf if self.with_flow else p0 - units.P_STANDARD
         capped = 0
         result: GradientResult | None = None
         state: FlowState | None = None
         for n_it in range(1, self.max_iterations + 1):
-            if dp >= max_drop:
-                if max_drop <= 0.0 or capped >= 3:
+            if dp >= max_drop or -dp >= max_rise:
+                if min(max_drop, max_rise) <= 0.0 or capped >= 3:
                     return None
-                dp = max_drop * (1.0 - 1e-6)
+                dp = max_drop * (1.0 - 1e-6) if dp > 0 else -max_rise * (1.0 - 1e-6)
             p1 = p0 - sign * dp
             result, state = self.gradient(p0, p1, t0, t1, sec, dl)
             dpc = result.total * dl
-            capped = capped + 1 if dpc >= max_drop else 0
+            capped = capped + 1 if dpc >= max_drop or -dpc >= max_rise else 0
             if abs(dpc - dp) <= self.tolerance * max(abs(dp), 1e-9):
                 return _SegmentSolution(p1, result, state, n_it, "ok", dp)
             dp = 0.5 * (dpc + dp)

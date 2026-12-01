@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from rodlift._validate import require_finite
+
 __all__ = ["Pipe", "PipeSection"]
 
 
@@ -31,12 +33,10 @@ class PipeSection:
     roughness: float = 4.572e-5
 
     def __post_init__(self) -> None:
-        if self.length <= 0:
-            msg = "section length must be positive"
-            raise ValueError(msg)
-        if self.diameter <= 0:
-            msg = "section diameter must be positive"
-            raise ValueError(msg)
+        require_finite("section length", self.length, positive=True)
+        require_finite("section diameter", self.diameter, positive=True)
+        require_finite("inclination", self.inclination)
+        require_finite("roughness", self.roughness)
         if abs(self.inclination) > math.pi / 2 + 1e-9:
             msg = "inclination must be within [-pi/2, pi/2] rad"
             raise ValueError(msg)

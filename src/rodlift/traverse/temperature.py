@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
 from rodlift import units
+from rodlift._validate import require_finite
 
 __all__ = ["TemperatureModel", "TemperatureProfile", "shiu_beggs_relaxation_distance"]
 
@@ -68,6 +69,16 @@ def shiu_beggs_relaxation_distance(
     >>> round(a / u.FT, 1)
     2085.7
     """
+    for name, value in (
+        ("mass_rate", mass_rate),
+        ("diameter", diameter),
+        ("api", api),
+        ("gas_sg", gas_sg),
+        ("liquid_density", liquid_density),
+    ):
+        require_finite(name, value, positive=True)
+    if wellhead_pressure is not None:
+        require_finite("wellhead_pressure", wellhead_pressure, positive=True)
     w = mass_rate / units.LBM
     d_in = diameter / units.INCH
     rho = liquid_density / units.LBM_PER_FT3
@@ -123,6 +134,14 @@ class TemperatureProfile:
     length: float
     rise: float = 0.0
     relaxation_distance: float | None = None
+
+    def __post_init__(self) -> None:
+        require_finite("inlet_temperature", self.inlet_temperature, positive=True)
+        require_finite("outlet_temperature", self.outlet_temperature, positive=True)
+        require_finite("length", self.length, positive=True)
+        require_finite("rise", self.rise)
+        if self.relaxation_distance is not None:
+            require_finite("relaxation_distance", self.relaxation_distance, positive=True)
 
     def surrounding(self, distance: float) -> float:
         """Surrounding temperature at ``distance`` m from the inlet, K."""

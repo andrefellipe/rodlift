@@ -669,6 +669,17 @@ def _co_trube_field(
         sg60, _pb_field("standing", rs, np.full_like(sg60, 60.0), api, sg, _DEFAULT_SEPARATOR)
     )
     ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
+    bad = ~(ppc > 0.0)
+    if np.any(bad):
+        # Far beyond the chart (heavy, gas-poor oils) the extrapolated pseudo-critical
+        # pressure turns negative: use the chart's end instead.
+        warnings.warn(
+            "Trube: pseudo-critical properties far outside the chart; clamped to its end",
+            CorrelationRangeWarning,
+            stacklevel=4,
+        )
+        tpc = np.where(bad, np.clip(tpc, np.min(_TRUBE_TPC), np.max(_TRUBE_TPC)), tpc)
+        ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
     pr = p / ppc
     tr = (t + 459.67) / tpc
     cr = 10.0 ** interp2(tr, np.log10(pr), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
@@ -715,6 +726,15 @@ def oil_compressibility(
     elif method == "vazquez_beggs":
         sg100 = _gas_sg_100_vazquez(sg, api_a, separator)
         co = (-1433.0 + 5.0 * rs_f + 17.2 * t - 1180.0 * sg100 + 12.61 * api_a) / (p * 1.0e5)
+        # The fit turns negative for heavy, cool, gas-poor oils (outside its data). The
+        # published value is returned; BlackOil and the pump model floor it at zero.
+        if np.any(co < 0.0):
+            warnings.warn(
+                "Vazquez-Beggs oil compressibility is negative here (heavy, cool, gas-poor "
+                "oil outside the correlation's data)",
+                CorrelationRangeWarning,
+                stacklevel=2,
+            )
     else:
         raise _unknown("oil compressibility", method)
     return units.per_psi_to_per_pa(co)

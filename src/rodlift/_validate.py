@@ -26,6 +26,14 @@ def require_finite(name: str, value: float, *, positive: bool = False) -> None:
         raise ValueError(msg)
 
 
+def require_fraction(name: str, value: ArrayLike) -> None:
+    """Raise ValueError unless every element of ``value`` is finite and within [0, 1]."""
+    v = np.asarray(value, dtype=float)
+    if not np.all(np.isfinite(v) & (v >= 0.0) & (v <= 1.0)):
+        msg = f"{name} must be within [0, 1]"
+        raise ValueError(msg)
+
+
 def check_pressure(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
     """Warn if an absolute pressure in Pa looks like psi or bar."""
     v = np.asarray(value, dtype=float)
