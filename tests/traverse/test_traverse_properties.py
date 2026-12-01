@@ -27,7 +27,7 @@ fluids = st.builds(
     api=st.floats(20.0, 45.0),
     gas_sg=st.floats(0.6, 1.0),
     gor=st.floats(10.0, 300.0),
-    water_cut=st.just(0.0) | st.floats(0.01, 0.9),  # see the xfail below
+    water_cut=st.just(0.0) | st.floats(0.01, 0.9),  # tiny cuts tested below
 )
 
 
@@ -74,11 +74,6 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     assert up.end_pressure == pytest.approx(wellhead, abs=tolerance)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=RuntimeWarning,
-    reason="BlackOil.properties divides by the water cut and overflows for a tiny one",
-)
 def test_tiny_water_cut_does_not_overflow() -> None:
     fluid = BlackOil(api=20.0, gas_sg=1.0, gor=10.0, water_cut=1e-308)
     props = fluid.properties(1.0e6, 330.0)

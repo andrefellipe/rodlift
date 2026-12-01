@@ -384,7 +384,10 @@ class BlackOil:
         fw = self.water_cut
         if fw > 0.0:
             rw = np.maximum(as_array(_water.water_gas_solubility(p, t, self.water_sg)), 0.0)
-            rw = np.minimum(rw, (1.0 - fw) * (self.gor - rs) / fw)
+            # The water cannot dissolve more gas than is produced with it. For a tiny
+            # water cut the cap overflows to inf, which leaves rw unchanged.
+            with np.errstate(over="ignore"):
+                rw = np.minimum(rw, (1.0 - fw) * (self.gor - rs) / fw)
             bw = as_array(_water.water_fvf(p, t))
         else:
             rw = np.zeros(p.shape)
