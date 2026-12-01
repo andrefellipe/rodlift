@@ -58,10 +58,14 @@ def test_down_then_up_recovers_the_wellhead_pressure(
         down = march(wellhead, "outlet")
         assume(down.status == "ok")
         # Near critical flow at the wellhead the gradient grows without bound and the
-        # round trip is ill-conditioned; keep to segments that change the pressure by
-        # less than half.
+        # round trip is ill-conditioned: keep to segments that change the pressure by
+        # less than half and whose gradient is not dominated by the acceleration term
+        # (E_k = acceleration / total < 0.5; at E_k -> 1 the flow is critical).
         p = np.asarray(down.pressure)
         assume(bool(np.all(np.diff(p) < 0.5 * p[:-1])))
+        acceleration = np.asarray(down.acceleration)
+        total = np.asarray(down.friction) + np.asarray(down.elevation_gradient) + acceleration
+        assume(bool(np.all(acceleration < 0.5 * total)))
         up = march(down.end_pressure, "inlet")
     assume(up.status == "ok")
     # Where the holdup jumps (free gas appearing at the bubble point, a change of flow
