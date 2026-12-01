@@ -1,0 +1,55 @@
+# Re-runs CI jobs that failed because GitHub could not provide a runner (most often a
+# macOS runner: "The job was not acquired by Runner"), never jobs whose tests or checks
+# failed. A job counts as a runner failure when it failed or was cancelled without any
+# of its steps failing. Up to two automatic retries per run.
+name: Retry runner failures
+
+on:
+  # Safe: nothing from the triggering run is checked out or executed; only its job
+  # metadata is read through the API.
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write  # to re-run jobs; no checkout, no code from the run is executed
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          # Skip runs superseded by a newer commit on the same branch or pull request.
+          # Branch names are passed with -f, never spliced into the URL.
+          latest=$(gh api -X GET "repos/$REPO/actions/workflows/$WORKFLOW_ID/runs" \
+            -f branch="$HEAD_BRANCH" -f per_page=1 --jq '.workflow_runs[0].id')
+          if [ "$latest" != "$RUN_ID" ]; then
+            echo "A newer CI run exists for this branch; nothing to do."
+            exit 0
+          fi
+          jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name != "all-green")
+                  | select(.conclusion == "failure" or .conclusion == "cancelled")
+                  | {name, real: ([.steps[]? | select(.conclusion == "failure")] | length > 0)}')
+          if [ -z "$jobs" ]; then
+            echo "No failed jobs besides all-green; nothing to do."
+            exit 0
+          fi
+          echo "$jobs"
+          if echo "$jobs" | jq -se 'any(.real)' > /dev/null; then
+            echo "Some job failed in its own steps: a real failure, not retried."
+            exit 0
+          fi
+          echo "Only runner failures: re-running the failed jobs (attempt $ATTEMPT)."
+          gh run rerun "$RUN_ID" --repo "$REPO" --failed

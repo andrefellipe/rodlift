@@ -159,8 +159,9 @@ Every pull request runs:
 | `all-green` | Passes only when all the jobs above passed; required to merge |
 
 GitHub's macOS runners are sometimes scarce. If a macOS job fails with *"The job was
-not acquired by Runner"*, it is a capacity problem, not your change; a maintainer will
-re-run it.
+not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
+problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
+runner failures* workflow); jobs whose own steps failed are never re-run.
 
 ## Review and merge
 
