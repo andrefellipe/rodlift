@@ -1,13 +1,3 @@
-# --- Private material: never published -------------------------------------
-legacy/
-private/
-*.for
-*.f
-*.f90
-*.f77
-*.mod
-DEVIATIONS.md
-
 # --- Python -----------------------------------------------------------------
 __pycache__/
 *.py[cod]

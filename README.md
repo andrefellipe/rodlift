@@ -5,7 +5,7 @@
 [![CI](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml/badge.svg)](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/rodlift.svg)](https://pypi.org/project/rodlift/)
 [![Python](https://img.shields.io/pypi/pyversions/rodlift.svg)](https://pypi.org/project/rodlift/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/andrefellipe/rodlift/blob/main/LICENSE)
 [![Docs](https://img.shields.io/badge/docs-rodlift.andrefellipelabs.com-blue.svg)](https://rodlift.andrefellipelabs.com)
 
 > **Status: beta.** All four layers are available — fluid properties,
@@ -83,8 +83,8 @@ rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and pull requests are welcome.
+See [CONTRIBUTING.md](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md). Bug reports and pull requests are welcome.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0 — see [LICENSE](https://github.com/andrefellipe/rodlift/blob/main/LICENSE).

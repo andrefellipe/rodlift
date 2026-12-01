@@ -50,10 +50,10 @@ markdown_extensions:
       permalink: true
 
 extra_javascript:
-  - https://unpkg.com/katex@0.16/dist/katex.min.js
-  - https://unpkg.com/katex@0.16/dist/contrib/auto-render.min.js
+  - https://unpkg.com/katex@0.16.47/dist/katex.min.js
+  - https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js
 extra_css:
-  - https://unpkg.com/katex@0.16/dist/katex.min.css
+  - https://unpkg.com/katex@0.16.47/dist/katex.min.css
 
 nav:
   - Home: index.md

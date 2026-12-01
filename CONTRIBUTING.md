@@ -1,40 +1,187 @@
 # Contributing to rodlift
 
-Thanks for your interest! Bug reports, discussions and pull requests are welcome.
-Please follow the [code of conduct](CODE_OF_CONDUCT.md), and report security issues
-privately as described in [SECURITY.md](SECURITY.md).
+Thank you for considering a contribution. rodlift is a library of **published**
+production-engineering methods, each checked against its original source, so a
+contribution is as much about evidence as about code. This guide explains what we
+accept, how to set up your environment, and what a pull request needs in order to be
+merged.
+
+Please follow the [code of conduct](CODE_OF_CONDUCT.md). Report security issues
+privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
+
+## Ways to contribute
+
+| You want to… | Do this |
+|---|---|
+| Report a wrong result, a crash or a confusing message | Open a [bug report](https://github.com/andrefellipe/rodlift/issues/new?template=bug_report.yml) with a minimal script, the output you got and the output you expected (with its source, e.g. a worked example in a book). |
+| Ask for a new correlation, model or option | Open a [feature request](https://github.com/andrefellipe/rodlift/issues/new?template=feature_request.yml) **with the published source**. |
+| Fix a typo or improve the documentation | Open a pull request directly. |
+| Implement a method or fix a bug | Comment on (or open) the issue first so we can agree on the approach, then open a pull request. |
+| Check a method against a source we could not obtain | See the open items on the [verification page](https://rodlift.andrefellipelabs.com/verification/#open-items); a page reference or a worked example is a valuable contribution in itself. |
+
+## What belongs in rodlift
+
+- **Published methods only.** Every correlation or model must come from a peer-reviewed
+  paper, a recognised standard (API, ISO, ASTM) or a textbook, and must be implemented
+  as published. If the publication has a typo, implement the corrected form, explain
+  the correction in a comment and in the docstring, and show the evidence (a worked
+  example, an erratum, a second reproduction).
+- **No proprietary or unpublished material.** Do not contribute code, coefficients or
+  data that you are not free to publish under the Apache License 2.0, and do not copy
+  text, tables or figures from copyrighted books beyond short quotations with a
+  citation.
+- **Scope.** The current scope is described on the
+  [scope page](https://rodlift.andrefellipelabs.com/scope/). Discuss methods outside it
+  (e.g. gas lift, electric submersible pumps) in an issue before writing code.
 
 ## Development setup
 
-rodlift uses [uv](https://docs.astral.sh/uv/):
+rodlift uses [uv](https://docs.astral.sh/uv/) and supports Python 3.11 and newer.
 
 ```bash
-git clone https://github.com/andrefellipe/rodlift
+# 1. Fork the repository on GitHub, then:
+git clone https://github.com/<your-user>/rodlift
 cd rodlift
-uv sync              # creates .venv with all development tools
-uv run pytest        # tests + doctests
-uv run ruff check src tests && uv run ruff format src tests
-uv run mypy          # strict type checking
-uv run mkdocs serve  # documentation preview
+uv sync                      # creates .venv with the package and all development tools
+
+# 2. Check that everything passes before you change anything:
+uv run pytest                # unit tests, reference-data tests and doctests
+uv run ruff format --check src tests
+uv run ruff check src tests
+uv run mypy                  # strict type checking
+uv run mkdocs build --strict # documentation
 ```
 
-## Guidelines
+`uv run mkdocs serve` previews the documentation at <http://127.0.0.1:8000> while you
+edit it.
 
-- **Cite the source.** Every correlation must reference its original publication in the
-  module docstring and in the function docstring. Implement the published equations; if
-  you deviate (e.g. to fix a typo in a paper), explain why in a comment.
-- **SI at the boundary.** Public functions take and return SI units (see
-  `rodlift.units`). Implement each correlation in the units of its paper inside the
-  function and convert at the edges.
-- **Vectorise.** Accept scalars or arrays (`ArrayLike`), use NumPy operations and
-  `np.where` for branches, and return `float` for scalar input.
-- **Test.** Add property-based tests (Hypothesis) for invariants such as monotonicity
-  and inverse relationships, and comparisons against published tables or reference data
-  where available. Reference datasets live in `tests/reference/` with per-dataset
-  tolerances in `tests/reference/tolerances.toml`.
-- **Type everything.** The code base passes `mypy --strict`.
+## Repository layout
 
-## Commit messages
+| Path | Contents |
+|---|---|
+| `src/rodlift/pvt/` | Black-oil fluid properties (oil, gas, water, `BlackOil`) |
+| `src/rodlift/flow/` | Multiphase-flow correlations, holdup, friction, flow patterns |
+| `src/rodlift/traverse/` | Pressure and temperature traverses along pipes and wells |
+| `src/rodlift/rodpump/` | Sucker-rod pumping: simulation, kinematics, torque, diagnostics, slippage |
+| `src/rodlift/inflow.py`, `src/rodlift/nodal.py` | Inflow performance relationships and nodal analysis |
+| `src/rodlift/units.py` | Unit conversions (the public API is SI) |
+| `tests/` | Tests, mirroring the package layout |
+| `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
+| `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 
-Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`,
-`docs:`, `test:`, `refactor:`, `chore:`).
+## Making a change
+
+1. **Branch** from an up-to-date `main`, named after the kind of change:
+   `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>` or `ci/<short-name>`.
+2. **Commit** with [Conventional Commits](https://www.conventionalcommits.org/):
+   `feat: …`, `fix: …`, `docs: …`, `test: …`, `refactor: …`, `ci: …`, `chore: …`.
+3. **Keep pull requests focused**: one method or one fix per pull request.
+4. **Title the pull request** after the change and its sources, e.g.
+   *"Plunger slippage (Patterson et al. 1998–2007, laminar gap flow)"* or
+   *"Fix Mukhopadhyay downhill holdup exponent (Mukherjee, Beggs & Brill 1981)"*.
+   Pull requests are squash-merged, so the title becomes the commit message on `main`.
+5. **Add a line to `CHANGELOG.md`** under *Unreleased* (Added, Changed, Fixed or
+   Breaking changes), written from a user's point of view.
+6. **Fill in the pull-request template**, including how you verified the change.
+
+## Implementing a method: checklist
+
+- [ ] **Cite the source.** The module docstring has a numpydoc `References` section
+      with the full citation (authors, year, title, journal, volume, pages, DOI if
+      any); the function docstring names the equations it implements (e.g. "Eq. 12").
+- [ ] **SI at the boundary.** Public functions take and return SI units (Pa absolute,
+      K, m, m³/s, kg/m³, Pa·s). Convert with `rodlift.units`, and implement the
+      equations in the units of the paper inside the function.
+- [ ] **Vectorise.** Accept scalars or arrays (`ArrayLike`), use NumPy operations
+      (`np.where` for branches), broadcast the inputs, and return a `float` for scalar
+      input (see `rodlift._typing.to_output`).
+- [ ] **Validate inputs.** Raise `ValueError` for impossible inputs (negative
+      diameters, a water cut above 1, NaN; see `rodlift._validate`). Warn with
+      `CorrelationRangeWarning` outside the range the method was developed for,
+      `UnitsWarning` for values that look like the wrong units, and
+      `ConvergenceWarning` when an iteration stops early. Do not clip inputs silently.
+- [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
+      signatures.
+- [ ] **Document.** Every public function and class has a numpydoc docstring with the
+      unit of every parameter and return value. Export public names in the package
+      `__init__.py` and its `__all__`; add new modules to the API pages in `docs/api/`
+      and to `mkdocs.yml`.
+- [ ] **Record the verification.** Add or update the method's row in
+      `docs/verification.md` (what it was checked against) and, if it has limits, in
+      `docs/scope.md`.
+
+## Tests
+
+Every change needs tests, and a new method needs three kinds:
+
+1. **Published examples.** Reproduce the worked examples or tables of the original
+   paper, or of a book that reproduces it. Say where each number comes from (table,
+   page, figure) in a comment, and justify the tolerance (e.g. "printed to three
+   significant figures", "read from a chart").
+2. **Exact identities and limits.** Cases with a known answer: an analytical solution,
+   a limit in which the method reduces to a simpler one, an inverse function.
+3. **Property-based tests** with [Hypothesis](https://hypothesis.readthedocs.io/) for
+   invariants over the whole input range: finite and physical results, monotonicity,
+   inverses, symmetry. `tests/flow/test_flow_properties.py` shows the style.
+
+Some datasets in `tests/reference/` come from an independent reference implementation
+maintained privately by the maintainers. If your change alters those results on purpose
+(e.g. a correction to a published equation), say so in the pull request and a
+maintainer will regenerate the data. Do not edit the JSON files by hand.
+
+Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
+you expect with `pytest.warns`, and silence only those you have checked.
+
+Pull requests are expected to cover all the lines they change (the Codecov *patch*
+check).
+
+## Code style
+
+- `ruff format` formats the code and `ruff check` lints it; both run in CI. Lines are
+  at most 100 characters.
+- Prefer small, pure functions, and frozen dataclasses for inputs and results.
+- Name things after the physics and the paper (`liquid_holdup`, `bubble_point`), not
+  after implementation details.
+- Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
+
+## Continuous integration
+
+Every pull request runs:
+
+| Job | What it checks |
+|---|---|
+| `lint` | `ruff format --check`, `ruff check` and `mypy` |
+| `test` | The test suite on Linux, macOS and Windows with Python 3.11–3.15 |
+| `lowest-deps` | The tests with the oldest supported dependency versions |
+| `docs` | `mkdocs build --strict` |
+| `build` | Building the sdist and the wheel |
+| `codecov/patch` | Coverage of the changed lines |
+| `all-green` | Passes only when all the jobs above passed; required to merge |
+
+GitHub's macOS runners are sometimes scarce. If a macOS job fails with *"The job was
+not acquired by Runner"*, it is a capacity problem, not your change; a maintainer will
+re-run it.
+
+## Review and merge
+
+A maintainer reviews every pull request for correctness against the source, tests,
+documentation and style. Expect questions about the source and the tolerances: they
+are the heart of the review.
+
+## Releases
+
+Releases are made by the maintainers. A pull request bumps the version in
+`pyproject.toml` and `CITATION.cff` and dates the *Unreleased* section of
+`CHANGELOG.md`; publishing a GitHub release tagged `vX.Y.Z` then builds the package and,
+after a maintainer's approval, publishes it to PyPI with trusted publishing.
+
+## License
+
+rodlift is distributed under the [Apache License 2.0](LICENSE). By submitting a
+contribution you agree that it is licensed under the same terms (section 5 of the
+license) and confirm that you have the right to contribute it.
+
+## Getting help
+
+Ask in an issue if anything in this guide is unclear; improving it is a welcome
+contribution too.
