@@ -158,7 +158,7 @@ def gas_column_pressure(
     for k in range(steps):
         t_avg = t0 + (k + 0.5) * dt
         p2 = p.copy()
-        for _ in range(50):
+        for _ in range(50):  # pragma: no branch - converges in a few iterations
             z = _z(0.5 * (p + p2), t_avg, sg, y_n2, y_co2, y_h2s)
             new = p * np.exp(a * dz / (z * t_avg))
             done = bool(np.all(np.abs(new - p2) <= 1e-12 * np.abs(new)))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import numpy as np
 import pytest
@@ -10,6 +11,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.rodpump import annulus_void_fraction, gas_column_pressure, pump_intake_pressure
 
 PSI, FT, IN = units.PSI, units.FT, units.INCH
@@ -299,3 +301,42 @@ def test_intake_pressure_properties(pc: float, dpc: float, level: float, q: floa
     assert higher.intake_pressure > base.intake_pressure
     assert base.intake_pressure <= dead.intake_pressure * (1 + 1e-12)
     assert 0.0 < base.gradient_correction <= 1.0 + 1e-12
+
+
+def test_input_checks() -> None:
+    with pytest.raises(ValueError, match="steps"):
+        gas_column_pressure(
+            1e6, 500.0, 0.7, surface_temperature=300.0, bottom_temperature=320.0, steps=0
+        )
+    flow = {"tubing_outer_diameter": 0.073, "casing_inner_diameter": 0.15, **AIR_WATER}
+    with pytest.raises(ValueError, match="superficial velocities"):
+        annulus_void_fraction(-0.1, **flow)
+    with pytest.raises(ValueError, match="liquid_density > gas_density"):
+        annulus_void_fraction(0.1, **{**flow, "gas_density": 2000.0})
+    well: dict[str, Any] = {
+        "casing_pressure": 5e5, "fluid_level": 800.0, "pump_depth": 1500.0, "gas_sg": 0.7,
+        "liquid_density": 900.0, "surface_temperature": 300.0, "pump_temperature": 330.0,
+    }  # fmt: skip
+    for bad in ({"fluid_level": -1.0}, {"pump_depth": 0.0}):
+        with pytest.raises(ValueError, match="fluid_level >= 0"):
+            pump_intake_pressure(**{**well, **bad})
+    with pytest.raises(ValueError, match="liquid_density > 0"):
+        pump_intake_pressure(**{**well, "annular_gas_rate": -1.0})
+    with pytest.raises(ValueError, match="steps"):
+        pump_intake_pressure(**well, steps=0)
+    with pytest.raises(ValueError, match="needs tubing_outer_diameter"):
+        pump_intake_pressure(**well, annular_gas_rate=1e-3)
+    with pytest.raises(ValueError, match="tubing_outer_diameter < casing_inner_diameter"):
+        pump_intake_pressure(
+            **well, annular_gas_rate=1e-3,
+            tubing_outer_diameter=0.2, casing_inner_diameter=0.15,
+        )  # fmt: skip
+
+
+def test_gas_column_outside_the_quiet_z_factor_range() -> None:
+    # A cold, dense gas column (pseudo-reduced temperature below 1): z still computed.
+    with pytest.warns(CorrelationRangeWarning):
+        p = gas_column_pressure(
+            2e7, 300.0, 1.2, surface_temperature=250.0, bottom_temperature=255.0
+        )
+    assert float(p) > 2e7

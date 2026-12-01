@@ -24,9 +24,10 @@ the gear reduction, structure capacity in hundreds of lbf, maximum stroke in inc
 Takacs §3.7.4) are parsed by :func:`parse_unit_designation`. The critical pumping speed,
 above which the rods no longer follow the falling horsehead on the downstroke, is
 ``N_cr = C sqrt(60,000/S)`` (Takacs Eq. 5.4, from a manufacturer's catalogue; ``S`` in
-inches) with ``C`` = 0.7 for conventional, 0.63 for air-balanced and 0.56 for Mark II
-units. API Spec 11E §4.4.3 bases the reducer torque ratings on a nominal pumping speed
-that depends on the reducer size (:func:`reducer_rating_speed`).
+inches) with ``C`` = 0.7 for conventional (Class I), 0.63 for air-balanced and 0.56 for
+front-mounted Class III units with crank counterbalance. API Spec 11E §4.4.3 bases the
+reducer torque ratings on a nominal pumping speed that depends on the reducer size
+(:func:`reducer_rating_speed`).
 :func:`check_pumping_unit` compares a simulated card and its torque analysis with the
 ratings of a unit.
 
@@ -57,6 +58,7 @@ from rodlift import units
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
 from rodlift.rodpump.diagnose import DiagnosticResult
+from rodlift.rodpump.kinematics import UnitGeometry
 from rodlift.rodpump.model import RodString
 from rodlift.rodpump.simulate import RodPumpResult
 from rodlift.rodpump.torque import TorqueAnalysis
@@ -297,29 +299,30 @@ def rod_string_loading(
 # --------------------------------------------------------------------------- #
 # Pumping unit
 # --------------------------------------------------------------------------- #
-CriticalSpeedUnit: TypeAlias = Literal["conventional", "air_balanced", "mark_ii"]
-"""Unit type of the critical-speed constant of Takacs Eq. 5.4."""
+CriticalSpeedUnit: TypeAlias = UnitGeometry
+"""Unit geometry (as in :class:`PumpingUnit`) of the critical-speed constant of Takacs Eq. 5.4."""
 
 _CRITICAL_C: Final[Mapping[str, float]] = MappingProxyType(
-    {"conventional": 0.7, "air_balanced": 0.63, "mark_ii": 0.56}
+    {"class_i": 0.7, "air_balanced": 0.63, "class_iii": 0.56}
 )
 
 # Geometry letters of the designation (Takacs §3.7.4) and their Eq. 5.4 unit type.
 _GEOMETRY_LETTERS: Final[Mapping[str, CriticalSpeedUnit | None]] = MappingProxyType(
-    {"B": "conventional", "C": "conventional", "A": "air_balanced", "M": "mark_ii", "RM": None}
+    {"B": "class_i", "C": "class_i", "A": "air_balanced", "M": "class_iii", "RM": None}
 )
 
 
 def critical_pumping_speed(
     stroke_length: ArrayLike,
-    unit: CriticalSpeedUnit = "conventional",
+    unit: CriticalSpeedUnit = "class_i",
     *,
     constant: float | None = None,
 ) -> FloatOrArray:
     """Critical (maximum) pumping speed of a beam pumping unit, strokes/min.
 
     ``N_cr = C sqrt(60,000/S)`` with the polished-rod stroke ``S`` in inches (Takacs Eq.
-    5.4) and ``C`` = 0.7 (conventional), 0.63 (air-balanced) or 0.56 (Mark II). Above it
+    5.4) and ``C`` = 0.7 (Class I, conventional), 0.63 (air-balanced) or 0.56 (front-mounted
+    Class III with crank counterbalance). Above it
     the horsehead falls faster than the rods on the downstroke. The constant 0.7 reflects
     a rod fall at about 70 % of free fall; viscous fluids or friction lower it, and
     ``constant`` replaces it.
@@ -329,7 +332,8 @@ def critical_pumping_speed(
     stroke_length
         Polished-rod stroke, m.
     unit
-        ``"conventional"``, ``"air_balanced"`` or ``"mark_ii"``.
+        Unit geometry: ``"class_i"``, ``"air_balanced"`` or ``"class_iii"`` (as in
+        :class:`~rodlift.rodpump.PumpingUnit`).
     constant
         ``C`` to use instead of the unit type's value.
 
@@ -438,7 +442,8 @@ def parse_unit_designation(designation: str) -> UnitRating:
     """Ratings from an API Spec 11E pumping-unit designation such as ``"C-228D-213-86"``.
 
     The groups are the geometry letter(s) (B beam-balanced and C crank-balanced
-    conventional, A air-balanced, M Mark II, RM Reverse Mark; optional, API Spec 11E
+    conventional, A air-balanced, M front-mounted Class III with crank counterbalance, RM
+    Class I with a phased crank; optional, API Spec 11E
     Table 2 omits it), the reducer peak torque rating in thousands of in·lbf with a
     letter for the gear reduction (optional), the structure capacity in hundreds of lbf,
     and the maximum stroke in inches (Takacs 2015, §3.7.4).

@@ -216,12 +216,12 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percent of the allowable stress per section, top first (74, 69)
+rods_check.loading_percent   # percent of the allowable stress per section, top first (69, 63)
 rods_check.in_compression    # (False, True): the bottom rods are compressed on the downstroke
 
 unit_check = check_pumping_unit("C-160D-173-100", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # peak polished-rod load, % of 17,300 lbf (about 73)
-unit_check.critical_speed              # strokes/min for this stroke (about 17.3)
+unit_check.structure_loading_percent   # peak polished-rod load, % of 17,300 lbf (about 69.5)
+unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
 
 Pass a `torque_analysis` result as the third argument to check the gearbox torque too.

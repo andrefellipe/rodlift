@@ -238,10 +238,10 @@ def test_unit_designations() -> None:
     assert r.torque_rating / INLB == pytest.approx(228_000.0, rel=1e-12)
     assert r.structure_capacity / LBF == pytest.approx(21_300.0, rel=1e-12)
     assert r.max_stroke / IN == pytest.approx(86.0, rel=1e-12)
-    assert (r.geometry, r.reduction, r.critical_speed_unit) == ("C", "D", "conventional")
+    assert (r.geometry, r.reduction, r.critical_speed_unit) == ("C", "D", "class_i")
     m = parse_unit_designation("M-320D-213-120")
     assert (round(m.torque_rating / INLB), round(m.structure_capacity / LBF)) == (320_000, 21_300)
-    assert (round(m.max_stroke / IN), m.critical_speed_unit) == (120, "mark_ii")
+    assert (round(m.max_stroke / IN), m.critical_speed_unit) == (120, "class_iii")
     small = parse_unit_designation("6.4-32-16")
     assert (round(small.torque_rating / INLB), round(small.structure_capacity / LBF)) == (
         6_400,
@@ -277,7 +277,7 @@ def test_critical_speed() -> None:
     s100 = 100 * IN
     conv = critical_pumping_speed(s100)
     assert critical_pumping_speed(s100, "air_balanced") / conv == pytest.approx(0.9)
-    assert critical_pumping_speed(s100, "mark_ii") / conv == pytest.approx(0.8)
+    assert critical_pumping_speed(s100, "class_iii") / conv == pytest.approx(0.8)
     assert critical_pumping_speed(s100, constant=0.5) / conv == pytest.approx(0.5 / 0.7)
     with pytest.raises(ValueError, match="unknown unit"):
         critical_pumping_speed(s100, "rotaflex")  # type: ignore[arg-type]
@@ -397,3 +397,21 @@ def test_takacs_example_4_12_unit_and_rods(
     assert load.max_stress[0] == pytest.approx(
         r.peak_polished_rod_load / rods.sections[0].area, rel=0.01
     )
+
+
+def test_input_checks() -> None:
+    rods = RodString((RodSection(length=1000.0, diameter=1.0 * IN),), polished_rod_diameter=IN)
+    result = _envelope(np.linspace(1000.0, 0.0, 11), 1e4, 5e4)
+    with pytest.raises(ValueError, match="derating factors"):
+        rod_string_loading(result, rods, derating=1.5)
+    # Same length, but a 30 m middle section falls between the nodes (every 100 m).
+    gap = RodString(
+        tuple(RodSection(length=x, diameter=1.0 * IN) for x in (940.0, 30.0, 30.0)),
+        polished_rod_diameter=IN,
+    )
+    with pytest.raises(ValueError, match="no nodes in a rod section"):
+        rod_string_loading(result, gap)
+    with pytest.raises(ValueError, match="stroke_length must be positive"):
+        critical_pumping_speed(0.0)
+    with pytest.raises(ValueError, match="torque_rating must be positive"):
+        reducer_rating_speed(-1.0)
