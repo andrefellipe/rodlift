@@ -72,6 +72,10 @@ All notable changes to this project are documented here. The format follows
   `rod_pump_operating_point` about 4–5× faster. A segment across which the gradient
   jumps (e.g. at a flow-regime boundary) now ends at the jump with status
   `"not_converged"` instead of using up the iteration limit.
+- **Arrays accepted everywhere:** the friction factors, `PumpingUnit` and
+  `SurfaceMotion` kinematics, `AirCounterbalance.effect`, `gearbox_torque` and
+  `radial_productivity_index` now accept arrays as well as scalars (scalar results are
+  unchanged and still returned as `float`).
 
 ## [0.2.0] - 2026-11-30
 

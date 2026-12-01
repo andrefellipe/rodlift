@@ -26,6 +26,7 @@ __all__ = ["fanning_friction_factor", "moody_friction_factor", "smooth_pipe_fann
 
 _ROUGH_LIMIT: Final = 0.05
 _LN10: Final = math.log(10.0)
+_MAX_ITERATIONS = 100  # Colebrook converges in under 10 from the initial guess
 
 
 def _colebrook(re: float, ed: float) -> float:
@@ -33,7 +34,7 @@ def _colebrook(re: float, ed: float) -> float:
     a = ed / 3.7
     b = 2.51 / re
     x = -2.0 * math.log10(a + 1.0e-12)
-    for _ in range(100):
+    for _ in range(_MAX_ITERATIONS):
         y = x + 2.0 * math.log10(a + b * x)
         dy = 1.0 + 2.0 * b / (math.log(10.0) * (a + b * x))
         step = y / dy
@@ -50,7 +51,7 @@ def _colebrook_array(re: FloatArray, ed: FloatArray) -> FloatArray:
     b = 2.51 / re
     x = -2.0 * np.log10(a + 1.0e-12)
     active = np.flatnonzero(np.isfinite(x) & np.isfinite(b))  # NaN inputs stay NaN
-    for _ in range(100):
+    for _ in range(_MAX_ITERATIONS):
         if active.size == 0:
             break
         aa, bb, xx = a[active], b[active], x[active]

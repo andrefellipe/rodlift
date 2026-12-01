@@ -107,3 +107,14 @@ def test_moody_is_four_times_fanning_above_the_laminar_limit(
     np.testing.assert_array_equal(
         moody_friction_factor(re, ed), 4.0 * fanning_friction_factor(re, ed)
     )
+
+
+def test_colebrook_reports_non_convergence(monkeypatch: pytest.MonkeyPatch) -> None:
+    import rodlift.flow.friction as fr  # noqa: PLC0415
+    from rodlift.exceptions import ConvergenceWarning  # noqa: PLC0415
+
+    monkeypatch.setattr(fr, "_MAX_ITERATIONS", 1)
+    with pytest.warns(ConvergenceWarning):
+        fr._colebrook_array(np.array([1e5, 1e6]), np.array([1e-4, 1e-3]))
+    with pytest.warns(ConvergenceWarning):
+        fr._colebrook(1e5, 1e-4)

@@ -68,10 +68,10 @@ def test_acceleration_is_finite_at_a_dead_point() -> None:
         )
         assert math.isfinite(a)
         assert a == pytest.approx(numeric, rel=1e-3, abs=1e-6)
-    thetas = np.array([0.0, 1.0, 2 * math.pi])
-    np.testing.assert_allclose(
-        unit.acceleration(thetas), [unit.acceleration(float(x)) for x in thetas], rtol=1e-12
-    )
+    for thetas in (np.array([0.0, 1.0, 2 * math.pi]), np.array([1.0, 2.0])):
+        np.testing.assert_allclose(
+            unit.acceleration(thetas), [unit.acceleration(float(x)) for x in thetas], rtol=1e-12
+        )
 
 
 def test_compressibility_of_heavy_gas_poor_oil() -> None:
@@ -112,6 +112,10 @@ def test_inputs_are_validated() -> None:
         vsl=1.0, vsg=0.0, rho_l=900.0, rho_g=1.0, mu_l=1e-3, mu_g=1e-5,
         sigma=0.03, diameter=0.1, pressure=1e6,
     )  # fmt: skip
+    from rodlift._validate import require_finite  # noqa: PLC0415
+
+    with pytest.raises(ValueError, match="x must be finite"):
+        require_finite("x", [1.0, math.nan])
     with pytest.raises(ValueError, match="nope"):
         pressure_gradient(single, method="nope")  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="length"):
