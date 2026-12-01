@@ -114,6 +114,9 @@ These names keep working with a `DeprecationWarning` and will be removed in 1.0:
 
 ### Documentation
 
+- **Versions:** the documentation site now keeps one copy per release, with a version
+  selector in the header: `latest` is the newest release and `dev` follows the `main`
+  branch. Addresses from before (such as `/scope/`) continue under `/latest/`.
 - **Portuguese (pt-BR):** the guide pages are available in Brazilian Portuguese, with a
   language switch in the header. The API reference, the verification page and the
   changelog stay in English.

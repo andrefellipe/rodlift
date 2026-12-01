@@ -8,14 +8,14 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/andrefellipe/rodlift/blob/main/LICENSE)
 [![Docs](https://img.shields.io/badge/docs-rodlift.andrefellipelabs.com-blue.svg)](https://rodlift.andrefellipelabs.com)
 
-Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (Brasil)](https://rodlift.andrefellipelabs.com/pt-BR/)
+Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (Brasil)](https://rodlift.andrefellipelabs.com/latest/pt-BR/)
 
 > **Status: beta.** All four layers are available — fluid properties,
 > multiphase-flow correlations, pressure traverses and the rod-pump simulator. The API
 > may still change before 1.0. Every method's evidence (original publication, published
 > reproduction or worked example) is on the
-> [verification page](https://rodlift.andrefellipelabs.com/verification/), and its limits
-> on [Scope and limitations](https://rodlift.andrefellipelabs.com/scope/).
+> [verification page](https://rodlift.andrefellipelabs.com/latest/verification/), and its limits
+> on [Scope and limitations](https://rodlift.andrefellipelabs.com/latest/scope/).
 
 ## Features
 
