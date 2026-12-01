@@ -132,9 +132,7 @@ def _vogel_inverse(u: float) -> float:
 
 def _each(fn: Callable[[float], FloatOrArray], x: ArrayLike) -> FloatOrArray:
     """Apply a scalar method element by element to an array."""
-    out: FloatArray = np.vectorize(lambda v: float(fn(float(v))), otypes=[np.float64])(
-        as_array(x)
-    )
+    out: FloatArray = np.vectorize(lambda v: float(fn(float(v))), otypes=[np.float64])(as_array(x))
     return out
 
 
