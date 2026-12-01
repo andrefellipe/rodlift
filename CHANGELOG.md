@@ -63,6 +63,16 @@ All notable changes to this project are documented here. The format follows
   `rod_pump_operating_point` finds the pump intake pressure at which a rod pump's
   delivery, less plunger slippage, matches the inflow (Schmidt & Doty 1989).
 
+### Changed
+
+- **Faster simulations and traverses:** `simulate` evaluates the pump-chamber fluid
+  properties once per pressure in a run and updates the rod grid with array operations
+  (about 3× faster, identical results); pressure traverses solve each segment with
+  secant steps safeguarded by bisection (about 5× fewer iterations), which also makes
+  `rod_pump_operating_point` about 4–5× faster. A segment across which the gradient
+  jumps (e.g. at a flow-regime boundary) now ends at the jump with status
+  `"not_converged"` instead of using up the iteration limit.
+
 ## [0.2.0] - 2026-11-30
 
 Beam-pumping-unit kinematics, gearbox torque and diagnostic analysis. No breaking
