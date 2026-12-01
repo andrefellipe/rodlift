@@ -83,7 +83,7 @@ def test_torque_is_periodic_in_the_crank_angle(
     cb = CrankCounterbalance(max_moment=moment, phase=0.0 if unit.reverse_rotation else phase)
     kw = {"structural_unbalance": su, "beam_inertia": inertia}
     t0 = gearbox_torque(unit, cb, theta, load, **kw)
-    scale = abs(t0.rod) + abs(t0.counterbalance) + abs(t0.articulating) + 1.0
+    scale = float(np.abs(t0.rod) + np.abs(t0.counterbalance) + np.abs(t0.articulating)) + 1.0
     for turns in (1, -1, 3):
         t = gearbox_torque(unit, cb, theta + 2.0 * math.pi * turns, load, **kw)
         assert t.net == pytest.approx(t0.net, abs=1e-9 * scale)
