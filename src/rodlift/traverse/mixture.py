@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from rodlift._typing import FloatOrArray
+from rodlift._validate import require_finite
 from rodlift.flow.oil_water import LiquidDensityMethod, liquid_mixture_density
 from rodlift.flow.state import FlowState
 from rodlift.pvt import BlackOil, FluidProperties
@@ -27,9 +28,20 @@ class Rates:
     oil: float
     water: float
 
+    def __post_init__(self) -> None:
+        for name, value in (("oil rate", self.oil), ("water rate", self.water)):
+            require_finite(name, value)
+            if value < 0.0:
+                msg = f"{name} must be non-negative, got {value!r}"
+                raise ValueError(msg)
+
     @classmethod
     def from_liquid(cls, liquid_rate: float, water_cut: float) -> Rates:
-        """Split a stock-tank liquid rate with the given water cut."""
+        """Split a stock-tank liquid rate (m³/s) with the given water cut (0-1)."""
+        require_finite("water_cut", water_cut)
+        if not 0.0 <= water_cut <= 1.0:
+            msg = f"water_cut must be in [0, 1], got {water_cut!r}"
+            raise ValueError(msg)
         return cls(oil=liquid_rate * (1.0 - water_cut), water=liquid_rate * water_cut)
 
 

@@ -23,6 +23,25 @@ All notable changes to this project are documented here. The format follows
 - **Rod–fluid damping** jumped to twice Gibbs' coefficient on the upstroke wherever
   Lea's annulus term was negative, so any non-zero viscosity changed the damping
   discontinuously; the annulus term is now floored at zero (both strokes).
+- **Near-dead oil:** Standing's bubble point turned negative below a few scf/STB (NaN
+  viscosity, failed traverses and simulations); `BlackOil.bubble_point` is now at least
+  standard pressure.
+- **Traverses against the flow down a descending pipe** could drive the pressure below
+  zero and crash; they now stop with status `"below_atmospheric"`.
+- **Pumping-unit acceleration** divided by zero at a dead point (crank and pitman
+  aligned); the finite limit is used.
+- **Heavy, cool, gas-poor oils:** a negative Vazquez-Beggs compressibility (outside its
+  data) now warns and is floored at zero in `BlackOil` and the pump model; Trube's
+  pseudo-critical properties are clamped to the chart instead of turning negative.
+- **Holdups stay within [0, 1]:** Mukhopadhyay's oil-water fit and Chawla's chart are
+  clipped, and Guzhov-Litvinov returns the no-slip value when the oil is not lighter
+  than the water.
+- **Input checks:** `pressure_gradient` rejects an unknown method also in single-phase
+  flow; `PipeSection`, `Rates`, `TemperatureProfile`, `shiu_beggs_relaxation_distance`,
+  `flanigan_factor`, `damping_coefficients`, `surface_liquid_rate` and the oil-water
+  mixing functions reject NaN, negative or out-of-range inputs; `tubing_outflow` and
+  `rod_pump_operating_point` report unit mistakes.
+- **Gas-free fluids** no longer emit thousands of z-factor range warnings.
 
 ### Added
 

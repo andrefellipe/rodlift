@@ -9,6 +9,7 @@ phase property at given pressures and temperatures and returns a
 from __future__ import annotations
 
 import math
+import warnings
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -19,6 +20,7 @@ from rodlift._interp import interp1
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
 from rodlift.pvt import water as _water
@@ -251,14 +253,15 @@ class BlackOil:
     def bubble_point(self, temperature: ArrayLike) -> FloatOrArray:
         """Bubble-point pressure of the oil at the producing GOR, Pa.
 
-        Returns standard pressure when the oil carries no gas.
+        Returns standard pressure when the oil carries no gas, or when the correlation
+        gives less (e.g. Standing's at a few scf/STB, where it turns negative).
         """
         t = as_array(temperature)
         if self.pvt_table is not None:
             return to_output(np.full(t.shape, self.pvt_table.bubble_point))
         if self.gor <= 0.0:
             return to_output(np.full(t.shape, units.P_STANDARD))
-        return _oil.bubble_point_pressure(
+        pb = _oil.bubble_point_pressure(
             self.gor,
             t,
             self.api,
@@ -266,6 +269,7 @@ class BlackOil:
             method=self.correlations.solution_gor,
             separator=self.separator,
         )
+        return to_output(np.maximum(as_array(pb), units.P_STANDARD))
 
     # ------------------------------------------------------------------ #
     def _rs_bo(self, p: FloatArray, t: FloatArray, pb: FloatArray) -> tuple[FloatArray, ...]:
@@ -292,17 +296,25 @@ class BlackOil:
                 rs_sat, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
             )
         )
-        co = as_array(
-            _oil.oil_compressibility(
-                p,
-                t,
-                self.api,
-                self.gas_sg,
-                self.gor,
-                method=c.oil_compressibility,
-                separator=self.separator,
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", CorrelationRangeWarning)
+            co = as_array(
+                _oil.oil_compressibility(
+                    p,
+                    t,
+                    self.api,
+                    self.gas_sg,
+                    self.gor,
+                    method=c.oil_compressibility,
+                    separator=self.separator,
+                )
             )
-        )
+        # co only matters above the bubble point; re-issue its warnings only there, and
+        # never let a negative fitted value make Bo grow with pressure.
+        if np.any(~saturated):
+            for w in caught:
+                warnings.warn(w.message, w.category, stacklevel=3)
+        co = np.maximum(co, 0.0)
         bob = as_array(
             _oil.saturated_oil_fvf(
                 self.gor, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
@@ -385,7 +397,14 @@ class BlackOil:
             sggd = sggf
 
         # Free gas
-        z = as_array(_gas.z_factor(p, t, sggf, y_n2=self.y_n2, y_co2=self.y_co2, y_h2s=self.y_h2s))
+        with warnings.catch_warnings():
+            if self.gor <= 0.0:
+                # No gas: its properties are reported for completeness only, and their
+                # range warnings (thousands per simulation of a dead liquid) are noise.
+                warnings.simplefilter("ignore", CorrelationRangeWarning)
+            z = as_array(
+                _gas.z_factor(p, t, sggf, y_n2=self.y_n2, y_co2=self.y_co2, y_h2s=self.y_h2s)
+            )
         bg = as_array(_gas.gas_fvf(p, t, z))
         mu_g = as_array(_gas.gas_viscosity_lee(p, t, sggf, z))
         rho_g = as_array(_gas.gas_density(p, t, sggf, z))

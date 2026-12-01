@@ -6,6 +6,7 @@ import dataclasses
 from typing import Final
 
 from rodlift._typing import FloatOrArray
+from rodlift._validate import require_finite
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import oil as _oil
 
@@ -53,7 +54,7 @@ def liquid_compressibility(
         )
     )
     fw = fluid.water_cut
-    return co * (1.0 - fw) + water_compressibility * fw
+    return max(co, 0.0) * (1.0 - fw) + water_compressibility * fw  # fitted co can be < 0
 
 
 def _free_gas_per_liquid(props: FluidProperties, fluid: BlackOil, separation: float) -> float:
@@ -141,6 +142,10 @@ def surface_liquid_rate(
     The displaced volume (``displacement``, m³/s at pump conditions) is shared between
     free gas and liquid; the liquid part is converted to stock-tank conditions.
     """
+    require_finite("displacement", displacement)
+    if displacement < 0.0:
+        msg = f"displacement must be non-negative, got {displacement!r}"
+        raise ValueError(msg)
     props = fluid.properties(pressure, temperature)
     r = _free_gas_per_liquid(props, fluid, gas_separation_efficiency)
     fw = fluid.water_cut
