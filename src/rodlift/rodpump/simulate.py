@@ -138,6 +138,56 @@ def discharge_pressure(
     bottom rod section and the gas left after downhole separation (see
     :func:`~rodlift.rodpump.pump_fluid`), which needs the pump ``intake_pressure`` (Pa)
     when ``gas_separation_efficiency`` is positive.
+
+    Parameters
+    ----------
+    rods
+        Rod string; its total length is taken as the pump depth (vertical well), m.
+    tubing
+        Tubing string (its inside diameter bounds the flow area).
+    fluid
+        Produced fluid (water cut, GOR and correlations).
+    liquid_rate
+        Stock-tank liquid rate (oil + water) flowing up the tubing, m³/s.
+    wellhead_pressure
+        Tubing-head pressure, Pa (absolute).
+    pump_temperature, surface_temperature
+        Temperatures at the pump and at the surface (linear in between), K.
+    gas_separation_efficiency
+        Fraction of the free gas at the pump intake vented to the casing, 0-1.
+    intake_pressure
+        Pump intake pressure, Pa (absolute); needed only when
+        ``gas_separation_efficiency`` is positive.
+    method
+        Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
+    roughness
+        Absolute roughness of the flow conduit, m.
+
+    Returns
+    -------
+    float
+        Pressure in the tubing at the pump depth, Pa (absolute).
+
+    Examples
+    --------
+    30 m³/d of a dead oil with 40 % water up 2⅞ in tubing around 7/8 in rods, pump at
+    800 m:
+
+    >>> from rodlift.pvt import BlackOil
+    >>> from rodlift.rodpump import RodSection, RodString, Tubing
+    >>> IN = 0.0254
+    >>> rods = RodString(
+    ...     (RodSection(length=800.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
+    ... )
+    >>> tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN)
+    >>> fluid = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
+    >>> p = discharge_pressure(
+    ...     rods, tubing, fluid,
+    ...     liquid_rate=30.0 / 86400, wellhead_pressure=1.0e6,
+    ...     pump_temperature=340.0, surface_temperature=300.0,
+    ... )
+    >>> round(p / 1e6, 2)  # MPa
+    8.5
     """
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
@@ -607,7 +657,11 @@ def simulate(
         Viscosity of the fluid around the rods, Pa·s (rod-fluid shear damping).
     discharge_pressure
         Pump discharge pressure, Pa. If omitted it is computed with
-        :func:`discharge_pressure` for the pump's apparent liquid rate.
+        :func:`discharge_pressure` for the pump's apparent liquid rate: the full
+        plunger displacement (polished-rod stroke) less the free gas at the intake, an
+        estimate made before the plunger stroke and the oil shrinkage are known. For a
+        consistent pair, pass the discharge pressure for the ``liquid_rate`` of a first
+        run.
     points_per_cycle
         Time steps per pumping cycle (also the number of card points).
     cycles
@@ -618,6 +672,15 @@ def simulate(
         Gibbs' dimensionless damping factor.
     water_compressibility
         Isothermal compressibility of water, 1/Pa.
+
+    Returns
+    -------
+    RodPumpResult
+        Surface and downhole cards of the last simulated cycle (positions in m, loads in
+        N), the load and stress envelopes along the rod string (N, Pa), the pump
+        displacement (m³/s at pump conditions), the liquid rate delivered (m³/s at
+        stock-tank conditions), the discharge pressure used (Pa, absolute) and the
+        ``status`` of the run.
 
     Warns
     -----
@@ -630,6 +693,34 @@ def simulate(
         If the intake pressure is not below the discharge pressure; if the simulation
         stops early (see ``status``); if the plunger hardly moves; or if the
         polished-rod load becomes negative.
+
+    Examples
+    --------
+    A 1.75 in pump at 800 m on a single-taper 7/8 in rod string, 2.5 m stroke at 5
+    strokes/min, pumping a dead oil with 40 % water:
+
+    >>> from rodlift.pvt import BlackOil
+    >>> from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing
+    >>> IN = 0.0254
+    >>> rods = RodString(
+    ...     (RodSection(length=800.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
+    ... )
+    >>> tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN)
+    >>> pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
+    >>> motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=5.0)
+    >>> fluid = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
+    >>> result = simulate(
+    ...     rods, tubing, pump, motion, fluid,
+    ...     intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+    ...     pump_temperature=340.0, surface_temperature=300.0,
+    ...     damping_viscosity=0.01, cycles=4, points_per_cycle=200,
+    ... )
+    >>> result.status
+    'ok'
+    >>> round(result.liquid_rate * 86400, 1)  # m³/d at stock-tank conditions
+    26.6
+    >>> round(result.peak_polished_rod_load / 1e3, 1)  # kN
+    38.0
     """
     _check_inputs(
         points_per_cycle=points_per_cycle,
@@ -704,7 +795,7 @@ def simulate(
     card[1] += weight
     previous += weight
     prof = model.profiles(rods.weight_factor)
-    displacement = run.stroke * pump.area / t_cycle if status == "ok" else 0.0
+    displacement = float(run.stroke * pump.area / t_cycle) if status == "ok" else 0.0
     _warn_about_result(status, card, previous, motion.stroke_length, (run.cycle, run.step, n_max))
     rate = surface_liquid_rate(
         fluid, intake_pressure, pump_temperature, displacement, gas_separation_efficiency=es
@@ -719,7 +810,7 @@ def simulate(
         max_load=prof["max_load"],
         min_stress=prof["min_stress"],
         max_stress=prof["max_stress"],
-        min_valve_spacing=run.min_valve_spacing,
+        min_valve_spacing=float(run.min_valve_spacing),
         pump_displacement=displacement,
         liquid_rate=rate,
         discharge_pressure=pd,

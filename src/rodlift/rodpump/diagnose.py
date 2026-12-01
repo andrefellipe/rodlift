@@ -252,7 +252,7 @@ def diagnose(
         equally spaced in time (e.g. ``surface_position`` and ``surface_load`` of
         :class:`~rodlift.rodpump.RodPumpResult`).
     strokes_per_minute
-        Pumping speed of the measurement.
+        Pumping speed of the measurement, strokes/min.
     discharge_pressure
         Pressure in the tubing at the pump, Pa (absolute); with ``wellhead_pressure`` it
         sets the pressure forces on the pump end and at taper junctions.
@@ -271,6 +271,22 @@ def diagnose(
         Refine the time grid by this factor (band-limited interpolation) before the
         finite-difference march; refines the depth grid too. Results are returned at the
         input times.
+
+    Returns
+    -------
+    DiagnosticResult
+        Pump card (plunger position in m, load on the bottom rod in N) at the input
+        times, the load and stress envelopes along the rod string (N, Pa), the damping
+        coefficient used (1/s) and the mean polished-rod and pump powers (W).
+
+    See Also
+    --------
+    estimate_damping : Damping coefficient from the hydraulic power.
+
+    Notes
+    -----
+    The Getting started page of the documentation has a worked example that computes
+    the pump card from a simulated surface card.
     """
     y = np.asarray(surface_position, dtype=float)
     load = np.asarray(surface_load, dtype=float)
@@ -354,6 +370,44 @@ def estimate_damping(
     the damping coefficient; it is matched with a secant iteration (relative
     ``tolerance`` on the power), started from the loss of a string in simple harmonic
     motion, ``c = 2 (P_PR − P_H) T² / (π² M S²)``.
+
+    Parameters
+    ----------
+    rods
+        Rod string (sections from the surface down).
+    surface_position, surface_load
+        Polished-rod position (m, upward) and load (N) over exactly one pumping cycle,
+        equally spaced in time, as in :func:`diagnose`.
+    strokes_per_minute
+        Pumping speed of the measurement, strokes/min.
+    hydraulic_power
+        Power delivered to the lifted liquid, W (positive); it must be less than the
+        power of the pump card computed without damping.
+    discharge_pressure
+        Pressure in the tubing at the pump, Pa (absolute).
+    wellhead_pressure
+        Tubing-head pressure, Pa (absolute).
+    tolerance
+        Relative tolerance on the match of the pump-card power to ``hydraulic_power``.
+    max_iterations
+        Largest number of secant iterations.
+
+    Returns
+    -------
+    float
+        Damping coefficient ``c``, 1/s, to pass to :func:`diagnose` as
+        ``damping_coefficient``.
+
+    Raises
+    ------
+    InvalidInputError
+        If the pump card without damping carries no more power than ``hydraulic_power``,
+        or if the iteration does not converge.
+
+    Notes
+    -----
+    The surface card is used as in :func:`diagnose` (finite-difference method); see the
+    Getting started page of the documentation for a worked example of that function.
     """
     require_finite("hydraulic_power", hydraulic_power, positive=True)
     y = np.asarray(surface_position, dtype=float)

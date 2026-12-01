@@ -71,6 +71,19 @@ def liquid_viscosity(
           water fraction of 0.60, the end of his data and within the 60-70 % inversion
           range given by Brill & Beggs (1991); above that, a linear blend between the
           emulsion viscosity at 0.60 and pure water (a modelling choice).
+
+    Returns
+    -------
+    float or ndarray
+        Mixture viscosity, Pa·s.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import liquid
+    >>> round(liquid.liquid_viscosity(5e-3, 0.5e-3, 0.3) * 1e3, 3)
+    3.65
+    >>> round(liquid.liquid_viscosity(5e-3, 0.5e-3, 0.3, method="woelflin") * 1e3, 3)
+    15.0
     """
     method = resolve("liquid viscosity", method, LiquidViscosityMethod)
     require_fraction("water_fraction", water_fraction)
@@ -107,6 +120,20 @@ def gas_oil_surface_tension(
     The dead-oil value is interpolated between 68 °F and 100 °F (held constant outside
     that range) and reduced for dissolved gas with the pressure-correction chart, never
     below 2 % of the dead-oil value.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+
+    Returns
+    -------
+    float or ndarray
+        Gas-oil surface tension, N/m.
     """
     p = as_array(units.pa_to_psi(pressure))
     t = as_array(units.k_to_degf(temperature))
@@ -123,6 +150,18 @@ def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> Fl
     """Gas-water surface tension from Hough et al. [HoughRzasa1951]_, N/m.
 
     Linear in temperature between the 74 °F and 280 °F curves (held constant outside).
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+
+    Returns
+    -------
+    float or ndarray
+        Gas-water surface tension, N/m.
     """
     p = as_array(units.pa_to_psi(pressure))
     t = as_array(units.k_to_degf(temperature))
@@ -139,6 +178,22 @@ def liquid_surface_tension(
 
     Volume-fraction weighted average of :func:`gas_oil_surface_tension` and
     :func:`gas_water_surface_tension`.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+    water_fraction
+        Volume fraction of water in the liquid (0-1).
+
+    Returns
+    -------
+    float or ndarray
+        Gas-liquid surface tension, N/m.
     """
     fw = as_array(water_fraction)
     s_o = as_array(gas_oil_surface_tension(pressure, temperature, api))

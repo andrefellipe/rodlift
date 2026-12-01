@@ -216,6 +216,21 @@ class SurfaceMotion:
         Fourier coefficients (equal length).
     c0
         Position offset so that the stroke starts at the bottom.
+
+    Examples
+    --------
+    A 2.5 m stroke at 8 strokes/min with the default (average conventional-unit)
+    coefficients: position (m) half a turn after the bottom of the stroke and velocity
+    (m/s, upward positive) a quarter of a turn after it.
+
+    >>> import math
+    >>> motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+    >>> round(motion.position(math.pi), 2)
+    2.5
+    >>> round(motion.velocity(math.pi / 2), 2)
+    0.99
+    >>> motion.period  # s
+    7.5
     """
 
     stroke_length: float
@@ -236,7 +251,32 @@ class SurfaceMotion:
 
     @classmethod
     def harmonic(cls, *, stroke_length: float, strokes_per_minute: float) -> SurfaceMotion:
-        """Simple harmonic polished-rod motion, ``x = S (1 − cos θ)/2``."""
+        """Simple harmonic polished-rod motion, ``x = S (1 − cos θ)/2``.
+
+        Parameters
+        ----------
+        stroke_length
+            Polished-rod stroke ``S``, m.
+        strokes_per_minute
+            Pumping speed, strokes per minute.
+
+        Returns
+        -------
+        SurfaceMotion
+            Motion with the single harmonic ``a = (0,)``, ``b = (0.5,)`` and ``c0 = 0.5``.
+
+        Examples
+        --------
+        Mid-stroke position (m) and peak velocity ``ω S/2`` (m/s) a quarter of a turn
+        after the bottom of the stroke:
+
+        >>> import math
+        >>> motion = SurfaceMotion.harmonic(stroke_length=2.5, strokes_per_minute=8.0)
+        >>> round(motion.position(math.pi / 2), 2)
+        1.25
+        >>> round(motion.velocity(math.pi / 2), 2)
+        1.05
+        """
         return cls(
             stroke_length=stroke_length,
             strokes_per_minute=strokes_per_minute,
@@ -278,7 +318,19 @@ class SurfaceMotion:
     @overload
     def normalised_velocity(self, theta: ArrayLike) -> FloatOrArray: ...
     def normalised_velocity(self, theta: ArrayLike) -> FloatOrArray:
-        """``T(θ)`` (scalar or array ``theta``)."""
+        """``T(θ)`` (scalar or array ``theta``).
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke, rad (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Normalised velocity ``T = v/(ω S)``, dimensionless: the derivative of the
+            position with respect to the crank angle per unit stroke (upward positive).
+        """
         return self._series(theta, integral=False)
 
     @overload
@@ -289,6 +341,16 @@ class SurfaceMotion:
         """Polished-rod velocity at crank angle ``theta``, m/s (upward positive).
 
         ``theta`` (rad from the bottom of the stroke) may be a scalar or an array.
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke, rad (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Polished-rod velocity ``ω S T(θ)``, m/s (upward positive).
         """
         return self.angular_speed * self.stroke_length * self.normalised_velocity(theta)
 
@@ -297,5 +359,17 @@ class SurfaceMotion:
     @overload
     def position(self, theta: ArrayLike) -> FloatOrArray: ...
     def position(self, theta: ArrayLike) -> FloatOrArray:
-        """Polished-rod position above the bottom of the stroke, m (scalar or array θ)."""
+        """Polished-rod position above the bottom of the stroke, m (scalar or array θ).
+
+        Parameters
+        ----------
+        theta
+            Crank angle from the bottom of the stroke, rad (scalar or array).
+
+        Returns
+        -------
+        float or ndarray
+            Height of the polished rod above the bottom of the stroke, m (upward
+            positive; 0 at ``theta = 0`` when ``c0`` is chosen accordingly).
+        """
         return self.stroke_length * (self.c0 - self._series(theta, integral=True))

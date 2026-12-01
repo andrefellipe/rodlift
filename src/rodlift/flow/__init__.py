@@ -50,6 +50,32 @@ def pressure_gradient(
         Local flow conditions.
     method
         Correlation name; see :func:`available_correlations`.
+
+    Returns
+    -------
+    GradientResult
+        Friction, elevation and acceleration components of the pressure loss per unit
+        length in the flow direction (Pa/m), liquid holdup and flow regime.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``method`` is not a registered correlation.
+
+    Examples
+    --------
+    Upward vertical flow of oil and gas in a 76.2 mm pipe at 8 MPa:
+
+    >>> from rodlift.flow import FlowState, pressure_gradient
+    >>> state = FlowState(vsl=1.0, vsg=2.0, rho_l=850.0, rho_g=60.0, mu_l=2e-3,
+    ...                   mu_g=1.5e-5, sigma=0.025, diameter=0.0762, pressure=8e6)
+    >>> g = pressure_gradient(state, method="beggs_brill")
+    >>> round(float(g.total))  # Pa/m
+    4622
+    >>> round(float(g.holdup), 3)
+    0.457
+    >>> g.regime.name
+    'SLUG'
     """
     correlation = get_correlation(method)  # validates the name even for one phase
     lam = state.no_slip_holdup

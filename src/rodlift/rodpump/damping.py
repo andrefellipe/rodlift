@@ -41,6 +41,18 @@ def annulus_k1(tubing_radius: float, rod_radius: float) -> float:
 
     Wall shear stress on the rod per unit rod velocity and viscosity (Couette part),
     corrected for the zero-net-flow constraint of the closed annulus.
+
+    Parameters
+    ----------
+    tubing_radius
+        Inside radius of the tubing, m.
+    rod_radius
+        Radius of the rod body, m (smaller than ``tubing_radius``).
+
+    Returns
+    -------
+    float
+        Shear-stress factor, 1/m.
     """
     t, r = tubing_radius, rod_radius
     ln = math.log(r / t)
@@ -51,7 +63,20 @@ def annulus_k1(tubing_radius: float, rod_radius: float) -> float:
 
 
 def annulus_k2(tubing_radius: float, rod_radius: float) -> float:
-    """Shear-stress factor for the pressure-driven annular flow, 1/m."""
+    """Shear-stress factor for the pressure-driven annular flow, 1/m.
+
+    Parameters
+    ----------
+    tubing_radius
+        Inside radius of the tubing, m.
+    rod_radius
+        Radius of the rod body, m (smaller than ``tubing_radius``).
+
+    Returns
+    -------
+    float
+        Shear-stress factor, 1/m.
+    """
     t, r = tubing_radius, rod_radius
     a = t**2 - r**2
     b = math.log(r / t)
@@ -61,7 +86,15 @@ def annulus_k2(tubing_radius: float, rod_radius: float) -> float:
 
 @dataclass(frozen=True, slots=True)
 class DampingCoefficients:
-    """Damping coefficients of one rod section, 1/s."""
+    """Damping coefficients of one rod section, 1/s.
+
+    Attributes
+    ----------
+    upstroke
+        Damping coefficient while the rods move up, 1/s.
+    downstroke
+        Damping coefficient while the rods move down, 1/s.
+    """
 
     upstroke: float
     downstroke: float
@@ -98,6 +131,12 @@ def damping_coefficients(
         Tubing inside diameter, m.
     plunger_area
         Pump plunger area, m².
+
+    Returns
+    -------
+    DampingCoefficients
+        Upstroke and downstroke coefficients, 1/s: Gibbs' coefficient plus the annulus
+        term of each stroke (floored at zero), so never below Gibbs' coefficient.
     """
     for name, value in (
         ("sound_speed", sound_speed),

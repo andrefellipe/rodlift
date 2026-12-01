@@ -81,11 +81,33 @@ class InflowPerformance(Protocol):
         ...
 
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Stock-tank rate at a flowing bottomhole pressure, m³/s."""
+        """Stock-tank rate at a flowing bottomhole pressure, m³/s.
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank rate, m³/s; a ``float`` for a scalar pressure.
+        """
         ...
 
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
-        """Flowing bottomhole pressure at a stock-tank rate, Pa."""
+        """Flowing bottomhole pressure at a stock-tank rate, Pa.
+
+        Parameters
+        ----------
+        rate
+            Stock-tank rate, m³/s, scalar or array.
+
+        Returns
+        -------
+        float or ndarray
+            Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
+        """
         ...
 
 
@@ -190,6 +212,23 @@ def radial_productivity_index(
         Radii of the drainage area and of the wellbore, m.
     skin
         Dimensionless skin factor.
+
+    Returns
+    -------
+    float or ndarray
+        Productivity index ``J``, m³/s/Pa (stock-tank rate per unit drawdown).
+
+    Examples
+    --------
+    A 10 m thick layer of about 50 mD (5e-14 m²) producing a 2 mPa·s oil:
+
+    >>> from rodlift.inflow import radial_productivity_index
+    >>> j = radial_productivity_index(
+    ...     permeability=5e-14, thickness=10.0, viscosity=2e-3, volume_factor=1.2,
+    ...     drainage_radius=300.0, wellbore_radius=0.1, skin=2.0,
+    ... )
+    >>> round(float(j) * 1e10, 3)  # 1e-10 m³/s/Pa
+    1.308
     """
     for name, value in (
         ("permeability", permeability),
@@ -222,6 +261,17 @@ class LinearIPR:
         Average reservoir pressure, Pa.
     productivity_index
         Productivity index ``J``, m³/s/Pa.
+
+    Examples
+    --------
+    >>> from rodlift.inflow import LinearIPR
+    >>> ipr = LinearIPR.from_test(20e6, 100 / 86400, 12e6)  # 100 m³/d at 12 MPa
+    >>> round(float(ipr.rate(8e6)) * 86400, 1)  # m³/d
+    150.0
+    >>> round(float(ipr.pressure(150 / 86400)) / 1e6, 2)  # MPa
+    8.0
+    >>> round(float(ipr.max_rate) * 86400, 1)  # m³/d
+    250.0
     """
 
     reservoir_pressure: float
@@ -233,7 +283,24 @@ class LinearIPR:
 
     @classmethod
     def from_test(cls, reservoir_pressure: float, rate: float, pressure: float) -> LinearIPR:
-        """Fit to a test rate (m³/s) at a flowing bottomhole pressure (Pa)."""
+        """Fit to a test rate (m³/s) at a flowing bottomhole pressure (Pa).
+
+        Parameters
+        ----------
+        reservoir_pressure
+            Average reservoir pressure, Pa (absolute).
+        rate
+            Stock-tank rate measured in the test, m³/s (positive).
+        pressure
+            Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir
+            pressure.
+
+        Returns
+        -------
+        LinearIPR
+            Relationship with the productivity index ``rate / (reservoir_pressure − pressure)``,
+            m³/s/Pa.
+        """
         _check_test(reservoir_pressure, rate, pressure)
         return cls(reservoir_pressure, rate / (reservoir_pressure - pressure))
 
@@ -243,7 +310,19 @@ class LinearIPR:
         return self.productivity_index * self.reservoir_pressure
 
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Rate at a flowing bottomhole pressure, m³/s."""
+        """Rate at a flowing bottomhole pressure, m³/s.
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array, between 0 and the
+            reservoir pressure.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank rate, m³/s; a ``float`` for a scalar pressure.
+        """
         if np.ndim(pressure):
             return _each(self.rate, pressure)
         pressure = float(as_array(pressure))
@@ -251,7 +330,18 @@ class LinearIPR:
         return self.productivity_index * (self.reservoir_pressure - pressure)
 
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
-        """Flowing bottomhole pressure at a rate, Pa."""
+        """Flowing bottomhole pressure at a rate, Pa.
+
+        Parameters
+        ----------
+        rate
+            Stock-tank rate, m³/s, scalar or array, between 0 and ``max_rate``.
+
+        Returns
+        -------
+        float or ndarray
+            Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
+        """
         if np.ndim(rate):
             return _each(self.pressure, rate)
         rate = float(as_array(rate))
@@ -280,6 +370,20 @@ class VogelIPR:
         normalisation), m³/s.
     flow_efficiency
         Standing's flow efficiency ``FE``.
+
+    Examples
+    --------
+    A well tested at 100 m³/d of oil with a flowing bottomhole pressure of 12 MPa, in a
+    reservoir at 20 MPa:
+
+    >>> from rodlift.inflow import VogelIPR
+    >>> ipr = VogelIPR.from_test(20e6, 100 / 86400, 12e6)
+    >>> round(float(ipr.max_rate) * 86400, 1)  # m³/d
+    168.9
+    >>> round(float(ipr.rate(8e6)) * 86400, 1)  # m³/d at 8 MPa
+    133.8
+    >>> round(float(ipr.pressure(100 / 86400)) / 1e6, 2)  # MPa, back at the test point
+    12.0
     """
 
     reservoir_pressure: float
@@ -300,7 +404,26 @@ class VogelIPR:
         *,
         flow_efficiency: float = 1.0,
     ) -> VogelIPR:
-        """Fit to a test oil rate (m³/s) at a flowing bottomhole pressure (Pa)."""
+        """Fit to a test oil rate (m³/s) at a flowing bottomhole pressure (Pa).
+
+        Parameters
+        ----------
+        reservoir_pressure
+            Average reservoir pressure, Pa (absolute).
+        rate
+            Stock-tank oil rate measured in the test, m³/s (positive).
+        pressure
+            Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir
+            pressure.
+        flow_efficiency
+            Standing's flow efficiency ``FE`` of the well (1 for an undamaged well).
+
+        Returns
+        -------
+        VogelIPR
+            Relationship whose curve passes through the test point (``max_rate_undamaged`` in
+            m³/s).
+        """
         x = _check_test(reservoir_pressure, rate, pressure)
         require_finite("flow_efficiency", flow_efficiency, positive=True)
         u = _vogel(max(1.0 - flow_efficiency * (1.0 - x), 0.0))
@@ -315,7 +438,19 @@ class VogelIPR:
         return self.max_rate_undamaged * _vogel(self._equivalent(0.0))
 
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Oil rate at a flowing bottomhole pressure, m³/s."""
+        """Oil rate at a flowing bottomhole pressure, m³/s.
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array, between 0 and the
+            reservoir pressure.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank oil rate, m³/s; a ``float`` for a scalar pressure.
+        """
         if np.ndim(pressure):
             return _each(self.rate, pressure)
         pressure = float(as_array(pressure))
@@ -327,6 +462,16 @@ class VogelIPR:
 
         Where the rate is reached over a range of pressures (``FE > 1`` at
         ``q_max``), the highest of them.
+
+        Parameters
+        ----------
+        rate
+            Stock-tank oil rate, m³/s, scalar or array, between 0 and ``max_rate``.
+
+        Returns
+        -------
+        float or ndarray
+            Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
         """
         if np.ndim(rate):
             return _each(self.pressure, rate)
@@ -367,7 +512,25 @@ class FetkovichIPR:
     def from_test(
         cls, reservoir_pressure: float, rate: float, pressure: float, *, exponent: float = 1.0
     ) -> FetkovichIPR:
-        """Fit ``q_max`` to one test with a given exponent."""
+        """Fit ``q_max`` to one test with a given exponent.
+
+        Parameters
+        ----------
+        reservoir_pressure
+            Average reservoir pressure, Pa (absolute).
+        rate
+            Stock-tank rate measured in the test, m³/s (positive).
+        pressure
+            Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir
+            pressure.
+        exponent
+            Back-pressure exponent ``n``, dimensionless (positive).
+
+        Returns
+        -------
+        FetkovichIPR
+            Relationship whose curve passes through the test point (``max_rate`` in m³/s).
+        """
         x = _check_test(reservoir_pressure, rate, pressure)
         require_finite("exponent", exponent, positive=True)
         return cls(reservoir_pressure, rate / (1.0 - x * x) ** exponent, exponent)
@@ -376,7 +539,23 @@ class FetkovichIPR:
     def from_tests(
         cls, reservoir_pressure: float, rates: Sequence[float], pressures: Sequence[float]
     ) -> FetkovichIPR:
-        """Fit ``q_max`` and ``n`` to two or more tests (least squares on log q vs log Δp²)."""
+        """Fit ``q_max`` and ``n`` to two or more tests (least squares on log q vs log Δp²).
+
+        Parameters
+        ----------
+        reservoir_pressure
+            Average reservoir pressure, Pa (absolute).
+        rates
+            Stock-tank rates measured in the tests, m³/s (positive).
+        pressures
+            Flowing bottomhole pressure of each test, Pa (absolute), below the reservoir
+            pressure and not all equal; same length as ``rates``.
+
+        Returns
+        -------
+        FetkovichIPR
+            Relationship with the fitted ``max_rate`` (m³/s) and ``exponent``.
+        """
         if len(rates) != len(pressures) or len(rates) < 2:
             msg = "from_tests needs at least two (rate, pressure) pairs of equal length"
             raise InvalidInputError(msg)
@@ -389,7 +568,19 @@ class FetkovichIPR:
         return cls(reservoir_pressure, float(np.exp(log_qmax)), float(n))
 
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Rate at a flowing bottomhole pressure, m³/s."""
+        """Rate at a flowing bottomhole pressure, m³/s.
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array, between 0 and the
+            reservoir pressure.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank rate, m³/s; a ``float`` for a scalar pressure.
+        """
         if np.ndim(pressure):
             return _each(self.rate, pressure)
         pressure = float(as_array(pressure))
@@ -397,7 +588,18 @@ class FetkovichIPR:
         return float(self.max_rate * (1.0 - x * x) ** self.exponent)
 
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
-        """Flowing bottomhole pressure at a rate, Pa."""
+        """Flowing bottomhole pressure at a rate, Pa.
+
+        Parameters
+        ----------
+        rate
+            Stock-tank rate, m³/s, scalar or array, between 0 and ``max_rate``.
+
+        Returns
+        -------
+        float or ndarray
+            Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
+        """
         if np.ndim(rate):
             return _each(self.pressure, rate)
         rate = float(as_array(rate))
@@ -463,6 +665,26 @@ class CompositeIPR:
 
         A test above the bubble point gives ``J`` directly (Takacs' Case One); otherwise
         ``J`` is found by iteration (Cases Two and Three).
+
+        Parameters
+        ----------
+        reservoir_pressure
+            Average reservoir pressure, Pa (absolute).
+        rate
+            Stock-tank liquid rate (oil + water) measured in the test, m³/s (positive).
+        pressure
+            Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir
+            pressure.
+        bubble_point
+            Bubble-point pressure at reservoir temperature, Pa (absolute).
+        water_cut
+            Water fraction of the produced liquid, 0-1.
+
+        Returns
+        -------
+        CompositeIPR
+            Relationship whose curve passes through the test point (``productivity_index``
+            in m³/s/Pa).
         """
         _check_test(reservoir_pressure, rate, pressure)
         j = rate / (reservoir_pressure - pressure)
@@ -523,7 +745,19 @@ class CompositeIPR:
         return max(self._curve(qmax) - (rate - qmax) * self.slope, 0.0)
 
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
-        """Flowing bottomhole pressure at a liquid rate, Pa."""
+        """Flowing bottomhole pressure at a liquid rate, Pa.
+
+        Parameters
+        ----------
+        rate
+            Stock-tank liquid rate (oil + water), m³/s, scalar or array, between 0 and
+            ``max_rate``.
+
+        Returns
+        -------
+        float or ndarray
+            Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
+        """
         if np.ndim(rate):
             return _each(self.pressure, rate)
         rate = float(as_array(rate))
@@ -531,7 +765,19 @@ class CompositeIPR:
         return self._p(rate)
 
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Liquid rate at a flowing bottomhole pressure, m³/s (the inverse of ``pressure``)."""
+        """Liquid rate at a flowing bottomhole pressure, m³/s (the inverse of ``pressure``).
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array, between 0 and the
+            reservoir pressure.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank liquid rate (oil + water), m³/s; a ``float`` for a scalar pressure.
+        """
         if np.ndim(pressure):
             return _each(self.rate, pressure)
         pressure = float(as_array(pressure))
@@ -578,7 +824,25 @@ class WigginsIPR:
     def from_test(
         cls, reservoir_pressure: float, oil_rate: float, water_rate: float, pressure: float
     ) -> WigginsIPR:
-        """Fit both curves to the oil and water rates (m³/s) of one test."""
+        """Fit both curves to the oil and water rates (m³/s) of one test.
+
+        Parameters
+        ----------
+        reservoir_pressure
+            Average reservoir pressure, Pa (absolute).
+        oil_rate, water_rate
+            Stock-tank oil and water rates measured in the test, m³/s (non-negative, not
+            both zero).
+        pressure
+            Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir
+            pressure.
+
+        Returns
+        -------
+        WigginsIPR
+            Relationship whose oil and water curves pass through the test point
+            (``max_oil_rate`` and ``max_water_rate`` in m³/s).
+        """
         x = _check_test(reservoir_pressure, oil_rate + water_rate, pressure)
         require_finite("oil_rate", oil_rate)
         require_finite("water_rate", water_rate)
@@ -597,7 +861,19 @@ class WigginsIPR:
         return self.max_oil_rate + self.max_water_rate
 
     def oil_rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Oil rate at a flowing bottomhole pressure, m³/s."""
+        """Oil rate at a flowing bottomhole pressure, m³/s.
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array, between 0 and the
+            reservoir pressure.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank oil rate, m³/s; a ``float`` for a scalar pressure.
+        """
         if np.ndim(pressure):
             return _each(self.oil_rate, pressure)
         pressure = float(as_array(pressure))
@@ -605,7 +881,19 @@ class WigginsIPR:
         return self.max_oil_rate * (1.0 - 0.52 * x - 0.48 * x * x)
 
     def water_rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Water rate at a flowing bottomhole pressure, m³/s."""
+        """Water rate at a flowing bottomhole pressure, m³/s.
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array, between 0 and the
+            reservoir pressure.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank water rate, m³/s; a ``float`` for a scalar pressure.
+        """
         if np.ndim(pressure):
             return _each(self.water_rate, pressure)
         pressure = float(as_array(pressure))
@@ -613,14 +901,38 @@ class WigginsIPR:
         return self.max_water_rate * (1.0 - 0.72 * x - 0.28 * x * x)
 
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
-        """Liquid rate at a flowing bottomhole pressure, m³/s."""
+        """Liquid rate at a flowing bottomhole pressure, m³/s.
+
+        Parameters
+        ----------
+        pressure
+            Flowing bottomhole pressure, Pa (absolute), scalar or array, between 0 and the
+            reservoir pressure.
+
+        Returns
+        -------
+        float or ndarray
+            Stock-tank liquid rate (oil + water), m³/s; a ``float`` for a scalar pressure.
+        """
         if np.ndim(pressure):
             return _each(self.rate, pressure)
         pressure = float(as_array(pressure))
         return self.oil_rate(pressure) + self.water_rate(pressure)
 
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
-        """Flowing bottomhole pressure at a liquid rate, Pa."""
+        """Flowing bottomhole pressure at a liquid rate, Pa.
+
+        Parameters
+        ----------
+        rate
+            Stock-tank liquid rate (oil + water), m³/s, scalar or array, between 0 and
+            ``max_rate``.
+
+        Returns
+        -------
+        float or ndarray
+            Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
+        """
         if np.ndim(rate):
             return _each(self.pressure, rate)
         rate = float(as_array(rate))

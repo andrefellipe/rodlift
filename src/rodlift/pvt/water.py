@@ -72,6 +72,16 @@ def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     ``ppm = 10⁴ S`` with the weight percent ``S = 100 (γw − 1) / (0.66 γw)``, a fit to the
     brine density versus total dissolved solids chart after McCain, as reproduced in
     Brill & Beggs (1991), Fig. 2.19 (k = 0.65-0.67 for S = 6-25 %).
+
+    Parameters
+    ----------
+    water_sg
+        Water specific gravity (pure water = 1), scalar or array.
+
+    Returns
+    -------
+    float or ndarray
+        Total dissolved solids, ppm by weight (mg of salt per kg of brine).
     """
     return to_output(1.0e4 * _salt_percent(as_array(water_sg)))
 
@@ -98,6 +108,11 @@ def water_gas_solubility(
         Temperature, K.
     water_sg
         Water specific gravity (pure water = 1).
+
+    Returns
+    -------
+    float or ndarray
+        Gas in solution in the water, standard m³ of gas per standard m³ of water.
     """
     p = as_array(units.pa_to_psi(pressure))
     t = as_array(units.k_to_degf(temperature))
@@ -112,6 +127,18 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
 
     ``Bw = 1 + 1.2·10⁻⁴ ΔT + 10⁻⁶ ΔT² − 3.33·10⁻⁶ p`` with ΔT = T − 60 °F and p in psia,
     floored at 1.0.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+
+    Returns
+    -------
+    float or ndarray
+        Water formation volume factor, m³/m³.
     """
     p = as_array(units.pa_to_psi(pressure))
     dt = as_array(units.k_to_degf(temperature)) - 60.0
@@ -127,6 +154,24 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     salinity factor ``1 + (0.5/24) S`` for Frick's brine-viscosity chart [Frick1962]_ as
     printed by Brill & Beggs (1991) for about 220 °F, where S is the total dissolved
     solids in weight percent (see :func:`salinity_ppm`).
+
+    Parameters
+    ----------
+    temperature
+        Temperature, K.
+    water_sg
+        Water specific gravity (pure water = 1).
+
+    Returns
+    -------
+    float or ndarray
+        Water viscosity, Pa·s.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import water
+    >>> round(water.water_viscosity(350.0, 1.07) * 1e3, 3)
+    0.471
     """
     t = as_array(units.k_to_degf(temperature))
     mu_pure = np.exp(1.003 - 1.479e-2 * t + 1.982e-5 * t**2)

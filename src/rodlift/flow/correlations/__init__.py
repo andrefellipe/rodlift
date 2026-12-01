@@ -85,6 +85,17 @@ _REGISTRY: Final[dict[str, tuple[str, str]]] = {
 def get_correlation(name: str) -> CorrelationFunction:
     """Return the correlation function registered under ``name``.
 
+    Parameters
+    ----------
+    name
+        Correlation name, one of :func:`available_correlations`.
+
+    Returns
+    -------
+    CorrelationFunction
+        Function ``f(state: FlowState) -> GradientResult`` giving the pressure-gradient
+        components (Pa/m), liquid holdup and flow regime at the local flow conditions.
+
     Raises
     ------
     InvalidInputError
@@ -100,5 +111,12 @@ def get_correlation(name: str) -> CorrelationFunction:
 
 
 def available_correlations() -> list[CorrelationName]:
-    """Names of all correlations, in the order of the documentation."""
+    """Names of all correlations, in the order of the documentation.
+
+    Returns
+    -------
+    list of str
+        The names accepted by :func:`get_correlation` and by the ``method`` argument of
+        :func:`rodlift.flow.pressure_gradient`.
+    """
     return list(get_args(CorrelationName))

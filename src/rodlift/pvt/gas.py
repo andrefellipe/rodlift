@@ -58,7 +58,15 @@ _TC_H2S, _PC_H2S = 672.4, 1306.0
 
 
 class PseudoCritical(NamedTuple):
-    """Pseudo-critical pressure (Pa) and temperature (K) of a gas mixture."""
+    """Pseudo-critical pressure (Pa) and temperature (K) of a gas mixture.
+
+    Attributes
+    ----------
+    pressure
+        Pseudo-critical pressure, Pa (absolute).
+    temperature
+        Pseudo-critical temperature, K.
+    """
 
     pressure: FloatOrArray
     temperature: FloatOrArray
@@ -279,6 +287,19 @@ def z_factor(
         Gas specific gravity (air = 1).
     y_n2, y_co2, y_h2s
         Mole fractions of non-hydrocarbon components.
+
+    Returns
+    -------
+    float or ndarray
+        Compressibility factor z, dimensionless.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import gas
+    >>> round(gas.z_factor(10e6, 350.0, 0.7), 3)
+    0.86
+    >>> round(gas.z_factor(10e6, 350.0, 0.7, y_co2=0.05), 3)
+    0.877
     """
     ppc, tpc = pseudo_critical_properties(gas_sg, y_n2, y_co2, y_h2s)
     return z_factor_dranchuk_abou_kassem(as_array(pressure) / ppc, as_array(temperature) / tpc)
@@ -289,6 +310,26 @@ def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatO
 
     ``Bg = (p_sc / T_sc) · z T / p`` with standard conditions 14.696 psia and 60 °F
     (see :data:`rodlift.units.P_STANDARD`, :data:`rodlift.units.T_STANDARD`).
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    z
+        Gas compressibility factor at ``pressure`` and ``temperature``, dimensionless.
+
+    Returns
+    -------
+    float or ndarray
+        Gas formation volume factor, m³/m³.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import gas
+    >>> round(gas.gas_fvf(10e6, 350.0, 0.9), 5)
+    0.01106
     """
     p, t, za = as_array(pressure), as_array(temperature), as_array(z)
     return to_output(units.P_STANDARD / units.T_STANDARD * za * t / p)
@@ -297,7 +338,32 @@ def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatO
 def gas_density(
     pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
 ) -> FloatOrArray:
-    """Gas density from the real-gas law, kg/m³: ``ρ = p M / (z R T)``."""
+    """Gas density from the real-gas law, kg/m³: ``ρ = p M / (z R T)``.
+
+    The molar mass is ``M = gas_sg`` times :data:`AIR_MOLAR_MASS`.
+
+    Parameters
+    ----------
+    pressure
+        Absolute pressure, Pa.
+    temperature
+        Temperature, K.
+    gas_sg
+        Gas specific gravity (air = 1).
+    z
+        Gas compressibility factor at ``pressure`` and ``temperature``, dimensionless.
+
+    Returns
+    -------
+    float or ndarray
+        Gas density, kg/m³.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import gas
+    >>> round(gas.gas_density(10e6, 350.0, 0.7, 0.9), 2)
+    77.43
+    """
     p, t, sg, za = as_array(pressure), as_array(temperature), as_array(gas_sg), as_array(z)
     return to_output(p * AIR_MOLAR_MASS * sg / (za * R_GAS * t))
 
@@ -317,6 +383,11 @@ def gas_viscosity_lee(
         Gas specific gravity (air = 1).
     z
         Gas compressibility factor at ``pressure`` and ``temperature``.
+
+    Returns
+    -------
+    float or ndarray
+        Gas viscosity, Pa·s.
     """
     t_r = as_array(units.k_to_degr(temperature))
     sg = as_array(gas_sg)
