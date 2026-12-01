@@ -151,14 +151,15 @@ Every pull request runs:
 | Job | What it checks |
 |---|---|
 | `lint` | `ruff format --check`, `ruff check` and `mypy` |
-| `test` | The test suite on Linux, macOS and Windows with Python 3.11–3.15 |
+| `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each |
+| `test-macos` | The test suite on macOS with Python 3.11–3.15, one after another in a single job |
 | `lowest-deps` | The tests with the oldest supported dependency versions |
 | `docs` | `mkdocs build --strict` |
 | `build` | Building the sdist and the wheel |
 | `codecov/patch` | Coverage of the changed lines |
 | `all-green` | Passes only when all the jobs above passed; required to merge |
 
-GitHub's macOS runners are sometimes scarce. If a macOS job fails with *"The job was
+GitHub's macOS runners are scarce, so all macOS versions share one runner. If a job fails with *"The job was
 not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
 problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
 runner failures* workflow); jobs whose own steps failed are never re-run.
