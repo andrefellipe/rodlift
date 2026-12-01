@@ -162,6 +162,7 @@ def test_invalid_units_rejected(geometry: str, changes: dict[str, float], revers
         unit(dims, geometry, reverse_rotation=reverse)  # type: ignore[arg-type]
 
 
+@pytest.mark.slow
 def test_takacs_example_4_12_with_the_unit_kinematics() -> None:
     """Example 4.12 with the C-228D-213-86's exact motion (book: PPRL 18,263 lb)."""
     ft, lbf = 0.3048, 4.4482216152605

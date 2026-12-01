@@ -77,6 +77,7 @@ CASES = [
 
 
 @pytest.mark.parametrize(("well", "plunger", "spm", "stroke", "nu", "rms_tol"), CASES)
+@pytest.mark.slow
 def test_round_trip_with_the_predictive_model(
     well: str, plunger: float, spm: float, stroke: float, nu: float, rms_tol: float
 ) -> None:
@@ -107,6 +108,7 @@ def test_round_trip_with_the_predictive_model(
     assert np.max(np.abs(cards["fourier"] - cards["finite_difference"])) < 0.002 * fluid_load
 
 
+@pytest.mark.slow
 def test_round_trip_converges_with_the_predictive_time_step() -> None:
     rods = rods_of(*WELLS["uniform"])
     errors = []
@@ -224,6 +226,7 @@ def test_rigid_rods_carry_the_inertia_and_damping_forces() -> None:
     assert d.pump_load == pytest.approx(expected, abs=1e-3 * 1e4)
 
 
+@pytest.mark.slow
 def test_undamped_rods_conserve_energy() -> None:
     # Without damping the wave equation conserves energy over a cycle for any periodic
     # surface card: the card of a (converged) damped run serves as input.
@@ -240,6 +243,7 @@ def test_undamped_rods_conserve_energy() -> None:
     assert d.pump_power == pytest.approx(d.polished_rod_power, rel=2e-3)
 
 
+@pytest.mark.slow
 def test_damping_from_the_energy_balance() -> None:
     """Everitt and Jennings' energy balance recovers the simulated damping."""
     rods = rods_of(*WELLS["two tapers"])
@@ -259,6 +263,7 @@ def test_damping_from_the_energy_balance() -> None:
     assert c == pytest.approx(true, rel=0.03)
 
 
+@pytest.mark.slow
 def test_everitt_jennings_case_1() -> None:
     """Case 1 (Table 1): 2,000 ft of 3/4-in rods, 2.5-in pump, 15 SPM, 54-in stroke, c = 1/s.
 
@@ -304,6 +309,7 @@ def test_invalid_inputs() -> None:
         )
 
 
+@pytest.mark.slow
 def test_truncated_fourier_series_and_odd_sampling() -> None:
     """Fewer harmonics smooth the card; an odd number of samples resamples exactly."""
     rods = rods_of(*WELLS["uniform"])
@@ -335,6 +341,7 @@ def test_truncated_fourier_series_and_odd_sampling() -> None:
     assert np.max(np.abs(a - b)) < 0.01 * np.ptp(b)
 
 
+@pytest.mark.slow
 def test_damping_estimate_reports_non_convergence() -> None:
     rods = rods_of(*WELLS["uniform"])
     r, pd = run(rods, plunger=2.5, spm=15.0, stroke=54.0, nu=0.1)

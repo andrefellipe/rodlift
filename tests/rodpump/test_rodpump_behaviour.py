@@ -179,6 +179,7 @@ def test_discharge_pressure_keeps_dissolved_gas() -> None:
 # --------------------------------------------------------------------------- #
 # Simulation
 # --------------------------------------------------------------------------- #
+@pytest.mark.slow
 def test_cards_are_physical() -> None:
     r = run()
     assert r.status == "ok"
@@ -200,12 +201,14 @@ def test_cards_are_physical() -> None:
     assert r.depth[-1] == pytest.approx(0.0, abs=1e-6)
 
 
+@pytest.mark.slow
 def test_anchoring_increases_net_stroke() -> None:
     free = run(tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False))
     anchored = run()
     assert anchored.pump_displacement > free.pump_displacement
 
 
+@pytest.mark.slow
 def test_free_gas_reduces_liquid_rate() -> None:
     dead = run()
     gassy = run(fluid=GASSY, intake_pressure=1.0e6)
@@ -213,11 +216,13 @@ def test_free_gas_reduces_liquid_rate() -> None:
     assert gassy.liquid_rate < dead.liquid_rate
 
 
+@pytest.mark.slow
 def test_explicit_discharge_pressure_is_used() -> None:
     r = run(discharge_pressure=9.0e6)
     assert r.discharge_pressure == 9.0e6
 
 
+@pytest.mark.slow
 def test_more_damping_adds_drag_both_ways() -> None:
     # Viscous drag opposes rod motion: higher peak load on the upstroke and lower
     # minimum load on the downstroke.
@@ -266,6 +271,7 @@ def test_pump_tagging_detected() -> None:
     assert r.pump_displacement == 0.0
 
 
+@pytest.mark.slow
 def test_measured_viscosity_fluid_reaches_discharge_traverse() -> None:
     """The tubing traverse keeps every fluid option (here two measured viscosities)."""
     fluid = BlackOil(
@@ -299,6 +305,7 @@ def _simulate_warning(**kw: Any) -> tuple[RodPumpResult, list[str]]:
     return r, [str(w.message) for w in caught if issubclass(w.category, RodliftWarning)]
 
 
+@pytest.mark.slow
 def test_unliftable_fluid_load_warns() -> None:
     r, messages = _simulate_warning(discharge_pressure=4.0e8)
     assert np.ptp(r.pump_position) < 0.01 * MOTION.stroke_length
@@ -351,6 +358,7 @@ def test_model_rejects_nan() -> None:
         SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0, a=(math.nan,), b=(0.5,))
 
 
+@pytest.mark.slow
 def test_default_run_reaches_periodic_state() -> None:
     fast = SurfaceMotion(stroke_length=2.5, strokes_per_minute=15.0)
     _, few = _simulate_warning(motion=fast, cycles=4)

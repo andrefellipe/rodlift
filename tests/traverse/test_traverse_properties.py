@@ -1,0 +1,80 @@
+"""Property-based checks: marching down a well and back up recovers the starting pressure."""
+
+from __future__ import annotations
+
+import math
+import warnings
+from typing import Literal
+
+import numpy as np
+import pytest
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
+
+from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
+from rodlift.flow import CorrelationName
+from rodlift.pvt import BlackOil
+from rodlift.traverse import Pipe, TraverseResult, pressure_traverse
+
+wells = st.builds(
+    Pipe.straight,
+    length=st.floats(300.0, 2500.0),
+    inclination=st.floats(math.radians(30.0), math.pi / 2),
+    diameter=st.floats(0.05, 0.1),
+)
+fluids = st.builds(
+    BlackOil,
+    api=st.floats(20.0, 45.0),
+    gas_sg=st.floats(0.6, 1.0),
+    gor=st.floats(10.0, 300.0),
+    water_cut=st.just(0.0) | st.floats(0.01, 0.9),  # tiny cuts tested below
+)
+
+
+SEGMENTS = 30
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("method", ["beggs_brill", "hagedorn_brown_modified", "duns_ros"])
+@settings(max_examples=15, deadline=None)
+@given(
+    pipe=wells,
+    fluid=fluids,
+    rate=st.floats(20.0 / 86400, 500.0 / 86400),
+    wellhead=st.floats(0.5e6, 3.0e6),
+)
+def test_down_then_up_recovers_the_wellhead_pressure(
+    method: CorrelationName, pipe: Pipe, fluid: BlackOil, rate: float, wellhead: float
+) -> None:
+    def march(pressure: float, start: Literal["inlet", "outlet"]) -> TraverseResult:
+        return pressure_traverse(
+            pipe, fluid, liquid_rate=rate, pressure=pressure, start=start, method=method,
+            inlet_temperature=360.0, outlet_temperature=300.0, segments=SEGMENTS,
+        )  # fmt: skip
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        warnings.simplefilter("ignore", ConvergenceWarning)  # reported in the status
+        down = march(wellhead, "outlet")
+        assume(down.status == "ok")
+        # Near critical flow at the wellhead the gradient grows without bound and the
+        # round trip is ill-conditioned; keep to segments that change the pressure by
+        # less than half.
+        p = np.asarray(down.pressure)
+        assume(bool(np.all(np.diff(p) < 0.5 * p[:-1])))
+        up = march(down.end_pressure, "inlet")
+    assume(up.status == "ok")
+    # Where the holdup jumps (free gas appearing at the bubble point, a change of flow
+    # pattern), the segment holding the jump is resolved from opposite sides marching down
+    # and up: allow the change in liquid head over one segment at each jump.
+    section = pipe.sections[0]
+    head = 1100.0 * 9.81 * section.length / SEGMENTS * math.sin(section.inclination)
+    jumps = np.abs(np.diff(np.asarray(down.holdup)))
+    tolerance = 1e-3 * wellhead + head * float(np.sum(jumps[jumps > 0.05]))
+    assert up.end_pressure == pytest.approx(wellhead, abs=tolerance)
+
+
+def test_tiny_water_cut_does_not_overflow() -> None:
+    fluid = BlackOil(api=20.0, gas_sg=1.0, gor=10.0, water_cut=1e-308)
+    props = fluid.properties(1.0e6, 330.0)
+    assert math.isfinite(float(props.bo))
