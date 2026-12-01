@@ -46,6 +46,12 @@ All notable changes to this project are documented here. The format follows
   below the first scanned rate (a fortieth of the maximum inflow rate by default); it now
   also searches below it.
 - **Tiny water cuts** (e.g. `1e-308`) no longer overflow in `BlackOil.properties`.
+- **Lasater's chart end:** past the chart's last point (p·γg/T = 6.7, gas mole fraction
+  0.85) the solution GOR and the bubble point were held at the chart's last value
+  without a warning, so for heavy, gas-rich oils Rs below the bubble point stopped short
+  of the producing GOR. They are still held there (no data beyond the chart), now with a
+  `CorrelationRangeWarning`. `BlackOil` evaluates the saturated solution GOR only up to
+  the bubble point, so pressures above it no longer trigger range warnings.
 - **Oil density at the bubble point:** Katz's dissolved-gas gravity could exceed what the
   gas material balance allows, so the free-gas gravity was clipped (creating gas mass)
   and the oil density jumped at the bubble point (e.g. 699.5 → 674.6 kg/m³ for a

@@ -296,9 +296,16 @@ class BlackOil:
             return np.zeros_like(nan), np.ones_like(nan), nan
 
         saturated = p < pb
+        # Evaluated at min(p, pb): only the saturated values are used, and correlations
+        # should not warn about pressures above the bubble point.
         rs_sat = as_array(
             _oil.solution_gor(
-                p, t, self.api, self.gas_sg, method=c.solution_gor, separator=self.separator
+                np.minimum(p, pb),
+                t,
+                self.api,
+                self.gas_sg,
+                method=c.solution_gor,
+                separator=self.separator,
             )
         )
         rs_sat = np.clip(rs_sat, 0.0, self.gor)

@@ -184,6 +184,10 @@ documentation. Notable cases:
 - **Chew & Connally above Rs = 1600 scf/STB** (the end of the authors' table): A and b
   are extrapolated along the last tabulated segment, as Brill & Beggs (1991) allow "with
   caution", held constant above 2500 scf/STB, and a warning is issued.
+- **Annulus void fraction** (Hasan, Kabir & Rahman 1988) is used as published,
+  including its drop at the bubbly/slug transition (Eq. 29): the void fraction falls
+  from 0.25 to the slug-flow value (by up to about 0.09), so the pump intake pressure
+  from a fluid level can fall slightly when the casing pressure rises across it.
 - **Chierici mist flow**: the paper gives no bound on the liquid-film thickness;
   rodlift limits it to a quarter of the diameter.
 - **Dissolved-gas gravity**: Katz's chart value (Brill & Mukherjee 1999, Eq. B-33) is
