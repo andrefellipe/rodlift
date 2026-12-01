@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Plunger slippage**: `plunger_slippage` gives the liquid leaking back past the plunger,
+  averaged over the pumping cycle, from the Patterson et al. (2007) equation (default,
+  with pumping speed), Patterson et al. (2000), the modified Robinson–Reekstin equation
+  (Patterson & Williams 1998) or laminar gap-flow theory with plunger eccentricity and
+  motion (Tao & Donovan 1955; Rowlan, McCoy & Lea 2012); `plunger_clearance` inverts it
+  to choose a clearance. Verified against Takacs (2015) Example 4.13 and the 2007
+  test-well data.
+
 ## [0.2.0] - 2026-11-30
 
 Beam-pumping-unit kinematics, gearbox torque and diagnostic analysis. No breaking

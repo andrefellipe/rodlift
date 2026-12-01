@@ -18,6 +18,7 @@ from rodlift.rodpump.model import (
     Tubing,
 )
 from rodlift.rodpump.simulate import RodPumpResult, RodPumpStatus, discharge_pressure, simulate
+from rodlift.rodpump.slippage import SlippageMethod, plunger_clearance, plunger_slippage
 from rodlift.rodpump.torque import (
     AirCounterbalance,
     Counterbalance,
@@ -46,6 +47,7 @@ __all__ = [
     "RodPumpStatus",
     "RodSection",
     "RodString",
+    "SlippageMethod",
     "SurfaceMotion",
     "TorqueAnalysis",
     "TorqueComponents",
@@ -61,6 +63,8 @@ __all__ = [
     "max_moment_from_cbe",
     "optimum_counterbalance",
     "permissible_load",
+    "plunger_clearance",
+    "plunger_slippage",
     "simulate",
     "surface_liquid_rate",
     "torque_analysis",
