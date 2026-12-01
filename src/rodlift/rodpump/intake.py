@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Final
 
 from rodlift._typing import FloatOrArray
@@ -12,6 +13,7 @@ __all__ = [
     "WATER_COMPRESSIBILITY",
     "free_gas_fraction",
     "liquid_compressibility",
+    "pump_fluid",
     "surface_liquid_rate",
 ]
 
@@ -62,6 +64,47 @@ def _free_gas_per_liquid(props: FluidProperties, fluid: BlackOil, separation: fl
     gas = max((fluid.gor - rs) * (1.0 - fw) - rw * fw, 0.0) * (1.0 - separation) * bg
     liquid = bo * (1.0 - fw) + bw * fw
     return gas / liquid
+
+
+def pump_fluid(
+    fluid: BlackOil, pressure: float, temperature: float, *, gas_separation_efficiency: float
+) -> BlackOil:
+    """Fluid admitted to the pump after downhole gas separation.
+
+    Only gas that is free at the pump intake can be separated: the separator vents the
+    fraction ``gas_separation_efficiency`` of the free gas up the casing, and the gas
+    still dissolved in the oil and water stays with the liquid. The returned fluid is
+    ``fluid`` with its producing GOR lowered by the vented gas,
+    ``R' = R − E_s · (free gas per stock-tank oil)``, i.e. ``R' = R_s + (1 − E_s)(R − R_s)``
+    for oil alone (a material balance of the gas). The gas gravity is kept: in the
+    black-oil correlations it also sets the solution GOR, so a mass-balanced gravity
+    would change the dissolved gas; the free gas in the pump then differs from
+    ``(1 − E_s)`` times the intake value by about 1 % (its gravity split shifts
+    slightly). It is the fluid that
+    goes through the pump and up the tubing; its free gas at any pressure is then in
+    equilibrium with the gas admitted.
+
+    Parameters
+    ----------
+    fluid
+        Produced fluid.
+    pressure, temperature
+        Conditions at the pump intake (Pa, K).
+    gas_separation_efficiency
+        Fraction of the free gas at the intake vented to the casing, 0-1.
+    """
+    if not 0.0 <= gas_separation_efficiency <= 1.0:
+        msg = "gas_separation_efficiency must be in [0, 1]"
+        raise ValueError(msg)
+    fw = fluid.water_cut
+    if gas_separation_efficiency == 0.0 or fluid.gor <= 0.0 or fw >= 1.0 - 1e-5:
+        return fluid
+    props = fluid.properties(pressure, temperature)
+    free = max((fluid.gor - _f(props.rs)) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
+    vented = gas_separation_efficiency * free / (1.0 - fw)
+    if vented <= 0.0:
+        return fluid
+    return dataclasses.replace(fluid, gor=fluid.gor - vented)
 
 
 def free_gas_fraction(

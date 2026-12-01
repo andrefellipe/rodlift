@@ -7,7 +7,12 @@ from rodlift.rodpump.diagnose import (
     diagnose,
     estimate_damping,
 )
-from rodlift.rodpump.intake import free_gas_fraction, liquid_compressibility, surface_liquid_rate
+from rodlift.rodpump.intake import (
+    free_gas_fraction,
+    liquid_compressibility,
+    pump_fluid,
+    surface_liquid_rate,
+)
 from rodlift.rodpump.kinematics import PolishedRodMotion, PumpingUnit, UnitGeometry
 from rodlift.rodpump.model import (
     CONVENTIONAL_UNIT_AVERAGE,
@@ -65,6 +70,7 @@ __all__ = [
     "permissible_load",
     "plunger_clearance",
     "plunger_slippage",
+    "pump_fluid",
     "simulate",
     "surface_liquid_rate",
     "torque_analysis",
