@@ -368,3 +368,50 @@ def test_harmonic_and_default_motion() -> None:
     default = SurfaceMotion(stroke_length=2.0, strokes_per_minute=6.0)
     assert default.a == CONVENTIONAL_UNIT_AVERAGE["a"]
     assert default.c0 == CONVENTIONAL_UNIT_AVERAGE["c0"]
+
+
+# --------------------------------------------------------------------------- #
+# Per-run PVT memoisation
+# --------------------------------------------------------------------------- #
+SEPARATOR_PUMP = Pump(plunger_diameter=1.75 * IN, dead_space=0.5, gas_separation_efficiency=0.3)
+
+
+def test_chamber_fluid_terms_match_public_functions() -> None:
+    from rodlift.rodpump import liquid_compressibility  # noqa: PLC0415
+    from rodlift.rodpump.simulate import _RodModel  # noqa: PLC0415
+
+    model = _RodModel(
+        RODS, TUBING, SEPARATOR_PUMP, GASSY,
+        dt=0.01, pd=8e6, psuc=1.5e6, wellhead_pressure=1e6, pump_temperature=340.0,
+        fluid_viscosity=0.01, damping_factor=0.05, water_compressibility=5e-10,
+    )  # fmt: skip
+    # The model holds the admitted fluid: separation is applied before, not again here.
+    for p in (1.5e6, 3.3e6, 8e6):
+        kl = liquid_compressibility(GASSY, p, 340.0, water_compressibility=5e-10)
+        al = free_gas_fraction(GASSY, p, 340.0)
+        assert model.fluid_terms(p) == (kl, al)  # exactly
+        assert model.chamber_fluid(p) == (kl, al)
+        assert model.chamber_fluid(p) == (kl, al)  # from the cache
+
+
+def test_pvt_memoisation_gives_identical_cards(monkeypatch: pytest.MonkeyPatch) -> None:
+    from rodlift.rodpump.simulate import _RodModel  # noqa: PLC0415
+
+    calls = {"n": 0}
+    real = BlackOil.properties
+
+    def counting(self: BlackOil, pressure: Any, temperature: Any) -> Any:
+        calls["n"] += 1
+        return real(self, pressure, temperature)
+
+    monkeypatch.setattr(BlackOil, "properties", counting)
+    kw: dict[str, Any] = {"fluid": GASSY, "discharge_pressure": 8e6, "cycles": 3}
+    cached = run(**kw)
+    n_cached = calls["n"]
+    calls["n"] = 0
+    monkeypatch.setattr(_RodModel, "chamber_fluid", _RodModel.fluid_terms)
+    uncached = run(**kw)
+    assert n_cached < 0.75 * calls["n"]  # repeated chamber pressures are reused
+    for name in ("surface_load", "pump_position", "pump_load", "max_load", "min_load"):
+        np.testing.assert_array_equal(getattr(cached, name), getattr(uncached, name))
+    assert cached.liquid_rate == uncached.liquid_rate

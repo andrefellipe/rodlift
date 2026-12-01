@@ -1,10 +1,12 @@
 """Pressure and temperature traverse along a pipe or well.
 
 The pipe is divided into segments. Starting from a known pressure at one end, each
-segment's pressure change is found by fixed-point iteration: guess Δp, evaluate the
-fluid and flow conditions at the segment mid-point (average pressure and temperature),
-compute the pressure gradient with the chosen correlation, and repeat with the average
-of the guess and the result until they agree (Brill & Mukherjee 1999, ch. 1).
+segment's pressure change is found by fixed-point iteration (Brill & Mukherjee 1999,
+ch. 1): guess Δp, evaluate the fluid and flow conditions at the segment mid-point
+(average pressure and temperature), compute the pressure gradient with the chosen
+correlation, and repeat until the guess and the result agree. The iteration is
+accelerated with secant steps and safeguarded by damping and bisection (see
+``_Marcher.solve``).
 
 References
 ----------
@@ -110,8 +112,10 @@ class TraverseResult:
         descending pipe (arrays stop at the last valid node);
         ``"out_of_correlation_domain"`` if the correlation cannot be evaluated in some
         segment (:class:`~rodlift.exceptions.CorrelationDomainError`; arrays stop
-        before it); ``"not_converged"`` if some segment hit the iteration
-        limit (its last estimate is kept). A stop is also reported with a
+        before it); ``"not_converged"`` if some segment hit the iteration limit, or has
+        no consistent pressure change because the gradient jumps across it (e.g. at a
+        flow-regime boundary; the step then ends at the jump). The last estimate is
+        kept. A stop is also reported with a
         :class:`~rodlift.exceptions.RodliftWarning`.
     """
 
@@ -211,6 +215,34 @@ class _SegmentSolution:
     dp: float
 
 
+def _next_step(
+    x: float, h: float, prev: tuple[float, float] | None, bracket: tuple[float, float] | None
+) -> float:
+    """Next trial ``dp`` after evaluating ``h = g(x) − x`` (see :meth:`_Marcher.solve`).
+
+    ``prev`` is the previous ``(x, h)``; ``bracket`` two trials where ``h`` has
+    opposite signs, if known.
+    """
+    if prev is None:
+        return x + h  # plain substitution
+    x0, h0 = prev
+    if bracket is not None:
+        a, b = min(bracket), max(bracket)
+        # Secant inside the bracket while |h| shrinks fast; otherwise bisect (also the
+        # way to locate a jump of g across the diagonal).
+        if abs(h) < 0.5 * abs(h0) and x != x0 and h != h0:
+            step = x - h * (x - x0) / (h - h0)
+            if a < step < b:
+                return step
+        return 0.5 * (a + b)
+    if abs(h) >= abs(h0) or x == x0 or h == h0:
+        return x + 0.5 * h  # not contracting: damped substitution
+    step = x - h * (x - x0) / (h - h0)
+    # Limit the extrapolation (|g'| close to 1 makes the secant ill-conditioned).
+    limit = 8.0 * abs(h)
+    return x + max(-limit, min(limit, step - x))
+
+
 @dataclass(frozen=True, slots=True)
 class _Marcher:
     """Evaluates gradients and solves single segments (internal)."""
@@ -263,7 +295,17 @@ class _Marcher:
     def solve(
         self, p0: float, t0: float, t1: float, sec: PipeSection, dl: float, dp: float
     ) -> _SegmentSolution | None:
-        """Fixed-point iteration on the segment pressure change.
+        """Solve ``dp = g(dp)`` for the segment pressure change.
+
+        ``g(dp)`` is the pressure change computed with the gradient at the mid-point of
+        the trial step. The first update is a plain substitution ``dp ← g(dp)``; later
+        ones are secant steps on ``h(dp) = g(dp) − dp``. Once ``h`` changes sign the
+        root is bracketed and a step leaving the bracket is replaced by bisection; a
+        step that would not reduce ``|h|`` falls back to the damped update
+        ``dp ← (g(dp) + dp)/2``. When the bracket shrinks below the tolerance while
+        ``|h|`` stays large, ``g`` jumps across the diagonal (e.g. at a flow-regime
+        boundary) and has no fixed point: the segment is reported ``"not_converged"``
+        at the jump.
 
         Returns ``None`` when the converged pressure would be below atmospheric: marching
         with the flow, or against it on a descending pipe (where the pressure falls
@@ -278,6 +320,8 @@ class _Marcher:
         capped = 0
         result: GradientResult | None = None
         state: FlowState | None = None
+        prev: tuple[float, float] | None = None  # previous (dp, h)
+        lo = hi = math.nan  # bracket: h(lo) > 0 > h(hi)
         for n_it in range(1, self.max_iterations + 1):
             if dp >= max_drop or -dp >= max_rise:
                 if min(max_drop, max_rise) <= 0.0 or capped >= 3:
@@ -287,9 +331,19 @@ class _Marcher:
             result, state = self.gradient(p0, p1, t0, t1, sec, dl)
             dpc = result.total * dl
             capped = capped + 1 if dpc >= max_drop or -dpc >= max_rise else 0
-            if abs(dpc - dp) <= self.tolerance * max(abs(dp), 1e-9):
+            tol = self.tolerance * max(abs(dp), 1e-9)
+            h = dpc - dp
+            if abs(h) <= tol:
                 return _SegmentSolution(p1, result, state, n_it, "ok", dp)
-            dp = 0.5 * (dpc + dp)
+            if h > 0.0:
+                lo = dp
+            else:
+                hi = dp
+            bracketed = not (math.isnan(lo) or math.isnan(hi))
+            if bracketed and abs(hi - lo) <= tol:
+                # g jumps across the diagonal inside the bracket: no fixed point.
+                return _SegmentSolution(p1, result, state, n_it, "not_converged", dp)
+            dp, prev = _next_step(dp, h, prev, (lo, hi) if bracketed else None), (dp, h)
         if result is None or state is None:  # pragma: no cover - max_iterations >= 1
             msg = "no iteration was performed"
             raise RuntimeError(msg)
@@ -457,10 +511,14 @@ def pressure_traverse(
             break
         if sol.status == "not_converged":
             status = "not_converged"
+            reason = (
+                f"in {max_iterations} iterations"
+                if sol.iterations >= max_iterations
+                else "(the pressure gradient jumps across the solution, e.g. at a "
+                "flow-regime change)"
+            )
             warnings.warn(
-                f"segment {i} did not converge in {max_iterations} iterations",
-                ConvergenceWarning,
-                stacklevel=2,
+                f"segment {i} did not converge {reason}", ConvergenceWarning, stacklevel=2
             )
         dp = sol.dp
         solutions.append(sol)
