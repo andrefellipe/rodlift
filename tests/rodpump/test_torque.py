@@ -7,6 +7,8 @@ import warnings
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from rodlift.exceptions import RodliftWarning
 from rodlift.pvt import BlackOil
@@ -269,3 +271,68 @@ def test_invalid_and_limiting_inputs(card: tuple[PumpingUnit, RodPumpResult]) ->
         torque_analysis(r, other, CrankCounterbalance(max_moment=1e4))
     # A beam far heavier at the tail than the rod load is already overbalanced.
     assert optimum_counterbalance(r, u, structural_unbalance=1e7) == 0.0
+
+
+AIR_CB = AirCounterbalance(
+    area_factor=52.5 * IN**2,
+    unbalance_pressure=73.0 * PSI,
+    pressure_bottom=328.0 * PSI,
+    pressure_top=262.0 * PSI,
+)
+AIR_UNIT = unit((150.0, 80.0, 110.0, 36.0, 120.0, 80.0), geometry="air_balanced")
+TORQUE_CASES: list[tuple[PumpingUnit, AirCounterbalance | CrankCounterbalance, float]] = [
+    (unit(GIBBS_UNIT), CrankCounterbalance(max_moment=675_000 * INLB), 0.0),
+    (
+        unit(DIMS["class_iii"], geometry="class_iii"),
+        CrankCounterbalance(max_moment=900_000 * INLB, phase=24.5 * DEG),
+        5_000.0,
+    ),
+    (AIR_UNIT, AIR_CB, 0.0),
+]
+
+
+def test_air_counterbalance_effect_array_matches_scalar() -> None:
+    fractions = np.linspace(0.0, 1.0, 11).reshape(1, 11)
+    out = AIR_CB.effect(fractions)
+    assert isinstance(out, np.ndarray)
+    assert out.shape == fractions.shape
+    np.testing.assert_array_equal(out[0], [AIR_CB.effect(float(x)) for x in fractions[0]])
+    assert type(AIR_CB.effect(np.float64(0.5))) is float
+
+
+@pytest.mark.parametrize("case", range(len(TORQUE_CASES)))
+@pytest.mark.parametrize("inertia", [0.0, 5_000.0])
+def test_gearbox_torque_array_matches_scalar(case: int, inertia: float) -> None:
+    u, cb, su = TORQUE_CASES[case]
+    thetas = np.linspace(0.0, 2 * math.pi, 37)
+    loads = np.linspace(40e3, 90e3, 37)
+    out = gearbox_torque(u, cb, thetas, loads, structural_unbalance=su, beam_inertia=inertia)
+    for i, (t, f) in enumerate(zip(thetas, loads, strict=True)):
+        one = gearbox_torque(
+            u, cb, float(t), float(f), structural_unbalance=su, beam_inertia=inertia
+        )
+        for field in ("rod", "counterbalance", "articulating", "net"):
+            got, want = getattr(out, field), getattr(one, field)
+            assert isinstance(got, np.ndarray)
+            assert got.shape == thetas.shape
+            assert type(want) is float
+            assert got[i] == pytest.approx(want, rel=1e-12, abs=1e-6)
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    st.integers(0, len(TORQUE_CASES) - 1),
+    st.lists(st.floats(-10.0, 10.0), min_size=1, max_size=20).map(np.array),
+    st.floats(0.0, 200e3),
+)
+def test_gearbox_torque_properties(case: int, theta: np.ndarray, load: float) -> None:
+    """Periodic in θ, net = sum of the parts, and the rod torque is TF (F − SU)."""
+    u, cb, su = TORQUE_CASES[case]
+    t = gearbox_torque(u, cb, theta, load, structural_unbalance=su)
+    turned = gearbox_torque(u, cb, theta + 2 * math.pi, load, structural_unbalance=su)
+    scale = float(np.max(np.abs(t.rod) + np.abs(t.counterbalance)))
+    np.testing.assert_allclose(turned.net, t.net, atol=1e-9 * scale + 1e-6)
+    np.testing.assert_allclose(t.net, t.rod + t.counterbalance + t.articulating, rtol=1e-15)
+    np.testing.assert_array_equal(t.articulating, np.zeros_like(theta))
+    eff_su = 0.0 if isinstance(cb, AirCounterbalance) else su
+    np.testing.assert_allclose(t.rod, u.torque_factor(theta) * (load - eff_su), rtol=1e-15)

@@ -7,6 +7,8 @@ import warnings
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from rodlift.exceptions import RodliftWarning
 from rodlift.pvt import BlackOil
@@ -191,3 +193,83 @@ def test_takacs_example_4_12_with_the_unit_kinematics() -> None:
     assert r.status == "ok"
     assert r.peak_polished_rod_load / lbf == pytest.approx(18_263, rel=0.02)
     assert 58.0 < np.ptp(r.pump_position) / IN < 62.0
+
+
+@pytest.mark.parametrize(("dims", "geometry", "reverse"), CASES)
+def test_array_matches_scalar(
+    dims: dict[str, float], geometry: UnitGeometry, reverse: bool
+) -> None:
+    """Arrays give the scalar results element by element, dead points included."""
+    u = unit(dims, geometry, reverse_rotation=reverse)
+    thetas = np.concatenate(
+        [np.linspace(-1.0, 2 * math.pi + 1.0, 97), [0.0, u.upstroke_angle, 2 * math.pi]]
+    ).reshape(4, 25)
+    scale = u.stroke_length
+    for method, atol in (
+        (u.api_crank_angle, 1e-12),
+        (u.position, 1e-12 * scale),
+        (u.torque_factor, 1e-12 * scale),
+        (u.velocity, 1e-12 * scale),
+        (u.acceleration, 1e-9 * scale),
+    ):
+        out = method(thetas)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == thetas.shape
+        expected = np.array([[method(float(t)) for t in row] for row in thetas])
+        np.testing.assert_allclose(out, expected, rtol=1e-12, atol=atol)
+        assert type(method(np.float64(1.0))) is float
+    assert isinstance(u.position([0.0, 1.0]), np.ndarray)
+
+
+unit_cases = st.tuples(st.sampled_from(CASES), st.floats(0.5, 2.0), st.floats(2.0, 15.0))
+
+
+def _scaled(case: tuple[tuple[dict[str, float], UnitGeometry, bool], float, float]) -> PumpingUnit:
+    (dims, geometry, reverse), scale, spm = case
+    return unit(
+        {key: value * scale for key, value in dims.items()},
+        geometry,
+        spm=spm,
+        reverse_rotation=reverse,
+    )
+
+
+angles = st.lists(st.floats(-10.0, 10.0), min_size=1, max_size=20).map(np.array)
+
+
+@settings(max_examples=60, deadline=None)
+@given(unit_cases, angles, st.integers(-3, 3))
+def test_position_is_periodic(
+    case: tuple[tuple[dict[str, float], UnitGeometry, bool], float, float],
+    theta: np.ndarray,
+    turns: int,
+) -> None:
+    u = _scaled(case)
+    np.testing.assert_allclose(
+        u.position(theta + 2 * math.pi * turns), u.position(theta), atol=1e-9 * u.stroke_length
+    )
+
+
+@settings(max_examples=60, deadline=None)
+@given(unit_cases, angles)
+def test_torque_factor_is_the_derivative_of_position(
+    case: tuple[tuple[dict[str, float], UnitGeometry, bool], float, float],
+    theta: np.ndarray,
+) -> None:
+    u = _scaled(case)
+    h = 1e-5
+    ds = (u.position(theta + h) - u.position(theta - h)) / (2 * h)
+    np.testing.assert_allclose(u.torque_factor(theta), ds, atol=1e-7 * u.stroke_length)
+    np.testing.assert_allclose(u.velocity(theta), u.angular_speed * ds, atol=1e-6)
+
+
+@settings(max_examples=30, deadline=None)
+@given(unit_cases)
+def test_position_range_is_the_stroke_length(
+    case: tuple[tuple[dict[str, float], UnitGeometry, bool], float, float],
+) -> None:
+    u = _scaled(case)
+    s = u.position(np.linspace(0.0, 2 * math.pi, 20_001))
+    assert isinstance(s, np.ndarray)
+    assert np.min(s) == pytest.approx(0.0, abs=1e-9 * u.stroke_length)
+    assert np.max(s) - np.min(s) == pytest.approx(u.stroke_length, rel=1e-6)

@@ -43,9 +43,13 @@ References
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal, Protocol, TypeAlias
+from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
 
+import numpy as np
+
+from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import require_finite
 
 __all__ = ["PolishedRodMotion", "PumpingUnit", "UnitGeometry"]
@@ -54,6 +58,45 @@ UnitGeometry: TypeAlias = Literal["class_i", "class_iii", "air_balanced"]
 """Linkage geometry of a beam pumping unit (see the module description)."""
 
 _TWO_PI = 2.0 * math.pi
+
+
+class _Ops(NamedTuple):
+    """Elementary functions of one backend: ``math`` for scalars, NumPy for arrays.
+
+    The linkage formulas are written once against this interface, so scalar results are
+    those of the ``math`` module and arrays are evaluated element by element in NumPy.
+    """
+
+    sqrt: Callable[[Any], Any]
+    sin: Callable[[Any], Any]
+    cos: Callable[[Any], Any]
+    tan: Callable[[Any], Any]
+    asin: Callable[[Any], Any]
+    acos: Callable[[Any], Any]
+    clip_unit: Callable[[Any], Any]  # clip to [-1, 1]
+    sign: Callable[[Any], Any]  # 1 where > 0, -1 elsewhere
+
+
+_MATH = _Ops(
+    math.sqrt,
+    math.sin,
+    math.cos,
+    math.tan,
+    math.asin,
+    math.acos,
+    lambda v: max(-1.0, min(1.0, v)),
+    lambda v: 1.0 if v > 0.0 else -1.0,
+)
+_NUMPY = _Ops(
+    np.sqrt,
+    np.sin,
+    np.cos,
+    np.tan,
+    np.arcsin,
+    np.arccos,
+    lambda v: np.clip(v, -1.0, 1.0),
+    lambda v: np.where(v > 0.0, 1.0, -1.0),
+)
 
 
 class PolishedRodMotion(Protocol):
@@ -155,15 +198,15 @@ class PumpingUnit:
         # Class I: bottom with the pitman and crank in line (P + R); Class III: P - R.
         return (long_, short) if self.geometry == "class_i" else (short, long_)
 
-    def _linkage(self, theta_api: float) -> tuple[float, float]:
+    def _linkage(self, theta_api: Any, ops: _Ops = _MATH) -> tuple[Any, Any]:
         """Beam angle ψ and torque factor TF (m) at an API crank angle (rad)."""
         a, c, p, r, k = self.a, self.c, self.p, self.r, self.k
         x = (theta_api - self._phi) % _TWO_PI
-        cos_x, sin_x = math.cos(x), math.sin(x)
-        j = math.sqrt(k * k + r * r - 2.0 * k * r * cos_x)
-        beta = math.acos((c * c + p * p - k * k - r * r + 2.0 * k * r * cos_x) / (2.0 * c * p))
-        chi = math.acos((c * c + j * j - p * p) / (2.0 * c * j))
-        rho = math.asin(max(-1.0, min(1.0, r * sin_x / j)))
+        cos_x, sin_x = ops.cos(x), ops.sin(x)
+        j = ops.sqrt(k * k + r * r - 2.0 * k * r * cos_x)
+        beta = ops.acos((c * c + p * p - k * k - r * r + 2.0 * k * r * cos_x) / (2.0 * c * p))
+        chi = ops.acos((c * c + j * j - p * p) / (2.0 * c * j))
+        rho = ops.asin(ops.clip_unit(r * sin_x / j))
         if self.geometry == "class_i":
             psi = chi - rho
             alpha = beta + psi - x
@@ -173,7 +216,7 @@ class PumpingUnit:
         else:
             psi = chi + rho
             alpha = beta + psi + x
-        return psi, a * r / c * math.sin(alpha) / math.sin(beta)
+        return psi, a * r / c * ops.sin(alpha) / ops.sin(beta)
 
     def _api_angles(self) -> tuple[float, float]:
         """API crank angles at the bottom and the top of the stroke (Takacs Table 3.21)."""
@@ -228,41 +271,94 @@ class PumpingUnit:
         span = (top - bottom) % _TWO_PI
         return _TWO_PI - span if self.reverse_rotation else span
 
-    def api_crank_angle(self, theta: float) -> float:
-        """API Spec 11E crank angle (rad) of the motion angle ``theta`` (rad from bottom)."""
+    def _evaluate(self, method: Callable[[Any, _Ops], Any], theta: ArrayLike) -> FloatOrArray:
+        """Apply ``method`` with the ``math`` backend to scalars, with NumPy to arrays."""
+        x = as_array(theta)
+        if x.ndim == 0:
+            return float(method(float(x), _MATH))
+        return np.asarray(method(x, _NUMPY), dtype=np.float64)
+
+    def _api_crank_angle(self, theta: Any, _ops: _Ops = _MATH) -> Any:
         sign = -1.0 if self.reverse_rotation else 1.0
         return (self.bottom_crank_angle + sign * theta) % _TWO_PI
 
-    def position(self, theta: float) -> float:
-        """Polished-rod position above the bottom of the stroke, m."""
-        psi, _ = self._linkage(self.api_crank_angle(theta))
+    @overload
+    def api_crank_angle(self, theta: float) -> float: ...
+    @overload
+    def api_crank_angle(self, theta: ArrayLike) -> FloatOrArray: ...
+    def api_crank_angle(self, theta: ArrayLike) -> FloatOrArray:
+        """API Spec 11E crank angle (rad) of the motion angle ``theta`` (rad from bottom)."""
+        return self._evaluate(self._api_crank_angle, theta)
+
+    def _position(self, theta: Any, ops: _Ops) -> Any:
+        psi, _ = self._linkage(self._api_crank_angle(theta), ops)
         psi_b, _ = self._psi_bottom_top()
         lever = 1.0 if self.geometry == "class_i" else -1.0
         return self.a * lever * (psi_b - psi)
 
-    def torque_factor(self, theta: float) -> float:
+    @overload
+    def position(self, theta: float) -> float: ...
+    @overload
+    def position(self, theta: ArrayLike) -> FloatOrArray: ...
+    def position(self, theta: ArrayLike) -> FloatOrArray:
+        """Polished-rod position above the bottom of the stroke, m.
+
+        ``theta`` (rad from the bottom of the stroke) may be a scalar or an array.
+        """
+        return self._evaluate(self._position, theta)
+
+    def _torque_factor(self, theta: Any, ops: _Ops) -> Any:
+        _, tf = self._linkage(self._api_crank_angle(theta), ops)
+        return -tf if self.reverse_rotation else tf
+
+    @overload
+    def torque_factor(self, theta: float) -> float: ...
+    @overload
+    def torque_factor(self, theta: ArrayLike) -> FloatOrArray: ...
+    def torque_factor(self, theta: ArrayLike) -> FloatOrArray:
         """Torque factor ``(A R/C) sin α / sin β`` (API Spec 11E Eq. B-1), m.
 
         Torque on the crankshaft per unit polished-rod load; equal to the derivative of
         the polished-rod position with respect to the crank angle in the direction of
-        rotation, so positive on the upstroke.
+        rotation, so positive on the upstroke. ``theta`` may be a scalar or an array.
         """
-        _, tf = self._linkage(self.api_crank_angle(theta))
-        return -tf if self.reverse_rotation else tf
+        return self._evaluate(self._torque_factor, theta)
 
-    def velocity(self, theta: float) -> float:
-        """Polished-rod velocity ``TF ω``, m/s (upward positive)."""
+    @overload
+    def velocity(self, theta: float) -> float: ...
+    @overload
+    def velocity(self, theta: ArrayLike) -> FloatOrArray: ...
+    def velocity(self, theta: ArrayLike) -> FloatOrArray:
+        """Polished-rod velocity ``TF ω``, m/s (upward positive); scalar or array ``theta``."""
         return self.torque_factor(theta) * self.angular_speed
 
-    def acceleration(self, theta: float) -> float:
-        """Polished-rod acceleration at constant crank speed (Svinos), m/s² (upward +).
+    def _acceleration(self, theta: Any, ops: _Ops) -> Any:
+        # Where the crank and pitman align (a dead point) the last term of Svinos'
+        # Eq. 23 is 0/0 with a finite limit: evaluate symmetrically just beside it.
+        h = 1e-6
+        if ops is _MATH:
+            acc, s23 = self._acceleration_terms(theta, ops)
+            if abs(s23) < 1e-9:
+                return 0.5 * (
+                    self._acceleration_terms(theta + h, ops)[0]
+                    + self._acceleration_terms(theta - h, ops)[0]
+                )
+            return acc
+        with np.errstate(divide="ignore", invalid="ignore"):
+            acc, s23 = self._acceleration_terms(theta, ops)
+        dead = np.abs(s23) < 1e-9
+        if np.any(dead):
+            td = np.broadcast_to(theta, np.shape(acc))[dead]
+            acc = np.array(acc, dtype=np.float64)
+            acc[dead] = 0.5 * (
+                self._acceleration_terms(td + h, ops)[0] + self._acceleration_terms(td - h, ops)[0]
+            )
+        return acc
 
-        The vector-loop equations of Svinos [Svinos1983]_ with the crank-angle mappings
-        of each geometry (for Class III units the rod moves opposite to Svinos' beam
-        angle; for air-balanced units his crank angle runs counter to the API one).
-        """
+    def _acceleration_terms(self, theta: Any, ops: _Ops) -> tuple[Any, Any]:
+        """Svinos' acceleration and ``sin(t2 − t3)`` (zero at a dead point)."""
         a, c, p, r, k = self.a, self.c, self.p, self.r, self.k
-        theta_api = self.api_crank_angle(theta)
+        theta_api = self._api_crank_angle(theta)
         offset = math.asin(self.i / k)
         omega = self.angular_speed
         if self.geometry == "class_i":
@@ -272,20 +368,32 @@ class PumpingUnit:
         else:
             t2, t2d, lever = math.pi + theta_api + offset, omega, -1.0
         t2 %= _TWO_PI
-        span = math.sqrt(k * k + r * r - 2.0 * k * r * math.cos(t2))
-        sign = 1.0 if math.sin(t2) > 0.0 else -1.0
+        span = ops.sqrt(k * k + r * r - 2.0 * k * r * ops.cos(t2))
+        sign = ops.sign(ops.sin(t2))
         cos_b = (span * span + k * k - r * r) / (2.0 * k * span)
-        beta = sign * math.acos(max(-1.0, min(1.0, cos_b)))
-        t3 = math.acos((p * p + span * span - c * c) / (2.0 * p * span)) - beta
-        t4 = math.acos((p * p - c * c - span * span) / (2.0 * c * span)) - beta
-        t3d = r * t2d / p * math.sin(t4 - t2) / math.sin(t3 - t4)
-        t4d = r * t2d / c * math.sin(t3 - t2) / math.sin(t3 - t4)
-        # Svinos Eq. 23 with a constant crank speed (no angular acceleration term). Where
-        # the crank and pitman align (t2 = t3, a dead point) the last term is 0/0 with a
-        # finite limit: evaluate symmetrically just beside it.
-        if abs(math.sin(t2 - t3)) < 1e-9:
-            h = 1e-6
-            return 0.5 * (self.acceleration(theta + h) + self.acceleration(theta - h))
-        t4dd = t4d * (-(t3d - t4d) / math.tan(t3 - t4) + (t2d - t3d) / math.tan(t2 - t3))
+        beta = sign * ops.acos(ops.clip_unit(cos_b))
+        t3 = ops.acos((p * p + span * span - c * c) / (2.0 * p * span)) - beta
+        t4 = ops.acos((p * p - c * c - span * span) / (2.0 * c * span)) - beta
+        t3d = r * t2d / p * ops.sin(t4 - t2) / ops.sin(t3 - t4)
+        t4d = r * t2d / c * ops.sin(t3 - t2) / ops.sin(t3 - t4)
+        s23 = ops.sin(t2 - t3)
+        if ops is _MATH and abs(s23) < 1e-9:
+            return math.nan, s23
+        # Svinos Eq. 23 with a constant crank speed (no angular acceleration term).
+        t4dd = t4d * (-(t3d - t4d) / ops.tan(t3 - t4) + (t2d - t3d) / ops.tan(t2 - t3))
         # Reversing the rotation mirrors the position curve: same second derivative.
-        return lever * a * t4dd
+        return lever * a * t4dd, s23
+
+    @overload
+    def acceleration(self, theta: float) -> float: ...
+    @overload
+    def acceleration(self, theta: ArrayLike) -> FloatOrArray: ...
+    def acceleration(self, theta: ArrayLike) -> FloatOrArray:
+        """Polished-rod acceleration at constant crank speed (Svinos), m/s² (upward +).
+
+        The vector-loop equations of Svinos [Svinos1983]_ with the crank-angle mappings
+        of each geometry (for Class III units the rod moves opposite to Svinos' beam
+        angle; for air-balanced units his crank angle runs counter to the API one).
+        ``theta`` may be a scalar or an array.
+        """
+        return self._evaluate(self._acceleration, theta)

@@ -48,11 +48,11 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, overload
 
 import numpy as np
 
-from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
 
 __all__ = [
@@ -136,6 +136,7 @@ def _each(fn: Callable[[float], FloatOrArray], x: ArrayLike) -> FloatOrArray:
     return out
 
 
+@overload
 def radial_productivity_index(
     *,
     permeability: float,
@@ -144,12 +145,35 @@ def radial_productivity_index(
     volume_factor: float,
     drainage_radius: float,
     wellbore_radius: float,
-    skin: float = 0.0,
-) -> float:
+    skin: float = ...,
+) -> float: ...
+@overload
+def radial_productivity_index(
+    *,
+    permeability: ArrayLike,
+    thickness: ArrayLike,
+    viscosity: ArrayLike,
+    volume_factor: ArrayLike,
+    drainage_radius: ArrayLike,
+    wellbore_radius: ArrayLike,
+    skin: ArrayLike = ...,
+) -> FloatOrArray: ...
+def radial_productivity_index(
+    *,
+    permeability: ArrayLike,
+    thickness: ArrayLike,
+    viscosity: ArrayLike,
+    volume_factor: ArrayLike,
+    drainage_radius: ArrayLike,
+    wellbore_radius: ArrayLike,
+    skin: ArrayLike = 0.0,
+) -> FloatOrArray:
     """Productivity index of steady radial liquid flow, m³/s/Pa (stock-tank rate).
 
     ``J = 2π k h / (μ B [ln(r_e/r_w) + s])`` (Darcy's law; Takacs Eq. 2.50, which has
-    no skin, reads ``0.00708 k h / (μ B ln(r_e/r_w))`` in field units).
+    no skin, reads ``0.00708 k h / (μ B ln(r_e/r_w))`` in field units). Every argument
+    may be a scalar or an array (broadcast together); the result is a ``float`` when all
+    are scalars.
 
     Parameters
     ----------
@@ -176,11 +200,15 @@ def radial_productivity_index(
     ):
         require_finite(name, value, positive=True)
     require_finite("skin", skin)
-    denominator = math.log(drainage_radius / wellbore_radius) + skin
-    if denominator <= 0.0:
+    k, h, mu, b = (as_array(v) for v in (permeability, thickness, viscosity, volume_factor))
+    ratio = as_array(drainage_radius) / as_array(wellbore_radius)
+    # math.log for scalars keeps their results identical to the scalar formula.
+    log_ratio = math.log(float(ratio)) if ratio.ndim == 0 else np.log(ratio)
+    denominator = log_ratio + as_array(skin)
+    if np.any(denominator <= 0.0):
         msg = "ln(drainage_radius / wellbore_radius) + skin must be positive"
         raise ValueError(msg)
-    return 2.0 * math.pi * permeability * thickness / (viscosity * volume_factor * denominator)
+    return to_output(2.0 * math.pi * k * h / (mu * b * denominator))
 
 
 @dataclass(frozen=True, slots=True)

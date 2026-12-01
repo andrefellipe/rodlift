@@ -10,11 +10,14 @@ References
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Final
+from typing import Any, Final, overload
 
+import numpy as np
+
+from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import require_finite
 
 __all__ = [
@@ -251,21 +254,47 @@ class SurfaceMotion:
         """Crank angular speed, rad/s."""
         return 2.0 * math.pi / self.period
 
-    def normalised_velocity(self, theta: float) -> float:
-        """``T(θ)``."""
-        return sum(
-            an * math.cos(n * theta) + bn * math.sin(n * theta)
-            for n, (an, bn) in enumerate(zip(self.a, self.b, strict=True), start=1)
-        )
+    def _series(self, theta: ArrayLike, *, integral: bool) -> FloatOrArray:
+        """``T(θ)``, or its integral term ``Σ (bₙ/n) cos nθ − (aₙ/n) sin nθ``.
 
-    def velocity(self, theta: float) -> float:
-        """Polished-rod velocity at crank angle ``theta``, m/s (upward positive)."""
+        Scalars are evaluated with ``math``, arrays element by element with NumPy.
+        """
+        x = as_array(theta)
+        t: Any = float(x) if x.ndim == 0 else x
+        cos: Callable[[Any], Any] = math.cos if x.ndim == 0 else np.cos
+        sin: Callable[[Any], Any] = math.sin if x.ndim == 0 else np.sin
+        terms = enumerate(zip(self.a, self.b, strict=True), start=1)
+        if integral:
+            total = sum(bn / n * cos(n * t) - an / n * sin(n * t) for n, (an, bn) in terms)
+        else:
+            total = sum(an * cos(n * t) + bn * sin(n * t) for n, (an, bn) in terms)
+        if x.ndim == 0:
+            return float(total)
+        return np.broadcast_to(total, x.shape).astype(np.float64)
+
+    @overload
+    def normalised_velocity(self, theta: float) -> float: ...
+    @overload
+    def normalised_velocity(self, theta: ArrayLike) -> FloatOrArray: ...
+    def normalised_velocity(self, theta: ArrayLike) -> FloatOrArray:
+        """``T(θ)`` (scalar or array ``theta``)."""
+        return self._series(theta, integral=False)
+
+    @overload
+    def velocity(self, theta: float) -> float: ...
+    @overload
+    def velocity(self, theta: ArrayLike) -> FloatOrArray: ...
+    def velocity(self, theta: ArrayLike) -> FloatOrArray:
+        """Polished-rod velocity at crank angle ``theta``, m/s (upward positive).
+
+        ``theta`` (rad from the bottom of the stroke) may be a scalar or an array.
+        """
         return self.angular_speed * self.stroke_length * self.normalised_velocity(theta)
 
-    def position(self, theta: float) -> float:
-        """Polished-rod position above the bottom of the stroke, m."""
-        c = sum(
-            bn / n * math.cos(n * theta) - an / n * math.sin(n * theta)
-            for n, (an, bn) in enumerate(zip(self.a, self.b, strict=True), start=1)
-        )
-        return self.stroke_length * (self.c0 - c)
+    @overload
+    def position(self, theta: float) -> float: ...
+    @overload
+    def position(self, theta: ArrayLike) -> FloatOrArray: ...
+    def position(self, theta: ArrayLike) -> FloatOrArray:
+        """Polished-rod position above the bottom of the stroke, m (scalar or array θ)."""
+        return self.stroke_length * (self.c0 - self._series(theta, integral=True))

@@ -9,6 +9,8 @@ from typing import Any
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from rodlift.exceptions import RodliftWarning
 from rodlift.pvt import BlackOil, Correlations
@@ -415,3 +417,42 @@ def test_pvt_memoisation_gives_identical_cards(monkeypatch: pytest.MonkeyPatch) 
     for name in ("surface_load", "pump_position", "pump_load", "max_load", "min_load"):
         np.testing.assert_array_equal(getattr(cached, name), getattr(uncached, name))
     assert cached.liquid_rate == uncached.liquid_rate
+
+
+MOTIONS = {
+    "conventional": MOTION,
+    "harmonic": SurfaceMotion.harmonic(stroke_length=2.5, strokes_per_minute=8.0),
+}
+
+
+@pytest.mark.parametrize("name", MOTIONS)
+def test_surface_motion_array_matches_scalar(name: str) -> None:
+    motion = MOTIONS[name]
+    thetas = np.linspace(-1.0, 8.0, 60).reshape(3, 20)
+    for method in (motion.position, motion.velocity, motion.normalised_velocity):
+        out = method(thetas)
+        assert isinstance(out, np.ndarray)
+        assert out.shape == thetas.shape
+        expected = np.array([[method(float(t)) for t in row] for row in thetas])
+        np.testing.assert_allclose(out, expected, rtol=1e-12, atol=1e-12)
+        assert type(method(np.float64(1.0))) is float
+    empty = SurfaceMotion(stroke_length=2.0, strokes_per_minute=8.0, a=(), b=(), c0=0.5)
+    np.testing.assert_array_equal(empty.position([0.0, 1.0]), [1.0, 1.0])
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    st.sampled_from(list(MOTIONS)),
+    st.lists(st.floats(-10.0, 10.0), min_size=1, max_size=20).map(np.array),
+    st.integers(-3, 3),
+)
+def test_surface_motion_periodic_and_velocity_is_the_derivative(
+    name: str, theta: np.ndarray, turns: int
+) -> None:
+    motion = MOTIONS[name]
+    s = motion.stroke_length
+    x = motion.position(theta)
+    np.testing.assert_allclose(motion.position(theta + 2 * math.pi * turns), x, atol=1e-12 * s)
+    h = 1e-5
+    dx = (motion.position(theta + h) - motion.position(theta - h)) / (2 * h)
+    np.testing.assert_allclose(motion.velocity(theta), motion.angular_speed * dx, atol=1e-7 * s)

@@ -40,11 +40,11 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Literal, TypeAlias
+from typing import Literal, TypeAlias, overload
 
 import numpy as np
 
-from rodlift._typing import FloatArray
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
 from rodlift.rodpump.kinematics import PumpingUnit
 from rodlift.rodpump.simulate import RodPumpResult
@@ -115,10 +115,18 @@ class AirCounterbalance:
         for name in ("unbalance_pressure", "pressure_bottom", "pressure_top"):
             require_finite(name, getattr(self, name))
 
-    def effect(self, position_fraction: float) -> float:
-        """Counterbalance effect at the polished rod, N, at a rod position (0 to 1)."""
-        p = self.pressure_bottom - (self.pressure_bottom - self.pressure_top) * position_fraction
-        return self.area_factor * (p - self.unbalance_pressure)
+    @overload
+    def effect(self, position_fraction: float) -> float: ...
+    @overload
+    def effect(self, position_fraction: ArrayLike) -> FloatOrArray: ...
+    def effect(self, position_fraction: ArrayLike) -> FloatOrArray:
+        """Counterbalance effect at the polished rod, N, at a rod position (0 to 1).
+
+        ``position_fraction`` may be a scalar or an array.
+        """
+        x = as_array(position_fraction)
+        p = self.pressure_bottom - (self.pressure_bottom - self.pressure_top) * x
+        return to_output(self.area_factor * (p - self.unbalance_pressure))
 
 
 Counterbalance: TypeAlias = CrankCounterbalance | AirCounterbalance
@@ -126,7 +134,10 @@ Counterbalance: TypeAlias = CrankCounterbalance | AirCounterbalance
 
 @dataclass(frozen=True, slots=True)
 class TorqueComponents:
-    """Gearbox torque at one crank angle, N·m (positive: the reducer drives the crank).
+    """Gearbox torque, N·m (positive: the reducer drives the crank).
+
+    ``float`` fields at one crank angle; arrays of a common shape when
+    :func:`gearbox_torque` is given arrays of crank angles or loads.
 
     Attributes
     ----------
@@ -140,10 +151,10 @@ class TorqueComponents:
         Sum of the three.
     """
 
-    rod: float
-    counterbalance: float
-    articulating: float
-    net: float
+    rod: FloatOrArray
+    counterbalance: FloatOrArray
+    articulating: FloatOrArray
+    net: FloatOrArray
 
 
 def _check(unit: PumpingUnit, counterbalance: Counterbalance) -> None:
@@ -156,27 +167,39 @@ def _check(unit: PumpingUnit, counterbalance: Counterbalance) -> None:
         raise ValueError(msg)
 
 
+@overload
 def _counterbalance_torque(
     unit: PumpingUnit, counterbalance: Counterbalance, theta: float, tf: float
-) -> float:
+) -> float: ...
+@overload
+def _counterbalance_torque(
+    unit: PumpingUnit, counterbalance: Counterbalance, theta: ArrayLike, tf: FloatOrArray
+) -> FloatOrArray: ...
+def _counterbalance_torque(
+    unit: PumpingUnit, counterbalance: Counterbalance, theta: ArrayLike, tf: FloatOrArray
+) -> FloatOrArray:
     if isinstance(counterbalance, AirCounterbalance):
         fraction = unit.position(theta) / unit.stroke_length
         return -tf * counterbalance.effect(fraction)
     sign = -1.0 if unit.reverse_rotation else 1.0
     angle = unit.api_crank_angle(theta) + counterbalance.phase
-    return -sign * counterbalance.max_moment * math.sin(angle)
+    sin = math.sin(angle) if isinstance(angle, float) else np.sin(angle)
+    return -sign * counterbalance.max_moment * sin
 
 
 def gearbox_torque(
     unit: PumpingUnit,
     counterbalance: Counterbalance,
-    theta: float,
-    load: float,
+    theta: ArrayLike,
+    load: ArrayLike,
     *,
     structural_unbalance: float = 0.0,
     beam_inertia: float = 0.0,
 ) -> TorqueComponents:
-    """Net gearbox torque at one crank angle (see the module description).
+    """Net gearbox torque at one or more crank angles (see the module description).
+
+    ``theta`` and ``load`` may be scalars or arrays (broadcast together); the fields of
+    the result are then ``float`` or arrays of the broadcast shape.
 
     Parameters
     ----------
@@ -199,11 +222,17 @@ def gearbox_torque(
     require_finite("load", load)
     require_finite("structural_unbalance", structural_unbalance)
     require_finite("beam_inertia", beam_inertia)
+    f = to_output(as_array(load))
     tf = unit.torque_factor(theta)
     su = 0.0 if isinstance(counterbalance, AirCounterbalance) else structural_unbalance
-    rod = tf * (load - su)
+    rod = tf * (f - su)
     articulating = tf * beam_inertia * unit.acceleration(theta) / unit.a**2 if beam_inertia else 0.0
     cb = _counterbalance_torque(unit, counterbalance, theta, tf)
+    if isinstance(rod, float) and isinstance(cb, float) and isinstance(articulating, float):
+        return TorqueComponents(rod, cb, articulating, rod + cb + articulating)
+    rod, cb, articulating = (
+        np.array(x, dtype=np.float64) for x in np.broadcast_arrays(rod, cb, articulating)
+    )
     return TorqueComponents(rod, cb, articulating, rod + cb + articulating)
 
 

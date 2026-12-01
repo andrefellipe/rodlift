@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import numpy as np
 import pytest
@@ -278,3 +279,66 @@ def test_rate_falls_with_pressure_and_inverts(
     assert 0.0 <= q <= ipr.max_rate * (1 + 1e-12)
     assert float(ipr.rate(min(pwf + 0.01 * p_r, p_r))) <= q * (1 + 1e-12)
     assert float(ipr.pressure(q)) == pytest.approx(pwf, rel=1e-6, abs=1e-6 * p_r)
+
+
+RADIAL: dict[str, Any] = {
+    "permeability": np.array([1e-14, 5e-14, 2e-13]),
+    "thickness": 10.0,
+    "viscosity": np.array([[1e-3], [5e-3]]),
+    "volume_factor": 1.2,
+    "drainage_radius": 300.0,
+    "wellbore_radius": 0.1,
+    "skin": np.array([-2.0, 0.0, 5.0]),
+}
+
+
+def test_radial_productivity_index_array_matches_scalar() -> None:
+    out = radial_productivity_index(**RADIAL)
+    assert isinstance(out, np.ndarray)
+    assert out.shape == (2, 3)
+    for i in range(2):
+        for j in range(3):
+            one = radial_productivity_index(
+                permeability=float(RADIAL["permeability"][j]),
+                thickness=10.0,
+                viscosity=float(RADIAL["viscosity"][i, 0]),
+                volume_factor=1.2,
+                drainage_radius=300.0,
+                wellbore_radius=0.1,
+                skin=float(RADIAL["skin"][j]),
+            )
+            assert out[i, j] == pytest.approx(one, rel=1e-13)
+    with pytest.raises(ValueError, match="must be positive"):
+        radial_productivity_index(**{**RADIAL, "skin": np.array([-10.0, 0.0, 0.0])})
+    with pytest.raises(ValueError, match="permeability must be positive"):
+        radial_productivity_index(**{**RADIAL, "permeability": np.array([1e-14, 0.0, 1e-14])})
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    st.lists(st.floats(1e-16, 1e-11), min_size=1, max_size=10),
+    st.floats(1.0, 100.0),
+    st.floats(1e-4, 0.1),
+    st.floats(0.0, 10.0),
+)
+def test_radial_productivity_index_properties(
+    perms: list[float], thickness: float, viscosity: float, skin: float
+) -> None:
+    """Proportional to k h, inversely to μ; damage (positive skin) lowers it."""
+    k = np.array(perms)
+    common = {
+        "volume_factor": 1.2,
+        "drainage_radius": 300.0,
+        "wellbore_radius": 0.1,
+    }
+    j = radial_productivity_index(
+        permeability=k, thickness=thickness, viscosity=viscosity, skin=skin, **common
+    )
+    doubled = radial_productivity_index(
+        permeability=2.0 * k, thickness=thickness, viscosity=2.0 * viscosity, skin=skin, **common
+    )
+    np.testing.assert_allclose(doubled, j, rtol=1e-14)
+    damaged = radial_productivity_index(
+        permeability=k, thickness=thickness, viscosity=viscosity, skin=skin + 1.0, **common
+    )
+    assert np.all(damaged < j)
