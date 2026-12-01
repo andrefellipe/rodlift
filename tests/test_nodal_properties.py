@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from hypothesis import assume, given, settings
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
@@ -28,18 +28,12 @@ def test_linear_curves_meet_at_the_analytical_intersection(
     ipr = LinearIPR(reservoir * PSI, pi * BPD / PSI)
     p0, r = fraction * reservoir * PSI, resistance * PSI / BPD
     q = (ipr.reservoir_pressure - p0) / (1.0 / ipr.productivity_index + r)
-    assume(q >= ipr.max_rate / 40)  # see test_crossing_below_the_first_scanned_rate
     result = operating_point(ipr, lambda q: p0 + r * q, tolerance=1e-9)
     assert result.status == "ok"
     assert result.rate == pytest.approx(q, rel=1e-8)
     assert result.pressure == pytest.approx(p0 + r * q, abs=1e-8 * ipr.reservoir_pressure)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="operating_point scans from max_rate/points, not from 0, and misses a crossing "
-    "below the first scanned rate (reports no_flow)",
-)
 def test_crossing_below_the_first_scanned_rate() -> None:
     # Inflow above outflow at q = 0; the curves cross at 62.5/6 bbl/d, below the first of
     # the 40 scanned rates (500/40 = 12.5 bbl/d).
