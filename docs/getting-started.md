@@ -205,6 +205,59 @@ displacement.
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 
+## Inflow performance and nodal analysis
+
+An inflow performance relationship gives the rate the reservoir delivers at a flowing
+bottomhole pressure. Fit one to a well test, here Brown's composite curve for oil and
+water (a constant productivity index above the bubble point, Vogel's curve below it):
+
+```python
+from rodlift.inflow import CompositeIPR
+
+ipr = CompositeIPR.from_test(
+    8.0e6, 30 / 86400, 5.0e6,    # reservoir pressure (Pa), test rate (m³/s), test pressure (Pa)
+    bubble_point=6.0e6, water_cut=0.4,
+)
+ipr.rate(3.0e6) * 86400          # m³/d at 3 MPa (about 45.8)
+ipr.max_rate * 86400             # m³/d at zero flowing pressure
+```
+
+The rod-pumped well of the previous section produces where the pump's delivery, less
+plunger slippage, equals the inflow; `rod_pump_operating_point` finds that pump intake
+pressure (the pump is set at the perforations unless `pressure_below_pump` is given):
+
+```python
+from rodlift.nodal import rod_pump_operating_point
+
+op = rod_pump_operating_point(
+    ipr, rods, tubing, pump, motion, fluid,
+    wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
+    fluid_viscosity=0.01,
+    plunger_clearance=0.006 * IN, plunger_length=48 * IN,
+)
+op.rate * 86400                  # m³/d (about 37.6)
+op.intake_pressure               # Pa
+op.pump.peak_polished_rod_load   # N, the simulation at the operating point
+```
+
+For a flowing well, `operating_point` intersects the inflow curve with the tubing's
+outflow curve, built from pressure traverses:
+
+```python
+from rodlift.inflow import VogelIPR
+from rodlift.nodal import operating_point, tubing_outflow
+from rodlift.traverse import Pipe
+
+well = Pipe.vertical_well(depth=2000.0, diameter=2.441 * IN)
+oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
+outflow = tubing_outflow(
+    well, oil, wellhead_pressure=1.0e6,
+    bottom_temperature=360.0, surface_temperature=300.0,
+)
+r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
+r.rate * 86400, r.pressure       # m³/d and flowing bottomhole pressure, Pa
+```
+
 !!! tip "Grid resolution"
     The scheme needs a grid spacing of at least the speed of sound times the time step.
     If a rod section ends up with fewer than two elements, rodlift warns: increase

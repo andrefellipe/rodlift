@@ -15,6 +15,16 @@ All notable changes to this project are documented here. The format follows
   motion (Tao & Donovan 1955; Rowlan, McCoy & Lea 2012); `plunger_clearance` inverts it
   to choose a clearance. Verified against Takacs (2015) Example 4.13 and the 2007
   test-well data.
+- **Inflow performance** (`rodlift.inflow`): constant productivity index (and Darcy's
+  radial productivity index), Vogel (1968) with Standing's (1970) flow efficiency,
+  Fetkovich (1973) with a multi-rate fit, Brown's composite curve for oil and water, and
+  Wiggins' (1994) three-phase curves; each fitted from a well test, with rate and
+  pressure as inverse functions. Verified against Vogel's and Standing's examples and
+  Takacs (2015) Examples 2.13–2.15.
+- **Nodal analysis** (`rodlift.nodal`): `operating_point` intersects an inflow curve with
+  an outflow curve (`tubing_outflow` builds one from pressure traverses);
+  `rod_pump_operating_point` finds the pump intake pressure at which a rod pump's
+  delivery, less plunger slippage, matches the inflow (Schmidt & Doty 1989).
 
 ## [0.2.0] - 2026-11-30
 

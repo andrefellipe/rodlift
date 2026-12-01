@@ -60,12 +60,25 @@ each one has been checked.
   theory; `simulate` does not subtract it from the delivered rate. The empirical
   equations were fitted to water tests with 1.5-2 in metal plungers; soft-packed
   plungers, worn or scored barrels and leaking valves are not modelled.
-- **Not included yet:** prime-mover sizing, inflow performance and nodal analysis,
-  rod-string design checks (e.g. Goodman diagram).
+- **Not included yet:** prime-mover sizing, rod-string design checks (e.g. Goodman
+  diagram).
 - **Pump model.** Free gas and liquid compressibility in the pump chamber, downhole gas
   separation, anchored or unanchored tubing. The intake pressure is an input: a
   pumped-off well (fluid pound from a falling fluid level) is not modelled. Pump
   tagging is detected and stops the run.
+
+## Inflow performance and nodal analysis
+
+- **Empirical inflow relationships** (`rodlift.inflow`): constant productivity index,
+  Vogel with Standing's flow efficiency, Fetkovich, Brown's composite curve and Wiggins'
+  three-phase curves. They describe the present stage of depletion of a vertical well
+  in boundary-dominated flow; transient flow, future performance, horizontal wells and
+  gas wells are not covered.
+- **Nodal analysis** (`rodlift.nodal`) finds a single operating point: for a flowing
+  well at the bottom of the tubing (no chokes, flowline or separator), for a rod-pumped
+  well at the pump intake, with the pump at the perforations or a fixed pressure
+  difference between them. A pumped-off well is reported, not simulated (the pump would
+  run partly empty).
 
 ## Numerical behaviour
 

@@ -1,0 +1,560 @@
+"""Inflow performance: the rate a well receives from the reservoir at a bottomhole pressure.
+
+An inflow performance relationship (IPR) gives the stock-tank rate ``q`` that flows into
+the well at a flowing bottomhole pressure ``p_wf`` for a given average reservoir pressure
+``p_r``. Every class here has ``rate(p_wf)``, its inverse ``pressure(q)``, the maximum
+rate (at ``p_wf = 0``) and a ``from_test`` constructor that fits the relationship to a
+stabilised well test. Pressures are absolute, in Pa; rates in m³/s at stock-tank
+conditions (the published relationships use ratios of pressures and rates, so they are
+indifferent to the units).
+
+* :class:`LinearIPR` — constant productivity index, for single-phase liquid inflow
+  (above the bubble point, or water) [Takacs2015]_ Eq. 2.51.
+* :class:`VogelIPR` — Vogel's [Vogel1968]_ curve for solution-gas drive below the bubble
+  point, ``q/q_max = 1 − 0.2 x − 0.8 x²`` with ``x = p_wf/p_r``, with Standing's
+  [Standing1970]_ flow efficiency for damaged or stimulated wells.
+* :class:`FetkovichIPR` — Fetkovich's [Fetkovich1973]_ back-pressure equation
+  ``q = C (p_r² − p_wf²)^n``, fitted to multi-rate tests.
+* :class:`CompositeIPR` — Brown's composite curve for oil and water (constant
+  productivity index above the bubble point, Vogel below it, weighted by the water cut)
+  as given by Takacs [Takacs2015]_ Eqs. 2.53-2.62; with no water it is the usual
+  combination of a constant productivity index and Vogel's curve for undersaturated
+  reservoirs.
+* :class:`WigginsIPR` — Wiggins' [Wiggins1994]_ separate generalized curves for oil and
+  water in three-phase flow.
+
+:func:`radial_productivity_index` gives the productivity index of steady radial flow
+from the reservoir properties (Darcy's law).
+
+References
+----------
+.. [Vogel1968] Vogel, J.V. (1968). "Inflow performance relationships for solution-gas
+   drive wells." *J. Pet. Technol.*, 20(1), 83-92.
+.. [Standing1970] Standing, M.B. (1970). "Inflow performance relationships for damaged
+   wells producing by solution-gas drive." *J. Pet. Technol.*, 22(11), 1399-1400.
+.. [Fetkovich1973] Fetkovich, M.J. (1973). "The isochronal testing of oil wells." Paper
+   SPE 4529, 48th SPE Annual Fall Meeting, Las Vegas.
+.. [Wiggins1994] Wiggins, M.L. (1994). "Generalized inflow performance relationships for
+   three-phase flow." *SPE Reservoir Engineering*, 9(3), 181-182.
+.. [Brown1984] Brown, K.E. (1984). *The Technology of Artificial Lift Methods*, Vol. 4.
+   PennWell, Tulsa (composite IPR; apud Takacs 2015).
+.. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
+   Publishing, Waltham, MA, §2.4.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Protocol
+
+import numpy as np
+
+from rodlift._validate import require_finite
+
+__all__ = [
+    "CompositeIPR",
+    "FetkovichIPR",
+    "InflowPerformance",
+    "LinearIPR",
+    "VogelIPR",
+    "WigginsIPR",
+    "radial_productivity_index",
+]
+
+
+class InflowPerformance(Protocol):
+    """Interface shared by the inflow performance relationships."""
+
+    @property
+    def reservoir_pressure(self) -> float:
+        """Average reservoir pressure, Pa."""
+        ...
+
+    @property
+    def max_rate(self) -> float:
+        """Rate at zero flowing bottomhole pressure (absolute open flow), m³/s."""
+        ...
+
+    def rate(self, pressure: float) -> float:
+        """Stock-tank rate at a flowing bottomhole pressure, m³/s."""
+        ...
+
+    def pressure(self, rate: float) -> float:
+        """Flowing bottomhole pressure at a stock-tank rate, Pa."""
+        ...
+
+
+def _check_reservoir(reservoir_pressure: float) -> None:
+    require_finite("reservoir_pressure", reservoir_pressure, positive=True)
+
+
+def _check_pwf(pressure: float, reservoir_pressure: float) -> float:
+    require_finite("pressure", pressure)
+    if not 0.0 <= pressure <= reservoir_pressure:
+        msg = (
+            f"flowing bottomhole pressure {pressure!r} Pa must be between 0 and the "
+            f"reservoir pressure {reservoir_pressure!r} Pa"
+        )
+        raise ValueError(msg)
+    return pressure / reservoir_pressure
+
+
+def _check_rate(rate: float, max_rate: float) -> None:
+    require_finite("rate", rate)
+    if not 0.0 <= rate <= max_rate * (1.0 + 1e-12):
+        msg = f"rate {rate!r} m³/s must be between 0 and the maximum rate {max_rate!r} m³/s"
+        raise ValueError(msg)
+
+
+def _check_test(reservoir_pressure: float, rate: float, pressure: float) -> float:
+    _check_reservoir(reservoir_pressure)
+    require_finite("test rate", rate, positive=True)
+    require_finite("test pressure", pressure)
+    if not 0.0 <= pressure < reservoir_pressure:
+        msg = "the test pressure must be at least 0 and below the reservoir pressure"
+        raise ValueError(msg)
+    return pressure / reservoir_pressure
+
+
+def _vogel(x: float) -> float:
+    """Vogel's dimensionless rate q/q_max at x = p_wf/p_r."""
+    return 1.0 - 0.2 * x - 0.8 * x * x
+
+
+def _vogel_inverse(u: float) -> float:
+    """X = p_wf/p_r at the dimensionless rate u = q/q_max (Takacs Eq. 2.54 form)."""
+    return 0.125 * (-1.0 + math.sqrt(max(81.0 - 80.0 * u, 1.0)))
+
+
+def radial_productivity_index(
+    *,
+    permeability: float,
+    thickness: float,
+    viscosity: float,
+    volume_factor: float,
+    drainage_radius: float,
+    wellbore_radius: float,
+    skin: float = 0.0,
+) -> float:
+    """Productivity index of steady radial liquid flow, m³/s/Pa (stock-tank rate).
+
+    ``J = 2π k h / (μ B [ln(r_e/r_w) + s])`` (Darcy's law; Takacs Eq. 2.50, which has
+    no skin, reads ``0.00708 k h / (μ B ln(r_e/r_w))`` in field units).
+
+    Parameters
+    ----------
+    permeability
+        Effective permeability to the liquid, m².
+    thickness
+        Net pay thickness, m.
+    viscosity
+        Liquid viscosity, Pa·s.
+    volume_factor
+        Liquid formation volume factor, m³/m³.
+    drainage_radius, wellbore_radius
+        Radii of the drainage area and of the wellbore, m.
+    skin
+        Dimensionless skin factor.
+    """
+    for name, value in (
+        ("permeability", permeability),
+        ("thickness", thickness),
+        ("viscosity", viscosity),
+        ("volume_factor", volume_factor),
+        ("drainage_radius", drainage_radius),
+        ("wellbore_radius", wellbore_radius),
+    ):
+        require_finite(name, value, positive=True)
+    require_finite("skin", skin)
+    denominator = math.log(drainage_radius / wellbore_radius) + skin
+    if denominator <= 0.0:
+        msg = "ln(drainage_radius / wellbore_radius) + skin must be positive"
+        raise ValueError(msg)
+    return 2.0 * math.pi * permeability * thickness / (viscosity * volume_factor * denominator)
+
+
+@dataclass(frozen=True, slots=True)
+class LinearIPR:
+    """Constant productivity index: ``q = J (p_r − p_wf)``.
+
+    Attributes
+    ----------
+    reservoir_pressure
+        Average reservoir pressure, Pa.
+    productivity_index
+        Productivity index ``J``, m³/s/Pa.
+    """
+
+    reservoir_pressure: float
+    productivity_index: float
+
+    def __post_init__(self) -> None:
+        _check_reservoir(self.reservoir_pressure)
+        require_finite("productivity_index", self.productivity_index, positive=True)
+
+    @classmethod
+    def from_test(cls, reservoir_pressure: float, rate: float, pressure: float) -> LinearIPR:
+        """Fit to a test rate (m³/s) at a flowing bottomhole pressure (Pa)."""
+        _check_test(reservoir_pressure, rate, pressure)
+        return cls(reservoir_pressure, rate / (reservoir_pressure - pressure))
+
+    @property
+    def max_rate(self) -> float:
+        """Absolute open flow, m³/s."""
+        return self.productivity_index * self.reservoir_pressure
+
+    def rate(self, pressure: float) -> float:
+        """Rate at a flowing bottomhole pressure, m³/s."""
+        _check_pwf(pressure, self.reservoir_pressure)
+        return self.productivity_index * (self.reservoir_pressure - pressure)
+
+    def pressure(self, rate: float) -> float:
+        """Flowing bottomhole pressure at a rate, Pa."""
+        _check_rate(rate, self.max_rate)
+        return max(self.reservoir_pressure - rate / self.productivity_index, 0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class VogelIPR:
+    """Vogel's curve with Standing's flow efficiency.
+
+    ``q = q_max · V(x')`` with ``V(x) = 1 − 0.2 x − 0.8 x²`` and
+    ``x' = 1 − FE (1 − p_wf/p_r)``: a well with flow efficiency ``FE`` (ratio of the
+    ideal to the actual drawdown; below 1 for a damaged well, above 1 for a stimulated
+    one) flows like an undamaged well at the pressure ``p_r − FE (p_r − p_wf)``
+    [Standing1970]_. ``FE = 1`` is Vogel's curve. For ``FE > 1`` and pressures where
+    ``x'`` would be negative, Standing's curves give no values; the rate is then held at
+    ``q_max``.
+
+    Attributes
+    ----------
+    reservoir_pressure
+        Average reservoir pressure, Pa, at or below the bubble point.
+    max_rate_undamaged
+        Maximum oil rate of the well with a flow efficiency of 1 (Standing's
+        normalisation), m³/s.
+    flow_efficiency
+        Standing's flow efficiency ``FE``.
+    """
+
+    reservoir_pressure: float
+    max_rate_undamaged: float
+    flow_efficiency: float = 1.0
+
+    def __post_init__(self) -> None:
+        _check_reservoir(self.reservoir_pressure)
+        require_finite("max_rate_undamaged", self.max_rate_undamaged, positive=True)
+        require_finite("flow_efficiency", self.flow_efficiency, positive=True)
+
+    @classmethod
+    def from_test(
+        cls,
+        reservoir_pressure: float,
+        rate: float,
+        pressure: float,
+        *,
+        flow_efficiency: float = 1.0,
+    ) -> VogelIPR:
+        """Fit to a test oil rate (m³/s) at a flowing bottomhole pressure (Pa)."""
+        x = _check_test(reservoir_pressure, rate, pressure)
+        require_finite("flow_efficiency", flow_efficiency, positive=True)
+        u = _vogel(max(1.0 - flow_efficiency * (1.0 - x), 0.0))
+        return cls(reservoir_pressure, rate / u, flow_efficiency)
+
+    def _equivalent(self, x: float) -> float:
+        return max(1.0 - self.flow_efficiency * (1.0 - x), 0.0)
+
+    @property
+    def max_rate(self) -> float:
+        """Oil rate at zero flowing bottomhole pressure, m³/s."""
+        return self.max_rate_undamaged * _vogel(self._equivalent(0.0))
+
+    def rate(self, pressure: float) -> float:
+        """Oil rate at a flowing bottomhole pressure, m³/s."""
+        x = _check_pwf(pressure, self.reservoir_pressure)
+        return self.max_rate_undamaged * _vogel(self._equivalent(x))
+
+    def pressure(self, rate: float) -> float:
+        """Flowing bottomhole pressure at an oil rate, Pa.
+
+        Where the rate is reached over a range of pressures (``FE > 1`` at
+        ``q_max``), the highest of them.
+        """
+        _check_rate(rate, self.max_rate)
+        x_eq = _vogel_inverse(rate / self.max_rate_undamaged)
+        x = 1.0 - (1.0 - x_eq) / self.flow_efficiency
+        return max(x, 0.0) * self.reservoir_pressure
+
+
+@dataclass(frozen=True, slots=True)
+class FetkovichIPR:
+    """Fetkovich's back-pressure equation, ``q = q_max (1 − (p_wf/p_r)²)^n``.
+
+    This is ``q = C (p_r² − p_wf²)^n`` with ``C = q_max / p_r^(2n)``; ``n = 1`` is
+    Fetkovich's form of Vogel's curve, and his tests gave ``n`` between about 0.5 and 1.
+
+    Attributes
+    ----------
+    reservoir_pressure
+        Average reservoir pressure, Pa.
+    max_rate
+        Absolute open flow ``q_max``, m³/s.
+    exponent
+        Back-pressure exponent ``n``.
+    """
+
+    reservoir_pressure: float
+    max_rate: float
+    exponent: float = 1.0
+
+    def __post_init__(self) -> None:
+        _check_reservoir(self.reservoir_pressure)
+        require_finite("max_rate", self.max_rate, positive=True)
+        require_finite("exponent", self.exponent, positive=True)
+
+    @classmethod
+    def from_test(
+        cls, reservoir_pressure: float, rate: float, pressure: float, *, exponent: float = 1.0
+    ) -> FetkovichIPR:
+        """Fit ``q_max`` to one test with a given exponent."""
+        x = _check_test(reservoir_pressure, rate, pressure)
+        require_finite("exponent", exponent, positive=True)
+        return cls(reservoir_pressure, rate / (1.0 - x * x) ** exponent, exponent)
+
+    @classmethod
+    def from_tests(
+        cls, reservoir_pressure: float, rates: Sequence[float], pressures: Sequence[float]
+    ) -> FetkovichIPR:
+        """Fit ``q_max`` and ``n`` to two or more tests (least squares on log q vs log Δp²)."""
+        if len(rates) != len(pressures) or len(rates) < 2:
+            msg = "from_tests needs at least two (rate, pressure) pairs of equal length"
+            raise ValueError(msg)
+        xs = [_check_test(reservoir_pressure, q, p) for q, p in zip(rates, pressures, strict=True)]
+        log_dp = np.log([1.0 - x * x for x in xs])
+        if float(np.ptp(log_dp)) == 0.0:
+            msg = "from_tests needs tests at different pressures"
+            raise ValueError(msg)
+        n, log_qmax = np.polyfit(log_dp, np.log(rates), 1)
+        return cls(reservoir_pressure, float(np.exp(log_qmax)), float(n))
+
+    def rate(self, pressure: float) -> float:
+        """Rate at a flowing bottomhole pressure, m³/s."""
+        x = _check_pwf(pressure, self.reservoir_pressure)
+        return float(self.max_rate * (1.0 - x * x) ** self.exponent)
+
+    def pressure(self, rate: float) -> float:
+        """Flowing bottomhole pressure at a rate, Pa."""
+        _check_rate(rate, self.max_rate)
+        u = min(rate / self.max_rate, 1.0)
+        return self.reservoir_pressure * math.sqrt(1.0 - u ** (1.0 / self.exponent))
+
+
+@dataclass(frozen=True, slots=True)
+class CompositeIPR:
+    """Brown's composite curve for oil and water, as given by Takacs Eqs. 2.53-2.60.
+
+    * Above the bubble point ``p_b`` (rates up to ``q_b = J (p_r − p_b)``), and for water
+      alone, the productivity index ``J`` holds: ``p_wf = p_r − q/J``.
+    * Between ``q_b`` and the maximum oil rate ``q_o,max = q_b + J p_b / 1.8``:
+      ``p_wf = f_w (p_r − q/J) + f_o · 0.125 p_b (−1 + √(81 − 80 (q − q_b)/(q_o,max − q_b)))``,
+      the water cut ``f_w`` weighting the straight line and Vogel's curve below the
+      bubble point.
+    * Above ``q_o,max`` a straight line continues with the slope of the curve at
+      ``q_o,max`` down to ``p_wf = 0``.
+
+    With no water it is the usual combination of a constant productivity index above the
+    bubble point and Vogel's curve below it. If the reservoir pressure is below the bubble
+    point, ``p_b`` is replaced by the reservoir pressure (``q_b = 0``).
+
+    Attributes
+    ----------
+    reservoir_pressure
+        Average reservoir pressure, Pa.
+    productivity_index
+        Productivity index ``J`` of the straight part, m³/s/Pa (liquid).
+    bubble_point
+        Bubble-point pressure at reservoir temperature, Pa.
+    water_cut
+        Water fraction of the produced liquid, 0-1.
+    """
+
+    reservoir_pressure: float
+    productivity_index: float
+    bubble_point: float
+    water_cut: float = 0.0
+
+    def __post_init__(self) -> None:
+        _check_reservoir(self.reservoir_pressure)
+        require_finite("productivity_index", self.productivity_index, positive=True)
+        require_finite("bubble_point", self.bubble_point, positive=True)
+        require_finite("water_cut", self.water_cut)
+        if not 0.0 <= self.water_cut <= 1.0:
+            msg = f"water_cut must be in [0, 1], got {self.water_cut!r}"
+            raise ValueError(msg)
+
+    @classmethod
+    def from_test(
+        cls,
+        reservoir_pressure: float,
+        rate: float,
+        pressure: float,
+        *,
+        bubble_point: float,
+        water_cut: float = 0.0,
+    ) -> CompositeIPR:
+        """Fit the productivity index to a test liquid rate (m³/s) at a pressure (Pa).
+
+        A test above the bubble point gives ``J`` directly (Takacs' Case One); otherwise
+        ``J`` is found by iteration (Cases Two and Three).
+        """
+        _check_test(reservoir_pressure, rate, pressure)
+        j = rate / (reservoir_pressure - pressure)
+        probe = cls(reservoir_pressure, j, bubble_point, water_cut)
+        if pressure >= probe._pb:
+            return probe
+        # The flowing pressure at the test rate rises with J: bisect on a log scale.
+        lo, hi = j, j
+        while cls(reservoir_pressure, hi, bubble_point, water_cut)._p(rate) < pressure:
+            hi *= 2.0
+        for _ in range(100):
+            mid = math.sqrt(lo * hi)
+            if cls(reservoir_pressure, mid, bubble_point, water_cut)._p(rate) < pressure:
+                lo = mid
+            else:
+                hi = mid
+        return cls(reservoir_pressure, math.sqrt(lo * hi), bubble_point, water_cut)
+
+    @property
+    def _pb(self) -> float:
+        return min(self.bubble_point, self.reservoir_pressure)
+
+    @property
+    def bubble_point_rate(self) -> float:
+        """Liquid rate ``q_b`` at a flowing pressure equal to the bubble point, m³/s."""
+        return self.productivity_index * (self.reservoir_pressure - self._pb)
+
+    @property
+    def max_oil_rate(self) -> float:
+        """Maximum rate ``q_o,max`` of the oil curve (Takacs Eq. 2.58), m³/s."""
+        return self.bubble_point_rate + self.productivity_index * self._pb / 1.8
+
+    def _curve(self, q: float) -> float:
+        """Eq. 2.54 between q_b and q_o,max."""
+        qb, qmax = self.bubble_point_rate, self.max_oil_rate
+        fw = self.water_cut
+        oil = 0.125 * self._pb * (-1.0 + math.sqrt(max(81.0 - 80.0 * (q - qb) / (qmax - qb), 1.0)))
+        return fw * (self.reservoir_pressure - q / self.productivity_index) + (1.0 - fw) * oil
+
+    @property
+    def slope(self) -> float:
+        """Pressure drop per unit rate beyond ``q_o,max`` (Takacs Eq. 2.59), Pa/(m³/s)."""
+        qmax = self.max_oil_rate
+        return self._curve(0.999 * qmax) / (0.001 * qmax) - self._curve(qmax) / (0.001 * qmax)
+
+    @property
+    def max_rate(self) -> float:
+        """Maximum liquid rate (Takacs Eq. 2.60), m³/s."""
+        qmax = self.max_oil_rate
+        return qmax + self._curve(qmax) / self.slope
+
+    def _p(self, rate: float) -> float:
+        qb, qmax = self.bubble_point_rate, self.max_oil_rate
+        if rate <= qb or self.water_cut == 1.0:
+            return max(self.reservoir_pressure - rate / self.productivity_index, 0.0)
+        if rate <= qmax:
+            return self._curve(rate)
+        return max(self._curve(qmax) - (rate - qmax) * self.slope, 0.0)
+
+    def pressure(self, rate: float) -> float:
+        """Flowing bottomhole pressure at a liquid rate, Pa."""
+        _check_rate(rate, self.max_rate)
+        return self._p(rate)
+
+    def rate(self, pressure: float) -> float:
+        """Liquid rate at a flowing bottomhole pressure, m³/s (the inverse of ``pressure``)."""
+        _check_pwf(pressure, self.reservoir_pressure)
+        lo, hi = 0.0, self.max_rate
+        while hi - lo > 1e-14 * self.max_rate:
+            mid = 0.5 * (lo + hi)
+            if self._p(mid) > pressure:
+                lo = mid
+            else:
+                hi = mid
+        return 0.5 * (lo + hi)
+
+
+@dataclass(frozen=True, slots=True)
+class WigginsIPR:
+    """Wiggins' generalized curves for oil and water in three-phase flow.
+
+    ``q_o/q_o,max = 1 − 0.52 x − 0.48 x²`` and ``q_w/q_w,max = 1 − 0.72 x − 0.28 x²``
+    with ``x = p_wf/p_r`` [Wiggins1994]_; :meth:`rate` returns the liquid rate
+    ``q_o + q_w``.
+
+    Attributes
+    ----------
+    reservoir_pressure
+        Average reservoir pressure, Pa.
+    max_oil_rate, max_water_rate
+        Rates of each phase at zero flowing pressure, m³/s.
+    """
+
+    reservoir_pressure: float
+    max_oil_rate: float
+    max_water_rate: float = 0.0
+
+    def __post_init__(self) -> None:
+        _check_reservoir(self.reservoir_pressure)
+        require_finite("max_oil_rate", self.max_oil_rate)
+        require_finite("max_water_rate", self.max_water_rate)
+        if self.max_oil_rate < 0.0 or self.max_water_rate < 0.0 or self.max_rate == 0.0:
+            msg = "the maximum rates must be >= 0 and not both zero"
+            raise ValueError(msg)
+
+    @classmethod
+    def from_test(
+        cls, reservoir_pressure: float, oil_rate: float, water_rate: float, pressure: float
+    ) -> WigginsIPR:
+        """Fit both curves to the oil and water rates (m³/s) of one test."""
+        x = _check_test(reservoir_pressure, oil_rate + water_rate, pressure)
+        require_finite("oil_rate", oil_rate)
+        require_finite("water_rate", water_rate)
+        if oil_rate < 0.0 or water_rate < 0.0:
+            msg = "oil_rate and water_rate must be >= 0"
+            raise ValueError(msg)
+        return cls(
+            reservoir_pressure,
+            oil_rate / (1.0 - 0.52 * x - 0.48 * x * x),
+            water_rate / (1.0 - 0.72 * x - 0.28 * x * x),
+        )
+
+    @property
+    def max_rate(self) -> float:
+        """Liquid rate at zero flowing pressure, m³/s."""
+        return self.max_oil_rate + self.max_water_rate
+
+    def oil_rate(self, pressure: float) -> float:
+        """Oil rate at a flowing bottomhole pressure, m³/s."""
+        x = _check_pwf(pressure, self.reservoir_pressure)
+        return self.max_oil_rate * (1.0 - 0.52 * x - 0.48 * x * x)
+
+    def water_rate(self, pressure: float) -> float:
+        """Water rate at a flowing bottomhole pressure, m³/s."""
+        x = _check_pwf(pressure, self.reservoir_pressure)
+        return self.max_water_rate * (1.0 - 0.72 * x - 0.28 * x * x)
+
+    def rate(self, pressure: float) -> float:
+        """Liquid rate at a flowing bottomhole pressure, m³/s."""
+        return self.oil_rate(pressure) + self.water_rate(pressure)
+
+    def pressure(self, rate: float) -> float:
+        """Flowing bottomhole pressure at a liquid rate, Pa."""
+        _check_rate(rate, self.max_rate)
+        qo, qw = self.max_oil_rate, self.max_water_rate
+        a = 0.48 * qo + 0.28 * qw  # q = Q - b x - a x², solved for x in [0, 1]
+        b = 0.52 * qo + 0.72 * qw
+        c = rate - self.max_rate
+        x = 2.0 * (-c) / (b + math.sqrt(b * b - 4.0 * a * c))
+        return min(max(x, 0.0), 1.0) * self.reservoir_pressure

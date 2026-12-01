@@ -76,6 +76,8 @@ nav:
       - Oil-water slip: api/flow_oil_water.md
       - Traverse: api/traverse.md
       - Rod pump: api/rodpump.md
+      - Inflow performance: api/inflow.md
+      - Nodal analysis: api/nodal.md
       - Warnings and errors: api/exceptions.md
   - Validation: validation.md
   - Verification status: verification.md

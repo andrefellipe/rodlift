@@ -33,6 +33,4 @@ original publication — and composes them into higher-level models.
 4. Sucker-rod pumping simulator — available
 5. Pumping-unit kinematics, gearbox torque and counterbalance, diagnostic analysis
    (pump cards from measured surface cards) — available since 0.2.0
-
-Planned next: inflow performance with nodal analysis. Plunger slippage is available in
-the development version.
+6. Plunger slippage, inflow performance and nodal analysis — in the development version
