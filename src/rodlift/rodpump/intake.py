@@ -40,6 +40,17 @@ def liquid_compressibility(
     pressure — and the water compressibility.
     """
     props = fluid.properties(pressure, temperature)
+    return _liquid_compressibility(props, fluid, pressure, temperature, water_compressibility)
+
+
+def _liquid_compressibility(
+    props: FluidProperties,
+    fluid: BlackOil,
+    pressure: float,
+    temperature: float,
+    water_compressibility: float,
+) -> float:
+    """:func:`liquid_compressibility` from already evaluated fluid properties."""
     rs = _f(props.rs)
     corr = fluid.correlations
     co = _f(
@@ -125,7 +136,14 @@ def free_gas_fraction(
     if fluid.water_cut >= 1.0 - 1e-5:
         return 0.0
     props = fluid.properties(pressure, temperature)
-    r = _free_gas_per_liquid(props, fluid, gas_separation_efficiency)
+    return _free_gas_fraction(props, fluid, gas_separation_efficiency)
+
+
+def _free_gas_fraction(props: FluidProperties, fluid: BlackOil, separation: float) -> float:
+    """:func:`free_gas_fraction` from already evaluated fluid properties."""
+    if fluid.water_cut >= 1.0 - 1e-5:
+        return 0.0
+    r = _free_gas_per_liquid(props, fluid, separation)
     return r / (1.0 + r)
 
 

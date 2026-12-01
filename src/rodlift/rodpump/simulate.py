@@ -40,8 +40,9 @@ from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
     WATER_COMPRESSIBILITY,
+    _free_gas_fraction,
+    _liquid_compressibility,
     free_gas_fraction,
-    liquid_compressibility,
     pump_fluid,
     surface_liquid_rate,
 )
@@ -266,6 +267,10 @@ class _RodModel:
         self.pb = pd
         self.stv = pump.dead_space
         self.u_pump = 0.0
+        # Chamber-fluid terms by chamber pressure (the temperature is fixed). The
+        # chamber pressure often sits exactly at the intake or discharge pressure, so
+        # most time steps repeat an earlier PVT evaluation.
+        self._fluid_cache: dict[float, tuple[float, float]] = {}
 
     # ------------------------------------------------------------------ #
     def update_velocities(self, surface_velocity: float) -> None:
@@ -276,14 +281,36 @@ class _RodModel:
         for k in range(ns):
             c = self.damp[k].upstroke if upstroke else self.damp[k].downstroke
             coef = dt / (self.ror * self.area[k] * self.ds[k])
-            f0, v0, v1 = self.f0[k], self.v0[k], self.v1[k]
-            for i in range(1, self.m[k]):
-                v1[i] = (coef * (f0[i + 1] - f0[i - 1]) + (2.0 - c * dt) * v0[i]) / (2.0 + c * dt)
+            f0, v0, mk = self.f0[k], self.v0[k], self.m[k]
+            self.v1[k][1:mk] = (coef * (f0[2:] - f0[:-2]) + (2.0 - c * dt) * v0[1:mk]) / (
+                2.0 + c * dt
+            )
         for k in range(ns - 1):  # section junctions: momentum-weighted average
             wl, wu = self.area[k] / self.ds[k], self.area[k + 1] / self.ds[k + 1]
             vj = (wl * self.v1[k][self.m[k] - 1] + wu * self.v1[k + 1][1]) / (wl + wu)
             self.v1[k][self.m[k]] = vj
             self.v1[k + 1][0] = vj
+
+    def fluid_terms(self, pressure: float) -> tuple[float, float]:
+        """Liquid compressibility (1/Pa) and free-gas fraction in the pump chamber.
+
+        Same values as :func:`liquid_compressibility` and :func:`free_gas_fraction`,
+        from a single evaluation of the fluid properties.
+        """
+        props = self.fluid.properties(pressure, self.t_pump)
+        kl = _liquid_compressibility(
+            props, self.fluid, pressure, self.t_pump, self.water_compressibility
+        )
+        # The chamber fluid is already the admitted (post-separation) fluid.
+        al = _free_gas_fraction(props, self.fluid, 0.0)
+        return kl, al
+
+    def chamber_fluid(self, pressure: float) -> tuple[float, float]:
+        """:meth:`fluid_terms`, memoised on the exact pressure for this run."""
+        terms = self._fluid_cache.get(pressure)
+        if terms is None:
+            terms = self._fluid_cache[pressure] = self.fluid_terms(pressure)
+        return terms
 
     def _chamber_pressure(self, vp: float, kl: float, al: float) -> float:
         """Pump-chamber pressure after the plunger moves with velocity ``vp``."""
@@ -295,10 +322,7 @@ class _RodModel:
 
     def solve_plunger(self) -> bool:
         """Plunger velocity and chamber pressure; ``False`` if no solution was found."""
-        kl = liquid_compressibility(
-            self.fluid, self.pb, self.t_pump, water_compressibility=self.water_compressibility
-        )
-        al = free_gas_fraction(self.fluid, self.pb, self.t_pump)
+        kl, al = self.chamber_fluid(self.pb)
         a0, ds0, pd, ap = self.area[0], self.ds[0], self.pd, self.ap
         f_prev = (pd - self.pb) * ap - pd * a0
 
@@ -323,8 +347,7 @@ class _RodModel:
         for k in range(ns):
             stiff = self.er * self.area[k] * dt / self.ds[k]
             f0, f1, v1, mk = self.f0[k], self.f1[k], self.v1[k], self.m[k]
-            for i in range(1, mk):
-                f1[i] = 0.5 * stiff * (v1[i + 1] - v1[i - 1]) + f0[i]
+            f1[1:mk] = 0.5 * stiff * (v1[2:] - v1[:-2]) + f0[1:mk]
             f1[mk] = stiff * (v1[mk] - v1[mk - 1]) + f0[mk]
             if k < ns - 1:
                 stiff_u = self.er * self.area[k + 1] * dt / self.ds[k + 1]
