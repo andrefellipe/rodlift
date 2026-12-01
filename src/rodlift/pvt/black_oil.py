@@ -4,6 +4,17 @@
 ratios) plus the choice of correlations. :meth:`BlackOil.properties` evaluates every
 phase property at given pressures and temperatures and returns a
 :class:`FluidProperties` record, all in SI units.
+
+Oil density and the split of the gas into free and dissolved gas follow Brill and
+Mukherjee [BrillMukherjee1999]_, Secs. B.3.3-B.3.4 (Eqs. B-30 to B-35), also given by
+Brill and Beggs [BrillBeggs1991]_, Secs. 2.9-2.10, pp. 2-28 to 2-30.
+
+References
+----------
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
+   6th ed. University of Tulsa.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
 
 from __future__ import annotations
@@ -327,16 +338,44 @@ class BlackOil:
         return rs, bo, co
 
     def _gas_gravities(self, rs: FloatArray, rw: FloatArray) -> tuple[FloatArray, FloatArray]:
-        """Free and dissolved gas gravity by material balance (dissolved gas: Katz)."""
+        """Free and dissolved gas gravity by material balance (dissolved gas: Katz).
+
+        Brill & Mukherjee (1999), Sec. B.3.4, p. 109: the dissolved-gas gravity γ_gd
+        comes from Katz's chart (Fig. B-10), bounded below by the total-gas gravity
+        γ_gt and by 0.56 (Eq. B-33); the free-gas gravity follows from the material
+        balance ``γ_gf = (R_p γ_gt − R_s γ_gd)/(R_p − R_s)`` (Eq. B-35) and must satisfy
+        ``γ_gt ≥ γ_gf ≥ 0.56`` (Eq. B-34). Brill & Beggs (1991), pp. 2-28 to 2-29, give
+        the same bounds and balance. Here the dissolved gas also includes the gas in
+        solution in water (R_w).
+
+        Neither book gives an upper bound on γ_gd, so Katz's value can make
+        ``R_s γ_gd > R_p γ_gt − 0.56 (R_p − R_s)``: Eq. B-35 then yields γ_gf < 0.56,
+        and clipping γ_gf to 0.56 would create gas mass. It also makes the oil density
+        of Eq. B-30 (with γ_gd) jump at the bubble point, where Eq. B-31 uses γ_gt. To
+        satisfy Eqs. B-33 to B-35 together, γ_gd is limited to the largest value for
+        which Eq. B-35 gives γ_gf ≥ 0.56. That limit tends to γ_gt as R_s → R_p, so γ_gd
+        and the oil density are continuous at the bubble point. (γ_gf may still step
+        there: just below pb the vanishing first gas is the lightest allowed, above pb
+        there is no free gas and γ_gt is reported.) If γ_gt < 0.56 the bounds cannot
+        all hold; γ_gd = γ_gt is then used, which conserves mass.
+        """
         fw = self.water_cut
         fo = 1.0 - fw
         sgg = self.gas_sg
+        total = fo * self.gor  # total gas, per unit of produced liquid
+        dissolved = rs * fo + rw * fw  # gas in solution in oil and water
+        free = total - dissolved
         sggd = as_array(_oil.dissolved_gas_sg_katz(self.api, rs))
+        # Eq. B-33: γ_gd ≥ γ_gt and γ_gd ≥ 0.56.
         sggd = np.maximum(np.maximum(sggd, sgg), _MIN_GAS_SG)
-        num = fo * self.gor * sgg - (rs * fo + rw * fw) * sggd
-        den = fo * (self.gor - rs) - fw * rw
-        den = np.where(den <= 0.0, 1.0, den)
-        # Brill & Beggs (1991), p. 2-29: γ_gt ≥ γ_gf ≥ 0.56.
+        # Material-balance limit so that Eq. B-35 gives γ_gf ≥ 0.56 (Eq. B-34).
+        safe = np.where(dissolved > 0.0, dissolved, 1.0)
+        sggd_max = np.where(dissolved > 0.0, (total * sgg - _MIN_GAS_SG * free) / safe, np.inf)
+        sggd = np.minimum(sggd, np.maximum(sggd_max, sgg))
+        num = total * sgg - dissolved * sggd
+        den = np.where(free <= 0.0, 1.0, free)
+        # Eq. B-34: γ_gt ≥ γ_gf ≥ 0.56. Given the limit above this only guards round-off,
+        # except for γ_gt < 0.56.
         sggf = np.maximum(np.minimum(num / den, sgg), _MIN_GAS_SG)
         all_dissolved = rs >= self.gor
         sggf = np.where(all_dissolved, sgg, sggf)

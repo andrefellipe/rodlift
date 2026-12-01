@@ -183,6 +183,11 @@ documentation. Notable cases:
   caution", held constant above 2500 scf/STB, and a warning is issued.
 - **Chierici mist flow**: the paper gives no bound on the liquid-film thickness;
   rodlift limits it to a quarter of the diameter.
+- **Dissolved-gas gravity**: Katz's chart value (Brill & Mukherjee 1999, Eq. B-33) is
+  limited so that the free-gas material balance (Eq. B-35) gives γ_gf ≥ 0.56 (Eq. B-34);
+  the books give no upper limit. The limit tends to the total-gas gravity at the bubble
+  point, so the oil density no longer jumps there (by up to about 10 %) and gas mass is
+  conserved.
 - **Dukler friction factor** in laminar flow uses 16/Re; the paper gives only the
   turbulent smooth-pipe equation.
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form

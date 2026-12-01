@@ -324,3 +324,73 @@ def test_woelflin_emulsion_up_to_inversion_at_60_percent() -> None:
     assert below == pytest.approx(15.0 * mu_o)
     assert above == pytest.approx(below, rel=1e-6)
     assert liquid.liquid_viscosity(mu_o, mu_w, 1.0, method="woelflin") == pytest.approx(mu_w)
+
+
+# --------------------------------------------------------------------------- #
+# Free and dissolved gas gravity (Brill & Mukherjee 1999, Eqs. B-30 to B-35)
+# --------------------------------------------------------------------------- #
+_GAS_FLUIDS = st.builds(
+    lambda api, sg, gor, fw, rs_m, bo_m: BlackOil(
+        api=api,
+        gas_sg=sg,
+        gor=float(u.scf_per_stb_to_m3_per_m3(gor)),
+        water_cut=fw,
+        correlations=Correlations(solution_gor=rs_m, oil_fvf=bo_m),
+    ),
+    api_st,
+    gas_sg_st,
+    st.floats(30.0, 1500.0),
+    st.sampled_from([0.0, 0.3, 0.7]),
+    st.sampled_from(get_args(oil.SolutionGORMethod)),
+    st.sampled_from(get_args(oil.OilFVFMethod)),
+)
+
+
+@settings(max_examples=60, deadline=None)
+@given(fluid=_GAS_FLUIDS, t_f=temperature_f)
+def test_oil_properties_continuous_at_bubble_point(fluid: BlackOil, t_f: float) -> None:
+    """Rs, Bo, oil density and dissolved-gas gravity have no jump at pb."""
+    t = float(u.degf_to_k(t_f))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        pb = float(fluid.bubble_point(t))
+        below = fluid.properties(pb * (1.0 - 1e-9), t)
+        above = fluid.properties(pb * (1.0 + 1e-9), t)
+    for name in ("rs", "bo", "oil_density", "dissolved_gas_sg"):
+        assert getattr(below, name) == pytest.approx(getattr(above, name), rel=1e-6), name
+
+
+@settings(max_examples=60, deadline=None)
+@given(fluid=_GAS_FLUIDS, t_f=temperature_f, frac=st.floats(0.02, 0.999))
+def test_gas_gravities_conserve_mass(fluid: BlackOil, t_f: float, frac: float) -> None:
+    """Free + dissolved gas mass equals the produced gas mass (Eq. B-35), with
+    γ_gd ≥ γ_gt (Eq. B-33) and γ_gt ≥ γ_gf ≥ 0.56 (Eq. B-34)."""
+    t = float(u.degf_to_k(t_f))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        p = frac * float(fluid.bubble_point(t))
+        props = fluid.properties(p, t)
+    fw = fluid.water_cut
+    fo = 1.0 - fw
+    sgd, sgf = float(props.dissolved_gas_sg), float(props.free_gas_sg)
+    dissolved = fo * float(props.rs) + fw * float(props.rw)
+    total = fo * fluid.gor
+    assert dissolved * sgd <= total * fluid.gas_sg * (1.0 + 1e-12)
+    assert dissolved * sgd + (total - dissolved) * sgf == pytest.approx(
+        total * fluid.gas_sg, rel=1e-9
+    )
+    assert sgd >= fluid.gas_sg * (1.0 - 1e-12)
+    assert 0.56 * (1.0 - 1e-12) <= sgf <= fluid.gas_sg * (1.0 + 1e-12)
+
+
+def test_oil_density_continuous_at_bubble_point_example() -> None:
+    """Katz's γ_gd for 35 °API at Rs → Rp is ≈0.84, far above γ_gt = 0.65; without the
+    material-balance limit the oil density jumped from 699.5 to 674.6 kg/m³ at pb."""
+    fluid = BlackOil(api=35.0, gas_sg=0.65, gor=150.0)
+    pb = float(fluid.bubble_point(350.0))
+    below = fluid.properties(pb * (1.0 - 1e-9), 350.0)
+    above = fluid.properties(pb * (1.0 + 1e-9), 350.0)
+    assert float(oil.dissolved_gas_sg_katz(35.0, 150.0)) > 0.8
+    assert below.oil_density == pytest.approx(above.oil_density, rel=1e-7)
+    assert above.oil_density == pytest.approx(674.6, abs=0.05)
+    assert below.dissolved_gas_sg == pytest.approx(0.65, rel=1e-6)
