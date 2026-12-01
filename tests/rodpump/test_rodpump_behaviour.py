@@ -464,3 +464,13 @@ def test_surface_motion_periodic_and_velocity_is_the_derivative(
     h = 1e-5
     dx = (motion.position(theta + h) - motion.position(theta - h)) / (2 * h)
     np.testing.assert_allclose(motion.velocity(theta), motion.angular_speed * dx, atol=1e-7 * s)
+
+
+def test_plunger_root_solver_exits() -> None:
+    from rodlift.rodpump.simulate import _root  # noqa: PLC0415
+
+    assert _root(lambda x: x, 0.0, 1.0, 1e-9) == 0.0  # first guess is the root
+    assert _root(lambda x: x - 1.0, 0.0, 1.0, 1e-9) == 1.0  # second guess is the root
+    root = _root(lambda x: x * x - 2.0, 0.0, 3.0, 1e-6)  # the tolerance simulate uses
+    assert root == pytest.approx(math.sqrt(2.0), abs=1e-5)
+    assert _root(math.exp, 0.0, 1.0, 1e-9) is None  # no root
