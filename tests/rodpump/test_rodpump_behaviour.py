@@ -52,7 +52,7 @@ def run(**kw: Any) -> RodPumpResult:
         "wellhead_pressure": 1.0e6,
         "pump_temperature": 340.0,
         "surface_temperature": 300.0,
-        "fluid_viscosity": 0.01,
+        "damping_viscosity": 0.01,
         "points_per_cycle": 400,
         **kw,
     }
@@ -237,7 +237,7 @@ def test_coarse_grid_warns() -> None:
         simulate(
             RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=1.5e6,
             wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
-            fluid_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
+            damping_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
         )  # fmt: skip
 
 
@@ -247,7 +247,7 @@ def test_flowing_well_warns() -> None:
         simulate(
             RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=2.0e7,
             wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
-            fluid_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
+            damping_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
         )  # fmt: skip
 
 
@@ -293,7 +293,7 @@ def _simulate_warning(**kw: Any) -> tuple[RodPumpResult, list[str]]:
         "wellhead_pressure": 1.0e6,
         "pump_temperature": 340.0,
         "surface_temperature": 300.0,
-        "fluid_viscosity": 0.01,
+        "damping_viscosity": 0.01,
         "points_per_cycle": 400,
         **kw,
     }
@@ -338,7 +338,7 @@ def test_early_stop_warns_and_leaves_nan() -> None:
     [
         {"intake_pressure": math.nan},
         {"pump_temperature": -1.0},
-        {"fluid_viscosity": -0.1},
+        {"damping_viscosity": -0.1},
         {"damping_factor": math.inf},
         {"cycles": 0},
         {"discharge_pressure": 0.0},
@@ -393,7 +393,7 @@ def test_chamber_fluid_terms_match_public_functions() -> None:
     model = _RodModel(
         RODS, TUBING, SEPARATOR_PUMP, GASSY,
         dt=0.01, pd=8e6, psuc=1.5e6, wellhead_pressure=1e6, pump_temperature=340.0,
-        fluid_viscosity=0.01, damping_factor=0.05, water_compressibility=5e-10,
+        damping_viscosity=0.01, damping_factor=0.05, water_compressibility=5e-10,
     )  # fmt: skip
     # The model holds the admitted fluid: separation is applied before, not again here.
     for p in (1.5e6, 3.3e6, 8e6):

@@ -58,7 +58,7 @@ def _run(
         warnings.simplefilter("ignore", RodliftWarning)  # gas properties of a dead liquid
         r = simulate(
             rods, tubing, pump, motion, _fluid(sg),
-            pump_temperature=300.0, surface_temperature=300.0, fluid_viscosity=0.0,
+            pump_temperature=300.0, surface_temperature=300.0, damping_viscosity=0.0,
             damping_factor=damping, points_per_cycle=800, **kw,
         )  # fmt: skip
     assert r.status == "ok"

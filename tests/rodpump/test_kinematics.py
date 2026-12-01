@@ -187,7 +187,7 @@ def test_takacs_example_4_12_with_the_unit_kinematics() -> None:
             wellhead_pressure=101_325.0,
             pump_temperature=300.0,
             surface_temperature=300.0,
-            fluid_viscosity=0.0,
+            damping_viscosity=0.0,
             damping_factor=0.2,
             points_per_cycle=800,
         )

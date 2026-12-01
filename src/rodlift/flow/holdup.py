@@ -462,7 +462,7 @@ def liquid_holdup(state: FlowState, *, method: HoldupMethod = "eaton") -> float:
 
     Raises
     ------
-    ValueError
+    InvalidInputError
         If the method is unknown.
     """
     return _evaluate(state, resolve("holdup", method, HoldupMethod))

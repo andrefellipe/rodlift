@@ -121,7 +121,7 @@ result = simulate(
     wellhead_pressure=1.0e6,     # Pa
     pump_temperature=340.0,      # K
     surface_temperature=300.0,   # K
-    fluid_viscosity=0.01,        # Pa·s
+    damping_viscosity=0.01,        # Pa·s
     points_per_cycle=400,
 )
 result.surface_position, result.surface_load   # surface card (m, N)
@@ -168,7 +168,7 @@ displacement.
     result = simulate(
         rods, tubing, pump, unit, fluid,
         intake_pressure=1.5e6, wellhead_pressure=1.0e6,
-        pump_temperature=340.0, surface_temperature=300.0, fluid_viscosity=0.01,
+        pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
     )
     ```
 
@@ -270,7 +270,7 @@ from rodlift.nodal import rod_pump_operating_point
 op = rod_pump_operating_point(
     ipr, rods, tubing, pump, motion, fluid,
     wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
-    fluid_viscosity=0.01,
+    damping_viscosity=0.01,
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.rate * 86400                  # m³/d (about 37.6)

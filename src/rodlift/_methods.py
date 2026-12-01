@@ -6,6 +6,8 @@ import warnings
 from collections.abc import Iterable
 from typing import Any, Final, TypeVar, cast, get_args
 
+from rodlift.exceptions import InvalidInputError
+
 _M = TypeVar("_M", bound=str)
 
 ALIASES: Final[dict[str, str]] = {
@@ -25,8 +27,8 @@ def resolve(kind: str, method: _M, options: Any, *, stacklevel: int = 3) -> _M:
     """Canonical method name.
 
     A deprecated spelling (see :data:`ALIASES`) is replaced with a
-    :class:`DeprecationWarning`; an unknown name raises :class:`ValueError` listing the
-    valid ones.
+    :class:`DeprecationWarning`; an unknown name raises
+    :class:`~rodlift.exceptions.InvalidInputError` listing the valid ones.
     """
     valid = valid_names(options)
     name: str = method
@@ -39,5 +41,5 @@ def resolve(kind: str, method: _M, options: Any, *, stacklevel: int = 3) -> _M:
         return cast("_M", ALIASES[name])
     if name not in valid:
         msg = f"unknown {kind} method {name!r}; valid: {', '.join(valid)}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return method

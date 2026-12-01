@@ -24,6 +24,7 @@ from typing import Literal, TypeAlias
 from rodlift import units
 from rodlift._methods import resolve
 from rodlift._validate import require_fraction
+from rodlift.exceptions import InvalidInputError
 from rodlift.flow._field import G_FT, RE_FIELD
 
 __all__ = ["LiquidDensityMethod", "in_situ_water_holdup", "liquid_mixture_density"]
@@ -115,8 +116,8 @@ def in_situ_water_holdup(
             hw = _mukhopadhyay_down(fw, nre, fr, theta)
         # The fitted equations can leave [0, 1] outside their data; a holdup cannot.
         return min(max(hw, 0.0), 1.0)
-    msg = f"unknown liquid density method: {method!r}"
-    raise ValueError(msg)
+    msg = f"unknown liquid density method: {method!r}"  # pragma: no cover - checked on entry
+    raise InvalidInputError(msg)  # pragma: no cover
 
 
 def liquid_mixture_density(

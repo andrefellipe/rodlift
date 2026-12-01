@@ -7,6 +7,7 @@ from typing import Final
 
 from rodlift._typing import FloatOrArray
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import oil as _oil
 
@@ -107,7 +108,7 @@ def pump_fluid(
     """
     if not 0.0 <= gas_separation_efficiency <= 1.0:
         msg = "gas_separation_efficiency must be in [0, 1]"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     fw = fluid.water_cut
     if gas_separation_efficiency == 0.0 or fluid.gor <= 0.0 or fw >= 1.0 - 1e-5:
         return fluid
@@ -161,7 +162,7 @@ def surface_liquid_rate(
     require_finite("displacement", displacement)
     if displacement < 0.0:
         msg = f"displacement must be non-negative, got {displacement!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     props = fluid.properties(pressure, temperature)
     r = _free_gas_per_liquid(props, fluid, gas_separation_efficiency)
     fw = fluid.water_cut

@@ -54,7 +54,7 @@ import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.pvt import gas as _gas
 
 __all__ = [
@@ -141,7 +141,7 @@ def gas_column_pressure(
     """
     if steps < 1:
         msg = "steps must be at least 1"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     p0, h = as_array(surface_pressure), as_array(height)
     t0, t1 = as_array(surface_temperature), as_array(bottom_temperature)
     check_pressure("surface_pressure", p0)
@@ -149,7 +149,7 @@ def gas_column_pressure(
     check_temperature("bottom_temperature", t1)
     if np.any(~(h >= 0.0)):
         msg = "height must be non-negative"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     sg = as_array(gas_sg)
     a = _gas.AIR_MOLAR_MASS * sg * G / _gas.R_GAS  # K/m
     dz = h / steps
@@ -208,13 +208,13 @@ def annulus_void_fraction(
     dt, dc = as_array(tubing_outer_diameter), as_array(casing_inner_diameter)
     if np.any(~(vsg >= 0.0)) or np.any(~(vsl >= 0.0)):
         msg = "superficial velocities must be non-negative"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if np.any(~(rho_l > rho_g)) or np.any(~(rho_g >= 0.0)) or np.any(~(sigma > 0.0)):
         msg = "need liquid_density > gas_density >= 0 and surface_tension > 0"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if np.any(~(dt >= 0.0)) or np.any(~(dc > dt)):
         msg = "need 0 <= tubing_outer_diameter < casing_inner_diameter"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     ratio = dt / dc
     rise = (G * sigma * (rho_l - rho_g) / rho_l**2) ** 0.25  # Harmathy group, m/s
     a_bubbly = 1.97 + 0.371 * ratio
@@ -323,13 +323,13 @@ def pump_intake_pressure(
         require_finite(name, value)
     if fluid_level < 0.0 or pump_depth <= 0.0:
         msg = "need fluid_level >= 0 and pump_depth > 0"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if liquid_density <= 0.0 or annular_gas_rate < 0.0 or surface_tension <= 0.0:
         msg = "need liquid_density > 0, annular_gas_rate >= 0 and surface_tension > 0"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if steps < 1:
         msg = "steps must be at least 1"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     check_pressure("casing_pressure", casing_pressure)
     check_temperature("surface_temperature", surface_temperature)
     check_temperature("pump_temperature", pump_temperature)
@@ -337,11 +337,11 @@ def pump_intake_pressure(
     if annular_gas_rate > 0.0:
         if tubing_outer_diameter is None or casing_inner_diameter is None:
             msg = "annular_gas_rate > 0 needs tubing_outer_diameter and casing_inner_diameter"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         d_t, d_c = tubing_outer_diameter, casing_inner_diameter
         if not 0.0 <= d_t < d_c < math.inf:
             msg = "need 0 <= tubing_outer_diameter < casing_inner_diameter (finite)"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         area = math.pi / 4.0 * (d_c**2 - d_t**2)
 
     def temperature(z: float) -> float:

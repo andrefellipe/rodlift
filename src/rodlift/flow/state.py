@@ -13,6 +13,8 @@ import math
 from dataclasses import dataclass, field
 from enum import IntEnum
 
+from rodlift.exceptions import InvalidInputError
+
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
 
 # Allows angles rounded through single precision (pi/2 in float32 is 4.4e-8 too large).
@@ -114,27 +116,24 @@ class FlowState:
         for name in ("vsl", "vsg", "roughness"):
             if not math.isfinite(getattr(self, name)):
                 msg = f"{name} must be finite"
-                raise ValueError(msg)
+                raise InvalidInputError(msg)
         for name in ("rho_l", "rho_g", "mu_l", "mu_g", "sigma", "diameter", "pressure"):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0.0):
                 msg = f"{name} must be positive and finite, got {value!r}"
-                raise ValueError(msg)
+                raise InvalidInputError(msg)
         if self.roughness < 0.0:
             msg = "roughness must be non-negative"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if self.vsl < 0 or self.vsg < 0:
             msg = "superficial velocities must be non-negative"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if self.vsl + self.vsg <= 0:
             msg = "at least one superficial velocity must be positive"
-            raise ValueError(msg)
-        if self.diameter <= 0:
-            msg = "diameter must be positive"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if not -math.pi / 2 - _ANGLE_SLACK <= self.inclination <= math.pi / 2 + _ANGLE_SLACK:
             msg = "inclination must be within [-pi/2, pi/2] rad"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
     # ------------------------------------------------------------------ #
     # Derived quantities

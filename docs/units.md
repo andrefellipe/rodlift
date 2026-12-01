@@ -19,3 +19,31 @@ Standard conditions are 14.696 psia (101 325 Pa) and 60 °F (288.71 K).
 
 Use the converters in [`rodlift.units`](api/units.md), for example
 `units.psi_to_pa`, `units.degf_to_k` and `units.scf_per_stb_to_m3_per_m3`.
+
+## Names of arguments and results
+
+Arguments are spelled out (`intake_pressure`, `surface_temperature`, `tolerance`,
+`max_iterations`), with the qualifier first: `wellhead_pressure`, `casing_pressure`,
+`bottom_pressure`. The exceptions are the standard symbols of the field, used as in the
+textbooks:
+
+| Name | Meaning |
+|---|---|
+| `api` | oil gravity, °API |
+| `gas_sg`, `water_sg` | specific gravity of the gas (air = 1) and the water (water = 1) |
+| `gor` | producing gas-oil ratio, m³/m³ |
+| `rs`, `rw` | gas in solution in the oil and the water, m³/m³ |
+| `bo`, `bw`, `bg` | formation volume factors, m³/m³ |
+| `z` | gas compressibility factor |
+| `vsl`, `vsg` | superficial liquid and gas velocities, m/s |
+| `rho_l`, `rho_g`, `mu_l`, `mu_g`, `sigma` | liquid and gas density, viscosity; surface tension |
+
+Some names look alike but mean different things:
+
+- `water_cut` is the water fraction of the stock-tank liquid; `water_fraction` is a
+  volume fraction of the liquid at the conditions in the pipe.
+- `damping_factor` is the dimensionless damping of the wave equation; a
+  `damping_coefficient` is in 1/s.
+- `damping_viscosity` is the viscosity used for the rod–fluid damping and
+  `slippage_viscosity` the one used for plunger slippage; fluid properties themselves
+  come from the black-oil model.

@@ -55,7 +55,7 @@ def run(
             wellhead_pressure=P_ATM,
             pump_temperature=320.0,
             surface_temperature=300.0,
-            fluid_viscosity=0.0,  # Gibbs damping only, equal on both strokes
+            damping_viscosity=0.0,  # Gibbs damping only, equal on both strokes
             discharge_pressure=pd,
             points_per_cycle=points,
             damping_factor=nu,

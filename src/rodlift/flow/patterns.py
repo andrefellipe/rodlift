@@ -62,6 +62,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Final, NamedTuple
 
+from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import fanning_friction_factor, smooth_pipe_fanning
 from rodlift.flow.state import FlowState
 
@@ -576,12 +577,12 @@ def upward_transitions(state: FlowState, *, rough_wall: bool = False) -> UpwardT
 
     Raises
     ------
-    ValueError
+    InvalidInputError
         If the pipe is not inclined upward.
     """
     if state.inclination <= 0.0:
         msg = "upward_transitions requires an upward inclination"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     fl = _fluid(state, rough_wall)
     pts = _upward_points(fl)
     vsgb = (state.vsl + _drift_term(fl)) / 3.0 if pts.bubble_exists else math.nan
@@ -602,13 +603,13 @@ def stratified_liquid_level(state: FlowState, *, rough_wall: bool = False) -> fl
 
     Raises
     ------
-    ValueError
+    InvalidInputError
         If either superficial velocity is zero, or the pipe is vertical.
     """
     if state.vsl <= 0.0 or state.vsg <= 0.0:
         msg = "stratified flow needs both phases"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if math.cos(state.inclination) <= 1e-12:
         msg = "stratified flow is undefined in a vertical pipe"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return _stratified_level(_fluid(state, rough_wall), state.vsl, state.vsg).h

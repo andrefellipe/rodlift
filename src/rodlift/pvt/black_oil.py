@@ -31,7 +31,7 @@ from rodlift._interp import interp1
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
 from rodlift.pvt import water as _water
@@ -89,7 +89,7 @@ class Correlations:
             )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class PVTTable:
     """Laboratory PVT data used instead of the Rs and Bo correlations.
 
@@ -117,13 +117,13 @@ class PVTTable:
         n = len(self.pressure)
         if n < 2 or len(self.rs) != n or len(self.bo) != n:
             msg = "PVTTable needs at least two points and equal-length columns"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if len(set(self.pressure)) != n:
             msg = "PVTTable pressures must be distinct"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class FluidProperties:
     """Phase properties at one or more (pressure, temperature) states. SI units.
 
@@ -248,13 +248,13 @@ class BlackOil:
             or sum(impurities) >= 1.0
         ):
             msg = "y_n2, y_co2 and y_h2s must be in [0, 1) and sum to less than 1"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if not 0.0 <= self.water_cut < 1.0:
             msg = "water_cut must be in [0, 1)"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if self.gor < 0.0:
             msg = "gor must be non-negative"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
     @property
     def oil_sg(self) -> float:

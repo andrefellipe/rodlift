@@ -148,6 +148,26 @@ explain why; otherwise make the change cheaper.
 - Prefer small, pure functions, and frozen dataclasses for inputs and results.
 - Name things after the physics and the paper (`liquid_holdup`, `bubble_point`), not
   after implementation details.
+- Spell argument names out (`tolerance`, not `tol`) and put the qualifier first
+  (`wellhead_pressure`, `bottom_pressure`); textbook symbols (`rs`, `bo`, `vsg`,
+  `gas_sg`, …) are the exception. The full list is under *Names of arguments and
+  results* on the [Units page](docs/units.md).
+- Optional and numeric arguments after the first one or two are keyword-only (`*`),
+  so they cannot be passed in the wrong order.
+- Invalid inputs raise `InvalidInputError` (from `rodlift.exceptions`); warnings derive
+  from `RodliftWarning`.
+- Frozen dataclasses that hold NumPy arrays use `eq=False` (`==` on arrays is
+  ambiguous).
+
+### Changing the public API
+
+`tests/test_public_api.py` compares every public name and argument with
+`tests/public_api.json`, so no change to the API goes unnoticed. To rename or remove
+something, keep the old form working with a `DeprecationWarning` for at least one
+release (`renamed_arguments`, `keyword_only_after` and `renamed_attribute` in
+`rodlift._deprecate`), test it in `tests/test_deprecations.py`, list it under
+*Deprecated* in the changelog, and update the snapshot with
+`UPDATE_API_SNAPSHOT=1 uv run pytest tests/test_public_api.py`.
 - Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ## Continuous integration

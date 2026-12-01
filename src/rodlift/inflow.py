@@ -54,6 +54,7 @@ import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 
 __all__ = [
     "CompositeIPR",
@@ -99,7 +100,7 @@ def _check_pwf(pressure: float, reservoir_pressure: float) -> float:
             f"flowing bottomhole pressure {pressure!r} Pa must be between 0 and the "
             f"reservoir pressure {reservoir_pressure!r} Pa"
         )
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return pressure / reservoir_pressure
 
 
@@ -107,7 +108,7 @@ def _check_rate(rate: float, max_rate: float) -> None:
     require_finite("rate", rate)
     if not 0.0 <= rate <= max_rate * (1.0 + 1e-12):
         msg = f"rate {rate!r} m³/s must be between 0 and the maximum rate {max_rate!r} m³/s"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
 
 def _check_test(reservoir_pressure: float, rate: float, pressure: float) -> float:
@@ -116,7 +117,7 @@ def _check_test(reservoir_pressure: float, rate: float, pressure: float) -> floa
     require_finite("test pressure", pressure)
     if not 0.0 <= pressure < reservoir_pressure:
         msg = "the test pressure must be at least 0 and below the reservoir pressure"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return pressure / reservoir_pressure
 
 
@@ -207,7 +208,7 @@ def radial_productivity_index(
     denominator = log_ratio + as_array(skin)
     if np.any(denominator <= 0.0):
         msg = "ln(drainage_radius / wellbore_radius) + skin must be positive"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return to_output(2.0 * math.pi * k * h / (mu * b * denominator))
 
 
@@ -378,12 +379,12 @@ class FetkovichIPR:
         """Fit ``q_max`` and ``n`` to two or more tests (least squares on log q vs log Δp²)."""
         if len(rates) != len(pressures) or len(rates) < 2:
             msg = "from_tests needs at least two (rate, pressure) pairs of equal length"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         xs = [_check_test(reservoir_pressure, q, p) for q, p in zip(rates, pressures, strict=True)]
         log_dp = np.log([1.0 - x * x for x in xs])
         if float(np.ptp(log_dp)) == 0.0:
             msg = "from_tests needs tests at different pressures"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         n, log_qmax = np.polyfit(log_dp, np.log(rates), 1)
         return cls(reservoir_pressure, float(np.exp(log_qmax)), float(n))
 
@@ -446,7 +447,7 @@ class CompositeIPR:
         require_finite("water_cut", self.water_cut)
         if not 0.0 <= self.water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {self.water_cut!r}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
     @classmethod
     def from_test(
@@ -571,7 +572,7 @@ class WigginsIPR:
         require_finite("max_water_rate", self.max_water_rate)
         if self.max_oil_rate < 0.0 or self.max_water_rate < 0.0 or self.max_rate == 0.0:
             msg = "the maximum rates must be >= 0 and not both zero"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
 
     @classmethod
     def from_test(
@@ -583,7 +584,7 @@ class WigginsIPR:
         require_finite("water_rate", water_rate)
         if oil_rate < 0.0 or water_rate < 0.0:
             msg = "oil_rate and water_rate must be >= 0"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         return cls(
             reservoir_pressure,
             oil_rate / (1.0 - 0.52 * x - 0.48 * x * x),

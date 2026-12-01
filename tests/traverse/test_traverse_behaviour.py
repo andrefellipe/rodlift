@@ -96,8 +96,12 @@ def test_ramey_profile_is_warmer_than_surroundings() -> None:
 
 
 def test_shiu_beggs_relaxation_distance_scales_with_rate() -> None:
-    a1 = shiu_beggs_relaxation_distance(5.0, 0.062, 32.0, 0.75, 870.0)
-    a2 = shiu_beggs_relaxation_distance(20.0, 0.062, 32.0, 0.75, 870.0)
+    a1 = shiu_beggs_relaxation_distance(
+        5.0, diameter=0.062, api=32.0, gas_sg=0.75, liquid_density=870.0
+    )
+    a2 = shiu_beggs_relaxation_distance(
+        20.0, diameter=0.062, api=32.0, gas_sg=0.75, liquid_density=870.0
+    )
     assert 0.0 < a1 < a2
     assert a2 / a1 == pytest.approx(4.0**0.5253)
 
@@ -208,7 +212,14 @@ def test_guzov_slip_increases_water_holdup_at_low_velocity() -> None:
 
 def test_shiu_beggs_set1_needs_gauge_pressure_above_zero() -> None:
     with pytest.raises(ValueError, match="atmospheric"):
-        shiu_beggs_relaxation_distance(5.0, 0.062, 32.0, 0.75, 870.0, wellhead_pressure=1.0e5)
+        shiu_beggs_relaxation_distance(
+            5.0,
+            diameter=0.062,
+            api=32.0,
+            gas_sg=0.75,
+            liquid_density=870.0,
+            wellhead_pressure=1.0e5,
+        )
 
 
 @pytest.mark.parametrize(
