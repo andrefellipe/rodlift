@@ -329,3 +329,12 @@ def test_jump_across_the_fixed_point_is_bisected(monkeypatch: pytest.MonkeyPatch
     assert r.iterations[0] < 40  # bisection, not the 200-iteration limit
     # The estimate sits at the jump (mid-segment pressure = p_jump).
     assert r.end_pressure == pytest.approx(2.0 * p_jump - p0, rel=1e-5)
+
+
+def test_segment_step_bisects_when_the_secant_leaves_the_bracket() -> None:
+    from rodlift.traverse.march import _next_step  # noqa: PLC0415
+
+    # Secant from (0, 1) and (1, 0.1) lands at 1.111..., inside (0.5, 1.2) ...
+    assert _next_step(1.0, 0.1, (0.0, 1.0), (0.5, 1.2)) == pytest.approx(1.0 + 1 / 9)
+    # ... and outside (0.5, 1.05), where the bracket is bisected instead.
+    assert _next_step(1.0, 0.1, (0.0, 1.0), (0.5, 1.05)) == pytest.approx(0.775)

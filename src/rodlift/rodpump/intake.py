@@ -141,8 +141,6 @@ def free_gas_fraction(
 
 def _free_gas_fraction(props: FluidProperties, fluid: BlackOil, separation: float) -> float:
     """:func:`free_gas_fraction` from already evaluated fluid properties."""
-    if fluid.water_cut >= 1.0 - 1e-5:
-        return 0.0
     r = _free_gas_per_liquid(props, fluid, separation)
     return r / (1.0 + r)
 
