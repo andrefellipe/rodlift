@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]  # macOS: test-macos below
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -56,6 +56,44 @@ jobs:
           files: coverage.xml
           token: ${{ env.CODECOV_TOKEN }}
           fail_ci_if_error: true
+
+  # The five Python versions run one after another on a single macOS runner: GitHub's
+  # macOS runners are scarce (at most five at a time on the free plan), and five parallel
+  # jobs per run often waited for one or were never given one.
+  test-macos:
+    name: test (macos-latest, py3.11-3.15)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - name: Python 3.11
+        if: ${{ !cancelled() }}
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-3.11
+        run: uv run --locked --python 3.11 --no-default-groups --group test pytest
+      - name: Python 3.12
+        if: ${{ !cancelled() }}
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-3.12
+        run: uv run --locked --python 3.12 --no-default-groups --group test pytest
+      - name: Python 3.13
+        if: ${{ !cancelled() }}
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-3.13
+        run: uv run --locked --python 3.13 --no-default-groups --group test pytest
+      - name: Python 3.14
+        if: ${{ !cancelled() }}
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-3.14
+        run: uv run --locked --python 3.14 --no-default-groups --group test pytest
+      - name: Python 3.15
+        if: ${{ !cancelled() }}
+        env:
+          UV_PROJECT_ENVIRONMENT: .venv-3.15
+        run: uv run --locked --python 3.15 --no-default-groups --group test pytest
 
   lowest-deps:
     runs-on: ubuntu-latest
@@ -101,7 +139,7 @@ jobs:
   # Single required check for branch protection: passes only if every job above passed.
   all-green:
     if: always()
-    needs: [lint, test, lowest-deps, docs, build]
+    needs: [lint, test, test-macos, lowest-deps, docs, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
