@@ -1,0 +1,133 @@
+# Escopo e limitações
+
+O rodlift implementa métodos publicados de engenharia de produção, em sua maioria
+empíricos. Esta página diz o que os modelos cobrem e onde eles param, para que os
+resultados sejam usados dentro dos seus limites. A [página de verificação](verification.md)
+mostra, método por método, como cada um foi conferido.
+
+## Propriedades de fluidos
+
+- **Somente modelo black-oil.** Óleo, gás e água são descritos pelas densidades em
+  condições de tanque, pela razão gás-óleo de produção e pela fração de água (BSW). Não
+  há modelo composicional (equação de estado), nem tratamento de condensado ou de óleo
+  volátil, nem modelo de parafinas ou asfaltenos.
+- **Correlações empíricas.** Cada correlação foi ajustada a um conjunto de dados
+  específico. Onde a faixa publicada de uma correlação está programada, usá-la fora
+  dessa faixa emite um `CorrelationRangeWarning`; muitas correlações não têm verificação
+  de faixa, e cabe ao usuário manter-se próximo das condições para as quais elas foram
+  desenvolvidas.
+- **Arrays.** As funções de propriedades de fluidos e `BlackOil.properties` aceitam
+  escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
+  simulador de bombeio mecânico trabalham com um estado ou um poço por vez.
+
+## Escoamento multifásico e perfis de pressão
+
+- **Regime permanente.** Os gradientes e os perfis de pressão são de regime permanente;
+  não há modelo transiente (golfadas severas, partida, fechamento do poço).
+- **Correlações, e não um simulador mecanicista.** As 25 correlações de gradiente de
+  pressão são os métodos publicados, cada um com a sua faixa de validade (poços
+  verticais, dutos, diâmetros, fluidos). Os métodos para dutos, quando usados em trechos
+  inclinados, somam um termo hidrostático calculado com o seu holdup, o que os seus
+  autores não testaram. Os mapas mecanicistas de padrões de escoamento fornecem apenas o
+  nome do padrão; eles não alteram o gradiente de nenhuma correlação.
+- **As temperaturas** seguem um perfil linear ou o modelo de distância de relaxação de
+  Shiu & Beggs; não há balanço de energia acoplado.
+- **Um único tubo.** Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
+  redes, chokes nem equipamentos de elevação artificial dentro dele.
+
+## Bombeio mecânico
+
+- **Modelo preditivo de um poço vertical.** A equação da onda amortecida, com
+  amortecimento viscoso (Gibbs) e um termo opcional para o anular entre as hastes e o
+  fluido (Lea). Não são modelados o atrito de Coulomb (mecânico), os poços desviados ou
+  tortuosos e a inércia do fluido.
+- **Movimento da haste polida**: ou a cinemática exata de uma unidade de bombeio de viga
+  a partir das suas dimensões da API Spec 11E (`PumpingUnit`: Classe I, Classe III com
+  contrabalanceio na manivela e unidades balanceadas a ar, com velocidade constante da
+  manivela), ou uma série de Fourier no ângulo da manivela (`SurfaceMotion`). Os
+  coeficientes de Fourier padrão são a média de Laine, Cole & Jennings (1989) para
+  unidades convencionais, com diferença de até cerca de 9 % do curso em relação a uma
+  unidade específica (3 % em média); `SurfaceMotion.harmonic` fornece o movimento
+  harmônico simples. A variação da velocidade da manivela (escorregamento do motor) não
+  é modelada, e as dimensões da unidade precisam ser informadas: o rodlift não traz
+  catálogo de unidades comerciais.
+- **Torque no redutor** (`torque_analysis`, `gearbox_torque`): segue o método dos
+  fatores de torque da API, com contrabalanceio na manivela ou a ar e, opcionalmente, a
+  inércia de articulação da viga; a inércia rotativa (velocidade variável da manivela) e
+  a eficiência de torque da estrutura não estão incluídas.
+- **Análise diagnóstica** (`diagnose`): calcula a carta de fundo e o perfil de cargas
+  nas hastes a partir de uma carta de superfície medida (posição e carga igualmente
+  espaçadas no tempo ao longo de um ciclo), por diferenças finitas ou por série de
+  Fourier, com um coeficiente de amortecimento informado ou estimado a partir da
+  potência hidráulica (`estimate_damping`). O amortecimento é constante ao longo do
+  ciclo e a coluna de hastes tem um único material; a conversão de uma carta de carga
+  versus posição em uma série temporal fica a cargo do usuário.
+- **Escorregamento no pistão** (`plunger_slippage`, `plunger_clearance`): é um cálculo
+  à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
+  laminar em folgas; `simulate` não o subtrai da vazão entregue. As equações empíricas
+  foram ajustadas a testes com água e pistões metálicos de 1,5 a 2 in; pistões com
+  anéis ou copos, camisas gastas ou riscadas e válvulas com vazamento não são modelados.
+- **Verificações de projeto** (`rod_string_loading`, `check_pumping_unit`): comparam uma
+  carta simulada ou diagnosticada com o material das hastes e com as capacidades
+  nominais da unidade de bombeio: o diagrama de Goodman modificado para hastes de aço
+  (API RP 11BR, com as variantes de alta resistência e de conexões premium apresentadas
+  por Takacs), as capacidades de torque, de estrutura e de curso da API Spec 11E, lidas
+  da designação da unidade, a velocidade crítica de bombeio (Takacs, Eq. 5.4) e a
+  velocidade nominal do redutor. Elas verificam um projeto dado; o rodlift não
+  dimensiona os comprimentos das seções de hastes nem seleciona a unidade. Hastes de
+  fibra de vidro, tabelas de redução para luvas slimhole e margens de corrosão além do
+  fator de serviço ficam a cargo do usuário.
+- **Pressão de sucção da bomba a partir do nível de fluido** (`pump_intake_pressure`):
+  pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
+  coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo
+  Hasan, Kabir & Rahman (1988). A coluna de líquido tem uma única massa específica (sem
+  separação entre óleo e água), e o regime agitado (churn), acima de uma fração de
+  vazios de cerca de 0,55, não é modelado.
+- **Ainda não incluídos:** dimensionamento do motor e projeto das seções da coluna de
+  hastes.
+- **Modelo da bomba.** Gás livre e compressibilidade do líquido na câmara da bomba,
+  separação de gás no fundo, coluna de produção ancorada ou não. A pressão de sucção é
+  um dado de entrada: um poço em pump-off (pancada de fluido causada pela queda do nível
+  de fluido) não é modelado. A batida da bomba é detectada e interrompe a simulação.
+
+## Desempenho do influxo e análise nodal
+
+- **Relações empíricas de influxo** (`rodlift.inflow`): índice de produtividade
+  constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta
+  de Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção
+  de um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
+  desempenho futuro, os poços horizontais e os poços de gás não são cobertos.
+- **Análise nodal** (`rodlift.nodal`): encontra um único ponto de operação. Em um poço
+  surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
+  surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
+  bomba nos canhoneados ou com uma diferença de pressão fixa entre eles. Um poço em
+  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia).
+
+## Comportamento numérico
+
+- Os resultados são calculados em precisão dupla e conferidos com uma implementação de
+  referência independente, em precisão simples; a concordância é de algumas partes em
+  10⁵.
+- Os métodos iterativos sinalizam a falta de convergência com `ConvergenceWarning`; os
+  perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
+  um aviso e um campo `status`.
+- Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
+  `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
+  `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem
+  `SimulationWarning`.
+
+## Estabilidade da API
+
+Até a versão 1.0, o rodlift ainda pode renomear ou remover funções e argumentos
+públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo menos uma
+versão e emite um `DeprecationWarning` que indica o substituto, e a mudança é listada em
+*Deprecated* no histórico de mudanças. A partir da 1.0, o projeto segue o versionamento
+semântico: mudanças incompatíveis só em uma nova versão principal. Os resultados podem
+mudar em qualquer versão quando um erro é corrigido ou uma equação é retificada; essas
+mudanças são listadas em *Fixed*.
+
+## Uso dos resultados
+
+O rodlift é distribuído sob a Licença Apache 2.0, sem garantias. Os seus resultados são
+estimativas obtidas com correlações publicadas e modelos simplificados; as decisões de
+engenharia devem se apoiar em dados de campo e no julgamento profissional.

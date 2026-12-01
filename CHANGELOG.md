@@ -114,6 +114,9 @@ These names keep working with a `DeprecationWarning` and will be removed in 1.0:
 
 ### Documentation
 
+- **Portuguese (pt-BR):** the guide pages are available in Brazilian Portuguese, with a
+  language switch in the header. The API reference, the verification page and the
+  changelog stay in English.
 - **Docstrings:** every public function, method and class now documents each argument
   and return value with its SI unit (and sign convention where there is one), and the
   main entry points have runnable examples.

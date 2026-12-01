@@ -1,0 +1,52 @@
+# Validação
+
+O rodlift é validado de três formas complementares.
+
+## Dados de referência
+
+Cada correlação é comparada com dados de referência gerados por uma implementação
+independente, em precisão simples, das mesmas equações publicadas. Os arquivos de dados
+ficam em [`tests/reference/`](https://github.com/andrefellipe/rodlift/tree/main/tests/reference)
+(entradas e saídas em unidades de campo), e as tolerâncias de cada conjunto de dados, em
+`tests/reference/tolerances.toml`. Como a referência roda em precisão simples, espera-se
+uma concordância de algumas partes em 10⁵.
+
+| Conjunto de dados | Casos |
+|---|---|
+| Razão de solubilidade (5 correlações) | 600 |
+| Pressão de bolha (5 correlações) | 600 |
+| Fator volume-formação do óleo (4 correlações) | 480 |
+| Compressibilidade do óleo (2 correlações) | 240 |
+| Viscosidade do óleo (7 de óleo morto × 4 combinações de óleo vivo/subsaturado) | 840 |
+| Fator z e fator volume-formação do gás | 420 |
+| Viscosidade do gás | 120 |
+| Solubilidade, fator volume-formação e viscosidade da água | 240 |
+| Viscosidade e tensão superficial do líquido | 360 |
+| Modelo black-oil, de ponta a ponta | 288 |
+| Correlações de escoamento multifásico (25 correlações × ~300 estados) | 7.495 |
+| Mapas de padrões de escoamento (ascendente, quase horizontal, descendente, parede rugosa) | 5.100 |
+| Perfis de pressão (poços e dutos, todas as 25 correlações, nos dois sentidos) | 150 |
+| Simulações de bombeio mecânico (1 a 4 seções de hastes, coluna ancorada ou não, com e sem gás, batida da bomba) | 71 |
+
+## Exemplos resolvidos publicados
+
+Exemplos resolvidos dos livros e artigos que reproduzem os métodos fazem parte da suíte
+de testes; a [página de verificação](verification.md) os lista método por método.
+
+- Escoamento multifásico e propriedades de fluidos: Brill & Mukherjee (1999) e Brill &
+  Beggs (1991) (`tests/flow/test_published_examples.py`).
+- Bombeio mecânico: Takacs (2015), *Sucker-Rod Pumping Handbook*, Exemplo 4.12 (cartas
+  de superfície e de fundo previstas) e os Exemplos 4.5 e 4.6, da API RP 11L
+  (`tests/rodpump/test_rodpump_published_examples.py`).
+
+## Invariantes físicos
+
+Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
+
+- a pressão de bolha é a inversa exata da razão de solubilidade em todas as correlações;
+- a razão de solubilidade cresce com a pressão, e o fator volume-formação do óleo nunca
+  fica abaixo de 1;
+- a raiz de Dranchuk–Abou-Kassem satisfaz a equação de estado até a precisão da máquina,
+  e z → 1 quando a pressão → 0;
+- o modelo black-oil é contínuo no ponto de bolha e nunca dissolve mais gás do que o
+  produzido.

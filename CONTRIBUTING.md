@@ -109,6 +109,10 @@ edit it.
 - [ ] **Record the verification.** Add or update the method's row in
       `docs/verification.md` (what it was checked against) and, if it has limits, in
       `docs/scope.md`.
+- [ ] **Keep the translation in step.** The guide pages have a Portuguese version
+      (`docs/<page>.pt-BR.md`). When you change the code or the sections of a guide page,
+      make the same change in its translation (the tests compare them); if you do not
+      write Portuguese, copy the new English text there and say so in the pull request.
 
 ## Tests
 
