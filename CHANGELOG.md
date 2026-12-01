@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Breaking changes
+
+- `discharge_pressure(..., gas_separation_efficiency=...)` with a positive efficiency now
+  requires the pump `intake_pressure` (only the free gas at the intake can be
+  separated); calls without it raise `ValueError`.
+
 ### Fixed
 
 - **Downhole gas separation** removed a share of all the gas, dissolved gas included:
@@ -13,8 +19,7 @@ All notable changes to this project are documented here. The format follows
   too high, e.g. by 7 % at a high intake pressure) and the pump chamber recomputed the
   separated free gas at every chamber pressure (too much gas when compressed). Only the
   free gas at the intake is now separated (`pump_fluid`), and the chamber and tubing
-  carry the admitted fluid. `discharge_pressure` takes the `intake_pressure` when
-  `gas_separation_efficiency` is positive.
+  carry the admitted fluid.
 - **Rod–fluid damping** jumped to twice Gibbs' coefficient on the upstroke wherever
   Lea's annulus term was negative, so any non-zero viscosity changed the damping
   discontinuously; the annulus term is now floored at zero (both strokes).
