@@ -8,10 +8,14 @@
 
 ::: rodlift.rodpump.torque
 
+::: rodlift.rodpump.design
+
 ::: rodlift.rodpump.diagnose
 
 ::: rodlift.rodpump.slippage
 
 ::: rodlift.rodpump.intake
+
+::: rodlift.rodpump.annulus
 
 ::: rodlift.rodpump.damping

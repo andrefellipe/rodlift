@@ -1,0 +1,399 @@
+"""Rod-string and pumping-unit design checks: Takacs (2015), API Spec 11E, identities."""
+
+from __future__ import annotations
+
+import math
+import warnings
+
+import numpy as np
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from rodlift import units
+from rodlift.exceptions import RodliftWarning
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import (
+    ROD_GRADE_TENSILE_STRENGTH,
+    SERVICE_FACTORS,
+    CrankCounterbalance,
+    DiagnosticResult,
+    Pump,
+    PumpingUnit,
+    RodPumpResult,
+    RodSection,
+    RodString,
+    Tubing,
+    UnitRating,
+    check_pumping_unit,
+    critical_pumping_speed,
+    goodman_allowable_stress,
+    optimum_counterbalance,
+    parse_unit_designation,
+    reducer_rating_speed,
+    rod_string_loading,
+    simulate,
+    torque_analysis,
+)
+from rodlift.rodpump.design import GoodmanMethod
+
+PSI, IN, FT = units.PSI, units.INCH, units.FT
+LBF = 4.4482216152605
+INLB = LBF * IN
+T_D = ROD_GRADE_TENSILE_STRENGTH["D"]
+
+
+def sa_psi(
+    smin_psi: float, sf: float = 1.0, t: float = T_D, method: GoodmanMethod = "api"
+) -> float:
+    return (
+        float(goodman_allowable_stress(smin_psi * PSI, t, service_factor=sf, method=method)) / PSI
+    )
+
+
+# --- Modified Goodman diagram ------------------------------------------------------------
+def test_grades_and_service_factors() -> None:
+    """API Spec 11B minimum tensile strengths and Brown's Table 3.14, as given by Takacs."""
+    assert {k: round(v / PSI) for k, v in ROD_GRADE_TENSILE_STRENGTH.items()} == {
+        "K": 90_000,
+        "C": 90_000,
+        "D": 115_000,
+    }
+    assert dict(SERVICE_FACTORS["C"]) == {
+        "noncorrosive": 1.0,
+        "salt_water": 0.65,
+        "hydrogen_sulfide": 0.5,
+    }
+    assert dict(SERVICE_FACTORS["D"]) == {
+        "noncorrosive": 1.0,
+        "salt_water": 0.9,
+        "hydrogen_sulfide": 0.7,
+    }
+
+
+def test_takacs_example_3_8() -> None:
+    """1 in Grade D rods in salt water: S_a = 36,000 psi; 32,040 psi with slimhole couplings.
+
+    The book rounds the stresses to S_max = 33,500 and S_min = 20,000 psi (loads 26,300
+    and 15,700 lb over 0.785 in²); the full-size couplings pass, the slimhole ones fail.
+    """
+    assert sa_psi(20_000.0, sf=SERVICE_FACTORS["D"]["salt_water"]) == pytest.approx(36_000.0)
+    rods = RodString((RodSection(length=1000.0, diameter=1.0 * IN),), polished_rod_diameter=IN)
+    result = _envelope(np.array([1000.0, 0.0]), 15_700.0 * LBF, 26_300.0 * LBF)
+    full = rod_string_loading(result, rods, service_factor=0.9)
+    slim = rod_string_loading(result, rods, service_factor=0.9, derating=0.89)
+    # Exact area 0.7854 in² instead of the book's 0.785: 33,486 and 19,990 psi.
+    assert full.max_stress[0] / PSI == pytest.approx(33_500.0, rel=1e-3)
+    assert full.allowable_stress[0] / PSI == pytest.approx(36_000.0, rel=1e-3)
+    assert slim.allowable_stress[0] / PSI == pytest.approx(32_040.0, rel=1e-3)
+    assert full.passed == (True,)
+    assert full.ok
+    assert slim.passed == (False,)
+    assert not slim.ok
+    assert full.loading_percent[0] == pytest.approx(100 * 33_486 / 35_994, rel=1e-3)
+
+
+# Takacs (2015) Exhibits 3.3, 3.4 and 3.6 (Examples 3.11, 3.12, 3.14): Grade D, SF = 0.9;
+# per taper the printed minimum, maximum and allowable stress (psi) and the "SF" column,
+# which is the actual service factor of Eq. 3.43. Printed to the psi and 4 decimals.
+EXHIBITS = [
+    (16_639, 29_220, 34_298, 0.7667),
+    (12_079, 27_253, 31_990, 0.7667),
+    (5_093, 24_240, 28_453, 0.7667),
+    (15_296, 29_133, 33_619, 0.7799),
+    (12_755, 28_018, 32_332, 0.7799),
+    (9_630, 26_647, 30_750, 0.7799),
+    (5_694, 24_920, 28_758, 0.7799),
+    (12_230, 28_981, 32_067, 0.8134),
+    (9_192, 27_559, 30_528, 0.8125),
+    (4_536, 25_379, 28_171, 0.8108),
+]
+
+
+@pytest.mark.parametrize(("smin", "smax", "allow", "sf_act"), EXHIBITS)
+def test_takacs_design_exhibits(smin: float, smax: float, allow: float, sf_act: float) -> None:
+    sa = sa_psi(smin, sf=0.9)
+    assert sa == pytest.approx(allow, abs=1.0)
+    assert smax / (sa / 0.9) == pytest.approx(sf_act, abs=1e-4)
+
+
+# Exhibit 3.5 (Neely's method, Example 3.13): S_min, S_max, modified stress, actual SF.
+@pytest.mark.parametrize(
+    ("smin", "smax", "smod", "sf_act"),
+    [
+        (12_590, 29_149, 22_067, 0.8135),
+        (7_569, 26_250, 21_993, 0.7953),
+        (1_696, 22_987, 22_033, 0.7739),
+    ],
+)
+def test_takacs_exhibit_3_5(smin: float, smax: float, smod: float, sf_act: float) -> None:
+    # Neely's modified stress (Eq. 3.33) is S_max less the SF = 1 line's slope term.
+    assert smax - (sa_psi(smin) - sa_psi(0.0)) == pytest.approx(smod, abs=1.0)
+    assert smax / sa_psi(smin) == pytest.approx(sf_act, abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("method", "t_psi", "apex"),
+    [
+        ("api", 115_000.0, 1 / 1.75),
+        ("high_strength", 140_000.0, 1 / 1.75),
+        ("premium_connection", 125_000.0, 1 / 1.4375),
+    ],
+)
+def test_goodman_line_identities(method: GoodmanMethod, t_psi: float, apex: float) -> None:
+    """Intercepts of Takacs Eqs. 3.21-3.23 and where the SF = 1 line meets S_max = S_min."""
+    t = t_psi * PSI
+    divisor = {"api": 4.0, "high_strength": 2.8, "premium_connection": 2.3}[method]
+    assert sa_psi(0.0, t=t, method=method) == pytest.approx(t_psi / divisor, rel=1e-12)
+    s = apex * t_psi
+    assert sa_psi(s, t=t, method=method) == pytest.approx(s, rel=1e-12)
+
+
+def test_goodman_vectorised_and_validated() -> None:
+    smin = np.array([0.0, 10_000.0, 20_000.0]) * PSI
+    sa = goodman_allowable_stress(smin, T_D)
+    assert isinstance(sa, np.ndarray)
+    assert np.diff(sa) / PSI == pytest.approx([5625.0, 5625.0])
+    assert isinstance(goodman_allowable_stress(0.0, T_D), float)
+    with pytest.raises(ValueError, match="positive"):
+        goodman_allowable_stress(0.0, T_D, service_factor=0.0)
+    with pytest.raises(ValueError, match="unknown method"):
+        goodman_allowable_stress(0.0, T_D, method="west")  # type: ignore[arg-type]
+
+
+@given(
+    smin=st.floats(-20e3, 80e3),
+    ds=st.floats(1.0, 50e3),
+    sf=st.floats(0.3, 1.2),
+    dsf=st.floats(0.01, 0.5),
+    method=st.sampled_from(["api", "high_strength", "premium_connection"]),
+)
+def test_allowable_stress_increases(
+    smin: float, ds: float, sf: float, dsf: float, method: GoodmanMethod
+) -> None:
+    """S_a increases with the minimum stress and with the service factor."""
+    base = sa_psi(smin, sf, method=method)
+    assert sa_psi(smin + ds, sf, method=method) > base
+    if base > 0.0:
+        assert sa_psi(smin, sf + dsf, method=method) > base
+
+
+def _envelope(depth: np.ndarray, lo: float | np.ndarray, hi: float | np.ndarray) -> RodPumpResult:
+    """A RodPumpResult carrying only load envelopes (pump end first)."""
+    n = len(depth)
+    lo_a = np.broadcast_to(np.asarray(lo, dtype=float), (n,)).copy()
+    hi_a = np.broadcast_to(np.asarray(hi, dtype=float), (n,)).copy()
+    zeros = np.zeros(4)
+    return RodPumpResult(
+        surface_position=zeros, surface_load=zeros, pump_position=zeros, pump_load=zeros,
+        depth=depth, min_load=lo_a, max_load=hi_a, min_stress=lo_a, max_stress=hi_a,
+        min_valve_spacing=0.0, pump_displacement=0.0, liquid_rate=0.0, discharge_pressure=0.0,
+    )  # fmt: skip
+
+
+def test_tapered_string_sections_and_validation() -> None:
+    rods = RodString(
+        (
+            RodSection(length=400.0, diameter=0.875 * IN),
+            RodSection(length=600.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
+    # Loads falling linearly from the surface; the junction node appears twice, as in
+    # simulate() (pump end first).
+    depth = np.array([1000.0, 700.0, 400.0, 400.0, 200.0, 0.0])
+    hi = 20_000.0 * LBF * (1.0 - 0.6 * depth / 1000.0)
+    lo = 0.5 * hi
+    res = rod_string_loading(_envelope(depth, lo, hi), rods, tensile_strength=[T_D, T_D])
+    assert res.top_depth == pytest.approx([0.0, 400.0])
+    for k, sec in enumerate(rods.sections):
+        top = 20_000.0 * LBF * (1.0 - 0.6 * res.top_depth[k] / 1000.0)
+        assert res.max_stress[k] == pytest.approx(top / sec.area)  # the top is critical
+        sa = goodman_allowable_stress(0.5 * top / sec.area, T_D)
+        assert res.loading_percent[k] == pytest.approx(100.0 * top / sec.area / sa)
+    assert res.in_compression == (False, False)
+    # The same loads given surface first, as diagnose() does, give the same result.
+    diag = DiagnosticResult(
+        pump_position=np.zeros(2), pump_load=np.zeros(2), depth=depth[::-1], min_load=lo[::-1],
+        max_load=hi[::-1], min_stress=lo[::-1], max_stress=hi[::-1], damping_coefficient=0.0,
+        polished_rod_power=0.0, pump_power=0.0,
+    )  # fmt: skip
+    assert rod_string_loading(diag, rods).loading_percent == pytest.approx(res.loading_percent)
+    # Compression at the pump end is reported and fails the check.
+    lo_c = lo.copy()
+    lo_c[0] = -500.0 * LBF
+    comp = rod_string_loading(_envelope(depth, lo_c, hi), rods)
+    assert comp.in_compression == (False, True)
+    assert not comp.ok
+    with pytest.raises(ValueError, match="one value per rod section"):
+        rod_string_loading(_envelope(depth, lo, hi), rods, derating=[0.9])
+    with pytest.raises(ValueError, match="lengths differ"):
+        rod_string_loading(_envelope(depth * 2.0, lo, hi), rods)
+
+
+# --- Pumping unit ------------------------------------------------------------------------
+def test_unit_designations() -> None:
+    """Takacs Example 3.15 and §3.7.4; API Spec 11E Table 2 (no geometry letter)."""
+    r = parse_unit_designation("C-228D-213-86")
+    assert r.torque_rating / INLB == pytest.approx(228_000.0, rel=1e-12)
+    assert r.structure_capacity / LBF == pytest.approx(21_300.0, rel=1e-12)
+    assert r.max_stroke / IN == pytest.approx(86.0, rel=1e-12)
+    assert (r.geometry, r.reduction, r.critical_speed_unit) == ("C", "D", "conventional")
+    m = parse_unit_designation("M-320D-213-120")
+    assert (round(m.torque_rating / INLB), round(m.structure_capacity / LBF)) == (320_000, 21_300)
+    assert (round(m.max_stroke / IN), m.critical_speed_unit) == (120, "mark_ii")
+    small = parse_unit_designation("6.4-32-16")
+    assert (round(small.torque_rating / INLB), round(small.structure_capacity / LBF)) == (
+        6_400,
+        3_200,
+    )
+    assert small.geometry == ""
+    assert small.critical_speed_unit is None
+    assert parse_unit_designation(" c 228D-213-100 ").max_stroke / IN == pytest.approx(100.0)
+    assert parse_unit_designation("A-456D-305-120").critical_speed_unit == "air_balanced"
+    assert parse_unit_designation("RM-640D-305-168").critical_speed_unit is None
+    for bad in ("C-228D-213", "X-228D-213-86", "228D/213/86", ""):
+        with pytest.raises(ValueError):  # noqa: PT011
+            parse_unit_designation(bad)
+
+
+# Takacs Table 5.5 (after Byrd): critical speeds of conventional units by stroke.
+BYRD = [(64, 23.0), (74, 21.5), (86, 19.5), (100, 18.5), (120, 16.5), (144, 15.0), (168, 14.0)]
+
+
+def test_critical_speed() -> None:
+    """Takacs Eq. 5.4 and its constants; consistency with Byrd's table.
+
+    Byrd's speeds follow the same N·sqrt(S) = const law (C between 0.735 and 0.755), so
+    Eq. 5.4 with C = 0.7 lies a uniform 5-8 % below them.
+    """
+    s = np.array([x for x, _ in BYRD]) * IN
+    n = np.asarray(critical_pumping_speed(s))
+    assert n == pytest.approx(0.7 * np.sqrt(60_000.0 / (s / IN)), rel=1e-12)
+    byrd = np.array([y for _, y in BYRD])
+    c_byrd = byrd * np.sqrt(s / IN / 60_000.0)
+    assert c_byrd == pytest.approx(np.full(7, 0.745), abs=0.011)
+    assert np.all((n / byrd > 0.92) & (n / byrd < 0.96))
+    s100 = 100 * IN
+    conv = critical_pumping_speed(s100)
+    assert critical_pumping_speed(s100, "air_balanced") / conv == pytest.approx(0.9)
+    assert critical_pumping_speed(s100, "mark_ii") / conv == pytest.approx(0.8)
+    assert critical_pumping_speed(s100, constant=0.5) / conv == pytest.approx(0.5 / 0.7)
+    with pytest.raises(ValueError, match="unknown unit"):
+        critical_pumping_speed(s100, "rotaflex")  # type: ignore[arg-type]
+
+
+@given(s=st.floats(10.0, 400.0), ds=st.floats(0.1, 100.0))
+def test_critical_speed_decreases_with_stroke(s: float, ds: float) -> None:
+    assert critical_pumping_speed((s + ds) * IN) < critical_pumping_speed(s * IN)
+
+
+def test_reducer_rating_speed() -> None:
+    """API Spec 11E §4.4.3 (the 1994 text prints the 1824 size as 1,842,000 in-lb)."""
+    sizes = [6.4, 25, 114, 228, 320, 456, 640, 912, 1280, 1824, 2560, 3648]
+    expected = [20, 20, 20, 20, 20, 16, 16, 15, 14, 13, 11, 11]
+    got = reducer_rating_speed(np.array(sizes) * 1000.0 * INLB)
+    assert list(np.asarray(got)) == expected
+    assert reducer_rating_speed(400_000 * INLB) == 16.0
+    assert reducer_rating_speed(1_000_000 * INLB) == 15.0
+
+
+def _card(peak: float, low: float, stroke: float) -> RodPumpResult:
+    theta = np.linspace(0.0, 2 * np.pi, 8, endpoint=False)
+    zeros = np.zeros(2)
+    return RodPumpResult(
+        surface_position=0.5 * stroke * (1.0 - np.cos(theta)),
+        surface_load=0.5 * (peak + low) + 0.5 * (peak - low) * np.sin(theta + 0.3),
+        pump_position=zeros, pump_load=zeros, depth=zeros, min_load=zeros, max_load=zeros,
+        min_stress=zeros, max_stress=zeros, min_valve_spacing=0.0, pump_displacement=0.0,
+        liquid_rate=0.0, discharge_pressure=0.0,
+    )  # fmt: skip
+
+
+def test_check_pumping_unit_loadings() -> None:
+    card = _card(18_000.0 * LBF, 6_000.0 * LBF, 86.0 * IN)
+    chk = check_pumping_unit("C-228D-213-86", card, strokes_per_minute=8.0)
+    assert chk.structure_loading_percent == pytest.approx(
+        100.0 * card.peak_polished_rod_load / (21_300 * LBF)
+    )
+    assert chk.stroke_loading_percent == pytest.approx(100.0, rel=1e-9)
+    assert math.isnan(chk.torque_loading_percent)
+    assert chk.critical_speed == pytest.approx(0.7 * math.sqrt(60_000 / 86.0))
+    assert chk.rating_speed == 20.0
+    assert chk.speed_loading_percent == pytest.approx(100.0 * 8.0 / chk.critical_speed)
+    assert chk.ok
+    # Unknown geometry: the reducer rating speed is the only speed limit.
+    plain = check_pumping_unit(
+        UnitRating(228e3 * INLB, 21_300 * LBF, 86 * IN), card, strokes_per_minute=25.0
+    )
+    assert math.isnan(plain.critical_speed)
+    assert plain.speed_loading_percent == pytest.approx(125.0)
+    assert not plain.ok
+    assert not check_pumping_unit("C-228D-170-86", card).ok  # structure overloaded
+
+
+@pytest.fixture(scope="module")
+def example_4_12() -> tuple[PumpingUnit, RodString, RodPumpResult]:
+    """Takacs Example 4.12 with the C-228D-213-86 unit at 8 SPM (see test_torque)."""
+    u = PumpingUnit(
+        geometry="class_i", a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN,
+        i=96 * IN, strokes_per_minute=8.0,
+    )  # fmt: skip
+    rods = RodString(
+        (
+            RodSection(length=2268 * FT, diameter=0.875 * IN),
+            RodSection(length=2226 * FT, diameter=0.75 * IN),
+            RodSection(length=1506 * FT, diameter=0.625 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = simulate(
+            rods,
+            Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+            Pump(plunger_diameter=1.75 * IN, dead_space=0.5),
+            u,
+            BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99, water_sg=1.0),
+            intake_pressure=101_325.0,
+            wellhead_pressure=101_325.0,
+            pump_temperature=300.0,
+            surface_temperature=300.0,
+            fluid_viscosity=0.0,
+            damping_factor=0.2,
+            points_per_cycle=360,
+        )
+    return u, rods, r
+
+
+def test_takacs_example_4_12_unit_and_rods(
+    example_4_12: tuple[PumpingUnit, RodString, RodPumpResult],
+) -> None:
+    """The conventional unit of Example 4.12 is torque-overloaded when balanced.
+
+    Takacs (§4.6.5, Fig. 4.40) finds the perfectly balanced C-228D-213-86 unit
+    overloaded on both strokes; its peak polished-rod load (18,263 lb) is within the
+    21,300 lb structure rating.
+    """
+    u, rods, r = example_4_12
+    torque = torque_analysis(r, u, CrankCounterbalance(max_moment=optimum_counterbalance(r, u)))
+    chk = check_pumping_unit("C-228D-213-86", r, torque, strokes_per_minute=8.0)
+    assert chk.structure_loading_percent == pytest.approx(100 * 18_263 / 21_300, rel=0.01)
+    assert chk.torque_loading_percent > 100.0
+    # The exact stroke of this unit is 88 in (Takacs uses 88 in), 2.7 % above nominal.
+    assert u.stroke_length / IN == pytest.approx(88.0, abs=0.5)
+    assert chk.stroke_loading_percent == pytest.approx(
+        100.0 * u.stroke_length / (86 * IN), rel=1e-4
+    )
+    assert chk.speed_loading_percent < 100.0
+    assert not chk.ok
+    assert check_pumping_unit("C-228D-213-86", r).ok  # without the torque analysis
+    # Rod stresses: each section's worst node satisfies the Goodman relation used.
+    load = rod_string_loading(r, rods, service_factor=0.9)
+    sa = goodman_allowable_stress(load.min_stress, T_D, service_factor=0.9)
+    assert load.allowable_stress == pytest.approx(sa)
+    assert load.loading_percent == pytest.approx(100 * load.max_stress / sa)
+    assert load.actual_service_factor == pytest.approx(0.009 * load.loading_percent)
+    assert load.max_stress[0] == pytest.approx(
+        r.peak_polished_rod_load / rods.sections[0].area, rel=0.01
+    )

@@ -205,6 +205,44 @@ displacement.
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 
+### Design checks
+
+The rod stresses of the simulation go on the modified Goodman diagram (Grade D rods by
+default), and the card against the ratings in a pumping unit's API designation:
+
+```python
+from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
+
+rods_check = rod_string_loading(
+    result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+)
+rods_check.loading_percent   # percent of the allowable stress per section, top first (74, 69)
+rods_check.in_compression    # (False, True): the bottom rods are compressed on the downstroke
+
+unit_check = check_pumping_unit("C-160D-173-100", result, strokes_per_minute=8.0)
+unit_check.structure_loading_percent   # peak polished-rod load, % of 17,300 lbf (about 73)
+unit_check.critical_speed              # strokes/min for this stroke (about 17.3)
+```
+
+Pass a `torque_analysis` result as the third argument to check the gearbox torque too.
+
+The intake pressure itself can come from an acoustic fluid level: casinghead pressure,
+gas column and the annular liquid column, lightened by the gas bubbling through it:
+
+```python
+from rodlift.rodpump import pump_intake_pressure
+
+pip = pump_intake_pressure(
+    casing_pressure=4.0e5, fluid_level=900.0, pump_depth=1300.0,  # Pa (absolute), m, m
+    gas_sg=0.7, liquid_density=870.0,
+    surface_temperature=300.0, pump_temperature=340.0,
+    annular_gas_rate=2000 / 86400,  # standard m³/s vented at the casinghead
+    tubing_outer_diameter=2.875 * IN, casing_inner_diameter=6.184 * IN,
+)
+pip.intake_pressure       # Pa (about 3.01e6)
+pip.gradient_correction   # mean liquid-gradient correction factor (about 0.76)
+```
+
 ## Inflow performance and nodal analysis
 
 An inflow performance relationship gives the rate the reservoir delivers at a flowing
