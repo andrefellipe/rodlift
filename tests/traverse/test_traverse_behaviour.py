@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import math
 from typing import Any
 
@@ -10,7 +11,12 @@ import numpy as np
 import pytest
 
 from rodlift import units as u
-from rodlift.exceptions import CorrelationDomainError, RodliftWarning, UnitsWarning
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationDomainError,
+    RodliftWarning,
+    UnitsWarning,
+)
 from rodlift.flow import CorrelationName
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
 from rodlift.pvt import BlackOil
@@ -278,3 +284,48 @@ def test_mukhopadhyay_equations_as_published() -> None:
     down = 8.4681 * fw**1.2478 * math.sin(th) ** 0.5031 / (nre**0.2080 * fr**0.0965)
     assert oil_water._mukhopadhyay_up(fw, nre, fr, th) == pytest.approx(up, rel=1e-12)
     assert oil_water._mukhopadhyay_down(fw, nre, fr, -th) == pytest.approx(down, rel=1e-12)
+
+
+# --------------------------------------------------------------------------- #
+# Segment solver
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("method", ["hagedorn_brown_modified", "beggs_brill", "dukler"])
+@pytest.mark.parametrize("start", ["inlet", "outlet"])
+def test_segment_solver_converges_in_few_iterations(method: CorrelationName, start: str) -> None:
+    p = 15e6 if start == "inlet" else 1.0e6
+    fluid = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.3)
+    r = _traverse(start=start, p=p, method=method, fluid=fluid)
+    tight = _traverse(start=start, p=p, method=method, fluid=fluid, tolerance=1e-12)
+    assert r.status == tight.status == "ok"
+    # Plain substitution followed by secant steps (a damped iteration needs ~15-20).
+    assert max(r.iterations) <= 5
+    assert sum(r.iterations) <= 4 * len(r.iterations)
+    total = abs(tight.end_pressure - p)
+    assert np.max(np.abs(r.pressure - tight.pressure)) <= 1e-5 * total
+
+
+def test_jump_across_the_fixed_point_is_bisected(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A gradient discontinuity with no fixed point ends quickly as "not_converged"."""
+    import rodlift.traverse.march as march  # noqa: PLC0415
+
+    pipe = Pipe.vertical_well(depth=100.0, diameter=0.062)
+    p0 = 3.0e6
+    base = _traverse(pipe=pipe, start="outlet", p=p0, segments=1)
+    dp_base = base.end_pressure - p0
+    p_jump = p0 + 0.75 * dp_base  # mid-segment pressure where the gradient drops
+    real = march._Marcher.gradient
+
+    def jumping(self: Any, p_a: float, p_b: float, *args: Any) -> Any:
+        result, state = real(self, p_a, p_b, *args)
+        if 0.5 * (p_a + p_b) < p_jump:  # twice the gradient below the jump
+            result = dataclasses.replace(result, elevation=result.elevation + result.total)
+        return result, state
+
+    monkeypatch.setattr(march._Marcher, "gradient", jumping)
+    with pytest.warns(ConvergenceWarning, match="did not converge"):
+        r = _traverse(pipe=pipe, start="outlet", p=p0, segments=1)
+    assert r.status == "not_converged"
+    assert r.complete
+    assert r.iterations[0] < 40  # bisection, not the 200-iteration limit
+    # The estimate sits at the jump (mid-segment pressure = p_jump).
+    assert r.end_pressure == pytest.approx(2.0 * p_jump - p0, rel=1e-5)
