@@ -9,6 +9,7 @@ import warnings
 import numpy as np
 import pytest
 
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     DiagnosticMethod,
@@ -43,7 +44,7 @@ def run(
     """Water well with the pump at the fluid level; returns the result and pd."""
     pd = P_ATM + 1000.0 * G * rods.length
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
         r = simulate(
             rods,
             Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN),
@@ -224,8 +225,10 @@ def test_rigid_rods_carry_the_inertia_and_damping_forces() -> None:
 
 
 def test_undamped_rods_conserve_energy() -> None:
+    # Without damping the wave equation conserves energy over a cycle for any periodic
+    # surface card: the card of a (converged) damped run serves as input.
     rods = rods_of(*WELLS["two tapers"])
-    r, pd = run(rods, plunger=2.0, spm=10.0, stroke=90.0, nu=0.0)
+    r, pd = run(rods, plunger=2.0, spm=10.0, stroke=90.0, nu=0.05)
     d = diagnose(
         rods,
         r.surface_position,

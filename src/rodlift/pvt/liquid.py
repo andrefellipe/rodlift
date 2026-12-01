@@ -25,6 +25,7 @@ from rodlift import units
 from rodlift._interp import interp1
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
+from rodlift._validate import require_fraction
 
 __all__ = [
     "LiquidViscosityMethod",
@@ -71,6 +72,7 @@ def liquid_viscosity(
           emulsion viscosity at 0.60 and pure water (a modelling choice).
     """
     method = resolve("liquid viscosity", method, LiquidViscosityMethod)
+    require_fraction("water_fraction", water_fraction)
     mu_o, mu_w, fw = as_array(oil_viscosity), as_array(water_viscosity), as_array(water_fraction)
     name: str = method
     if name == "volumetric":

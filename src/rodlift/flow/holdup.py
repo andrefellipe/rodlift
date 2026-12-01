@@ -233,7 +233,9 @@ def _chawla(s: FieldState) -> float:
         log_eps = float(interp2(ed, log_param, _CH_ED, _CH_X, _CH_E))
     else:
         log_eps = float(interp1(log_param, _CH_X_LOW, _CH_E_LOW))
-    return float(10.0 ** float(interp2(visc_ratio, log_eps, _CH_VISC, _CH_LOG_EPS, _CH_HL)))
+    hl = float(10.0 ** float(interp2(visc_ratio, log_eps, _CH_VISC, _CH_LOG_EPS, _CH_HL)))
+    # The chart is extrapolated beyond its lines; a holdup cannot exceed 1.
+    return min(hl, 1.0)
 
 
 # --------------------------------------------------------------------------- #

@@ -51,7 +51,8 @@ def pressure_gradient(
     method
         Correlation name; see :func:`available_correlations`.
     """
+    correlation = get_correlation(method)  # validates the name even for one phase
     lam = state.no_slip_holdup
     if not is_two_phase(lam):
         return single_phase_gradient(state)
-    return get_correlation(method)(state)
+    return correlation(state)

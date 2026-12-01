@@ -28,6 +28,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from rodlift._validate import require_finite
+
 __all__ = ["DampingCoefficients", "annulus_k1", "annulus_k2", "damping_coefficients"]
 
 
@@ -94,6 +96,23 @@ def damping_coefficients(
     plunger_area
         Pump plunger area, m².
     """
+    for name, value in (
+        ("sound_speed", sound_speed),
+        ("rod_length", rod_length),
+        ("rod_diameter", rod_diameter),
+        ("rod_density", rod_density),
+        ("tubing_inner_diameter", tubing_inner_diameter),
+        ("plunger_area", plunger_area),
+    ):
+        require_finite(name, value, positive=True)
+    for name, value in (("damping_factor", damping_factor), ("viscosity", viscosity)):
+        require_finite(name, value)
+        if value < 0.0:
+            msg = f"{name} must be non-negative, got {value!r}"
+            raise ValueError(msg)
+    if tubing_inner_diameter <= rod_diameter:
+        msg = "tubing_inner_diameter must exceed rod_diameter"
+        raise ValueError(msg)
     c_gibbs = math.pi * sound_speed * damping_factor / (2.0 * rod_length)
     rr, rt = rod_diameter / 2.0, tubing_inner_diameter / 2.0
     area = math.pi * rod_diameter**2 / 4.0

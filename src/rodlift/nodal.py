@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
 from rodlift import units
-from rodlift._validate import require_finite
+from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import RodliftWarning
 from rodlift.flow import CorrelationName
 from rodlift.inflow import InflowPerformance
@@ -51,15 +51,15 @@ from rodlift.traverse import Pipe, pressure_traverse
 __all__ = [
     "NodalResult",
     "NodalStatus",
+    "OperatingPointStatus",
     "RodPumpOperatingPoint",
-    "RodPumpStatus",
     "operating_point",
     "rod_pump_operating_point",
     "tubing_outflow",
 ]
 
 NodalStatus: TypeAlias = Literal["ok", "no_flow"]
-RodPumpStatus: TypeAlias = Literal["ok", "pumped_off"]
+OperatingPointStatus: TypeAlias = Literal["ok", "pumped_off"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +100,10 @@ def tubing_outflow(
     there, Pa; NaN if the traverse cannot reach the bottom.
     """
     require_finite("wellhead_pressure", wellhead_pressure, positive=True)
+    # Unit mistakes are reported once here; the traverses' own warnings are silenced.
+    check_pressure("wellhead_pressure", wellhead_pressure)
+    check_temperature("bottom_temperature", bottom_temperature)
+    check_temperature("surface_temperature", surface_temperature)
 
     def outflow(rate: float) -> float:
         with warnings.catch_warnings():
@@ -206,7 +210,7 @@ class RodPumpOperatingPoint:
     bottomhole_pressure: float
     slippage: float
     pump: RodPumpResult
-    status: RodPumpStatus = "ok"
+    status: OperatingPointStatus = "ok"
 
 
 def rod_pump_operating_point(
@@ -272,6 +276,11 @@ surface_temperature, fluid_viscosity, points_per_cycle
         intake pressure.
     """
     require_finite("pressure_below_pump", pressure_below_pump)
+    # Unit mistakes are reported once here; the simulations' own warnings are silenced.
+    check_pressure("wellhead_pressure", wellhead_pressure)
+    check_pressure("minimum_intake_pressure", minimum_intake_pressure)
+    check_temperature("pump_temperature", pump_temperature)
+    check_temperature("surface_temperature", surface_temperature)
     require_finite("minimum_intake_pressure", minimum_intake_pressure, positive=True)
     if (plunger_clearance is None) != (plunger_length is None):
         msg = "give both plunger_clearance and plunger_length, or neither"

@@ -23,6 +23,7 @@ from typing import Literal, TypeAlias
 
 from rodlift import units
 from rodlift._methods import resolve
+from rodlift._validate import require_fraction
 from rodlift.flow._field import G_FT, RE_FIELD
 
 __all__ = ["LiquidDensityMethod", "in_situ_water_holdup", "liquid_mixture_density"]
@@ -88,6 +89,8 @@ def in_situ_water_holdup(
     rho_o = rho_oil / units.LBM_PER_FT3
     rho_w = rho_water / units.LBM_PER_FT3
     if name == "guzhov_litvinov":
+        if rho_o >= rho_w:  # no buoyant slip of oil (heavy oil or light brine)
+            return fw
         vm_cm = v_ft * 12.0 * 2.54
         v0 = 18.9 * math.sqrt((rho_w - rho_o) / rho_w)
         vs = v0 - 0.16 * vm_cm
@@ -105,10 +108,13 @@ def in_situ_water_holdup(
         if -_INTERP_ANGLE < theta < _INTERP_ANGLE:
             lo = _mukhopadhyay_down(fw, nre, fr, -_INTERP_ANGLE)
             hi = _mukhopadhyay_up(fw, nre, fr, _INTERP_ANGLE)
-            return lo + (theta + _INTERP_ANGLE) * (hi - lo) / (2.0 * _INTERP_ANGLE)
-        if theta > 0.0:
-            return _mukhopadhyay_up(fw, nre, fr, theta)
-        return _mukhopadhyay_down(fw, nre, fr, theta)
+            hw = lo + (theta + _INTERP_ANGLE) * (hi - lo) / (2.0 * _INTERP_ANGLE)
+        elif theta > 0.0:
+            hw = _mukhopadhyay_up(fw, nre, fr, theta)
+        else:
+            hw = _mukhopadhyay_down(fw, nre, fr, theta)
+        # The fitted equations can leave [0, 1] outside their data; a holdup cannot.
+        return min(max(hw, 0.0), 1.0)
     msg = f"unknown liquid density method: {method!r}"
     raise ValueError(msg)
 
@@ -129,6 +135,7 @@ def liquid_mixture_density(
     ``ρ_L = ρ_o (1 − H_w) + ρ_w H_w`` with ``H_w`` from :func:`in_situ_water_holdup`
     (same parameters).
     """
+    require_fraction("water_fraction", water_fraction)
     hw = in_situ_water_holdup(
         water_fraction,
         liquid_velocity,
