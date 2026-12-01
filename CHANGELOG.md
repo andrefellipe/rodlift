@@ -46,6 +46,12 @@ All notable changes to this project are documented here. The format follows
   below the first scanned rate (a fortieth of the maximum inflow rate by default); it now
   also searches below it.
 - **Tiny water cuts** (e.g. `1e-308`) no longer overflow in `BlackOil.properties`.
+- **Oil density at the bubble point:** Katz's dissolved-gas gravity could exceed what the
+  gas material balance allows, so the free-gas gravity was clipped (creating gas mass)
+  and the oil density jumped at the bubble point (e.g. 699.5 → 674.6 kg/m³ for a
+  35 °API oil). The dissolved-gas gravity is now limited so that Brill & Mukherjee's
+  Eqs. B-33 to B-35 all hold; densities, gradients and pump results change slightly
+  below the bubble point for gas-rich oils.
 
 ### Added
 
