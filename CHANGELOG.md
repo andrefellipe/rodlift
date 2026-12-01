@@ -13,8 +13,8 @@ All notable changes to this project are documented here. The format follows
   with pumping speed), Patterson et al. (2000), the modified Robinson–Reekstin equation
   (Patterson & Williams 1998) or laminar gap-flow theory with plunger eccentricity and
   motion (Tao & Donovan 1955; Rowlan, McCoy & Lea 2012); `plunger_clearance` inverts it
-  to choose a clearance. Verified against Takacs (2015) Example 4.13 and the 2007
-  test-well data.
+  to choose a clearance; both accept arrays. Verified against Takacs (2015) Example 4.13
+  and the 2007 test-well data.
 - **Inflow performance** (`rodlift.inflow`): constant productivity index (and Darcy's
   radial productivity index), Vogel (1968) with Standing's (1970) flow efficiency,
   Fetkovich (1973) with a multi-rate fit, Brown's composite curve for oil and water, and

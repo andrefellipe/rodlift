@@ -6,7 +6,10 @@ import math
 import warnings
 from typing import Any
 
+import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from rodlift import units
 from rodlift.exceptions import CorrelationRangeWarning
@@ -40,7 +43,7 @@ def _field(
             strokes_per_minute=spm,
             **kw,
         )
-    return q / BPD
+    return float(q) / BPD
 
 
 # --- Takacs (2015) Example 4.13, Table 4.2 -----------------------------------------------
@@ -286,3 +289,69 @@ def test_invalid_inputs() -> None:
         plunger_clearance(1.0, **clear, method="patterson_2000")
     with pytest.raises(ValueError, match="slippage"):
         plunger_clearance(0.0, **clear, method="patterson_2000")
+
+
+def test_arrays_broadcast() -> None:
+    clearances = np.array([0.004, 0.006, 0.010]) * IN
+    speeds = np.array([[4.0], [8.0]])
+    q = plunger_slippage(
+        plunger_diameter=1.75 * IN,
+        clearance=clearances,
+        plunger_length=48 * IN,
+        pressure_difference=1500 * units.PSI,
+        viscosity=1 * units.CP,
+        strokes_per_minute=speeds,
+    )
+    assert isinstance(q, np.ndarray)
+    assert q.shape == (2, 3)
+    one = plunger_slippage(
+        plunger_diameter=1.75 * IN,
+        clearance=0.006 * IN,
+        plunger_length=48 * IN,
+        pressure_difference=1500 * units.PSI,
+        viscosity=1 * units.CP,
+        strokes_per_minute=8.0,
+    )
+    assert isinstance(one, float)
+    assert q[1, 1] == pytest.approx(one)
+    c = plunger_clearance(
+        q,
+        plunger_diameter=1.75 * IN,
+        plunger_length=48 * IN,
+        pressure_difference=1500 * units.PSI,
+        viscosity=1 * units.CP,
+        strokes_per_minute=speeds,
+    )
+    np.testing.assert_allclose(c, np.broadcast_to(clearances, (2, 3)), rtol=1e-9)
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    method=st.sampled_from(METHODS),
+    d=st.floats(1.0, 3.0),
+    c=st.floats(0.001, 0.025),
+    length=st.floats(24.0, 96.0),
+    dp=st.floats(100.0, 5000.0),
+    mu=st.floats(0.3, 100.0),
+    spm=st.floats(1.0, 16.0),
+)
+def test_clearance_inverts_slippage_property(
+    method: SlippageMethod, d: float, c: float, length: float, dp: float, mu: float, spm: float
+) -> None:
+    kw: dict[str, Any] = {
+        "plunger_diameter": d * IN,
+        "plunger_length": length * IN,
+        "pressure_difference": dp * units.PSI,
+        "viscosity": mu * units.CP,
+        "method": method,
+    }
+    if method in ("patterson_2007", "laminar"):
+        kw["strokes_per_minute"] = spm
+    if method == "laminar":
+        kw["stroke_length"] = 2.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        q = plunger_slippage(clearance=c * IN, **kw)
+        wider = plunger_slippage(clearance=1.1 * c * IN, **kw)
+        assert wider > q > 0.0
+        assert plunger_clearance(q, **kw) == pytest.approx(c * IN, rel=1e-8)
