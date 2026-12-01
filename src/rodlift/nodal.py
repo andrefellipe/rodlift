@@ -154,7 +154,7 @@ def operating_point(
     q_max = inflow.max_rate
 
     def gap(q: float) -> float:
-        g = inflow.pressure(q) - outflow(q)
+        g = float(inflow.pressure(q)) - outflow(q)
         return -math.inf if math.isnan(g) else g  # no outflow value: too high
 
     rates = [q_max * (i + 1) / points for i in range(points)]
@@ -171,9 +171,9 @@ def operating_point(
                 else:
                     lo_q = mid
             q = 0.5 * (lo_q + hi_q)
-            return NodalResult(rate=q, pressure=inflow.pressure(q))
+            return NodalResult(rate=q, pressure=float(inflow.pressure(q)))
     if gaps[0] >= 0.0:  # inflow above outflow over the whole range scanned
-        return NodalResult(rate=q_max, pressure=inflow.pressure(q_max))
+        return NodalResult(rate=q_max, pressure=float(inflow.pressure(q_max)))
     return NodalResult(rate=0.0, pressure=inflow.reservoir_pressure, status="no_flow")
 
 
@@ -238,7 +238,9 @@ def rod_pump_operating_point(
     ``inflow.rate(p + pressure_below_pump)`` and the pump delivers the stock-tank liquid
     of its displacement less the plunger slippage (when a clearance is given); the
     delivered rate rises with ``p`` while the supply falls, and the intake pressure where
-    they agree is found by bisection.
+    they agree is found by bisection. Warnings from the intermediate simulations (for
+    example correlation-range warnings at low intake pressures) are not repeated; check
+    ``pump.status`` of the result.
 
     Parameters
     ----------
@@ -262,9 +264,6 @@ surface_temperature, fluid_viscosity, points_per_cycle
         ``fluid_viscosity``).
     tolerance
         Relative tolerance on the rate.
-
-    Warnings from the intermediate simulations (for example correlation-range warnings
-    at low intake pressures) are not repeated; check ``pump.status`` of the result.
 
     Raises
     ------
@@ -324,7 +323,7 @@ surface_temperature, fluid_viscosity, points_per_cycle
         return rate, slip, result
 
     def supplied(p: float) -> float:
-        return inflow.rate(min(p + pressure_below_pump, inflow.reservoir_pressure))
+        return float(inflow.rate(min(p + pressure_below_pump, inflow.reservoir_pressure)))
 
     lo = minimum_intake_pressure
     q_lo, slip_lo, res_lo = pumped(lo)

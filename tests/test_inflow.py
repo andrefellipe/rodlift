@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from rodlift import units
 from rodlift.inflow import (
@@ -118,7 +121,7 @@ def test_fetkovich_exponent_one_and_fit() -> None:
     # Multi-rate fit recovers q_max and n exactly from points on a curve.
     truth = FetkovichIPR(1339 * PSI, 420 * BPD, 0.648)
     pressures = [1250 * PSI, 1100 * PSI, 900 * PSI, 619 * PSI]
-    fit = FetkovichIPR.from_tests(1339 * PSI, [truth.rate(p) for p in pressures], pressures)
+    fit = FetkovichIPR.from_tests(1339 * PSI, [float(truth.rate(p)) for p in pressures], pressures)
     assert fit.exponent == pytest.approx(0.648, rel=1e-9)
     assert fit.max_rate == pytest.approx(420 * BPD, rel=1e-9)
 
@@ -161,7 +164,7 @@ def test_rate_and_pressure_are_inverse(ipr: InflowPerformance) -> None:
     for frac in (0.95, 0.8, 0.6, 0.4, 0.2, 0.05):
         if isinstance(ipr, VogelIPR) and 1.0 - ipr.flow_efficiency * (1.0 - frac) <= 0.0:
             continue  # stimulated well: flat at q_max (see test_standing_stimulated...)
-        q = ipr.rate(frac * p_r)
+        q = float(ipr.rate(frac * p_r))
         assert q > previous
         previous = q
         assert ipr.pressure(q) == pytest.approx(frac * p_r, rel=1e-7)
@@ -222,3 +225,56 @@ def test_invalid_inputs() -> None:
             wellbore_radius=0.1,
             skin=-10.0,
         )
+
+
+@pytest.mark.parametrize("ipr", IPRS[:3] + IPRS[4:], ids=lambda i: type(i).__name__)
+def test_arrays(ipr: InflowPerformance) -> None:
+    pressures = np.array([[0.95, 0.75], [0.3, 0.0]]) * ipr.reservoir_pressure
+    rates = ipr.rate(pressures)
+    assert isinstance(rates, np.ndarray)
+    assert rates.shape == (2, 2)
+    assert rates[0, 1] == pytest.approx(ipr.rate(pressures[0, 1]))
+    assert isinstance(ipr.rate(pressures[0, 1]), float)
+    np.testing.assert_allclose(
+        ipr.pressure(rates), pressures, rtol=1e-7, atol=1e-9 * ipr.reservoir_pressure
+    )
+
+
+def test_wiggins_phase_arrays() -> None:
+    ipr = WigginsIPR(2000 * PSI, 600 * BPD, 300 * BPD)
+    p = np.array([1500.0, 500.0]) * PSI
+    np.testing.assert_allclose(ipr.oil_rate(p) + ipr.water_rate(p), ipr.rate(p))
+
+
+def _ipr(kind: int, p_r: float, scale: float, shape: float, fw: float) -> InflowPerformance:
+    """One relationship of each kind from Hypothesis draws."""
+    q = scale * BPD
+    if kind == 0:
+        return LinearIPR(p_r, q / p_r)
+    if kind == 1:
+        return VogelIPR(p_r, q, flow_efficiency=0.5 + shape * 0.5)  # FE 0.5-1.0
+    if kind == 2:
+        return FetkovichIPR(p_r, q, 0.5 + shape * 0.5)
+    if kind == 3:
+        return CompositeIPR(p_r, q / p_r, p_r * (0.3 + shape), water_cut=fw)
+    return WigginsIPR(p_r, q * (1.0 - fw), q * fw + 1e-3 * q)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    kind=st.integers(0, 4),
+    p_r=st.floats(2e6, 5e7),
+    scale=st.floats(1.0, 1e4),
+    shape=st.floats(0.0, 1.0),
+    fw=st.floats(0.0, 1.0),
+    frac=st.floats(0.0, 1.0),
+)
+def test_rate_falls_with_pressure_and_inverts(
+    kind: int, p_r: float, scale: float, shape: float, fw: float, frac: float
+) -> None:
+    ipr = _ipr(kind, p_r, scale, shape, fw)
+    pwf = frac * p_r
+    q = float(ipr.rate(pwf))
+    assert 0.0 <= q <= ipr.max_rate * (1 + 1e-12)
+    assert float(ipr.rate(min(pwf + 0.01 * p_r, p_r))) <= q * (1 + 1e-12)
+    assert float(ipr.pressure(q)) == pytest.approx(pwf, rel=1e-6, abs=1e-6 * p_r)

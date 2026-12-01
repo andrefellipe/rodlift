@@ -47,7 +47,7 @@ def test_highest_crossing_of_a_u_shaped_outflow_curve() -> None:
 
     def outflow(q: float) -> float:
         # Equal to the inflow pressure exactly at q1 and q2, below it in between.
-        return ipr.pressure(q) + 1e-3 * (q - q1) * (q - q2) * PSI / BPD**2
+        return float(ipr.pressure(q)) + 1e-3 * (q - q1) * (q - q2) * PSI / BPD**2
 
     r = operating_point(ipr, outflow)
     assert r.rate == pytest.approx(q2, rel=1e-6)

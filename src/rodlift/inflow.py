@@ -2,7 +2,8 @@
 
 An inflow performance relationship (IPR) gives the stock-tank rate ``q`` that flows into
 the well at a flowing bottomhole pressure ``p_wf`` for a given average reservoir pressure
-``p_r``. Every class here has ``rate(p_wf)``, its inverse ``pressure(q)``, the maximum
+``p_r``. Every class here has ``rate(p_wf)``, its inverse ``pressure(q)`` (both accept scalars or
+arrays), the maximum
 rate (at ``p_wf = 0``) and a ``from_test`` constructor that fits the relationship to a
 stabilised well test. Pressures are absolute, in Pa; rates in m³/s at stock-tank
 conditions (the published relationships use ratios of pressures and rates, so they are
@@ -45,12 +46,13 @@ References
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
 import numpy as np
 
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_finite
 
 __all__ = [
@@ -77,11 +79,11 @@ class InflowPerformance(Protocol):
         """Rate at zero flowing bottomhole pressure (absolute open flow), m³/s."""
         ...
 
-    def rate(self, pressure: float) -> float:
+    def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Stock-tank rate at a flowing bottomhole pressure, m³/s."""
         ...
 
-    def pressure(self, rate: float) -> float:
+    def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a stock-tank rate, Pa."""
         ...
 
@@ -126,6 +128,14 @@ def _vogel(x: float) -> float:
 def _vogel_inverse(u: float) -> float:
     """X = p_wf/p_r at the dimensionless rate u = q/q_max (Takacs Eq. 2.54 form)."""
     return 0.125 * (-1.0 + math.sqrt(max(81.0 - 80.0 * u, 1.0)))
+
+
+def _each(fn: Callable[[float], FloatOrArray], x: ArrayLike) -> FloatOrArray:
+    """Apply a scalar method element by element to an array."""
+    out: FloatArray = np.vectorize(lambda v: float(fn(float(v))), otypes=[np.float64])(
+        as_array(x)
+    )
+    return out
 
 
 def radial_productivity_index(
@@ -205,13 +215,19 @@ class LinearIPR:
         """Absolute open flow, m³/s."""
         return self.productivity_index * self.reservoir_pressure
 
-    def rate(self, pressure: float) -> float:
+    def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Rate at a flowing bottomhole pressure, m³/s."""
+        if np.ndim(pressure):
+            return _each(self.rate, pressure)
+        pressure = float(as_array(pressure))
         _check_pwf(pressure, self.reservoir_pressure)
         return self.productivity_index * (self.reservoir_pressure - pressure)
 
-    def pressure(self, rate: float) -> float:
+    def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a rate, Pa."""
+        if np.ndim(rate):
+            return _each(self.pressure, rate)
+        rate = float(as_array(rate))
         _check_rate(rate, self.max_rate)
         return max(self.reservoir_pressure - rate / self.productivity_index, 0.0)
 
@@ -271,17 +287,23 @@ class VogelIPR:
         """Oil rate at zero flowing bottomhole pressure, m³/s."""
         return self.max_rate_undamaged * _vogel(self._equivalent(0.0))
 
-    def rate(self, pressure: float) -> float:
+    def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Oil rate at a flowing bottomhole pressure, m³/s."""
+        if np.ndim(pressure):
+            return _each(self.rate, pressure)
+        pressure = float(as_array(pressure))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_rate_undamaged * _vogel(self._equivalent(x))
 
-    def pressure(self, rate: float) -> float:
+    def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at an oil rate, Pa.
 
         Where the rate is reached over a range of pressures (``FE > 1`` at
         ``q_max``), the highest of them.
         """
+        if np.ndim(rate):
+            return _each(self.pressure, rate)
+        rate = float(as_array(rate))
         _check_rate(rate, self.max_rate)
         x_eq = _vogel_inverse(rate / self.max_rate_undamaged)
         x = 1.0 - (1.0 - x_eq) / self.flow_efficiency
@@ -339,13 +361,19 @@ class FetkovichIPR:
         n, log_qmax = np.polyfit(log_dp, np.log(rates), 1)
         return cls(reservoir_pressure, float(np.exp(log_qmax)), float(n))
 
-    def rate(self, pressure: float) -> float:
+    def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Rate at a flowing bottomhole pressure, m³/s."""
+        if np.ndim(pressure):
+            return _each(self.rate, pressure)
+        pressure = float(as_array(pressure))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return float(self.max_rate * (1.0 - x * x) ** self.exponent)
 
-    def pressure(self, rate: float) -> float:
+    def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a rate, Pa."""
+        if np.ndim(rate):
+            return _each(self.pressure, rate)
+        rate = float(as_array(rate))
         _check_rate(rate, self.max_rate)
         u = min(rate / self.max_rate, 1.0)
         return self.reservoir_pressure * math.sqrt(1.0 - u ** (1.0 / self.exponent))
@@ -467,13 +495,19 @@ class CompositeIPR:
             return self._curve(rate)
         return max(self._curve(qmax) - (rate - qmax) * self.slope, 0.0)
 
-    def pressure(self, rate: float) -> float:
+    def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a liquid rate, Pa."""
+        if np.ndim(rate):
+            return _each(self.pressure, rate)
+        rate = float(as_array(rate))
         _check_rate(rate, self.max_rate)
         return self._p(rate)
 
-    def rate(self, pressure: float) -> float:
+    def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Liquid rate at a flowing bottomhole pressure, m³/s (the inverse of ``pressure``)."""
+        if np.ndim(pressure):
+            return _each(self.rate, pressure)
+        pressure = float(as_array(pressure))
         _check_pwf(pressure, self.reservoir_pressure)
         lo, hi = 0.0, self.max_rate
         while hi - lo > 1e-14 * self.max_rate:
@@ -535,22 +569,34 @@ class WigginsIPR:
         """Liquid rate at zero flowing pressure, m³/s."""
         return self.max_oil_rate + self.max_water_rate
 
-    def oil_rate(self, pressure: float) -> float:
+    def oil_rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Oil rate at a flowing bottomhole pressure, m³/s."""
+        if np.ndim(pressure):
+            return _each(self.oil_rate, pressure)
+        pressure = float(as_array(pressure))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_oil_rate * (1.0 - 0.52 * x - 0.48 * x * x)
 
-    def water_rate(self, pressure: float) -> float:
+    def water_rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Water rate at a flowing bottomhole pressure, m³/s."""
+        if np.ndim(pressure):
+            return _each(self.water_rate, pressure)
+        pressure = float(as_array(pressure))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_water_rate * (1.0 - 0.72 * x - 0.28 * x * x)
 
-    def rate(self, pressure: float) -> float:
+    def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Liquid rate at a flowing bottomhole pressure, m³/s."""
+        if np.ndim(pressure):
+            return _each(self.rate, pressure)
+        pressure = float(as_array(pressure))
         return self.oil_rate(pressure) + self.water_rate(pressure)
 
-    def pressure(self, rate: float) -> float:
+    def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a liquid rate, Pa."""
+        if np.ndim(rate):
+            return _each(self.pressure, rate)
+        rate = float(as_array(rate))
         _check_rate(rate, self.max_rate)
         qo, qw = self.max_oil_rate, self.max_water_rate
         a = 0.48 * qo + 0.28 * qw  # q = Q - b x - a x², solved for x in [0, 1]
