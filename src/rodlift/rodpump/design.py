@@ -1,0 +1,576 @@
+"""Design checks of the rod string and the pumping unit.
+
+**Rod string: modified Goodman diagram.** The allowable stress of steel sucker rods under
+pulsating tension, after API RP 11BR [API11BR]_ as reproduced by Takacs [Takacs2015]_
+(§3.5.5.3):
+
+``S_a = SF (T/4 + 0.5625 S_min)``  (Takacs Eq. 3.21, ``method="api"``)
+
+with the service factor ``SF``, the minimum tensile strength ``T`` of the rod material and
+the minimum rod stress ``S_min``. Takacs also gives the variants recommended for
+high-strength non-API rod materials (``T/2.8 + 0.375 S_min``, Eq. 3.22,
+``"high_strength"``, used with T = 140,000 psi) and for rods with premium (tapered,
+interference-fit) connections (``T/2.3 + 0.375 S_min``, Eq. 3.23,
+``"premium_connection"``, used with T = 125,000 psi). The minimum tensile strengths of
+the API grades (API Spec 11B, as given by Takacs §3.5.2.3) are in
+:data:`ROD_GRADE_TENSILE_STRENGTH`, and Brown's service factors (Takacs Table 3.14, after
+[Brown1980]_) in :data:`SERVICE_FACTORS`. A rod is safely loaded when its maximum stress
+does not exceed ``S_a``; the diagram does not admit compression (``S_min < 0``), which
+:class:`RodStringLoading` reports separately.
+
+**Pumping unit.** API Spec 11E [API11E]_ unit designations (e.g. ``"C-228D-213-86"``:
+geometry letter, gear-reducer peak torque rating in thousands of in·lbf with a letter for
+the gear reduction, structure capacity in hundreds of lbf, maximum stroke in inches;
+Takacs §3.7.4) are parsed by :func:`parse_unit_designation`. The critical pumping speed,
+above which the rods no longer follow the falling horsehead on the downstroke, is
+``N_cr = C sqrt(60,000/S)`` (Takacs Eq. 5.4, from a manufacturer's catalogue; ``S`` in
+inches) with ``C`` = 0.7 for conventional (Class I), 0.63 for air-balanced and 0.56 for
+front-mounted Class III units with crank counterbalance. API Spec 11E §4.4.3 bases the
+reducer torque ratings on a nominal pumping speed that depends on the reducer size
+(:func:`reducer_rating_speed`).
+:func:`check_pumping_unit` compares a simulated card and its torque analysis with the
+ratings of a unit.
+
+References
+----------
+.. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
+   Publishing, Waltham, MA.
+.. [API11BR] American Petroleum Institute (2008). *Recommended Practice for Care and
+   Handling of Sucker Rods*, API RP 11BR, 9th ed.
+.. [Brown1980] Brown, K.E. (1980). *The Technology of Artificial Lift Methods*, Vol. 2a.
+   PennWell (Petroleum Publishing Co.), Tulsa, ch. 2.
+.. [API11E] American Petroleum Institute (1994). *Specification for Pumping Units*,
+   API Spec 11E, 17th ed., §3.1, Table 2 and §4.4.3.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Final, Literal, TypeAlias
+
+import numpy as np
+
+from rodlift import units
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._validate import require_finite
+from rodlift.rodpump.diagnose import DiagnosticResult
+from rodlift.rodpump.kinematics import UnitGeometry
+from rodlift.rodpump.model import RodString
+from rodlift.rodpump.simulate import RodPumpResult
+from rodlift.rodpump.torque import TorqueAnalysis
+
+__all__ = [
+    "ROD_GRADE_TENSILE_STRENGTH",
+    "SERVICE_FACTORS",
+    "CriticalSpeedUnit",
+    "GoodmanMethod",
+    "PumpingUnitCheck",
+    "RodStringLoading",
+    "UnitRating",
+    "check_pumping_unit",
+    "critical_pumping_speed",
+    "goodman_allowable_stress",
+    "parse_unit_designation",
+    "reducer_rating_speed",
+    "rod_string_loading",
+]
+
+_PSI: Final = units.PSI
+_LBF: Final = units.LBM * 9.80665
+_INLBF: Final = _LBF * units.INCH
+
+GoodmanMethod: TypeAlias = Literal["api", "high_strength", "premium_connection"]
+"""Form of the allowable-stress line (see the module description)."""
+
+# (1/divisor of T, slope on S_min): Takacs Eqs. 3.21, 3.22 and 3.23.
+_GOODMAN: Final[Mapping[str, tuple[float, float]]] = MappingProxyType(
+    {
+        "api": (4.0, 0.5625),
+        "high_strength": (2.8, 0.375),
+        "premium_connection": (2.3, 0.375),
+    }
+)
+
+ROD_GRADE_TENSILE_STRENGTH: Final[Mapping[str, float]] = MappingProxyType(
+    {"K": 90_000.0 * _PSI, "C": 90_000.0 * _PSI, "D": 115_000.0 * _PSI}
+)
+"""Minimum tensile strength of the API steel rod grades, Pa (API Spec 11B, as given by
+Takacs 2015, §3.5.2.3: 90,000 psi for Grades K and C, 115,000 psi for Grade D)."""
+
+SERVICE_FACTORS: Final[Mapping[str, Mapping[str, float]]] = MappingProxyType(
+    {
+        "C": MappingProxyType({"noncorrosive": 1.00, "salt_water": 0.65, "hydrogen_sulfide": 0.50}),
+        "D": MappingProxyType({"noncorrosive": 1.00, "salt_water": 0.90, "hydrogen_sulfide": 0.70}),
+    }
+)
+"""Generally accepted service factors by rod grade and environment (Takacs 2015,
+Table 3.14, after Brown 1980). Field records of the well are a better guide."""
+
+
+def goodman_allowable_stress(
+    min_stress: ArrayLike,
+    tensile_strength: ArrayLike,
+    *,
+    service_factor: ArrayLike = 1.0,
+    method: GoodmanMethod = "api",
+) -> FloatOrArray:
+    """Allowable (maximum) rod stress of the modified Goodman diagram, Pa.
+
+    ``S_a = SF (T/k + m S_min)`` with ``(k, m)`` = (4, 0.5625) for ``"api"`` (Takacs Eq.
+    3.21), (2.8, 0.375) for ``"high_strength"`` (Eq. 3.22) and (2.3, 0.375) for
+    ``"premium_connection"`` (Eq. 3.23). Reduce the result by a derating factor for
+    slimhole couplings (Takacs Table 3.15, after Bradley) where they apply.
+
+    Parameters
+    ----------
+    min_stress
+        Minimum rod stress ``S_min`` over the pumping cycle, Pa.
+    tensile_strength
+        Minimum tensile strength ``T`` of the rod material, Pa (see
+        :data:`ROD_GRADE_TENSILE_STRENGTH`).
+    service_factor
+        ``SF`` (see :data:`SERVICE_FACTORS`), positive.
+    method
+        ``"api"``, ``"high_strength"`` or ``"premium_connection"``.
+
+    Examples
+    --------
+    Takacs (2015) Example 3.8: Grade D rods in salt water (SF = 0.9), S_min = 20,000 psi:
+
+    >>> from rodlift import units
+    >>> sa = goodman_allowable_stress(
+    ...     20_000 * units.PSI, ROD_GRADE_TENSILE_STRENGTH["D"], service_factor=0.9
+    ... )
+    >>> round(sa / units.PSI)
+    36000
+    """
+    if method not in _GOODMAN:
+        msg = f"unknown method {method!r}; valid: {', '.join(_GOODMAN)}"
+        raise ValueError(msg)
+    k, m = _GOODMAN[method]
+    s_min, t, sf = as_array(min_stress), as_array(tensile_strength), as_array(service_factor)
+    if np.any(~(t > 0.0)) or np.any(~(sf > 0.0)):
+        msg = "tensile_strength and service_factor must be positive"
+        raise ValueError(msg)
+    return to_output(sf * (t / k + m * s_min))
+
+
+@dataclass(frozen=True, slots=True)
+class RodStringLoading:
+    """Goodman check of a rod string, one entry per section (**top first**). SI units.
+
+    Attributes
+    ----------
+    top_depth
+        Depth of the top of each section, m.
+    max_stress, min_stress
+        Maximum and minimum stress at the most heavily loaded point of the section
+        (the point of highest ``loading_percent``, usually its top), Pa.
+    allowable_stress
+        ``S_a`` at that point, derating included, Pa.
+    loading_percent
+        ``100 S_max/S_a`` at that point: the stress loading, percent of allowable.
+    actual_service_factor
+        Service factor at which the section would be fully loaded, ``S_max/(S_a/SF)``
+        (Takacs Eq. 3.43, the "SF" column of his design exhibits).
+    in_compression
+        Whether the minimum stress anywhere in the section is negative (compression is
+        outside the modified Goodman diagram).
+    """
+
+    top_depth: FloatArray
+    max_stress: FloatArray
+    min_stress: FloatArray
+    allowable_stress: FloatArray
+    loading_percent: FloatArray
+    actual_service_factor: FloatArray
+    in_compression: tuple[bool, ...]
+
+    @property
+    def passed(self) -> tuple[bool, ...]:
+        """Whether each section is within its allowable stress (``loading_percent ≤ 100``)."""
+        return tuple(bool(x <= 100.0) for x in self.loading_percent)
+
+    @property
+    def ok(self) -> bool:
+        """Whether every section passes and none is in compression."""
+        return all(self.passed) and not any(self.in_compression)
+
+
+def _per_section(value: float | Sequence[float], n: int, name: str) -> list[float]:
+    if isinstance(value, Sequence):
+        items = [float(v) for v in value]
+        if len(items) != n:
+            msg = f"{name} needs one value per rod section ({n}), got {len(items)}"
+            raise ValueError(msg)
+        return items
+    return [float(value)] * n
+
+
+def rod_string_loading(
+    result: RodPumpResult | DiagnosticResult,
+    rods: RodString,
+    *,
+    tensile_strength: float | Sequence[float] = ROD_GRADE_TENSILE_STRENGTH["D"],
+    service_factor: float = 1.0,
+    method: GoodmanMethod = "api",
+    derating: float | Sequence[float] = 1.0,
+) -> RodStringLoading:
+    """Stress loading of each rod section on the modified Goodman diagram.
+
+    The minimum and maximum loads along the string of a :func:`~rodlift.rodpump.simulate`
+    or :func:`~rodlift.rodpump.diagnose` result are divided by the area of the section
+    they belong to (a node at a taper junction counts for both sections), and
+    ``S_max/S_a`` is evaluated at every node with :func:`goodman_allowable_stress`; each
+    section reports its most heavily loaded node.
+
+    Parameters
+    ----------
+    result
+        Load envelopes along the rod string (``depth``, ``min_load``, ``max_load``).
+    rods
+        The rod string the result was computed for.
+    tensile_strength
+        Minimum tensile strength, Pa: one value, or one per section (top first).
+    service_factor
+        ``SF``.
+    method
+        Form of the allowable-stress line (see :func:`goodman_allowable_stress`).
+    derating
+        Factor on the allowable stress, e.g. for slimhole couplings (Takacs Table 3.15):
+        one value or one per section.
+    """
+    n = len(rods.sections)
+    strengths = _per_section(tensile_strength, n, "tensile_strength")
+    deratings = _per_section(derating, n, "derating")
+    require_finite("service_factor", service_factor, positive=True)
+    for d in deratings:
+        if not 0.0 < d <= 1.0:
+            msg = "derating factors must be in (0, 1]"
+            raise ValueError(msg)
+    depth = np.asarray(result.depth, dtype=float)
+    lo, hi = np.asarray(result.min_load, dtype=float), np.asarray(result.max_load, dtype=float)
+    if abs(float(np.nanmax(depth)) - rods.length) > 1e-6 * rods.length + 1e-6:
+        msg = "the result was not computed for this rod string (lengths differ)"
+        raise ValueError(msg)
+    tol = 1e-6 * rods.length + 1e-9
+    fields: dict[str, list[float]] = {
+        k: [] for k in ("top", "smax", "smin", "sa", "load", "sf_act")
+    }
+    compression: list[bool] = []
+    top = 0.0
+    for sec, t, der in zip(rods.sections, strengths, deratings, strict=True):
+        bottom = top + sec.length
+        inside = (depth >= top - tol) & (depth <= bottom + tol) & np.isfinite(lo + hi)
+        if not np.any(inside):
+            msg = "the result has no nodes in a rod section"
+            raise ValueError(msg)
+        smin, smax = lo[inside] / sec.area, hi[inside] / sec.area
+        base = np.asarray(
+            goodman_allowable_stress(smin, t, service_factor=service_factor, method=method)
+        )
+        sa = base * der
+        ratio = np.where(sa > 0.0, smax / np.where(sa > 0.0, sa, 1.0), np.inf)
+        j = int(np.argmax(ratio))
+        fields["top"].append(top)
+        fields["smax"].append(float(smax[j]))
+        fields["smin"].append(float(smin[j]))
+        fields["sa"].append(float(sa[j]))
+        fields["load"].append(100.0 * float(ratio[j]))
+        fields["sf_act"].append(float(ratio[j]) * service_factor)
+        compression.append(bool(np.any(smin < 0.0)))
+        top = bottom
+    arr = {k: np.asarray(v, dtype=float) for k, v in fields.items()}
+    return RodStringLoading(
+        top_depth=arr["top"],
+        max_stress=arr["smax"],
+        min_stress=arr["smin"],
+        allowable_stress=arr["sa"],
+        loading_percent=arr["load"],
+        actual_service_factor=arr["sf_act"],
+        in_compression=tuple(compression),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Pumping unit
+# --------------------------------------------------------------------------- #
+CriticalSpeedUnit: TypeAlias = UnitGeometry
+"""Unit geometry (as in :class:`PumpingUnit`) of the critical-speed constant of Takacs Eq. 5.4."""
+
+_CRITICAL_C: Final[Mapping[str, float]] = MappingProxyType(
+    {"class_i": 0.7, "air_balanced": 0.63, "class_iii": 0.56}
+)
+
+# Geometry letters of the designation (Takacs §3.7.4) and their Eq. 5.4 unit type.
+_GEOMETRY_LETTERS: Final[Mapping[str, CriticalSpeedUnit | None]] = MappingProxyType(
+    {"B": "class_i", "C": "class_i", "A": "air_balanced", "M": "class_iii", "RM": None}
+)
+
+
+def critical_pumping_speed(
+    stroke_length: ArrayLike,
+    unit: CriticalSpeedUnit = "class_i",
+    *,
+    constant: float | None = None,
+) -> FloatOrArray:
+    """Critical (maximum) pumping speed of a beam pumping unit, strokes/min.
+
+    ``N_cr = C sqrt(60,000/S)`` with the polished-rod stroke ``S`` in inches (Takacs Eq.
+    5.4) and ``C`` = 0.7 (Class I, conventional), 0.63 (air-balanced) or 0.56 (front-mounted
+    Class III with crank counterbalance). Above it
+    the horsehead falls faster than the rods on the downstroke. The constant 0.7 reflects
+    a rod fall at about 70 % of free fall; viscous fluids or friction lower it, and
+    ``constant`` replaces it.
+
+    Parameters
+    ----------
+    stroke_length
+        Polished-rod stroke, m.
+    unit
+        Unit geometry: ``"class_i"``, ``"air_balanced"`` or ``"class_iii"`` (as in
+        :class:`~rodlift.rodpump.PumpingUnit`).
+    constant
+        ``C`` to use instead of the unit type's value.
+
+    Examples
+    --------
+    >>> round(critical_pumping_speed(120 * 0.0254), 2)  # 120 in, conventional
+    15.65
+    """
+    if constant is None:
+        if unit not in _CRITICAL_C:
+            msg = f"unknown unit {unit!r}; valid: {', '.join(_CRITICAL_C)}"
+            raise ValueError(msg)
+        c = _CRITICAL_C[unit]
+    else:
+        require_finite("constant", constant, positive=True)
+        c = constant
+    s = as_array(stroke_length)
+    if np.any(~(s > 0.0)):
+        msg = "stroke_length must be positive"
+        raise ValueError(msg)
+    return to_output(c * np.sqrt(60_000.0 / (s / units.INCH)))
+
+
+# API Spec 11E §4.4.3: nominal pumping speeds of the reducer ratings (in·lbf, SPM).
+# The 1994 edition prints the 1824 size as "1,842,000" in this list; its Table 2 and
+# reducer size table give 1,824,000 in·lbf, which is used here.
+_RATING_SPEEDS: Final = (
+    (2_560_000.0, 11.0),
+    (1_824_000.0, 13.0),
+    (1_280_000.0, 14.0),
+    (912_000.0, 15.0),
+    (640_000.0, 16.0),
+    (456_000.0, 16.0),
+)
+
+
+def reducer_rating_speed(torque_rating: ArrayLike) -> FloatOrArray:
+    """Nominal pumping speed on which a reducer's torque rating is based, strokes/min.
+
+    API Spec 11E §4.4.3: 20 strokes/min up to and including the 320,000 in·lbf size; for
+    larger reducers 16 (456,000 and 640,000 in·lbf), 15 (912,000), 14 (1,280,000), 13
+    (1,824,000) and 11 strokes/min (2,560,000 in·lbf and larger). A rating between two
+    standard sizes takes the speed of the largest standard size it reaches; one above
+    320,000 in·lbf but below 456,000 takes 16.
+
+    Parameters
+    ----------
+    torque_rating
+        Peak torque rating of the gear reducer, N·m.
+    """
+    t = as_array(torque_rating) / _INLBF
+    if np.any(~(t > 0.0)):
+        msg = "torque_rating must be positive"
+        raise ValueError(msg)
+    # Relative tolerance so that a rating converted from in·lbf falls on its size.
+    eps = 1e-9
+    speed = np.where(t <= 320_000.0 * (1.0 + eps), 20.0, 16.0)
+    for size, spm in reversed(_RATING_SPEEDS):  # ascending sizes: larger ones override
+        speed = np.where(t >= size * (1.0 - eps), spm, speed)
+    return to_output(speed)
+
+
+@dataclass(frozen=True, slots=True)
+class UnitRating:
+    """Ratings of a beam pumping unit (API Spec 11E designation). SI units.
+
+    Attributes
+    ----------
+    torque_rating
+        Peak torque rating of the gear reducer, N·m.
+    structure_capacity
+        Maximum polished-rod load allowed on the structure, N.
+    max_stroke
+        Longest polished-rod stroke available, m.
+    geometry
+        Geometry letter(s) of the designation (``"C"``, ``"B"``, ``"A"``, ``"M"``,
+        ``"RM"``), or ``""`` when absent.
+    reduction
+        Letter for the gear reduction (``"D"`` for double reduction), or ``""``.
+    """
+
+    torque_rating: float
+    structure_capacity: float
+    max_stroke: float
+    geometry: str = ""
+    reduction: str = ""
+
+    def __post_init__(self) -> None:
+        require_finite("torque_rating", self.torque_rating, positive=True)
+        require_finite("structure_capacity", self.structure_capacity, positive=True)
+        require_finite("max_stroke", self.max_stroke, positive=True)
+
+    @property
+    def critical_speed_unit(self) -> CriticalSpeedUnit | None:
+        """Unit type for :func:`critical_pumping_speed`, if the geometry letter gives one."""
+        return _GEOMETRY_LETTERS.get(self.geometry)
+
+
+_DESIGNATION = re.compile(
+    r"^(?:(?P<geo>RM|[A-Z])\s*-?\s*)?(?P<torque>\d+(?:\.\d+)?)(?P<red>[A-Z]?)"
+    r"\s*-\s*(?P<structure>\d+)\s*-\s*(?P<stroke>\d+)$"
+)
+
+
+def parse_unit_designation(designation: str) -> UnitRating:
+    """Ratings from an API Spec 11E pumping-unit designation such as ``"C-228D-213-86"``.
+
+    The groups are the geometry letter(s) (B beam-balanced and C crank-balanced
+    conventional, A air-balanced, M front-mounted Class III with crank counterbalance, RM
+    Class I with a phased crank; optional, API Spec 11E
+    Table 2 omits it), the reducer peak torque rating in thousands of in·lbf with a
+    letter for the gear reduction (optional), the structure capacity in hundreds of lbf,
+    and the maximum stroke in inches (Takacs 2015, §3.7.4).
+
+    Examples
+    --------
+    >>> r = parse_unit_designation("M-320D-213-120")  # Takacs Example 3.15
+    >>> round(r.torque_rating / 0.1129848290276167), round(r.structure_capacity / 4.4482216152605)
+    (320000, 21300)
+    >>> round(r.max_stroke / 0.0254), r.geometry, r.reduction
+    (120, 'M', 'D')
+    """
+    m = _DESIGNATION.match(designation.strip().upper().replace("–", "-"))
+    if m is None:
+        msg = f"cannot read pumping-unit designation {designation!r} (e.g. 'C-228D-213-86')"
+        raise ValueError(msg)
+    geometry = m.group("geo") or ""
+    if geometry and geometry not in _GEOMETRY_LETTERS:
+        msg = f"unknown geometry letter {geometry!r}; valid: {', '.join(_GEOMETRY_LETTERS)}"
+        raise ValueError(msg)
+    return UnitRating(
+        torque_rating=float(m.group("torque")) * 1000.0 * _INLBF,
+        structure_capacity=float(m.group("structure")) * 100.0 * _LBF,
+        max_stroke=float(m.group("stroke")) * units.INCH,
+        geometry=geometry,
+        reduction=m.group("red"),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PumpingUnitCheck:
+    """Loading of a pumping unit relative to its ratings (percent where stated).
+
+    Attributes
+    ----------
+    torque_loading_percent
+        Largest absolute net gearbox torque over the cycle, percent of the torque
+        rating (NaN without a torque analysis).
+    structure_loading_percent
+        Peak polished-rod load, percent of the structure capacity.
+    stroke_loading_percent
+        Polished-rod stroke of the card, percent of the maximum stroke.
+    critical_speed
+        Critical pumping speed for the stroke (Takacs Eq. 5.4), strokes/min (NaN when
+        the unit type is unknown).
+    rating_speed
+        Nominal speed of the reducer rating (API Spec 11E §4.4.3), strokes/min.
+    speed_loading_percent
+        Pumping speed, percent of the lower of the two speeds (NaN without a speed).
+    """
+
+    torque_loading_percent: float
+    structure_loading_percent: float
+    stroke_loading_percent: float
+    critical_speed: float
+    rating_speed: float
+    speed_loading_percent: float
+
+    @property
+    def ok(self) -> bool:
+        """Whether no available loading exceeds 100 %.
+
+        The stroke may exceed the designation's by up to 5 %: that figure is nominal, and
+        the exact stroke of the longest crank hole differs from it by a few percent (88 in
+        for the C-228D-213-86 unit of Takacs' Example 4.12).
+        """
+        within = [
+            self.torque_loading_percent <= 100.0,
+            self.structure_loading_percent <= 100.0,
+            self.stroke_loading_percent <= 105.0,
+            self.speed_loading_percent <= 100.0,
+        ]
+        values = (
+            self.torque_loading_percent,
+            self.structure_loading_percent,
+            self.stroke_loading_percent,
+            self.speed_loading_percent,
+        )
+        return all(w for w, v in zip(within, values, strict=True) if not math.isnan(v))
+
+
+def check_pumping_unit(
+    rating: UnitRating | str,
+    result: RodPumpResult,
+    torque: TorqueAnalysis | None = None,
+    *,
+    strokes_per_minute: float | None = None,
+    unit: CriticalSpeedUnit | None = None,
+) -> PumpingUnitCheck:
+    """Compare a simulated card (and its torque analysis) with a pumping unit's ratings.
+
+    Parameters
+    ----------
+    rating
+        :class:`UnitRating` or an API Spec 11E designation string.
+    result
+        Result of :func:`~rodlift.rodpump.simulate` (peak polished-rod load and stroke).
+    torque
+        Result of :func:`~rodlift.rodpump.torque_analysis` for the card, if available.
+    strokes_per_minute
+        Pumping speed, for the speed check.
+    unit
+        Unit type for the critical speed; by default from the designation's geometry
+        letter.
+    """
+    if isinstance(rating, str):
+        rating = parse_unit_designation(rating)
+    kind = unit if unit is not None else rating.critical_speed_unit
+    stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
+    if torque is None:
+        torque_pct = math.nan
+    else:
+        peak = max(abs(torque.peak), abs(torque.minimum))
+        torque_pct = 100.0 * peak / rating.torque_rating
+    critical = float(critical_pumping_speed(stroke, kind)) if kind is not None else math.nan
+    rating_speed = float(reducer_rating_speed(rating.torque_rating))
+    if strokes_per_minute is None:
+        speed_pct = math.nan
+    else:
+        require_finite("strokes_per_minute", strokes_per_minute, positive=True)
+        limit = np.nanmin([critical, rating_speed])
+        speed_pct = 100.0 * strokes_per_minute / float(limit)
+    return PumpingUnitCheck(
+        torque_loading_percent=torque_pct,
+        structure_loading_percent=100.0 * result.peak_polished_rod_load / rating.structure_capacity,
+        stroke_loading_percent=100.0 * stroke / rating.max_stroke,
+        critical_speed=critical,
+        rating_speed=rating_speed,
+        speed_loading_percent=speed_pct,
+    )

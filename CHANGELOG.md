@@ -72,6 +72,17 @@ All notable changes to this project are documented here. The format follows
   an outflow curve (`tubing_outflow` builds one from pressure traverses);
   `rod_pump_operating_point` finds the pump intake pressure at which a rod pump's
   delivery, less plunger slippage, matches the inflow (Schmidt & Doty 1989).
+- **Design checks** (`rodlift.rodpump`): `rod_string_loading` puts each rod section's
+  stresses on the modified Goodman diagram (API RP 11BR and the premium-connection form;
+  Takacs 2015, Eqs. 3.21–3.23) with grade tensile strengths and service factors;
+  `parse_unit_designation` reads API Spec 11E designations, and `check_pumping_unit`
+  compares a card (and its torque analysis) with the unit's structure, stroke, torque
+  and speed ratings (`critical_pumping_speed`, Takacs Eq. 5.4; `reducer_rating_speed`,
+  API Spec 11E §4.4.3). Reproduces Takacs' rod-string design exhibits.
+- **Pump intake pressure from a fluid level** (`pump_intake_pressure`): casinghead
+  pressure, gas column (`gas_column_pressure`) and the annular liquid column lightened by
+  the gas flowing through it (`annulus_void_fraction`, Hasan, Kabir & Rahman 1988). Matches
+  Takacs' worked examples within 1 psi.
 
 ### Changed
 

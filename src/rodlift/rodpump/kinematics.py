@@ -19,7 +19,7 @@ Geometries:
 * ``"class_i"``: rear-mounted Class I lever (conventional units, and phased-crank units
   of the same linkage, whose crank phase affects only the counterbalance torque);
 * ``"class_iii"``: front-mounted Class III lever with crank counterbalance (phased-crank
-  units such as the "Mark II" type);
+  units);
 * ``"air_balanced"``: front-mounted Class III lever with air counterbalance.
 
 The crank angle θ of API Spec 11E is measured, viewed with the wellhead to the right,

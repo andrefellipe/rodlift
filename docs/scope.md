@@ -60,8 +60,20 @@ each one has been checked.
   theory; `simulate` does not subtract it from the delivered rate. The empirical
   equations were fitted to water tests with 1.5-2 in metal plungers; soft-packed
   plungers, worn or scored barrels and leaking valves are not modelled.
-- **Not included yet:** prime-mover sizing, rod-string design checks (e.g. Goodman
-  diagram).
+- **Design checks** (`rod_string_loading`, `check_pumping_unit`) compare a simulated or
+  diagnosed card with the rod material and the pumping unit's ratings: the modified
+  Goodman diagram for steel rods (API RP 11BR, with the high-strength and
+  premium-connection variants given by Takacs), the API Spec 11E torque, structure and
+  stroke ratings read from the unit designation, the critical pumping speed (Takacs
+  Eq. 5.4) and the reducer rating speed. They check a given design; rodlift does not
+  design taper lengths or select a unit. Fiberglass rods, slimhole-coupling derating
+  tables and corrosion allowances other than the service factor are left to the user.
+- **Pump intake pressure from a fluid level** (`pump_intake_pressure`): casinghead
+  pressure, a stepwise static gas column and the annular liquid column, lightened by the
+  gas bubbling through it after Hasan, Kabir & Rahman (1988). The liquid column has one
+  density (no oil-water layering), and the churn regime above a void fraction of about
+  0.55 is not modelled.
+- **Not included yet:** prime-mover sizing, rod-string taper design.
 - **Pump model.** Free gas and liquid compressibility in the pump chamber, downhole gas
   separation, anchored or unanchored tubing. The intake pressure is an input: a
   pumped-off well (fluid pound from a falling fluid level) is not modelled. Pump
