@@ -134,6 +134,15 @@ def test_inputs_are_validated() -> None:
             rod_diameter=0.02, rod_density=7850.0, tubing_inner_diameter=0.06,
             plunger_area=1e-3,
         )  # fmt: skip
+    good = {
+        "sound_speed": 5000.0, "rod_length": 1000.0, "damping_factor": 0.05, "viscosity": 0.0,
+        "rod_diameter": 0.02, "rod_density": 7850.0, "tubing_inner_diameter": 0.06,
+        "plunger_area": 1e-3,
+    }  # fmt: skip
+    with pytest.raises(ValueError, match="viscosity must be non-negative"):
+        damping_coefficients(**{**good, "viscosity": -1.0})
+    with pytest.raises(ValueError, match="must exceed rod_diameter"):
+        damping_coefficients(**{**good, "tubing_inner_diameter": 0.02})
     with pytest.raises(ValueError, match="displacement"):
         surface_liquid_rate(BlackOil(api=30.0, gas_sg=0.7, gor=0.0), 2e6, 330.0, -1.0)
 
