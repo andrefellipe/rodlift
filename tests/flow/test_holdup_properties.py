@@ -41,22 +41,13 @@ LOWER_LIMIT = {"dukler": 0.001, "eaton": 0.0091}
 
 
 # Chawla's second chart ends at a viscosity ratio μ_L/μ_G of 4000 and ε = 0.5; linear
-# extrapolation beyond it gives H_L > 1 for viscous oils (here μ_L/μ_G ≈ 6700).
+# extrapolation beyond it would give H_L > 1 for viscous oils (here μ_L/μ_G ≈ 6700),
+# so the holdup is capped at 1.
 CHAWLA_ABOVE_ONE = FlowState(
     vsl=0.1, vsg=0.01, rho_l=850.0, rho_g=50.0, mu_l=0.1, mu_g=1.5e-5, sigma=0.03,
     diameter=0.1, roughness=4.6e-5, inclination=0.0,
 )  # fmt: skip
-METHODS = [
-    pytest.param(
-        m,
-        marks=pytest.mark.xfail(
-            strict=True, reason="chawla extrapolates its chart to H_L > 1 (viscous oils)"
-        ),
-    )
-    if m == "chawla"
-    else m
-    for m in HOLDUP_METHODS
-]
+METHODS = list(HOLDUP_METHODS)
 
 
 @pytest.mark.parametrize("method", METHODS)
