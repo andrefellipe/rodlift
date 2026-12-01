@@ -36,8 +36,9 @@ from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
 from rodlift import units
+from rodlift._deprecate import renamed_arguments
 from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import RodliftWarning
+from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.flow import CorrelationName
 from rodlift.inflow import InflowPerformance
 from rodlift.pvt import BlackOil
@@ -159,7 +160,7 @@ def operating_point(
     require_finite("tolerance", tolerance, positive=True)
     if points < 2:
         msg = "points must be at least 2"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     q_max = inflow.max_rate
 
     def gap(q: float) -> float:
@@ -228,6 +229,7 @@ class RodPumpOperatingPoint:
     status: OperatingPointStatus = "ok"
 
 
+@renamed_arguments(fluid_viscosity="damping_viscosity", liquid_viscosity="slippage_viscosity")
 def rod_pump_operating_point(
     inflow: InflowPerformance,
     rods: RodString,
@@ -239,13 +241,13 @@ def rod_pump_operating_point(
     wellhead_pressure: float,
     pump_temperature: float,
     surface_temperature: float,
-    fluid_viscosity: float,
+    damping_viscosity: float,
     pressure_below_pump: float = 0.0,
     minimum_intake_pressure: float = units.P_STANDARD,
     plunger_clearance: float | None = None,
     plunger_length: float | None = None,
     slippage_method: SlippageMethod = "patterson_2007",
-    liquid_viscosity: float | None = None,
+    slippage_viscosity: float | None = None,
     points_per_cycle: int = 200,
     tolerance: float = 1e-3,
 ) -> RodPumpOperatingPoint:
@@ -266,7 +268,7 @@ def rod_pump_operating_point(
     inflow
         Inflow performance relationship of the well (liquid rate).
     rods, tubing, pump, motion, fluid, wellhead_pressure, pump_temperature, \
-surface_temperature, fluid_viscosity, points_per_cycle
+surface_temperature, damping_viscosity, points_per_cycle
         As in :func:`~rodlift.rodpump.simulate`.
     pressure_below_pump
         Bottomhole pressure minus pump intake pressure, Pa.
@@ -278,15 +280,15 @@ surface_temperature, fluid_viscosity, points_per_cycle
         displacement.
     slippage_method
         Slippage method (default ``"patterson_2007"``).
-    liquid_viscosity
+    slippage_viscosity
         Viscosity of the leaking liquid at pump conditions, Pa·s (default:
-        ``fluid_viscosity``).
+        ``damping_viscosity``).
     tolerance
         Relative tolerance on the rate.
 
     Raises
     ------
-    ValueError
+    InvalidInputError
         If the reservoir pressure is too low for the well to produce above the minimum
         intake pressure.
     """
@@ -299,15 +301,15 @@ surface_temperature, fluid_viscosity, points_per_cycle
     require_finite("minimum_intake_pressure", minimum_intake_pressure, positive=True)
     if (plunger_clearance is None) != (plunger_length is None):
         msg = "give both plunger_clearance and plunger_length, or neither"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     p_top = inflow.reservoir_pressure - pressure_below_pump
     if p_top <= minimum_intake_pressure:
         msg = (
             "the reservoir pressure less pressure_below_pump is not above the minimum "
             "intake pressure: the well cannot produce"
         )
-        raise ValueError(msg)
-    viscosity = fluid_viscosity if liquid_viscosity is None else liquid_viscosity
+        raise InvalidInputError(msg)
+    viscosity = damping_viscosity if slippage_viscosity is None else slippage_viscosity
 
     def pumped(p: float) -> tuple[float, float, RodPumpResult]:
         with warnings.catch_warnings():
@@ -322,7 +324,7 @@ surface_temperature, fluid_viscosity, points_per_cycle
                 wellhead_pressure=wellhead_pressure,
                 pump_temperature=pump_temperature,
                 surface_temperature=surface_temperature,
-                fluid_viscosity=fluid_viscosity,
+                damping_viscosity=damping_viscosity,
                 points_per_cycle=points_per_cycle,
             )
             slip = 0.0

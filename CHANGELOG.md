@@ -55,6 +55,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **`InvalidInputError`** (a `RodliftError` and a `ValueError`), raised by all input
+  checks, and **`SimulationWarning`** (a `RodliftWarning`) for rod-pump simulations that
+  need attention; existing `except ValueError` and `RodliftWarning` filters still work.
+- **API stability:** a snapshot test of the public API, the deprecation policy (Scope
+  page) and a naming glossary (Units page).
 - **Plunger slippage**: `plunger_slippage` gives the liquid leaking back past the plunger,
   averaged over the pumping cycle, from the Patterson et al. (2007) equation (default,
   with pumping speed), Patterson et al. (2000), the modified Robinson–Reekstin equation
@@ -84,6 +89,21 @@ All notable changes to this project are documented here. The format follows
   the gas flowing through it (`annulus_void_fraction`, Hasan, Kabir & Rahman 1988). Matches
   Takacs' worked examples within 1 psi.
 
+### Deprecated
+
+These names keep working with a `DeprecationWarning` and will be removed in 1.0:
+
+- `simulate(fluid_viscosity=...)` and `rod_pump_operating_point(fluid_viscosity=...)`:
+  use `damping_viscosity` (it is only used for the rod–fluid damping).
+- `rod_pump_operating_point(liquid_viscosity=...)`: use `slippage_viscosity`.
+- `z_factor_dranchuk_abou_kassem(tol=..., max_iter=...)`: use `tolerance` and
+  `max_iterations`.
+- `flow_state(props=...)`: use `properties`.
+- `AirCounterbalance(pressure_bottom=..., pressure_top=...)` and the attributes of the
+  same names: use `bottom_pressure` and `top_pressure`.
+- `shiu_beggs_relaxation_distance`: all arguments after `mass_rate` are now
+  keyword-only; passing them by position warns.
+
 ### Documentation
 
 - **Designing a rod-pumped well**: a worked guide from the well test to a checked design
@@ -92,6 +112,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Results and property records that hold arrays (`RodPumpResult`, `DiagnosticResult`,
+  `TraverseResult`, `TorqueAnalysis`, `TorqueComponents`, `RodStringLoading`,
+  `FluidProperties`, `PVTTable`) compare by identity: `==` used to raise "the truth value
+  of an array is ambiguous".
 - **Faster simulations and traverses:** `simulate` evaluates the pump-chamber fluid
   properties once per pressure in a run and updates the rod grid with array operations
   (about 3× faster, identical results); pressure traverses solve each segment with

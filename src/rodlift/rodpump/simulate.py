@@ -32,9 +32,10 @@ from typing import Final, Literal, TypeAlias
 import numpy as np
 
 from rodlift import units
+from rodlift._deprecate import renamed_arguments
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import ConvergenceWarning, RodliftWarning
+from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
 from rodlift.flow import CorrelationName
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
@@ -57,7 +58,7 @@ G: float = 9.80665
 P_ATM: float = units.P_STANDARD
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class RodPumpResult:
     """Result of :func:`simulate` (last simulated cycle). SI units.
 
@@ -88,7 +89,7 @@ class RodPumpResult:
         ``"ok"``; ``"pump_tagging"`` if the plunger hits the standing valve;
         ``"plunger_not_converged"`` if the plunger boundary condition could not be
         solved. The card arrays hold the values computed until the problem occurred
-        (NaN after it), and a :class:`~rodlift.exceptions.RodliftWarning` is emitted.
+        (NaN after it), and a :class:`~rodlift.exceptions.SimulationWarning` is emitted.
     """
 
     surface_position: FloatArray
@@ -141,7 +142,7 @@ def discharge_pressure(
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
             msg = "intake_pressure is needed when gas_separation_efficiency is positive"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         # Same fluid (all options, e.g. measured viscosities), less the vented free gas.
         tubing_fluid = pump_fluid(
             fluid,
@@ -214,7 +215,7 @@ class _RodModel:
         psuc: float,
         wellhead_pressure: float,
         pump_temperature: float,
-        fluid_viscosity: float,
+        damping_viscosity: float,
         damping_factor: float,
         water_compressibility: float,
     ) -> None:
@@ -239,7 +240,7 @@ class _RodModel:
                 sound_speed=rods.sound_speed,
                 rod_length=self.db,
                 damping_factor=damping_factor,
-                viscosity=fluid_viscosity,
+                viscosity=damping_viscosity,
                 rod_diameter=sec.diameter,
                 rod_density=self.ror,
                 tubing_inner_diameter=tubing.inner_diameter,
@@ -484,16 +485,16 @@ def _check_inputs(
     pump_temperature: float,
     surface_temperature: float,
     water_compressibility: float,
-    fluid_viscosity: float,
+    damping_viscosity: float,
     damping_factor: float,
 ) -> None:
     """Validate the scalar inputs of :func:`simulate` (warn on suspicious units)."""
     if not 2 <= points_per_cycle <= 1000:
         msg = "points_per_cycle must be between 2 and 1000"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if cycles is not None and cycles < 1:
         msg = "cycles must be at least 1"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     for name, value in (
         ("intake_pressure", intake_pressure),
         ("wellhead_pressure", wellhead_pressure),
@@ -504,11 +505,14 @@ def _check_inputs(
         require_finite(name, value, positive=True)
     if discharge_pressure is not None:
         require_finite("discharge_pressure", discharge_pressure, positive=True)
-    for name, value in (("fluid_viscosity", fluid_viscosity), ("damping_factor", damping_factor)):
+    for name, value in (
+        ("damping_viscosity", damping_viscosity),
+        ("damping_factor", damping_factor),
+    ):
         require_finite(name, value)
         if value < 0.0:
             msg = f"{name} must be non-negative"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
     check_pressure("intake_pressure", intake_pressure, stacklevel=4)
     check_pressure("wellhead_pressure", wellhead_pressure, stacklevel=4)
     check_temperature("pump_temperature", pump_temperature, stacklevel=4)
@@ -536,7 +540,7 @@ def _warn_about_result(
         warnings.warn(
             f"simulation stopped in cycle {cycle} of {n_cycles} (step {step}): {what}; "
             "points not reached are NaN and the pump displacement is 0",
-            RodliftWarning,
+            SimulationWarning,
             stacklevel=3,
         )
         return
@@ -545,14 +549,14 @@ def _warn_about_result(
             "the plunger hardly moves (stroke below 1 % of the polished-rod stroke): the "
             "fluid load exceeds what the rod string can lift; check the discharge pressure "
             "and the fluid viscosity",
-            RodliftWarning,
+            SimulationWarning,
             stacklevel=3,
         )
     if np.min(card[1]) < 0.0:
         warnings.warn(
             "the polished-rod load becomes negative (rod string in compression at the "
             "surface, e.g. rod float with a viscous fluid)",
-            RodliftWarning,
+            SimulationWarning,
             stacklevel=3,
         )
     if n_cycles > 1:
@@ -566,6 +570,7 @@ def _warn_about_result(
             )
 
 
+@renamed_arguments(fluid_viscosity="damping_viscosity")
 def simulate(
     rods: RodString,
     tubing: Tubing,
@@ -577,7 +582,7 @@ def simulate(
     wellhead_pressure: float,
     pump_temperature: float,
     surface_temperature: float,
-    fluid_viscosity: float,
+    damping_viscosity: float,
     discharge_pressure: float | None = None,
     points_per_cycle: int = 200,
     cycles: int | None = None,
@@ -598,7 +603,7 @@ def simulate(
         Tubing-head pressure, Pa (absolute).
     pump_temperature, surface_temperature
         Temperatures at the pump and at the surface, K.
-    fluid_viscosity
+    damping_viscosity
         Viscosity of the fluid around the rods, Pa·s (rod-fluid shear damping).
     discharge_pressure
         Pump discharge pressure, Pa. If omitted it is computed with
@@ -621,7 +626,7 @@ def simulate(
         last cycle (increase ``cycles``).
     UnitsWarning
         If a pressure or temperature looks like psi/bar or °C/°F.
-    RodliftWarning
+    SimulationWarning
         If the intake pressure is not below the discharge pressure; if the simulation
         stops early (see ``status``); if the plunger hardly moves; or if the
         polished-rod load becomes negative.
@@ -635,7 +640,7 @@ def simulate(
         pump_temperature=pump_temperature,
         surface_temperature=surface_temperature,
         water_compressibility=water_compressibility,
-        fluid_viscosity=fluid_viscosity,
+        damping_viscosity=damping_viscosity,
         damping_factor=damping_factor,
     )
     es = pump.gas_separation_efficiency
@@ -666,7 +671,7 @@ def simulate(
         warnings.warn(
             f"pump intake pressure ({intake_pressure:.4g} Pa) is not below the discharge "
             f"pressure ({pd:.4g} Pa): the well would flow without the pump",
-            RodliftWarning,
+            SimulationWarning,
             stacklevel=2,
         )
 
@@ -682,7 +687,7 @@ def simulate(
         psuc=intake_pressure,
         wellhead_pressure=wellhead_pressure,
         pump_temperature=pump_temperature,
-        fluid_viscosity=fluid_viscosity,
+        damping_viscosity=damping_viscosity,
         damping_factor=damping_factor,
         water_compressibility=water_compressibility,
     )
@@ -690,7 +695,7 @@ def simulate(
         warnings.warn(
             "time step too large for the rod grid: some rod sections have no interior "
             "points (damping is then ineffective); increase points_per_cycle",
-            RodliftWarning,
+            SimulationWarning,
             stacklevel=2,
         )
     run = _run_cycles(model, motion, points_per_cycle, n_min, n_max, adaptive=cycles is None)

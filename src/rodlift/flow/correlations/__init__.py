@@ -11,6 +11,7 @@ import importlib
 from collections.abc import Callable
 from typing import Final, Literal, TypeAlias, get_args
 
+from rodlift.exceptions import InvalidInputError
 from rodlift.flow.state import FlowState, GradientResult
 
 __all__ = [
@@ -86,12 +87,12 @@ def get_correlation(name: str) -> CorrelationFunction:
 
     Raises
     ------
-    ValueError
+    InvalidInputError
         If the name is unknown (the message lists the valid names).
     """
     if name not in _REGISTRY:
         msg = f"unknown correlation {name!r}; valid: {', '.join(_REGISTRY)}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     module_name, func_name = _REGISTRY[name]
     module = importlib.import_module(f"{__name__}.{module_name}")
     func: CorrelationFunction = getattr(module, func_name)

@@ -26,6 +26,7 @@ from rodlift._interp import interp1
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
 from rodlift._validate import require_fraction
+from rodlift.exceptions import InvalidInputError
 
 __all__ = [
     "LiquidViscosityMethod",
@@ -83,8 +84,8 @@ def liquid_viscosity(
         per = (1.0 - fw) / (1.0 - _WOELFLIN_INVERSION)
         blended = mu_em * per + mu_w * (1.0 - per)
         return to_output(np.where(fw > _WOELFLIN_INVERSION, blended, mu_em))
-    msg = f"unknown liquid viscosity method: {method!r}"
-    raise ValueError(msg)
+    msg = f"unknown liquid viscosity method: {method!r}"  # pragma: no cover - checked on entry
+    raise InvalidInputError(msg)  # pragma: no cover
 
 
 # Baker & Swerdloff pressure correction (% of the atmospheric value) vs pressure [psia].

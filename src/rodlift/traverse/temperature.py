@@ -15,7 +15,9 @@ from dataclasses import dataclass
 from typing import Literal, TypeAlias
 
 from rodlift import units
+from rodlift._deprecate import keyword_only_after
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 
 __all__ = ["TemperatureModel", "TemperatureProfile", "shiu_beggs_relaxation_distance"]
 
@@ -24,8 +26,10 @@ TemperatureModel: TypeAlias = Literal["linear", "shiu_beggs"]
 Ramey-type transient profile with Shiu & Beggs' relaxation distance."""
 
 
+@keyword_only_after(1, "diameter", "api", "gas_sg", "liquid_density", "wellhead_pressure")
 def shiu_beggs_relaxation_distance(
     mass_rate: float,
+    *,
     diameter: float,
     api: float,
     gas_sg: float,
@@ -64,8 +68,8 @@ def shiu_beggs_relaxation_distance(
 
     >>> from rodlift import units as u
     >>> a = shiu_beggs_relaxation_distance(
-    ...     9.329 * u.LBM, 3.0 * u.INCH, 24.0, 0.7, 56.781 * u.LBM_PER_FT3,
-    ...     wellhead_pressure=(150.0 + 14.696) * u.PSI)
+    ...     9.329 * u.LBM, diameter=3.0 * u.INCH, api=24.0, gas_sg=0.7,
+    ...     liquid_density=56.781 * u.LBM_PER_FT3, wellhead_pressure=(150.0 + 14.696) * u.PSI)
     >>> round(a / u.FT, 1)
     2085.7
     """
@@ -88,7 +92,7 @@ def shiu_beggs_relaxation_distance(
         p_g = wellhead_pressure / units.PSI - 14.696
         if p_g <= 0.0:
             msg = "wellhead_pressure must be above atmospheric pressure"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         a_ft = (
             0.0063
             * w**0.4882

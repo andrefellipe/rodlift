@@ -57,6 +57,7 @@ import numpy as np
 from rodlift import units
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.diagnose import DiagnosticResult
 from rodlift.rodpump.kinematics import UnitGeometry
 from rodlift.rodpump.model import RodString
@@ -150,16 +151,16 @@ def goodman_allowable_stress(
     """
     if method not in _GOODMAN:
         msg = f"unknown method {method!r}; valid: {', '.join(_GOODMAN)}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     k, m = _GOODMAN[method]
     s_min, t, sf = as_array(min_stress), as_array(tensile_strength), as_array(service_factor)
     if np.any(~(t > 0.0)) or np.any(~(sf > 0.0)):
         msg = "tensile_strength and service_factor must be positive"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return to_output(sf * (t / k + m * s_min))
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class RodStringLoading:
     """Goodman check of a rod string, one entry per section (**top first**). SI units.
 
@@ -206,7 +207,7 @@ def _per_section(value: float | Sequence[float], n: int, name: str) -> list[floa
         items = [float(v) for v in value]
         if len(items) != n:
             msg = f"{name} needs one value per rod section ({n}), got {len(items)}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         return items
     return [float(value)] * n
 
@@ -251,12 +252,12 @@ def rod_string_loading(
     for d in deratings:
         if not 0.0 < d <= 1.0:
             msg = "derating factors must be in (0, 1]"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
     depth = np.asarray(result.depth, dtype=float)
     lo, hi = np.asarray(result.min_load, dtype=float), np.asarray(result.max_load, dtype=float)
     if abs(float(np.nanmax(depth)) - rods.length) > 1e-6 * rods.length + 1e-6:
         msg = "the result was not computed for this rod string (lengths differ)"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     tol = 1e-6 * rods.length + 1e-9
     fields: dict[str, list[float]] = {
         k: [] for k in ("top", "smax", "smin", "sa", "load", "sf_act")
@@ -268,7 +269,7 @@ def rod_string_loading(
         inside = (depth >= top - tol) & (depth <= bottom + tol) & np.isfinite(lo + hi)
         if not np.any(inside):
             msg = "the result has no nodes in a rod section"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         smin, smax = lo[inside] / sec.area, hi[inside] / sec.area
         base = np.asarray(
             goodman_allowable_stress(smin, t, service_factor=service_factor, method=method)
@@ -345,7 +346,7 @@ def critical_pumping_speed(
     if constant is None:
         if unit not in _CRITICAL_C:
             msg = f"unknown unit {unit!r}; valid: {', '.join(_CRITICAL_C)}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         c = _CRITICAL_C[unit]
     else:
         require_finite("constant", constant, positive=True)
@@ -353,7 +354,7 @@ def critical_pumping_speed(
     s = as_array(stroke_length)
     if np.any(~(s > 0.0)):
         msg = "stroke_length must be positive"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return to_output(c * np.sqrt(60_000.0 / (s / units.INCH)))
 
 
@@ -387,7 +388,7 @@ def reducer_rating_speed(torque_rating: ArrayLike) -> FloatOrArray:
     t = as_array(torque_rating) / _INLBF
     if np.any(~(t > 0.0)):
         msg = "torque_rating must be positive"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     # Relative tolerance so that a rating converted from in·lbf falls on its size.
     eps = 1e-9
     speed = np.where(t <= 320_000.0 * (1.0 + eps), 20.0, 16.0)
@@ -459,11 +460,11 @@ def parse_unit_designation(designation: str) -> UnitRating:
     m = _DESIGNATION.match(designation.strip().upper().replace("–", "-"))
     if m is None:
         msg = f"cannot read pumping-unit designation {designation!r} (e.g. 'C-228D-213-86')"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     geometry = m.group("geo") or ""
     if geometry and geometry not in _GEOMETRY_LETTERS:
         msg = f"unknown geometry letter {geometry!r}; valid: {', '.join(_GEOMETRY_LETTERS)}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return UnitRating(
         torque_rating=float(m.group("torque")) * 1000.0 * _INLBF,
         structure_capacity=float(m.group("structure")) * 100.0 * _LBF,

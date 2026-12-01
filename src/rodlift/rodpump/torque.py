@@ -44,8 +44,10 @@ from typing import Literal, TypeAlias, overload
 
 import numpy as np
 
+from rodlift._deprecate import renamed_arguments, renamed_attribute
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.kinematics import PumpingUnit
 from rodlift.rodpump.simulate import RodPumpResult
 
@@ -83,7 +85,7 @@ class CrankCounterbalance:
         require_finite("max_moment", self.max_moment)
         if self.max_moment < 0.0:
             msg = "max_moment must be non-negative"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         require_finite("phase", self.phase)
 
 
@@ -92,8 +94,8 @@ class AirCounterbalance:
     """Air cylinder of an air-balanced unit (API Spec 11E Appendix D).
 
     The counterbalance effect at the polished rod is ``m (p − p_u)`` with the tank gauge
-    pressure ``p`` falling linearly with the rod position from ``pressure_bottom`` to
-    ``pressure_top``.
+    pressure ``p`` falling linearly with the rod position from ``bottom_pressure`` to
+    ``top_pressure``.
 
     Attributes
     ----------
@@ -101,18 +103,18 @@ class AirCounterbalance:
         Constant ``m`` (API "M"): effective piston area referred to the polished rod, m².
     unbalance_pressure
         Gauge pressure ``p_u`` (API "S") that balances the beam assembly, Pa.
-    pressure_bottom, pressure_top
+    bottom_pressure, top_pressure
         Tank gauge pressures at the bottom and the top of the stroke, Pa.
     """
 
     area_factor: float
     unbalance_pressure: float
-    pressure_bottom: float
-    pressure_top: float
+    bottom_pressure: float
+    top_pressure: float
 
     def __post_init__(self) -> None:
         require_finite("area_factor", self.area_factor, positive=True)
-        for name in ("unbalance_pressure", "pressure_bottom", "pressure_top"):
+        for name in ("unbalance_pressure", "bottom_pressure", "top_pressure"):
             require_finite(name, getattr(self, name))
 
     @overload
@@ -125,14 +127,21 @@ class AirCounterbalance:
         ``position_fraction`` may be a scalar or an array.
         """
         x = as_array(position_fraction)
-        p = self.pressure_bottom - (self.pressure_bottom - self.pressure_top) * x
+        p = self.bottom_pressure - (self.bottom_pressure - self.top_pressure) * x
         return to_output(self.area_factor * (p - self.unbalance_pressure))
 
 
 Counterbalance: TypeAlias = CrankCounterbalance | AirCounterbalance
 
 
-@dataclass(frozen=True, slots=True)
+AirCounterbalance.__init__ = renamed_arguments(  # type: ignore[method-assign]
+    pressure_bottom="bottom_pressure", pressure_top="top_pressure"
+)(AirCounterbalance.__init__)
+renamed_attribute(AirCounterbalance, "pressure_bottom", "bottom_pressure")
+renamed_attribute(AirCounterbalance, "pressure_top", "top_pressure")
+
+
+@dataclass(frozen=True, slots=True, eq=False)
 class TorqueComponents:
     """Gearbox torque, N·m (positive: the reducer drives the crank).
 
@@ -160,11 +169,11 @@ class TorqueComponents:
 def _check(unit: PumpingUnit, counterbalance: Counterbalance) -> None:
     if isinstance(counterbalance, AirCounterbalance) != (unit.geometry == "air_balanced"):
         msg = "air-balanced units need an AirCounterbalance, other units a CrankCounterbalance"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     phased = isinstance(counterbalance, CrankCounterbalance) and counterbalance.phase != 0.0
     if phased and unit.reverse_rotation:
         msg = "units with a crank phase angle turn in their reference direction only"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
 
 @overload
@@ -255,7 +264,7 @@ def max_moment_from_cbe(
     denominator = sign * math.sin(api_crank_angle + phase)
     if abs(denominator) < 1e-6:
         msg = "the counterweights exert no torque at this crank angle"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return unit.torque_factor(theta) * (cbe - structural_unbalance) / denominator
 
 
@@ -285,7 +294,7 @@ def permissible_load(
     return min(lower, upper), max(lower, upper)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, eq=False)
 class TorqueAnalysis:
     """Gearbox torque over a simulated pumping cycle, N·m.
 
@@ -316,7 +325,7 @@ def _card_angles(result: RodPumpResult, unit: PumpingUnit) -> FloatArray:
     stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
     if abs(stroke - unit.stroke_length) > 0.01 * unit.stroke_length:
         msg = "the card was not simulated with this pumping unit (stroke lengths differ)"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     return 2.0 * math.pi * np.arange(1, n + 1) / n
 
 

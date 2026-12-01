@@ -8,7 +8,7 @@ import warnings
 import numpy as np
 
 from rodlift._typing import ArrayLike
-from rodlift.exceptions import UnitsWarning
+from rodlift.exceptions import InvalidInputError, UnitsWarning
 
 _P_MIN = 5.0e3  # Pa absolute; lower values are almost certainly psi or bar
 _P_MAX = 1.0e9  # Pa
@@ -17,7 +17,7 @@ _T_MAX = 700.0  # K
 
 
 def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> None:
-    """Raise ValueError if ``value`` is NaN or infinite (or not > 0 when ``positive``).
+    """Raise InvalidInputError if ``value`` is NaN or infinite (or not > 0 when ``positive``).
 
     Arrays are checked element by element.
     """
@@ -25,26 +25,26 @@ def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> No
         v = np.asarray(value, dtype=float)
         if not np.all(np.isfinite(v)):
             msg = f"{name} must be finite"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         if positive and not np.all(v > 0.0):
             msg = f"{name} must be positive, got {float(np.min(v))!r}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
         return
     scalar = value if isinstance(value, float) else float(np.asarray(value, dtype=float))
     if not math.isfinite(scalar):
         msg = f"{name} must be finite, got {value!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     if positive and scalar <= 0.0:
         msg = f"{name} must be positive, got {value!r}"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
 
 def require_fraction(name: str, value: ArrayLike) -> None:
-    """Raise ValueError unless every element of ``value`` is finite and within [0, 1]."""
+    """Raise InvalidInputError unless every element of ``value`` is finite and within [0, 1]."""
     v = np.asarray(value, dtype=float)
     if not np.all(np.isfinite(v) & (v >= 0.0) & (v <= 1.0)):
         msg = f"{name} must be within [0, 1]"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
 
 
 def check_pressure(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:

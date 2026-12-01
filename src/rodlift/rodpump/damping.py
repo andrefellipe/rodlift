@@ -31,6 +31,7 @@ import math
 from dataclasses import dataclass
 
 from rodlift._validate import require_finite
+from rodlift.exceptions import InvalidInputError
 
 __all__ = ["DampingCoefficients", "annulus_k1", "annulus_k2", "damping_coefficients"]
 
@@ -111,10 +112,10 @@ def damping_coefficients(
         require_finite(name, value)
         if value < 0.0:
             msg = f"{name} must be non-negative, got {value!r}"
-            raise ValueError(msg)
+            raise InvalidInputError(msg)
     if tubing_inner_diameter <= rod_diameter:
         msg = "tubing_inner_diameter must exceed rod_diameter"
-        raise ValueError(msg)
+        raise InvalidInputError(msg)
     c_gibbs = math.pi * sound_speed * damping_factor / (2.0 * rod_length)
     rr, rt = rod_diameter / 2.0, tubing_inner_diameter / 2.0
     area = math.pi * rod_diameter**2 / 4.0
