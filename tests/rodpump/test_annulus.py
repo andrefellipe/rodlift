@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
@@ -278,6 +278,7 @@ def test_intake_identities() -> None:
 
 
 @settings(max_examples=30, deadline=None)
+@example(pc=2e5, dpc=1e4, level=0.0, q=0.013206960798606563)  # across Eq. 29
 @given(
     pc=st.floats(2e5, 3e6),
     dpc=st.floats(1e4, 1e6),
@@ -298,7 +299,14 @@ def test_intake_pressure_properties(pc: float, dpc: float, level: float, q: floa
     base = pump_intake_pressure(pc, level, 1500.0, annular_gas_rate=q, **kw)  # type: ignore[arg-type]
     higher = pump_intake_pressure(pc + dpc, level, 1500.0, annular_gas_rate=q, **kw)  # type: ignore[arg-type]
     dead = pump_intake_pressure(pc, level, 1500.0, **kw)  # type: ignore[arg-type]
-    assert higher.intake_pressure > base.intake_pressure
+    dead_higher = pump_intake_pressure(pc + dpc, level, 1500.0, **kw)  # type: ignore[arg-type]
+    assert dead_higher.intake_pressure > dead.intake_pressure
+    # With gas flowing, Hasan, Kabir & Rahman's void fraction drops (by up to 0.09) where
+    # bubbly flow (Eq. 27) gives way to slug flow (Eq. 29): a higher casing pressure that
+    # moves part of the column back into bubbly flow can lower the intake pressure, by at
+    # most that jump times the liquid head.
+    jump = 0.09 * kw["liquid_density"] * 9.80665 * (1500.0 - level)
+    assert higher.intake_pressure > base.intake_pressure - jump
     assert base.intake_pressure <= dead.intake_pressure * (1 + 1e-12)
     assert 0.0 < base.gradient_correction <= 1.0 + 1e-12
 

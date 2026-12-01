@@ -51,7 +51,14 @@ def _sep(c: dict[str, Any]) -> Separator:
 @pytest.mark.parametrize("method", sorted(_cases_by("solution_gor", "method")))
 def test_solution_gor(method: oil.SolutionGORMethod) -> None:
     cases = _cases_by("solution_gor", "method")[method]
-    got = [
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)  # cases past chart ends
+        got = _solution_gor(cases, method)
+    assert_close(got, _col(cases, "outputs", "rs"), *tolerance("solution_gor"), method)
+
+
+def _solution_gor(cases: list[dict[str, Any]], method: oil.SolutionGORMethod) -> list[Any]:
+    return [
         u.m3_per_m3_to_scf_per_stb(
             oil.solution_gor(
                 u.psi_to_pa(c["inputs"]["p"]),
@@ -64,7 +71,6 @@ def test_solution_gor(method: oil.SolutionGORMethod) -> None:
         )
         for c in cases
     ]
-    assert_close(got, _col(cases, "outputs", "rs"), *tolerance("solution_gor"), method)
 
 
 @pytest.mark.parametrize("method", sorted(_cases_by("bubble_point", "method")))

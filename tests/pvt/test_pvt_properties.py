@@ -8,7 +8,7 @@ from typing import get_args
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units as u
@@ -64,9 +64,14 @@ def test_bubble_point_inverts_solution_gor(
     method: oil.SolutionGORMethod, p: float, t: float, api: float, sg: float
 ) -> None:
     pa, tk = u.psi_to_pa(p), u.degf_to_k(t)
-    rs = oil.solution_gor(pa, tk, api, sg, method=method, separator=SEP)
     if method == "lasater" and p * sg / (t + 459.67) >= 6.7:
-        return  # chart limit: Rs is capped, so the inverse is not unique
+        # Chart limit: Rs is held at the chart's last value (with a warning past it), so
+        # the inverse is not unique.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)
+            oil.solution_gor(pa, tk, api, sg, method=method, separator=SEP)
+        return
+    rs = oil.solution_gor(pa, tk, api, sg, method=method, separator=SEP)
     pb = oil.bubble_point_pressure(rs, tk, api, sg, method=method, separator=SEP)
     assert pb == pytest.approx(pa, rel=1e-9)
 
@@ -351,11 +356,13 @@ _GAS_FLUIDS = st.builds(
 def test_oil_properties_continuous_at_bubble_point(fluid: BlackOil, t_f: float) -> None:
     """Rs, Bo, oil density and dissolved-gas gravity have no jump at pb."""
     t = float(u.degf_to_k(t_f))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", CorrelationRangeWarning)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", CorrelationRangeWarning)
         pb = float(fluid.bubble_point(t))
         below = fluid.properties(pb * (1.0 - 1e-9), t)
         above = fluid.properties(pb * (1.0 + 1e-9), t)
+    # Past the end of Lasater's chart the solution GOR cannot reach the producing GOR.
+    assume(not any("end of the chart" in str(w.message) for w in caught))
     for name in ("rs", "bo", "oil_density", "dissolved_gas_sg"):
         assert getattr(below, name) == pytest.approx(getattr(above, name), rel=1e-6), name
 
@@ -394,3 +401,20 @@ def test_oil_density_continuous_at_bubble_point_example() -> None:
     assert below.oil_density == pytest.approx(above.oil_density, rel=1e-7)
     assert above.oil_density == pytest.approx(674.6, abs=0.05)
     assert below.dissolved_gas_sg == pytest.approx(0.65, rel=1e-6)
+
+
+def test_lasater_beyond_its_chart_warns() -> None:
+    # A heavy, gas-rich oil: gas mole fraction above the chart's last value (0.85).
+    fluid = BlackOil(
+        api=15.0, gas_sg=1.0, gor=float(u.scf_per_stb_to_m3_per_m3(1491.0)),
+        correlations=Correlations(solution_gor="lasater", oil_fvf="standing"),
+    )  # fmt: skip
+    with pytest.warns(CorrelationRangeWarning, match="end of the chart"):
+        fluid.bubble_point(300.0)
+    inside = BlackOil(
+        api=15.0, gas_sg=1.0, gor=float(u.scf_per_stb_to_m3_per_m3(300.0)),
+        correlations=Correlations(solution_gor="lasater", oil_fvf="standing"),
+    )  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", CorrelationRangeWarning)
+        inside.properties(np.array([1e6, 1e7, 8e7]), 330.0)  # no warning above pb

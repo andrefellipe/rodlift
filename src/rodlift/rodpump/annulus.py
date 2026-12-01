@@ -185,6 +185,10 @@ def annulus_void_fraction(
     bubbly/slug transition at a void fraction of 0.25); see the module description. The
     gradient correction factor of the liquid column is ``1 − f_g``.
 
+    As published, the void fraction is not continuous at the transition: it drops from
+    0.25 (bubbly) to the slug-flow value, by up to about 0.09. Through this drop, a
+    higher pressure (less gas volume) can give a slightly lighter liquid column.
+
     Parameters
     ----------
     superficial_gas_velocity

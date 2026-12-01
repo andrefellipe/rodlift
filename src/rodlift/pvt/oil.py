@@ -218,7 +218,15 @@ def _rs_field(
         return np.asarray(sg * ((p / 18.2 + 1.4) * 10.0**x) ** (1.0 / 0.83))
     if method == "lasater":
         sgo = 141.5 / (131.5 + api)
-        pf = np.clip(p * sg / (t + 459.67), 0.0, 6.7)
+        pf = p * sg / (t + 459.67)
+        if np.any(pf > _LASATER_PF[-1]):
+            warnings.warn(
+                "Lasater: p·γg/T beyond the end of the chart (6.7, gas mole fraction 0.85); "
+                "the solution GOR is held at the chart's last value",
+                CorrelationRangeWarning,
+                stacklevel=3,
+            )
+        pf = np.clip(pf, 0.0, _LASATER_PF[-1])
         yg = np.where(pf < 0.17, pf / 3.4, interp1(pf, _LASATER_PF, _LASATER_YG))
         return np.asarray(132755.0 * sgo / _lasater_mo(api) * yg / (1.0 - yg))
     if method == "vazquez_beggs":
@@ -301,7 +309,15 @@ def _pb_field(
     if method == "lasater":
         sgo = 141.5 / (131.5 + api)
         yg = rs / (rs + 132755.0 * sgo / _lasater_mo(api))
-        yg = np.clip(yg, 0.0, 0.85)
+        if np.any(yg > _LASATER_YG[-1]):
+            warnings.warn(
+                "Lasater: gas mole fraction beyond the end of the chart (0.85); the bubble "
+                "point is held at the chart's last value and the solution GOR below it "
+                "does not reach the producing GOR",
+                CorrelationRangeWarning,
+                stacklevel=3,
+            )
+        yg = np.clip(yg, 0.0, _LASATER_YG[-1])
         pf = np.where(yg < 0.05, 3.4 * yg, interp1(yg, _LASATER_YG, _LASATER_PF))
         return np.asarray(pf * (t + 459.67) / sg)
     if method == "vazquez_beggs":
