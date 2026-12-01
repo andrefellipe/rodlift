@@ -10,6 +10,8 @@
 
 ::: rodlift.rodpump.diagnose
 
+::: rodlift.rodpump.slippage
+
 ::: rodlift.rodpump.intake
 
 ::: rodlift.rodpump.damping

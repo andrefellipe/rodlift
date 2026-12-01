@@ -130,6 +130,24 @@ result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d delivered
 ```
 
+Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
+clearance and a 48 in plunger, with the Patterson equation:
+
+```python
+from rodlift.rodpump import plunger_slippage
+
+slip = plunger_slippage(
+    plunger_diameter=1.75 * IN, clearance=0.006 * IN, plunger_length=48 * IN,
+    pressure_difference=result.discharge_pressure - 1.5e6,  # discharge - intake, Pa
+    viscosity=0.01,              # liquid viscosity at the pump, Pa·s
+    strokes_per_minute=8.0,
+)
+slip / result.pump_displacement  # fraction of the displacement lost (about 0.9 %)
+```
+
+`plunger_clearance` gives the clearance for a chosen slippage, for example 5 % of the
+displacement.
+
 !!! note "Polished-rod motion"
     `SurfaceMotion(...)` uses the published average Fourier coefficients for
     conventional pumping units (Laine, Cole & Jennings 1989), fine for preliminary

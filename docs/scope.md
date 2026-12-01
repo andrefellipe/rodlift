@@ -55,8 +55,13 @@ each one has been checked.
   given or estimated from the hydraulic power (`estimate_damping`). The damping is
   constant over the cycle and the rod string has one material; converting a
   load-versus-position card to a time series is left to the user.
-- **Not included yet:** prime-mover sizing, plunger slippage, inflow
-  performance and nodal analysis, rod-string design checks (e.g. Goodman diagram).
+- **Plunger slippage** (`plunger_slippage`, `plunger_clearance`) is a separate
+  calculation from the empirical equations of Patterson et al. or laminar gap-flow
+  theory; `simulate` does not subtract it from the delivered rate. The empirical
+  equations were fitted to water tests with 1.5-2 in metal plungers; soft-packed
+  plungers, worn or scored barrels and leaking valves are not modelled.
+- **Not included yet:** prime-mover sizing, inflow performance and nodal analysis,
+  rod-string design checks (e.g. Goodman diagram).
 - **Pump model.** Free gas and liquid compressibility in the pump chamber, downhole gas
   separation, anchored or unanchored tubing. The intake pressure is an input: a
   pumped-off well (fluid pound from a falling fluid level) is not modelled. Pump
