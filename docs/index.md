@@ -20,8 +20,8 @@ original publication — and composes them into higher-level models.
 - **Vectorised fluid properties.** The PVT functions accept scalars or NumPy arrays;
   flow correlations, traverses and the rod-pump simulator work on one state or well at
   a time.
-- **Validated.** Checked against published worked examples, an independent reference
-  implementation (see [Validation](validation.md)) and physical invariants with
+- **Validated.** Checked against published worked examples, a separately maintained
+  reference implementation (see [Validation](validation.md)) and physical invariants with
   property-based tests.
 - **Typed.** The package ships `py.typed` and passes `mypy --strict`.
 

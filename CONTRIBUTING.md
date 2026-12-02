@@ -128,8 +128,8 @@ Every change needs tests, and a new method needs three kinds:
    invariants over the whole input range: finite and physical results, monotonicity,
    inverses, symmetry. `tests/flow/test_flow_properties.py` shows the style.
 
-Some datasets in `tests/reference/` come from an independent reference implementation
-maintained privately by the maintainers. If your change alters those results on purpose
+Some datasets in `tests/reference/` come from a reference implementation of the same
+equations, maintained privately by the maintainers (it is not public). If your change alters those results on purpose
 (e.g. a correction to a published equation), say so in the pull request and a
 maintainer will regenerate the data. Do not edit the JSON files by hand.
 
@@ -213,7 +213,15 @@ rodlift is distributed under the [Apache License 2.0](LICENSE). By submitting a
 contribution you agree that it is licensed under the same terms (section 5 of the
 license) and confirm that you have the right to contribute it.
 
+## AI assistance
+
+rodlift is developed with AI assistance, and contributions written with AI tools are
+welcome on the same terms as any other: you are responsible for what you submit. Check
+every equation and constant against its publication yourself, make sure you have the
+right to contribute the code, and say in the pull request which tools you used.
+
 ## Getting help
 
-Ask in an issue if anything in this guide is unclear; improving it is a welcome
-contribution too.
+Ask questions in [Discussions](https://github.com/andrefellipe/rodlift/discussions),
+including when anything in this guide is unclear; improving it is a welcome contribution
+too. Report bugs in [Issues](https://github.com/andrefellipe/rodlift/issues).

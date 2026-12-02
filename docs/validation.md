@@ -4,8 +4,13 @@ rodlift is validated in three complementary ways.
 
 ## Reference data
 
-Every correlation is compared with golden data produced by an independent,
-single-precision reference implementation of the same published equations. The data
+Every correlation is compared with golden data produced by a separately maintained,
+single-precision reference implementation of the same published equations. That
+implementation is not public, and it is not independent evidence: it was corrected
+together with rodlift whenever a check against a publication found an error. Its data
+guard against regressions and coding slips; that the equations are the published ones
+is shown by the worked examples below and the source checks on the
+[verification page](verification.md). The data
 files live in [`tests/reference/`](https://github.com/andrefellipe/rodlift/tree/main/tests/reference)
 (inputs and outputs in oilfield units) and the per-dataset tolerances in
 `tests/reference/tolerances.toml`. Because the reference runs in single precision,
