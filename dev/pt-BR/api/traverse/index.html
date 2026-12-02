@@ -1,0 +1,4244 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/traverse/">
+      
+      
+        <link rel="prev" href="../flow_oil_water/">
+      
+      
+        <link rel="next" href="../rodpump/">
+      
+      
+        
+          <link rel="alternate" href="../../../api/traverse/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Traverse - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#rodlifttraverse" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../../" title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Traverse
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Selecione o idioma">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../api/traverse/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primeiros passos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto de um poço com bombeio mecânico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da API (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da API (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.march" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        march
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="march">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TraverseResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TraverseResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.end_pressure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        end_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.flanigan_factor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flanigan_factor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.pressure_traverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pressure_traverse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        geometry
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="geometry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PipeSection
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PipeSection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.rise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rise
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pipe
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pipe">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.rise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rise
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.uphill_rise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        uphill_rise
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.vertical_well" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        vertical_well
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.straight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        straight
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        temperature
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="temperature">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TemperatureModel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TemperatureProfile
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TemperatureProfile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile.surrounding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        surrounding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile.__call__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __call__
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.shiu_beggs_relaxation_distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shiu_beggs_relaxation_distance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mixture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="mixture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture.Rates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture.Rates.from_liquid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        from_liquid
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture.flow_state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flow_state
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como citar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.march" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        march
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="march">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TraverseResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TraverseResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.complete" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        complete
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.end_pressure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        end_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.flanigan_factor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flanigan_factor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.pressure_traverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pressure_traverse
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        geometry
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="geometry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PipeSection
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="PipeSection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.rise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rise
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pipe
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Pipe">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.length" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        length
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.rise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rise
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.uphill_rise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        uphill_rise
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.vertical_well" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        vertical_well
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.Pipe.straight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        straight
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        temperature
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="temperature">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureModel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TemperatureModel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TemperatureProfile
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TemperatureProfile">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile.surrounding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        surrounding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile.__call__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        __call__
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.shiu_beggs_relaxation_distance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        shiu_beggs_relaxation_distance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mixture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="mixture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture.Rates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rates
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rates">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture.Rates.from_liquid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        from_liquid
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.mixture.flow_state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        flow_state
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="rodlifttraverse"><code>rodlift.traverse</code><a class="headerlink" href="#rodlifttraverse" title="Permanent link">&para;</a></h1>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.traverse.march" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.traverse.march</span>
+
+
+<a href="#rodlift.traverse.march" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Pressure and temperature traverse along a pipe or well.</p>
+<p>The pipe is divided into segments. Starting from a known pressure at one end, each
+segment's pressure change is found by fixed-point iteration (Brill &amp; Mukherjee 1999,
+ch. 1): guess Δp, evaluate the fluid and flow conditions at the segment mid-point
+(average pressure and temperature), compute the pressure gradient with the chosen
+correlation, and repeat until the guess and the result agree. The iteration is
+accelerated with secant steps and safeguarded by damping and bisection (see
+<code>_Marcher.solve</code>).</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph Vol. 17, Richardson, TX.
+.. [Flanigan1958] Flanigan, O. (1958). "Effect of uphill flow on pressure drop in design
+   of two-phase gathering systems." <em>Oil &amp; Gas J.</em>, 56(10), 132-141.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.traverse.march.TraverseResult" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">TraverseResult</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.traverse.march.TraverseResult" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">TraverseResult</span><span class="p">(</span>
+    <span class="n">distance</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">elevation</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">holdup</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">regime</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FlowRegime</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+    <span class="n">friction</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">elevation_gradient</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">acceleration</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">vsl</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">vsg</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">rho_l</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">rho_g</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
+    <span class="n">iterations</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">TraverseStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
+    <span class="n">pattern</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FlowPattern</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Result of :func:<code>pressure_traverse</code>.</p>
+<p>Node arrays have one more element than segment arrays. Distances are measured from
+the pipe <strong>inlet</strong>; arrays are ordered in the marching direction (from the end where
+the pressure was given).</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.distance">distance</span></code></td>
+            <td>
+                  <code><span title="rodlift._typing.FloatArray">FloatArray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Distance of each node from the inlet, m.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.elevation">elevation</span></code></td>
+            <td>
+                  <code><span title="rodlift._typing.FloatArray">FloatArray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Elevation of each node relative to the inlet, m.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.pressure">pressure</span></code></td>
+            <td>
+                  <code><span title="rodlift._typing.FloatArray">FloatArray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute pressure at each node, Pa.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.temperature">temperature</span></code></td>
+            <td>
+                  <code><span title="rodlift._typing.FloatArray">FloatArray</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature at each node, K.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.holdup, regime">holdup, regime</span></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Liquid holdup and flow regime in each segment.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.friction, elevation_gradient, acceleration">friction, elevation_gradient, acceleration</span></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pressure-gradient components in each segment, Pa/m.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.vsl, vsg, rho_l, rho_g">vsl, vsg, rho_l, rho_g</span></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mid-segment superficial velocities (m/s) and phase densities (kg/m³).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.pattern">pattern</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="FlowPattern (rodlift.flow.patterns.FlowPattern)" href="../flow_patterns/#rodlift.flow.patterns.FlowPattern">FlowPattern</a>, ...] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mechanistic flow pattern in each segment (only when requested).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.iterations">iterations</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="int">int</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Fixed-point iterations used in each segment.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.status">status</span></code></td>
+            <td>
+                  <code><span title="rodlift.traverse.march.TraverseStatus">TraverseStatus</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"ok"</code>; <code>"below_atmospheric"</code> if the pressure would fall below atmospheric
+before the end of the pipe, marching with the flow or against it down a
+descending pipe (arrays stop at the last valid node);
+<code>"out_of_correlation_domain"</code> if the correlation cannot be evaluated in some
+segment (:class:<code>~rodlift.exceptions.CorrelationDomainError</code>; arrays stop
+before it); <code>"not_converged"</code> if some segment hit the iteration limit, or has
+no consistent pressure change because the gradient jumps across it (e.g. at a
+flow-regime boundary; the step then ends at the jump). The last estimate is
+kept. A stop is also reported with a
+:class:<code>~rodlift.exceptions.RodliftWarning</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.march.TraverseResult.complete" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">complete</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.march.TraverseResult.complete" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">complete</span><span class="p">:</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether the traverse reached the other end of the pipe.</p>
+<p>True for <code>status</code> <code>"ok"</code> or <code>"not_converged"</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.march.TraverseResult.end_pressure" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">end_pressure</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.march.TraverseResult.end_pressure" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">end_pressure</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Pressure at the last computed node, Pa.</p>
+<p>This is the pressure at the other end of the pipe only when :attr:<code>complete</code>;
+otherwise it is the pressure where the traverse stopped (see :attr:<code>status</code>).</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.traverse.march.flanigan_factor" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">flanigan_factor</span>
+
+
+<a href="#rodlift.traverse.march.flanigan_factor" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">flanigan_factor</span><span class="p">(</span><span class="n">vsg</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Flanigan's elevation factor <code>F_E = 1/(1 + 0.3264 v_sg^1.006)</code>, v_sg in ft/s.</p>
+<p>Fraction of the static liquid head that is not recovered in uphill sections of a
+near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given in m/s.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>vsg</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Superficial gas velocity, m/s (non-negative).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Elevation factor <code>F_E</code>, dimensionless (1 at zero gas velocity, falling toward
+0 as the gas velocity rises).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.traverse.march.pressure_traverse" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">pressure_traverse</span>
+
+
+<a href="#rodlift.traverse.march.pressure_traverse" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">pressure_traverse</span><span class="p">(</span>
+    <span class="n">pipe</span><span class="p">:</span> <span class="n">Pipe</span><span class="p">,</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">liquid_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">inlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">start</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"inlet"</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"beggs_brill"</span><span class="p">,</span>
+    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+    <span class="n">temperature_model</span><span class="p">:</span> <span class="n">TemperatureModel</span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
+    <span class="n">liquid_viscosity_method</span><span class="p">:</span> <span class="n">LiquidViscosityMethod</span> <span class="o">=</span> <span class="s2">"volumetric"</span><span class="p">,</span>
+    <span class="n">liquid_density_method</span><span class="p">:</span> <span class="n">LiquidDensityMethod</span> <span class="o">=</span> <span class="s2">"no_slip"</span><span class="p">,</span>
+    <span class="n">flanigan_rise</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">flow_patterns</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-06</span><span class="p">,</span>
+    <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TraverseResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Pressure and temperature along a pipe or well.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pipe</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Pipe
+
+
+  
+      dataclass
+   (rodlift.traverse.geometry.Pipe)" href="#rodlift.traverse.geometry.Pipe">Pipe</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Geometry, sections ordered from inlet (e.g. bottom of the well) to outlet.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fluid</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="BlackOil
+
+
+  
+      dataclass
+   (rodlift.pvt.BlackOil)" href="../black_oil/#rodlift.pvt.black_oil.BlackOil">BlackOil</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Produced black-oil fluid (GOR and water cut define the stream).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>liquid_rate</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank liquid rate (oil + water), m³/s.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pressure</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Known absolute pressure at the <code>start</code> end, Pa.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>inlet_temperature</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding (geothermal) temperatures at the inlet and outlet, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>outlet_temperature</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding (geothermal) temperatures at the inlet and outlet, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>start</code>
+            </td>
+            <td>
+                  <code><span title="typing.Literal">Literal</span>[&#39;inlet&#39;, &#39;outlet&#39;]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"inlet"</code> to march with the flow (e.g. from flowing bottomhole pressure to
+the wellhead), <code>"outlet"</code> to march against it (e.g. from wellhead pressure
+down to the bottom).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;inlet&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationName
+
+
+  
+      module-attribute
+   (rodlift.flow.CorrelationName)" href="../flow_flow/#rodlift.flow.CorrelationName">CorrelationName</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pressure-gradient correlation (see :func:<code>rodlift.flow.available_correlations</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;beggs_brill&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>segments</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Approximate total number of segments (distributed over the sections by length).</p>
+              </div>
+            </td>
+            <td>
+                  <code>50</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature_model</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="TemperatureModel
+
+
+  
+      module-attribute
+   (rodlift.traverse.temperature.TemperatureModel)" href="#rodlift.traverse.temperature.TemperatureModel">TemperatureModel</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"linear"</code> or <code>"shiu_beggs"</code> (see
+:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;linear&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>liquid_viscosity_method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="LiquidViscosityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.liquid.LiquidViscosityMethod)" href="../liquid/#rodlift.pvt.liquid.LiquidViscosityMethod">LiquidViscosityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil-water mixing options.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;volumetric&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>liquid_density_method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="LiquidViscosityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.liquid.LiquidViscosityMethod)" href="../liquid/#rodlift.pvt.liquid.LiquidViscosityMethod">LiquidViscosityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil-water mixing options.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;volumetric&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>flanigan_rise</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Total uphill rise of a hilly, nominally horizontal pipeline, m. When positive,
+horizontal two-phase segments get Flanigan's hydrostatic term
+<code>F_E ρ_L g · flanigan_rise / L</code> [Flanigan1958]_.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>flow_patterns</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Also evaluate the mechanistic flow pattern in each segment.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tolerance</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relative convergence tolerance on each segment's pressure change.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1e-06</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_iterations</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Iteration limit per segment.</p>
+              </div>
+            </td>
+            <td>
+                  <code>200</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="TraverseResult
+
+
+  
+      dataclass
+   (rodlift.traverse.march.TraverseResult)" href="#rodlift.traverse.march.TraverseResult">TraverseResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pressure (Pa) and temperature (K) at the segment ends, and the holdup, flow
+regime, pressure-gradient components (Pa/m), superficial velocities (m/s) and
+phase densities (kg/m³) in each segment, ordered in the marching direction.
+Check <code>status</code> (or <code>complete</code>): a traverse that stops early returns the
+part computed so far.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>Flowing bottomhole pressure of a 2000 m vertical well producing 300 m³/d of liquid
+against a wellhead pressure of 1.5 MPa:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.traverse</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pipe</span><span class="p">,</span> <span class="n">pressure_traverse</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">well</span> <span class="o">=</span> <span class="n">Pipe</span><span class="o">.</span><span class="n">vertical_well</span><span class="p">(</span><span class="n">depth</span><span class="o">=</span><span class="mf">2000.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.062</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fluid</span> <span class="o">=</span> <span class="n">BlackOil</span><span class="p">(</span><span class="n">api</span><span class="o">=</span><span class="mf">32.0</span><span class="p">,</span> <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span> <span class="n">gor</span><span class="o">=</span><span class="mf">80.0</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">r</span> <span class="o">=</span> <span class="n">pressure_traverse</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">inlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">outlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">method</span><span class="o">=</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">r</span><span class="o">.</span><span class="n">status</span>
+<span class="go">'ok'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">end_pressure</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa, at the bottom of the well</span>
+<span class="go">14.35</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.traverse.geometry" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.traverse.geometry</span>
+
+
+<a href="#rodlift.traverse.geometry" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Pipe and well geometry for pressure traverses.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.traverse.geometry.PipeSection" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">PipeSection</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.PipeSection" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">PipeSection</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.572e-05</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>A straight pipe section.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.geometry.PipeSection.length">length</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Measured length, m.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.geometry.PipeSection.inclination">inclination</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Angle from horizontal <strong>in the flow direction</strong>, rad (+π/2 for a vertical
+producing well, flow upward).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.geometry.PipeSection.diameter">diameter</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Inside diameter, m.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.geometry.PipeSection.roughness">roughness</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute wall roughness, m (default: commercial steel, 0.0457 mm).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.geometry.PipeSection.rise" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">rise</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.PipeSection.rise" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">rise</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Elevation gain from inlet to outlet of the section, m.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.traverse.geometry.Pipe" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Pipe</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.Pipe" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Pipe</span><span class="p">(</span><span class="n">sections</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">PipeSection</span><span class="p">,</span> <span class="o">...</span><span class="p">])</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>A flow path made of straight sections, ordered from <strong>inlet</strong> to <strong>outlet</strong>.</p>
+<p>For a producing well the inlet is the bottom (perforations or pump) and the outlet
+the wellhead; for a pipeline, inlet and outlet follow the flow.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.geometry.Pipe.sections">sections</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="PipeSection
+
+
+  
+      dataclass
+   (rodlift.traverse.geometry.PipeSection)" href="#rodlift.traverse.geometry.PipeSection">PipeSection</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The straight sections, from inlet to outlet (at least one).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.geometry.Pipe.length" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">length</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.Pipe.length" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">length</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Total measured length, m.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.geometry.Pipe.rise" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">rise</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.Pipe.rise" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">rise</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Net elevation gain from inlet to outlet, m.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.geometry.Pipe.uphill_rise" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">uphill_rise</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.Pipe.uphill_rise" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">uphill_rise</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Sum of the elevation gains of the uphill sections only, m.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.geometry.Pipe.vertical_well" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">vertical_well</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.Pipe.vertical_well" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">vertical_well</span><span class="p">(</span>
+    <span class="n">depth</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.572e-05</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Pipe</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>A vertical well of <code>depth</code> metres, flow upward.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>depth</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Depth of the bottom of the well (length of the single vertical section), m.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>diameter</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Inside diameter of the flow conduit, m.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>roughness</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute wall roughness, m (default: commercial steel, 0.0457 mm).</p>
+              </div>
+            </td>
+            <td>
+                  <code>4.572e-05</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Pipe
+
+
+  
+      dataclass
+   (rodlift.traverse.geometry.Pipe)" href="#rodlift.traverse.geometry.Pipe">Pipe</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A pipe with one section inclined +π/2 rad from horizontal, whose inlet is
+the bottom of the well and whose outlet is the wellhead.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.traverse</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pipe</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">well</span> <span class="o">=</span> <span class="n">Pipe</span><span class="o">.</span><span class="n">vertical_well</span><span class="p">(</span><span class="n">depth</span><span class="o">=</span><span class="mf">2000.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.062</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">well</span><span class="o">.</span><span class="n">sections</span><span class="p">)</span>
+<span class="go">1</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">well</span><span class="o">.</span><span class="n">length</span><span class="p">,</span> <span class="n">well</span><span class="o">.</span><span class="n">rise</span>  <span class="c1"># m</span>
+<span class="go">(2000.0, 2000.0)</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.geometry.Pipe.straight" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">straight</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.Pipe.straight" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">straight</span><span class="p">(</span>
+    <span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.572e-05</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Pipe</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>A single straight section.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>length</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Measured length, m.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>inclination</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Angle from horizontal in the flow direction, rad (positive for uphill flow,
+within ±π/2).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>diameter</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Inside diameter, m.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>roughness</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute wall roughness, m (default: commercial steel, 0.0457 mm).</p>
+              </div>
+            </td>
+            <td>
+                  <code>4.572e-05</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Pipe
+
+
+  
+      dataclass
+   (rodlift.traverse.geometry.Pipe)" href="#rodlift.traverse.geometry.Pipe">Pipe</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A pipe with one section of the given length, inclination and diameter.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.traverse.temperature" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.traverse.temperature</span>
+
+
+<a href="#rodlift.traverse.temperature" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Flowing-temperature profiles along a pipe.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [ShiuBeggs1980] Shiu, K.C. and Beggs, H.D. (1980). "Predicting temperatures in
+   flowing oil wells." <em>J. Energy Resour. Technol.</em>, 102(1), 2-11.
+.. [Ramey1962] Ramey, H.J. Jr. (1962). "Wellbore heat transmission." <em>J. Pet. Technol.</em>,
+   14(4), 427-435.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.traverse.temperature.TemperatureModel" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">TemperatureModel</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.traverse.temperature.TemperatureModel" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">TemperatureModel</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"linear"</span><span class="p">,</span> <span class="s2">"shiu_beggs"</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p><code>"linear"</code>: fluid at the surrounding (geothermal) temperature; <code>"shiu_beggs"</code>:
+Ramey-type transient profile with Shiu &amp; Beggs' relaxation distance.</p>
+
+    </div>
+
+</div>
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.traverse.temperature.TemperatureProfile" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">TemperatureProfile</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.traverse.temperature.TemperatureProfile" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">TemperatureProfile</span><span class="p">(</span>
+    <span class="n">inlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">rise</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">relaxation_distance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Flowing temperature as a function of distance from the pipe inlet.</p>
+<p>The surrounding (geothermal) temperature varies linearly with distance along the pipe
+from <code>inlet_temperature</code> at the inlet to <code>outlet_temperature</code> at the outlet.
+With a <code>relaxation_distance</code> <code>A</code> the
+fluid temperature follows Ramey's solution [Ramey1962]_ with the fluid entering at
+the surrounding temperature:</p>
+<p><code>T(z) = T_e(z) + A g (1 − e^{−z/A})</code>,</p>
+<p>where <code>z</code> is the distance from the inlet and <code>g</code> the rate at which the
+surrounding temperature falls per unit distance along the pipe.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.temperature.TemperatureProfile.inlet_temperature, outlet_temperature">inlet_temperature, outlet_temperature</span></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding temperature at the inlet and outlet, K.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.temperature.TemperatureProfile.length">length</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pipe length, m.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.temperature.TemperatureProfile.rise">rise</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Net elevation gain from inlet to outlet, m (0 for horizontal pipes).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.temperature.TemperatureProfile.relaxation_distance">relaxation_distance</span></code></td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Ramey relaxation distance, m; <code>None</code> means the fluid is always at the
+surrounding temperature (linear profile).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.temperature.TemperatureProfile.surrounding" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">surrounding</span>
+
+
+<a href="#rodlift.traverse.temperature.TemperatureProfile.surrounding" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">surrounding</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Surrounding temperature at <code>distance</code> m from the inlet, K.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>distance</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Distance from the pipe inlet, measured along the pipe, m.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding (geothermal) temperature at that distance, K.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.temperature.TemperatureProfile.__call__" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">__call__</span>
+
+
+<a href="#rodlift.traverse.temperature.TemperatureProfile.__call__" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">__call__</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Fluid temperature at <code>distance</code> m from the inlet, K.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.traverse.temperature.shiu_beggs_relaxation_distance" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">shiu_beggs_relaxation_distance</span>
+
+
+<a href="#rodlift.traverse.temperature.shiu_beggs_relaxation_distance" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">shiu_beggs_relaxation_distance</span><span class="p">(</span>
+    <span class="n">mass_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">liquid_density</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Relaxation distance of Shiu &amp; Beggs [ShiuBeggs1980]_, m.</p>
+<p>Without the wellhead pressure, Table 2 Set 2 of the paper:
+<code>A = 0.0149 w^0.5253 d^-0.2904 API^0.2608 γ_g^4.4146 ρ_L^2.9303</code>. With it, the
+more accurate Set 1:
+<code>A = 0.0063 w^0.4882 d^-0.3476 p_wh^0.2219 API^0.2519 γ_g^4.7240 ρ_L^2.9150</code>.
+Units in the formulas: <code>w</code> in lbm/s, <code>d</code> in inches, <code>p_wh</code> in psig and
+<code>ρ_L</code> in lbm/ft³ (<code>A</code> in ft).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>mass_rate</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Total mass flow rate, kg/s.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>diameter</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Tubing inside diameter, m.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gas_sg</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Gas specific gravity (air = 1).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>liquid_density</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank liquid density, kg/m³.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>wellhead_pressure</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Flowing wellhead pressure, Pa absolute (optional; selects Set 1). Must be
+above atmospheric pressure.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relaxation distance <code>A</code>, m.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>The worked example of Shiu &amp; Beggs (1980): 9.329 lbm/s, 3-in. tubing, 24 °API,
+γ_g = 0.7, ρ_L = 56.781 lbm/ft³ and 150 psig give A = 2085.7 ft.</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span> <span class="k">as</span> <span class="n">u</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">shiu_beggs_relaxation_distance</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="mf">9.329</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">LBM</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">3.0</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">INCH</span><span class="p">,</span> <span class="n">api</span><span class="o">=</span><span class="mf">24.0</span><span class="p">,</span> <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">liquid_density</span><span class="o">=</span><span class="mf">56.781</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">LBM_PER_FT3</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="p">(</span><span class="mf">150.0</span> <span class="o">+</span> <span class="mf">14.696</span><span class="p">)</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">PSI</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">a</span> <span class="o">/</span> <span class="n">u</span><span class="o">.</span><span class="n">FT</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="go">2085.7</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.traverse.mixture" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.traverse.mixture</span>
+
+
+<a href="#rodlift.traverse.mixture" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>In-situ flow conditions of a black-oil stream at a point in a pipe.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.traverse.mixture.Rates" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Rates</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.traverse.mixture.Rates" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Rates</span><span class="p">(</span><span class="n">oil</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">water</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Standard-condition volumetric rates, m³/s.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.mixture.Rates.oil, water">oil, water</span></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil and water rates.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.mixture.Rates.from_liquid" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">from_liquid</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#rodlift.traverse.mixture.Rates.from_liquid" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_liquid</span><span class="p">(</span><span class="n">liquid_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">water_cut</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Rates</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Split a stock-tank liquid rate (m³/s) with the given water cut (0-1).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>liquid_rate</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank liquid rate (oil + water), m³/s.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>water_cut</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Water fraction of the stock-tank liquid, 0-1.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Rates
+
+
+  
+      dataclass
+   (rodlift.traverse.mixture.Rates)" href="#rodlift.traverse.mixture.Rates">Rates</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil and water rates, m³/s.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.traverse.mixture.flow_state" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">flow_state</span>
+
+
+<a href="#rodlift.traverse.mixture.flow_state" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">flow_state</span><span class="p">(</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
+    <span class="n">properties</span><span class="p">:</span> <span class="n">FluidProperties</span><span class="p">,</span>
+    <span class="n">rates</span><span class="p">:</span> <span class="n">Rates</span><span class="p">,</span>
+    <span class="n">section</span><span class="p">:</span> <span class="n">PipeSection</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">liquid_viscosity_method</span><span class="p">:</span> <span class="n">LiquidViscosityMethod</span> <span class="o">=</span> <span class="s2">"volumetric"</span><span class="p">,</span>
+    <span class="n">liquid_density_method</span><span class="p">:</span> <span class="n">LiquidDensityMethod</span> <span class="o">=</span> <span class="s2">"no_slip"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FlowState</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Local two-phase :class:<code>FlowState</code> from fluid properties and standard rates.</p>
+<p>In-situ liquid rate <code>q_L = q_o B_o + q_w B_w</code>; free-gas rate
+<code>q_g = ((GOR − R_s) q_o − R_w q_w) B_g</code>. Liquid viscosity and surface tension
+are mixed with the in-situ water fraction; the liquid density can account for
+oil-water slip (:mod:<code>rodlift.flow.oil_water</code>).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>fluid</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="BlackOil
+
+
+  
+      dataclass
+   (rodlift.pvt.BlackOil)" href="../black_oil/#rodlift.pvt.black_oil.BlackOil">BlackOil</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The black-oil fluid (its GOR and water cut describe the produced stream).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>properties</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="FluidProperties
+
+
+  
+      dataclass
+   (rodlift.pvt.FluidProperties)" href="../black_oil/#rodlift.pvt.black_oil.FluidProperties">FluidProperties</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>fluid.properties(pressure, temperature)</code> evaluated at this point (scalar).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rates</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Rates
+
+
+  
+      dataclass
+   (rodlift.traverse.mixture.Rates)" href="#rodlift.traverse.mixture.Rates">Rates</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Standard-condition oil and water rates, m³/s.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>section</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PipeSection
+
+
+  
+      dataclass
+   (rodlift.traverse.geometry.PipeSection)" href="#rodlift.traverse.geometry.PipeSection">PipeSection</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pipe section at this point.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pressure</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute pressure (Pa) and temperature (K).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute pressure (Pa) and temperature (K).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>liquid_viscosity_method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="LiquidViscosityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.liquid.LiquidViscosityMethod)" href="../liquid/#rodlift.pvt.liquid.LiquidViscosityMethod">LiquidViscosityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil-water mixing options.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;volumetric&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>liquid_density_method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="LiquidViscosityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.liquid.LiquidViscosityMethod)" href="../liquid/#rodlift.pvt.liquid.LiquidViscosityMethod">LiquidViscosityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil-water mixing options.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;volumetric&#39;</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="FlowState
+
+
+  
+      dataclass
+   (rodlift.flow.state.FlowState)" href="../flow_state/#rodlift.flow.state.FlowState">FlowState</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In-situ flow conditions in the section, SI units: superficial velocities (m/s),
+phase densities (kg/m³), viscosities (Pa·s), surface tension (N/m), the pipe
+diameter, roughness (m) and inclination (rad from horizontal) and the stream
+data some correlations need. With no free gas, <code>vsg</code> is 0.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>
