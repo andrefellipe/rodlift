@@ -8,7 +8,7 @@ from typing import Literal
 
 import numpy as np
 import pytest
-from hypothesis import assume, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
@@ -43,6 +43,12 @@ SEGMENTS = 30
     rate=st.floats(20.0 / 86400, 500.0 / 86400),
     wellhead=st.floats(0.5e6, 3.0e6),
 )
+@example(  # duns_ros: a change of flow pattern with a holdup jump of only 0.009
+    pipe=Pipe.straight(838.0, 1.05078125, 0.078125),
+    fluid=BlackOil(api=20.0, gas_sg=0.921875, gor=187.0, water_cut=0.75),
+    rate=6.93e-4,
+    wellhead=998_751.0,
+)
 def test_down_then_up_recovers_the_wellhead_pressure(
     method: CorrelationName, pipe: Pipe, fluid: BlackOil, rate: float, wellhead: float
 ) -> None:
@@ -71,10 +77,18 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     # Where the holdup jumps (free gas appearing at the bubble point, a change of flow
     # pattern), the segment holding the jump is resolved from opposite sides marching down
     # and up: allow the change in liquid head over one segment at each jump.
+    # A change of flow pattern can also change the gradient with hardly any change in
+    # holdup (friction, for example): allow that change over one segment too.
     section = pipe.sections[0]
-    head = 1100.0 * 9.81 * section.length / SEGMENTS * math.sin(section.inclination)
+    step = section.length / SEGMENTS
+    head = 1100.0 * 9.81 * step * math.sin(section.inclination)
     jumps = np.abs(np.diff(np.asarray(down.holdup)))
-    tolerance = 1e-3 * wellhead + head * float(np.sum(jumps[jumps > 0.05]))
+    gradient = total  # down: friction + elevation + acceleration, Pa/m
+    regimes = np.asarray([int(r) for r in down.regime])
+    switches = np.abs(np.diff(gradient))[np.diff(regimes) != 0]
+    tolerance = (
+        1e-3 * wellhead + head * float(np.sum(jumps[jumps > 0.05])) + step * float(switches.sum())
+    )
     assert up.end_pressure == pytest.approx(wellhead, abs=tolerance)
 
 

@@ -40,6 +40,12 @@ BPD = 0.158987294928 / 86400.0
 TUBING_ID, TUBING_OD = 2.441 * IN, 2.875 * IN
 
 
+def _trapezoid(y: Any, x: Any) -> float:
+    """Trapezoidal integral of y dx (NumPy renamed its own between 1.26 and 2.0)."""
+    y, x = np.asarray(y, dtype=float), np.asarray(x, dtype=float)
+    return float(np.sum(0.5 * (y[1:] + y[:-1]) * np.diff(x)))
+
+
 def _fluid(sg: float) -> BlackOil:
     """Dead liquid of the given specific gravity (water with a trace of oil)."""
     return BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99, water_sg=sg)
@@ -62,7 +68,7 @@ def _run(
             damping_factor=damping, points_per_cycle=800, **kw,
         )  # fmt: skip
     assert r.status == "ok"
-    prhp = abs(float(np.trapezoid(r.surface_load, r.surface_position))) / motion.period / HP
+    prhp = abs(float(_trapezoid(r.surface_load, r.surface_position))) / motion.period / HP
     return r, prhp
 
 
