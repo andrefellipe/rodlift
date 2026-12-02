@@ -49,6 +49,21 @@ SEGMENTS = 30
     rate=6.93e-4,
     wellhead=998_751.0,
 )
+# The segment that holds a change of flow pattern has two solutions, and the two marches
+# find one each: 627 Pa/m apart over 47 m in the first example (hagedorn_brown_modified,
+# the segment at the wellhead), 204 Pa/m over 52 m in the second (duns_ros).
+@example(
+    pipe=Pipe.straight(1422.0, 1.5, 0.0703125),
+    fluid=BlackOil(api=20.0, gas_sg=0.6875, gor=12.75, water_cut=0.640625),
+    rate=500.0 / 86400,
+    wellhead=1_444_802.0,
+)
+@example(
+    pipe=Pipe.straight(1561.0, 1.1875, 0.099609375),
+    fluid=BlackOil(api=37.0, gas_sg=0.71875, gor=39.25, water_cut=0.2421875),
+    rate=0.0034853639980282677,
+    wellhead=1_094_430.0,
+)
 def test_down_then_up_recovers_the_wellhead_pressure(
     method: CorrelationName, pipe: Pipe, fluid: BlackOil, rate: float, wellhead: float
 ) -> None:
@@ -86,8 +101,24 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     gradient = total  # down: friction + elevation + acceleration, Pa/m
     regimes = np.asarray([int(r) for r in down.regime])
     switches = np.abs(np.diff(gradient))[np.diff(regimes) != 0]
+    # The gradient is discontinuous in the pressure at a change of flow pattern, so the
+    # equation of the segment that holds one can have two solutions, one with each
+    # pattern at its mean pressure; marching down finds one and marching up the other.
+    # Allow the difference between the two in the segments where the marches report
+    # different patterns (the arrays of the upward march run from the bottom). There is at
+    # most one such segment for each change of pattern along the well, and one more for a
+    # change at its end.
+    up_gradient = (
+        np.asarray(up.friction) + np.asarray(up.elevation_gradient) + np.asarray(up.acceleration)
+    )[::-1]
+    up_regimes = np.asarray([int(r) for r in up.regime])[::-1]
+    two_solutions = regimes != up_regimes
+    assert int(np.count_nonzero(two_solutions)) <= int(np.count_nonzero(np.diff(regimes))) + 1
     tolerance = (
-        1e-3 * wellhead + head * float(np.sum(jumps[jumps > 0.05])) + step * float(switches.sum())
+        1e-3 * wellhead
+        + head * float(np.sum(jumps[jumps > 0.05]))
+        + step * float(switches.sum())
+        + step * float(np.sum(np.abs(gradient - up_gradient)[two_solutions]))
     )
     assert up.end_pressure == pytest.approx(wellhead, abs=tolerance)
 
