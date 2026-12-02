@@ -1160,6 +1160,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#documentation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1210,7 +1221,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
+  <a href="#added_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1271,7 +1282,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_1" class="md-nav__link">
+  <a href="#added_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1310,7 +1321,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added_2" class="md-nav__link">
+  <a href="#added_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1371,7 +1382,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_3" class="md-nav__link">
+  <a href="#added_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1421,7 +1432,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added_4" class="md-nav__link">
+  <a href="#added_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1449,7 +1460,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_5" class="md-nav__link">
+  <a href="#added_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1510,7 +1521,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added_6" class="md-nav__link">
+  <a href="#added_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1583,6 +1594,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#documentation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1633,7 +1655,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
+  <a href="#added_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1694,7 +1716,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_1" class="md-nav__link">
+  <a href="#added_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1733,7 +1755,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added_2" class="md-nav__link">
+  <a href="#added_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1794,7 +1816,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_3" class="md-nav__link">
+  <a href="#added_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1844,7 +1866,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added_4" class="md-nav__link">
+  <a href="#added_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1872,7 +1894,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#added_5" class="md-nav__link">
+  <a href="#added_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -1933,7 +1955,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#added_6" class="md-nav__link">
+  <a href="#added_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         Added
@@ -2008,12 +2030,56 @@
   between zero and the producing GOR, also below the first row. A table whose Rs at the
   bubble point differs from <code>gor</code> by more than 1 % emits a <code>RodliftWarning</code> when the
   <code>BlackOil</code> is created.</li>
-<li><strong>z-factor range warning in normal operation:</strong> <code>z_factor_dranchuk_abou_kassem</code> (and
+<li>
+<p><strong>z-factor range warning in normal operation:</strong> <code>z_factor_dranchuk_abou_kassem</code> (and
   everything built on it) warned below a pseudo-reduced pressure of 0.2, about 0.9 MPa,
   where the equation tends smoothly to the ideal gas (z → 1) and where rod-pumped wells
   operate, so every low-pressure traverse emitted several <code>CorrelationRangeWarning</code>s.
   The warning is now given only for the pseudo-reduced temperature (≤ 1 or &gt; 3) and for
-  a pseudo-reduced pressure of 30 or more.</li>
+  a pseudo-reduced pressure of 30 or more.</p>
+</li>
+<li>
+<p><strong>Under-resolved rod sections:</strong> a rod section shorter than twice the distance a stress
+  wave travels in a time step gets a single grid element, where the wave equation is not
+  solved; <code>simulate</code> then returned loads and rates far from the solution (e.g. 103 kN and
+  18.8 m³/d instead of 78 kN and 39.7 m³/d for a 100 m section of sinker bars at 200 points
+  per cycle) with status <code>"ok"</code> and only a vague warning. Such a run now has the status
+  <code>"under_resolved"</code> and a <code>SimulationWarning</code> that names the sections and the smallest
+  <code>points_per_cycle</code> that resolves them; its numbers are unchanged. <code>points_per_cycle</code> may
+  now be up to 25,000 (was 1000), enough for a single 25 ft rod at 4 strokes/min, and
+  <code>rod_pump_operating_point</code> raises <code>InvalidInputError</code> instead of searching on such a grid.</p>
+</li>
+<li><strong>Rod compression:</strong> <code>rod_string_loading</code> reported <code>in_compression</code> wherever the true rod
+  load was negative, which it is at the bottom of every string on the downstroke (the tubing
+  pressure on the rod end), so healthy designs failed <code>ok</code>. Compression is now judged on the
+  effective load (true load plus fluid pressure times rod cross-section). The Goodman
+  loading is unchanged.</li>
+<li><strong>Nodal analysis, flowing wells:</strong> <code>operating_point</code> returned <code>"ok"</code> where the curves do
+  not meet: at the maximum inflow rate when the inflow curve is above the outflow curve
+  everywhere, and at the last rate for which the outflow curve could be computed. It is now
+  <code>"ok"</code> only if the curves agree within <code>100 × tolerance</code> times the reservoir pressure, and
+  otherwise <code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> or <code>"discontinuous"</code>.</li>
+<li><strong>Nodal analysis, rod-pumped wells:</strong> <code>rod_pump_operating_point</code> treated a simulation that
+  stopped (pump tagging) as a weak pump and returned <code>"ok"</code> at the edge of the tagging
+  range, where the pump delivered more than the inflow; it also returned <code>"ok"</code> when the
+  search had not converged or when the intake pressure was above the discharge pressure. It
+  is now <code>"ok"</code> only for a balance at a simulation that is itself <code>"ok"</code>, and otherwise
+  <code>"pump_tagging"</code>, <code>"plunger_not_converged"</code>, <code>"not_converged"</code> or <code>"flowing"</code>. The warnings
+  of the simulation it returns are passed on (they were all suppressed).</li>
+<li><strong>Discharge pressure:</strong> <code>discharge_pressure</code> returned the last pressure of a tubing
+  traverse that had stopped before the pump (for example the wellhead pressure itself); it
+  now raises <code>InvalidInputError</code> with the traverse status.</li>
+<li><strong>Pumping-unit designation in the guides:</strong> the dimensions used in the guides and in the
+  examples of <code>PumpingUnit</code> and <code>gearbox_torque</code> are those of a C-228D-213-86 unit, not of
+  the C-160D-173-100 they were rated as. The guides now use the right designation, and
+  their loadings changed accordingly.</li>
+</ul>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>minimum_points_per_cycle(rods, motion)</code>: the smallest <code>points_per_cycle</code> that gives
+  every rod section two grid elements.</li>
+<li><code>min_effective_load</code> on <code>RodPumpResult</code> and <code>DiagnosticResult</code>: the minimum effective
+  load along the string, used by the compression check.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2080,7 +2146,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   Eqs. B-33 to B-35 all hold; densities, gradients and pump results change slightly
   below the bubble point for gas-rich oils.</li>
 </ul>
-<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>InvalidInputError</code></strong> (a <code>RodliftError</code> and a <code>ValueError</code>), raised by all input
   checks, and <strong><code>SimulationWarning</code></strong> (a <code>RodliftWarning</code>) for rod-pump simulations that
@@ -2166,7 +2232,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
 <h2 id="020-2026-11-30"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0...v0.2.0">0.2.0</a> - 2026-11-30<a class="headerlink" href="#020-2026-11-30" title="Permanent link">&para;</a></h2>
 <p>Beam-pumping-unit kinematics, gearbox torque and diagnostic analysis. No breaking
 changes.</p>
-<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
+<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Pumping-unit kinematics</strong>: <code>PumpingUnit</code> gives the exact polished-rod position,
   velocity, acceleration and torque factor of a beam pumping unit from its API Spec 11E
@@ -2249,7 +2315,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
 <code>HoldupMethod</code>), so type checkers catch misspellings; unknown names raise
 <code>ValueError</code> listing the valid ones, and <code>Correlations</code> checks its names when created.
 <code>get_correlation</code> no longer documents <code>NotImplementedError</code> (all correlations exist).</p>
-<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">&para;</a></h3>
+<h3 id="added_3">Added<a class="headerlink" href="#added_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Rod-pump simulator checked against Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>:
   predicted cards of Example 4.12 (peak load, polished-rod and hydraulic power within
@@ -2361,7 +2427,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
 <p>Fourth pre-release: the Chawla, Olujić and one-point viscosity methods checked against
 their original papers or published reproductions, the Lockhart &amp; Martinelli fits limited
 to the published range, and an evidence level for every method on the verification page.</p>
-<h3 id="added_3">Added<a class="headerlink" href="#added_3" title="Permanent link">&para;</a></h3>
+<h3 id="added_4">Added<a class="headerlink" href="#added_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Verification page: the evidence each method has (original publication, a reproduction
   cited <em>apud</em>, or the reference implementation only), method by method.</li>
@@ -2404,7 +2470,7 @@ against the original MIT report.</p>
   divided by the liquid density (was the slip mixture density, overstating friction by
   ρ_L/ρ_s). The report's worked example is reproduced.</li>
 </ul>
-<h3 id="added_4">Added<a class="headerlink" href="#added_4" title="Permanent link">&para;</a></h3>
+<h3 id="added_5">Added<a class="headerlink" href="#added_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Hasan &amp; Kabir for <strong>deviated wells</strong> (Hasan &amp; Kabir 1988, "Predicting multiphase flow
   behavior in a deviated well"): the bubble/slug boundary scales with cos θ and the
@@ -2417,7 +2483,7 @@ against the original MIT report.</p>
 <p>Second pre-release. Equations, constants and charts checked against Brill &amp; Mukherjee
 (1999), Brill &amp; Beggs (1991), ASTM D341-17 and the original papers of Hasan &amp; Kabir,
 Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results change; see below.</p>
-<h3 id="added_5">Added<a class="headerlink" href="#added_5" title="Permanent link">&para;</a></h3>
+<h3 id="added_6">Added<a class="headerlink" href="#added_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>shiu_beggs_relaxation_distance(..., wellhead_pressure=...)</code>: the more accurate
   Set 1 correlation of Shiu &amp; Beggs (1980) when the wellhead pressure is known.</li>
@@ -2495,7 +2561,7 @@ publications; see <a href="https://rodlift.andrefellipelabs.com/verification/">V
   Taitel, Barnea &amp; Dukler (1980); salinity correction of gas solubility credited to
   Dodson &amp; Standing (1944); completed pages and titles of several references.</li>
 </ul>
-<h3 id="added_6">Added<a class="headerlink" href="#added_6" title="Permanent link">&para;</a></h3>
+<h3 id="added_7">Added<a class="headerlink" href="#added_7" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>rodlift.units</code>: SI/oilfield unit conversions and standard conditions.</li>
 <li><code>rodlift.pvt.oil</code>: solution GOR and bubble point (Standing, Lasater, Vasquez–Beggs,

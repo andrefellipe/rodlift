@@ -1456,8 +1456,8 @@ procedure for flowing and rod-pumped wells.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Pressure at the node (flowing bottomhole pressure), Pa; the reservoir pressure
-if the well does not flow.</p>
+                <p>Pressure at the node (flowing bottomhole pressure), Pa: the pressure of the
+inflow curve at <code>rate</code>; the reservoir pressure if the well does not flow.</p>
               </div>
             </td>
           </tr>
@@ -1468,8 +1468,19 @@ if the well does not flow.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"ok"</code>, or <code>"no_flow"</code> if the outflow curve lies above the inflow curve at
-every rate.</p>
+                <p><code>"ok"</code> if the inflow and outflow curves meet at <code>rate</code>. Otherwise the rate
+is not an intersection of the curves:</p>
+<ul>
+<li><code>"no_flow"</code>: the outflow curve lies above the inflow curve at every rate
+  (rate 0);</li>
+<li><code>"inflow_above_outflow"</code>: the inflow curve lies above the outflow curve at
+  every scanned rate, up to the maximum inflow rate, which is returned;</li>
+<li><code>"outflow_undefined"</code>: the outflow curve stops (NaN) while still below the
+  inflow curve; <code>rate</code> is the highest rate at which it could be computed;</li>
+<li><code>"discontinuous"</code>: one curve jumps past the other at <code>rate</code> (for example
+  at a flow-regime boundary of the outflow curve), so they pass each other
+  without meeting.</li>
+</ul>
               </div>
             </td>
           </tr>
@@ -1613,10 +1624,28 @@ requested).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"ok"</code>; <code>"pumped_off"</code> if the pump could lift more than the reservoir
-supplies even at the lowest intake pressure allowed: the well then produces what
-the reservoir delivers at that pressure and the pump runs partly empty (fluid
-pound), which the simulator does not model.</p>
+                <p><code>"ok"</code> if, at <code>intake_pressure</code>, the simulation ran normally and the pump's
+delivery less slippage equals the reservoir's supply within the tolerance.
+Otherwise the point is not a balance of pump and reservoir, and <code>rate</code> is only
+what the reservoir supplies at <code>intake_pressure</code>:</p>
+<ul>
+<li><code>"pumped_off"</code>: the pump could lift more than the reservoir supplies even
+  at the lowest intake pressure allowed: the well then produces what the
+  reservoir delivers at that pressure and the pump runs partly empty (fluid
+  pound), which the simulator does not model;</li>
+<li><code>"flowing"</code>: delivery and supply balance at an intake pressure that is not
+  below the pump discharge pressure, where both valves stay open and the well
+  flows through the pump, which the simulator does not model (it counts the
+  plunger displacement only, so <code>rate</code> is a lower bound);</li>
+<li><code>"pump_tagging"</code>: the plunger hits the standing valve at the intake
+  pressures where delivery would balance supply; the point returned is the
+  highest intake pressure found at which it tags (above it the pump delivers
+  more than the reservoir supplies, so the well draws down into tagging);</li>
+<li><code>"plunger_not_converged"</code>: likewise, with simulations whose plunger
+  boundary condition could not be solved;</li>
+<li><code>"not_converged"</code>: no intake pressure was found at which delivery and
+  supply agree within the tolerance (the delivery jumps past the supply).</li>
+</ul>
               </div>
             </td>
           </tr>
@@ -1900,6 +1929,12 @@ then rises with the rate can cut the inflow curve twice, and only the higher rat
 a stable operating point. If the outflow curve is above the inflow curve at every
 scanned rate, rates below the first one are tried by halving it (down to about a
 millionth of it) before reporting <code>"no_flow"</code>.</p>
+<p>The result is <code>"ok"</code> only if the two curves agree to within <code>100 × tolerance</code>
+times the reservoir pressure (0.01 % of it by default) at both ends of the last
+bisection interval, which encloses the returned rate. A sign change of their
+difference that is not an intersection is reported by its own <code>status</code> (see
+:class:<code>NodalResult</code>): the outflow curve ending (NaN) below the inflow curve, or a
+jump of one of the curves.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1970,7 +2005,8 @@ millionth of it) before reporting <code>"no_flow"</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Relative tolerance on the rate (positive).</p>
+                <p>Relative tolerance on the rate (positive); it also sets how closely the curves
+must agree in pressure for the status <code>"ok"</code>.</p>
               </div>
             </td>
             <td>
@@ -2003,8 +2039,11 @@ millionth of it) before reporting <code>"no_flow"</code>.</p>
               <div class="doc-md-description">
                 <p>Stock-tank liquid rate (m³/s) and node pressure (Pa, absolute) at the operating
 point, with <code>status</code> <code>"ok"</code>. If the inflow curve is above the outflow curve
-at every scanned rate, the maximum inflow rate and its pressure; if the curves
-do not cross (<code>status</code> <code>"no_flow"</code>), a rate of 0 and the reservoir pressure.</p>
+at every scanned rate, the maximum inflow rate and its pressure (<code>status</code>
+<code>"inflow_above_outflow"</code>, or <code>"ok"</code> if the curves meet exactly there); if
+the outflow curve is above the inflow curve at every rate (<code>"no_flow"</code>), a
+rate of 0 and the reservoir pressure; for <code>"outflow_undefined"</code> and
+<code>"discontinuous"</code>, the rate at which the difference changes sign.</p>
               </div>
             </td>
           </tr>
@@ -2072,9 +2111,13 @@ with the rate:</p>
 <code>inflow.rate(p + pressure_below_pump)</code> and the pump delivers the stock-tank liquid
 of its displacement less the plunger slippage (when a clearance is given); the
 delivered rate rises with <code>p</code> while the supply falls, and the intake pressure where
-they agree is found by bisection. Warnings from the intermediate simulations (for
-example correlation-range warnings at low intake pressures) are not repeated; check
-<code>pump.status</code> of the result.</p>
+they agree is found by bisection.</p>
+<p>The result is <code>"ok"</code> only if the simulation at the returned intake pressure ran
+normally (<code>pump.status</code> <code>"ok"</code>) and its delivery matches the supply within
+<code>tolerance</code>; any other outcome has its own <code>status</code> (see
+:class:<code>RodPumpOperatingPoint</code>). Warnings from the intermediate simulations (for
+example correlation-range warnings at low intake pressures) are not repeated; those
+of the simulation that is returned are.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2429,7 +2472,10 @@ displacement.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Relative tolerance on the rate.</p>
+                <p>Relative tolerance on the rate: the largest difference between the pump's
+delivery and the reservoir's supply, as a fraction of the larger of the two.
+Rates below this fraction of the maximum inflow rate count as zero (a pump that
+delivers nothing balances the reservoir at its static pressure).</p>
               </div>
             </td>
             <td>
@@ -2462,8 +2508,9 @@ displacement.</p>
               <div class="doc-md-description">
                 <p>Stock-tank liquid rate (m³/s), pump intake and flowing bottomhole pressures (Pa,
 absolute), plunger slippage (m³/s at pump conditions) and the pump simulation at
-the operating point. <code>status</code> is <code>"pumped_off"</code> when the pump could lift
-more than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
+the operating point. <code>status</code> is <code>"ok"</code> only for a balance of pump and
+reservoir; for example it is <code>"pumped_off"</code> when the pump could lift more
+than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
               </div>
             </td>
           </tr>
@@ -2487,7 +2534,56 @@ more than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>If the reservoir pressure is too low for the well to produce above the minimum
-intake pressure.</p>
+intake pressure; if <code>points_per_cycle</code> is too small to give every rod section
+two grid elements (the message gives the smallest value that does, see
+:func:<code>~rodlift.rodpump.minimum_points_per_cycle</code>), since the simulations would
+not be reliable at any intake pressure; or if the tubing traverse for the
+discharge pressure cannot reach the pump.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodliftWarning (rodlift.exceptions.RodliftWarning)" href="../exceptions/#rodlift.exceptions.RodliftWarning">RodliftWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The warnings of the simulation that is returned (for example a
+:class:<code>~rodlift.exceptions.SimulationWarning</code> when the plunger hits the
+standing valve or the well would flow without the pump).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ConvergenceWarning (rodlift.exceptions.ConvergenceWarning)" href="../exceptions/#rodlift.exceptions.ConvergenceWarning">ConvergenceWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If no balance was found (<code>status</code> <code>"not_converged"</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UnitsWarning (rodlift.exceptions.UnitsWarning)" href="../exceptions/#rodlift.exceptions.UnitsWarning">UnitsWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a pressure or temperature looks like psi/bar or °C/°F.</p>
               </div>
             </td>
           </tr>

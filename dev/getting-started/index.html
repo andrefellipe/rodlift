@@ -1572,6 +1572,24 @@ cycle (here the simulated card):</p>
 </div>
 <p>The default run continues until the card repeats from one cycle to the next; a
 <code>ConvergenceWarning</code> says when it did not.</p>
+<div class="admonition tip">
+<p class="admonition-title">Grid resolution</p>
+<p>The time step is the pumping period divided by <code>points_per_cycle</code>, and each rod
+section is divided into elements no shorter than the distance a stress wave travels
+in one step (about 5,100 m/s in steel). Every section needs at least two elements:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">minimum_points_per_cycle</span>
+
+<span class="n">minimum_points_per_cycle</span><span class="p">(</span><span class="n">rods</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>   <span class="c1"># smallest points_per_cycle for this string (about 129)</span>
+</code></pre></div>
+<p>The shortest section sets that number, and a slow pumping speed raises it: a 100 m
+section of sinker bars at 8 strokes/min needs 770 points. With fewer points the
+equations are not solved in that section and the loads and rates can be far from
+the solution. <code>simulate</code> then still returns its numbers, with <code>result.status</code> set
+to <code>"under_resolved"</code> and a <code>SimulationWarning</code> that states the points needed;
+<code>rod_pump_operating_point</code> raises an error instead. <code>points_per_cycle</code> can be as
+large as 25,000 (enough for a single 25 ft rod at 4 strokes/min); the run time
+grows in proportion to it.</p>
+</div>
 <h3 id="design-checks">Design checks<a class="headerlink" href="#design-checks" title="Permanent link">&para;</a></h3>
 <p>The rod stresses of the simulation go on the modified Goodman diagram (Grade D rods by
 default), and the card against the ratings in a pumping unit's API designation:</p>
@@ -1581,13 +1599,19 @@ default), and the card against the ratings in a pumping unit's API designation:<
     <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">],</span>  <span class="c1"># 0.9</span>
 <span class="p">)</span>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percent of the allowable stress per section, top first (69, 63)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, True): the bottom rods are compressed on the downstroke</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, False): no section goes into effective compression</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># True: within the allowable stress and no compression</span>
 
-<span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-160D-173-100"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">)</span>
-<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># peak polished-rod load, % of 17,300 lbf (about 69.5)</span>
+<span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">)</span>
+<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># peak polished-rod load, % of 21,300 lbf (about 56.5)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">critical_speed</span>              <span class="c1"># strokes/min for this stroke (about 18.2)</span>
 </code></pre></div>
 <p>Pass a <code>torque_analysis</code> result as the third argument to check the gearbox torque too.</p>
+<p>The Goodman check uses the true stress in the rods. Compression is judged on the
+<em>effective</em> load, the true load plus the local fluid pressure times the rod
+cross-section: at the bottom of the string the true load is negative on every downstroke
+(the tubing pressure pushes on the rod end), but that hydrostatic load cannot buckle a
+rod, whereas a negative effective load can.</p>
 <p>The intake pressure itself can come from an acoustic fluid level: casinghead pressure,
 gas column and the annular liquid column, lightened by the gas bubbling through it:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">pump_intake_pressure</span>
@@ -1626,10 +1650,14 @@ pressure (the pump is set at the perforations unless <code>pressure_below_pump</
     <span class="n">damping_viscosity</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
     <span class="n">plunger_clearance</span><span class="o">=</span><span class="mf">0.006</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">plunger_length</span><span class="o">=</span><span class="mi">48</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": the pump's delivery and the inflow agree here</span>
 <span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (about 37.6)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span>               <span class="c1"># Pa</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, the simulation at the operating point</span>
 </code></pre></div>
+<p>Check <code>op.status</code>: any other value means the point returned is not a balance of pump
+and reservoir (for example <code>"pumped_off"</code>, <code>"pump_tagging"</code> or <code>"flowing"</code>). The
+warnings of the simulation at the returned point are passed on.</p>
 <p>For a flowing well, <code>operating_point</code> intersects the inflow curve with the tubing's
 outflow curve, built from pressure traverses:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">VogelIPR</span>
@@ -1643,14 +1671,12 @@ outflow curve, built from pressure traverses:</p>
     <span class="n">bottom_temperature</span><span class="o">=</span><span class="mf">360.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">),</span> <span class="n">outflow</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">status</span>                         <span class="c1"># "ok": the two curves meet at this rate</span>
 <span class="n">r</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">pressure</span>       <span class="c1"># m³/d and flowing bottomhole pressure, Pa</span>
 </code></pre></div>
-<div class="admonition tip">
-<p class="admonition-title">Grid resolution</p>
-<p>The scheme needs a grid spacing of at least the speed of sound times the time step.
-If a rod section ends up with fewer than two elements, rodlift warns: increase
-<code>points_per_cycle</code> (a few hundred is typical).</p>
-</div>
+<p>Here too <code>r.status</code> is <code>"ok"</code> only for a true intersection; <code>"no_flow"</code>,
+<code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> (the outflow curve could not be computed
+up to the crossing) and <code>"discontinuous"</code> say why there is none.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p><a href="../well-design/">Designing a rod-pumped well</a> puts these pieces together for one well,
 from the well test to a checked pump, rod string and pumping unit.</p>
