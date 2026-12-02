@@ -7,6 +7,7 @@ title: "rodlift: sucker-rod pumping, multiphase well flow and black-oil fluid pr
 authors:
   - given-names: Andre
     family-names: Fellipe
+    orcid: "https://orcid.org/0009-0003-1938-3435"
 repository-code: "https://github.com/andrefellipe/rodlift"
 url: "https://rodlift.andrefellipelabs.com"
 license: Apache-2.0
