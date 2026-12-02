@@ -6,6 +6,10 @@
   electric-analog model of a conventional unit). The wave equation is run with damping
   factor 0.1; its minimum polished-rod load comes out lower than RP 11L's (wider load
   range), so that comparison has a wider tolerance.
+* Examples 4.14 and 4.15 are volumetric efficiencies of the pump: the stock-tank liquid
+  that a displaced volume holds when part of it is taken by leaked liquid (Eq. 4.91) or
+  by free gas (Eq. 4.92), which is what :func:`rodlift.rodpump.surface_liquid_rate`
+  computes.
 
 All cases use the default (conventional-unit) polished-rod motion, the default grid of
 the simulator (a time step of 5 ms), a fluid of the stated specific gravity, no annulus
@@ -18,14 +22,16 @@ and Long-Stroke Rod Pumping*. Gulf Professional Publishing, Waltham, MA.
 
 from __future__ import annotations
 
+import dataclasses
 import warnings
 from typing import Any
 
 import numpy as np
 import pytest
 
+from rodlift import units
 from rodlift.exceptions import RodliftWarning
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, PVTTable
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -33,7 +39,9 @@ from rodlift.rodpump import (
     RodString,
     SurfaceMotion,
     Tubing,
+    free_gas_fraction,
     simulate,
+    surface_liquid_rate,
 )
 
 IN, FT, LBF, HP, PSI, ATM = 0.0254, 0.3048, 4.4482216152605, 745.69987, 6894.757, 101_325.0
@@ -146,3 +154,75 @@ def test_api_rp_11l_examples(case: str, expected: dict[str, float]) -> None:
     # Wave equation: wider load range than the RP 11L correlation.
     assert r.minimum_polished_rod_load / LBF == pytest.approx(expected["mprl"], rel=0.15)
     assert r.minimum_polished_rod_load / LBF < expected["mprl"]
+
+
+# --------------------------------------------------------------------------- #
+# Volumetric efficiency of the pump (Sec. 4.5.3)
+# --------------------------------------------------------------------------- #
+def test_example_4_14_volumetric_efficiency_with_pump_leakage() -> None:
+    """500 STB/d of oil and 100 of water, Bo = 1.05, Bw = 1.00, 58 bpd of leakage.
+
+    Eq. 4.91: the pump displaces the oil, the water and the leaked liquid, 683 bpd, and
+    its volumetric efficiency is 88 %; the same displacement without the leak would
+    deliver 655.7 STB/d, 96 %.
+    """
+    # An oil whose volume factor is 1.05 with all its gas in solution, and water at
+    # 60 °F, where its volume factor is 1.00.
+    table = PVTTable(pressure=(1.0e6, 3.0e6), rs=(40.0, 40.0), bo=(1.05, 1.05), bubble_point=1.0e6)
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=40.0, water_cut=100 / 600, pvt_table=table)
+    pressure, temperature = 2.0e6, float(units.degf_to_k(60.0))
+    props = fluid.properties(pressure, temperature)
+    assert (float(props.bo), float(props.bw)) == (1.05, 1.0)
+    assert free_gas_fraction(fluid, pressure, temperature) == 0.0
+    displacement = (500 * 1.05 + 100 * 1.00 + 58) * BPD
+    assert displacement / BPD == pytest.approx(683.0)
+    delivered = surface_liquid_rate(fluid, pressure, temperature, displacement - 58 * BPD)
+    assert delivered / BPD == pytest.approx(600.0, rel=1e-9)
+    assert delivered / displacement == pytest.approx(0.88, abs=0.005)
+    without_leak = surface_liquid_rate(fluid, pressure, temperature, displacement)
+    assert without_leak / BPD == pytest.approx(655.7, abs=0.05)
+    assert without_leak / displacement == pytest.approx(0.96, abs=0.005)
+
+
+def test_example_4_15_volumetric_efficiency_with_all_the_gas_pumped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """1,000 STB/d of oil, 100 of water, 100 scf/bbl of gas, 150 °F, 300 psi: 58.9 %.
+
+    Eq. 4.92 with the fluid properties of the example gives its 58.9 % to the printed
+    digits. With rodlift's own properties at 314.7 psia the result is 60.3 %: the example
+    takes Standing's solution gas at 300 psi and in a shortened form (34.5 scf/STB,
+    against 39.6), and a different z-factor (0.969 against 0.974).
+    """
+    oil, water, glr = 1000.0, 100.0, 100.0  # STB/d, STB/d, scf per bbl of liquid
+    fluid = BlackOil(
+        api=30.0,
+        gas_sg=0.6,
+        gor=float(units.scf_per_stb_to_m3_per_m3(glr * (oil + water) / oil)),
+        water_cut=water / (oil + water),
+    )
+    pressure, temperature = 314.7 * PSI, float(units.degf_to_k(150.0))
+    own = fluid.properties(pressure, temperature)
+    efficiency = surface_liquid_rate(fluid, pressure, temperature, 1.0)
+    assert efficiency == pytest.approx(0.603, abs=0.001)
+    assert efficiency == pytest.approx(0.589, rel=0.03)
+    assert units.m3_per_m3_to_scf_per_stb(float(own.rs)) == pytest.approx(39.6, abs=0.1)
+    assert float(own.bo) == pytest.approx(1.053, abs=0.003)
+    assert float(own.bw) == pytest.approx(1.018, abs=0.001)
+    assert float(own.z) == pytest.approx(0.969, abs=0.006)
+
+    # The example's own values: Rs = 34.5 scf/STB, Bo = 1.053, Bw = 1.018 and
+    # Bg = 0.053 cu ft/scf (a ratio of volumes, the same number in m³/m³).
+    printed = dataclasses.replace(
+        own, rs=units.scf_per_stb_to_m3_per_m3(34.5), bo=1.053, bw=1.018, bg=0.053, rw=0.0
+    )
+    monkeypatch.setattr(BlackOil, "properties", lambda self, p, t: printed)
+    assert surface_liquid_rate(fluid, pressure, temperature, 1.0) == pytest.approx(
+        0.589, abs=0.0005
+    )
+    # The same number from the free-gas fraction: liquid volume over total volume, over
+    # the liquid volume factor.
+    liquid_fvf = (oil * 1.053 + water * 1.018) / (oil + water)
+    gas = free_gas_fraction(fluid, pressure, temperature)
+    assert gas == pytest.approx(0.382, abs=0.001)
+    assert (1.0 - gas) / liquid_fvf == pytest.approx(0.589, abs=0.0005)

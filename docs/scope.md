@@ -78,9 +78,14 @@ each one has been checked.
   load-versus-position card to a time series is left to the user.
 - **Plunger slippage** (`plunger_slippage`, `plunger_clearance`) is a separate
   calculation from the empirical equations of Patterson et al. or laminar gap-flow
-  theory; `simulate` does not subtract it from the delivered rate. The empirical
-  equations were fitted to water tests with 1.5-2 in metal plungers; soft-packed
-  plungers, worn or scored barrels and leaking valves are not modelled.
+  theory; `simulate` does not subtract it from the delivered rate.
+  `rod_pump_operating_point` does: the leaked liquid fills part of the barrel in place
+  of fluid from the well, so it comes off the volume that the pump takes in (Takacs
+  2015, Eq. 4.91), and with free gas at the intake the liquid delivered falls by less
+  than the slippage. The leak does not enter the simulated chamber, so its help in
+  compressing the gas is not counted. The empirical equations were fitted to water
+  tests with 1.5-2 in metal plungers; soft-packed plungers, worn or scored barrels and
+  leaking valves are not modelled.
 - **Design checks** (`rod_string_loading`, `check_pumping_unit`) compare a simulated or
   diagnosed card with the rod material and the pumping unit's ratings: the modified
   Goodman diagram for steel rods (API RP 11BR, with the high-strength and

@@ -86,9 +86,14 @@ mostra, método por método, como cada um foi conferido.
   versus posição em uma série temporal fica a cargo do usuário.
 - **Escorregamento no pistão** (`plunger_slippage`, `plunger_clearance`): é um cálculo
   à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
-  laminar em folgas; `simulate` não o subtrai da vazão entregue. As equações empíricas
-  foram ajustadas a testes com água e pistões metálicos de 1,5 a 2 in; pistões com
-  anéis ou copos, camisas gastas ou riscadas e válvulas com vazamento não são modelados.
+  laminar em folgas; `simulate` não o subtrai da vazão entregue.
+  `rod_pump_operating_point` subtrai: o líquido que escorrega ocupa parte da camisa no
+  lugar do fluido do poço, de modo que ele sai do volume que a bomba admite (Takacs
+  2015, Eq. 4.91), e, com gás livre na sucção, a vazão de líquido entregue cai menos do
+  que o escorregamento. O escorregamento não entra na câmara simulada, de modo que a
+  sua ajuda na compressão do gás não é contada. As equações empíricas foram ajustadas a
+  testes com água e pistões metálicos de 1,5 a 2 in; pistões com anéis ou copos, camisas
+  gastas ou riscadas e válvulas com vazamento não são modelados.
 - **Verificações de projeto** (`rod_string_loading`, `check_pumping_unit`): comparam uma
   carta simulada ou diagnosticada com o material das hastes e com as capacidades
   nominais da unidade de bombeio: o diagrama de Goodman modificado para hastes de aço
