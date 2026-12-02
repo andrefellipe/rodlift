@@ -1367,7 +1367,9 @@ procedure for flowing and rod-pumped wells.</p>
 <li>:func:<code>rod_pump_operating_point</code> — the rate of a rod-pumped well: the pump intake
   pressure at which the liquid the pump delivers (from :func:<code>rodlift.rodpump.simulate</code>,
   less plunger slippage) equals what the reservoir supplies, with the node at the pump
-  intake as in Schmidt &amp; Doty [Schmidt1989]_.</li>
+  intake as in Schmidt &amp; Doty [Schmidt1989]_. The liquid that slips past the plunger
+  fills part of the barrel in place of fluid from the well, so the slippage comes off
+  the volume that the pump takes in (Takacs, Eq. 4.91).</li>
 </ul>
 
 
@@ -2117,6 +2119,12 @@ of the fluid it takes in (<code>liquid_rate</code> of the simulation, from the e
 plunger stroke) less the plunger slippage (when a clearance is given); the delivered
 rate rises with <code>p</code> while the supply falls, and the intake pressure where they
 agree is found by bisection.</p>
+<p>The liquid that slips past the plunger on the upstroke comes back into the barrel
+and fills part of it in place of fluid from the well. The volume that the pump takes
+in is therefore shared between the two, as in Takacs' Eq. 4.91 [Takacs2015]_, and
+the liquid delivered falls in proportion to the volume left for the well's fluid.
+With free gas at the intake, a volume of slippage displaces that volume of gas and
+liquid together, so the liquid delivered falls by less than the slippage.</p>
 <p>The result is <code>"ok"</code> only if the simulation at the returned intake pressure ran
 normally (<code>pump.status</code> <code>"ok"</code>) and its delivery matches the supply within
 <code>tolerance</code>; any other outcome has its own <code>status</code> (see

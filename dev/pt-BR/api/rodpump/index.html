@@ -11215,10 +11215,16 @@ Getting started page of the documentation for a worked example of that function.
         <p>Plunger slippage: liquid leaking back past the plunger of a sucker-rod pump.</p>
 <p>On the upstroke the travelling valve is closed and the pressure difference across the
 plunger (pump discharge pressure minus barrel pressure) drives liquid down through the
-plunger-barrel clearance. The leaked volume does not reach the surface: the delivered
-rate is the pump displacement less the slippage (Takacs [Takacs2015]_, Eq. 4.91). Every
-method returns the rate averaged over the pumping cycle, in m³/s at pump conditions, to
-be compared with <code>RodPumpResult.pump_displacement</code>; the numeric arguments may be
+plunger-barrel clearance. The leaked liquid comes back into the barrel and fills part of
+it in place of fluid from the well: the volume that the pump takes in from the well is
+its displacement less the slippage (Takacs [Takacs2015]_, Eq. 4.91), and the liquid
+delivered is the liquid of that volume. With free gas at the intake a volume of slippage
+therefore displaces that volume of gas and liquid together, and the liquid delivered
+falls by less than the slippage (this is how
+:func:<code>rodlift.nodal.rod_pump_operating_point</code> counts it). Every method returns the rate
+averaged over the pumping cycle, in m³/s at pump conditions, to be set against
+<code>RodPumpResult.pump_displacement</code> or, with free gas in the pump, against the volume
+taken in over <code>RodPumpResult.effective_pump_stroke</code>; the numeric arguments may be
 arrays, broadcast together.</p>
 
 

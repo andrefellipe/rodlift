@@ -2203,6 +2203,12 @@
   the plunger. A plunger that stands still (held by a chamber full of liquid, or before
   the first stress wave reaches it) now keeps the direction in which it last moved; a
   velocity of exactly zero used to count as upward.</li>
+<li><strong>Plunger slippage in <code>rod_pump_operating_point</code> is documented for what it does</strong>
+  (#66). The liquid that leaks past the plunger fills part of the barrel in place of
+  fluid from the well, so it comes off the volume that the pump takes in, as in Takacs
+  (2015), Eq. 4.91; with free gas at the intake the liquid delivered falls by less than
+  the slippage. No result changes: the review of 0.3.0 had taken this for an error. The
+  handbook's Examples 4.14 (leakage) and 4.15 (free gas) are now tests.</li>
 </ul>
 <h3 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h3>
 <ul>
