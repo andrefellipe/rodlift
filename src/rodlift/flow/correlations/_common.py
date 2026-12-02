@@ -16,6 +16,7 @@ import functools
 import math
 from collections.abc import Callable
 
+from rodlift.exceptions import CorrelationDomainError
 from rodlift.flow._field import (
     GC,
     RE_FIELD,
@@ -83,8 +84,23 @@ def duns_ros_mist(s: FieldState) -> FieldGradient:
     rho_m = s.rho_l * lam + s.rho_g * (1.0 - lam)
     elevation = rho_m * math.sin(s.theta) / 144.0
     ek = rho_m * vm * vsg / (GC * s.p * 144.0)
-    _, accel = kinetic_acceleration(elevation, friction, ek)
-    return FieldGradient(friction, elevation, accel, lam, FlowRegime.ANNULAR)
+    _, accel, capped = kinetic_acceleration(elevation, friction, ek)
+    return FieldGradient(friction, elevation, accel, lam, FlowRegime.ANNULAR, capped)
+
+
+def require_lighter_gas(s: FieldState, name: str) -> None:
+    """Raise :class:`CorrelationDomainError` unless the gas is lighter than the liquid.
+
+    Bubble-rise velocities and flow-pattern groups take roots of, or divide by,
+    ``ρ_L − ρ_g``. A black-oil model can return a gas denser than the oil far outside
+    its range (a light, gas-rich oil at very high pressure).
+    """
+    if s.rho_g >= s.rho_l:
+        msg = (
+            f"{name} needs a gas lighter than the liquid; the gas density is "
+            f"{s.rho_g / s.rho_l:.3g} times the liquid density"
+        )
+        raise CorrelationDomainError(msg)
 
 
 def two_phase(

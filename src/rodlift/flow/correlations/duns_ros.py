@@ -222,7 +222,8 @@ def _bubble_slug(s: FieldState, region: int) -> FieldGradient:
     else:
         vs = float(sn / (1.938 * (s.rho_l / s.sigma) ** 0.25))
         a = vs - s.vsg - s.vsl
-        hl = max((a + math.sqrt(a * a + 4.0 * vs * s.vsl)) / (2.0 * vs), lam)
+        # min: the root can exceed 1 by round-off when there is almost no gas.
+        hl = min(max((a + math.sqrt(a * a + 4.0 * vs * s.vsl)) / (2.0 * vs), lam), 1.0)
     rho_s = s.rho_l * hl + s.rho_g * (1.0 - hl)
     elevation = rho_s * math.sin(s.theta) / 144.0
     regime = FlowRegime.BUBBLE if region == _BUBBLE else FlowRegime.SLUG

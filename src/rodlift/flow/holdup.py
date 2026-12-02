@@ -310,6 +310,8 @@ _DK_LOG_HL: Final = np.log10(_DK_HL)
 
 def _dukler(s: FieldState) -> float:
     lam = s.lam
+    if lam >= 1.0:  # no gas to within round-off: the chart's end point
+        return 1.0
     log_lam = math.log10(lam)
     mu_ns = s.mu_ns
     hl = lam

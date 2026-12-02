@@ -29,7 +29,7 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
-from rodlift.flow.correlations._common import two_phase
+from rodlift.flow.correlations._common import require_lighter_gas, two_phase
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -99,8 +99,8 @@ def _annular(s: FieldState) -> FieldGradient:
     friction = fc * rho_c * vg**2 / (2.0 * GC * s.d * 144.0)
     elevation = rho_c * math.sin(s.theta) / 144.0
     ek = rho_c * vg**2 / (GC * s.p * 144.0)
-    _, accel = kinetic_acceleration(elevation, friction, ek)
-    return FieldGradient(friction, elevation, accel, 1.0 - hg, FlowRegime.ANNULAR)
+    _, accel, capped = kinetic_acceleration(elevation, friction, ek)
+    return FieldGradient(friction, elevation, accel, 1.0 - hg, FlowRegime.ANNULAR, capped)
 
 
 def _regime(s: FieldState) -> FlowRegime:
@@ -164,6 +164,12 @@ def hasan_kabir(state: FlowState) -> GradientResult:
     The other relations do not depend on the deviation [HasanKabir1988b]_; the
     hydrostatic term uses ρ_m g cos θ.
 
+    Raises
+    ------
+    CorrelationDomainError
+        If the gas is not lighter than the liquid (the rise velocities and the
+        flow-pattern transitions take roots of ``ρ_L − ρ_g``).
+
     Warns
     -----
     CorrelationRangeWarning
@@ -172,6 +178,7 @@ def hasan_kabir(state: FlowState) -> GradientResult:
         the actual inclination.
     """
     s = to_field(state)
+    require_lighter_gas(s, "Hasan & Kabir")
     if s.theta < 0.0:
         warnings.warn(
             "Hasan & Kabir is a model for upward flow; downward flow uses its horizontal "

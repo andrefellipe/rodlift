@@ -193,6 +193,13 @@ class GradientResult:
         In-situ (slip) liquid volume fraction.
     regime
         Flow regime identified by the correlation.
+    critical_flow
+        True when the kinetic-energy group ``E_k`` of the acceleration term,
+        ``dp/dL = (elevation + friction)/(1 − E_k)``, reached its cap of 0.95: the flow
+        is at or beyond critical (choked) flow, which cannot exist in a pipe. The
+        gradient is then the capped value, not a prediction of the correlation. Always
+        False for correlations that neglect the acceleration term or compute it from
+        the segment ends.
     """
 
     friction: float
@@ -200,6 +207,7 @@ class GradientResult:
     acceleration: float
     holdup: float
     regime: FlowRegime = FlowRegime.UNKNOWN
+    critical_flow: bool = False
 
     @property
     def total(self) -> float:

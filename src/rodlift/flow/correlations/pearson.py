@@ -16,7 +16,7 @@ from typing import Final
 
 from rodlift._interp import interp1, interp2
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
-from rodlift.flow.correlations._common import two_phase
+from rodlift.flow.correlations._common import require_lighter_gas, two_phase
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["pearson"]
@@ -58,6 +58,7 @@ _SLIP_Y: Final = (0.0, 0.23, 0.3, 0.447, 0.556, 0.653, 0.716)
 
 
 def _pearson(s: FieldState) -> FieldGradient:
+    require_lighter_gas(s, "Griffith, Lau, Hon & Pearson")
     theta_deg = math.degrees(s.theta)
     quality = 100.0 * s.wg / (s.wl + s.wg)
     quality = min(max(quality, 1.0), 100.0)
@@ -116,5 +117,11 @@ def pearson(state: FlowState) -> GradientResult:
     The chart values are digitised from a low-quality figure, so results carry the
     corresponding uncertainty. Developed for upward flow; for downward flow the drift
     velocity is taken against the flow direction.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the gas is not lighter than the liquid (the dimensionless velocities take
+        the root of ``ρ_L − ρ_G``).
     """
     return to_result(_pearson(to_field(state)))

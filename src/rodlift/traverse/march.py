@@ -59,7 +59,7 @@ from rodlift.traverse.temperature import (
 __all__ = ["TraverseResult", "TraverseStatus", "flanigan_factor", "pressure_traverse"]
 
 TraverseStatus: TypeAlias = Literal[
-    "ok", "below_atmospheric", "not_converged", "out_of_correlation_domain"
+    "ok", "below_atmospheric", "not_converged", "out_of_correlation_domain", "critical_flow"
 ]
 
 # Correlations whose acceleration term is computed from the states at both segment ends.
@@ -128,7 +128,11 @@ class TraverseResult:
         descending pipe (arrays stop at the last valid node);
         ``"out_of_correlation_domain"`` if the correlation cannot be evaluated in some
         segment (:class:`~rodlift.exceptions.CorrelationDomainError`; arrays stop
-        before it); ``"not_converged"`` if some segment hit the iteration limit, or has
+        before it); ``"critical_flow"`` if the gradient of some segment was computed
+        with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
+        critical (choked) flow and the conditions cannot exist in the pipe (see
+        :attr:`rodlift.flow.GradientResult.critical_flow`; arrays stop before it);
+        ``"not_converged"`` if some segment hit the iteration limit, or has
         no consistent pressure change because the gradient jumps across it (e.g. at a
         flow-regime boundary; the step then ends at the jump). The last estimate is
         kept. A stop is also reported with a
@@ -330,6 +334,10 @@ class _Marcher:
         Returns ``None`` when the converged pressure would be below atmospheric: marching
         with the flow, or against it on a descending pipe (where the pressure falls
         toward the inlet).
+
+        If a trial whose gradient is flagged ``critical_flow`` sends the next trial to a
+        pressure where the fluid model fails, the flagged trial is returned for the
+        caller to stop the traverse.
         """
         sign = 1.0 if self.with_flow else -1.0
         # Trial pressures are kept above atmospheric; only a step that keeps asking for
@@ -348,7 +356,14 @@ class _Marcher:
                     return None
                 dp = max_drop * (1.0 - 1e-6) if dp > 0 else -max_rise * (1.0 - 1e-6)
             p1 = p0 - sign * dp
-            result, state = self.gradient(p0, p1, t0, t1, sec, dl)
+            try:
+                result, state = self.gradient(p0, p1, t0, t1, sec, dl)
+            except InvalidInputError:
+                if result is None or state is None or prev is None or not result.critical_flow:
+                    raise
+                # The capped gradient of the previous trial (it can be of tens of MPa/m)
+                # put this one at a pressure outside the fluid model: report that trial.
+                return _SegmentSolution(p0 - sign * prev[0], result, state, n_it, "ok", prev[0])
             dpc = result.total * dl
             capped = capped + 1 if dpc >= max_drop or -dpc >= max_rise else 0
             tol = self.tolerance * max(abs(dp), 1e-9)
@@ -468,6 +483,15 @@ def pressure_traverse(
         Check ``status`` (or ``complete``): a traverse that stops early returns the
         part computed so far.
 
+    Warns
+    -----
+    RodliftWarning
+        When the traverse stops before the end of the pipe: the pressure would fall
+        below atmospheric, the correlation cannot be evaluated, or the flow is at or
+        beyond critical (see ``status`` in :class:`TraverseResult`).
+    ConvergenceWarning
+        When a segment does not converge (``status`` is ``"not_converged"``).
+
     Examples
     --------
     Flowing bottomhole pressure of a 2000 m vertical well producing 300 m³/d of liquid
@@ -545,6 +569,16 @@ def pressure_traverse(
             status = "out_of_correlation_domain"
             warnings.warn(
                 f"traverse stopped in segment {i} of {len(segs)}: {exc}",
+                RodliftWarning,
+                stacklevel=2,
+            )
+            break
+        if sol is not None and sol.gradient.critical_flow:
+            status = "critical_flow"
+            warnings.warn(
+                f"traverse stopped in segment {i} of {len(segs)}: the flow is at or "
+                "beyond critical (choked) flow, where the kinetic-energy term of the "
+                "pressure gradient is capped; the result ends where it stopped",
                 RodliftWarning,
                 stacklevel=2,
             )

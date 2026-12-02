@@ -315,9 +315,7 @@ def test_black_oil(cases: list[dict[str, Any]]) -> None:
     )
     p = u.psi_to_pa(_col(cases, "inputs", "p"))
     t = u.degf_to_k(_col(cases, "inputs", "t"))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", CorrelationRangeWarning)
-        props = fluid.properties(p, t)
+    props = fluid.properties(p, t)
     rtol, atol = tolerance("black_oil")
     saturated = np.asarray(props.bubble_point) > np.asarray(p)
     for name, conv in _FIELD_CONVERSIONS.items():

@@ -136,8 +136,8 @@ def _hagedorn_brown(s: FieldState, *, modified: bool) -> FieldGradient:
     friction = f * rho_n**2 * s.vm**2 / (2.0 * GC * rho_s * s.d * 144.0)
 
     ek = rho_s * s.vm * s.vsg / (GC * s.p * 144.0)
-    _, accel = kinetic_acceleration(elevation, friction, ek)
-    return FieldGradient(friction, elevation, accel, hl, FlowRegime.UNKNOWN)
+    _, accel, capped = kinetic_acceleration(elevation, friction, ek)
+    return FieldGradient(friction, elevation, accel, hl, FlowRegime.UNKNOWN, capped)
 
 
 @two_phase
@@ -147,7 +147,8 @@ def hagedorn_brown(state: FlowState) -> GradientResult:
     Holdup from the three published charts (it can fall below the no-slip holdup, a
     known weakness of the original method; it is limited to 1). Friction from the Moody
     friction factor at the two-phase Reynolds number, acceleration from ``E_k``
-    (capped at 0.95 near critical flow). The correlation identifies no flow regime.
+    (capped at 0.95 near critical flow, which the result reports as
+    ``critical_flow``). The correlation identifies no flow regime.
 
     Developed for vertical upward flow; for an inclined pipe only the elevation term
     uses the inclination. Single-phase states are delegated to

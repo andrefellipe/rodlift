@@ -25,7 +25,7 @@ from typing import Final
 
 from rodlift import units
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
-from rodlift.flow.correlations._common import duns_ros_mist, two_phase
+from rodlift.flow.correlations._common import duns_ros_mist, require_lighter_gas, two_phase
 from rodlift.flow.correlations.orkiszewski import interpolate_transition
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -89,6 +89,7 @@ def _slug(s: FieldState) -> FieldGradient:
 
 
 def _aziz(s: FieldState) -> FieldGradient:
+    require_lighter_gas(s, "Aziz, Govier & Fogarasi")
     nx, ny, n1, n2, n3 = _map(s)
     if nx <= n1:
         return _bubble(s)
@@ -99,7 +100,7 @@ def _aziz(s: FieldState) -> FieldGradient:
     if nx < n3:
         # As in the authors' program: the kinetic term only in mist flow.
         g = interpolate_transition(_slug(s), duns_ros_mist(s), (n3 - nx) / (n3 - n2))
-        return dataclasses.replace(g, acceleration=0.0)
+        return dataclasses.replace(g, acceleration=0.0, critical_flow=False)
     return duns_ros_mist(s)
 
 
@@ -127,5 +128,11 @@ def aziz_govier_fogarasi(state: FlowState) -> GradientResult:
 
     Friction factors from the Moody chart at ``N_Re = ρ_L v_m d/μ_L``. The acceleration
     term is included only in mist flow (as in the authors' program).
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the gas is not lighter than the liquid (the bubble-rise velocities take
+        roots of ``ρ_L − ρ_g``).
     """
     return to_result(_aziz(to_field(state)))

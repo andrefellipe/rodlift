@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import dataclasses
+import warnings
 from typing import Final
 
 from rodlift._typing import FloatOrArray
 from rodlift._validate import require_finite
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import oil as _oil
 
@@ -151,7 +152,11 @@ def pump_fluid(
     vented = gas_separation_efficiency * free / (1.0 - fw)
     if vented <= 0.0:
         return fluid
-    return dataclasses.replace(fluid, gor=fluid.gor - vented)
+    with warnings.catch_warnings():
+        # A PVT table then holds more solution gas than the admitted fluid carries, on
+        # purpose: Rs is limited to the lowered GOR.
+        warnings.simplefilter("ignore", RodliftWarning)
+        return dataclasses.replace(fluid, gor=fluid.gor - vented)
 
 
 def free_gas_fraction(

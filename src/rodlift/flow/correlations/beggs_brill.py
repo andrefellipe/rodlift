@@ -134,8 +134,8 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
     friction = f_tp * s.rho_ns * s.vm**2 / (2.0 * GC * s.d * 144.0)
     elevation = rho_s * math.sin(s.theta) / 144.0
     ek = rho_s * s.vm * s.vsg / (GC * s.p * 144.0)
-    _, accel = kinetic_acceleration(elevation, friction, ek)
-    return FieldGradient(friction, elevation, accel, hl, _REGIME[pattern])
+    _, accel, capped = kinetic_acceleration(elevation, friction, ek)
+    return FieldGradient(friction, elevation, accel, hl, _REGIME[pattern], capped)
 
 
 @two_phase

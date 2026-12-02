@@ -48,19 +48,40 @@ _F_R: Final = (1.0, 1.0, 0.98, 1.2, 1.25, 1.30, 1.25, 1.0, 1.0)
 _THIRTY_DEG: Final = math.radians(30.0)
 
 
+def _transition(exponent: float, s: FieldState) -> float:
+    """``10**exponent`` for a flow-pattern transition; a domain error if it overflows.
+
+    The transition equations are powers of ten of polynomials in the dimensionless
+    groups. Far outside the data (for example N_L above about 80, a very viscous cold
+    oil) they exceed the largest floating-point number.
+    """
+    try:
+        return float(10.0**exponent)
+    except OverflowError:
+        msg = (
+            "Mukherjee-Brill flow-pattern transition cannot be evaluated: the liquid "
+            f"viscosity number N_L = {s.n_l:.3g}, liquid velocity number N_Lv = "
+            f"{s.n_lv:.3g} or gas velocity number N_gv = {s.n_gv:.3g} is far outside "
+            "the range of the correlation"
+        )
+        raise CorrelationDomainError(msg) from None
+
+
 def _regime(s: FieldState) -> FlowRegime:
     """Flow pattern from the transition equations of [MukherjeeBrill1985b]_."""
     sin_t = math.sin(s.theta)
     n_l, n_lv, n_gv = s.n_l, s.n_lv, s.n_gv
     log_lv, log_gv = math.log10(n_lv), math.log10(n_gv)
-    n_gv_sm = 10.0 ** (1.401 - 2.694 * n_l + 0.521 * n_lv**0.329)
-    n_lv_st = 10.0 ** (
-        0.321 - 0.017 * n_gv - 4.267 * sin_t - 2.972 * n_l - 0.033 * log_gv**2 - 3.925 * sin_t**2
+    n_gv_sm = _transition(1.401 - 2.694 * n_l + 0.521 * n_lv**0.329, s)
+    n_lv_st = _transition(
+        0.321 - 0.017 * n_gv - 4.267 * sin_t - 2.972 * n_l - 0.033 * log_gv**2 - 3.925 * sin_t**2,
+        s,
     )
-    n_gv_bs = 10.0 ** (
-        0.431 + 1.132 * sin_t - 3.003 * n_l - 1.138 * log_lv * sin_t - 0.429 * log_lv**2 * sin_t
+    n_gv_bs = _transition(
+        0.431 + 1.132 * sin_t - 3.003 * n_l - 1.138 * log_lv * sin_t - 0.429 * log_lv**2 * sin_t,
+        s,
     )
-    n_lv_bs = 10.0 ** (log_gv + 0.940 + 0.074 * sin_t - 0.855 * sin_t**2 + 3.695 * n_l)
+    n_lv_bs = _transition(log_gv + 0.940 + 0.074 * sin_t - 0.855 * sin_t**2 + 3.695 * n_l, s)
 
     if n_gv >= n_gv_sm:
         return FlowRegime.ANNULAR
@@ -92,6 +113,15 @@ def _holdup(s: FieldState, regime: FlowRegime) -> float:
     return min(hl, 1.0)
 
 
+def _vanishing_holdup(s: FieldState, hl: float) -> CorrelationDomainError:
+    """Error for a holdup that underflows to zero (vanishing liquid rates, downhill)."""
+    msg = (
+        f"Mukherjee-Brill holdup vanishes (H_L = {hl:.3g}; liquid velocity number "
+        f"N_Lv = {s.n_lv:.3g} is outside the range of the correlation)"
+    )
+    return CorrelationDomainError(msg)
+
+
 def _wetted_angle(hl: float) -> float:
     """Angle δ subtended by the liquid chord: (δ - sin δ) / 2π = H_L (bisection)."""
     target = 2.0 * math.pi * hl
@@ -121,6 +151,8 @@ def _stratified(s: FieldState, hl: float) -> FieldGradient:
     a_l = area * hl
     a_g = area - a_l
     sd = math.sin(delta)
+    if delta - sd <= 0.0:  # a liquid layer too thin to have a hydraulic diameter
+        raise _vanishing_holdup(s, hl)
     d_hl = d * (delta - sd) / (delta + 2.0 * math.sin(delta / 2.0))
     d_hg = (
         d * (2.0 * math.pi - (delta - sd)) / (2.0 * math.pi - delta + 2.0 * math.sin(delta / 2.0))
@@ -142,6 +174,8 @@ def _stratified(s: FieldState, hl: float) -> FieldGradient:
 def _mukherjee_brill(s: FieldState) -> FieldGradient:
     regime = _regime(s)
     hl = _holdup(s, regime)
+    if hl <= 0.0:
+        raise _vanishing_holdup(s, hl)
     if regime == FlowRegime.STRATIFIED:
         return _stratified(s, hl)
 
@@ -154,8 +188,8 @@ def _mukherjee_brill(s: FieldState) -> FieldGradient:
         friction = f * s.vm**2 * rho_s / (2.0 * GC * s.d) / 144.0
     elevation = rho_s * math.sin(s.theta) / 144.0
     ek = rho_s * s.vm * s.vsg / (GC * s.p * 144.0)
-    _, accel = kinetic_acceleration(elevation, friction, ek)
-    return FieldGradient(friction, elevation, accel, hl, regime)
+    _, accel, capped = kinetic_acceleration(elevation, friction, ek)
+    return FieldGradient(friction, elevation, accel, hl, regime, capped)
 
 
 @two_phase
@@ -182,6 +216,11 @@ def mukherjee_brill(state: FlowState) -> GradientResult:
     ------
     CorrelationDomainError
         In stratified flow when the holdup correlation reaches 1 (very viscous liquids,
-        large ``N_L``), where the stratified geometry has no gas layer.
+        large ``N_L``), where the stratified geometry has no gas layer; when the holdup
+        correlation underflows to 0 (vanishing liquid rates in horizontal or downward
+        flow); and when a flow-pattern transition
+        equation, a power of ten of the dimensionless groups, exceeds the largest
+        floating-point number (for example ``N_L`` above about 80, a very viscous cold
+        oil).
     """
     return to_result(_mukherjee_brill(to_field(state)))

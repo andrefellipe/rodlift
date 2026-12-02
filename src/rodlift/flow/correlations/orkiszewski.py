@@ -35,7 +35,12 @@ from rodlift.flow._field import (
     to_field,
     to_result,
 )
-from rodlift.flow.correlations._common import duns_ros_mist, griffith_bubble, two_phase
+from rodlift.flow.correlations._common import (
+    duns_ros_mist,
+    griffith_bubble,
+    require_lighter_gas,
+    two_phase,
+)
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -171,6 +176,7 @@ def _distribution_coefficient(s: FieldState, *, modified: bool = False) -> float
 
 
 def _slug(s: FieldState, *, modified: bool = False) -> FieldGradient:
+    require_lighter_gas(s, "Orkiszewski slug flow")
     vb = bubble_rise_velocity(s, "orkiszewski")
     vm = s.vm
     gamma = _distribution_coefficient(s, modified=modified)
@@ -212,6 +218,7 @@ def interpolate_transition(
         w * slug.acceleration + (1.0 - w) * mist.acceleration,
         w * slug.holdup + (1.0 - w) * mist.holdup,
         FlowRegime.TRANSITION,
+        slug.critical_flow or mist.critical_flow,
     )
 
 
@@ -254,6 +261,12 @@ def orkiszewski(state: FlowState) -> GradientResult:
     flow is the one equivalent to the slug mixture density; since Γ may be negative it
     can be slightly below the no-slip holdup. Formulas as summarised by
     Brill & Mukherjee [BrillMukherjee1999]_.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the gas is not lighter than the liquid, in slug flow (the holdup divides by
+        ``ρ_L − ρ_g``).
     """
     return to_result(_orkiszewski(to_field(state)))
 
@@ -275,5 +288,11 @@ def orkiszewski_modified(state: FlowState) -> GradientResult:
       is used, with friction ``f ρ_n v_m²/(2d)`` and the no-slip Reynolds number.
 
     Units in the formulas: μ in cP, d in ft, v in ft/s.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the gas is not lighter than the liquid, in slug flow (the holdup divides by
+        ``ρ_L − ρ_g``).
     """
     return to_result(_orkiszewski(to_field(state), modified=True))

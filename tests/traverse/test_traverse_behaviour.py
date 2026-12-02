@@ -136,7 +136,6 @@ def test_result_arrays_and_patterns() -> None:
     assert max(r.iterations) < 200
 
 
-@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
 def test_below_atmospheric_detected() -> None:
     with pytest.warns(RodliftWarning, match="below atmospheric"):
         r = _traverse(start="inlet", p=2.0e6, rate=50.0 / 86400.0)
@@ -145,7 +144,6 @@ def test_below_atmospheric_detected() -> None:
     assert np.all(r.pressure >= u.P_STANDARD)
 
 
-@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
 @pytest.mark.slow
 def test_flanigan_adds_head_on_hilly_pipeline() -> None:
     line = Pipe.straight(5000.0, 0.0, 0.1)
@@ -268,6 +266,112 @@ def test_correlation_domain_error_stops_traverse(monkeypatch: pytest.MonkeyPatch
     assert not r.complete
     assert 1 <= len(r.pressure) < 31
     assert len(r.holdup) == len(r.pressure) - 1
+
+
+GASSY = BlackOil(api=40.0, gas_sg=0.75, gor=2000.0, water_cut=0.0)
+FLOWLINE = Pipe.straight(300.0, 0.0, 0.05)
+
+
+def _gassy(**kw: Any) -> TraverseResult:
+    args: dict[str, Any] = {"method": "hagedorn_brown", **kw}
+    return pressure_traverse(
+        FLOWLINE, GASSY, liquid_rate=150.0 / 86400.0, inlet_temperature=300.0,
+        outlet_temperature=300.0, **args,
+    )  # fmt: skip
+
+
+def test_flow_beyond_critical_stops_the_traverse() -> None:
+    # 150 m³/d of oil with 2000 m³/m³ of gas leaving a 50 mm line at 1.5 bar: about
+    # 870 m/s of gas. The kinetic-energy group is far above 1, and with its cap the
+    # traverse used to return "ok" and 3.77 MPa at the inlet.
+    with pytest.warns(RodliftWarning, match=r"segment 1 of 320: .*critical \(choked\) flow"):
+        r = _gassy(pressure=0.15e6, start="outlet", segments=320)
+    assert r.status == "critical_flow"
+    assert not r.complete
+    assert len(r.pressure) == 1  # stopped in the first segment: nothing to report
+    assert len(r.vsg) == len(r.holdup) == len(r.iterations) == 0
+    assert r.end_pressure == 0.15e6
+
+
+def test_critical_flow_reached_along_the_pipe_ends_the_arrays_there() -> None:
+    # With the flow the pressure falls and the gas accelerates: the cap is reached
+    # part of the way, and the arrays stop before that segment.
+    with pytest.warns(RodliftWarning, match="segment 15 of 40: .*critical"):
+        r = _gassy(pressure=3.0e6, start="inlet", segments=40)
+    assert r.status == "critical_flow"
+    assert not r.complete
+    assert len(r.pressure) == 15
+    assert len(r.holdup) == len(r.vsg) == 14
+    assert r.distance[-1] == pytest.approx(300.0 * 14 / 40)
+    # No reported segment was computed at the cap (E_k = acceleration / total).
+    total = r.friction + r.elevation_gradient + r.acceleration
+    assert np.all(r.acceleration / total < 0.95)
+    assert np.all(np.diff(r.pressure) < 0.0)
+    # The 3.77 MPa that the capped traverse reported cannot push this stream through.
+    with pytest.warns(RodliftWarning, match="critical"):
+        assert _gassy(pressure=3.767e6, start="inlet", segments=320).status == "critical_flow"
+
+
+@pytest.mark.filterwarnings("ignore:Dranchuk-Abou-Kassem")  # the trial at 770 MPa
+def test_capped_trial_that_leaves_the_fluid_model_stops_the_traverse() -> None:
+    # Against the flow, the capped gradient of the first trial (170 MPa/m) put the next
+    # trial at 770 MPa, where the z-factor has no root and the gas properties are NaN
+    # (InvalidInputError "vsg must be finite" before).
+    with pytest.warns(RodliftWarning, match="segment 1 of 12: .*critical"):
+        r = pressure_traverse(
+            Pipe.straight(109.0, 0.0, 0.03125),
+            BlackOil(api=38.0, gas_sg=0.75, gor=775.0, water_cut=0.0),
+            liquid_rate=0.004019046339002061, pressure=120000.0, start="outlet",
+            inlet_temperature=320.0, outlet_temperature=300.0, method="mukherjee_brill",
+            segments=12,
+        )  # fmt: skip
+    assert r.status == "critical_flow"
+    assert len(r.pressure) == 1
+
+
+def test_traverse_below_the_cap_is_unchanged_by_the_critical_flow_check() -> None:
+    # The same line at a higher pressure: subcritical everywhere, status "ok".
+    r = _gassy(pressure=4.0e6, start="inlet", segments=40)
+    assert r.status == "ok"
+    assert r.complete
+    total = r.friction + r.elevation_gradient + r.acceleration
+    assert 0.5 < float(np.max(r.acceleration / total)) < 0.95
+    assert r.end_pressure == pytest.approx(2.529925e6, rel=1e-6)
+
+
+def test_flagged_gradient_stops_the_traverse_before_its_segment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import rodlift.traverse.march as march  # noqa: PLC0415
+
+    real = march.pressure_gradient  # type: ignore[attr-defined]
+    calls = {"n": 0}
+
+    def flagged(state: Any, *, method: Any) -> Any:
+        calls["n"] += 1
+        return dataclasses.replace(real(state, method=method), critical_flow=calls["n"] > 60)
+
+    monkeypatch.setattr(march, "pressure_gradient", flagged)
+    with pytest.warns(RodliftWarning, match="critical"):
+        r = _traverse(start="outlet")
+    assert r.status == "critical_flow"
+    assert 1 < len(r.pressure) < 31
+
+
+def test_viscous_oil_outside_mukherjee_brill_stops_the_traverse() -> None:
+    # 11 °API oil at 283 K: the liquid viscosity number is 7400 and a flow-pattern
+    # transition of the correlation, 10^(... + 3.695 N_L), overflowed (a raw
+    # OverflowError before).
+    with pytest.warns(RodliftWarning, match="segment 1 of 50: .*viscosity number N_L"):
+        r = pressure_traverse(
+            Pipe.straight(1000.0, 0.0, 0.1),
+            BlackOil(api=11.0, gas_sg=0.75, gor=10.0, water_cut=0.0),
+            liquid_rate=100.0 / 86400.0, pressure=3e6, start="inlet",
+            inlet_temperature=283.0, outlet_temperature=283.0, method="mukherjee_brill",
+        )  # fmt: skip
+    assert r.status == "out_of_correlation_domain"
+    assert not r.complete
+    assert len(r.pressure) == 1
 
 
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")

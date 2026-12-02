@@ -92,6 +92,51 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     assert up.end_pressure == pytest.approx(wellhead, abs=tolerance)
 
 
+@pytest.mark.parametrize("method", ["hagedorn_brown", "beggs_brill", "mukherjee_brill"])
+@settings(max_examples=30, deadline=None)
+@given(
+    length=st.floats(50.0, 1000.0),
+    inclination=st.sampled_from([0.0, math.pi / 2]),
+    diameter=st.floats(0.03, 0.08),
+    gor=st.floats(300.0, 3000.0),
+    rate=st.floats(20.0 / 86400, 400.0 / 86400),
+    pressure=st.floats(0.12e6, 3.0e6),
+    start=st.sampled_from(["inlet", "outlet"]),
+)
+def test_no_reported_segment_is_computed_at_the_kinetic_cap(
+    method: CorrelationName,
+    length: float,
+    inclination: float,
+    diameter: float,
+    gor: float,
+    rate: float,
+    pressure: float,
+    start: Literal["inlet", "outlet"],
+) -> None:
+    """Gas-rich streams at low pressure: a traverse never reports a capped segment.
+
+    These methods use ``dp/dL = (elevation + friction)/(1 - E_k)``, so that
+    ``E_k = acceleration/total``; at the cap (0.95) the traverse stops with status
+    ``"critical_flow"`` instead of reporting the segment.
+    """
+    pipe = Pipe.straight(length, inclination, diameter)
+    fluid = BlackOil(api=38.0, gas_sg=0.75, gor=gor, water_cut=0.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = pressure_traverse(
+            pipe, fluid, liquid_rate=rate, pressure=pressure, start=start, method=method,
+            inlet_temperature=320.0, outlet_temperature=300.0, segments=12,
+        )  # fmt: skip
+    total = np.asarray(r.friction) + np.asarray(r.elevation_gradient) + np.asarray(r.acceleration)
+    assert np.all(np.asarray(r.acceleration) < 0.95 * (1.0 - 1e-12) * total)
+    stopped = [w for w in caught if "critical (choked) flow" in str(w.message)]
+    assert (r.status == "critical_flow") == (len(stopped) == 1)
+    if r.status == "critical_flow":
+        assert not r.complete
+        assert len(r.pressure) < 13
+        assert len(r.holdup) == len(r.pressure) - 1
+
+
 def test_tiny_water_cut_does_not_overflow() -> None:
     fluid = BlackOil(api=20.0, gas_sg=1.0, gor=10.0, water_cut=1e-308)
     props = fluid.properties(1.0e6, 330.0)

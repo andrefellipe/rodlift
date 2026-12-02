@@ -31,7 +31,9 @@ def single_phase_gradient(state: FlowState) -> GradientResult:
     GradientResult
         Friction, elevation and acceleration components of the pressure loss per unit
         length in the flow direction, Pa/m (the acceleration term is 0 for liquid);
-        holdup 1 and regime ``LIQUID``, or holdup 0 and regime ``GAS``.
+        holdup 1 and regime ``LIQUID``, or holdup 0 and regime ``GAS``. For gas,
+        ``critical_flow`` is True when ``E_k`` reached its cap of 0.95 (flow at or
+        beyond critical).
     """
     s = to_field(state)
     is_liquid = s.lam >= 0.9
@@ -45,5 +47,5 @@ def single_phase_gradient(state: FlowState) -> GradientResult:
     if is_liquid:
         return _to_result(FieldGradient(friction, elevation, 0.0, 1.0, FlowRegime.LIQUID))
     ek = rho * v**2 / (GC * s.p) / 144.0
-    _, accel = kinetic_acceleration(elevation, friction, ek)
-    return _to_result(FieldGradient(friction, elevation, accel, 0.0, FlowRegime.GAS))
+    _, accel, capped = kinetic_acceleration(elevation, friction, ek)
+    return _to_result(FieldGradient(friction, elevation, accel, 0.0, FlowRegime.GAS, capped))

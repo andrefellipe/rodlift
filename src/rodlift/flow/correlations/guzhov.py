@@ -69,6 +69,12 @@ def _guzhov(s: FieldState) -> FieldGradient:
 
     hl = 1.0 - 0.81 * lam_g * (1.0 - math.exp(-2.2 * math.sqrt(fr)))
     hg = 1.0 - hl
+    if hg <= 0.0:
+        msg = (
+            "Guzhov correlation cannot be evaluated: its holdup leaves no gas in the pipe "
+            f"(no-slip gas fraction {lam_g:.3g}); the flow is single-phase liquid"
+        )
+        raise CorrelationDomainError(msg)
     regime = FlowRegime.STRATIFIED if fr < 0.2 * math.exp(-2.5 * lam_g) / lam else FlowRegime.SLUG
 
     rho_k = s.rho_l * lam**2 / hl + s.rho_g * lam_g**2 / hg
@@ -103,6 +109,7 @@ def guzhov(state: FlowState) -> GradientResult:
     ------
     CorrelationDomainError
         When ``λ_G > 0.817`` and ``Fr < 4``, a region not covered by the friction-factor
-        chart (the method has no solution there).
+        chart (the method has no solution there), and when the gas fraction is so small
+        that the holdup equation gives 1 (the slip density is then undefined).
     """
     return to_result(_guzhov(to_field(state)))
