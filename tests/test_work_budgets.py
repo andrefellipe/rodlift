@@ -3,8 +3,9 @@
 Wall-clock timings vary between machines, so these tests count the work done instead:
 fluid-property evaluations, solver iterations and outflow evaluations. Each budget is
 the count measured when the test was written plus a margin of about 25 %. Before the
-speed-ups of December 2026, ``simulate`` needed 3.2 times more fluid-property
-evaluations and the traverses 4.6 to 5.2 times more iterations, so those versions fail
+speed-ups of December 2026 the traverses needed 4.6 to 5.2 times more iterations, and
+until 0.4.0 ``simulate`` evaluated the fluid properties at every time step with the
+valves closed (2,761 times in the run below, against once now), so those versions fail
 these budgets. If a deliberate change needs more work, raise the budget in the same
 pull request and say why.
 """
@@ -70,7 +71,8 @@ def _count_properties(monkeypatch: pytest.MonkeyPatch) -> _Counter:
 
 
 def test_simulate_fluid_property_evaluations(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Three cycles on the default grid: 1,500 time steps per cycle at 8 strokes/min.
+    # Three cycles on the default grid: 1,500 time steps per cycle at 8 strokes/min. The
+    # volume of the chamber fluid is tabulated once, from its properties at the intake.
     counter = _count_properties(monkeypatch)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
@@ -139,21 +141,13 @@ def test_rod_pump_operating_point_simulations(monkeypatch: pytest.MonkeyPatch) -
 
 
 BUDGETS: dict[str, int] = {  # measured count in the comment
-    # 2761. The chamber-fluid terms are evaluated at every time step while both valves
-    # are closed, and the default grid of the rod-string solver of 0.4.0 has 7.5 times
-    # the time steps of the earlier default (1,500 per cycle against 200 at 8
-    # strokes/min), for loads within tenths of a percent instead of several percent. The
-    # count per time step did not change: 733 at the 400 points per cycle this test used
-    # before, against 744 then. A table of those terms is to replace the evaluations in
-    # the next change, which is expected to bring this budget below its earlier 900.
-    "simulate": 3450,
+    # 1: the properties of the fluid admitted, at the intake pressure. (With the discharge
+    # pressure left to the simulator, its tubing traverse adds about 150.)
+    "simulate": 2,
     "traverse_hagedorn_brown_modified": 190,  # 150
     "traverse_beggs_brill": 190,  # 150
     "traverse_duns_ros": 190,  # 151
     "operating_point": 70,  # 56: 40 scanned rates and 16 bisection steps
-    # 9 on the default grid (11 with the earlier scheme and its default, 12 with 200 to
-    # 400 points per cycle now). The number of simulations did not grow, but each one
-    # takes the time steps of the default grid, so the search costs several times more
-    # until the change described above.
-    "rod_pump_operating_point": 14,
+    # 12 on the default grid, about 0.04 s each.
+    "rod_pump_operating_point": 15,
 }

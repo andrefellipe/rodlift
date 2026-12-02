@@ -129,8 +129,23 @@ result = simulate(
 result.surface_position, result.surface_load   # carta de superfície (m, N)
 result.pump_position, result.pump_load         # carta de fundo (m, N)
 result.peak_polished_rod_load                  # N
-result.liquid_rate * 86400                     # m³/d produzidos
+result.liquid_rate * 86400                     # m³/d produzidos (cerca de 21.9)
+result.pump_stroke                             # curso do pistão na camisa, m (cerca de 2.3)
+result.effective_pump_stroke                   # a parte dele em que a bomba admite fluido, m (cerca de 2.1)
 ```
+
+A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
+volume admitido é gás livre, que precisa ser comprimido antes que a válvula de passeio
+abra, a 42 % do curso descendente; e o fluido que resta entre as válvulas volta a se
+expandir antes que a válvula de pé abra, a um décimo do curso ascendente. `liquid_rate` é
+o líquido do fluido que entra ao longo do curso efetivo. Enquanto as duas válvulas estão
+fechadas, esse fluido mantém a composição que tinha na sucção: o gás livre segue a lei
+dos gases e nada dele se dissolve, por falta de tempo (Takacs 2015).
+
+Com mais gás livre, ou mais espaço entre as válvulas no fim do curso descendente
+(`dead_space`), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
+válvulas. A simulação tem então o `status` `"not_pumping"` em vez de `"ok"`, vazão nula e
+um aviso que indica o bloqueio de gás.
 
 Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:
@@ -239,12 +254,12 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (70, 64)
-rods_check.in_compression    # (False, True): a seção de baixo entra em compressão efetiva
-rods_check.ok                # False: dentro da tensão admissível, mas com uma seção em compressão
+rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (67, 61)
+rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
+rods_check.ok                # True: dentro da tensão admissível, e sem seção em compressão
 
 unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 59)
+unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
 ```
 
@@ -257,13 +272,10 @@ seção da haste: na extremidade inferior da coluna a carga real é negativa em 
 descendente (a pressão na coluna de produção empurra a ponta da haste), mas essa carga
 hidrostática não é capaz de flambar uma haste, ao passo que uma carga efetiva negativa é.
 
-Aqui a carga efetiva fica de fato negativa na seção de baixo. Na pressão de sucção desta
-simulação, 1,5 MPa, cerca de 40 % do volume admitido pela bomba é gás livre. Esse gás
-precisa ser comprimido antes que a válvula de passeio abra, a um quarto do curso
-descendente; assim, as hastes entregam a carga de fluido quando já se movem depressa, e
-a simulação mostra mais de 3 kN de compressão efetiva a cerca de 100 m acima da bomba.
-No ponto de operação encontrado na próxima seção, com pressão de sucção mais alta e
-pouco gás livre, a mesma verificação não encontra compressão.
+Aqui a carga efetiva nunca fica negativa: seu menor valor ao longo da coluna é zero, na
+bomba, enquanto a válvula de passeio está aberta. O gás livre na bomba amortece o
+descarregamento: as hastes entregam a carga de fluido aos poucos, enquanto o gás é
+comprimido.
 
 A própria pressão de sucção pode vir de um nível de fluido medido por registro acústico:
 pressão na cabeça do revestimento, coluna de gás e coluna de líquido no anular, aliviada
@@ -316,15 +328,15 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": a vazão da bomba e o influxo coincidem aqui
-op.rate * 86400                  # m³/d (cerca de 38)
+op.rate * 86400                  # m³/d (cerca de 37.5)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, a simulação no ponto de operação
-rod_string_loading(op.pump, rods).in_compression   # (False, False) nesta pressão de sucção
+op.pump.effective_pump_stroke / op.pump.pump_stroke   # pouco gás livre aqui (cerca de 0.99)
 ```
 
 Confira `op.status`: qualquer outro valor significa que o ponto devolvido não é um
-equilíbrio entre a bomba e o reservatório (por exemplo `"pumped_off"`, `"pump_tagging"`
-ou `"flowing"`). Os avisos da simulação no ponto devolvido são repassados.
+equilíbrio entre a bomba e o reservatório (por exemplo `"pumped_off"`, `"pump_tagging"`,
+`"not_pumping"` ou `"flowing"`). Os avisos da simulação no ponto devolvido são repassados.
 
 Em um poço surgente, `operating_point` cruza a curva de influxo com a curva de pressão
 requerida pela coluna de produção, construída a partir de perfis de pressão:

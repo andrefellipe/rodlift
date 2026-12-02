@@ -21,12 +21,17 @@ loads, the error falls in proportion to the time step. Doty & Schmidt
 characteristics.
 
 The upper boundary follows the polished-rod motion of the pumping unit; the lower
-boundary is the pump, whose chamber pressure follows from a volume balance of the liquid,
-the free gas and — for unanchored tubing — the tubing stretch, bounded by the intake and
-discharge pressures through the standing and travelling valves. The plunger is the lowest
-node, a half cell on which the fluid load acts; that load enters the equation of motion
-implicitly, so that the time step is not limited by the stiffness of a chamber full of
-liquid.
+boundary is the pump. The fluid in its chamber changes only through an open valve: the
+travelling valve opens when that fluid would not fit in the chamber at the discharge
+pressure, the standing valve when it would not fill it at the intake pressure. While both
+are closed the chamber holds a fixed mass, and its pressure is the one at which that mass
+fills the chamber, whose length follows the plunger and — for unanchored tubing — the
+stretch of the tubing. The fluid then keeps the composition it had at the intake: its
+free gas is compressed and expanded by the gas law and none of it dissolves, for lack of
+time [Takacs2015]_; the oil and the water follow their compressibilities. The plunger is
+the lowest node, a half cell on which the fluid load acts; that load enters the equation
+of motion implicitly, so that the time step is not limited by the stiffness of a chamber
+full of liquid.
 
 .. [#stability] With one rod material, the largest natural frequency ``ω`` of a cell of
    length ``h`` satisfies ``ω² = (1/S)(1/m₋ + 1/m₊) ≤ 4 a² / h²`` (``S`` = its compliance,
@@ -40,6 +45,8 @@ References
    systems." *J. Pet. Technol.*, 15(7), 769-778.
 .. [DotySchmidt1983] Doty, D.R. and Schmidt, Z. (1983). "An improved model for sucker
    rod pumping." *SPE J.*, 23(1), 33-41.
+.. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
+   Publishing. Sec. 6.4 (gas interference), Eq. 6.44.
 """
 
 from __future__ import annotations
@@ -61,11 +68,9 @@ from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
     WATER_COMPRESSIBILITY,
-    _free_gas_fraction,
-    _liquid_compressibility,
+    _chamber_volume,
     free_gas_fraction,
     pump_fluid,
-    surface_liquid_rate,
 )
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
@@ -80,7 +85,9 @@ __all__ = [
     "simulate",
 ]
 
-RodPumpStatus: TypeAlias = Literal["ok", "pump_tagging", "plunger_not_converged", "under_resolved"]
+RodPumpStatus: TypeAlias = Literal[
+    "ok", "pump_tagging", "not_pumping", "plunger_not_converged", "under_resolved"
+]
 G: float = 9.80665
 P_ATM: float = units.P_STANDARD
 
@@ -108,31 +115,47 @@ class RodPumpResult:
         Corresponding axial stresses, Pa.
     min_effective_load
         Minimum effective load at each depth, N: the true axial load ``min_load`` plus
-        the tubing fluid pressure there times the rod cross-section. The true load of a
-        rod immersed in fluid includes the pressure on its lower end (at the pump, on
-        the downstroke, minus the discharge pressure times the rod area), a hydrostatic
-        load that cannot buckle it; a rod tends to buckle where the effective load is
-        negative. The pressure is the simulator's linear profile from the wellhead to
-        the discharge pressure (absolute, as in the pump boundary condition), so the
-        effective load at the pump end is the fluid load on the plunger and never
-        negative: plunger friction and the pressure drop through the travelling valve
-        are not modelled. ``None`` for a result built without it.
+        the tubing fluid pressure there (gauge) times the rod cross-section. The true
+        load of a rod immersed in fluid includes the pressure on its lower end (at the
+        pump, on the downstroke, minus the discharge pressure times the rod area), a
+        hydrostatic load that cannot buckle it; a rod tends to buckle where the
+        effective load is negative. The pressure is the simulator's linear profile from
+        the wellhead to the discharge pressure, so the effective load at the pump end
+        is the fluid load on the plunger and never negative: plunger friction and the
+        pressure drop through the travelling valve are not modelled. ``None`` for a
+        result built without it.
     min_valve_spacing
         Smallest distance between the travelling and standing valves, m.
     pump_displacement
         Volume swept per unit time by the plunger stroke relative to the pump barrel
-        (tubing stretch removed), at pump conditions, m³/s.
+        (``pump_stroke``; tubing stretch removed), at pump conditions, m³/s. With free
+        gas in the pump only part of it admits fluid: see ``effective_pump_stroke``.
     liquid_rate
-        Stock-tank liquid rate delivered, m³/s.
+        Stock-tank liquid rate delivered, m³/s: the liquid of the fluid that comes in
+        through the standing valve in a cycle, over the period.
     discharge_pressure
         Pump discharge pressure used, Pa.
     status
         ``"ok"``; ``"pump_tagging"`` if the plunger hits the standing valve: the card
         arrays then hold the values computed until it did (NaN after it), and a
-        :class:`~rodlift.exceptions.SimulationWarning` is emitted.
+        :class:`~rodlift.exceptions.SimulationWarning` is emitted. ``"not_pumping"``
+        if no fluid goes through the valves in the last cycle, so that the pump
+        delivers nothing (``liquid_rate`` is 0; the cards are complete): a gas-locked
+        pump, whose chamber fluid is compressed and expanded without reaching the
+        discharge and the intake pressures, or a plunger travel taken up by the stretch
+        of the tubing; the warning emitted says which.
         ``"plunger_not_converged"`` and ``"under_resolved"`` are no longer returned:
         since 0.4.0 the plunger equation is solved in closed form and the grid resolves
         a rod section of any length. Both values will be removed in rodlift 1.0.
+    pump_stroke
+        Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m;
+        0 if the run stopped early. NaN for a result built without it.
+    effective_pump_stroke
+        Part of ``pump_stroke`` in which the standing valve is open and the pump takes
+        in fluid (net stroke), m. The rest goes into expanding the fluid left between
+        the valves until the chamber is down to the intake pressure; with free gas in
+        the pump that can be a large part of the stroke. NaN for a result built without
+        it.
     """
 
     surface_position: FloatArray
@@ -150,6 +173,8 @@ class RodPumpResult:
     discharge_pressure: float
     status: RodPumpStatus = "ok"
     min_effective_load: FloatArray | None = None
+    pump_stroke: float = math.nan
+    effective_pump_stroke: float = math.nan
 
     @property
     def peak_polished_rod_load(self) -> float:
@@ -444,6 +469,41 @@ force that holds it; with these weights an error in that force is halved at ever
 step, and growing."""
 
 
+_AT_REST: Final = 1e-9
+"""Plunger speed, m/s, at or below which the plunger counts as at rest when the direction
+of its motion is read (far above rounding, far below any pumping speed)."""
+_CHAMBER_INTERVALS: Final = 256
+"""Pressure intervals, of equal ratio, of the table of the chamber fluid's volume between
+the intake and the discharge pressure. The volume is taken as linear in the pressure
+inside each of them, which is within 0.002 % of it for the gassiest fluids tested."""
+
+
+def _chamber_table(
+    fluid: BlackOil,
+    intake: float,
+    discharge: float,
+    temperature: float,
+    water_compressibility: float,
+) -> tuple[FloatArray, FloatArray]:
+    """Pressures (Pa) and the volume of the chamber fluid at them.
+
+    ``fluid`` is the fluid admitted to the pump; the volume is per unit volume of its
+    stock-tank liquid (see :func:`rodlift.rodpump.intake._chamber_volume`). The
+    pressures run from the intake to the discharge pressure in ``_CHAMBER_INTERVALS``
+    intervals of equal ratio; there is a single entry when the intake is not below the
+    discharge pressure, where both valves are open all the time. The volume never rises
+    with the pressure.
+    """
+    if discharge > intake:
+        steps = np.arange(_CHAMBER_INTERVALS + 1) / _CHAMBER_INTERVALS
+        pressure = intake * (discharge / intake) ** steps
+        pressure[-1] = discharge
+    else:
+        pressure = np.array([intake])
+    volume = _chamber_volume(fluid, pressure, temperature, water_compressibility)
+    return pressure, np.minimum.accumulate(volume)
+
+
 class _RodModel:
     """State of the rod string and pump chamber on the staggered grid (internal).
 
@@ -470,9 +530,8 @@ class _RodModel:
         damping_factor: float,
         water_compressibility: float,
     ) -> None:
-        self.fluid, self.pump, self.dt, self.cells = fluid, pump, dt, cells
-        self.pd, self.psuc, self.t_pump = pd, psuc, pump_temperature
-        self.water_compressibility = water_compressibility
+        self.pump, self.dt, self.cells = pump, dt, cells
+        self.pd, self.psuc = pd, psuc
         self.ap = pump.area
         self.ror = rods.density
         self.db = rods.length
@@ -515,27 +574,35 @@ class _RodModel:
         self._up = self._node_coefficients(mass, d_up)
         self._down = self._node_coefficients(mass, d_down)
 
-        # Fluid pressure in the tubing at the bottom of each section (linear profile),
-        # and the true load of each section at rest with the travelling valve open: the
-        # discharge pressure on the lower end of the rods and the fluid pressure on the
-        # shoulder at each change of diameter.
-        self.p_col = [pd]
-        for sec in self.secs:
-            self.p_col.append(self.p_col[-1] - (pd - wellhead_pressure) * sec.length / self.db)
-        self.static = [-pd * self.area[0]]
-        for k in range(1, len(self.secs)):
-            shoulder = (self.p_col[k] - P_ATM) * (self.area[k] - self.area[k - 1])
-            self.static.append(self.static[-1] - shoulder)
+        self.p_col, self.static = self._static_loads(wellhead_pressure)
+
+        # Chamber fluid: its volume per unit volume of stock-tank liquid at pressures
+        # from the intake to the discharge pressure.
+        pressure, volume = _chamber_table(fluid, psuc, pd, pump_temperature, water_compressibility)
+        self.tab_p: list[float] = pressure.tolist()
+        # Volume relative to the one at the highest pressure of the table (exactly 1 there).
+        self.tab_w: list[float] = (volume / volume[-1]).tolist()
+        self.tab_gap: list[float] = (pd - pressure).tolist()
+        # Stock-tank liquid per unit volume of chamber fluid at that highest pressure.
+        self.liquid = 1.0 / float(volume[-1])
 
         self.v = np.zeros(cells + 1)
         self.f = np.zeros(cells)
         self.vp = 0.0  # plunger velocity at the last half time level
-        self.pb = pd
-        self.stv = pump.dead_space
+        self.motion = self._up  # coefficients of the direction in which the plunger last moved
+        self.pb = float(pressure[-1])  # at rest the travelling valve is open
+        self.stv = pump.dead_space - (pd - self.pb) * self.stretch
         self.u_pump = 0.0
-        self.fluid_load = 0.0  # (pd - pb) ap, the dynamic load on the plunger
-        self.fluid_load_before = 0.0  # one and two time levels back
-        self.fluid_load_earlier = 0.0
+        # Fluid in the chamber, measured by the length of chamber that it fills at the
+        # highest pressure of the table (m). It changes only through an open valve.
+        self.charge = self.stv
+        # What came in through the standing valve and what left through the travelling
+        # valve since the last reset, in the same measure.
+        self.admitted = 0.0
+        self.discharged = 0.0
+        self.fluid_load = (pd - self.pb) * self.ap  # the dynamic load on the plunger
+        self.fluid_load_before = self.fluid_load  # one and two time levels back
+        self.fluid_load_earlier = self.fluid_load
         self.top_load = 0.0  # dynamic load at the top of the string
         self.fmin = np.full(cells, np.inf)
         self.fmax = np.full(cells, -np.inf)
@@ -545,10 +612,28 @@ class _RodModel:
         self.end_max = [-math.inf] * len(self.ends)
         self.top_min, self.top_max = math.inf, -math.inf
         self.pump_min, self.pump_max = math.inf, -math.inf
-        # Chamber-fluid terms by chamber pressure (the temperature is fixed). The
-        # chamber pressure often sits exactly at the intake or discharge pressure, so
-        # most time steps repeat an earlier PVT evaluation.
-        self._fluid_cache: dict[float, tuple[float, float]] = {}
+
+    def _static_loads(self, wellhead_pressure: float) -> tuple[list[float], list[float]]:
+        """Tubing pressure at the section ends, and the load of each section at rest.
+
+        The first list holds the fluid pressure in the tubing at the bottom of each
+        section and at the top of the string (linear profile from the discharge to the
+        wellhead pressure), Pa. The second holds the true load of each section in the
+        string at rest with the travelling valve open, less the rod weight, N: the
+        discharge pressure on the lower end of the rods and the fluid pressure on the
+        shoulder at each change of diameter. The pressures that load the rods are gauge,
+        as a load cell at the surface reads: atmospheric pressure acts all around the
+        string and cancels.
+        """
+        pd = self.pd
+        p_col = [pd]
+        for sec in self.secs:
+            p_col.append(p_col[-1] - (pd - wellhead_pressure) * sec.length / self.db)
+        static = [-(pd - P_ATM) * self.area[0]]
+        for k in range(1, len(self.secs)):
+            shoulder = (p_col[k] - P_ATM) * (self.area[k] - self.area[k - 1])
+            static.append(static[-1] - shoulder)
+        return p_col, static
 
     def _node_coefficients(
         self, mass: FloatArray, damping: FloatArray
@@ -575,26 +660,31 @@ class _RodModel:
         return below, position - below
 
     # ------------------------------------------------------------------ #
-    def fluid_terms(self, pressure: float) -> tuple[float, float]:
-        """Liquid compressibility (1/Pa) and free-gas fraction in the pump chamber.
+    def _closed_valves(self, scale: float, pull: float, target: float) -> tuple[float, float]:
+        """Chamber pressure and fluid volume at the new time level, both valves closed.
 
-        Same values as :func:`liquid_compressibility` and :func:`free_gas_fraction`,
-        from a single evaluation of the fluid properties.
+        The pressure ``p`` solves ``scale w(p) + pull (pd − p) = target``, the equation
+        of motion of the plunger with its travel written as the change of the chamber
+        length (``w`` = tabulated relative volume of the chamber fluid, linear between
+        the entries). The left-hand side falls as ``p`` rises, and the caller has
+        checked that the root lies between the intake and the discharge pressure.
+        Returns ``(p, w(p))``.
         """
-        props = self.fluid.properties(pressure, self.t_pump)
-        kl = _liquid_compressibility(
-            props, self.fluid, pressure, self.t_pump, self.water_compressibility
+        tab_p, tab_w, gap = self.tab_p, self.tab_w, self.tab_gap
+        low, high = 0, len(tab_p) - 1
+        while high - low > 1:
+            mid = (low + high) // 2
+            if scale * tab_w[mid] + pull * gap[mid] > target:
+                low = mid
+            else:
+                high = mid
+        above = scale * tab_w[low] + pull * gap[low] - target
+        below = target - scale * tab_w[high] - pull * gap[high]
+        weight = min(max(above / (above + below), 0.0), 1.0) if above + below > 0.0 else 0.0
+        return (
+            tab_p[low] + weight * (tab_p[high] - tab_p[low]),
+            tab_w[low] + weight * (tab_w[high] - tab_w[low]),
         )
-        # The chamber fluid is already the admitted (post-separation) fluid.
-        al = _free_gas_fraction(props, self.fluid, 0.0)
-        return kl, al
-
-    def chamber_fluid(self, pressure: float) -> tuple[float, float]:
-        """:meth:`fluid_terms`, memoised on the exact pressure for this run."""
-        terms = self._fluid_cache.get(pressure)
-        if terms is None:
-            terms = self._fluid_cache[pressure] = self.fluid_terms(pressure)
-        return terms
 
     def step(self, p0: float, p1: float, p2: float) -> None:
         """Advance one time step.
@@ -604,8 +694,14 @@ class _RodModel:
         top node, which the polished-rod load includes).
         """
         dt, n, v, f = self.dt, self.cells, self.v, self.f
-        # The rod-fluid damping switches with the direction of the plunger.
-        keep, gain, ahead, behind, top_damping = self._up if self.vp >= 0.0 else self._down
+        # The rod-fluid damping switches with the direction of the plunger; a plunger at
+        # rest (held by a chamber full of liquid, or before the first stress wave
+        # reaches it) keeps the direction in which it last moved.
+        if self.vp > _AT_REST:
+            self.motion = self._up
+        elif self.vp < -_AT_REST:
+            self.motion = self._down
+        keep, gain, ahead, behind, top_damping = self.motion
         inner = v[1:n]
         inner *= keep
         inner += gain * (f[1:] - f[:-1])
@@ -614,12 +710,12 @@ class _RodModel:
         # Plunger node: half a cell, pulled up by the load of the first cell and down by
         # the fluid load on the plunger. That load is taken implicitly, as a weighted
         # mean of its values one step ahead, now, and one and two steps back (see
-        # _LOAD_WEIGHTS). Over a step the chamber pressure changes in proportion to the
-        # plunger travel, between the discharge pressure (travelling valve open) and the
-        # intake pressure (standing valve open), so the equation for the plunger velocity
-        # is linear on each of the three branches.
-        kl, al = self.chamber_fluid(self.pb)
-        compliance = self.stretch + kl * self.stv * (1.0 - al) + self.stv * al / self.pb
+        # _LOAD_WEIGHTS). One step ahead the chamber is in one of three states, and the
+        # equation for the plunger velocity has a single solution among them: the
+        # travelling valve open (chamber at the discharge pressure, fluid leaving), the
+        # standing valve open (chamber at the intake pressure, fluid coming in), or both
+        # closed, the fluid then filling the chamber at the pressure that its volume
+        # law gives.
         now = self.fluid_load
         w_ahead, w_now, w_before, w_earlier = _LOAD_WEIGHTS
         rhs = (
@@ -631,22 +727,42 @@ class _RodModel:
                 + w_earlier * self.fluid_load_earlier
             )
         )
-        slope = self.ap * dt / compliance
-        lowest = (self.pd - max(self.pd, self.psuc)) * self.ap  # chamber at its highest pressure
-        highest = (self.pd - self.psuc) * self.ap  # chamber at the intake pressure
-        vp = (rhs - w_ahead * lowest) / ahead
-        if highest > lowest and now + slope * vp > lowest:
-            vp = (rhs - w_ahead * highest) / ahead
-            if now + slope * vp < highest:
-                vp = (rhs - w_ahead * now) / (ahead + w_ahead * slope)
-        # Travelling valve caps the pressure at discharge, standing valve floors it at
-        # intake; with intake above discharge the intake wins.
-        pb = max(min(self.pb - dt * vp / compliance, self.pd), self.psuc)
+        pd, ap, charge = self.pd, self.ap, self.charge
+        tab_p, tab_w = self.tab_p, self.tab_w
+        # Chamber length at the new time level, were the plunger not to move and the
+        # tubing to carry the whole fluid load.
+        reach = self.u_pump + self.pump.dead_space
+        highest = tab_p[-1]  # discharge pressure, or the intake pressure if that is higher
+        vp = (rhs - w_ahead * (pd - highest) * ap) / ahead
+        # The tubing shortens as the rods take the fluid load.
+        length = reach + dt * vp - (pd - highest) * self.stretch
+        if len(tab_p) == 1 or length <= charge:
+            # Travelling valve open: the fluid would not fit at the discharge pressure.
+            pb, filled = highest, length
+        else:
+            vp = (rhs - w_ahead * (pd - self.psuc) * ap) / ahead
+            length = reach + dt * vp - (pd - self.psuc) * self.stretch
+            if length >= charge * tab_w[0]:
+                # Standing valve open: the fluid would not fill the chamber at the
+                # intake pressure.
+                pb, filled = self.psuc, length / tab_w[0]
+            else:
+                scale = ahead / dt
+                pull = scale * self.stretch + w_ahead * ap
+                pb, expansion = self._closed_valves(scale * charge, pull, rhs + scale * reach)
+                length = charge * expansion
+                vp = (length + (pd - pb) * self.stretch - reach) / dt
+                filled = charge
+        if filled > charge:
+            self.admitted += filled - charge
+        else:
+            self.discharged += charge - filled
+        self.charge = filled
         self.u_pump += dt * vp
         self.pb = pb
-        self.stv = self.u_pump + self.pump.dead_space - (self.pd - pb) * self.stretch
+        self.stv = length
         self.fluid_load_earlier, self.fluid_load_before = self.fluid_load_before, now
-        self.fluid_load = (self.pd - pb) * self.ap
+        self.fluid_load = (pd - pb) * ap
         self.vp = vp
         v[0] = vp
 
@@ -749,20 +865,19 @@ class _RodModel:
         x = np.asarray(height)
         depth = np.maximum(self.db - x, 0.0)
         low, high, areas = np.asarray(lo), np.asarray(hi), np.asarray(area)
-        # Effective load: true load plus fluid pressure times rod area. At the pump end
-        # this is the fluid load on the plunger, (pd - pb) ap, exactly (the pressure is
-        # written so that it is pd itself there). The loads take the pressure on the
-        # shoulders as gauge, so the same is done here for the area added at each change
-        # of diameter: the effective load is then continuous across it.
+        # Effective load: true load plus fluid pressure (gauge, as in the loads) times
+        # rod area. At the pump end this is the fluid load on the plunger, (pd - pb) ap,
+        # exactly (the pressure is written so that it is pd itself there), and it is
+        # continuous across a change of diameter.
         p_top = self.p_col[-1]
-        pressure = self.pd - (self.pd - p_top) * x / self.db
+        pressure = self.pd - P_ATM - (self.pd - p_top) * x / self.db
         return {
             "depth": depth,
             "min_load": low,
             "max_load": high,
             "min_stress": low / areas,
             "max_stress": high / areas,
-            "min_effective_load": low + pressure * areas - P_ATM * (areas - self.area[0]),
+            "min_effective_load": low + pressure * areas,
         }
 
 
@@ -771,6 +886,9 @@ _MAX_CYCLES: Final = 100
 _PERIODIC_TOL: Final = 1e-3
 """Largest change of the surface loads over a cycle, relative to their range, at which
 the default run stops."""
+_NO_FLOW: Final = 1e-9
+"""Plunger travel with a valve open, as a fraction of the polished-rod stroke, at or below
+which the valve counts as closed for the whole cycle."""
 
 
 @dataclass(slots=True)
@@ -779,6 +897,10 @@ class _CycleRun:
     previous: FloatArray  # surface loads of the cycle before the last
     status: RodPumpStatus
     stroke: float  # plunger stroke relative to the barrel in the last cycle, m
+    # Fluid that came in through the standing valve and that left through the travelling
+    # valve in the last cycle, in the measure of the model's chamber content, m.
+    admitted: float
+    discharged: float
     min_valve_spacing: float
     cycle: int
     step: int
@@ -810,6 +932,7 @@ def _run_cycles(
         cycle += 1
         previous = card[1].copy()
         model.reset_extremes()
+        model.admitted = model.discharged = 0.0
         u_min, u_max = math.inf, -math.inf
         for step in range(1, n + 1):
             model.step(position[step - 1], position[step], position[step + 1])
@@ -828,7 +951,17 @@ def _run_cycles(
             change = float(np.max(np.abs(card[1] - previous)))
             if change <= _PERIODIC_TOL * float(np.ptp(card[1])):
                 break
-    return _CycleRun(card, previous, status, u_max - u_min, stv_min, cycle, step)
+    return _CycleRun(
+        card,
+        previous,
+        status,
+        stroke=u_max - u_min,
+        admitted=model.admitted,
+        discharged=model.discharged,
+        min_valve_spacing=stv_min,
+        cycle=cycle,
+        step=step,
+    )
 
 
 def _check_inputs(
@@ -881,25 +1014,43 @@ def _warn_about_result(
     previous: FloatArray,
     stroke_length: float,
     where: tuple[int, int, int],
+    *,
+    free_gas: float,
 ) -> None:
     """Warn about results that are not a normal, periodic pumping cycle.
 
     ``previous`` holds the surface loads of the cycle before the last; ``where`` is
-    ``(cycle, step, number of cycles)`` when the run ended.
+    ``(cycle, step, number of cycles)`` when the run ended; ``free_gas`` is the free-gas
+    fraction of the fluid admitted at the intake (used for a pump that does not pump).
     """
     cycle, step, n_cycles = where
-    if status != "ok":
-        what = {
-            "pump_tagging": "the plunger hit the standing valve",
-            "plunger_not_converged": "the plunger boundary condition could not be solved",
-        }[status]
+    if status == "pump_tagging":
         warnings.warn(
-            f"simulation stopped in cycle {cycle} of {n_cycles} (step {step}): {what}; "
-            "points not reached are NaN and the pump displacement is 0",
+            f"simulation stopped in cycle {cycle} of {n_cycles} (step {step}): the plunger "
+            "hit the standing valve; points not reached are NaN and the pump displacement "
+            "is 0",
             SimulationWarning,
             stacklevel=3,
         )
         return
+    if status == "not_pumping":
+        if free_gas > 0.0:
+            why = (
+                f"the fluid in the chamber ({100.0 * free_gas:.3g} % free gas by volume at "
+                "the intake) is compressed and expanded without reaching the discharge and "
+                "the intake pressures (gas lock); a smaller dead space, a longer stroke, a "
+                "higher intake pressure or a gas separator would let the pump work"
+            )
+        else:
+            why = (
+                "the travel of the plunger in the barrel is taken up by the stretch of the "
+                "tubing and the compressibility of the liquid"
+            )
+        warnings.warn(
+            f"the pump does not pump: no fluid went through its valves in the last cycle; {why}",
+            SimulationWarning,
+            stacklevel=3,
+        )
     if np.ptp(card[2]) < 0.01 * stroke_length:
         warnings.warn(
             "the plunger hardly moves (stroke below 1 % of the polished-rod stroke): the "
@@ -947,6 +1098,14 @@ def simulate(
 ) -> RodPumpResult:
     """Simulate the rod string, pump and surface motion and return dynamometer cards.
 
+    The pump takes in the fluid that reaches its intake after downhole gas separation,
+    free gas included. That gas is compressed before the travelling valve opens, and the
+    fluid left between the valves expands again before the standing valve opens, so the
+    pump takes in fluid over part of its stroke only (``effective_pump_stroke`` of the
+    result), and ``liquid_rate`` is the liquid of that fluid. With enough gas, or enough
+    room between the valves (``dead_space`` of the pump), neither valve opens: the
+    result then has the status ``"not_pumping"`` and a rate of zero.
+
     Parameters
     ----------
     rods, tubing, pump, motion
@@ -983,16 +1142,17 @@ def simulate(
     damping_factor
         Gibbs' dimensionless damping factor.
     water_compressibility
-        Isothermal compressibility of water, 1/Pa.
+        Isothermal compressibility of the water in the pump chamber, 1/Pa.
 
     Returns
     -------
     RodPumpResult
         Surface and downhole cards of the last simulated cycle (positions in m, loads in
-        N), the load and stress envelopes along the rod string (N, Pa), the pump
-        displacement (m³/s at pump conditions), the liquid rate delivered (m³/s at
-        stock-tank conditions), the discharge pressure used (Pa, absolute) and the
-        ``status`` of the run.
+        N, counted from atmospheric pressure), the load and stress envelopes along the
+        rod string (N, Pa), the plunger stroke and the part of it that takes in fluid
+        (m), the pump displacement (m³/s at pump conditions), the liquid rate delivered
+        (m³/s at stock-tank conditions), the discharge pressure used (Pa, absolute) and
+        the ``status`` of the run.
 
     Raises
     ------
@@ -1011,8 +1171,11 @@ def simulate(
         If a pressure or temperature looks like psi/bar or °C/°F.
     SimulationWarning
         If the intake pressure is not below the discharge pressure; if the simulation
-        stops early (see ``status``); if the plunger hardly moves; or if the
-        polished-rod load becomes negative.
+        stops early or the pump does not pump (see ``status``); if the plunger hardly
+        moves; or if the polished-rod load becomes negative.
+    CorrelationRangeWarning
+        From the fluid-property correlations, for example when the fitted
+        compressibility of a cool, heavy oil is negative (it is then taken as zero).
 
     Examples
     --------
@@ -1040,7 +1203,7 @@ def simulate(
     >>> len(result.surface_load)  # points of each card: 12 s in steps of 5 ms
     2400
     >>> round(result.liquid_rate * 86400, 1)  # m³/d at stock-tank conditions
-    26.7
+    26.6
     >>> round(result.peak_polished_rod_load / 1e3, 1)  # kN
     38.4
     """
@@ -1110,8 +1273,7 @@ def simulate(
         rods,
         tubing,
         pump,
-        # The chamber holds the fluid admitted after downhole separation; its free gas at
-        # any chamber pressure is in equilibrium with the gas admitted.
+        # The chamber holds the fluid admitted after downhole separation.
         pump_fluid(fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es),
         dt=dt,
         cells=cells,
@@ -1129,10 +1291,28 @@ def simulate(
     card[1] += weight
     previous += weight
     prof = model.profiles(rods.weight_factor)
-    displacement = float(run.stroke * pump.area / t_cycle) if status == "ok" else 0.0
-    _warn_about_result(status, card, previous, motion.stroke_length, (run.cycle, run.step, n_max))
-    rate = surface_liquid_rate(
-        fluid, intake_pressure, pump_temperature, displacement, gas_separation_efficiency=es
+    stroke = effective = rate = 0.0
+    if status == "ok":
+        stroke = float(run.stroke)
+        # The fluid comes in at the intake pressure, where the chamber grows by its
+        # volume; its stock-tank liquid is what the pump delivers in the cycle.
+        at_intake = model.tab_w[0]
+        effective = float(run.admitted * at_intake)
+        rate = float(run.admitted * model.liquid * pump.area / t_cycle)
+        if min(run.admitted, run.discharged) * at_intake <= _NO_FLOW * motion.stroke_length:
+            status, effective, rate = "not_pumping", 0.0, 0.0
+    free_gas = 0.0
+    if status == "not_pumping":
+        free_gas = free_gas_fraction(
+            fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es
+        )
+    _warn_about_result(
+        status,
+        card,
+        previous,
+        motion.stroke_length,
+        (run.cycle, run.step, n_max),
+        free_gas=free_gas,
     )
     return RodPumpResult(
         surface_position=card[0].copy(),
@@ -1145,9 +1325,11 @@ def simulate(
         min_stress=prof["min_stress"],
         max_stress=prof["max_stress"],
         min_valve_spacing=float(run.min_valve_spacing),
-        pump_displacement=displacement,
+        pump_displacement=stroke * pump.area / t_cycle,
         liquid_rate=rate,
         discharge_pressure=pd,
         status=status,
         min_effective_load=prof["min_effective_load"],
+        pump_stroke=stroke,
+        effective_pump_stroke=effective,
     )

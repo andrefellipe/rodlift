@@ -395,6 +395,7 @@
     "pumped_off",
     "flowing",
     "pump_tagging",
+    "not_pumping",
     "plunger_not_converged",
     "not_converged"
    ]
@@ -1050,7 +1051,9 @@
     "liquid_rate",
     "discharge_pressure",
     "status",
-    "min_effective_load"
+    "min_effective_load",
+    "pump_stroke",
+    "effective_pump_stroke"
    ],
    "init": [
     "surface_position:POSITIONAL_OR_KEYWORD",
@@ -1067,7 +1070,9 @@
     "liquid_rate:POSITIONAL_OR_KEYWORD",
     "discharge_pressure:POSITIONAL_OR_KEYWORD",
     "status:POSITIONAL_OR_KEYWORD='ok'",
-    "min_effective_load:POSITIONAL_OR_KEYWORD=None"
+    "min_effective_load:POSITIONAL_OR_KEYWORD=None",
+    "pump_stroke:POSITIONAL_OR_KEYWORD=nan",
+    "effective_pump_stroke:POSITIONAL_OR_KEYWORD=nan"
    ],
    "members": {
     "minimum_polished_rod_load": "property",
@@ -1078,6 +1083,7 @@
    "literal": [
     "ok",
     "pump_tagging",
+    "not_pumping",
     "plunger_not_converged",
     "under_resolved"
    ]

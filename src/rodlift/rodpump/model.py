@@ -152,7 +152,10 @@ class Pump:
         Plunger diameter, m.
     dead_space
         Distance between the travelling and standing valves at the bottom of the
-        plunger stroke, m.
+        plunger stroke, m. The fluid left there at the discharge pressure expands on the
+        upstroke before the pump takes in more: with free gas in the pump, the larger
+        the dead space, the shorter the effective stroke, until neither valve opens (a
+        gas lock).
     gas_separation_efficiency
         Fraction of the free gas at the pump intake that is separated and vented
         up the casing (0-1).

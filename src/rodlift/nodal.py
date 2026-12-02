@@ -47,7 +47,6 @@ from rodlift.exceptions import (
 from rodlift.flow import CorrelationName
 from rodlift.inflow import InflowPerformance
 from rodlift.pvt import BlackOil
-from rodlift.rodpump.intake import surface_liquid_rate
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
 from rodlift.rodpump.simulate import RodPumpResult, simulate
@@ -68,7 +67,13 @@ NodalStatus: TypeAlias = Literal[
     "ok", "no_flow", "inflow_above_outflow", "outflow_undefined", "discontinuous"
 ]
 OperatingPointStatus: TypeAlias = Literal[
-    "ok", "pumped_off", "flowing", "pump_tagging", "plunger_not_converged", "not_converged"
+    "ok",
+    "pumped_off",
+    "flowing",
+    "pump_tagging",
+    "not_pumping",
+    "plunger_not_converged",
+    "not_converged",
 ]
 
 
@@ -346,6 +351,11 @@ class RodPumpOperatingPoint:
           pressures where delivery would balance supply; the point returned is the
           highest intake pressure found at which it tags (above it the pump delivers
           more than the reservoir supplies, so the well draws down into tagging);
+        * ``"not_pumping"``: no fluid goes through the valves of the pump (a gas-locked
+          pump, or a plunger travel taken up by the stretch of the tubing; see
+          :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
+          static pressure of the reservoir, where the point is returned: the well does
+          not produce;
         * ``"plunger_not_converged"``: no longer returned (since 0.4.0 the plunger
           equation of the simulator is solved in closed form); the value will be removed
           in rodlift 1.0;
@@ -389,9 +399,10 @@ def rod_pump_operating_point(
     (the static pressure of the fluid between the pump intake and the mid-perforations;
     0 when the pump is set there). At an intake pressure ``p`` the reservoir supplies
     ``inflow.rate(p + pressure_below_pump)`` and the pump delivers the stock-tank liquid
-    of its displacement less the plunger slippage (when a clearance is given); the
-    delivered rate rises with ``p`` while the supply falls, and the intake pressure where
-    they agree is found by bisection.
+    of the fluid it takes in (``liquid_rate`` of the simulation, from the effective
+    plunger stroke) less the plunger slippage (when a clearance is given); the delivered
+    rate rises with ``p`` while the supply falls, and the intake pressure where they
+    agree is found by bisection.
 
     The result is ``"ok"`` only if the simulation at the returned intake pressure ran
     normally (``pump.status`` ``"ok"``) and its delivery matches the supply within
@@ -414,7 +425,7 @@ surface_temperature, damping_viscosity, points_per_cycle
     plunger_clearance, plunger_length
         Diametral plunger-barrel clearance and plunger length, m. When both are given,
         the slippage of :func:`~rodlift.rodpump.plunger_slippage` is subtracted from the
-        displacement.
+        volume that the pump takes in over its effective stroke.
     slippage_method
         Slippage method (default ``"patterson_2007"``).
     slippage_viscosity
@@ -507,14 +518,11 @@ surface_temperature, damping_viscosity, points_per_cycle
                         strokes_per_minute=motion.strokes_per_minute,
                     )
                 )
-            net = max(result.pump_displacement - slip, 0.0)
-            rate = surface_liquid_rate(
-                fluid,
-                p,
-                pump_temperature,
-                net,
-                gas_separation_efficiency=pump.gas_separation_efficiency,
-            )
+            rate = result.liquid_rate
+            if slip > 0.0:
+                # Volume taken in per unit time over the effective stroke, at the intake.
+                taken_in = result.effective_pump_stroke * pump.area / motion.period
+                rate = rate * max(1.0 - slip / taken_in, 0.0) if taken_in > 0.0 else 0.0
         return _Trial(p, rate, slip, result, tuple(w.message for w in caught))
 
     def supplied(p: float) -> float:
@@ -551,7 +559,10 @@ surface_temperature, damping_viscosity, points_per_cycle
     best = lo
     for _ in range(60):
         best = pumped(0.5 * (lo.pressure + hi_p))
-        if best.result.status == "ok" and balanced(best):
+        if best.result.status in ("ok", "not_pumping") and balanced(best):
+            if best.result.status == "not_pumping":
+                # Nothing delivered up to the static pressure, where nothing is supplied.
+                return point(best, "not_pumping")
             flowing = best.pressure >= best.result.discharge_pressure
             return point(best, "flowing" if flowing else "ok")
         if best.rate < supplied(best.pressure):
@@ -561,7 +572,7 @@ surface_temperature, damping_viscosity, points_per_cycle
         if hi_p - lo.pressure <= 1e-9 * p_top:
             break
     # The interval closed on a jump of the delivery instead of a balance.
-    if lo.result.status in ("pump_tagging", "plunger_not_converged"):
+    if lo.result.status in ("pump_tagging", "not_pumping", "plunger_not_converged"):
         return point(lo, lo.result.status)
     warnings.warn(
         f"no pump intake pressure balances the pump and the reservoir: at {best.pressure:.6g} "

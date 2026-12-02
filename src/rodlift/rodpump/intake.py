@@ -6,10 +6,13 @@ import dataclasses
 import warnings
 from typing import Final
 
-from rodlift._typing import FloatOrArray
+import numpy as np
+
+from rodlift._typing import FloatArray, FloatOrArray
 from rodlift._validate import require_finite
 from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil, FluidProperties
+from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
 
 __all__ = [
@@ -37,6 +40,13 @@ def liquid_compressibility(
 ) -> float:
     """Isothermal compressibility of the oil-water liquid, 1/Pa.
 
+    .. deprecated:: 0.4.0
+        :func:`~rodlift.rodpump.simulate` no longer uses this function: since 0.4.0 the
+        fluid in the pump chamber is compressed at the composition it has at the intake,
+        the oil with the solution GOR of the intake pressure and not of each chamber
+        pressure. :func:`rodlift.pvt.oil.oil_compressibility` gives the compressibility
+        of the oil for any solution GOR. This function will be removed in rodlift 1.0.
+
     Volume-weighted (by water cut) average of the oil compressibility — from the
     fluid's compressibility correlation evaluated with the oil's solution GOR at this
     pressure — and the water compressibility.
@@ -58,28 +68,23 @@ def liquid_compressibility(
         Isothermal compressibility of the liquid at ``pressure`` and ``temperature``,
         1/Pa (an oil compressibility below zero is taken as zero).
     """
+    warnings.warn(
+        "liquid_compressibility() is deprecated: since 0.4.0 simulate() compresses the "
+        "fluid in the pump chamber at its intake composition and no longer uses it; "
+        "rodlift.pvt.oil.oil_compressibility() gives the compressibility of the oil. It "
+        "will be removed in rodlift 1.0",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     props = fluid.properties(pressure, temperature)
-    return _liquid_compressibility(props, fluid, pressure, temperature, water_compressibility)
-
-
-def _liquid_compressibility(
-    props: FluidProperties,
-    fluid: BlackOil,
-    pressure: float,
-    temperature: float,
-    water_compressibility: float,
-) -> float:
-    """:func:`liquid_compressibility` from already evaluated fluid properties."""
-    rs = _f(props.rs)
-    corr = fluid.correlations
     co = _f(
         _oil.oil_compressibility(
             pressure,
             temperature,
             fluid.api,
             fluid.gas_sg if fluid.gor > 0 else 0.0,
-            rs,
-            method=corr.oil_compressibility,
+            _f(props.rs),
+            method=fluid.correlations.oil_compressibility,
             separator=fluid.separator,
         )
     )
@@ -95,6 +100,72 @@ def _free_gas_per_liquid(props: FluidProperties, fluid: BlackOil, separation: fl
     gas = max((fluid.gor - rs) * (1.0 - fw) - rw * fw, 0.0) * (1.0 - separation) * bg
     liquid = bo * (1.0 - fw) + bw * fw
     return gas / liquid
+
+
+def _chamber_volume(
+    fluid: BlackOil, pressure: FloatArray, temperature: float, water_compressibility: float
+) -> FloatArray:
+    """Volume of the pump-chamber fluid per unit volume of its stock-tank liquid, m³/m³.
+
+    ``fluid`` is the fluid admitted to the pump and ``pressure`` an increasing array of
+    chamber pressures (Pa) whose first value is the intake pressure ``p_i``. While both
+    valves are closed the fluid keeps the composition it has at the intake: in the
+    fraction of a second that the compression or the expansion lasts no gas goes into
+    or out of solution [Takacs2015]_. Its free gas follows the real-gas law at the pump
+    temperature, the oil the compressibility ``c_o`` of an undersaturated oil whose
+    bubble point is the intake pressure, the water its own compressibility ``c_w``:
+
+    ``v(p) = (1 − f_w) B_o exp(−∫ c_o dp) + f_w B_w exp(−c_w (p − p_i)) + G B_g(p)``
+
+    with the volume factors ``B_o`` and ``B_w`` and the free gas ``G`` (standard volume
+    per unit volume of stock-tank liquid) of the intake, and ``f_w`` the water cut. It
+    is the volume of a fixed mass of fluid as a function of pressure alone, so a chamber
+    that follows it conserves mass. A fitted ``c_o`` below zero is taken as zero.
+
+    References
+    ----------
+    .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
+       Publishing. Sec. 6.4 (gas interference), Eq. 6.44.
+    """
+    intake = float(pressure[0])
+    props = fluid.properties(intake, temperature)
+    fw = fluid.water_cut
+    rs = _f(props.rs)
+    co = np.maximum(
+        np.asarray(
+            _oil.oil_compressibility(
+                pressure,
+                temperature,
+                fluid.api,
+                fluid.gas_sg if fluid.gor > 0 else 0.0,
+                rs,
+                method=fluid.correlations.oil_compressibility,
+                separator=fluid.separator,
+            ),
+            dtype=float,
+        ),
+        0.0,
+    )
+    # ∫ c_o dp by the trapezoidal rule in ln p: exact for c_o ∝ 1/p (Vazquez-Beggs).
+    pc = pressure * co
+    integral = np.concatenate(
+        ([0.0], np.cumsum(0.5 * (pc[1:] + pc[:-1]) * np.diff(np.log(pressure))))
+    )
+    volume = (1.0 - fw) * _f(props.bo) * np.exp(-integral) + fw * _f(props.bw) * np.exp(
+        -water_compressibility * (pressure - intake)
+    )
+    free = max((fluid.gor - rs) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
+    if free > 0.0:
+        z = _gas.z_factor(
+            pressure,
+            temperature,
+            _f(props.free_gas_sg),
+            y_n2=fluid.y_n2,
+            y_co2=fluid.y_co2,
+            y_h2s=fluid.y_h2s,
+        )
+        volume = volume + free * np.asarray(_gas.gas_fvf(pressure, temperature, z), dtype=float)
+    return np.asarray(volume, dtype=float)
 
 
 def pump_fluid(
