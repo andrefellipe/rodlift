@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- **DOI:** releases are archived on Zenodo; the DOI `10.5281/zenodo.24734404` (all versions) is in
+  `CITATION.cff`, the README and the *How to cite* page.
+
 ## [0.3.0] - 2026-12-01
 
 Plunger slippage, inflow performance and nodal analysis, design checks for the rods and
