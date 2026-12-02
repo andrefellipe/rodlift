@@ -1,14 +1,32 @@
-"""Property-based check: a linear IPR and a linear outflow curve meet where algebra says."""
+"""Property-based checks of the operating points: "ok" only where the two sides agree."""
 
 from __future__ import annotations
 
+import math
+import warnings
+from typing import Any
+from unittest import mock
+
+import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
+import rodlift.nodal
 from rodlift import units
+from rodlift.exceptions import RodliftWarning
 from rodlift.inflow import LinearIPR
-from rodlift.nodal import operating_point
+from rodlift.nodal import operating_point, rod_pump_operating_point
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import (
+    Pump,
+    RodPumpResult,
+    RodSection,
+    RodString,
+    SurfaceMotion,
+    Tubing,
+    surface_liquid_rate,
+)
 
 PSI = units.PSI
 BPD = units.BBL / 86_400.0
@@ -42,3 +60,141 @@ def test_crossing_below_the_first_scanned_rate() -> None:
     result = operating_point(ipr, lambda q: p0 + r * q)
     assert result.status == "ok"
     assert result.rate == pytest.approx(62.5 / 6.0 * BPD, rel=1e-6)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    reservoir=st.floats(500.0, 8000.0),  # psi
+    pi=st.floats(0.05, 20.0),  # bbl/d/psi
+    fraction=st.floats(0.0, 1.2),  # outflow pressure at zero rate / reservoir pressure
+    resistance=st.floats(0.0, 10.0),  # psi per bbl/d
+    cutoff=st.one_of(st.none(), st.floats(0.01, 1.0)),  # outflow is NaN above this x max rate
+    jump=st.one_of(st.none(), st.tuples(st.floats(0.01, 1.0), st.floats(0.0, 0.5))),
+)
+# A flat outflow curve at the reservoir pressure touches the inflow curve at zero rate.
+@example(reservoir=500.0, pi=1.0, fraction=1.0, resistance=0.0, cutoff=None, jump=None)
+def test_ok_means_the_curves_meet(
+    reservoir: float,
+    pi: float,
+    fraction: float,
+    resistance: float,
+    cutoff: float | None,
+    jump: tuple[float, float] | None,
+) -> None:
+    """Whatever the outflow curve does (stop, jump), each status says what was found."""
+    ipr = LinearIPR(reservoir * PSI, pi * BPD / PSI)
+    p0, r = fraction * reservoir * PSI, resistance * PSI / BPD
+    q_max, p_r = ipr.max_rate, ipr.reservoir_pressure
+
+    def outflow(q: float) -> float:
+        if cutoff is not None and q > cutoff * q_max:
+            return math.nan
+        step = jump[1] * p_r if jump is not None and q >= jump[0] * q_max else 0.0
+        return p0 + r * q + step
+
+    tolerance = 1e-6
+    result = operating_point(ipr, outflow, tolerance=tolerance)
+    agreement = 100.0 * tolerance * p_r
+    assert 0.0 <= result.rate <= q_max
+    if result.status == "ok":
+        assert abs(float(ipr.pressure(result.rate)) - outflow(result.rate)) <= agreement
+        assert result.pressure == pytest.approx(float(ipr.pressure(result.rate)))
+    elif result.status == "outflow_undefined":
+        assert cutoff is not None
+        assert result.rate == pytest.approx(cutoff * q_max, rel=2 * tolerance)
+        assert float(ipr.pressure(result.rate)) >= outflow(result.rate)  # defined, and below
+        assert math.isnan(outflow(result.rate * (1.0 + 2 * tolerance)))
+    elif result.status == "discontinuous":
+        assert jump is not None
+        assert result.rate == pytest.approx(jump[0] * q_max, rel=2 * tolerance)
+        assert jump[1] * p_r > agreement
+    elif result.status == "inflow_above_outflow":
+        assert result.rate == q_max
+        assert outflow(q_max) < -agreement
+    else:
+        assert result.status == "no_flow"
+        assert result.rate == 0.0
+        low = 1e-6 * q_max  # outflow above inflow even at a millionth of the maximum rate
+        assert outflow(low) > float(ipr.pressure(low))
+
+
+IN = units.INCH
+RODS = RodString(
+    (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=700.0, diameter=0.75 * IN)),
+    polished_rod_diameter=1.25 * IN,
+)
+TUBING = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
+PUMP = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
+MOTION = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+WATER = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99)
+DISCHARGE = 1.2e7
+
+
+@settings(max_examples=150, deadline=None)
+@given(
+    reservoir=st.floats(2.0e6, 3.0e7),  # Pa
+    max_rate=st.floats(5.0, 200.0),  # m³/d at zero bottomhole pressure
+    base=st.floats(0.0, 100.0),  # pump delivery at zero intake pressure, m³/d
+    slope=st.floats(0.0, 10.0),  # m³/d per MPa of intake pressure
+    tagging_below=st.one_of(st.none(), st.floats(0.0, 1.0)),  # x reservoir pressure
+    jump=st.one_of(st.none(), st.tuples(st.floats(0.0, 1.0), st.floats(0.0, 100.0))),
+)
+# A pump that delivers nothing balances the reservoir at its static pressure.
+@example(reservoir=2.0e6, max_rate=5.0, base=0.0, slope=0.0, tagging_below=None, jump=None)
+def test_rod_pump_ok_means_delivery_equals_inflow(
+    reservoir: float,
+    max_rate: float,
+    base: float,
+    slope: float,
+    tagging_below: float | None,
+    jump: tuple[float, float] | None,
+) -> None:
+    """With any pump behaviour (tagging range, jump in delivery), "ok" is a true balance."""
+    ipr = LinearIPR(reservoir, max_rate / 86_400 / reservoir)
+    zeros = np.zeros(4)
+
+    def delivery(p: float) -> float:  # displacement, m³/s, rising with the intake pressure
+        step = jump[1] if jump is not None and p >= jump[0] * reservoir else 0.0
+        return (base + slope * p / 1e6 + step) / 86_400
+
+    def fake(*args: Any, intake_pressure: float, **kwargs: Any) -> RodPumpResult:
+        tagging = tagging_below is not None and intake_pressure < tagging_below * reservoir
+        displacement = 0.0 if tagging else delivery(intake_pressure)
+        return RodPumpResult(
+            surface_position=zeros, surface_load=zeros, pump_position=zeros, pump_load=zeros,
+            depth=zeros, min_load=zeros, max_load=zeros, min_stress=zeros, max_stress=zeros,
+            min_valve_spacing=0.0, pump_displacement=displacement, liquid_rate=displacement,
+            discharge_pressure=DISCHARGE, status="pump_tagging" if tagging else "ok",
+        )  # fmt: skip
+
+    tolerance = 1e-3
+    with mock.patch.object(rodlift.nodal, "simulate", fake), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        op = rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, WATER, wellhead_pressure=1.0e6,
+            pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+            tolerance=tolerance,
+        )  # fmt: skip
+    supplied = float(ipr.rate(op.intake_pressure))
+    delivered = surface_liquid_rate(WATER, op.intake_pressure, 340.0, op.pump.pump_displacement)
+    assert op.rate == pytest.approx(supplied)
+    assert units.P_STANDARD <= op.intake_pressure <= reservoir
+    if op.status in ("ok", "flowing"):
+        assert op.pump.status == "ok"
+        negligible = 1.01 * tolerance * ipr.max_rate  # a well that does not produce
+        assert (
+            abs(delivered - supplied) <= 1.01 * tolerance * max(delivered, supplied)
+            or max(delivered, supplied) <= negligible
+        )
+        assert (op.status == "flowing") == (op.intake_pressure >= DISCHARGE)
+    elif op.status == "pumped_off":
+        assert op.intake_pressure == units.P_STANDARD
+        assert delivered >= supplied
+    elif op.status == "pump_tagging":
+        assert op.pump.status == "pump_tagging"
+        assert tagging_below is not None
+        assert op.intake_pressure < tagging_below * reservoir
+    else:
+        assert op.status == "not_converged"
+        assert jump is not None  # the delivery jumps past the inflow
+        assert op.intake_pressure == pytest.approx(jump[0] * reservoir, rel=1e-6)

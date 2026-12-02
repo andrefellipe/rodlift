@@ -38,14 +38,19 @@ from typing import Literal, TypeAlias
 from rodlift import units
 from rodlift._deprecate import renamed_arguments
 from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import InvalidInputError, RodliftWarning
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    InvalidInputError,
+    RodliftWarning,
+    UnitsWarning,
+)
 from rodlift.flow import CorrelationName
 from rodlift.inflow import InflowPerformance
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.intake import surface_liquid_rate
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
-from rodlift.rodpump.simulate import RodPumpResult, simulate
+from rodlift.rodpump.simulate import RodPumpResult, minimum_points_per_cycle, simulate
 from rodlift.rodpump.slippage import SlippageMethod, plunger_slippage
 from rodlift.traverse import Pipe, pressure_traverse
 
@@ -59,8 +64,12 @@ __all__ = [
     "tubing_outflow",
 ]
 
-NodalStatus: TypeAlias = Literal["ok", "no_flow"]
-OperatingPointStatus: TypeAlias = Literal["ok", "pumped_off"]
+NodalStatus: TypeAlias = Literal[
+    "ok", "no_flow", "inflow_above_outflow", "outflow_undefined", "discontinuous"
+]
+OperatingPointStatus: TypeAlias = Literal[
+    "ok", "pumped_off", "flowing", "pump_tagging", "plunger_not_converged", "not_converged"
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,11 +81,21 @@ class NodalResult:
     rate
         Stock-tank liquid rate, m³/s (0 if the well does not flow).
     pressure
-        Pressure at the node (flowing bottomhole pressure), Pa; the reservoir pressure
-        if the well does not flow.
+        Pressure at the node (flowing bottomhole pressure), Pa: the pressure of the
+        inflow curve at ``rate``; the reservoir pressure if the well does not flow.
     status
-        ``"ok"``, or ``"no_flow"`` if the outflow curve lies above the inflow curve at
-        every rate.
+        ``"ok"`` if the inflow and outflow curves meet at ``rate``. Otherwise the rate
+        is not an intersection of the curves:
+
+        * ``"no_flow"``: the outflow curve lies above the inflow curve at every rate
+          (rate 0);
+        * ``"inflow_above_outflow"``: the inflow curve lies above the outflow curve at
+          every scanned rate, up to the maximum inflow rate, which is returned;
+        * ``"outflow_undefined"``: the outflow curve stops (NaN) while still below the
+          inflow curve; ``rate`` is the highest rate at which it could be computed;
+        * ``"discontinuous"``: one curve jumps past the other at ``rate`` (for example
+          at a flow-regime boundary of the outflow curve), so they pass each other
+          without meeting.
     """
 
     rate: float
@@ -166,6 +185,12 @@ def tubing_outflow(
 
 
 _LOW_RATE_HALVINGS = 20  # below the first scanned rate, down to about 1e-6 of it
+# The curves count as meeting when they differ by less than this many times ``tolerance``
+# (relative, on the rate) times the reservoir pressure. Across the last bracket of the
+# bisection a smooth pair of curves changes by |d(gap)/d ln q| x tolerance, and that
+# logarithmic slope is a few reservoir pressures at most (5 for Vogel's curve at its
+# maximum rate, twice the node pressure for a friction-dominated outflow curve).
+_AGREEMENT_FACTOR = 100.0
 
 
 def operating_point(
@@ -186,6 +211,13 @@ def operating_point(
     scanned rate, rates below the first one are tried by halving it (down to about a
     millionth of it) before reporting ``"no_flow"``.
 
+    The result is ``"ok"`` only if the two curves agree to within ``100 × tolerance``
+    times the reservoir pressure (0.01 % of it by default) at both ends of the last
+    bisection interval, which encloses the returned rate. A sign change of their
+    difference that is not an intersection is reported by its own ``status`` (see
+    :class:`NodalResult`): the outflow curve ending (NaN) below the inflow curve, or a
+    jump of one of the curves.
+
     Parameters
     ----------
     inflow
@@ -195,15 +227,19 @@ def operating_point(
     points
         Number of rates scanned.
     tolerance
-        Relative tolerance on the rate (positive).
+        Relative tolerance on the rate (positive); it also sets how closely the curves
+        must agree in pressure for the status ``"ok"``.
 
     Returns
     -------
     NodalResult
         Stock-tank liquid rate (m³/s) and node pressure (Pa, absolute) at the operating
         point, with ``status`` ``"ok"``. If the inflow curve is above the outflow curve
-        at every scanned rate, the maximum inflow rate and its pressure; if the curves
-        do not cross (``status`` ``"no_flow"``), a rate of 0 and the reservoir pressure.
+        at every scanned rate, the maximum inflow rate and its pressure (``status``
+        ``"inflow_above_outflow"``, or ``"ok"`` if the curves meet exactly there); if
+        the outflow curve is above the inflow curve at every rate (``"no_flow"``), a
+        rate of 0 and the reservoir pressure; for ``"outflow_undefined"`` and
+        ``"discontinuous"``, the rate at which the difference changes sign.
 
     Examples
     --------
@@ -226,38 +262,52 @@ def operating_point(
         msg = "points must be at least 2"
         raise InvalidInputError(msg)
     q_max = inflow.max_rate
+    agreement = _AGREEMENT_FACTOR * tolerance * inflow.reservoir_pressure
 
     def gap(q: float) -> float:
         g = float(inflow.pressure(q)) - outflow(q)
         return -math.inf if math.isnan(g) else g  # no outflow value: too high
 
-    def refine(lo_q: float, hi_q: float) -> NodalResult:
+    def refine(lo_q: float, hi_q: float, lo_gap: float, hi_gap: float) -> NodalResult:
         # Bisection with inflow above outflow at lo_q and below at hi_q.
         while hi_q - lo_q > tolerance * hi_q:
             mid = 0.5 * (lo_q + hi_q)
-            if gap(mid) < 0.0:
-                hi_q = mid
+            mid_gap = gap(mid)
+            if mid_gap < 0.0:
+                hi_q, hi_gap = mid, mid_gap
             else:
-                lo_q = mid
+                lo_q, lo_gap = mid, mid_gap
         q = 0.5 * (lo_q + hi_q)
-        return NodalResult(rate=q, pressure=float(inflow.pressure(q)))
+        # A sign change is an intersection only if the difference closes with the
+        # bracket: it does not where the outflow curve ends or where a curve jumps.
+        status: NodalStatus = "ok"
+        if hi_gap == -math.inf:
+            status, q = "outflow_undefined", lo_q  # the last rate with an outflow value
+        elif max(lo_gap, -hi_gap) > agreement:
+            status = "discontinuous"
+        return NodalResult(rate=q, pressure=float(inflow.pressure(q)), status=status)
 
     rates = [q_max * (i + 1) / points for i in range(points)]
     rates[-1] = q_max
     gaps = [gap(q) for q in rates]
     for i in range(points - 1, 0, -1):
         if gaps[i - 1] >= 0.0 > gaps[i]:  # inflow above outflow at i - 1, below at i
-            return refine(rates[i - 1], rates[i])
+            return refine(rates[i - 1], rates[i], gaps[i - 1], gaps[i])
     if gaps[0] >= 0.0:  # inflow above outflow over the whole range scanned
-        return NodalResult(rate=q_max, pressure=float(inflow.pressure(q_max)))
+        return NodalResult(
+            rate=q_max,
+            pressure=float(inflow.pressure(q_max)),
+            status="ok" if gaps[-1] <= agreement else "inflow_above_outflow",
+        )
     # Outflow above inflow at every scanned rate: the curves may still cross below the
     # first one (the outflow curve may not be defined at zero rate), so halve it.
-    hi_q = rates[0]
+    hi_q, hi_gap = rates[0], gaps[0]
     for _ in range(_LOW_RATE_HALVINGS):
         lo_q = 0.5 * hi_q
-        if gap(lo_q) >= 0.0:
-            return refine(lo_q, hi_q)
-        hi_q = lo_q
+        lo_gap = gap(lo_q)
+        if lo_gap >= 0.0:
+            return refine(lo_q, hi_q, lo_gap, hi_gap)
+        hi_q, hi_gap = lo_q, lo_gap
     return NodalResult(rate=0.0, pressure=inflow.reservoir_pressure, status="no_flow")
 
 
@@ -279,10 +329,27 @@ class RodPumpOperatingPoint:
     pump
         The :func:`~rodlift.rodpump.simulate` result at the operating point.
     status
-        ``"ok"``; ``"pumped_off"`` if the pump could lift more than the reservoir
-        supplies even at the lowest intake pressure allowed: the well then produces what
-        the reservoir delivers at that pressure and the pump runs partly empty (fluid
-        pound), which the simulator does not model.
+        ``"ok"`` if, at ``intake_pressure``, the simulation ran normally and the pump's
+        delivery less slippage equals the reservoir's supply within the tolerance.
+        Otherwise the point is not a balance of pump and reservoir, and ``rate`` is only
+        what the reservoir supplies at ``intake_pressure``:
+
+        * ``"pumped_off"``: the pump could lift more than the reservoir supplies even
+          at the lowest intake pressure allowed: the well then produces what the
+          reservoir delivers at that pressure and the pump runs partly empty (fluid
+          pound), which the simulator does not model;
+        * ``"flowing"``: delivery and supply balance at an intake pressure that is not
+          below the pump discharge pressure, where both valves stay open and the well
+          flows through the pump, which the simulator does not model (it counts the
+          plunger displacement only, so ``rate`` is a lower bound);
+        * ``"pump_tagging"``: the plunger hits the standing valve at the intake
+          pressures where delivery would balance supply; the point returned is the
+          highest intake pressure found at which it tags (above it the pump delivers
+          more than the reservoir supplies, so the well draws down into tagging);
+        * ``"plunger_not_converged"``: likewise, with simulations whose plunger
+          boundary condition could not be solved;
+        * ``"not_converged"``: no intake pressure was found at which delivery and
+          supply agree within the tolerance (the delivery jumps past the supply).
     """
 
     rate: float
@@ -323,9 +390,14 @@ def rod_pump_operating_point(
     ``inflow.rate(p + pressure_below_pump)`` and the pump delivers the stock-tank liquid
     of its displacement less the plunger slippage (when a clearance is given); the
     delivered rate rises with ``p`` while the supply falls, and the intake pressure where
-    they agree is found by bisection. Warnings from the intermediate simulations (for
-    example correlation-range warnings at low intake pressures) are not repeated; check
-    ``pump.status`` of the result.
+    they agree is found by bisection.
+
+    The result is ``"ok"`` only if the simulation at the returned intake pressure ran
+    normally (``pump.status`` ``"ok"``) and its delivery matches the supply within
+    ``tolerance``; any other outcome has its own ``status`` (see
+    :class:`RodPumpOperatingPoint`). Warnings from the intermediate simulations (for
+    example correlation-range warnings at low intake pressures) are not repeated; those
+    of the simulation that is returned are.
 
     Parameters
     ----------
@@ -348,21 +420,40 @@ surface_temperature, damping_viscosity, points_per_cycle
         Viscosity of the leaking liquid at pump conditions, Pa·s (default:
         ``damping_viscosity``).
     tolerance
-        Relative tolerance on the rate.
+        Relative tolerance on the rate: the largest difference between the pump's
+        delivery and the reservoir's supply, as a fraction of the larger of the two.
+        Rates below this fraction of the maximum inflow rate count as zero (a pump that
+        delivers nothing balances the reservoir at its static pressure).
 
     Returns
     -------
     RodPumpOperatingPoint
         Stock-tank liquid rate (m³/s), pump intake and flowing bottomhole pressures (Pa,
         absolute), plunger slippage (m³/s at pump conditions) and the pump simulation at
-        the operating point. ``status`` is ``"pumped_off"`` when the pump could lift
-        more than the reservoir supplies at ``minimum_intake_pressure``.
+        the operating point. ``status`` is ``"ok"`` only for a balance of pump and
+        reservoir; for example it is ``"pumped_off"`` when the pump could lift more
+        than the reservoir supplies at ``minimum_intake_pressure``.
 
     Raises
     ------
     InvalidInputError
         If the reservoir pressure is too low for the well to produce above the minimum
-        intake pressure.
+        intake pressure; if ``points_per_cycle`` is too small to give every rod section
+        two grid elements (the message gives the smallest value that does, see
+        :func:`~rodlift.rodpump.minimum_points_per_cycle`), since the simulations would
+        not be reliable at any intake pressure; or if the tubing traverse for the
+        discharge pressure cannot reach the pump.
+
+    Warns
+    -----
+    RodliftWarning
+        The warnings of the simulation that is returned (for example a
+        :class:`~rodlift.exceptions.SimulationWarning` when the plunger hits the
+        standing valve or the well would flow without the pump).
+    ConvergenceWarning
+        If no balance was found (``status`` ``"not_converged"``).
+    UnitsWarning
+        If a pressure or temperature looks like psi/bar or °C/°F.
 
     Notes
     -----
@@ -386,11 +477,20 @@ surface_temperature, damping_viscosity, points_per_cycle
             "intake pressure: the well cannot produce"
         )
         raise InvalidInputError(msg)
+    needed = minimum_points_per_cycle(rods, motion)
+    if points_per_cycle < needed:
+        # The grid does not depend on the intake pressure: every trial would be wrong.
+        msg = (
+            f"points_per_cycle = {points_per_cycle} is too small for this rod string and "
+            f"pumping speed: the shortest rod section needs points_per_cycle >= {needed} to "
+            "be divided into two grid elements (see rodlift.rodpump.minimum_points_per_cycle)"
+        )
+        raise InvalidInputError(msg)
     viscosity = damping_viscosity if slippage_viscosity is None else slippage_viscosity
 
-    def pumped(p: float) -> tuple[float, float, RodPumpResult]:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RodliftWarning)
+    def pumped(p: float) -> _Trial:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
             result = simulate(
                 rods,
                 tubing,
@@ -425,40 +525,86 @@ surface_temperature, damping_viscosity, points_per_cycle
                 net,
                 gas_separation_efficiency=pump.gas_separation_efficiency,
             )
-        return rate, slip, result
+        return _Trial(p, rate, slip, result, tuple(w.message for w in caught))
 
     def supplied(p: float) -> float:
         return float(inflow.rate(min(p + pressure_below_pump, inflow.reservoir_pressure)))
 
-    lo = minimum_intake_pressure
-    q_lo, slip_lo, res_lo = pumped(lo)
-    if q_lo >= supplied(lo):
+    def point(trial: _Trial, status: OperatingPointStatus) -> RodPumpOperatingPoint:
+        _repeat_warnings(trial.warnings)
         return RodPumpOperatingPoint(
-            rate=supplied(lo),
-            intake_pressure=lo,
-            bottomhole_pressure=lo + pressure_below_pump,
-            slippage=slip_lo,
-            pump=res_lo,
-            status="pumped_off",
+            rate=supplied(trial.pressure),
+            intake_pressure=trial.pressure,
+            bottomhole_pressure=trial.pressure + pressure_below_pump,
+            slippage=trial.slippage,
+            pump=trial.result,
+            status=status,
         )
-    hi = p_top
-    best = (q_lo, slip_lo, res_lo, lo)
+
+    def balanced(trial: _Trial) -> bool:
+        s = supplied(trial.pressure)
+        # Also when both are negligible: a pump that delivers nothing balances the
+        # reservoir at its static pressure, where the relative difference never closes.
+        negligible = tolerance * inflow.max_rate
+        return (
+            abs(trial.rate - s) <= tolerance * max(s, trial.rate)
+            or max(s, trial.rate) <= negligible
+        )
+
+    lo = pumped(minimum_intake_pressure)
+    if lo.rate >= supplied(lo.pressure):
+        return point(lo, "pumped_off")
+    # Bisection on the intake pressure: at ``lo`` the pump delivers less than the
+    # reservoir supplies, or the simulation failed there (no delivery); at ``hi_p`` it
+    # delivers more (at the top pressure the reservoir supplies nothing).
+    hi_p = p_top
+    best = lo
     for _ in range(60):
-        mid = 0.5 * (lo + hi)
-        q, slip, res = pumped(mid)
-        best = (q, slip, res, mid)
-        s = supplied(mid)
-        if q < s:
-            lo = mid
+        best = pumped(0.5 * (lo.pressure + hi_p))
+        if best.result.status == "ok" and balanced(best):
+            flowing = best.pressure >= best.result.discharge_pressure
+            return point(best, "flowing" if flowing else "ok")
+        if best.rate < supplied(best.pressure):
+            lo = best
         else:
-            hi = mid
-        if abs(q - s) <= tolerance * max(s, q) or hi - lo <= 1e-9 * p_top:
+            hi_p = best.pressure
+        if hi_p - lo.pressure <= 1e-9 * p_top:
             break
-    q, slip, res, p = best
-    return RodPumpOperatingPoint(
-        rate=supplied(p),
-        intake_pressure=p,
-        bottomhole_pressure=p + pressure_below_pump,
-        slippage=slip,
-        pump=res,
+    # The interval closed on a jump of the delivery instead of a balance.
+    if lo.result.status in ("pump_tagging", "plunger_not_converged"):
+        return point(lo, lo.result.status)
+    warnings.warn(
+        f"no pump intake pressure balances the pump and the reservoir: at {best.pressure:.6g} "
+        f"Pa the pump delivers {best.rate:.4g} m³/s and the reservoir supplies "
+        f"{supplied(best.pressure):.4g} m³/s (status 'not_converged')",
+        ConvergenceWarning,
+        stacklevel=3,  # the caller of the public (wrapped) function
     )
+    return point(best, "not_converged")
+
+
+@dataclass(frozen=True, slots=True)
+class _Trial:
+    """One simulation of the search: what the pump delivers at an intake pressure."""
+
+    pressure: float
+    rate: float  # stock-tank liquid delivered, less slippage, m³/s
+    slippage: float
+    result: RodPumpResult
+    warnings: tuple[Warning | str, ...]
+
+
+def _repeat_warnings(messages: tuple[Warning | str, ...]) -> None:
+    """Emit the warnings recorded during the simulation that is returned, once each.
+
+    Unit mistakes are left out: the caller has already reported them for its own
+    arguments.
+    """
+    seen: set[tuple[type, str]] = set()
+    for message in messages:
+        key = (type(message), str(message))
+        if isinstance(message, UnitsWarning) or key in seen:
+            continue
+        seen.add(key)
+        # point() <- rod_pump_operating_point <- its wrapper <- the caller
+        warnings.warn(message, stacklevel=5)

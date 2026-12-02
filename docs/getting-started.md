@@ -205,6 +205,26 @@ displacement.
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 
+!!! tip "Grid resolution"
+    The time step is the pumping period divided by `points_per_cycle`, and each rod
+    section is divided into elements no shorter than the distance a stress wave travels
+    in one step (about 5,100 m/s in steel). Every section needs at least two elements:
+
+    ```python
+    from rodlift.rodpump import minimum_points_per_cycle
+
+    minimum_points_per_cycle(rods, motion)   # smallest points_per_cycle for this string (about 129)
+    ```
+
+    The shortest section sets that number, and a slow pumping speed raises it: a 100 m
+    section of sinker bars at 8 strokes/min needs 770 points. With fewer points the
+    equations are not solved in that section and the loads and rates can be far from
+    the solution. `simulate` then still returns its numbers, with `result.status` set
+    to `"under_resolved"` and a `SimulationWarning` that states the points needed;
+    `rod_pump_operating_point` raises an error instead. `points_per_cycle` can be as
+    large as 25,000 (enough for a single 25 ft rod at 4 strokes/min); the run time
+    grows in proportion to it.
+
 ### Design checks
 
 The rod stresses of the simulation go on the modified Goodman diagram (Grade D rods by
@@ -217,14 +237,21 @@ rods_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
 rods_check.loading_percent   # percent of the allowable stress per section, top first (69, 63)
-rods_check.in_compression    # (False, True): the bottom rods are compressed on the downstroke
+rods_check.in_compression    # (False, False): no section goes into effective compression
+rods_check.ok                # True: within the allowable stress and no compression
 
-unit_check = check_pumping_unit("C-160D-173-100", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # peak polished-rod load, % of 17,300 lbf (about 69.5)
+unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
+unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56.5)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
 
 Pass a `torque_analysis` result as the third argument to check the gearbox torque too.
+
+The Goodman check uses the true stress in the rods. Compression is judged on the
+*effective* load, the true load plus the local fluid pressure times the rod
+cross-section: at the bottom of the string the true load is negative on every downstroke
+(the tubing pressure pushes on the rod end), but that hydrostatic load cannot buckle a
+rod, whereas a negative effective load can.
 
 The intake pressure itself can come from an acoustic fluid level: casinghead pressure,
 gas column and the annular liquid column, lightened by the gas bubbling through it:
@@ -273,10 +300,15 @@ op = rod_pump_operating_point(
     damping_viscosity=0.01,
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
+op.status                        # "ok": the pump's delivery and the inflow agree here
 op.rate * 86400                  # m³/d (about 37.6)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, the simulation at the operating point
 ```
+
+Check `op.status`: any other value means the point returned is not a balance of pump
+and reservoir (for example `"pumped_off"`, `"pump_tagging"` or `"flowing"`). The
+warnings of the simulation at the returned point are passed on.
 
 For a flowing well, `operating_point` intersects the inflow curve with the tubing's
 outflow curve, built from pressure traverses:
@@ -293,13 +325,13 @@ outflow = tubing_outflow(
     bottom_temperature=360.0, surface_temperature=300.0,
 )
 r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
+r.status                         # "ok": the two curves meet at this rate
 r.rate * 86400, r.pressure       # m³/d and flowing bottomhole pressure, Pa
 ```
 
-!!! tip "Grid resolution"
-    The scheme needs a grid spacing of at least the speed of sound times the time step.
-    If a rod section ends up with fewer than two elements, rodlift warns: increase
-    `points_per_cycle` (a few hundred is typical).
+Here too `r.status` is `"ok"` only for a true intersection; `"no_flow"`,
+`"inflow_above_outflow"`, `"outflow_undefined"` (the outflow curve could not be computed
+up to the crossing) and `"discontinuous"` say why there is none.
 
 ## Next steps
 

@@ -98,7 +98,10 @@ mostra, método por método, como cada um foi conferido.
   velocidade nominal do redutor. Elas verificam um projeto dado; o rodlift não
   dimensiona os comprimentos das seções de hastes nem seleciona a unidade. Hastes de
   fibra de vidro, tabelas de redução para luvas slimhole e margens de corrosão além do
-  fator de serviço ficam a cargo do usuário.
+  fator de serviço ficam a cargo do usuário. A compressão nas hastes é avaliada pela
+  carga efetiva (carga real mais a pressão do fluido multiplicada pela área da seção da
+  haste); o simulador não tem atrito no pistão nem perda de carga nas válvulas, de modo
+  que a flambagem causada por eles na extremidade inferior da coluna não é prevista.
 - **Pressão de sucção da bomba a partir do nível de fluido** (`pump_intake_pressure`):
   pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
   coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo
@@ -111,6 +114,12 @@ mostra, método por método, como cada um foi conferido.
   separação de gás no fundo, coluna de produção ancorada ou não. A pressão de sucção é
   um dado de entrada: um poço em pump-off (pancada de fluido causada pela queda do nível
   de fluido) não é modelado. A batida da bomba é detectada e interrompe a simulação.
+- **Malha das hastes.** O esquema explícito precisa de pelo menos dois elementos de
+  malha em cada seção de hastes, o que define um número mínimo de passos de tempo por
+  ciclo (`minimum_points_per_cycle`); uma simulação com menos passos é devolvida com o
+  status `"under_resolved"` e um aviso, e os seus números não são confiáveis. Uma seção
+  curta demais até para 25.000 passos por ciclo precisa ser descrita como parte da
+  seção vizinha.
 
 ## Desempenho do influxo e análise nodal
 
@@ -123,7 +132,11 @@ mostra, método por método, como cada um foi conferido.
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
   bomba nos canhoneados ou com uma diferença de pressão fixa entre eles. Um poço em
-  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia).
+  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
+  resultado só é `"ok"` onde os dois lados de fato coincidem; curvas que não se
+  encontram, uma curva de pressão requerida que não pode ser calculada até o
+  cruzamento, uma bomba que bate e um poço que surgiria através da bomba são
+  sinalizados pelo seu próprio `status`, sem simulação adicional.
 
 ## Comportamento numérico
 
@@ -131,8 +144,8 @@ mostra, método por método, como cada um foi conferido.
   referência mantida à parte, em precisão simples; a concordância é de algumas partes em
   10⁵.
 - Os métodos iterativos sinalizam a falta de convergência com `ConvergenceWarning`; os
-  perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
-  um aviso e um campo `status`.
+  perfis de pressão e as simulações de bombeio que param antes do fim, ou cuja malha é
+  grosseira demais, sinalizam isso com um aviso e um campo `status`.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem

@@ -77,6 +77,12 @@ class DiagnosticResult:
         in the rod above it; at the surface, the polished-rod load).
     min_stress, max_stress
         Corresponding stresses in the rod above each node, Pa.
+    min_effective_load
+        Minimum effective load at each node, N: ``min_load`` plus the tubing fluid
+        pressure at the node (gauge, the linear profile of the static loads) times the
+        cross-section of the rod above it. A rod tends to buckle where it is negative;
+        the true load also holds the hydrostatic pressure on the rod's lower end, which
+        cannot buckle it. ``None`` for a result built without it.
     damping_coefficient
         Damping coefficient used, 1/s.
     polished_rod_power, pump_power
@@ -93,6 +99,7 @@ class DiagnosticResult:
     damping_coefficient: float
     polished_rod_power: float
     pump_power: float
+    min_effective_load: FloatArray | None = None
 
     @property
     def pump_stroke(self) -> float:
@@ -335,6 +342,11 @@ def diagnose(
     loads_min = np.concatenate(([load.min()], total.min(axis=1)))
     loads_max = np.concatenate(([load.max()], total.max(axis=1)))
     area = np.concatenate(([grid.area[0]], grid.area))
+    gauge = (
+        wellhead_pressure
+        + (discharge_pressure - wellhead_pressure) * grid.depth / rods.length
+        - P_ATM
+    )
     dt_out = period / n
     return DiagnosticResult(
         pump_position=pump_position,
@@ -347,6 +359,7 @@ def diagnose(
         damping_coefficient=c,
         polished_rod_power=float(np.mean(load * _ddt(y, dt_out))),
         pump_power=float(np.mean(pump_load * _ddt(pump_position, dt_out))),
+        min_effective_load=loads_min + gauge * area,
     )
 
 

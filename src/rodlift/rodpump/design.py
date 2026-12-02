@@ -15,8 +15,13 @@ interference-fit) connections (``T/2.3 + 0.375 S_min``, Eq. 3.23,
 the API grades (API Spec 11B, as given by Takacs §3.5.2.3) are in
 :data:`ROD_GRADE_TENSILE_STRENGTH`, and Brown's service factors (Takacs Table 3.14, after
 [Brown1980]_) in :data:`SERVICE_FACTORS`. A rod is safely loaded when its maximum stress
-does not exceed ``S_a``; the diagram does not admit compression (``S_min < 0``), which
-:class:`RodStringLoading` reports separately.
+does not exceed ``S_a``. The stresses of the diagram are the true axial stresses of the
+rods (load over cross-section). The diagram does not admit compression, which
+:class:`RodStringLoading` reports separately and judges on the *effective* load: the
+true load plus the local fluid pressure times the rod cross-section. The true load of
+the bottom rod is negative on every downstroke (the tubing pressure acts on its lower
+end), a hydrostatic load that cannot buckle a rod; it is the effective load that
+measures the tendency to buckle, as for any slender member immersed in a fluid.
 
 **Pumping unit.** API Spec 11E [API11E]_ unit designations (e.g. ``"C-228D-213-86"``:
 geometry letter, gear-reducer peak torque rating in thousands of in·lbf with a letter for
@@ -185,8 +190,11 @@ class RodStringLoading:
         Service factor at which the section would be fully loaded, ``S_max/(S_a/SF)``
         (Takacs Eq. 3.43, the "SF" column of his design exhibits).
     in_compression
-        Whether the minimum stress anywhere in the section is negative (compression is
-        outside the modified Goodman diagram).
+        Whether the minimum **effective** load anywhere in the section is negative: the
+        true load plus the local fluid pressure times the rod cross-section, i.e. a
+        tendency to buckle (compression is outside the modified Goodman diagram). The
+        stresses above are true stresses; a negative ``min_stress`` at the bottom of
+        the string is the hydrostatic pressure on the rod end and does not count.
     """
 
     top_depth: FloatArray
@@ -235,10 +243,20 @@ def rod_string_loading(
     ``S_max/S_a`` is evaluated at every node with :func:`goodman_allowable_stress`; each
     section reports its most heavily loaded node.
 
+    The two checks use different loads. The Goodman check uses the **true** load (axial
+    force in the rod, ``min_load`` and ``max_load``), as the published examples do.
+    Compression is judged on the **effective** load, the true load plus the local fluid
+    pressure times the rod cross-section (``min_effective_load`` of the result): the
+    true load at the bottom of the string is negative on every downstroke by the
+    tubing pressure on the rod end, which cannot buckle a rod, whereas a negative
+    effective load can. A result without ``min_effective_load`` (built by hand, with
+    loads that hold no fluid pressure) is judged on ``min_load``.
+
     Parameters
     ----------
     result
-        Load envelopes along the rod string (``depth``, ``min_load``, ``max_load``).
+        Load envelopes along the rod string (``depth``, ``min_load``, ``max_load`` and,
+        for the compression check, ``min_effective_load``).
     rods
         The rod string the result was computed for.
     tensile_strength
@@ -254,8 +272,9 @@ def rod_string_loading(
     Returns
     -------
     RodStringLoading
-        Stresses (Pa, tension positive), stress loading (percent of allowable) and
-        actual service factor of each section, top first.
+        True stresses (Pa, tension positive), stress loading (percent of allowable) and
+        actual service factor of each section, top first, and whether its effective
+        load becomes negative.
     """
     n = len(rods.sections)
     strengths = _per_section(tensile_strength, n, "tensile_strength")
@@ -267,6 +286,17 @@ def rod_string_loading(
             raise InvalidInputError(msg)
     depth = np.asarray(result.depth, dtype=float)
     lo, hi = np.asarray(result.min_load, dtype=float), np.asarray(result.max_load, dtype=float)
+    effective = (
+        lo
+        if result.min_effective_load is None
+        else np.asarray(result.min_effective_load, dtype=float)
+    )
+    if effective.shape != lo.shape:
+        msg = "min_effective_load must have one value per node, like min_load"
+        raise InvalidInputError(msg)
+    # Zero effective load (e.g. at the pump end on the downstroke) is not compression:
+    # allow for rounding in the sum of the load and the pressure force.
+    rounding = 1e-9 * float(np.nanmax(np.abs(hi), initial=0.0))
     if abs(float(np.nanmax(depth)) - rods.length) > 1e-6 * rods.length + 1e-6:
         msg = "the result was not computed for this rod string (lengths differ)"
         raise InvalidInputError(msg)
@@ -295,7 +325,7 @@ def rod_string_loading(
         fields["sa"].append(float(sa[j]))
         fields["load"].append(100.0 * float(ratio[j]))
         fields["sf_act"].append(float(ratio[j]) * service_factor)
-        compression.append(bool(np.any(smin < 0.0)))
+        compression.append(bool(np.any(effective[inside] < -rounding)))
         top = bottom
     arr = {k: np.asarray(v, dtype=float) for k, v in fields.items()}
     return RodStringLoading(
@@ -596,8 +626,8 @@ def check_pumping_unit(
     Examples
     --------
     The guide "Designing a rod-pumped well" checks each candidate design against a
-    C-160D-173-100 unit:
-    ``check_pumping_unit("C-160D-173-100", result, torque, strokes_per_minute=speed)``.
+    C-228D-213-86 unit:
+    ``check_pumping_unit("C-228D-213-86", result, torque, strokes_per_minute=speed)``.
     """
     if isinstance(rating, str):
         rating = parse_unit_designation(rating)

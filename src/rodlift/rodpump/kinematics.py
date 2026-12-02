@@ -173,7 +173,7 @@ class PumpingUnit:
 
     Examples
     --------
-    A conventional (Class I) C-160D-173-100 unit on its longest stroke, at 8 strokes/min
+    A conventional (Class I) C-228D-213-86 unit on its longest stroke, at 8 strokes/min
     (dimensions in inches, converted to metres):
 
     >>> import math

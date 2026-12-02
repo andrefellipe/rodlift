@@ -383,13 +383,20 @@
   "NodalStatus": {
    "literal": [
     "ok",
-    "no_flow"
+    "no_flow",
+    "inflow_above_outflow",
+    "outflow_undefined",
+    "discontinuous"
    ]
   },
   "OperatingPointStatus": {
    "literal": [
     "ok",
-    "pumped_off"
+    "pumped_off",
+    "flowing",
+    "pump_tagging",
+    "plunger_not_converged",
+    "not_converged"
    ]
   },
   "RodPumpOperatingPoint": {
@@ -899,7 +906,8 @@
     "max_stress",
     "damping_coefficient",
     "polished_rod_power",
-    "pump_power"
+    "pump_power",
+    "min_effective_load"
    ],
    "init": [
     "pump_position:POSITIONAL_OR_KEYWORD",
@@ -911,7 +919,8 @@
     "max_stress:POSITIONAL_OR_KEYWORD",
     "damping_coefficient:POSITIONAL_OR_KEYWORD",
     "polished_rod_power:POSITIONAL_OR_KEYWORD",
-    "pump_power:POSITIONAL_OR_KEYWORD"
+    "pump_power:POSITIONAL_OR_KEYWORD",
+    "min_effective_load:POSITIONAL_OR_KEYWORD=None"
    ],
    "members": {
     "pump_stroke": "property"
@@ -1040,7 +1049,8 @@
     "pump_displacement",
     "liquid_rate",
     "discharge_pressure",
-    "status"
+    "status",
+    "min_effective_load"
    ],
    "init": [
     "surface_position:POSITIONAL_OR_KEYWORD",
@@ -1056,7 +1066,8 @@
     "pump_displacement:POSITIONAL_OR_KEYWORD",
     "liquid_rate:POSITIONAL_OR_KEYWORD",
     "discharge_pressure:POSITIONAL_OR_KEYWORD",
-    "status:POSITIONAL_OR_KEYWORD='ok'"
+    "status:POSITIONAL_OR_KEYWORD='ok'",
+    "min_effective_load:POSITIONAL_OR_KEYWORD=None"
    ],
    "members": {
     "minimum_polished_rod_load": "property",
@@ -1067,7 +1078,8 @@
    "literal": [
     "ok",
     "pump_tagging",
-    "plunger_not_converged"
+    "plunger_not_converged",
+    "under_resolved"
    ]
   },
   "RodSection": {
@@ -1362,6 +1374,10 @@
    "phase:KEYWORD_ONLY=0.0",
    "structural_unbalance:KEYWORD_ONLY=0.0",
    "api_crank_angle:KEYWORD_ONLY=1.5707963267948966"
+  ],
+  "minimum_points_per_cycle": [
+   "rods:POSITIONAL_OR_KEYWORD",
+   "motion:POSITIONAL_OR_KEYWORD"
   ],
   "optimum_counterbalance": [
    "result:POSITIONAL_OR_KEYWORD",
