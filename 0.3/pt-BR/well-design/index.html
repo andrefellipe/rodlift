@@ -1389,6 +1389,7 @@ vêm da mesma simulação:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.nodal</span><span class="w"> </span><span class="kn">import</span> <span class="n">rod_pump_operating_point</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pump</span>
 
+
 <span class="n">conditions</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
     <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="n">PSI</span><span class="p">,</span>
     <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">330.0</span><span class="p">,</span>         <span class="c1"># K</span>
@@ -1418,11 +1419,16 @@ vêm da mesma simulação:</p>
 uso. O pistão de 2 in a 10 ciclos/min é o que mais produz, cerca de 199 bbl/d; a curva
 de influxo vai se achatando em direção ao seu máximo de 225 bbl/d, de modo que bombas
 maiores acrescentariam pouco.</p>
+<p>Cada resultado informa o seu <code>status</code>: <code>"ok"</code> significa que a vazão entregue pela bomba
+e o influxo coincidem na pressão de sucção devolvida, e qualquer outro valor diz por que
+não coincidem (poço em pump-off, bomba que bate, poço que surgiria). A função também
+repassa os avisos da simulação no ponto que devolve.</p>
 <h2 id="4-a-unidade-de-bombeio-suporta">4. A unidade de bombeio suporta?<a class="headerlink" href="#4-a-unidade-de-bombeio-suporta" title="Permanent link">&para;</a></h2>
 <p>O contrabalanceio que iguala os picos de torque dos cursos ascendente e descendente, o
 torque no redutor ao longo do ciclo e as capacidades nominais da unidade, lidas da sua
-designação API Spec 11E (C-160D-173-100: redutor de 160.000 in·lbf, estrutura de
-17.300 lbf e curso máximo de 100 in):</p>
+designação API Spec 11E (C-228D-213-86: redutor de 228.000 in·lbf, estrutura de
+21.300 lbf e curso máximo nominal de 86 in; o curso exato do furo mais externo da
+manivela é o de 88,3 in calculado acima):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CrankCounterbalance</span><span class="p">,</span> <span class="n">check_pumping_unit</span><span class="p">,</span> <span class="n">optimum_counterbalance</span><span class="p">,</span> <span class="n">torque_analysis</span><span class="p">,</span>
 <span class="p">)</span>
@@ -1433,24 +1439,27 @@ designação API Spec 11E (C-160D-173-100: redutor de 160.000 in·lbf, estrutura
     <span class="n">unit</span> <span class="o">=</span> <span class="n">pumping_unit</span><span class="p">(</span><span class="n">speed</span><span class="p">)</span>
     <span class="n">moment</span> <span class="o">=</span> <span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
     <span class="n">torque</span> <span class="o">=</span> <span class="n">torque_analysis</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">CrankCounterbalance</span><span class="p">(</span><span class="n">max_moment</span><span class="o">=</span><span class="n">moment</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-160D-173-100"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">torque</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="n">speed</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">torque</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="n">speed</span><span class="p">)</span>
 
 
 <span class="n">fast</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
-<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 100)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 70)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % da velocidade crítica (cerca de 55)</span>
 </code></pre></div>
-<p>A 10 ciclos/min o redutor trabalha na sua capacidade nominal, sem margem. A
-8 ciclos/min a mesma bomba produz 186 bbl/d, 7 % a menos, com folga confortável em todas
-as capacidades:</p>
+<p>A 10 ciclos/min o redutor trabalha a 70 % da sua capacidade nominal e a unidade opera a
+55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a mesma bomba produz
+186 bbl/d, 7 % a menos, com o redutor a cerca de metade da sua capacidade:</p>
 <div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 75)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># estrutura, % da capacidade nominal (cerca de 57)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 52)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># estrutura, % da capacidade nominal (cerca de 46.5)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % da velocidade crítica (cerca de 44)</span>
 </code></pre></div>
 <p>A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto fica, portanto, com a bomba de 2 in a 8 ciclos/min (ou com um
-redutor maior, se os 13 bbl/d adicionais compensarem):</p>
+desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 13 bbl/d
+custariam 25 % mais ciclos e, com eles, mais desgaste das hastes, da bomba e do redutor
+(os 10 ciclos/min continuam disponíveis, dentro das capacidades, se a produção adicional
+compensar):</p>
 <div class="highlight"><pre><span></span><code><span class="n">op</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": bomba e reservatório em equilíbrio</span>
 <span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (cerca de 186.1)</span>
@@ -1470,12 +1479,15 @@ salgada:</p>
 <span class="p">)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="c1"># seção de cima, % da tensão admissível (cerca de 54)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>     <span class="c1"># seção de baixo, % (cerca de 48)</span>
-<span class="n">rod_check</span><span class="o">.</span><span class="n">in_compression</span>         <span class="c1"># (False, True): hastes de fundo comprimidas no curso descendente</span>
+<span class="n">rod_check</span><span class="o">.</span><span class="n">in_compression</span>         <span class="c1"># (False, False): nenhuma seção entra em compressão efetiva</span>
 </code></pre></div>
-<p>As duas seções ficam bem abaixo de 100 %. As hastes de fundo entram em compressão no
-curso descendente, como é comum na extremidade inferior de uma coluna; hastes pesadas
-(sinker bars) ou uma seção de fundo mais pesada são as soluções usuais quando a
-flambagem preocupa.</p>
+<p>As duas seções ficam bem abaixo de 100 %, e nenhuma entra em compressão. A verificação
+de Goodman usa a tensão real nas hastes; já a compressão é avaliada pela carga efetiva,
+a carga real mais a pressão local do fluido multiplicada pela área da seção da haste.
+No curso descendente a carga real nas hastes de fundo é negativa, porque a pressão na
+coluna de produção empurra a ponta da haste, mas essa carga hidrostática não é capaz de
+flambá-las. Uma carga efetiva negativa seria: hastes pesadas (sinker bars) ou uma seção
+de fundo mais pesada são as soluções usuais quando <code>in_compression</code> acusa uma seção.</p>
 <h2 id="6-depois-da-partida-conferencia-com-o-nivel-de-fluido">6. Depois da partida: conferência com o nível de fluido<a class="headerlink" href="#6-depois-da-partida-conferencia-com-o-nivel-de-fluido" title="Permanent link">&para;</a></h2>
 <p>Com o poço em operação, um registro acústico fornece o nível de fluido no anular.
 <code>pump_intake_pressure</code> o converte em pressão de sucção (pressão na cabeça do

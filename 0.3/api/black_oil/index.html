@@ -1741,8 +1741,13 @@ Brill and Beggs [BrillBeggs1991]</em>, Secs. 2.9-2.10, pp. 2-28 to 2-30.</p>
 
 
         <p>Laboratory PVT data used instead of the Rs and Bo correlations.</p>
-<p>Values are interpolated linearly in pressure (and extrapolated linearly outside
-the table).</p>
+<p>Values are interpolated linearly in pressure up to the bubble point (and
+extrapolated linearly below the first row). :class:<code>BlackOil</code> treats the oil above
+<code>bubble_point</code> as undersaturated: Rs is held at its bubble-point value, and Bo is
+interpolated only up to the last tabulated pressure (rows above the bubble point are
+measured undersaturated volumes), beyond which the oil is compressed with the
+oil-compressibility correlation. Rs is never taken below zero nor above the
+producing GOR of the fluid.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -2269,7 +2274,10 @@ the table).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Laboratory data replacing the Rs/Bo correlations and the bubble point.</p>
+                <p>Laboratory data replacing the Rs/Bo correlations and the bubble point. Its Rs
+at the bubble point should equal <code>gor</code>; a difference of more than 1 % is
+reported with a :class:<code>~rodlift.exceptions.RodliftWarning</code> when the fluid is
+created (Rs is limited to <code>gor</code> in any case).</p>
               </div>
             </td>
           </tr>

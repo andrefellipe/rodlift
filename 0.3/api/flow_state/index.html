@@ -2563,6 +2563,7 @@ acceleration term from the change in kinetic energy across a segment.</p>
     <span class="n">acceleration</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">holdup</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">regime</span><span class="p">:</span> <span class="n">FlowRegime</span> <span class="o">=</span> <span class="n">FlowRegime</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">,</span>
+    <span class="n">critical_flow</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -2612,6 +2613,22 @@ acceleration term from the change in kinetic energy across a segment.</p>
             <td>
               <div class="doc-md-description">
                 <p>Flow regime identified by the correlation.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.flow.state.GradientResult.critical_flow">critical_flow</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>True when the kinetic-energy group <code>E_k</code> of the acceleration term,
+<code>dp/dL = (elevation + friction)/(1 − E_k)</code>, reached its cap of 0.95: the flow
+is at or beyond critical (choked) flow, which cannot exist in a pipe. The
+gradient is then the capped value, not a prediction of the correlation. Always
+False for correlations that neglect the acceleration term or compute it from
+the segment ends.</p>
               </div>
             </td>
           </tr>

@@ -1383,6 +1383,7 @@ loads below come from the same run:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.nodal</span><span class="w"> </span><span class="kn">import</span> <span class="n">rod_pump_operating_point</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pump</span>
 
+
 <span class="n">conditions</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
     <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="n">PSI</span><span class="p">,</span>
     <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">330.0</span><span class="p">,</span>         <span class="c1"># K</span>
@@ -1411,10 +1412,15 @@ loads below come from the same run:</p>
 <p>A small pump leaves the intake pressure high and much of the well's potential unused.
 The 2 in plunger at 10 strokes/min produces the most, about 199 bbl/d; the inflow curve
 is flattening towards its 225 bbl/d maximum, so larger pumps would add little.</p>
+<p>Each result reports its <code>status</code>: <code>"ok"</code> means that the pump's delivery and the inflow
+agree at the intake pressure returned, and anything else says why they do not (a
+pumped-off well, a pump that tags, a well that would flow). The function also passes on
+the warnings of the simulation at the point it returns.</p>
 <h2 id="4-can-the-pumping-unit-carry-it">4. Can the pumping unit carry it?<a class="headerlink" href="#4-can-the-pumping-unit-carry-it" title="Permanent link">&para;</a></h2>
 <p>The counterbalance that equalises the upstroke and downstroke torque peaks, the gearbox
 torque over the cycle, and the unit's ratings from its API Spec 11E designation
-(C-160D-173-100: 160,000 in·lbf gearbox, 17,300 lbf structure, 100 in maximum stroke):</p>
+(C-228D-213-86: 228,000 in·lbf gearbox, 21,300 lbf structure, 86 in nominal maximum
+stroke; the exact stroke of the longest crank hole is the 88.3 in computed above):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CrankCounterbalance</span><span class="p">,</span> <span class="n">check_pumping_unit</span><span class="p">,</span> <span class="n">optimum_counterbalance</span><span class="p">,</span> <span class="n">torque_analysis</span><span class="p">,</span>
 <span class="p">)</span>
@@ -1425,23 +1431,26 @@ torque over the cycle, and the unit's ratings from its API Spec 11E designation
     <span class="n">unit</span> <span class="o">=</span> <span class="n">pumping_unit</span><span class="p">(</span><span class="n">speed</span><span class="p">)</span>
     <span class="n">moment</span> <span class="o">=</span> <span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
     <span class="n">torque</span> <span class="o">=</span> <span class="n">torque_analysis</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">CrankCounterbalance</span><span class="p">(</span><span class="n">max_moment</span><span class="o">=</span><span class="n">moment</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-160D-173-100"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">torque</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="n">speed</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">torque</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="n">speed</span><span class="p">)</span>
 
 
 <span class="n">fast</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
-<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of its rating (about 100)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of its rating (about 70)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % of the critical speed (about 55)</span>
 </code></pre></div>
-<p>At 10 strokes/min the gearbox works at its full rating, with no margin. At 8 strokes/min
-the same pump gives 186 bbl/d, 7 % less, with a comfortable margin on every rating:</p>
+<p>At 10 strokes/min the gearbox works at 70 % of its rating and the unit runs at 55 % of
+its critical speed: within the ratings. At 8 strokes/min the same pump gives 186 bbl/d,
+7 % less, with the gearbox at about half its rating:</p>
 <div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of rating (about 75)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># structure, % of rating (about 57)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of rating (about 52)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># structure, % of rating (about 46.5)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % of the critical speed (about 44)</span>
 </code></pre></div>
 <p>The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-is therefore the 2 in pump at 8 strokes/min (or a larger gearbox, if the extra 13 bbl/d
-is worth it):</p>
+here takes the 2 in pump at 8 strokes/min: the last 13 bbl/d would cost 25 % more
+strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
+remains available, within the ratings, if the extra production is worth it):</p>
 <div class="highlight"><pre><span></span><code><span class="n">op</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": pump and reservoir balance</span>
 <span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (about 186.1)</span>
@@ -1460,11 +1469,15 @@ Goodman diagram, here with the API service factor for Grade D rods in salt water
 <span class="p">)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="c1"># top taper, % of the allowable stress (about 54)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>     <span class="c1"># bottom taper, % (about 48)</span>
-<span class="n">rod_check</span><span class="o">.</span><span class="n">in_compression</span>         <span class="c1"># (False, True): bottom rods compressed on the downstroke</span>
+<span class="n">rod_check</span><span class="o">.</span><span class="n">in_compression</span>         <span class="c1"># (False, False): no taper goes into effective compression</span>
 </code></pre></div>
-<p>Both tapers stay well below 100 %. The bottom rods go into compression on the
-downstroke, as is common at the bottom of a string; sinker bars or a heavier bottom
-taper are the usual remedies if buckling is a concern.</p>
+<p>Both tapers stay well below 100 %, and neither goes into compression. The Goodman
+check uses the true stress in the rods; compression is judged on the effective load,
+the true load plus the local fluid pressure times the rod cross-section. On the
+downstroke the true load of the bottom rods is negative, because the tubing pressure
+pushes on the rod end, but that hydrostatic load cannot buckle them. A negative
+effective load could: sinker bars or a heavier bottom taper are the usual remedies
+when <code>in_compression</code> flags a taper.</p>
 <h2 id="6-after-start-up-checking-with-a-fluid-level">6. After start-up: checking with a fluid level<a class="headerlink" href="#6-after-start-up-checking-with-a-fluid-level" title="Permanent link">&para;</a></h2>
 <p>Once the well runs, an acoustic survey gives the fluid level in the annulus.
 <code>pump_intake_pressure</code> converts it to an intake pressure (casinghead pressure, gas column

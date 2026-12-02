@@ -1364,6 +1364,13 @@ mostra, método por método, como cada um foi conferido.</p>
   dessa faixa emite um <code>CorrelationRangeWarning</code>; muitas correlações não têm verificação
   de faixa, e cabe ao usuário manter-se próximo das condições para as quais elas foram
   desenvolvidas.</li>
+<li><strong>Tabelas PVT de laboratório</strong> (<code>PVTTable</code>): substituem as correlações de Rs e Bo até
+  o ponto de bolha da tabela e não são extrapoladas acima dele. Acima do ponto de bolha
+  o óleo é subsaturado: Rs é mantido no valor do ponto de bolha, e Bo segue as linhas da
+  própria tabela até a última e, além dela, a correlação de compressibilidade do óleo.
+  Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
+  difere da RGO de produção em mais de 1 % é sinalizada com um <code>RodliftWarning</code> quando
+  o fluido é criado.</li>
 <li><strong>Arrays.</strong> As funções de propriedades de fluidos e <code>BlackOil.properties</code> aceitam
   escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
   simulador de bombeio mecânico trabalham com um estado ou um poço por vez.</li>
@@ -1378,6 +1385,21 @@ mostra, método por método, como cada um foi conferido.</p>
   inclinados, somam um termo hidrostático calculado com o seu holdup, o que os seus
   autores não testaram. Os mapas mecanicistas de padrões de escoamento fornecem apenas o
   nome do padrão; eles não alteram o gradiente de nenhuma correlação.</li>
+<li><strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
+  aceleração, o gradiente é dividido por <code>1 − E_k</code>, que se anula no escoamento crítico
+  (blocado); o grupo de energia cinética <code>E_k</code> é limitado a 0,95. Um gradiente calculado
+  nesse limite não é uma previsão da correlação: o resultado traz
+  <code>critical_flow = True</code>, e o perfil de pressão é interrompido ali com o status
+  <code>"critical_flow"</code> e um <code>RodliftWarning</code>. Chokes e escoamento através de restrições não
+  são modelados.</li>
+<li><strong>Fora do domínio de uma correlação</strong>, ela levanta <code>CorrelationDomainError</code> em vez de
+  devolver um número, e o perfil de pressão é interrompido ali com o status
+  <code>"out_of_correlation_domain"</code>: a carta de atrito de Guzhov, o escoamento acelerado em
+  Olujić, Mukherjee &amp; Brill com líquidos muito viscosos (número de viscosidade do
+  líquido acima de cerca de 80) ou com vazão de líquido quase nula em trecho descendente, e
+  os métodos baseados em uma velocidade de ascensão de bolhas (Aziz, Govier &amp; Fogarasi;
+  Hasan &amp; Kabir; Griffith, Lau, Hon &amp; Pearson; o escoamento em golfadas de Orkiszewski)
+  quando o modelo de fluido devolve um gás que não é mais leve que o líquido.</li>
 <li><strong>As temperaturas</strong> seguem um perfil linear ou o modelo de distância de relaxação de
   Shiu &amp; Beggs; não há balanço de energia acoplado.</li>
 <li><strong>Um único tubo.</strong> Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
@@ -1424,7 +1446,10 @@ mostra, método por método, como cada um foi conferido.</p>
   velocidade nominal do redutor. Elas verificam um projeto dado; o rodlift não
   dimensiona os comprimentos das seções de hastes nem seleciona a unidade. Hastes de
   fibra de vidro, tabelas de redução para luvas slimhole e margens de corrosão além do
-  fator de serviço ficam a cargo do usuário.</li>
+  fator de serviço ficam a cargo do usuário. A compressão nas hastes é avaliada pela
+  carga efetiva (carga real mais a pressão do fluido multiplicada pela área da seção da
+  haste); o simulador não tem atrito no pistão nem perda de carga nas válvulas, de modo
+  que a flambagem causada por eles na extremidade inferior da coluna não é prevista.</li>
 <li><strong>Pressão de sucção da bomba a partir do nível de fluido</strong> (<code>pump_intake_pressure</code>):
   pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
   coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo
@@ -1437,6 +1462,12 @@ mostra, método por método, como cada um foi conferido.</p>
   separação de gás no fundo, coluna de produção ancorada ou não. A pressão de sucção é
   um dado de entrada: um poço em pump-off (pancada de fluido causada pela queda do nível
   de fluido) não é modelado. A batida da bomba é detectada e interrompe a simulação.</li>
+<li><strong>Malha das hastes.</strong> O esquema explícito precisa de pelo menos dois elementos de
+  malha em cada seção de hastes, o que define um número mínimo de passos de tempo por
+  ciclo (<code>minimum_points_per_cycle</code>); uma simulação com menos passos é devolvida com o
+  status <code>"under_resolved"</code> e um aviso, e os seus números não são confiáveis. Uma seção
+  curta demais até para 25.000 passos por ciclo precisa ser descrita como parte da
+  seção vizinha.</li>
 </ul>
 <h2 id="desempenho-do-influxo-e-analise-nodal">Desempenho do influxo e análise nodal<a class="headerlink" href="#desempenho-do-influxo-e-analise-nodal" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1449,16 +1480,20 @@ mostra, método por método, como cada um foi conferido.</p>
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
   bomba nos canhoneados ou com uma diferença de pressão fixa entre eles. Um poço em
-  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia).</li>
+  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
+  resultado só é <code>"ok"</code> onde os dois lados de fato coincidem; curvas que não se
+  encontram, uma curva de pressão requerida que não pode ser calculada até o
+  cruzamento, uma bomba que bate e um poço que surgiria através da bomba são
+  sinalizados pelo seu próprio <code>status</code>, sem simulação adicional.</li>
 </ul>
 <h2 id="comportamento-numerico">Comportamento numérico<a class="headerlink" href="#comportamento-numerico" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Os resultados são calculados em precisão dupla e conferidos com uma implementação de
-  referência independente, em precisão simples; a concordância é de algumas partes em
+  referência mantida à parte, em precisão simples; a concordância é de algumas partes em
   10⁵.</li>
 <li>Os métodos iterativos sinalizam a falta de convergência com <code>ConvergenceWarning</code>; os
-  perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
-  um aviso e um campo <code>status</code>.</li>
+  perfis de pressão e as simulações de bombeio que param antes do fim, ou cuja malha é
+  grosseira demais, sinalizam isso com um aviso e um campo <code>status</code>.</li>
 <li>Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
   <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem

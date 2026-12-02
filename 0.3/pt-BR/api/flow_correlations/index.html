@@ -2847,7 +2847,8 @@ are used.</p>
 <p>Holdup from the three published charts (it can fall below the no-slip holdup, a
 known weakness of the original method; it is limited to 1). Friction from the Moody
 friction factor at the two-phase Reynolds number, acceleration from <code>E_k</code>
-(capped at 0.95 near critical flow). The correlation identifies no flow regime.</p>
+(capped at 0.95 near critical flow, which the result reports as
+<code>critical_flow</code>). The correlation identifies no flow regime.</p>
 <p>Developed for vertical upward flow; for an inclined pipe only the elevation term
 uses the inclination. Single-phase states are delegated to
 :func:<code>rodlift.flow.single_phase_gradient</code>.</p>
@@ -3068,6 +3069,30 @@ can be slightly below the no-slip holdup. Formulas as summarised by
 Brill &amp; Mukherjee [BrillMukherjee1999]_.</p>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid, in slug flow (the holdup divides by
+<code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -3099,6 +3124,30 @@ given by Brill &amp; Mukherjee [BrillMukherjee1999]_ (Eqs. 4.80-4.84):</p>
   is used, with friction <code>f ρ_n v_m²/(2d)</code> and the no-slip Reynolds number.</li>
 </ul>
 <p>Units in the formulas: μ in cP, d in ft, v in ft/s.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid, in slug flow (the holdup divides by
+<code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -3197,6 +3246,30 @@ and <code>N_y = v_sL (72 ρ_L/(62.4 σ))^(1/4)</code>; boundaries
 </ul>
 <p>Friction factors from the Moody chart at <code>N_Re = ρ_L v_m d/μ_L</code>. The acceleration
 term is included only in mist flow (as in the authors' program).</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid (the bubble-rise velocities take
+roots of <code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -3403,7 +3476,12 @@ on the film thickness; rodlift limits ξ/d to 0.25.</p>
             <td>
               <div class="doc-md-description">
                 <p>In stratified flow when the holdup correlation reaches 1 (very viscous liquids,
-large <code>N_L</code>), where the stratified geometry has no gas layer.</p>
+large <code>N_L</code>), where the stratified geometry has no gas layer; when the holdup
+correlation underflows to 0 (vanishing liquid rates in horizontal or downward
+flow); and when a flow-pattern transition
+equation, a power of ten of the dimensionless groups, exceeds the largest
+floating-point number (for example <code>N_L</code> above about 80, a very viscous cold
+oil).</p>
               </div>
             </td>
           </tr>
@@ -3507,6 +3585,30 @@ and interfacial friction factor 0.079 [1 + 75(1 − f_g)]/Re^0.25 (Fanning);
 acceleration from the kinetic-energy group.</p>
 <p>The other relations do not depend on the deviation [HasanKabir1988b]_; the
 hydrostatic term uses ρ_m g cos θ.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid (the rise velocities and the
+flow-pattern transitions take roots of <code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
 <p><span class="doc-section-title">Warns:</span></p>
@@ -3858,6 +3960,30 @@ corresponding uncertainty. Developed for upward flow; for downward flow the drif
 velocity is taken against the flow direction.</p>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid (the dimensionless velocities take
+the root of <code>ρ_L − ρ_G</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -3957,6 +4083,30 @@ II with Hughmark's holdup, which is :func:<code>dukler_hughmark</code>.</p>
 :func:<code>rodlift.flow.holdup.dukler</code>.</p>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -3977,6 +4127,30 @@ II with Hughmark's holdup, which is :func:<code>dukler_hughmark</code>.</p>
         <p>Dukler et al. friction with the Eaton et al. holdup [Dukler1964b]_.</p>
 <p>See the module description for the friction and acceleration terms. Holdup:
 :func:<code>rodlift.flow.holdup.eaton</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -4001,6 +4175,30 @@ II with Hughmark's holdup, which is :func:<code>dukler_hughmark</code>.</p>
 :func:<code>rodlift.flow.holdup.hughmark</code>.</p>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -4021,6 +4219,30 @@ II with Hughmark's holdup, which is :func:<code>dukler_hughmark</code>.</p>
         <p>Dukler et al. friction with the Minami &amp; Brill wet-gas holdup [Dukler1964b]_.</p>
 <p>See the module description for the friction and acceleration terms. Holdup:
 :func:<code>rodlift.flow.holdup.minami_brill</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -4382,8 +4604,8 @@ small inclinations. No flow regime is identified.</p>
 
         <p>Olujić (1985) correlation [Olujic1985]_.</p>
 <p>The original article could not be obtained; the method is implemented as reproduced
-in two theses [Awad2007]<em>, [MorenoQuiben2005]</em> and in an independent reference
-implementation. Two regions are distinguished by comparing the gas-to-liquid volume
+in two theses [Awad2007]<em>, [MorenoQuiben2005]</em> and in a separately maintained
+reference implementation. Two regions are distinguished by comparing the gas-to-liquid volume
 ratio with a function of a gas Froude number:</p>
 <ul>
 <li><strong>β region</strong> (low quality: bubble and plug flow, gas and liquid at nearly the same
@@ -4531,7 +4753,8 @@ Acceleration is neglected.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>λ_G &gt; 0.817</code> and <code>Fr &lt; 4</code>, a region not covered by the friction-factor
-chart (the method has no solution there).</p>
+chart (the method has no solution there), and when the gas fraction is so small
+that the holdup equation gives 1 (the slip density is then undefined).</p>
               </div>
             </td>
           </tr>
