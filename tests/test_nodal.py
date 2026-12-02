@@ -364,6 +364,39 @@ def test_rod_pump_grid_too_coarse_for_any_intake_pressure() -> None:
         )
 
 
+def test_slippage_shares_the_barrel_with_the_fluid_from_the_well() -> None:
+    """Takacs (2015), Example 4.14 (Eq. 4.91): 500 STB/d of oil, 100 of water, 58 bpd leak.
+
+    The pump displaces the oil (Bo = 1.05), the water (Bw = 1.00) and the leaked liquid:
+    683 bpd. Without the leak that volume would hold 655.7 STB/d (his "negligible
+    leakage" case, 96 %); with it the well's fluid is left 625 bpd of the barrel and
+    600 STB/d are delivered (88 %).
+    """
+    from rodlift.nodal import _delivered_rate  # noqa: PLC0415
+
+    displacement = 500 * 1.05 + 100 * 1.00 + 58
+    liquid_fvf = 1.05 * (500 / 600) + 1.00 * (100 / 600)
+    assert liquid_fvf == pytest.approx(1.04, abs=0.005)
+    without_leak = displacement / liquid_fvf
+    assert without_leak == pytest.approx(655.7, abs=0.05)
+    assert without_leak / displacement == pytest.approx(0.96, abs=0.005)
+    delivered = _delivered_rate(without_leak, displacement, 58.0)
+    assert delivered == pytest.approx(600.0, rel=1e-12)
+    assert delivered / displacement == pytest.approx(0.88, abs=0.005)
+    # Free gas at the intake: half of what the pump takes in is gas. A tenth of the
+    # barrel filled with slippage displaces a tenth of the mixture, so the liquid
+    # delivered falls by a tenth, not by the slippage (half of the liquid's own volume
+    # would be twice as much).
+    gassy = 0.5 * 100.0  # stock-tank liquid of 100 units of barrel volume
+    assert _delivered_rate(gassy, 100.0, 10.0) == pytest.approx(45.0)
+    # Nothing leaks: the rate itself. Everything leaks, or the pump takes nothing in:
+    # nothing is delivered.
+    assert _delivered_rate(gassy, 100.0, 0.0) == gassy
+    assert _delivered_rate(gassy, 100.0, 100.0) == 0.0
+    assert _delivered_rate(gassy, 100.0, 250.0) == 0.0
+    assert _delivered_rate(0.0, 0.0, 10.0) == 0.0
+
+
 def _result(displacement: float, status: RodPumpStatus = "ok") -> RodPumpResult:
     zeros = np.zeros(4)
     return RodPumpResult(

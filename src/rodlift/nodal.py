@@ -13,7 +13,9 @@ procedure for flowing and rod-pumped wells.
 * :func:`rod_pump_operating_point` — the rate of a rod-pumped well: the pump intake
   pressure at which the liquid the pump delivers (from :func:`rodlift.rodpump.simulate`,
   less plunger slippage) equals what the reservoir supplies, with the node at the pump
-  intake as in Schmidt & Doty [Schmidt1989]_.
+  intake as in Schmidt & Doty [Schmidt1989]_. The liquid that slips past the plunger
+  fills part of the barrel in place of fluid from the well, so the slippage comes off
+  the volume that the pump takes in (Takacs, Eq. 4.91).
 
 References
 ----------
@@ -404,6 +406,13 @@ def rod_pump_operating_point(
     rate rises with ``p`` while the supply falls, and the intake pressure where they
     agree is found by bisection.
 
+    The liquid that slips past the plunger on the upstroke comes back into the barrel
+    and fills part of it in place of fluid from the well. The volume that the pump takes
+    in is therefore shared between the two, as in Takacs' Eq. 4.91 [Takacs2015]_, and
+    the liquid delivered falls in proportion to the volume left for the well's fluid.
+    With free gas at the intake, a volume of slippage displaces that volume of gas and
+    liquid together, so the liquid delivered falls by less than the slippage.
+
     The result is ``"ok"`` only if the simulation at the returned intake pressure ran
     normally (``pump.status`` ``"ok"``) and its delivery matches the supply within
     ``tolerance``; any other outcome has its own ``status`` (see
@@ -518,11 +527,9 @@ surface_temperature, damping_viscosity, points_per_cycle
                         strokes_per_minute=motion.strokes_per_minute,
                     )
                 )
-            rate = result.liquid_rate
-            if slip > 0.0:
-                # Volume taken in per unit time over the effective stroke, at the intake.
-                taken_in = result.effective_pump_stroke * pump.area / motion.period
-                rate = rate * max(1.0 - slip / taken_in, 0.0) if taken_in > 0.0 else 0.0
+            # Volume taken in per unit time over the effective stroke, at the intake.
+            taken_in = result.effective_pump_stroke * pump.area / motion.period
+            rate = _delivered_rate(result.liquid_rate, taken_in, slip)
         return _Trial(p, rate, slip, result, tuple(w.message for w in caught))
 
     def supplied(p: float) -> float:
@@ -582,6 +589,26 @@ surface_temperature, damping_viscosity, points_per_cycle
         stacklevel=3,  # the caller of the public (wrapped) function
     )
     return point(best, "not_converged")
+
+
+def _delivered_rate(liquid_rate: float, taken_in: float, slippage: float) -> float:
+    """Stock-tank liquid delivered when slippage fills part of the barrel, m³/s.
+
+    ``liquid_rate`` is the stock-tank liquid of the fluid that fills the volume
+    ``taken_in`` (m³/s at the intake) when nothing leaks, and ``slippage`` the liquid
+    that slips past the plunger (m³/s). That liquid comes back into the barrel on the
+    upstroke and fills part of it in place of fluid from the well: the barrel is shared
+    between the two, ``taken_in = well fluid + slippage`` (Takacs 2015, Eq. 4.91: the
+    pump displacement is the volume of the oil and the water plus the slippage; with
+    free gas, plus its volume too, Eq. 4.92). The liquid delivered is the liquid of the
+    well fluid, which falls in proportion to the volume left for it. It is zero when
+    the slippage takes the whole volume.
+    """
+    if slippage <= 0.0:
+        return liquid_rate
+    if taken_in <= 0.0:
+        return 0.0
+    return liquid_rate * max(1.0 - slippage / taken_in, 0.0)
 
 
 @dataclass(frozen=True, slots=True)
