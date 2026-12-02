@@ -10,6 +10,10 @@ authors:
 repository-code: "https://github.com/andrefellipe/rodlift"
 url: "https://rodlift.andrefellipelabs.com"
 license: Apache-2.0
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24734404
+    description: All versions (resolves to the latest release)
 version: 0.3.0
 date-released: "2026-12-01"
 keywords:
