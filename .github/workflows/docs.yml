@@ -1,8 +1,16 @@
 name: Docs
 
+# Publishes the documentation to the gh-pages branch with mike, one folder per version:
+#   push to main       -> "dev"
+#   published release  -> "X.Y" (from the tag vX.Y.Z), with the alias "latest"
+# The site root redirects to "latest". GitHub Pages serves the gh-pages branch
+# (Settings -> Pages -> Source: Deploy from a branch -> gh-pages, / (root)).
+
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -13,9 +21,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write  # pushes the gh-pages branch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -25,21 +36,49 @@ jobs:
           python-version: "3.12"
           enable-cache: false  # the output is deployed: no cache poisoning
       - run: uv sync --locked --no-default-groups --group docs
-      - run: uv run mkdocs build --strict
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
-        with:
-          path: site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+      - name: Check the documentation builds without warnings
+        run: uv run mkdocs build --strict
+      - name: Version to publish
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ "$EVENT" = "release" ]; then
+            if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::release tag '$TAG' is not vX.Y.Z"
+              exit 1
+            fi
+            minor="${TAG#v}"
+            echo "name=${minor%.*}" >> "$GITHUB_OUTPUT"
+            echo "alias=latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=dev" >> "$GITHUB_OUTPUT"
+            echo "alias=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build into the gh-pages branch
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+          ALIAS: ${{ steps.version.outputs.alias }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin gh-pages:gh-pages || echo "no gh-pages branch yet"
+          if [ -n "$ALIAS" ]; then
+            uv run mike deploy --update-aliases "$NAME" "$ALIAS"
+            uv run mike set-default "$ALIAS"
+          else
+            uv run mike deploy "$NAME"
+          fi
+      - name: Add the custom domain and the redirect of old addresses
+        run: |
+          git worktree add "$RUNNER_TEMP/gh-pages" gh-pages
+          cp .github/pages/CNAME .github/pages/404.html "$RUNNER_TEMP/gh-pages/"
+          cd "$RUNNER_TEMP/gh-pages"
+          git add CNAME 404.html
+          git diff --cached --quiet || git commit -m "Add the custom domain and the 404 redirect"
+      - name: Push the gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: git push "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git" gh-pages

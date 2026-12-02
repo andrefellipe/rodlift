@@ -17,7 +17,7 @@ privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
 | Ask for a new correlation, model or option | Open a [feature request](https://github.com/andrefellipe/rodlift/issues/new?template=feature_request.yml) **with the published source**. |
 | Fix a typo or improve the documentation | Open a pull request directly. |
 | Implement a method or fix a bug | Comment on (or open) the issue first so we can agree on the approach, then open a pull request. |
-| Check a method against a source we could not obtain | See the open items on the [verification page](https://rodlift.andrefellipelabs.com/verification/#open-items); a page reference or a worked example is a valuable contribution in itself. |
+| Check a method against a source we could not obtain | See the open items on the [verification page](https://rodlift.andrefellipelabs.com/latest/verification/#open-items); a page reference or a worked example is a valuable contribution in itself. |
 
 ## What belongs in rodlift
 
@@ -31,7 +31,7 @@ privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
   text, tables or figures from copyrighted books beyond short quotations with a
   citation.
 - **Scope.** The current scope is described on the
-  [scope page](https://rodlift.andrefellipelabs.com/scope/). Discuss methods outside it
+  [scope page](https://rodlift.andrefellipelabs.com/latest/scope/). Discuss methods outside it
   (e.g. gas lift, electric submersible pumps) in an issue before writing code.
 
 ## Development setup
