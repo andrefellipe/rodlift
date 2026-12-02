@@ -6,6 +6,58 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Accuracy of the rod-string solver** (#61). The rod string is now solved on a staggered
+  grid of equal cells at a Courant number of at most 1: velocities at the nodes, loads in
+  the cells, and the plunger as an implicit half cell. A change of rod diameter may fall
+  inside a cell, whose compliance and node masses are integrated exactly, so a rod
+  section of any length is resolved and the status `"under_resolved"` of 0.3.1 no longer
+  occurs. The previous scheme converged to the same solution, but slowly and
+  erratically: on a 1,500 m two-taper string its peak polished-rod load was 3.9 % low at
+  the old default of 200 steps per cycle and still 0.1 % off at 4,000 steps, and with
+  100 m of sinker bars at the bottom it was wrong by tens of percent below about 800
+  steps. The new scheme is within 0.07 % at 1,000 steps on the first string and within
+  0.03 % on the second. **Every rod-pump result changes**, by up to a few percent in the
+  loads for runs at the old default. The rod-pump reference data were regenerated with
+  the same scheme in the reference implementation (69 cases).
+- **Loads at a change of rod diameter.** The load envelope repeated the load just below
+  a change of diameter for the point just above it, leaving out the fluid pressure on
+  the shoulder (about 0.7 kN between 3/4 in and 7/8 in rods at a depth of 600 m). The two points
+  now carry their own loads, and `rod_string_loading` gives each section the point on
+  its side.
+
+### Changed
+
+- **Default resolution of `simulate` and `rod_pump_operating_point`.** `points_per_cycle`
+  now defaults to `default_points_per_cycle(rods, motion)`: a time step of at most 5 ms
+  (1,500 steps at 8 strokes/min), at least 8 cells along the rod string and at least 200
+  points. With it the peak and minimum polished-rod loads are typically within a few
+  tenths of a percent of their values on a much finer grid (up to 1 % on the minimum
+  load in the wells tested). An explicit value keeps its
+  meaning (one time step and one card point per value); code that passed one to gain
+  accuracy can usually drop it. `rod_pump_operating_point` no longer raises for a coarse
+  grid.
+- **Points of the load envelope.** `depth`, `min_load`, `max_load`, `min_stress`,
+  `max_stress` and `min_effective_load` of `RodPumpResult` now hold the pump end, the
+  centres of the grid cells and the two ends of every rod section.
+
+### Deprecated
+
+- `minimum_points_per_cycle`: a rod section of any length is now resolved at any
+  `points_per_cycle`. Use `default_points_per_cycle`.
+- The statuses `"under_resolved"` and `"plunger_not_converged"` of `RodPumpResult` (and
+  `"plunger_not_converged"` of `RodPumpOperatingPoint`) are no longer returned: the grid
+  resolves a rod section of any length, and the plunger equation is solved in closed
+  form.
+
+All will be removed in rodlift 1.0.
+
+### Added
+
+- `default_points_per_cycle(rods, motion)`: the number of time steps per cycle that
+  `simulate` uses by default.
+
 ## [0.3.1] - 2026-12-02
 
 Results that say what they are. A review of 0.3.0 found cases in which a traverse, a

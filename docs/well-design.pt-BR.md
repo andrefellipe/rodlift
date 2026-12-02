@@ -100,10 +100,10 @@ for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
 que imprime (`spm` são ciclos por minuto, e `intake` é a pressão de sucção)
 
 ```text
-1.5 in,  8.0 spm: 139.2 bbl/d, intake  836 psi
-1.75 in,  8.0 spm: 166.6 bbl/d, intake  658 psi
-2.0 in,  8.0 spm: 186.1 bbl/d, intake  506 psi
-2.0 in, 10.0 spm: 199.0 bbl/d, intake  385 psi
+1.5 in,  8.0 spm: 139.9 bbl/d, intake  832 psi
+1.75 in,  8.0 spm: 167.4 bbl/d, intake  653 psi
+2.0 in,  8.0 spm: 187.1 bbl/d, intake  498 psi
+2.0 in, 10.0 spm: 198.8 bbl/d, intake  387 psi
 ```
 
 Uma bomba pequena deixa a pressão de sucção alta e boa parte do potencial do poço sem
@@ -139,24 +139,24 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 70)
+fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 74.5)
 fast.speed_loading_percent       # % da velocidade crítica (cerca de 55)
 ```
 
-A 10 ciclos/min o redutor trabalha a 70 % da sua capacidade nominal e a unidade opera a
-55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a mesma bomba produz
-186 bbl/d, 7 % a menos, com o redutor a cerca de metade da sua capacidade:
+A 10 ciclos/min o redutor trabalha a cerca de três quartos da sua capacidade nominal e a
+unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a
+mesma bomba produz 187 bbl/d, 6 % a menos, com o redutor a 64 % da sua capacidade:
 
 ```python
 slow = check_unit(2.0, 8.0)
-slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 52)
-slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 46.5)
+slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 64)
+slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 49)
 slow.speed_loading_percent       # % da velocidade crítica (cerca de 44)
 ```
 
 A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 13 bbl/d
+desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 12 bbl/d
 custariam 25 % mais ciclos e, com eles, mais desgaste das hastes, da bomba e do redutor
 (os 10 ciclos/min continuam disponíveis, dentro das capacidades, se a produção adicional
 compensar):
@@ -164,11 +164,11 @@ compensar):
 ```python
 op = designs[2.0, 8.0]
 op.status                        # "ok": bomba e reservatório em equilíbrio
-op.rate / BPD                    # bbl/d (cerca de 186.1)
-op.intake_pressure / PSI         # psi (cerca de 506)
+op.rate / BPD                    # bbl/d (cerca de 187.1)
+op.intake_pressure / PSI         # psi (cerca de 498)
 op.slippage / BPD                # escorregamento no pistão, bbl/d (cerca de 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 9903)
+result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10403)
 ```
 
 ## 5. As hastes suportam?
@@ -183,8 +183,8 @@ from rodlift.rodpump import SERVICE_FACTORS, rod_string_loading
 rod_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
-rod_check.loading_percent[0]     # seção de cima, % da tensão admissível (cerca de 54)
-rod_check.loading_percent[1]     # seção de baixo, % (cerca de 48)
+rod_check.loading_percent[0]     # seção de cima, % da tensão admissível (cerca de 58)
+rod_check.loading_percent[1]     # seção de baixo, % (cerca de 51)
 rod_check.in_compression         # (False, False): nenhuma seção entra em compressão efetiva
 ```
 
@@ -218,7 +218,7 @@ survey = pump_intake_pressure(
 survey.intake_pressure / PSI     # psi (cerca de 459)
 ```
 
-Aqui o registro dá cerca de 459 psi, contra os 506 psi do projeto: a bomba rebaixa o
+Aqui o registro dá cerca de 459 psi, contra os 498 psi do projeto: a bomba rebaixa o
 poço um pouco mais do que o previsto. Uma pressão de sucção bem acima do valor de
 projeto indicaria que a bomba não está entregando o esperado (bomba gasta, interferência
 de gás, vazamento); uma pressão próxima dele confirma o projeto.

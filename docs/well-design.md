@@ -96,10 +96,10 @@ for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
 which prints
 
 ```text
-1.5 in,  8.0 spm: 139.2 bbl/d, intake  836 psi
-1.75 in,  8.0 spm: 166.6 bbl/d, intake  658 psi
-2.0 in,  8.0 spm: 186.1 bbl/d, intake  506 psi
-2.0 in, 10.0 spm: 199.0 bbl/d, intake  385 psi
+1.5 in,  8.0 spm: 139.9 bbl/d, intake  832 psi
+1.75 in,  8.0 spm: 167.4 bbl/d, intake  653 psi
+2.0 in,  8.0 spm: 187.1 bbl/d, intake  498 psi
+2.0 in, 10.0 spm: 198.8 bbl/d, intake  387 psi
 ```
 
 A small pump leaves the intake pressure high and much of the well's potential unused.
@@ -133,35 +133,35 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # gearbox, % of its rating (about 70)
+fast.torque_loading_percent      # gearbox, % of its rating (about 74.5)
 fast.speed_loading_percent       # % of the critical speed (about 55)
 ```
 
-At 10 strokes/min the gearbox works at 70 % of its rating and the unit runs at 55 % of
-its critical speed: within the ratings. At 8 strokes/min the same pump gives 186 bbl/d,
-7 % less, with the gearbox at about half its rating:
+At 10 strokes/min the gearbox works at about three quarters of its rating and the unit
+runs at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pump
+gives 187 bbl/d, 6 % less, with the gearbox at 64 % of its rating:
 
 ```python
 slow = check_unit(2.0, 8.0)
-slow.torque_loading_percent      # gearbox, % of rating (about 52)
-slow.structure_loading_percent   # structure, % of rating (about 46.5)
+slow.torque_loading_percent      # gearbox, % of rating (about 64)
+slow.structure_loading_percent   # structure, % of rating (about 49)
 slow.speed_loading_percent       # % of the critical speed (about 44)
 ```
 
 The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-here takes the 2 in pump at 8 strokes/min: the last 13 bbl/d would cost 25 % more
+here takes the 2 in pump at 8 strokes/min: the last 12 bbl/d would cost 25 % more
 strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
 remains available, within the ratings, if the extra production is worth it):
 
 ```python
 op = designs[2.0, 8.0]
 op.status                        # "ok": pump and reservoir balance
-op.rate / BPD                    # bbl/d (about 186.1)
-op.intake_pressure / PSI         # psi (about 506)
+op.rate / BPD                    # bbl/d (about 187.1)
+op.intake_pressure / PSI         # psi (about 498)
 op.slippage / BPD                # plunger slippage, bbl/d (about 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 9903)
+result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10403)
 ```
 
 ## 5. Can the rods carry it?
@@ -175,8 +175,8 @@ from rodlift.rodpump import SERVICE_FACTORS, rod_string_loading
 rod_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
-rod_check.loading_percent[0]     # top taper, % of the allowable stress (about 54)
-rod_check.loading_percent[1]     # bottom taper, % (about 48)
+rod_check.loading_percent[0]     # top taper, % of the allowable stress (about 58)
+rod_check.loading_percent[1]     # bottom taper, % (about 51)
 rod_check.in_compression         # (False, False): no taper goes into effective compression
 ```
 
@@ -210,7 +210,7 @@ survey = pump_intake_pressure(
 survey.intake_pressure / PSI     # psi (about 459)
 ```
 
-Here the survey gives about 459 psi against the 506 psi of the design: the pump draws
+Here the survey gives about 459 psi against the 498 psi of the design: the pump draws
 the well down a little more than predicted. An intake pressure well above the design
 value would mean the pump is not delivering what was expected (worn pump, gas interference, a leak); one near it confirms the design.
 `rodlift.rodpump.diagnose` then turns a measured surface card into a pump card to find

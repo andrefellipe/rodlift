@@ -125,7 +125,6 @@ result = simulate(
     pump_temperature=340.0,      # K
     surface_temperature=300.0,   # K
     damping_viscosity=0.01,        # Pa·s
-    points_per_cycle=400,
 )
 result.surface_position, result.surface_load   # carta de superfície (m, N)
 result.pump_position, result.pump_load         # carta de fundo (m, N)
@@ -209,25 +208,24 @@ Por padrão, a simulação continua até que a carta se repita de um ciclo para 
 `ConvergenceWarning` informa quando isso não aconteceu.
 
 !!! tip "Resolução da malha"
-    O passo de tempo é o período de bombeio dividido por `points_per_cycle`, e cada
-    seção de hastes é dividida em elementos não menores do que a distância que uma onda
-    de tensão percorre em um passo (cerca de 5.100 m/s no aço). Toda seção precisa de
-    pelo menos dois elementos:
+    Por padrão, `simulate` usa passos de tempo de no máximo 5 ms, e cada carta tem um
+    ponto por passo:
 
     ```python
-    from rodlift.rodpump import minimum_points_per_cycle
+    from rodlift.rodpump import default_points_per_cycle
 
-    minimum_points_per_cycle(rods, motion)   # menor points_per_cycle para esta coluna (cerca de 129)
+    default_points_per_cycle(rods, motion)   # passos de tempo por ciclo: 7.5 s / 5 ms (cerca de 1500)
     ```
 
-    A seção mais curta define esse número, e uma velocidade de bombeio baixa o aumenta:
-    uma seção de 100 m de hastes pesadas (sinker bars) a 8 ciclos/min precisa de 770
-    pontos. Com menos pontos, as equações não são resolvidas nessa seção, e as cargas e
-    vazões podem ficar longe da solução. Nesse caso `simulate` ainda devolve os seus
-    números, com `result.status` igual a `"under_resolved"` e um `SimulationWarning`
-    que informa os pontos necessários; já `rod_pump_operating_point` levanta um erro.
-    `points_per_cycle` pode chegar a 25.000 (o bastante para uma única haste de 25 ft a
-    4 ciclos/min); o tempo de execução cresce na mesma proporção.
+    A coluna de hastes é dividida em células iguais, de acordo com o passo de tempo,
+    quaisquer que sejam os comprimentos das suas seções; assim, uma seção de hastes de
+    qualquer comprimento é resolvida, inclusive alguns metros de hastes pesadas (sinker
+    bars). Com essa malha, as cargas máxima e mínima na haste polida ficam tipicamente a
+    poucos décimos de por cento dos valores obtidos com uma malha muito mais fina. Para
+    conferir um resultado, reduza o passo de tempo à metade com
+    `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: o erro é
+    aproximadamente proporcional ao passo de tempo, e o tempo de execução, ao número de
+    passos.
 
 ### Verificações de projeto
 
@@ -241,12 +239,12 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (69, 63)
-rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
-rods_check.ok                # True: dentro da tensão admissível e sem compressão
+rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (70, 64)
+rods_check.in_compression    # (False, True): a seção de baixo entra em compressão efetiva
+rods_check.ok                # False: dentro da tensão admissível, mas com uma seção em compressão
 
 unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56.5)
+unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 59)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
 ```
 
@@ -258,6 +256,14 @@ carga *efetiva*, a carga real mais a pressão local do fluido multiplicada pela 
 seção da haste: na extremidade inferior da coluna a carga real é negativa em todo curso
 descendente (a pressão na coluna de produção empurra a ponta da haste), mas essa carga
 hidrostática não é capaz de flambar uma haste, ao passo que uma carga efetiva negativa é.
+
+Aqui a carga efetiva fica de fato negativa na seção de baixo. Na pressão de sucção desta
+simulação, 1,5 MPa, cerca de 40 % do volume admitido pela bomba é gás livre. Esse gás
+precisa ser comprimido antes que a válvula de passeio abra, a um quarto do curso
+descendente; assim, as hastes entregam a carga de fluido quando já se movem depressa, e
+a simulação mostra mais de 3 kN de compressão efetiva a cerca de 100 m acima da bomba.
+No ponto de operação encontrado na próxima seção, com pressão de sucção mais alta e
+pouco gás livre, a mesma verificação não encontra compressão.
 
 A própria pressão de sucção pode vir de um nível de fluido medido por registro acústico:
 pressão na cabeça do revestimento, coluna de gás e coluna de líquido no anular, aliviada
@@ -310,9 +316,10 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": a vazão da bomba e o influxo coincidem aqui
-op.rate * 86400                  # m³/d (cerca de 37.6)
+op.rate * 86400                  # m³/d (cerca de 38)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, a simulação no ponto de operação
+rod_string_loading(op.pump, rods).in_compression   # (False, False) nesta pressão de sucção
 ```
 
 Confira `op.status`: qualquer outro valor significa que o ponto devolvido não é um

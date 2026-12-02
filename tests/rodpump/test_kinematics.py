@@ -189,10 +189,10 @@ def test_takacs_example_4_12_with_the_unit_kinematics() -> None:
             surface_temperature=300.0,
             damping_viscosity=0.0,
             damping_factor=0.2,
-            points_per_cycle=800,
         )
     assert r.status == "ok"
-    assert r.peak_polished_rod_load / lbf == pytest.approx(18_263, rel=0.02)
+    # 18,330 lb on the default grid (about 18,350 lb on a grid 16 times finer).
+    assert r.peak_polished_rod_load / lbf == pytest.approx(18_263, rel=0.01)
     assert 58.0 < np.ptp(r.pump_position) / IN < 62.0
 
 

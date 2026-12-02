@@ -1,0 +1,783 @@
+"""The rod-string grid of the simulator: its size, its lumped cells and its accuracy.
+
+:func:`rodlift.rodpump.simulate` divides the rod string into equal cells, the most for
+which a stress wave crosses at most one cell per time step, whatever the lengths of the
+rod sections: a change of diameter may fall inside a cell. These tests establish
+
+* the number of time steps chosen by default, and the smallest number accepted;
+* the lumped cells: the mass, static stretch, first moment and damping of the string are
+  exact, and every cell satisfies the stability bound;
+* convergence with the time step, for strings with long and with very short sections;
+* an independent check of the cards: the pump card that Gibbs and Neely's Fourier-series
+  solution of the damped wave equation (:func:`rodlift.rodpump.diagnose`) computes from
+  the simulated surface card is the simulated pump card;
+* short sections, and the load envelope at the pump, at the surface and at the changes
+  of rod diameter;
+* the implicit plunger node: the weights of the fluid load, and a chamber full of liquid.
+
+The thresholds are about twice the values measured when the tests were written, which
+the comments quote.
+"""
+
+from __future__ import annotations
+
+import functools
+import math
+import sys
+import warnings
+from collections.abc import Mapping
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+import numpy as np
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from rodlift.exceptions import InvalidInputError, RodliftWarning
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import (
+    Pump,
+    PumpingUnit,
+    RodPumpResult,
+    RodSection,
+    RodString,
+    SurfaceMotion,
+    Tubing,
+    damping_coefficients,
+    default_points_per_cycle,
+    diagnose,
+    minimum_points_per_cycle,
+    rod_string_loading,
+    simulate,
+)
+from rodlift.rodpump.simulate import _LOAD_WEIGHTS, _cells, _lumped_grid
+
+IN, FT, PSI = 0.0254, 0.3048, 6894.757
+P_ATM = 101_325.0
+TUBING = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
+PUMP = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
+MOTION = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
+CONDITIONS: Mapping[str, float] = {
+    "intake_pressure": 1.5e6,
+    "wellhead_pressure": 1.0e6,
+    "pump_temperature": 340.0,
+    "surface_temperature": 300.0,
+    "damping_viscosity": 0.01,
+}
+
+
+def string(*sections: tuple[float, float], modulus: float | None = None) -> RodString:
+    """Rod string from (length m, diameter in) pairs, top first."""
+    rods = RodString(
+        tuple(RodSection(length=length, diameter=d * IN) for length, d in sections),
+        polished_rod_diameter=1.25 * IN,
+    )
+    return rods if modulus is None else replace(rods, elastic_modulus=modulus)
+
+
+@dataclass(frozen=True)
+class Well:
+    rods: RodString
+    tubing: Tubing = TUBING
+    pump: Pump = PUMP
+    motion: SurfaceMotion = MOTION
+    fluid: BlackOil = DEAD_OIL
+    conditions: Mapping[str, float] = field(default_factory=dict)  # changes to CONDITIONS
+
+    def run(self, **kw: Any) -> RodPumpResult:
+        args = {**CONDITIONS, **self.conditions, **kw}
+        return simulate(self.rods, self.tubing, self.pump, self.motion, self.fluid, **args)
+
+    def condition(self, name: str) -> float:
+        return float({**CONDITIONS, **self.conditions}[name])
+
+
+TWO_TAPERS = "two tapers"
+SINKER_BARS = "100 m of sinker bars"
+FOUR_TAPERS = "four tapers on unanchored tubing, 20 m of sinker bars"
+SINGLE = "one section at 5 strokes/min"
+EXAMPLE_4_5 = "sharp load peaks (Takacs' Example 4.5)"
+WELLS = {
+    TWO_TAPERS: Well(string((600.0, 0.875), (900.0, 0.75))),
+    # The case that the earlier grid could not resolve below 770 points per cycle.
+    SINKER_BARS: Well(
+        string((700.0, 0.875), (700.0, 0.75), (100.0, 1.5)),
+        conditions={"discharge_pressure": 1.5e7},
+    ),
+    FOUR_TAPERS: Well(
+        string((500.0, 1.0), (500.0, 0.875), (480.0, 0.75), (20.0, 1.5)),
+        tubing=replace(TUBING, anchored=False),
+    ),
+    SINGLE: Well(
+        string((800.0, 0.875)), motion=SurfaceMotion(stroke_length=2.5, strokes_per_minute=5.0)
+    ),
+    # The well of tests/rodpump/test_rodpump_published_examples.py: 120 in at 10
+    # strokes/min on 5,000 ft of light rods, unanchored tubing, Gibbs damping only. The
+    # peak and the minimum of its card are sharp (the load changes by 1 % of its range in
+    # two time steps, against 0.2 to 0.5 % in the first well), hence the largest errors.
+    EXAMPLE_4_5: Well(
+        string((2115 * FT, 0.75), (2020 * FT, 0.625), (865 * FT, 0.5)),
+        tubing=replace(TUBING, anchored=False),
+        pump=Pump(plunger_diameter=1.5 * IN, dead_space=0.5),
+        motion=SurfaceMotion(stroke_length=120 * IN, strokes_per_minute=10.0),
+        fluid=BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99, water_sg=0.95),
+        conditions={
+            "intake_pressure": P_ATM + 0.433 * 0.95 * PSI * 200.0,
+            "wellhead_pressure": P_ATM,
+            "discharge_pressure": P_ATM + 0.433 * 0.95 * PSI * 5000.0,
+            "pump_temperature": 300.0,
+            "damping_viscosity": 0.0,
+            "damping_factor": 0.1,
+        },
+    ),
+}
+
+
+@functools.cache
+def default_run(name: str) -> tuple[RodPumpResult, tuple[str, ...]]:
+    """The well simulated with every default, and the warnings of the run."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = WELLS[name].run()
+    return result, tuple(f"{w.category.__name__}: {w.message}" for w in caught)
+
+
+def _log_uniform(lo: float, hi: float) -> st.SearchStrategy[float]:
+    return st.floats(math.log(lo), math.log(hi)).map(math.exp)
+
+
+def _rms(values: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(values**2)))
+
+
+# --------------------------------------------------------------------------- #
+# Number of time steps per cycle
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize(
+    ("length", "strokes_per_minute", "expected"),
+    [
+        (1500.0, 8.0, 1500),  # a period of 7.5 s in steps of 5 ms
+        (1500.0, 2.0, 6000),  # a slow well: 30 s / 5 ms
+        (1500.0, 20.0, 600),  # a fast one: 3 s / 5 ms
+        (800.0, 5.0, 2400),
+        # A very shallow well: 5 ms steps would leave 7.8 cells in 200 m and 3.9 in 100 m
+        # (a stress wave travels 5,133 m/s x 5 ms = 25.7 m per step); eight cells take
+        # 8 a T / L = 1,539.9 and 3,079.9 steps.
+        (200.0, 8.0, 1540),
+        (100.0, 8.0, 3080),
+        (1500.0, 75.0, 200),  # never fewer than 200 points: 0.8 s / 5 ms = 160
+        (1500.0, 0.4, 25_000),  # the cap: 150 s / 5 ms = 30,000
+        (10.0, 8.0, 25_000),  # the cap: eight cells in 10 m would take 30,799 steps
+    ],
+)
+def test_default_points_per_cycle_worked_values(
+    length: float, strokes_per_minute: float, expected: int
+) -> None:
+    motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute)
+    assert default_points_per_cycle(string((length, 0.875)), motion) == expected
+
+
+def test_default_points_per_cycle_of_a_tapered_string_a_unit_and_a_slower_wave() -> None:
+    rods = WELLS[TWO_TAPERS].rods  # 600 m + 900 m count as 1,500 m
+    assert default_points_per_cycle(rods, MOTION) == 1500
+    unit = PumpingUnit(
+        geometry="class_i", a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN,
+        i=96 * IN, strokes_per_minute=8.0,
+    )  # fmt: skip
+    assert default_points_per_cycle(rods, unit) == 1500
+    # A wave half as fast (a modulus of 50 GPa: 2,524 m/s) crosses half the length per
+    # step, so eight cells fit in a string half as long: 8 a T / L = 1,514.3 for 100 m.
+    assert default_points_per_cycle(string((1500.0, 0.875), modulus=5.0e10), MOTION) == 1500
+    assert default_points_per_cycle(string((100.0, 0.875), modulus=5.0e10), MOTION) == 1515
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    lengths=st.lists(_log_uniform(2.0, 4000.0), min_size=1, max_size=4),
+    strokes_per_minute=_log_uniform(0.3, 80.0),
+    modulus=st.floats(5.0e10, 2.2e11),
+)
+def test_default_points_per_cycle_is_the_smallest_that_meets_its_rules(
+    lengths: list[float], strokes_per_minute: float, modulus: float
+) -> None:
+    """A step of at most 5 ms, at least 8 cells and 200 points; one point fewer breaks one."""
+    rods = string(*((x, 0.875) for x in lengths), modulus=modulus)
+    motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute)
+    period = motion.period
+    n = default_points_per_cycle(rods, motion)
+
+    def cells_before_rounding(points: int) -> float:
+        return rods.length / (rods.sound_speed * (period / points))
+
+    assert 200 <= n <= 25_000
+    if n < 25_000:
+        assert period / n <= 0.005 * (1.0 + 1e-9)
+        assert _cells(rods, period, n) >= 8
+    # Also at the cap, which is reached only when a rule asks for more than 25,000 points.
+    fewer = n - 1
+    assert fewer < 200 or period / fewer > 0.005 or cells_before_rounding(fewer) < 8.0
+
+
+def test_minimum_points_per_cycle_is_deprecated() -> None:
+    with pytest.warns(
+        DeprecationWarning, match=r"use default_points_per_cycle\(\).* removed in rodlift 1\.0"
+    ):
+        n = minimum_points_per_cycle(WELLS[TWO_TAPERS].rods, MOTION)
+    # Two cells in 1,500 m: 2 a T / L = 51.3 steps per cycle.
+    assert n == 52
+
+
+@settings(max_examples=50, deadline=None)
+@given(
+    # At least 30 m, so that two cells never take more than the 25,000 points allowed.
+    lengths=st.lists(_log_uniform(30.0, 3000.0), min_size=1, max_size=4),
+    strokes_per_minute=st.floats(1.0, 20.0),
+    modulus=st.floats(5.0e10, 2.2e11),
+)
+def test_simulate_runs_with_the_minimum_points_and_not_with_one_fewer(
+    lengths: list[float], strokes_per_minute: float, modulus: float
+) -> None:
+    well = replace(
+        WELLS[TWO_TAPERS],
+        rods=string(*((x, 0.875) for x in lengths), modulus=modulus),
+        motion=SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute),
+    )
+    with pytest.warns(DeprecationWarning, match="removed in rodlift 1.0"):
+        n = minimum_points_per_cycle(well.rods, well.motion)
+    assert 2 <= n <= 25_000
+    assert _cells(well.rods, well.motion.period, n) >= 2
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)  # two cells: a crude card
+        r = well.run(points_per_cycle=n, cycles=1, discharge_pressure=1.0e7)
+    assert len(r.surface_load) == n
+    if n > 2:
+        with pytest.raises(
+            InvalidInputError, match=rf"points_per_cycle = {n - 1} is too small .* at least {n} to"
+        ):
+            well.run(points_per_cycle=n - 1, cycles=1, discharge_pressure=1.0e7)
+
+
+# --------------------------------------------------------------------------- #
+# Lumped cells
+# --------------------------------------------------------------------------- #
+def _shape_function_integral(node: float, dx: float, lo: float, hi: float) -> float:
+    """Integral over [lo, hi] of the linear shape function of the node at ``node``.
+
+    The function falls from 1 at the node to 0 at its neighbours, ``dx`` away, and is
+    linear on each side, so the trapezoidal rule is exact there.
+    """
+    total = 0.0
+    for a, b in ((max(lo, node - dx), min(hi, node)), (max(lo, node), min(hi, node + dx))):
+        if b > a:
+            total += 0.5 * (b - a) * ((1.0 - abs(a - node) / dx) + (1.0 - abs(b - node) / dx))
+    return total
+
+
+def _cell_contributions(
+    edges: list[float], weight: list[float], cell: int, dx: float
+) -> tuple[float, float]:
+    """What a cell adds to its lower and upper node of a quantity ``weight`` per length."""
+    x0, x1 = cell * dx, (cell + 1) * dx
+    lower = upper = 0.0
+    for k, w in enumerate(weight):
+        lo, hi = max(x0, edges[k]), min(x1, edges[k + 1])
+        if hi > lo:
+            lower += w * _shape_function_integral(x0, dx, lo, hi)
+            upper += w * _shape_function_integral(x1, dx, lo, hi)
+    return lower, upper
+
+
+_damping = st.just(0.0) | st.floats(0.01, 5.0)  # damping coefficient, 1/s
+_section = st.tuples(
+    _log_uniform(1.0, 5000.0),  # length, m
+    _log_uniform(1.0, 16.0),  # cross-section relative to the thinnest rod
+    _damping,  # on the upstroke
+    _damping,  # on the downstroke
+)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    sections=st.lists(_section, min_size=1, max_size=4),
+    cells=st.integers(2, 200),
+    density=st.floats(1500.0, 8500.0),
+    modulus=st.floats(3.0e10, 2.2e11),
+)
+def test_lumped_grid_keeps_the_mass_stretch_and_damping_of_the_string(
+    sections: list[tuple[float, float, float, float]], cells: int, density: float, modulus: float
+) -> None:
+    """Whatever the section lengths and the cells: exact totals, and a stable scheme."""
+    lengths = [s[0] for s in sections]
+    rho_a = [density * 1.0e-4 * s[1] for s in sections]  # kg/m
+    e_a = [modulus * 1.0e-4 * s[1] for s in sections]  # N
+    damping = [(s[2], s[3]) for s in sections]
+    edges = [0.0]
+    for x in lengths:
+        edges.append(edges[-1] + x)
+    length = edges[-1]
+    mass, compliance, damping_up, damping_down = _lumped_grid(edges, rho_a, e_a, damping, cells)
+    assert mass.shape == damping_up.shape == damping_down.shape == (cells + 1,)
+    assert compliance.shape == (cells,)
+    assert np.all(mass > 0.0)
+    assert np.all(compliance > 0.0)
+
+    # Totals of the string: mass, static stretch per unit load, first moment of the mass
+    # about the pump, and the damping force per unit velocity on each stroke.
+    total_mass = sum(m * x for m, x in zip(rho_a, lengths, strict=True))
+    assert mass.sum() == pytest.approx(total_mass, rel=1e-12)
+    static_stretch = sum(x / k for x, k in zip(lengths, e_a, strict=True))
+    assert compliance.sum() == pytest.approx(static_stretch, rel=1e-12)
+    dx = length / cells
+    moment = sum(
+        m * (hi**2 - lo**2) / 2.0 for m, lo, hi in zip(rho_a, edges[:-1], edges[1:], strict=True)
+    )
+    assert float(mass @ (np.arange(cells + 1) * dx)) == pytest.approx(moment, rel=1e-12)
+    for column, total in ((0, damping_up.sum()), (1, damping_down.sum())):
+        force = sum(c[column] * m * x for c, m, x in zip(damping, rho_a, lengths, strict=True))
+        assert total == pytest.approx(force, rel=1e-12)
+
+    # Cell by cell, against the shape-function integrals computed here: the compliance,
+    # the node masses and damping assembled from the cells, and the stability bound of
+    # the central-difference scheme with a time step of one cell per wave transit,
+    # (Δt²/S)(1/m₋ + 1/m₊) ≤ 4 (an equality in a cell of one diameter).
+    dt = dx / math.sqrt(modulus / density)
+    assembled = np.zeros((3, cells + 1))
+    weights = (rho_a, *([c[i] * m for c, m in zip(damping, rho_a, strict=True)] for i in (0, 1)))
+    for cell in range(cells):
+        for row, weight in zip(assembled, weights, strict=True):
+            lower, upper = _cell_contributions(edges, weight, cell, dx)
+            row[cell] += lower
+            row[cell + 1] += upper
+        m_minus, m_plus = _cell_contributions(edges, rho_a, cell, dx)
+        # The two shape functions of a cell add up to one: together they give ∫ dx / (E A).
+        stretch = sum(_cell_contributions(edges, [1.0 / k for k in e_a], cell, dx))
+        assert compliance[cell] == pytest.approx(stretch, rel=1e-9)
+        assert (dt**2 / compliance[cell]) * (1.0 / m_minus + 1.0 / m_plus) <= 4.0 * (1.0 + 1e-12)
+    for got, want in zip((mass, damping_up, damping_down), assembled, strict=True):
+        # The absolute tolerance is for a node next to a section without damping, when a
+        # section end and a cell boundary differ by rounding only.
+        np.testing.assert_allclose(got, want, rtol=1e-9, atol=1e-12 * float(np.max(want)))
+
+
+def test_lumped_grid_of_a_uniform_string() -> None:
+    rho_a, e_a, length, cells = 3.0, 8.0e7, 1200.0, 48
+    mass, compliance, damping_up, damping_down = _lumped_grid(
+        [0.0, length], [rho_a], [e_a], [(0.3, 0.7)], cells
+    )
+    dx = length / cells
+    expected = np.full(cells + 1, rho_a * dx)
+    expected[[0, -1]] *= 0.5  # half a cell at the plunger and at the polished rod
+    np.testing.assert_allclose(mass, expected, rtol=1e-12)
+    np.testing.assert_allclose(compliance, dx / e_a, rtol=1e-12)
+    np.testing.assert_allclose(damping_up, 0.3 * expected, rtol=1e-12)
+    np.testing.assert_allclose(damping_down, 0.7 * expected, rtol=1e-12)
+    # The same string described as three sections of one diameter, cut inside cells.
+    split = _lumped_grid([0.0, 7.3, 611.0, length], [rho_a] * 3, [e_a] * 3, [(0.3, 0.7)] * 3, cells)
+    for got, want in zip(split, (mass, compliance, damping_up, damping_down), strict=True):
+        np.testing.assert_allclose(got, want, rtol=1e-12)
+
+
+# --------------------------------------------------------------------------- #
+# Convergence with the time step
+# --------------------------------------------------------------------------- #
+def _same_times(fine: np.ndarray, coarse: np.ndarray) -> np.ndarray:
+    """The points of a finer card at the times of a coarser one (card point k is at (k+1) Δt)."""
+    step, rest = divmod(len(fine), len(coarse))
+    assert rest == 0
+    return fine[step - 1 :: step]
+
+
+def _grid_errors(coarse: RodPumpResult, fine: RodPumpResult) -> dict[str, float]:
+    """Errors against the finer grid, percent: four numbers of the run and the whole card."""
+    np.testing.assert_allclose(
+        _same_times(fine.surface_position, coarse.surface_position),
+        coarse.surface_position,
+        atol=1e-9,
+    )
+    numbers = {
+        "peak": (coarse.peak_polished_rod_load, fine.peak_polished_rod_load),
+        "minimum": (coarse.minimum_polished_rod_load, fine.minimum_polished_rod_load),
+        "stroke": (coarse.pump_displacement, fine.pump_displacement),
+        "rate": (coarse.liquid_rate, fine.liquid_rate),
+    }
+    errors = {name: 100.0 * abs(a / b - 1.0) for name, (a, b) in numbers.items()}
+    difference = coarse.surface_load - _same_times(fine.surface_load, coarse.surface_load)
+    errors["card"] = 100.0 * _rms(difference) / float(np.ptp(fine.surface_load))
+    return errors
+
+
+# Largest errors allowed, percent: peak and minimum polished-rod load, plunger stroke and
+# liquid rate, RMS of the surface card over its load range. In the comments, the errors
+# measured at the default grid (and at twice its points) against four times its points.
+GRID_ERRORS = {
+    TWO_TAPERS: (0.09, 0.05, 0.006, 0.19),  # 0.045 (0.001), 0.025 (0.018), 0.0027, 0.092
+    SINKER_BARS: (0.07, 0.3, 0.013, 0.31),  # 0.032 (0.008), 0.149 (0.011), 0.0065, 0.153
+    FOUR_TAPERS: (0.07, 0.1, 0.006, 0.22),  # 0.0004 (0.035), 0.005 (0.047), 0.0029, 0.108
+    SINGLE: (0.3, 1.0, 0.001, 0.08),  # 0.147 (0.049), 0.502 (0.158), 0.0001, 0.041
+    EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.909 (0.331), 0.0043, 0.042
+}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", GRID_ERRORS)
+def test_default_grid_against_finer_grids(name: str) -> None:
+    """The default grid against four times its points; the error falls with the time step.
+
+    The three runs take the same number of cycles, so that they differ by the grid
+    alone. The error of the card as a whole falls in proportion to the time step: a
+    third of it is left at twice the points when both are measured against four times
+    the points (0.32 to 0.38 in these wells). The peak and the minimum load are single
+    points of the card: their errors, a few hundredths of a percent where the card is
+    smooth there, also depend on where the changes of diameter fall inside the cells and
+    do not fall steadily, so they are only bounded.
+    """
+    well = WELLS[name]
+    peak, minimum, stroke, card = GRID_ERRORS[name]
+    default = default_points_per_cycle(well.rods, well.motion)
+    coarse, medium, fine = (
+        well.run(cycles=6, points_per_cycle=multiple * default if multiple > 1 else None)
+        for multiple in (1, 2, 4)
+    )
+    assert coarse.status == medium.status == fine.status == "ok"
+    assert len(coarse.surface_load) == default
+    allowed = {"peak": peak, "minimum": minimum, "stroke": stroke, "rate": stroke, "card": card}
+    at_default, at_twice = _grid_errors(coarse, fine), _grid_errors(medium, fine)
+    for quantity, limit in allowed.items():
+        assert at_default[quantity] <= limit, quantity
+        assert at_twice[quantity] <= limit, quantity
+    assert at_twice["card"] < 0.6 * at_default["card"]
+
+
+# --------------------------------------------------------------------------- #
+# The cards against the analytical solution of the wave equation
+# --------------------------------------------------------------------------- #
+@functools.cache
+def periodic_run(name: str, multiple: int) -> RodPumpResult:
+    """A run with Gibbs damping only, long enough to be periodic.
+
+    Without a viscosity the damping coefficient is one number, the same on both strokes
+    and in every rod section, as the diagnostic model takes it. After 12 cycles (90 s
+    and more) what is left of the start from rest is below a hundred-thousandth of the
+    loads; more cycles do not change the numbers below.
+    """
+    well = WELLS[name]
+    points = multiple * default_points_per_cycle(well.rods, well.motion)
+    return well.run(points_per_cycle=points, cycles=12, damping_viscosity=0.0)
+
+
+def _damping_coefficient(well: Well) -> float:
+    """The simulator's damping coefficient without a viscosity, 1/s: Gibbs' π a ν / (2 L)."""
+    factor = well.conditions.get("damping_factor", 0.05)  # 0.05 is simulate's default
+    coefficients = [
+        damping_coefficients(
+            sound_speed=well.rods.sound_speed,
+            rod_length=well.rods.length,
+            damping_factor=factor,
+            viscosity=0.0,
+            rod_diameter=section.diameter,
+            rod_density=well.rods.density,
+            tubing_inner_diameter=well.tubing.inner_diameter,
+            plunger_area=well.pump.area,
+        )
+        for section in well.rods.sections
+    ]
+    c = coefficients[0].upstroke
+    assert all(x.upstroke == x.downstroke == c for x in coefficients)
+    assert c == pytest.approx(math.pi * well.rods.sound_speed * factor / (2.0 * well.rods.length))
+    return c
+
+
+def _against_the_fourier_solution(
+    well: Well,
+    r: RodPumpResult,
+    *,
+    rods: RodString | None = None,
+    damping: float = 1.0,
+    shift: int = 0,
+) -> tuple[float, float, float]:
+    """Pump card of the Fourier solution for the simulated surface card, less the simulated one.
+
+    Returns the RMS and the largest difference of the loads, percent of the fluid load,
+    and the RMS difference of the positions, percent of the plunger stroke. The
+    comparison is like for like:
+
+    * every harmonic that the card resolves is kept (``fourier_terms`` is not given);
+    * both loads are the true load on the bottom rod, at the times of the card;
+    * the diagnostic model measures the plunger position from its lowest point and the
+      simulator from the plunger at rest, so the lowest simulated position is subtracted.
+
+    ``rods``, ``damping`` (a factor on the coefficient) and ``shift`` (card points by
+    which the simulated pump card is delayed) falsify the comparison on purpose.
+    """
+    solution = diagnose(
+        well.rods if rods is None else rods,
+        r.surface_position,
+        r.surface_load,
+        strokes_per_minute=well.motion.strokes_per_minute,
+        discharge_pressure=r.discharge_pressure,
+        wellhead_pressure=well.condition("wellhead_pressure"),
+        damping_coefficient=damping * _damping_coefficient(well),
+        method="fourier",
+    )
+    load, position = np.roll(r.pump_load, shift), np.roll(r.pump_position, shift)
+    fluid_load = (r.discharge_pressure - well.condition("intake_pressure")) * well.pump.area
+    assert float(np.ptp(r.pump_load)) == pytest.approx(fluid_load, rel=1e-9)  # both valves open
+    difference = solution.pump_load - load
+    moved = solution.pump_position - (position - np.min(position))
+    return (
+        100.0 * _rms(difference) / fluid_load,
+        100.0 * float(np.max(np.abs(difference))) / fluid_load,
+        100.0 * _rms(moved) / float(np.ptp(position)),
+    )
+
+
+# Largest differences allowed: RMS and largest difference of the load, percent of the
+# fluid load, and RMS difference of the position, percent of the stroke. In the comments,
+# the three measured at the default grid, at twice and at four times its points.
+FOURIER = {
+    # load 0.0298, 0.0095, 0.0025; largest 0.406, 0.125, 0.062; position 0.00080, 0.00017, 0.00005
+    TWO_TAPERS: (0.06, 0.8, 0.0016),
+    # load 0.0528, 0.0238, 0.0076; largest 0.730, 0.374, 0.196; position 0.00029, 0.00012, 0.00003
+    SINKER_BARS: (0.11, 1.5, 0.0006),
+    # load 0.0225, 0.0104, 0.0018; largest 0.296, 0.125, 0.074; position 0.00041, 0.00012, 0.00002
+    FOUR_TAPERS: (0.045, 0.6, 0.0008),
+    # load 0.0123, 0.0040, 0.0015; largest 0.431, 0.171, 0.080; position 0.00016, 0.00004, 0.00001
+    SINGLE: (0.025, 0.85, 0.0003),
+}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", FOURIER)
+def test_pump_card_is_the_fourier_solution_for_the_surface_card(name: str) -> None:
+    """The simulated cards satisfy the damped wave equation of the rod string.
+
+    Gibbs and Neely's solution carries the harmonics of the measured polished-rod
+    position and load down the string analytically, section by section; it knows nothing
+    of the pump, the valves or the simulator's grid. Fed with the simulated surface card
+    and the simulator's damping coefficient, it returns the simulated pump card: to a few
+    hundredths of a percent of the fluid load and a thousandth of a percent of the
+    stroke at the default grid, and closer as the time step is refined.
+    """
+    well = WELLS[name]
+    load_rms, load_max, position_rms = FOURIER[name]
+    at_default = _against_the_fourier_solution(well, periodic_run(name, 1))
+    at_twice = _against_the_fourier_solution(well, periodic_run(name, 2))
+    for difference in (at_default, at_twice):
+        assert difference[0] <= load_rms
+        assert difference[1] <= load_max
+        assert difference[2] <= position_rms
+    # Doubling the points leaves 0.32 to 0.46 of the load difference and 0.21 to 0.42 of
+    # the position difference.
+    assert at_twice[0] < 0.7 * at_default[0]
+    assert at_twice[2] < 0.7 * at_default[2]
+
+
+@pytest.mark.slow
+def test_fourier_comparison_tells_a_wrong_model() -> None:
+    """The comparison above is sharp: small changes miss its threshold more than tenfold."""
+    well = WELLS[TWO_TAPERS]
+    allowed = FOURIER[TWO_TAPERS][2]
+    r = periodic_run(TWO_TAPERS, 1)
+    assert _against_the_fourier_solution(well, r)[2] <= allowed  # 0.00080 % of the stroke
+    stiffer = replace(well.rods, elastic_modulus=1.01 * well.rods.elastic_modulus)
+    falsified: dict[str, dict[str, Any]] = {
+        "damping coefficient 10 % higher": {"damping": 1.1},  # 0.046 % of the stroke
+        "elastic modulus 1 % higher": {"rods": stiffer},  # 0.13 %
+        "pump card one time step (5 ms) late": {"shift": 1},  # 0.19 %
+    }
+    for what, change in falsified.items():
+        assert _against_the_fourier_solution(well, r, **change)[2] > 10.0 * allowed, what
+
+
+# --------------------------------------------------------------------------- #
+# Short sections
+# --------------------------------------------------------------------------- #
+@pytest.mark.slow
+@pytest.mark.parametrize("name", [SINKER_BARS, FOUR_TAPERS])
+def test_short_sections_are_resolved(name: str) -> None:
+    """100 m and 20 m of sinker bars: a normal run, also on a grid coarser than them."""
+    well = WELLS[name]
+    r, messages = default_run(name)
+    assert r.status == "ok"
+    assert messages == ()
+    assert len(r.surface_load) == default_points_per_cycle(well.rods, well.motion) == 1500
+    # 200 points per cycle: seven cells of 214 m, each longer than the short section.
+    assert _cells(well.rods, well.motion.period, 200) == 7
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        coarse = well.run(points_per_cycle=200)
+    assert coarse.status == "ok"
+    # Already close to the default grid. Measured in the two wells: peak load 0.10 % and
+    # 0.83 % away, minimum load 4.0 % and 4.5 %, liquid rate 0.15 % and 0.11 %.
+    assert coarse.peak_polished_rod_load == pytest.approx(r.peak_polished_rod_load, rel=0.017)
+    assert coarse.minimum_polished_rod_load == pytest.approx(r.minimum_polished_rod_load, rel=0.09)
+    assert coarse.liquid_rate == pytest.approx(r.liquid_rate, rel=0.003)
+
+
+@pytest.mark.slow
+def test_a_very_short_bottom_section_does_not_disturb_the_run() -> None:
+    """1 cm of 1.5 in bar below the string: the same stroke, rate and card.
+
+    The polished-rod load itself is lower by a static 87 N: the simulator takes the
+    absolute discharge pressure on the lower end of the rods and gauge pressures on the
+    shoulders, so a larger bottom cross-section, however short, adds the atmospheric
+    pressure on the difference of the two cross-sections.
+    """
+    well = WELLS[TWO_TAPERS]
+    bottom = well.rods.sections[-1]
+    stub = RodSection(length=0.01, diameter=1.5 * IN)
+    with_stub = replace(
+        well,
+        rods=replace(
+            well.rods,
+            sections=(
+                *well.rods.sections[:-1],
+                replace(bottom, length=bottom.length - stub.length),
+                stub,
+            ),
+        ),
+    )
+    # The same discharge pressure for both: by default it comes from a tubing traverse
+    # around the bottom rod section.
+    plain = well.run(discharge_pressure=1.2e7)
+    short = with_stub.run(discharge_pressure=1.2e7)
+    assert plain.status == short.status == "ok"
+    # Measured: 0.0006 % on the stroke and the rate.
+    assert short.pump_displacement == pytest.approx(plain.pump_displacement, rel=1e-3)
+    assert short.liquid_rate == pytest.approx(plain.liquid_rate, rel=1e-3)
+    static = P_ATM * (stub.area - bottom.area)
+    assert static == pytest.approx(86.6, abs=0.1)
+    # Measured: 1.3 N and 5.9 N (0.002 % and 0.02 %) from the loads less the static term,
+    # and at most 14 N anywhere on the card.
+    peak, minimum = plain.peak_polished_rod_load, plain.minimum_polished_rod_load
+    assert short.peak_polished_rod_load == pytest.approx(peak - static, rel=1e-3)
+    assert short.minimum_polished_rod_load == pytest.approx(minimum - static, rel=1e-3)
+    np.testing.assert_allclose(short.surface_load, plain.surface_load - static, atol=1e-3 * peak)
+
+
+# --------------------------------------------------------------------------- #
+# Load envelope
+# --------------------------------------------------------------------------- #
+@pytest.mark.slow
+@pytest.mark.parametrize("name", [TWO_TAPERS, SINKER_BARS, FOUR_TAPERS])
+def test_load_envelope_at_its_ends_and_at_the_changes_of_diameter(name: str) -> None:
+    well = WELLS[name]
+    rods, sections = well.rods, well.rods.sections
+    r, _ = default_run(name)
+    wellhead = well.condition("wellhead_pressure")
+    assert r.min_effective_load is not None
+    envelopes = (r.min_load, r.max_load, r.min_stress, r.max_stress, r.min_effective_load)
+    assert all(x.shape == r.depth.shape for x in envelopes)
+    assert np.all(np.diff(r.depth) <= 0.0)  # from the pump upward
+
+    # The pump end: the extremes of the pump card.
+    assert r.depth[0] == rods.length
+    assert r.max_load[0] == np.max(r.pump_load)
+    assert r.min_load[0] == np.min(r.pump_load)
+    # The top of the string, just below the polished rod, which is thicker: its load is
+    # the polished-rod load plus the wellhead pressure on the shoulder between them.
+    polished_rod_area = math.pi * rods.polished_rod_diameter**2 / 4.0
+    shoulder = (wellhead - P_ATM) * (polished_rod_area - sections[0].area)
+    assert shoulder > 250.0
+    assert r.depth[-1] == 0.0
+    assert r.max_load[-1] - r.peak_polished_rod_load == pytest.approx(shoulder, rel=1e-9)
+    assert r.min_load[-1] - r.minimum_polished_rod_load == pytest.approx(shoulder, rel=1e-9)
+
+    # Every change of diameter appears twice, first with the rod below it, and the two
+    # loads differ by the fluid pressure on the shoulder (gauge, on the linear profile
+    # from the wellhead to the discharge pressure).
+    twice = np.flatnonzero(np.diff(r.depth) == 0.0)
+    assert len(twice) == len(sections) - 1
+    # The two ends of every section and the centre of every cell.
+    cells = _cells(rods, well.motion.period, len(r.surface_load))
+    assert len(r.depth) == cells + 2 * len(sections)
+    junctions = np.cumsum([s.length for s in sections])[:-1]
+    for i, depth, upper, lower in zip(
+        twice[::-1], junctions, sections[:-1], sections[1:], strict=True
+    ):
+        assert r.depth[i] == r.depth[i + 1] == pytest.approx(depth, rel=1e-12)
+        pressure = wellhead + (r.discharge_pressure - wellhead) * depth / rods.length
+        force = (pressure - P_ATM) * (upper.area - lower.area)
+        assert abs(force) > 500.0
+        assert r.max_load[i] - r.max_load[i + 1] == pytest.approx(force, rel=1e-9)
+        assert r.min_load[i] - r.min_load[i + 1] == pytest.approx(force, rel=1e-9)
+        for stress, load in ((r.max_stress, r.max_load), (r.min_stress, r.min_load)):
+            assert stress[i] == pytest.approx(load[i] / lower.area, rel=1e-12)
+            assert stress[i + 1] == pytest.approx(load[i + 1] / upper.area, rel=1e-12)
+
+
+@pytest.mark.slow
+def test_rod_string_loading_takes_the_load_on_each_section_own_side() -> None:
+    """At the top of the sinker bars the load is 11.9 kN lower than in the rods above them."""
+    well = WELLS[SINKER_BARS]
+    r, _ = default_run(SINKER_BARS)
+    # The lower point of each pair at a change of diameter.
+    top_of_bars, top_of_rods = (int(i) for i in np.flatnonzero(np.diff(r.depth) == 0.0))
+    assert r.depth[top_of_bars] == pytest.approx(1400.0)
+    assert r.depth[top_of_rods] == pytest.approx(700.0)
+    assert r.max_load[top_of_bars + 1] - r.max_load[top_of_bars] == pytest.approx(11_941.0, abs=1.0)
+    assert r.max_load[top_of_rods + 1] - r.max_load[top_of_rods] == pytest.approx(-765.0, abs=1.0)
+    check = rod_string_loading(r, well.rods)
+    _, rods_above, bars = well.rods.sections
+    # Each section is most loaded at its top, where the envelope has two points: the
+    # section takes the one below the shoulder, the load in its own rods.
+    assert check.max_stress[2] == r.max_load[top_of_bars] / bars.area
+    assert check.min_stress[2] == r.min_load[top_of_bars] / bars.area
+    assert check.max_stress[1] == r.max_load[top_of_rods] / rods_above.area
+    assert check.min_stress[1] == r.min_load[top_of_rods] / rods_above.area
+    # With the load above the shoulder the sinker bars would seem 1.6 times as loaded.
+    assert r.max_load[top_of_bars + 1] / bars.area > 1.5 * check.max_stress[2]
+
+
+# --------------------------------------------------------------------------- #
+# The plunger node
+# --------------------------------------------------------------------------- #
+def test_plunger_load_weights_are_centred_damped_and_stable() -> None:
+    """The weights of the fluid load in the plunger equation do what their docstring says."""
+    ahead, now, before, earlier = _LOAD_WEIGHTS
+    assert ahead + now + before + earlier == pytest.approx(1.0, abs=1e-15)
+    # Centred on the current time level, hence second-order accurate.
+    assert ahead - before - 2.0 * earlier == pytest.approx(0.0, abs=1e-15)
+    # A plunger held by a chamber full of liquid: the weighted mean of the holding force
+    # is what the equation fixes, and an error in the force itself is halved at every
+    # step (a triple root at -1/2, which a root finder locates to about 1e-5).
+    assert np.abs(np.roots(_LOAD_WEIGHTS)) == pytest.approx(0.5, abs=1e-4)
+    # A mass on a spring of any stiffness, with the spring force weighted this way in the
+    # central-difference equation of motion: no root of the recurrence leaves the unit
+    # circle, so the time step is not limited by the stiffness of the chamber.
+    for stiffness in np.logspace(-8.0, 12.0, 2001):  # k Δt² / m
+        recurrence = np.array([1.0, -2.0, 1.0, 0.0]) + stiffness * np.asarray(_LOAD_WEIGHTS)
+        assert float(np.max(np.abs(np.roots(recurrence)))) <= 1.0 + 1e-9
+
+
+def _longest_alternation(values: np.ndarray) -> int:
+    """Longest run of reversals of the step-to-step change of a periodic series."""
+    change = np.diff(np.concatenate((values, values[:2])))
+    longest = run = 0
+    for reverses in change[1:] * change[:-1] < 0.0:
+        run = run + 1 if reverses else 0
+        longest = max(longest, run)
+    return longest
+
+
+def test_plunger_load_does_not_alternate_with_a_chamber_full_of_liquid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """While both valves are closed on a liquid-full chamber, the load on the plunger ramps.
+
+    The fluid load is then the force that holds the plunger. With the symmetric weights
+    1/4, 1/2, 1/4 an error in it alternates in sign from one time step to the next: in
+    this well, at 150 points per cycle, the pump load reversed five times in a row with a
+    swing of a quarter of its range. With the weights used the error dies out.
+    """
+    r = WELLS[TWO_TAPERS].run(points_per_cycle=150, cycles=10)
+    assert r.status == "ok"
+    assert _longest_alternation(r.pump_load) <= 2
+    # The comparison that shows the test is sharp, with the weights it guards against.
+    monkeypatch.setattr(
+        sys.modules["rodlift.rodpump.simulate"], "_LOAD_WEIGHTS", (0.25, 0.5, 0.25, 0.0)
+    )
+    symmetric = WELLS[TWO_TAPERS].run(points_per_cycle=150, cycles=10)
+    assert _longest_alternation(symmetric.pump_load) >= 5

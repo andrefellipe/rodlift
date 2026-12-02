@@ -122,7 +122,6 @@ result = simulate(
     pump_temperature=340.0,      # K
     surface_temperature=300.0,   # K
     damping_viscosity=0.01,        # Pa·s
-    points_per_cycle=400,
 )
 result.surface_position, result.surface_load   # surface card (m, N)
 result.pump_position, result.pump_load         # downhole card (m, N)
@@ -206,24 +205,22 @@ The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 
 !!! tip "Grid resolution"
-    The time step is the pumping period divided by `points_per_cycle`, and each rod
-    section is divided into elements no shorter than the distance a stress wave travels
-    in one step (about 5,100 m/s in steel). Every section needs at least two elements:
+    By default `simulate` takes time steps of at most 5 ms, and each card has one point
+    per step:
 
     ```python
-    from rodlift.rodpump import minimum_points_per_cycle
+    from rodlift.rodpump import default_points_per_cycle
 
-    minimum_points_per_cycle(rods, motion)   # smallest points_per_cycle for this string (about 129)
+    default_points_per_cycle(rods, motion)   # time steps per cycle: 7.5 s / 5 ms (about 1500)
     ```
 
-    The shortest section sets that number, and a slow pumping speed raises it: a 100 m
-    section of sinker bars at 8 strokes/min needs 770 points. With fewer points the
-    equations are not solved in that section and the loads and rates can be far from
-    the solution. `simulate` then still returns its numbers, with `result.status` set
-    to `"under_resolved"` and a `SimulationWarning` that states the points needed;
-    `rod_pump_operating_point` raises an error instead. `points_per_cycle` can be as
-    large as 25,000 (enough for a single 25 ft rod at 4 strokes/min); the run time
-    grows in proportion to it.
+    The rod string is divided into equal cells to match the time step, whatever the
+    lengths of its sections, so a rod section of any length is resolved, a few metres of
+    sinker bars included. With this grid the peak and minimum polished-rod loads are
+    typically within a few tenths of a percent of their values on a much finer grid. To
+    check a result, halve the time step with
+    `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: the error is roughly
+    proportional to the time step, and the run time to the number of steps.
 
 ### Design checks
 
@@ -236,12 +233,12 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percent of the allowable stress per section, top first (69, 63)
-rods_check.in_compression    # (False, False): no section goes into effective compression
-rods_check.ok                # True: within the allowable stress and no compression
+rods_check.loading_percent   # percent of the allowable stress per section, top first (70, 64)
+rods_check.in_compression    # (False, True): the bottom section goes into effective compression
+rods_check.ok                # False: within the allowable stress, but with a section in compression
 
 unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56.5)
+unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 59)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
 
@@ -252,6 +249,14 @@ The Goodman check uses the true stress in the rods. Compression is judged on the
 cross-section: at the bottom of the string the true load is negative on every downstroke
 (the tubing pressure pushes on the rod end), but that hydrostatic load cannot buckle a
 rod, whereas a negative effective load can.
+
+Here the effective load does become negative in the bottom section. At the intake
+pressure of this run, 1.5 MPa, about 40 % of the volume the pump takes in is free gas.
+The gas has to be compressed before the travelling valve opens, a quarter of the way
+down the downstroke, so the rods give up the fluid load while they are already moving
+fast, and the simulation shows more than 3 kN of effective compression about 100 m
+above the pump. At the operating point found in the next section, with a higher intake
+pressure and little free gas, the same check finds none.
 
 The intake pressure itself can come from an acoustic fluid level: casinghead pressure,
 gas column and the annular liquid column, lightened by the gas bubbling through it:
@@ -301,9 +306,10 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": the pump's delivery and the inflow agree here
-op.rate * 86400                  # m³/d (about 37.6)
+op.rate * 86400                  # m³/d (about 38)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, the simulation at the operating point
+rod_string_loading(op.pump, rods).in_compression   # (False, False) at this intake pressure
 ```
 
 Check `op.status`: any other value means the point returned is not a balance of pump

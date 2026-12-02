@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import warnings
 from typing import Any
 
@@ -87,17 +86,6 @@ def run_case(x: dict[str, Any]) -> RodPumpResult:
         )
 
 
-def _has_single_element_section(x: dict[str, Any]) -> bool:
-    """Whether some rod section is shorter than two wave-travel distances per time step."""
-    step = math.sqrt(x["rod_e"] / x["rod_density"]) * 60.0 / x["spm"] / int(x["points"])
-    return any(x[f"rod_l{i}"] < 2.0 * step for i in range(1, int(x["n_sections"]) + 1))
-
-
-def test_reference_covers_resolved_and_under_resolved_grids() -> None:
-    flags = [_has_single_element_section(c["inputs"]) for c in CASES]
-    assert 0 < sum(flags) < len(flags)
-
-
 def _id(i: int, c: dict[str, Any]) -> str:
     x = c["inputs"]
     tag = "-tagging" if c["outputs"]["error"] == 2 else ""
@@ -116,9 +104,7 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
         assert r.min_valve_spacing == pytest.approx(out["min_valve_spacing"], abs=1e-4)
         return
     assert out["error"] == 0
-    # The reference uses the same grid rule, so it also computes the cases in which a rod
-    # section has a single element; rodlift returns the same numbers and marks them.
-    assert r.status == ("under_resolved" if _has_single_element_section(x) else "ok")
+    assert r.status == "ok"
     load_scale = float(np.max(np.abs(out["surface_load"])))
     np.testing.assert_allclose(r.surface_position, out["surface_position"], rtol=0, atol=1e-6)
     np.testing.assert_allclose(r.surface_load, out["surface_load"], rtol=0, atol=rtol * load_scale)
@@ -131,7 +117,10 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
     assert r.depth[0] > r.depth[1]
     assert r.min_load[0] == pytest.approx(np.min(r.pump_load), rel=1e-9, abs=1e-6)
     assert r.max_load[0] == pytest.approx(np.max(r.pump_load), rel=1e-9, abs=1e-6)
-    for key in ("depth", "min_load", "max_load"):
+    # Same points in both: the depths differ only by the single precision of the reference
+    # data (about 0.1 mm at 2 km), so they get an absolute tolerance in metres.
+    np.testing.assert_allclose(r.depth[1:], out["depth"], rtol=0, atol=1e-3, err_msg="depth")
+    for key in ("min_load", "max_load"):
         np.testing.assert_allclose(getattr(r, key)[1:], out[key], rtol=0,
                                    atol=rtol * load_scale + atol, err_msg=key)  # fmt: skip
     for key in ("min_stress", "max_stress"):

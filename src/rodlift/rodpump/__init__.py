@@ -46,6 +46,7 @@ from rodlift.rodpump.model import (
 from rodlift.rodpump.simulate import (
     RodPumpResult,
     RodPumpStatus,
+    default_points_per_cycle,
     discharge_pressure,
     minimum_points_per_cycle,
     simulate,
@@ -97,6 +98,7 @@ __all__ = [
     "check_pumping_unit",
     "critical_pumping_speed",
     "damping_coefficients",
+    "default_points_per_cycle",
     "diagnose",
     "discharge_pressure",
     "estimate_damping",
