@@ -2066,7 +2066,11 @@ before the end of the pipe, marching with the flow or against it down a
 descending pipe (arrays stop at the last valid node);
 <code>"out_of_correlation_domain"</code> if the correlation cannot be evaluated in some
 segment (:class:<code>~rodlift.exceptions.CorrelationDomainError</code>; arrays stop
-before it); <code>"not_converged"</code> if some segment hit the iteration limit, or has
+before it); <code>"critical_flow"</code> if the gradient of some segment was computed
+with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
+critical (choked) flow and the conditions cannot exist in the pipe (see
+:attr:<code>rodlift.flow.GradientResult.critical_flow</code>; arrays stop before it);
+<code>"not_converged"</code> if some segment hit the iteration limit, or has
 no consistent pressure change because the gradient jumps across it (e.g. at a
 flow-regime boundary; the step then ends at the jump). The last estimate is
 kept. A stop is also reported with a
@@ -2600,6 +2604,41 @@ regime, pressure-gradient components (Pa/m), superficial velocities (m/s) and
 phase densities (kg/m³) in each segment, ordered in the marching direction.
 Check <code>status</code> (or <code>complete</code>): a traverse that stops early returns the
 part computed so far.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodliftWarning (rodlift.exceptions.RodliftWarning)" href="../exceptions/#rodlift.exceptions.RodliftWarning">RodliftWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the traverse stops before the end of the pipe: the pressure would fall
+below atmospheric, the correlation cannot be evaluated, or the flow is at or
+beyond critical (see <code>status</code> in :class:<code>TraverseResult</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ConvergenceWarning (rodlift.exceptions.ConvergenceWarning)" href="../exceptions/#rodlift.exceptions.ConvergenceWarning">ConvergenceWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When a segment does not converge (<code>status</code> is <code>"not_converged"</code>).</p>
               </div>
             </td>
           </tr>

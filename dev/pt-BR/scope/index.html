@@ -1364,6 +1364,13 @@ mostra, método por método, como cada um foi conferido.</p>
   dessa faixa emite um <code>CorrelationRangeWarning</code>; muitas correlações não têm verificação
   de faixa, e cabe ao usuário manter-se próximo das condições para as quais elas foram
   desenvolvidas.</li>
+<li><strong>Tabelas PVT de laboratório</strong> (<code>PVTTable</code>): substituem as correlações de Rs e Bo até
+  o ponto de bolha da tabela e não são extrapoladas acima dele. Acima do ponto de bolha
+  o óleo é subsaturado: Rs é mantido no valor do ponto de bolha, e Bo segue as linhas da
+  própria tabela até a última e, além dela, a correlação de compressibilidade do óleo.
+  Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
+  difere da RGO de produção em mais de 1 % é sinalizada com um <code>RodliftWarning</code> quando
+  o fluido é criado.</li>
 <li><strong>Arrays.</strong> As funções de propriedades de fluidos e <code>BlackOil.properties</code> aceitam
   escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
   simulador de bombeio mecânico trabalham com um estado ou um poço por vez.</li>
@@ -1378,6 +1385,21 @@ mostra, método por método, como cada um foi conferido.</p>
   inclinados, somam um termo hidrostático calculado com o seu holdup, o que os seus
   autores não testaram. Os mapas mecanicistas de padrões de escoamento fornecem apenas o
   nome do padrão; eles não alteram o gradiente de nenhuma correlação.</li>
+<li><strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
+  aceleração, o gradiente é dividido por <code>1 − E_k</code>, que se anula no escoamento crítico
+  (blocado); o grupo de energia cinética <code>E_k</code> é limitado a 0,95. Um gradiente calculado
+  nesse limite não é uma previsão da correlação: o resultado traz
+  <code>critical_flow = True</code>, e o perfil de pressão é interrompido ali com o status
+  <code>"critical_flow"</code> e um <code>RodliftWarning</code>. Chokes e escoamento através de restrições não
+  são modelados.</li>
+<li><strong>Fora do domínio de uma correlação</strong>, ela levanta <code>CorrelationDomainError</code> em vez de
+  devolver um número, e o perfil de pressão é interrompido ali com o status
+  <code>"out_of_correlation_domain"</code>: a carta de atrito de Guzhov, o escoamento acelerado em
+  Olujić, Mukherjee &amp; Brill com líquidos muito viscosos (número de viscosidade do
+  líquido acima de cerca de 80) ou com vazão de líquido quase nula em trecho descendente, e
+  os métodos baseados em uma velocidade de ascensão de bolhas (Aziz, Govier &amp; Fogarasi;
+  Hasan &amp; Kabir; Griffith, Lau, Hon &amp; Pearson; o escoamento em golfadas de Orkiszewski)
+  quando o modelo de fluido devolve um gás que não é mais leve que o líquido.</li>
 <li><strong>As temperaturas</strong> seguem um perfil linear ou o modelo de distância de relaxação de
   Shiu &amp; Beggs; não há balanço de energia acoplado.</li>
 <li><strong>Um único tubo.</strong> Um perfil percorre um tubo ou um poço de uma ponta à outra; não há

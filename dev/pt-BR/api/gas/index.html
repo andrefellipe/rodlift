@@ -1892,7 +1892,10 @@ for pseudo-reduced temperatures at or below 1.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Outside the published range 1.0 &lt; Tpr ≤ 3.0, 0.2 ≤ Ppr &lt; 30.</p>
+                <p>For Tpr ≤ 1.0, Tpr &gt; 3.0 or Ppr ≥ 30, outside the published range
+1.0 &lt; Tpr ≤ 3.0, 0.2 ≤ Ppr &lt; 30. No warning is given below Ppr = 0.2: the
+equation is a virial-type expansion in the reduced density that tends to the
+ideal gas (z → 1) as the pressure tends to zero, so it stays accurate there.</p>
               </div>
             </td>
           </tr>
