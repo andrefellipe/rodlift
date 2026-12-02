@@ -43,7 +43,13 @@ from rodlift.rodpump.model import (
     SurfaceMotion,
     Tubing,
 )
-from rodlift.rodpump.simulate import RodPumpResult, RodPumpStatus, discharge_pressure, simulate
+from rodlift.rodpump.simulate import (
+    RodPumpResult,
+    RodPumpStatus,
+    discharge_pressure,
+    minimum_points_per_cycle,
+    simulate,
+)
 from rodlift.rodpump.slippage import SlippageMethod, plunger_clearance, plunger_slippage
 from rodlift.rodpump.torque import (
     AirCounterbalance,
@@ -100,6 +106,7 @@ __all__ = [
     "goodman_allowable_stress",
     "liquid_compressibility",
     "max_moment_from_cbe",
+    "minimum_points_per_cycle",
     "optimum_counterbalance",
     "parse_unit_designation",
     "permissible_load",

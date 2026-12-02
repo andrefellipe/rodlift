@@ -247,7 +247,7 @@ def gearbox_torque(
 
     Examples
     --------
-    A conventional C-160D-173-100 unit with 250,000 in·lbf of counterbalance, a quarter
+    A conventional C-228D-213-86 unit with 250,000 in·lbf of counterbalance, a quarter
     of a turn after the bottom of the stroke, under a polished-rod load of 40 kN:
 
     >>> import math

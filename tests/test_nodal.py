@@ -3,20 +3,34 @@
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Any
 
+import numpy as np
 import pytest
 
+import rodlift.nodal
 from rodlift import units
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationRangeWarning,
+    InvalidInputError,
+    RodliftWarning,
+    SimulationWarning,
+    UnitsWarning,
+)
 from rodlift.inflow import LinearIPR, VogelIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point, tubing_outflow
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     Pump,
+    RodPumpResult,
+    RodPumpStatus,
     RodSection,
     RodString,
     SurfaceMotion,
     Tubing,
+    minimum_points_per_cycle,
     plunger_slippage,
     simulate,
     surface_liquid_rate,
@@ -59,7 +73,9 @@ def test_no_flow_and_unrestricted_flow() -> None:
     assert dead.status == "no_flow"
     assert dead.rate == 0.0
     assert dead.pressure == ipr.reservoir_pressure
+    # The curves meet exactly at the maximum rate, where the inflow pressure is zero.
     free = operating_point(ipr, lambda q: 0.0)
+    assert free.status == "ok"
     assert free.rate == pytest.approx(ipr.max_rate)
     with pytest.raises(ValueError, match="points"):
         operating_point(ipr, lambda q: 0.0, points=1)
@@ -102,12 +118,70 @@ def test_outflow_that_cannot_be_computed_counts_as_too_high() -> None:
         return math.nan if q > 1500 * BPD else 500 * PSI + 0.5 * PSI / BPD * q
 
     r = operating_point(ipr, outflow)
+    assert r.status == "ok"
     assert r.rate == pytest.approx(1000 * BPD, rel=1e-6)
 
     def short(q: float) -> float:  # cannot be computed beyond 900 BPD
         return math.nan if q > 900 * BPD else 500 * PSI + 0.5 * PSI / BPD * q
 
-    assert operating_point(ipr, short).rate == pytest.approx(900 * BPD, rel=1e-5)
+    # The outflow curve ends below the inflow curve: the end is not an intersection.
+    r = operating_point(ipr, short)
+    assert r.status == "outflow_undefined"
+    assert r.rate == pytest.approx(900 * BPD, rel=1e-5)
+    assert r.rate <= 900 * BPD  # the last rate with an outflow pressure
+    assert float(ipr.pressure(r.rate)) - short(r.rate) > 100 * PSI
+
+
+def test_end_of_the_outflow_curve_is_not_an_operating_point() -> None:
+    """The reported case: "ok" at 100 m³/d with the curves 3.7 MPa apart."""
+    ipr = LinearIPR.from_test(20e6, 100 / 86_400, 12e6)  # 250 m³/d at zero pressure
+    limit = 100 / 86_400
+
+    def outflow(q: float) -> float:
+        return 6e6 + 2e9 * q if q <= limit else math.nan
+
+    r = operating_point(ipr, outflow)
+    assert r.status == "outflow_undefined"
+    assert r.rate == pytest.approx(limit, rel=1e-6)
+    assert r.rate <= limit
+    assert r.pressure == pytest.approx(12e6, rel=1e-5)
+    assert r.pressure - outflow(r.rate) == pytest.approx(12e6 - (6e6 + 2e9 * limit), rel=1e-4)
+    # With the whole curve the two meet at 135.7 m³/d.
+    whole = operating_point(ipr, lambda q: 6e6 + 2e9 * q)
+    assert whole.status == "ok"
+    assert whole.rate * 86_400 == pytest.approx(135.7, abs=0.05)
+    # An outflow curve that is never defined below the inflow curve: no flow.
+    assert operating_point(ipr, lambda q: math.nan).status == "no_flow"
+
+
+def test_inflow_above_outflow_everywhere() -> None:
+    # No rate up to the maximum inflow rate needs as much pressure as the reservoir
+    # gives (an outflow "curve" below zero pressure): reported, not "ok".
+    ipr = LinearIPR(2000 * PSI, 1.0 * BPD / PSI)
+    r = operating_point(ipr, lambda q: -50 * PSI)
+    assert r.status == "inflow_above_outflow"
+    assert r.rate == ipr.max_rate
+    assert r.pressure == pytest.approx(0.0, abs=1e-6)
+
+
+def test_curves_that_jump_past_each_other() -> None:
+    # The outflow pressure jumps from below to above the inflow curve at 800 bbl/d (as at
+    # a flow-regime boundary): a sign change without an intersection.
+    ipr = LinearIPR(2000 * PSI, 1.0 * BPD / PSI)
+
+    def outflow(q: float) -> float:
+        return 600 * PSI if q < 800 * BPD else 1700 * PSI
+
+    r = operating_point(ipr, outflow)
+    assert r.status == "discontinuous"
+    assert r.rate == pytest.approx(800 * BPD, rel=1e-6)
+    # A jump smaller than the tolerance on the pressure is an intersection.
+    small = 0.5 * 100 * 1e-6 * ipr.reservoir_pressure  # half the agreement required
+
+    def nearly(q: float) -> float:
+        return float(ipr.pressure(800 * BPD)) + (-0.4 * small if q < 800 * BPD else 0.4 * small)
+
+    assert operating_point(ipr, nearly).status == "ok"
 
 
 RODS = RodString(
@@ -182,6 +256,162 @@ def test_rod_pump_pumped_off() -> None:
     assert r.intake_pressure == 1.0e6
     assert r.rate == pytest.approx(ipr.rate(1.0e6))
     assert r.slippage == 0.0
+
+
+DEEP = RodString(
+    (RodSection(length=1000.0, diameter=0.875 * IN), RodSection(length=1500.0, diameter=0.75 * IN)),
+    polished_rod_diameter=1.25 * IN,
+)
+DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
+
+
+@pytest.mark.slow
+def test_rod_pump_tagging_at_the_balance_is_not_ok() -> None:
+    """The reported case: the pump tags wherever it would balance the inflow.
+
+    Above about 1.95 MPa of intake pressure the pump delivers 44 m³/d against an inflow
+    of 39 m³/d, and below it the plunger hits the standing valve. The search used to end
+    on that jump and call it "ok".
+    """
+    ipr = VogelIPR(20e6, 40 / 86_400)
+    conditions = {**CONDITIONS, "damping_viscosity": 0.001}
+    pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.5)
+    motion = SurfaceMotion(stroke_length=3.0, strokes_per_minute=10.0)
+    with pytest.warns(SimulationWarning, match="the plunger hit the standing valve") as caught:
+        r = rod_pump_operating_point(ipr, DEEP, TUBING, pump, motion, DEAD_OIL, **conditions)
+    assert len(caught) == 1  # the returned simulation only, not the thirty before it
+    assert r.status == "pump_tagging"
+    assert r.pump.status == "pump_tagging"
+    assert r.pump.pump_displacement == 0.0
+    assert 1.5e6 < r.intake_pressure < 2.5e6
+    assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
+    # Just above it the pump runs and delivers clearly more than the inflow.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        above = simulate(
+            DEEP, TUBING, pump, motion, DEAD_OIL, intake_pressure=r.intake_pressure + 5.0e4,
+            **conditions,
+        )  # fmt: skip
+    assert above.status == "ok"
+    assert above.liquid_rate > 1.1 * r.rate
+
+
+def test_rod_pump_that_would_flow_is_not_ok() -> None:
+    # A strong reservoir: delivery and inflow balance at an intake pressure above the
+    # discharge pressure, where the well flows through the pump.
+    ipr = LinearIPR(20e6, 40 / 86_400 / 5.0e6)
+    with pytest.warns(SimulationWarning, match="the well would flow without the pump"):
+        r = rod_pump_operating_point(ipr, RODS, TUBING, PUMP, MOTION, FLUID, **CONDITIONS)
+    assert r.status == "flowing"
+    assert r.pump.status == "ok"
+    assert r.intake_pressure > r.pump.discharge_pressure
+    assert r.pump.liquid_rate == pytest.approx(r.rate, rel=1e-3)
+
+
+def test_rod_pump_needs_a_resolved_grid() -> None:
+    # The grid does not depend on the intake pressure, so the search cannot succeed: an
+    # error with the number of points needed, instead of thirty silent simulations.
+    sinker_bars = RodString(
+        (*RODS.sections, RodSection(length=100.0, diameter=1.5 * IN)),
+        polished_rod_diameter=1.25 * IN,
+    )
+    assert minimum_points_per_cycle(sinker_bars, MOTION) == 770
+    ipr = LinearIPR(6.0e6, 40 / 86_400 / 2.0e6)
+    with pytest.raises(InvalidInputError, match=r"points_per_cycle = 200 .* >= 770"):
+        rod_pump_operating_point(ipr, sinker_bars, TUBING, PUMP, MOTION, FLUID, **CONDITIONS)
+
+
+def _result(displacement: float, status: RodPumpStatus = "ok") -> RodPumpResult:
+    zeros = np.zeros(4)
+    return RodPumpResult(
+        surface_position=zeros, surface_load=zeros, pump_position=zeros, pump_load=zeros,
+        depth=zeros, min_load=zeros, max_load=zeros, min_stress=zeros, max_stress=zeros,
+        min_valve_spacing=0.0, pump_displacement=displacement, liquid_rate=displacement,
+        discharge_pressure=1.2e7, status=status,
+    )  # fmt: skip
+
+
+WATER = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99)
+
+
+def _search(
+    monkeypatch: pytest.MonkeyPatch, pump_model: Any, ipr: LinearIPR, **kw: Any
+) -> tuple[Any, list[warnings.WarningMessage], list[float]]:
+    """rod_pump_operating_point with ``pump_model(intake_pressure)`` in place of simulate."""
+    tried: list[float] = []
+
+    def fake(*args: Any, intake_pressure: float, **kwargs: Any) -> RodPumpResult:
+        tried.append(intake_pressure)
+        result: RodPumpResult = pump_model(intake_pressure)
+        return result
+
+    monkeypatch.setattr(rodlift.nodal, "simulate", fake)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = rod_pump_operating_point(ipr, RODS, TUBING, PUMP, MOTION, WATER, **CONDITIONS, **kw)
+    return r, caught, tried
+
+
+def test_rod_pump_search_that_ends_on_a_jump(monkeypatch: pytest.MonkeyPatch) -> None:
+    ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)  # 50 m³/d at zero pressure, 25 at 5 MPa
+    q = 1 / 86_400  # m³/s per m³/d
+
+    # The displacement jumps from 10 to 40 m³/d at 4 MPa, where the inflow is 30 m³/d.
+    def jump(p: float) -> RodPumpResult:
+        return _result(10 * q if p < 4e6 else 40 * q)
+
+    r, caught, _ = _search(monkeypatch, jump, ipr)
+    assert r.status == "not_converged"
+    assert r.intake_pressure == pytest.approx(4e6, rel=1e-6)
+    assert [w.category for w in caught] == [ConvergenceWarning]
+    assert "no pump intake pressure balances" in str(caught[0].message)
+
+    # The plunger boundary condition fails below 4 MPa.
+    def failing(p: float) -> RodPumpResult:
+        return _result(0.0, "plunger_not_converged") if p < 4e6 else _result(40 * q)
+
+    r, caught, _ = _search(monkeypatch, failing, ipr)
+    assert r.status == "plunger_not_converged"
+    assert r.pump.status == "plunger_not_converged"
+    assert r.intake_pressure < 4e6
+    assert not caught
+
+
+def test_rod_pump_that_delivers_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    # No delivery at any intake pressure: the balance is the static well, at no rate.
+    ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)
+    r, caught, tried = _search(monkeypatch, lambda p: _result(0.0), ipr)
+    assert r.status == "ok"
+    assert r.rate <= 1e-3 * ipr.max_rate
+    assert r.intake_pressure == pytest.approx(ipr.reservoir_pressure, rel=2e-3)
+    assert not caught
+    assert len(tried) < 15
+
+
+def test_rod_pump_warnings_of_the_returned_simulation_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)
+    q = 1 / 86_400
+
+    def model(p: float) -> RodPumpResult:
+        # Displacement rising with the intake pressure: 30 m³/d at 4 MPa, like the inflow.
+        for _ in range(3):
+            warnings.warn(f"trial at {p:.9g} Pa", SimulationWarning, stacklevel=1)
+        warnings.warn("range", CorrelationRangeWarning, stacklevel=1)
+        warnings.warn("units", UnitsWarning, stacklevel=1)
+        return _result((10 + 5 * p / 1e6) * q)
+
+    r, caught, tried = _search(monkeypatch, model, ipr)
+    assert r.status == "ok"
+    assert r.intake_pressure == pytest.approx(4e6, rel=0.05)  # less the water's shrinkage
+    assert len(tried) > 2
+    # Once each, for the simulation returned; unit mistakes are reported by the caller.
+    assert [(w.category, str(w.message)) for w in caught] == [
+        (SimulationWarning, f"trial at {r.intake_pressure:.9g} Pa"),
+        (CorrelationRangeWarning, "range"),
+    ]
+    assert caught[0].filename == __file__  # attributed to the call, not to rodlift
 
 
 def test_rod_pump_invalid_inputs() -> None:

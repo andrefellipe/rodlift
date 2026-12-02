@@ -7,7 +7,10 @@ The rod string is modelled with Gibbs' damped one-dimensional wave equation
 
 solved here with an explicit finite-difference scheme on a grid with ``Δx ≥ a Δt``
 (``a`` = speed of sound in the rods); Doty & Schmidt [DotySchmidt1983]_ describe a
-related formulation based on the method of characteristics. The upper boundary
+related formulation based on the method of characteristics. Each rod section is divided
+into ``int(L / (a Δt))`` elements and needs at least two of them
+(:func:`minimum_points_per_cycle`); a shorter section is reported with the status
+``"under_resolved"``. The upper boundary
 follows the polished-rod motion of the pumping unit; the lower boundary is the pump,
 whose chamber pressure follows from a volume balance of the liquid, the free gas and —
 for unanchored tubing — the tubing stretch, bounded by the intake and discharge
@@ -51,9 +54,15 @@ from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
 from rodlift.traverse import Pipe, pressure_traverse
 
-__all__ = ["RodPumpResult", "RodPumpStatus", "discharge_pressure", "simulate"]
+__all__ = [
+    "RodPumpResult",
+    "RodPumpStatus",
+    "discharge_pressure",
+    "minimum_points_per_cycle",
+    "simulate",
+]
 
-RodPumpStatus: TypeAlias = Literal["ok", "pump_tagging", "plunger_not_converged"]
+RodPumpStatus: TypeAlias = Literal["ok", "pump_tagging", "plunger_not_converged", "under_resolved"]
 G: float = 9.80665
 P_ATM: float = units.P_STANDARD
 
@@ -76,6 +85,17 @@ class RodPumpResult:
         last cycle, N.
     min_stress, max_stress
         Corresponding axial stresses, Pa.
+    min_effective_load
+        Minimum effective load at each depth, N: the true axial load ``min_load`` plus
+        the tubing fluid pressure there times the rod cross-section. The true load of a
+        rod immersed in fluid includes the pressure on its lower end (at the pump, on
+        the downstroke, minus the discharge pressure times the rod area), a hydrostatic
+        load that cannot buckle it; a rod tends to buckle where the effective load is
+        negative. The pressure is the simulator's linear profile from the wellhead to
+        the discharge pressure (absolute, as in the pump boundary condition), so the
+        effective load at the pump end is the fluid load on the plunger and never
+        negative: plunger friction and the pressure drop through the travelling valve
+        are not modelled. ``None`` for a result built without it.
     min_valve_spacing
         Smallest distance between the travelling and standing valves, m.
     pump_displacement
@@ -90,6 +110,11 @@ class RodPumpResult:
         ``"plunger_not_converged"`` if the plunger boundary condition could not be
         solved. The card arrays hold the values computed until the problem occurred
         (NaN after it), and a :class:`~rodlift.exceptions.SimulationWarning` is emitted.
+        ``"under_resolved"`` if the run finished but some rod section had fewer than two
+        grid elements (see :func:`minimum_points_per_cycle`): the cards, loads and rates
+        are then not a solution of the wave equation and can be far from it; a
+        :class:`~rodlift.exceptions.SimulationWarning` gives the ``points_per_cycle``
+        needed.
     """
 
     surface_position: FloatArray
@@ -106,6 +131,7 @@ class RodPumpResult:
     liquid_rate: float
     discharge_pressure: float
     status: RodPumpStatus = "ok"
+    min_effective_load: FloatArray | None = None
 
     @property
     def peak_polished_rod_load(self) -> float:
@@ -168,6 +194,14 @@ def discharge_pressure(
     float
         Pressure in the tubing at the pump depth, Pa (absolute).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``gas_separation_efficiency`` is positive without an ``intake_pressure``, or
+        if the traverse stops before the pump depth (the message names the traverse
+        status, e.g. ``"out_of_correlation_domain"``): its last pressure is then not
+        the discharge pressure.
+
     Examples
     --------
     30 m³/d of a dead oil with 40 % water up 2⅞ in tubing around 7/8 in rods, pump at
@@ -216,10 +250,84 @@ def discharge_pressure(
         method=method,
         segments=segments,
     )
+    if not r.complete:
+        msg = (
+            f"the tubing traverse from the wellhead stopped before the pump (status "
+            f"{r.status!r}, {float(r.distance[0] - r.distance[-1]):.4g} m of {depth:.4g} m): "
+            "there is no discharge pressure for this rate and wellhead pressure"
+        )
+        raise InvalidInputError(msg)
     return r.end_pressure
 
 
 _tubing_discharge_pressure = discharge_pressure  # simulate() has a parameter of that name
+
+_MAX_POINTS_PER_CYCLE: Final = 25_000
+"""Largest ``points_per_cycle`` accepted by :func:`simulate`.
+
+Enough to give two elements to a single 25 ft (7.62 m) steel rod at 4 strokes/min and
+faster; the run time grows in proportion to ``points_per_cycle``."""
+
+
+def _elements(rods: RodString, period: float, points_per_cycle: int) -> list[int]:
+    """Grid elements of each rod section (top first) before the floor of one element."""
+    ds_min = rods.sound_speed * (period / points_per_cycle)
+    return [int(sec.length / ds_min) for sec in rods.sections]
+
+
+def minimum_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
+    """Smallest ``points_per_cycle`` at which :func:`simulate` resolves every rod section.
+
+    With a time step ``Δt = period / points_per_cycle`` a rod section of length ``L`` is
+    divided into ``int(L / (a Δt))`` elements (``a`` = speed of sound in the rods), so
+    that no element is shorter than the distance a stress wave travels in a step. A
+    section needs at least two elements, ``L ≥ 2 a Δt``: with a single one it has no
+    interior grid point, where the scheme applies the equation of motion, so its mass
+    and damping drop out and the velocities at its ends are merely interpolated from
+    its neighbours; if it is shorter than ``a Δt`` the element is also shorter than the
+    stability limit (Courant number ``a Δt / Δx`` above 1). The shortest section
+    therefore sets the number of points: about ``2 a period / L``.
+
+    Parameters
+    ----------
+    rods
+        Rod string.
+    motion
+        Polished-rod motion (its period sets the time step).
+
+    Returns
+    -------
+    int
+        Smallest number of time steps per cycle that gives every section two elements
+        (at least 2). It can exceed the largest value :func:`simulate` accepts
+        (25,000) for a very short section at a low pumping speed; such a section is
+        better described as part of its neighbour.
+
+    Examples
+    --------
+    A 100 m section of sinker bars below 1,400 m of rods, at 8 strokes/min:
+
+    >>> from rodlift.rodpump import RodSection, RodString, SurfaceMotion
+    >>> IN = 0.0254
+    >>> rods = RodString(
+    ...     (
+    ...         RodSection(length=700.0, diameter=0.875 * IN),
+    ...         RodSection(length=700.0, diameter=0.75 * IN),
+    ...         RodSection(length=100.0, diameter=1.5 * IN),
+    ...     ),
+    ...     polished_rod_diameter=1.25 * IN,
+    ... )
+    >>> minimum_points_per_cycle(rods, SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0))
+    770
+    """
+    period = motion.period
+    shortest = min(sec.length for sec in rods.sections)
+    # From just below 2 a T / L, step up to the threshold of the expression the grid
+    # uses, so that rounding cannot put the answer one point off.
+    n = max(math.floor(2.0 * rods.sound_speed * period / shortest) - 1, 2)
+    while min(_elements(rods, period, n)) < 2:
+        n += 1
+    return n
 
 
 def _root(
@@ -438,6 +546,10 @@ class _RodModel:
         lo, hi = self.fmin[0][0], self.fmax[0][0]  # pump end
         for key, val in zip(out, (z, lo, hi, lo / self.area[0], hi / self.area[0]), strict=True):
             out[key].append(val)
+        # Effective load: true load plus fluid pressure times rod area. At the pump end
+        # this is the fluid load on the plunger, (pd - pb) ap, exactly.
+        p_top = self.p_col[-1]
+        effective = [lo + self.pd * self.area[0]]
         for k in range(ns):
             for i in range(1, self.m[k] + 1):
                 z -= self.ds[k]
@@ -447,6 +559,8 @@ class _RodModel:
                     out, (max(z, 0.0), lo, hi, lo / self.area[k], hi / self.area[k]), strict=True
                 ):
                     out[key].append(val)
+                pressure = p_top + (self.pd - p_top) * max(z, 0.0) / self.db
+                effective.append(lo + pressure * self.area[k])
             if k < ns - 1:  # same point just above the junction (next section's area)
                 lo, hi = out["min_load"][-1], out["max_load"][-1]
                 for key, val in zip(
@@ -455,7 +569,10 @@ class _RodModel:
                     strict=True,
                 ):
                     out[key].append(val)
-        return {key: np.asarray(val, dtype=float) for key, val in out.items()}
+                effective.append(effective[-1])  # continuous across a change of area
+        profiles = {key: np.asarray(val, dtype=float) for key, val in out.items()}
+        profiles["min_effective_load"] = np.asarray(effective, dtype=float)
+        return profiles
 
 
 _MAX_CYCLES: Final = 100
@@ -539,8 +656,8 @@ def _check_inputs(
     damping_factor: float,
 ) -> None:
     """Validate the scalar inputs of :func:`simulate` (warn on suspicious units)."""
-    if not 2 <= points_per_cycle <= 1000:
-        msg = "points_per_cycle must be between 2 and 1000"
+    if not 2 <= points_per_cycle <= _MAX_POINTS_PER_CYCLE:
+        msg = f"points_per_cycle must be between 2 and {_MAX_POINTS_PER_CYCLE}"
         raise InvalidInputError(msg)
     if cycles is not None and cycles < 1:
         msg = "cycles must be at least 1"
@@ -567,6 +684,32 @@ def _check_inputs(
     check_pressure("wellhead_pressure", wellhead_pressure, stacklevel=4)
     check_temperature("pump_temperature", pump_temperature, stacklevel=4)
     check_temperature("surface_temperature", surface_temperature, stacklevel=4)
+
+
+def _under_resolved_message(
+    rods: RodString, motion: PolishedRodMotion, points_per_cycle: int
+) -> str:
+    """Which sections have fewer than two elements and the points per cycle they need."""
+    elements = _elements(rods, motion.period, points_per_cycle)
+    short = [
+        f"section {k + 1} ({sec.length:.4g} m)"
+        for k, (sec, m) in enumerate(zip(rods.sections, elements, strict=True))
+        if m < 2
+    ]
+    needed = minimum_points_per_cycle(rods, motion)
+    if needed <= _MAX_POINTS_PER_CYCLE:
+        remedy = f"use points_per_cycle >= {needed}"
+    else:
+        remedy = (
+            f"it would take points_per_cycle = {needed}, above the limit of "
+            f"{_MAX_POINTS_PER_CYCLE}: describe the short section as part of its neighbour"
+        )
+    return (
+        f"time step too large for the rod grid at points_per_cycle = {points_per_cycle}: "
+        f"{', '.join(short)} (top first) cannot be divided into two elements, so the "
+        "wave equation is not solved there and the result can be far from the solution "
+        f"(status 'under_resolved'); {remedy}"
+    )
 
 
 def _warn_about_result(
@@ -663,7 +806,12 @@ def simulate(
         consistent pair, pass the discharge pressure for the ``liquid_rate`` of a first
         run.
     points_per_cycle
-        Time steps per pumping cycle (also the number of card points).
+        Time steps per pumping cycle (also the number of card points), from 2 to
+        25,000. Every rod section needs at least two grid elements, which takes
+        :func:`minimum_points_per_cycle` points: about ``2 a period / L`` for the
+        shortest section of length ``L`` (``a`` = speed of sound in the rods), e.g. 770
+        for a 100 m section at 8 strokes/min. With fewer, the run is reported as
+        ``"under_resolved"``. The run time is proportional to ``points_per_cycle``.
     cycles
         Number of cycles to simulate (the last one is returned). Default: run until
         the surface card is periodic (its loads change by less than 0.1 % of their
@@ -682,6 +830,12 @@ def simulate(
         stock-tank conditions), the discharge pressure used (Pa, absolute) and the
         ``status`` of the run.
 
+    Raises
+    ------
+    InvalidInputError
+        For non-physical inputs, and when the discharge pressure has to be computed
+        but the tubing traverse cannot reach the pump (see :func:`discharge_pressure`).
+
     Warns
     -----
     ConvergenceWarning
@@ -690,9 +844,10 @@ def simulate(
     UnitsWarning
         If a pressure or temperature looks like psi/bar or °C/°F.
     SimulationWarning
-        If the intake pressure is not below the discharge pressure; if the simulation
-        stops early (see ``status``); if the plunger hardly moves; or if the
-        polished-rod load becomes negative.
+        If the intake pressure is not below the discharge pressure; if a rod section
+        has fewer than two grid elements or the simulation stops early (see
+        ``status``); if the plunger hardly moves; or if the polished-rod load becomes
+        negative.
 
     Examples
     --------
@@ -782,12 +937,10 @@ def simulate(
         damping_factor=damping_factor,
         water_compressibility=water_compressibility,
     )
-    if min(model.m) < 2:
+    under_resolved = min(model.m) < 2
+    if under_resolved:
         warnings.warn(
-            "time step too large for the rod grid: some rod sections have no interior "
-            "points (damping is then ineffective); increase points_per_cycle",
-            SimulationWarning,
-            stacklevel=2,
+            _under_resolved_message(rods, motion, points_per_cycle), SimulationWarning, stacklevel=2
         )
     run = _run_cycles(model, motion, points_per_cycle, n_min, n_max, adaptive=cycles is None)
     card, previous, status = run.card, run.previous, run.status
@@ -814,5 +967,8 @@ def simulate(
         pump_displacement=displacement,
         liquid_rate=rate,
         discharge_pressure=pd,
-        status=status,
+        # A run that stopped early says so; one that finished on a grid that is too
+        # coarse returns its numbers, marked.
+        status="under_resolved" if status == "ok" and under_resolved else status,
+        min_effective_load=prof["min_effective_load"],
     )

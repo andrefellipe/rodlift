@@ -7,7 +7,7 @@ import warnings
 
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
@@ -23,10 +23,12 @@ from rodlift.rodpump import (
     RodPumpResult,
     RodSection,
     RodString,
+    SurfaceMotion,
     Tubing,
     UnitRating,
     check_pumping_unit,
     critical_pumping_speed,
+    diagnose,
     goodman_allowable_stress,
     optimum_counterbalance,
     parse_unit_designation,
@@ -178,7 +180,12 @@ def test_allowable_stress_increases(
         assert sa_psi(smin, sf + dsf, method=method) > base
 
 
-def _envelope(depth: np.ndarray, lo: float | np.ndarray, hi: float | np.ndarray) -> RodPumpResult:
+def _envelope(
+    depth: np.ndarray,
+    lo: float | np.ndarray,
+    hi: float | np.ndarray,
+    effective: np.ndarray | None = None,
+) -> RodPumpResult:
     """A RodPumpResult carrying only load envelopes (pump end first)."""
     n = len(depth)
     lo_a = np.broadcast_to(np.asarray(lo, dtype=float), (n,)).copy()
@@ -188,6 +195,7 @@ def _envelope(depth: np.ndarray, lo: float | np.ndarray, hi: float | np.ndarray)
         surface_position=zeros, surface_load=zeros, pump_position=zeros, pump_load=zeros,
         depth=depth, min_load=lo_a, max_load=hi_a, min_stress=lo_a, max_stress=hi_a,
         min_valve_spacing=0.0, pump_displacement=0.0, liquid_rate=0.0, discharge_pressure=0.0,
+        min_effective_load=effective,
     )  # fmt: skip
 
 
@@ -229,6 +237,150 @@ def test_tapered_string_sections_and_validation() -> None:
         rod_string_loading(_envelope(depth, lo, hi), rods, derating=[0.9])
     with pytest.raises(ValueError, match="lengths differ"):
         rod_string_loading(_envelope(depth * 2.0, lo, hi), rods)
+
+
+# --- Compression: effective load ---------------------------------------------------------
+TWO_TAPERS = RodString(
+    (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=900.0, diameter=0.75 * IN)),
+    polished_rod_diameter=1.25 * IN,
+)
+DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
+
+
+def _pumped(
+    tubing_id: float, tubing_od: float, plunger: float, motion: SurfaceMotion, viscosity: float
+) -> RodPumpResult:
+    r = simulate(
+        TWO_TAPERS,
+        Tubing(inner_diameter=tubing_id * IN, outer_diameter=tubing_od * IN, anchored=True),
+        Pump(plunger_diameter=plunger * IN, dead_space=0.5),
+        motion,
+        DEAD_OIL,
+        intake_pressure=1.5e6,
+        wellhead_pressure=1.0e6,
+        pump_temperature=340.0,
+        surface_temperature=300.0,
+        damping_viscosity=viscosity,
+        points_per_cycle=400,
+    )
+    assert r.status == "ok"
+    return r
+
+
+def test_hydrostatic_load_on_the_rod_end_is_not_compression() -> None:
+    """A healthy design: the true load at the bottom is negative, the effective load is not.
+
+    On the downstroke the travelling valve is open and the bottom rod carries minus the
+    discharge pressure times its area (about -4.3 kN here), which used to be reported as
+    compression and made every design fail.
+    """
+    r = _pumped(2.441, 2.875, 1.75, SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0), 0.01)
+    area = TWO_TAPERS.sections[-1].area
+    assert r.min_load[0] == pytest.approx(-r.discharge_pressure * area)
+    assert r.min_load[0] < -4.0e3
+    check = rod_string_loading(r, TWO_TAPERS)
+    assert check.in_compression == (False, False)
+    assert check.ok
+    assert check.min_stress[1] * area > 0.0  # the most loaded point is the top of the taper
+    # The effective load at the pump end is the fluid load on the plunger: never negative,
+    # and exactly zero while the travelling valve is open.
+    assert r.min_effective_load is not None
+    assert r.min_effective_load.shape == r.min_load.shape
+    assert r.min_effective_load[0] == 0.0
+    assert np.min(r.min_effective_load) == 0.0
+    # Above the pump it is the true load plus the tubing pressure on the rod section.
+    k = int(np.argmin(np.abs(r.depth - 1200.0)))
+    pressure = 1.0e6 + (r.discharge_pressure - 1.0e6) * r.depth[k] / TWO_TAPERS.length
+    assert r.min_effective_load[k] == pytest.approx(r.min_load[k] + pressure * area)
+    # The Goodman check itself is as before: true stresses, also where they are negative.
+    by_true_load = rod_string_loading(_envelope(r.depth, r.min_load, r.max_load), TWO_TAPERS)
+    for name in ("max_stress", "min_stress", "allowable_stress", "loading_percent"):
+        np.testing.assert_array_equal(getattr(check, name), getattr(by_true_load, name))
+    assert by_true_load.in_compression == (False, True)  # no pressure known: true load
+
+
+def test_effective_compression_is_reported() -> None:
+    """A large plunger pumped fast in a viscous oil: the rods are pushed down the hole.
+
+    The drag on the falling rods exceeds their buoyant weight along the bottom taper, so
+    its effective load turns negative well above the pump (the pump end itself stays at
+    zero), and the design fails although the Goodman loading is evaluated as usual.
+    """
+    r = _pumped(2.992, 3.5, 2.25, SurfaceMotion(stroke_length=3.0, strokes_per_minute=12.0), 0.5)
+    assert r.min_effective_load is not None
+    assert r.min_effective_load[0] == 0.0
+    worst = int(np.argmin(r.min_effective_load))
+    assert r.min_effective_load[worst] < -300.0
+    assert 600.0 < r.depth[worst] < 1500.0
+    check = rod_string_loading(r, TWO_TAPERS)
+    assert check.in_compression == (False, True)
+    assert not check.ok
+
+
+def test_diagnosed_card_carries_the_effective_load() -> None:
+    r = _pumped(2.441, 2.875, 1.75, SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0), 0.01)
+    d = diagnose(
+        TWO_TAPERS, r.surface_position, r.surface_load, strokes_per_minute=8.0,
+        discharge_pressure=r.discharge_pressure, wellhead_pressure=1.0e6,
+    )  # fmt: skip
+    assert d.min_effective_load is not None
+    # Gauge pressure of the linear tubing profile on the rod above each node (surface first).
+    gauge = 1.0e6 + (r.discharge_pressure - 1.0e6) * d.depth / TWO_TAPERS.length - 101_325.0
+    area = np.where(
+        d.depth <= 600.0 + 1e-6, TWO_TAPERS.sections[0].area, TWO_TAPERS.sections[1].area
+    )
+    np.testing.assert_allclose(d.min_effective_load, d.min_load + gauge * area, rtol=1e-12)
+    # The true load at the pump is negative by about the pressure on the rod end, and the
+    # effective load there is far smaller in magnitude.
+    assert d.min_load[-1] < -3.0e3
+    assert abs(d.min_effective_load[-1]) < 0.3 * abs(d.min_load[-1])
+    assert rod_string_loading(d, TWO_TAPERS).in_compression[0] is False
+
+
+def test_effective_load_must_match_the_nodes() -> None:
+    rods = RodString((RodSection(length=1000.0, diameter=1.0 * IN),), polished_rod_diameter=IN)
+    depth = np.linspace(1000.0, 0.0, 11)
+    with pytest.raises(ValueError, match="min_effective_load must have one value per node"):
+        rod_string_loading(_envelope(depth, 1e4, 5e4, effective=np.zeros(3)), rods)
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    lo=st.lists(st.floats(-2.0e4, 8.0e4), min_size=6, max_size=6),
+    extra=st.lists(st.floats(0.0, 6.0e4), min_size=6, max_size=6),
+    pressure_force=st.lists(st.floats(-1.0e4, 3.0e4), min_size=6, max_size=6),
+)
+def test_compression_follows_the_effective_load_only(
+    lo: list[float], extra: list[float], pressure_force: list[float]
+) -> None:
+    """Goodman fields depend on the true loads, the compression flag on the effective load."""
+    rods = RodString(
+        (
+            RodSection(length=400.0, diameter=0.875 * IN),
+            RodSection(length=600.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
+    depth = np.array([1000.0, 700.0, 400.0, 400.0, 200.0, 0.0])  # pump end first
+    lo_a = np.array(lo)
+    hi_a = lo_a + np.array(extra)
+    effective = lo_a + np.array(pressure_force)
+    plain = rod_string_loading(_envelope(depth, lo_a, hi_a), rods)
+    check = rod_string_loading(_envelope(depth, lo_a, hi_a, effective), rods)
+    for name in ("top_depth", "max_stress", "min_stress", "allowable_stress", "loading_percent"):
+        np.testing.assert_array_equal(getattr(check, name), getattr(plain, name))
+    rounding = 1e-9 * float(np.max(np.abs(hi_a)))
+    top, bottom = effective[2:], effective[:4]  # the junction nodes count for both
+    assert check.in_compression == (
+        bool(np.any(top < -rounding)),
+        bool(np.any(bottom < -rounding)),
+    )
+    assert check.ok == (all(check.passed) and not any(check.in_compression))
+    # Without the effective load the true load decides, as for hand-made envelopes.
+    assert plain.in_compression == (
+        bool(np.any(lo_a[2:] < -rounding)),
+        bool(np.any(lo_a[:4] < -rounding)),
+    )
 
 
 # --- Pumping unit ------------------------------------------------------------------------

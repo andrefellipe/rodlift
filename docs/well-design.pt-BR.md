@@ -73,8 +73,14 @@ pela equação da onda em cada pressão tentada, de modo que as cargas mostradas
 vêm da mesma simulação:
 
 ```python
+import warnings
+
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.nodal import rod_pump_operating_point
 from rodlift.rodpump import Pump
+
+# Visto uma vez e compreendido (veja abaixo): o gás na cabeça do poço, a 100 psi.
+warnings.filterwarnings("ignore", "Dranchuk-Abou-Kassem z-factor", CorrelationRangeWarning)
 
 conditions = dict(
     wellhead_pressure=100 * PSI,
@@ -86,7 +92,7 @@ conditions = dict(
     plunger_length=48 * IN,
 )
 designs = {}
-for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
+for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 14.0)]:
     pump = Pump(plunger_diameter=diameter * IN, dead_space=0.5)
     op = rod_pump_operating_point(
         ipr, rods, tubing, pump, pumping_unit(speed), fluid, **conditions
@@ -102,20 +108,29 @@ que imprime (`spm` são ciclos por minuto, e `intake` é a pressão de sucção)
 1.5 in,  8.0 spm: 139.2 bbl/d, intake  836 psi
 1.75 in,  8.0 spm: 166.6 bbl/d, intake  658 psi
 2.0 in,  8.0 spm: 186.1 bbl/d, intake  506 psi
-2.0 in, 10.0 spm: 199.0 bbl/d, intake  385 psi
+2.0 in, 14.0 spm: 210.0 bbl/d, intake  258 psi
 ```
 
 Uma bomba pequena deixa a pressão de sucção alta e boa parte do potencial do poço sem
-uso. O pistão de 2 in a 10 ciclos/min é o que mais produz, cerca de 199 bbl/d; a curva
+uso. O pistão de 2 in a 14 ciclos/min é o que mais produz, cerca de 210 bbl/d; a curva
 de influxo vai se achatando em direção ao seu máximo de 225 bbl/d, de modo que bombas
 maiores acrescentariam pouco.
+
+Cada resultado informa o seu `status`: `"ok"` significa que a vazão entregue pela bomba
+e o influxo coincidem na pressão de sucção devolvida, e qualquer outro valor diz por que
+não coincidem (poço em pump-off, bomba que bate, poço que surgiria). A função também
+repassa os avisos da simulação no ponto que devolve. Neste poço seria, a cada vez, um
+`CorrelationRangeWarning`: na cabeça do poço, a 100 psi, o gás está abaixo da faixa de
+pressão da correlação do fator z, onde ele é quase ideal; por isso o aviso é silenciado
+acima, depois de compreendido.
 
 ## 4. A unidade de bombeio suporta?
 
 O contrabalanceio que iguala os picos de torque dos cursos ascendente e descendente, o
 torque no redutor ao longo do ciclo e as capacidades nominais da unidade, lidas da sua
-designação API Spec 11E (C-160D-173-100: redutor de 160.000 in·lbf, estrutura de
-17.300 lbf e curso máximo de 100 in):
+designação API Spec 11E (C-228D-213-86: redutor de 228.000 in·lbf, estrutura de
+21.300 lbf e curso máximo nominal de 86 in; o curso exato do furo mais externo da
+manivela é o de 88,3 in calculado acima):
 
 ```python
 from rodlift.rodpump import (
@@ -128,28 +143,29 @@ def check_unit(diameter: float, speed: float):
     unit = pumping_unit(speed)
     moment = optimum_counterbalance(result, unit)
     torque = torque_analysis(result, unit, CrankCounterbalance(max_moment=moment))
-    return check_pumping_unit("C-160D-173-100", result, torque, strokes_per_minute=speed)
+    return check_pumping_unit("C-228D-213-86", result, torque, strokes_per_minute=speed)
 
 
-fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 100)
+fast = check_unit(2.0, 14.0)
+fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 88)
+fast.speed_loading_percent       # % da velocidade crítica (cerca de 77)
 ```
 
-A 10 ciclos/min o redutor trabalha na sua capacidade nominal, sem margem. A
-8 ciclos/min a mesma bomba produz 186 bbl/d, 7 % a menos, com folga confortável em todas
-as capacidades:
+A 14 ciclos/min o redutor trabalha a 88 % da sua capacidade nominal e a unidade opera a
+77 % da velocidade crítica, com pouca margem em ambas. A 8 ciclos/min a mesma bomba
+produz 186 bbl/d, 11 % a menos, com folga confortável em todas as capacidades:
 
 ```python
 slow = check_unit(2.0, 8.0)
-slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 75)
-slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 57)
+slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 52)
+slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 46.5)
 slow.speed_loading_percent       # % da velocidade crítica (cerca de 44)
 ```
 
 A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto fica, portanto, com a bomba de 2 in a 8 ciclos/min (ou com um
-redutor maior, se os 13 bbl/d adicionais compensarem):
+desse limite. O projeto fica, portanto, com a bomba de 2 in a 8 ciclos/min (ou a
+14 ciclos/min, perto dos limites da unidade, se os 24 bbl/d adicionais compensarem):
 
 ```python
 op = designs[2.0, 8.0]
@@ -175,13 +191,16 @@ rod_check = rod_string_loading(
 )
 rod_check.loading_percent[0]     # seção de cima, % da tensão admissível (cerca de 54)
 rod_check.loading_percent[1]     # seção de baixo, % (cerca de 48)
-rod_check.in_compression         # (False, True): hastes de fundo comprimidas no curso descendente
+rod_check.in_compression         # (False, False): nenhuma seção entra em compressão efetiva
 ```
 
-As duas seções ficam bem abaixo de 100 %. As hastes de fundo entram em compressão no
-curso descendente, como é comum na extremidade inferior de uma coluna; hastes pesadas
-(sinker bars) ou uma seção de fundo mais pesada são as soluções usuais quando a
-flambagem preocupa.
+As duas seções ficam bem abaixo de 100 %, e nenhuma entra em compressão. A verificação
+de Goodman usa a tensão real nas hastes; já a compressão é avaliada pela carga efetiva,
+a carga real mais a pressão local do fluido multiplicada pela área da seção da haste.
+No curso descendente a carga real nas hastes de fundo é negativa, porque a pressão na
+coluna de produção empurra a ponta da haste, mas essa carga hidrostática não é capaz de
+flambá-las. Uma carga efetiva negativa seria: hastes pesadas (sinker bars) ou uma seção
+de fundo mais pesada são as soluções usuais quando `in_compression` acusa uma seção.
 
 ## 6. Depois da partida: conferência com o nível de fluido
 

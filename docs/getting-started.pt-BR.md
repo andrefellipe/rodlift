@@ -208,6 +208,27 @@ deslocamento.
 Por padrão, a simulação continua até que a carta se repita de um ciclo para o outro; um
 `ConvergenceWarning` informa quando isso não aconteceu.
 
+!!! tip "Resolução da malha"
+    O passo de tempo é o período de bombeio dividido por `points_per_cycle`, e cada
+    seção de hastes é dividida em elementos não menores do que a distância que uma onda
+    de tensão percorre em um passo (cerca de 5.100 m/s no aço). Toda seção precisa de
+    pelo menos dois elementos:
+
+    ```python
+    from rodlift.rodpump import minimum_points_per_cycle
+
+    minimum_points_per_cycle(rods, motion)   # menor points_per_cycle para esta coluna (cerca de 129)
+    ```
+
+    A seção mais curta define esse número, e uma velocidade de bombeio baixa o aumenta:
+    uma seção de 100 m de hastes pesadas (sinker bars) a 8 ciclos/min precisa de 770
+    pontos. Com menos pontos, as equações não são resolvidas nessa seção, e as cargas e
+    vazões podem ficar longe da solução. Nesse caso `simulate` ainda devolve os seus
+    números, com `result.status` igual a `"under_resolved"` e um `SimulationWarning`
+    que informa os pontos necessários; já `rod_pump_operating_point` levanta um erro.
+    `points_per_cycle` pode chegar a 25.000 (o bastante para uma única haste de 25 ft a
+    4 ciclos/min); o tempo de execução cresce na mesma proporção.
+
 ### Verificações de projeto
 
 As tensões nas hastes obtidas na simulação vão para o diagrama de Goodman modificado
@@ -221,15 +242,22 @@ rods_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
 rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (69, 63)
-rods_check.in_compression    # (False, True): as hastes de fundo são comprimidas no curso descendente
+rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
+rods_check.ok                # True: dentro da tensão admissível e sem compressão
 
-unit_check = check_pumping_unit("C-160D-173-100", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # pico de carga na haste polida, % de 17,300 lbf (cerca de 69.5)
+unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
+unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56.5)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
 ```
 
 Passe um resultado de `torque_analysis` como terceiro argumento para verificar também o
 torque no redutor.
+
+A verificação de Goodman usa a tensão real nas hastes. Já a compressão é avaliada pela
+carga *efetiva*, a carga real mais a pressão local do fluido multiplicada pela área da
+seção da haste: na extremidade inferior da coluna a carga real é negativa em todo curso
+descendente (a pressão na coluna de produção empurra a ponta da haste), mas essa carga
+hidrostática não é capaz de flambar uma haste, ao passo que uma carga efetiva negativa é.
 
 A própria pressão de sucção pode vir de um nível de fluido medido por registro acústico:
 pressão na cabeça do revestimento, coluna de gás e coluna de líquido no anular, aliviada
@@ -281,10 +309,15 @@ op = rod_pump_operating_point(
     damping_viscosity=0.01,
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
+op.status                        # "ok": a vazão da bomba e o influxo coincidem aqui
 op.rate * 86400                  # m³/d (cerca de 37.6)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, a simulação no ponto de operação
 ```
+
+Confira `op.status`: qualquer outro valor significa que o ponto devolvido não é um
+equilíbrio entre a bomba e o reservatório (por exemplo `"pumped_off"`, `"pump_tagging"`
+ou `"flowing"`). Os avisos da simulação no ponto devolvido são repassados.
 
 Em um poço surgente, `operating_point` cruza a curva de influxo com a curva de pressão
 requerida pela coluna de produção, construída a partir de perfis de pressão:
@@ -301,13 +334,13 @@ outflow = tubing_outflow(
     bottom_temperature=360.0, surface_temperature=300.0,
 )
 r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
+r.status                         # "ok": as duas curvas se encontram nesta vazão
 r.rate * 86400, r.pressure       # m³/d e pressão de fluxo no fundo do poço, Pa
 ```
 
-!!! tip "Resolução da malha"
-    O esquema numérico exige um espaçamento de malha de pelo menos a velocidade do som
-    multiplicada pelo passo de tempo. Se uma seção de hastes ficar com menos de dois
-    elementos, o rodlift avisa: aumente `points_per_cycle` (algumas centenas é o usual).
+Também aqui `r.status` só é `"ok"` quando há de fato uma interseção; `"no_flow"`,
+`"inflow_above_outflow"`, `"outflow_undefined"` (a curva de pressão requerida não pôde
+ser calculada até o cruzamento) e `"discontinuous"` dizem por que ela não existe.
 
 ## Próximos passos
 

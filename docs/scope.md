@@ -89,6 +89,9 @@ each one has been checked.
   Eq. 5.4) and the reducer rating speed. They check a given design; rodlift does not
   design taper lengths or select a unit. Fiberglass rods, slimhole-coupling derating
   tables and corrosion allowances other than the service factor are left to the user.
+  Rod compression is judged on the effective load (true load plus fluid pressure times
+  rod cross-section); the simulator has no plunger friction or valve pressure drop, so
+  buckling caused by them at the bottom of the string is not predicted.
 - **Pump intake pressure from a fluid level** (`pump_intake_pressure`): casinghead
   pressure, a stepwise static gas column and the annular liquid column, lightened by the
   gas bubbling through it after Hasan, Kabir & Rahman (1988). The liquid column has one
@@ -99,6 +102,11 @@ each one has been checked.
   separation, anchored or unanchored tubing. The intake pressure is an input: a
   pumped-off well (fluid pound from a falling fluid level) is not modelled. Pump
   tagging is detected and stops the run.
+- **Rod grid.** The explicit scheme needs at least two grid elements in every rod
+  section, which sets a minimum number of time steps per cycle
+  (`minimum_points_per_cycle`); a run with fewer is returned with the status
+  `"under_resolved"` and a warning, and its numbers are not reliable. A section too
+  short even for 25,000 steps per cycle has to be described as part of its neighbour.
 
 ## Inflow performance and nodal analysis
 
@@ -111,14 +119,18 @@ each one has been checked.
   well at the bottom of the tubing (no chokes, flowline or separator), for a rod-pumped
   well at the pump intake, with the pump at the perforations or a fixed pressure
   difference between them. A pumped-off well is reported, not simulated (the pump would
-  run partly empty).
+  run partly empty). A result is `"ok"` only where the two sides actually agree; curves
+  that do not meet, an outflow curve that cannot be computed up to the crossing, a pump
+  that tags and a well that would flow through the pump are reported by their own
+  `status`, not simulated further.
 
 ## Numerical behaviour
 
 - Results are computed in double precision and checked against a separately maintained
   single-precision reference implementation; agreement is a few parts in 10⁵.
 - Iterative solvers report non-convergence with `ConvergenceWarning`; traverses and
-  rod-pump runs that stop early report it with a warning and a `status` field.
+  rod-pump runs that stop early, or whose grid is too coarse, report it with a warning
+  and a `status` field.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
