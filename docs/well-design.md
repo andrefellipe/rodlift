@@ -69,14 +69,9 @@ reservoir supplies. It runs the wave-equation simulation at each trial pressure,
 loads below come from the same run:
 
 ```python
-import warnings
-
-from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.nodal import rod_pump_operating_point
 from rodlift.rodpump import Pump
 
-# Seen once and understood (see below): the gas at the 100 psi wellhead.
-warnings.filterwarnings("ignore", "Dranchuk-Abou-Kassem z-factor", CorrelationRangeWarning)
 
 conditions = dict(
     wellhead_pressure=100 * PSI,
@@ -88,7 +83,7 @@ conditions = dict(
     plunger_length=48 * IN,
 )
 designs = {}
-for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 14.0)]:
+for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
     pump = Pump(plunger_diameter=diameter * IN, dead_space=0.5)
     op = rod_pump_operating_point(
         ipr, rods, tubing, pump, pumping_unit(speed), fluid, **conditions
@@ -104,20 +99,17 @@ which prints
 1.5 in,  8.0 spm: 139.2 bbl/d, intake  836 psi
 1.75 in,  8.0 spm: 166.6 bbl/d, intake  658 psi
 2.0 in,  8.0 spm: 186.1 bbl/d, intake  506 psi
-2.0 in, 14.0 spm: 210.0 bbl/d, intake  258 psi
+2.0 in, 10.0 spm: 199.0 bbl/d, intake  385 psi
 ```
 
 A small pump leaves the intake pressure high and much of the well's potential unused.
-The 2 in plunger at 14 strokes/min produces the most, about 210 bbl/d; the inflow curve
+The 2 in plunger at 10 strokes/min produces the most, about 199 bbl/d; the inflow curve
 is flattening towards its 225 bbl/d maximum, so larger pumps would add little.
 
 Each result reports its `status`: `"ok"` means that the pump's delivery and the inflow
 agree at the intake pressure returned, and anything else says why they do not (a
 pumped-off well, a pump that tags, a well that would flow). The function also passes on
-the warnings of the simulation at the point it returns. In this well that would be a
-`CorrelationRangeWarning` each time: at the 100 psi wellhead the gas is below the
-pressure range of the z-factor correlation, where it is nearly ideal, so the warning is
-silenced above once it has been understood.
+the warnings of the simulation at the point it returns.
 
 ## 4. Can the pumping unit carry it?
 
@@ -140,14 +132,14 @@ def check_unit(diameter: float, speed: float):
     return check_pumping_unit("C-228D-213-86", result, torque, strokes_per_minute=speed)
 
 
-fast = check_unit(2.0, 14.0)
-fast.torque_loading_percent      # gearbox, % of its rating (about 88)
-fast.speed_loading_percent       # % of the critical speed (about 77)
+fast = check_unit(2.0, 10.0)
+fast.torque_loading_percent      # gearbox, % of its rating (about 70)
+fast.speed_loading_percent       # % of the critical speed (about 55)
 ```
 
-At 14 strokes/min the gearbox works at 88 % of its rating and the unit runs at 77 % of
-its critical speed, with little margin on either. At 8 strokes/min the same pump gives
-186 bbl/d, 11 % less, with a comfortable margin on every rating:
+At 10 strokes/min the gearbox works at 70 % of its rating and the unit runs at 55 % of
+its critical speed: within the ratings. At 8 strokes/min the same pump gives 186 bbl/d,
+7 % less, with the gearbox at about half its rating:
 
 ```python
 slow = check_unit(2.0, 8.0)
@@ -158,8 +150,9 @@ slow.speed_loading_percent       # % of the critical speed (about 44)
 
 The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-is therefore the 2 in pump at 8 strokes/min (or at 14 strokes/min, close to the unit's
-limits, if the extra 24 bbl/d is worth it):
+here takes the 2 in pump at 8 strokes/min: the last 13 bbl/d would cost 25 % more
+strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
+remains available, within the ratings, if the extra production is worth it):
 
 ```python
 op = designs[2.0, 8.0]

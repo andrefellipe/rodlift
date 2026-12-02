@@ -48,6 +48,47 @@ All notable changes to this project are documented here. The format follows
   The warning is now given only for the pseudo-reduced temperature (≤ 1 or > 3) and for
   a pseudo-reduced pressure of 30 or more.
 
+- **Under-resolved rod sections:** a rod section shorter than twice the distance a stress
+  wave travels in a time step gets a single grid element, where the wave equation is not
+  solved; `simulate` then returned loads and rates far from the solution (e.g. 103 kN and
+  18.8 m³/d instead of 78 kN and 39.7 m³/d for a 100 m section of sinker bars at 200 points
+  per cycle) with status `"ok"` and only a vague warning. Such a run now has the status
+  `"under_resolved"` and a `SimulationWarning` that names the sections and the smallest
+  `points_per_cycle` that resolves them; its numbers are unchanged. `points_per_cycle` may
+  now be up to 25,000 (was 1000), enough for a single 25 ft rod at 4 strokes/min, and
+  `rod_pump_operating_point` raises `InvalidInputError` instead of searching on such a grid.
+- **Rod compression:** `rod_string_loading` reported `in_compression` wherever the true rod
+  load was negative, which it is at the bottom of every string on the downstroke (the tubing
+  pressure on the rod end), so healthy designs failed `ok`. Compression is now judged on the
+  effective load (true load plus fluid pressure times rod cross-section). The Goodman
+  loading is unchanged.
+- **Nodal analysis, flowing wells:** `operating_point` returned `"ok"` where the curves do
+  not meet: at the maximum inflow rate when the inflow curve is above the outflow curve
+  everywhere, and at the last rate for which the outflow curve could be computed. It is now
+  `"ok"` only if the curves agree within `100 × tolerance` times the reservoir pressure, and
+  otherwise `"inflow_above_outflow"`, `"outflow_undefined"` or `"discontinuous"`.
+- **Nodal analysis, rod-pumped wells:** `rod_pump_operating_point` treated a simulation that
+  stopped (pump tagging) as a weak pump and returned `"ok"` at the edge of the tagging
+  range, where the pump delivered more than the inflow; it also returned `"ok"` when the
+  search had not converged or when the intake pressure was above the discharge pressure. It
+  is now `"ok"` only for a balance at a simulation that is itself `"ok"`, and otherwise
+  `"pump_tagging"`, `"plunger_not_converged"`, `"not_converged"` or `"flowing"`. The warnings
+  of the simulation it returns are passed on (they were all suppressed).
+- **Discharge pressure:** `discharge_pressure` returned the last pressure of a tubing
+  traverse that had stopped before the pump (for example the wellhead pressure itself); it
+  now raises `InvalidInputError` with the traverse status.
+- **Pumping-unit designation in the guides:** the dimensions used in the guides and in the
+  examples of `PumpingUnit` and `gearbox_torque` are those of a C-228D-213-86 unit, not of
+  the C-160D-173-100 they were rated as. The guides now use the right designation, and
+  their loadings changed accordingly.
+
+### Added
+
+- `minimum_points_per_cycle(rods, motion)`: the smallest `points_per_cycle` that gives
+  every rod section two grid elements.
+- `min_effective_load` on `RodPumpResult` and `DiagnosticResult`: the minimum effective
+  load along the string, used by the compression check.
+
 ### Documentation
 
 - **DOI:** releases are archived on Zenodo; the DOI `10.5281/zenodo.24734404` (all versions) is in
