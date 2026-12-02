@@ -41,6 +41,7 @@ from __future__ import annotations
 import math
 
 from rodlift import units
+from rodlift.exceptions import CorrelationDomainError
 from rodlift.flow._field import (
     GC,
     RE_FIELD,
@@ -83,6 +84,21 @@ def holdup_elevation(s: FieldState, hl: float) -> float:
     return (s.rho_l * hl + s.rho_g * (1.0 - hl)) * math.sin(s.theta) / 144.0
 
 
+def _two_phase_holdup(s: FieldState, method: str) -> float:
+    """Holdup from the named correlation; a domain error if it leaves a single phase.
+
+    The slip density and the momentum flux divide by ``H_L`` and ``1 - H_L``.
+    """
+    hl = FIELD_METHODS[method](s)
+    if not 0.0 < hl < 1.0:
+        msg = (
+            f"Dukler method cannot be evaluated: the {method} holdup correlation gives "
+            f"H_L = {hl:.3g} (no-slip holdup {s.lam:.3g}), a single phase"
+        )
+        raise CorrelationDomainError(msg)
+    return hl
+
+
 def _momentum_flux(s: FieldState, method: str) -> float:
     """``ρ_g v_sg²/(1-H_L) + ρ_L v_sL²/H_L``, lbm/(ft s²).
 
@@ -91,7 +107,7 @@ def _momentum_flux(s: FieldState, method: str) -> float:
     """
     if not is_two_phase(s.lam):
         return (s.rho_l * s.vsl + s.rho_g * s.vsg) * s.vm
-    hl = FIELD_METHODS[method](s)
+    hl = _two_phase_holdup(s, method)
     return s.rho_g * s.vsg**2 / (1.0 - hl) + s.rho_l * s.vsl**2 / hl
 
 
@@ -107,7 +123,7 @@ def _acceleration(state: FlowState, method: str) -> float:
 def _dukler(state: FlowState, method: str) -> GradientResult:
     s = to_field(state)
     lam = s.lam
-    hl = FIELD_METHODS[method](s)
+    hl = _two_phase_holdup(s, method)
 
     # Two-phase / single-phase friction-factor ratio (Case II)
     y = -math.log(lam)
@@ -133,6 +149,12 @@ def dukler(state: FlowState) -> GradientResult:
 
     See the module description for the friction and acceleration terms. Holdup:
     :func:`rodlift.flow.holdup.dukler`.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+        not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
     """
     return _dukler(state, "dukler")
 
@@ -143,6 +165,12 @@ def dukler_eaton(state: FlowState) -> GradientResult:
 
     See the module description for the friction and acceleration terms. Holdup:
     :func:`rodlift.flow.holdup.eaton`.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+        not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
     """
     return _dukler(state, "eaton")
 
@@ -153,6 +181,12 @@ def dukler_hughmark(state: FlowState) -> GradientResult:
 
     See the module description for the friction and acceleration terms. Holdup:
     :func:`rodlift.flow.holdup.hughmark`.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+        not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
     """
     return _dukler(state, "hughmark")
 
@@ -163,5 +197,11 @@ def dukler_minami(state: FlowState) -> GradientResult:
 
     See the module description for the friction and acceleration terms. Holdup:
     :func:`rodlift.flow.holdup.minami_brill`.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+        not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
     """
     return _dukler(state, "minami_brill")

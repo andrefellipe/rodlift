@@ -160,14 +160,16 @@
     "elevation",
     "acceleration",
     "holdup",
-    "regime"
+    "regime",
+    "critical_flow"
    ],
    "init": [
     "friction:POSITIONAL_OR_KEYWORD",
     "elevation:POSITIONAL_OR_KEYWORD",
     "acceleration:POSITIONAL_OR_KEYWORD",
     "holdup:POSITIONAL_OR_KEYWORD",
-    "regime:POSITIONAL_OR_KEYWORD=<FlowRegime.UNKNOWN: 0>"
+    "regime:POSITIONAL_OR_KEYWORD=<FlowRegime.UNKNOWN: 0>",
+    "critical_flow:POSITIONAL_OR_KEYWORD=False"
    ],
    "members": {
     "total": "property"
@@ -1599,7 +1601,8 @@
     "ok",
     "below_atmospheric",
     "not_converged",
-    "out_of_correlation_domain"
+    "out_of_correlation_domain",
+    "critical_flow"
    ]
   },
   "flanigan_factor": [

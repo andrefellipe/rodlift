@@ -56,8 +56,8 @@ _FILM_MAX: Final = 0.25
 def _accelerate(g: FieldGradient, s: FieldState) -> FieldGradient:
     """Acceleration as in Eq. 2: ``E_k = w_t q_g/(p A²) = ρ_ns v_m v_sg / p``."""
     ek = s.rho_ns * s.vm * s.vsg / (GC * s.p * 144.0)
-    _, accel = kinetic_acceleration(g.elevation, g.friction, ek)
-    return dataclasses.replace(g, acceleration=accel)
+    _, accel, capped = kinetic_acceleration(g.elevation, g.friction, ek)
+    return dataclasses.replace(g, acceleration=accel, critical_flow=capped)
 
 
 def _slug(s: FieldState) -> FieldGradient:

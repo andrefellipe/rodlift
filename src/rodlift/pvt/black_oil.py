@@ -31,7 +31,7 @@ from rodlift._interp import interp1
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError, RodliftWarning
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
 from rodlift.pvt import water as _water
@@ -54,6 +54,9 @@ AIR_DENSITY_STANDARD: Final = (
 
 _MIN_GAS_SG: Final = 0.56
 """Lower bound for free and dissolved gas gravity (pure methane is ≈0.554)."""
+_TABLE_GOR_TOLERANCE: Final = 0.01
+"""Relative difference between a PVT table's Rs at its bubble point and the producing
+GOR above which the two are reported as inconsistent."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,8 +116,13 @@ class Correlations:
 class PVTTable:
     """Laboratory PVT data used instead of the Rs and Bo correlations.
 
-    Values are interpolated linearly in pressure (and extrapolated linearly outside
-    the table).
+    Values are interpolated linearly in pressure up to the bubble point (and
+    extrapolated linearly below the first row). :class:`BlackOil` treats the oil above
+    ``bubble_point`` as undersaturated: Rs is held at its bubble-point value, and Bo is
+    interpolated only up to the last tabulated pressure (rows above the bubble point are
+    measured undersaturated volumes), beyond which the oil is compressed with the
+    oil-compressibility correlation. Rs is never taken below zero nor above the
+    producing GOR of the fluid.
 
     Attributes
     ----------
@@ -230,7 +238,10 @@ class BlackOil:
     viscosity_reference_kinematic
         Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
     pvt_table
-        Laboratory data replacing the Rs/Bo correlations and the bubble point.
+        Laboratory data replacing the Rs/Bo correlations and the bubble point. Its Rs
+        at the bubble point should equal ``gor``; a difference of more than 1 % is
+        reported with a :class:`~rodlift.exceptions.RodliftWarning` when the fluid is
+        created (Rs is limited to ``gor`` in any case).
 
     Examples
     --------
@@ -279,6 +290,17 @@ class BlackOil:
         if self.gor < 0.0:
             msg = "gor must be non-negative"
             raise InvalidInputError(msg)
+        if self.pvt_table is not None:
+            tab = self.pvt_table
+            rs_b = float(interp1(tab.bubble_point, tab.pressure, tab.rs))
+            if abs(rs_b - self.gor) > _TABLE_GOR_TOLERANCE * max(rs_b, self.gor):
+                warnings.warn(
+                    f"the PVT table gives Rs = {rs_b:.6g} m³/m³ at its bubble point but "
+                    f"the producing GOR is {self.gor:.6g} m³/m³; Rs is limited to the "
+                    "range from 0 to the producing GOR",
+                    RodliftWarning,
+                    stacklevel=3,
+                )
 
     @property
     def oil_sg(self) -> float:
@@ -326,15 +348,63 @@ class BlackOil:
         return to_output(np.maximum(as_array(pb), units.P_STANDARD))
 
     # ------------------------------------------------------------------ #
+    def _undersaturated_co(
+        self,
+        p: FloatArray,
+        t: FloatArray,
+        rs: FloatArray | float,
+        undersaturated: bool,
+        *,
+        stacklevel: int,
+    ) -> FloatArray:
+        """Oil compressibility, floored at zero (used above the bubble point only).
+
+        The correlation is evaluated everywhere, but it only matters above the bubble
+        point: its range warnings are re-issued only if ``undersaturated`` (some state is),
+        and a negative fitted value is never allowed to make Bo grow with pressure.
+        ``stacklevel`` is the one that points at the caller of :meth:`properties`.
+        """
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", CorrelationRangeWarning)
+            co = as_array(
+                _oil.oil_compressibility(
+                    p,
+                    t,
+                    self.api,
+                    self.gas_sg,
+                    rs,
+                    method=self.correlations.oil_compressibility,
+                    separator=self.separator,
+                )
+            )
+        if undersaturated:
+            for w in caught:
+                warnings.warn(w.message, w.category, stacklevel=stacklevel)
+        return np.maximum(co, 0.0)
+
+    def _rs_bo_table(
+        self, tab: PVTTable, p: FloatArray, t: FloatArray, pb: FloatArray
+    ) -> tuple[FloatArray, ...]:
+        """Rs, Bo and co from laboratory data (see :class:`PVTTable`)."""
+        saturated = p < pb
+        # Rs is held at its bubble-point value, within what the fluid produces.
+        rs = np.clip(interp1(np.minimum(p, pb), tab.pressure, tab.rs), 0.0, self.gor)
+        # Bo: the table up to its last row or the bubble point, whichever is higher;
+        # beyond that the oil is compressed from there, as on the correlation path.
+        p_top = np.maximum(pb, max(tab.pressure))
+        beyond = p > p_top
+        bo_top = interp1(np.minimum(p, p_top), tab.pressure, tab.bo)
+        rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
+        co = self._undersaturated_co(p, t, rs_b, bool(np.any(~saturated)), stacklevel=5)
+        bo = bo_top * np.exp(np.where(beyond, co * (p_top - p), 0.0))
+        return rs, bo, np.where(saturated, np.nan, co)
+
     def _rs_bo(self, p: FloatArray, t: FloatArray, pb: FloatArray) -> tuple[FloatArray, ...]:
         """Rs, Bo and co for saturated and undersaturated states."""
         c = self.correlations
         nan = np.full(np.broadcast(p, t).shape, np.nan)
         if self.pvt_table is not None:
-            tab = self.pvt_table
-            rs = interp1(p, tab.pressure, tab.rs) + 0.0 * t
-            bo = interp1(p, tab.pressure, tab.bo) + 0.0 * t
-            return rs, bo, nan
+            return self._rs_bo_table(self.pvt_table, p, t, pb)
         if self.gor <= 0.0:
             return np.zeros_like(nan), np.ones_like(nan), nan
 
@@ -357,25 +427,7 @@ class BlackOil:
                 rs_sat, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
             )
         )
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always", CorrelationRangeWarning)
-            co = as_array(
-                _oil.oil_compressibility(
-                    p,
-                    t,
-                    self.api,
-                    self.gas_sg,
-                    self.gor,
-                    method=c.oil_compressibility,
-                    separator=self.separator,
-                )
-            )
-        # co only matters above the bubble point; re-issue its warnings only there, and
-        # never let a negative fitted value make Bo grow with pressure.
-        if np.any(~saturated):
-            for w in caught:
-                warnings.warn(w.message, w.category, stacklevel=3)
-        co = np.maximum(co, 0.0)
+        co = self._undersaturated_co(p, t, self.gor, bool(np.any(~saturated)), stacklevel=4)
         bob = as_array(
             _oil.saturated_oil_fvf(
                 self.gor, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator

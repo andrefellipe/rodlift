@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from rodlift import units as u
 from rodlift._interp import interp1, interp2
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, RodliftWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, gas, liquid, oil, water
 from rodlift.pvt.oil import _sg_at_temperature
 
@@ -144,15 +144,54 @@ def test_dak_root_satisfies_equation(ppr: float, tpr: float) -> None:
     assert abs(float(f)) <= 1e-9 * ppr
 
 
+def _second_virial_slope(tpr: float) -> float:
+    """dz/dPpr at zero pressure: the density-linear term of the equation, 0.27 C1/Tpr."""
+    a1, a2, a3, a4, a5 = gas._DAK[:5]
+    return 0.27 * (a1 + a2 / tpr + a3 / tpr**3 + a4 / tpr**4 + a5 / tpr**5) / tpr
+
+
 def test_z_tends_to_one_at_low_pressure() -> None:
-    with pytest.warns(CorrelationRangeWarning):
-        z = gas.z_factor_dranchuk_abou_kassem(1e-4, 1.5)
-    assert z == pytest.approx(1.0, abs=1e-4)
+    # Warnings are errors here: none is given at low reduced pressure.
+    assert gas.z_factor_dranchuk_abou_kassem(1e-4, 1.5) == pytest.approx(1.0, abs=1e-4)
+    # z -> 1 smoothly: (z - 1)/Ppr tends to the second virial slope, and z rises
+    # steadily toward 1 as the pressure falls from the old limit Ppr = 0.2.
+    ppr = np.geomspace(0.2, 1e-3, 60)
+    for tpr in (1.05, 1.2, 1.5, 2.0, 3.0):
+        z = np.asarray(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
+        slope = _second_virial_slope(tpr)
+        assert slope < 0.0
+        assert np.all(z < 1.0)
+        assert np.all(np.diff(z) > 0.0)
+        assert (z[-1] - 1.0) / ppr[-1] == pytest.approx(slope, rel=1e-2)
+        # The departure from the linear (second-virial) term is of second order in Ppr.
+        assert np.all(np.abs(z - 1.0 - slope * ppr) <= 0.1 * ppr**2)
+
+
+def test_z_factor_at_one_atmosphere_is_quiet() -> None:
+    # 0.7-gravity gas at standard pressure: Ppr = 0.022, far below 0.2.
+    z = gas.z_factor(u.P_STANDARD, 300.0, 0.7)
+    assert 0.99 < float(z) < 1.0
+
+
+@given(ppr=st.floats(1e-4, 0.2), tpr=st.floats(1.05, 3.0))
+def test_z_at_low_pressure_follows_the_virial_limit(ppr: float, tpr: float) -> None:
+    z = float(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
+    slope = _second_virial_slope(tpr)
+    assert slope < 0.0
+    # Linear in Ppr up to a second-order term. The reduced density is solved to an
+    # absolute tolerance of 1e-12, i.e. z to a relative 1e-12/ρ_r = 1e-12 Tpr/(0.27 Ppr).
+    solver = 2.0 * 1e-12 * tpr / (0.27 * ppr)
+    assert abs(z - 1.0 - slope * ppr) <= 0.1 * ppr**2 + solver
+    assert z < 1.0
 
 
 def test_z_factor_out_of_range_warns() -> None:
-    with pytest.warns(CorrelationRangeWarning):
+    with pytest.warns(CorrelationRangeWarning, match="Ppr < 30"):
         gas.z_factor_dranchuk_abou_kassem(35.0, 2.0)
+    with pytest.warns(CorrelationRangeWarning, match="Tpr"):
+        gas.z_factor_dranchuk_abou_kassem(2.0, 0.95)
+    with pytest.warns(CorrelationRangeWarning, match="Tpr"):
+        gas.z_factor_dranchuk_abou_kassem(2.0, 3.5)
 
 
 def test_sweet_gas_pseudo_criticals_match_standing() -> None:
@@ -238,6 +277,116 @@ def test_black_oil_with_pvt_table() -> None:
     assert props.bo == pytest.approx(1.175)
     with pytest.raises(ValueError, match="distinct"):
         PVTTable(pressure=(1.0, 1.0), rs=(0.0, 1.0), bo=(1.0, 1.1), bubble_point=1.0)
+    # Rows above the bubble point are measured undersaturated volumes: Bo follows them
+    # up to the last row and is compressed beyond it; Rs stays at the GOR.
+    above = fluid.properties(np.array([15e6, 20e6, 30e6]), 350.0)
+    assert np.all(np.asarray(above.rs) == 80.0)
+    co = oil.oil_compressibility(30e6, 350.0, 30.0, 0.8, 80.0)
+    np.testing.assert_allclose(above.bo, [1.29, 1.28, 1.28 * math.exp(-co * 10e6)], rtol=1e-12)
+
+
+_TABLE = PVTTable(
+    pressure=(1e6, 5e6, 10e6), rs=(10.0, 40.0, 80.0), bo=(1.05, 1.15, 1.25), bubble_point=10e6
+)
+
+
+def test_pvt_table_is_not_extrapolated_above_its_bubble_point() -> None:
+    # Extrapolating the table gave Rs = 120, 160 and 240 m³/m³ at 15, 20 and 30 MPa
+    # (more gas in solution than the 80 produced) and a Bo that kept rising.
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=80.0, pvt_table=_TABLE)
+    p = np.array([15e6, 20e6, 30e6])
+    props = fluid.properties(p, 350.0)
+    np.testing.assert_array_equal(props.rs, [80.0, 80.0, 80.0])
+    # Undersaturated oil, as without a table: Bo = Bob exp[co (pb - p)].
+    co = np.asarray(oil.oil_compressibility(p, 350.0, 30.0, 0.75, 80.0))
+    np.testing.assert_allclose(props.bo, 1.25 * np.exp(co * (10e6 - p)), rtol=1e-12)
+    np.testing.assert_allclose(props.oil_compressibility, co, rtol=1e-12)
+    assert np.all(np.diff(np.asarray(props.bo)) < 0.0)
+    assert np.all(np.asarray(props.bo) < 1.25)
+    assert np.all(np.diff(np.asarray(props.oil_density)) > 0.0)
+    # Below the bubble point the table is used as before, and co is not defined.
+    below = fluid.properties(np.array([0.5e6, 3e6, 7.5e6]), 350.0)
+    np.testing.assert_allclose(below.rs, [6.25, 25.0, 60.0])
+    np.testing.assert_allclose(below.bo, [1.0375, 1.1, 1.2])
+    assert np.all(np.isnan(np.asarray(below.oil_compressibility)))
+
+
+def test_pvt_table_is_continuous_at_its_bubble_point() -> None:
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=80.0, pvt_table=_TABLE)
+    below = fluid.properties(10e6 * (1.0 - 1e-9), 350.0)
+    at = fluid.properties(10e6, 350.0)
+    above = fluid.properties(10e6 * (1.0 + 1e-9), 350.0)
+    assert (at.rs, at.bo) == (80.0, 1.25)
+    for name in ("rs", "bo", "oil_density", "oil_viscosity", "dissolved_gas_sg"):
+        assert getattr(below, name) == pytest.approx(getattr(at, name), rel=1e-7), name
+        assert getattr(above, name) == pytest.approx(getattr(at, name), rel=1e-7), name
+
+
+def test_pvt_table_rs_stays_between_zero_and_the_gor() -> None:
+    # A steep first interval extrapolates to a negative Rs below the first row.
+    steep = PVTTable(pressure=(5e6, 10e6), rs=(40.0, 100.0), bo=(1.15, 1.3), bubble_point=10e6)
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=100.0, pvt_table=steep)
+    assert fluid.properties(1e6, 350.0).rs == 0.0
+    # A producing GOR below the table's: Rs stops at the GOR, with a warning.
+    with pytest.warns(RodliftWarning, match="PVT table gives Rs = 80 .* GOR is 50"):
+        lean = BlackOil(api=30.0, gas_sg=0.75, gor=50.0, pvt_table=_TABLE)
+    np.testing.assert_allclose(
+        lean.properties(np.array([5e6, 8e6, 10e6, 20e6]), 350.0).rs, [40.0, 50.0, 50.0, 50.0]
+    )
+    # ... and above it: the table's Rs at its bubble point is kept, also with a warning.
+    with pytest.warns(RodliftWarning, match="PVT table"):
+        rich = BlackOil(api=30.0, gas_sg=0.75, gor=200.0, pvt_table=_TABLE)
+    assert rich.properties(20e6, 350.0).rs == 80.0
+    with pytest.warns(RodliftWarning, match="PVT table"):
+        dead = BlackOil(api=30.0, gas_sg=0.75, gor=0.0, pvt_table=_TABLE)
+    props = dead.properties(np.array([1e6, 20e6]), 350.0)
+    assert np.all(np.asarray(props.rs) == 0.0)
+    assert np.all(np.isfinite(np.asarray(props.bo)))
+    # Within 1 % the table and the GOR agree: no warning (warnings are errors here).
+    BlackOil(api=30.0, gas_sg=0.75, gor=80.5, pvt_table=_TABLE)
+
+
+@st.composite
+def _monotone_tables(draw: st.DrawFn) -> PVTTable:
+    n = draw(st.integers(2, 6))
+    steps = st.lists(st.floats(0.05, 1.0), min_size=n, max_size=n)
+    pressure = np.cumsum(draw(steps)) * draw(st.floats(0.5e6, 10e6))
+    rs = np.cumsum(draw(steps)) * draw(st.floats(0.1, 100.0)) - draw(st.floats(0.0, 5.0))
+    bo = 1.0 + np.cumsum(draw(steps)) * draw(st.floats(0.01, 0.2))
+    bubble_point = draw(st.floats(0.5, 1.5)) * float(pressure[-1])
+    return PVTTable(
+        tuple(pressure.tolist()),
+        tuple(np.maximum(rs, 0.0).tolist()),
+        tuple(bo.tolist()),
+        bubble_point,
+    )
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    table=_monotone_tables(),
+    gor=st.just(0.0) | st.floats(0.1, 500.0),
+    p=st.floats(1.1e5, 1.0e8),
+    t=st.floats(290.0, 420.0),
+)
+def test_pvt_table_rs_is_bounded_property(table: PVTTable, gor: float, p: float, t: float) -> None:
+    """0 ≤ Rs ≤ GOR at any pressure, and Rs does not change above the bubble point."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)  # GOR mismatch, co range
+        fluid = BlackOil(api=30.0, gas_sg=0.75, gor=gor, pvt_table=table)
+        props = fluid.properties(p, t)
+        at_pb = fluid.properties(table.bubble_point, t)
+        top = fluid.properties(max(table.bubble_point, *table.pressure), t)
+    assert 0.0 <= props.rs <= gor
+    assert math.isfinite(props.bo)
+    if p >= table.bubble_point:
+        assert props.rs == at_pb.rs
+        assert props.oil_compressibility >= 0.0
+        if p >= max(table.pressure):
+            assert props.bo <= top.bo  # compressed, never expanding with pressure
+    else:
+        assert props.rs <= at_pb.rs
+        assert math.isnan(props.oil_compressibility)
 
 
 @pytest.mark.parametrize(

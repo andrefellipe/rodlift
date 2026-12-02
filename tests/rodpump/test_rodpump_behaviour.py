@@ -13,7 +13,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift.exceptions import RodliftWarning
-from rodlift.pvt import BlackOil, Correlations
+from rodlift.pvt import BlackOil, Correlations, PVTTable
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -154,6 +154,18 @@ def test_pump_fluid_separates_only_free_gas() -> None:
     assert pump_fluid(fluid, 4e7, t, gas_separation_efficiency=0.9).gor == fluid.gor
     with pytest.raises(ValueError, match="gas_separation_efficiency"):
         pump_fluid(fluid, p, t, gas_separation_efficiency=1.5)
+
+
+def test_pump_fluid_with_a_pvt_table_limits_rs_to_the_admitted_gor() -> None:
+    table = PVTTable(
+        pressure=(1e6, 5e6, 10e6), rs=(10.0, 40.0, 80.0), bo=(1.05, 1.15, 1.25), bubble_point=10e6
+    )
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=80.0, pvt_table=table)
+    # Venting gas lowers the GOR below the table's on purpose: no mismatch warning.
+    admitted = pump_fluid(fluid, 2e6, 340.0, gas_separation_efficiency=0.5)
+    assert admitted.gor == pytest.approx(80.0 - 0.5 * (80.0 - 17.5))
+    assert admitted.properties(8e6, 340.0).rs == admitted.gor
+    assert admitted.properties(2e6, 340.0).rs == pytest.approx(17.5)
 
 
 def test_discharge_pressure_keeps_dissolved_gas() -> None:

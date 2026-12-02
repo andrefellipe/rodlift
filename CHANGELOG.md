@@ -6,6 +6,48 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Flow beyond critical was reported as `"ok"`:** the kinetic-energy group of the
+  acceleration term is capped at 0.95, so a traverse through flow that cannot exist
+  returned a plausible number (e.g. 3.77 MPa at the inlet of a 300 m line discharging
+  870 m/s of gas at 0.15 MPa). The numbers are unchanged, but a gradient computed at
+  the cap now carries `GradientResult.critical_flow = True` (also from
+  `pressure_gradient` and `single_phase_gradient`), and `pressure_traverse` stops in
+  that segment with the new status `"critical_flow"` and a `RodliftWarning`;
+  `TraverseResult.complete` is then false. A traverse against the flow that failed
+  with *"vsg must be finite"*, because a capped trial gradient sent the next trial
+  pressure outside the fluid model, stops with the same status.
+- **Mukherjee & Brill with very viscous oils** raised `OverflowError` (a flow-pattern
+  transition is a power of ten of the liquid viscosity number, which overflows above
+  about 80; an 11 °API oil at 10 °C has 7400); it now raises `CorrelationDomainError`,
+  so a traverse stops
+  with status `"out_of_correlation_domain"`. Other raw errors found by testing all 25
+  correlations with random valid states are domain errors too: a Mukherjee & Brill
+  holdup that underflows to zero (vanishing liquid rates downhill;
+  `ZeroDivisionError`, or *"Reynolds number must be positive"*), a gas that is not
+  lighter than the liquid in Aziz, Govier & Fogarasi, Hasan & Kabir, Griffith, Lau,
+  Hon & Pearson and Orkiszewski's slug flow (complex numbers, `ZeroDivisionError`),
+  and Dukler and Guzhov called directly with so little gas that the holdup is 1
+  (`pressure_gradient` already treated such states as single phase). The Duns & Ros
+  holdup could exceed 1 by round-off; `rodlift.flow.holdup.dukler` divided by zero
+  without gas and now returns 1.
+- **`PVTTable` was extrapolated above its bubble point:** Rs kept rising past the
+  producing GOR (120, 160 and 240 m³/m³ at 15, 20 and 30 MPa for a table ending at
+  80 m³/m³ and 10 MPa) and Bo kept growing. Above the table's bubble point the oil is
+  now undersaturated, as without a table: Rs is held at its bubble-point value, and Bo
+  follows the table's rows up to the last one and the oil-compressibility correlation
+  beyond it (`FluidProperties.oil_compressibility` is reported there). Rs is kept
+  between zero and the producing GOR, also below the first row. A table whose Rs at the
+  bubble point differs from `gor` by more than 1 % emits a `RodliftWarning` when the
+  `BlackOil` is created.
+- **z-factor range warning in normal operation:** `z_factor_dranchuk_abou_kassem` (and
+  everything built on it) warned below a pseudo-reduced pressure of 0.2, about 0.9 MPa,
+  where the equation tends smoothly to the ideal gas (z → 1) and where rod-pumped wells
+  operate, so every low-pressure traverse emitted several `CorrelationRangeWarning`s.
+  The warning is now given only for the pseudo-reduced temperature (≤ 1 or > 3) and for
+  a pseudo-reduced pressure of 30 or more.
+
 ### Documentation
 
 - **DOI:** releases are archived on Zenodo; the DOI `10.5281/zenodo.24734404` (all versions) is in

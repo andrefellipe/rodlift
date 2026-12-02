@@ -55,12 +55,19 @@ def pressure_gradient(
     -------
     GradientResult
         Friction, elevation and acceleration components of the pressure loss per unit
-        length in the flow direction (Pa/m), liquid holdup and flow regime.
+        length in the flow direction (Pa/m), liquid holdup and flow regime. Its
+        ``critical_flow`` flag is True when the acceleration term was computed with
+        the kinetic-energy group at its cap (flow at or beyond critical): the gradient
+        is then not a prediction of the correlation, and
+        :func:`rodlift.traverse.pressure_traverse` stops there.
 
     Raises
     ------
     InvalidInputError
         If ``method`` is not a registered correlation.
+    CorrelationDomainError
+        If the correlation cannot be evaluated at these conditions (see the
+        correlation's own documentation).
 
     Examples
     --------

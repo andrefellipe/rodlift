@@ -14,6 +14,13 @@ each one has been checked.
   the published range of a correlation is coded, using it outside that range emits a
   `CorrelationRangeWarning`; many correlations have no range check, so staying close to
   the conditions they were developed for is the user's responsibility.
+- **Laboratory PVT tables** (`PVTTable`) replace the Rs and Bo correlations up to the
+  table's bubble point; they are not extrapolated above it. There the oil is
+  undersaturated: Rs is held at its bubble-point value, and Bo follows the table's own
+  rows up to the last one and the oil-compressibility correlation beyond it. Rs is kept
+  between zero and the producing GOR; a table whose Rs at the bubble point differs from
+  the producing GOR by more than 1 % is reported with a `RodliftWarning` when the fluid
+  is created.
 - **Arrays.** The fluid-property functions and `BlackOil.properties` accept scalars or
   NumPy arrays. The flow correlations, traverses and the rod-pump simulator work on one
   state or one well at a time.
@@ -27,6 +34,20 @@ each one has been checked.
   pipelines, pipe sizes, fluids). Pipeline methods used on slopes add a hydrostatic term
   from their holdup, which their authors did not test. The mechanistic flow-pattern maps
   give a flow-pattern label only; they do not change the gradient of any correlation.
+- **No critical-flow model.** In the correlations that include the acceleration term,
+  the gradient is divided by `1 − E_k`, which vanishes at critical (choked) flow; the
+  kinetic-energy group `E_k` is capped at 0.95. A gradient computed at the cap is not a
+  prediction of the correlation: the result carries `critical_flow = True`, and a
+  traverse stops there with status `"critical_flow"` and a `RodliftWarning`. Chokes and
+  flow through restrictions are not modelled.
+- **Outside a correlation's domain** the correlation raises `CorrelationDomainError`
+  instead of returning a number, and a traverse stops there with status
+  `"out_of_correlation_domain"`: the Guzhov friction chart, accelerated flow for Olujić,
+  Mukherjee & Brill for very viscous liquids (a liquid viscosity number above about
+  80) or a vanishing liquid rate downhill, and the methods built on a bubble-rise
+  velocity (Aziz, Govier & Fogarasi; Hasan & Kabir; Griffith, Lau, Hon & Pearson;
+  Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
+  the liquid.
 - **Temperatures** follow a linear profile or the Shiu & Beggs relaxation-distance
   model; there is no coupled energy balance.
 - **Single pipe.** A traverse follows one pipe or well from end to end; there are no

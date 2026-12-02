@@ -206,7 +206,10 @@ def z_factor_dranchuk_abou_kassem(
     Warns
     -----
     CorrelationRangeWarning
-        Outside the published range 1.0 < Tpr ≤ 3.0, 0.2 ≤ Ppr < 30.
+        For Tpr ≤ 1.0, Tpr > 3.0 or Ppr ≥ 30, outside the published range
+        1.0 < Tpr ≤ 3.0, 0.2 ≤ Ppr < 30. No warning is given below Ppr = 0.2: the
+        equation is a virial-type expansion in the reduced density that tends to the
+        ideal gas (z → 1) as the pressure tends to zero, so it stays accurate there.
     ConvergenceWarning
         If no root is found.
     """
@@ -216,9 +219,11 @@ def z_factor_dranchuk_abou_kassem(
     if np.any(pr <= 0) or np.any(tr <= 0):
         msg = "pseudo-reduced pressure and temperature must be positive"
         raise InvalidInputError(msg)
-    if np.any((tr <= 1.0) | (tr > 3.0) | (pr < 0.2) | (pr >= 30.0)):
+    # No lower limit on Ppr: every term of the equation beyond z = 1 carries a power of
+    # the reduced density, so z -> 1 smoothly as the pressure falls (ideal gas).
+    if np.any((tr <= 1.0) | (tr > 3.0) | (pr >= 30.0)):
         warnings.warn(
-            "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr <= 3.0, 0.2 <= Ppr < 30",
+            "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr <= 3.0, Ppr < 30",
             CorrelationRangeWarning,
             stacklevel=2,
         )

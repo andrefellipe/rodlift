@@ -139,6 +139,7 @@ class FieldGradient:
     acceleration: float
     holdup: float
     regime: FlowRegime = FlowRegime.UNKNOWN
+    critical_flow: bool = False  # the kinetic-energy group reached its cap
 
 
 def to_field(s: FlowState) -> FieldState:
@@ -177,22 +178,31 @@ def to_result(g: FieldGradient) -> GradientResult:
         acceleration=g.acceleration * k,
         holdup=g.holdup,
         regime=g.regime,
+        critical_flow=g.critical_flow,
     )
 
 
+EK_MAX: Final = 0.95
+"""Cap on the kinetic-energy group ``E_k`` (``E_k = 1`` is critical, i.e. choked, flow)."""
+
+
 def kinetic_acceleration(
-    elevation: float, friction: float, ek: float, *, ek_max: float = 0.95
-) -> tuple[float, float]:
+    elevation: float, friction: float, ek: float, *, ek_max: float = EK_MAX
+) -> tuple[float, float, bool]:
     """Total and acceleration gradients from the kinetic-energy group ``E_k``.
 
     ``dp/dz = (elevation + friction) / (1 - E_k)``; ``E_k`` is capped at ``ek_max``
-    to avoid the singularity at critical (choked) flow.
+    to avoid the singularity at critical (choked) flow. A gradient computed at the cap
+    is not a prediction of the model (the flow it describes cannot exist), so the cap
+    is reported to the caller.
 
     Returns
     -------
     tuple
-        ``(total, acceleration)``.
+        ``(total, acceleration, capped)``; ``capped`` is true when ``E_k`` reached
+        ``ek_max``.
     """
+    capped = ek >= ek_max
     ek = min(ek, ek_max)
     total = (elevation + friction) / (1.0 - ek)
-    return total, total - elevation - friction
+    return total, total - elevation - friction, capped

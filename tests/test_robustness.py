@@ -26,9 +26,7 @@ def test_nearly_dead_oil_has_a_physical_bubble_point() -> None:
     # Standing's bubble point turns negative below a few scf/STB.
     fluid = BlackOil(api=32.0, gas_sg=0.99, gor=0.34)
     assert float(fluid.bubble_point(300.0)) >= 101_325.0
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", CorrelationRangeWarning)  # gas z at 1 bar
-        props = fluid.properties(1e5, 300.0)
+    props = fluid.properties(1e5, 300.0)
     assert math.isfinite(float(props.oil_viscosity))
 
 
