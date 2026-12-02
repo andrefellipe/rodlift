@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>rodlift: page not found</title>
+  <script>
+    // Addresses from before the documentation was versioned (/scope/, /pt-BR/...)
+    // continue under /latest/. A missing page inside a version stays on this page.
+    (function () {
+      var first = window.location.pathname.split("/").filter(Boolean)[0] || "";
+      if (!/^(latest|dev|\d+\.\d+)$/.test(first)) {
+        window.location.replace(
+          "/latest" + window.location.pathname + window.location.search + window.location.hash
+        );
+      }
+    })();
+  </script>
+</head>
+<body>
+  <h1>Page not found</h1>
+  <p>Go to the <a href="/latest/">rodlift documentation</a>.</p>
+</body>
+</html>
