@@ -1264,7 +1264,12 @@
 <p>O rodlift é validado de três formas complementares.</p>
 <h2 id="dados-de-referencia">Dados de referência<a class="headerlink" href="#dados-de-referencia" title="Permanent link">&para;</a></h2>
 <p>Cada correlação é comparada com dados de referência gerados por uma implementação
-independente, em precisão simples, das mesmas equações publicadas. Os arquivos de dados
+mantida à parte, em precisão simples, das mesmas equações publicadas. Essa implementação
+não é pública e não constitui evidência independente: ela foi corrigida junto com o
+rodlift sempre que uma conferência com uma publicação encontrou um erro. Os seus dados
+protegem contra regressões e erros de programação; que as equações são as publicadas é
+demonstrado pelos exemplos resolvidos abaixo e pelas conferências com as fontes na
+<a href="../verification/">página de verificação</a>. Os arquivos de dados
 ficam em <a href="https://github.com/andrefellipe/rodlift/tree/main/tests/reference"><code>tests/reference/</code></a>
 (entradas e saídas em unidades de campo), e as tolerâncias de cada conjunto de dados, em
 <code>tests/reference/tolerances.toml</code>. Como a referência roda em precisão simples, espera-se
