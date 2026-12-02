@@ -81,7 +81,7 @@ rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 3. Pressure and temperature traverses along wells and pipelines ✅
 4. Sucker-rod pumping simulator ✅
 5. Pumping-unit kinematics, gearbox torque and counterbalance, diagnostic analysis ✅
-6. Plunger slippage, inflow performance and nodal analysis (development version)
+6. Plunger slippage, inflow performance and nodal analysis, design checks ✅
 
 ## Contributing
 
