@@ -126,8 +126,23 @@ result = simulate(
 result.surface_position, result.surface_load   # surface card (m, N)
 result.pump_position, result.pump_load         # downhole card (m, N)
 result.peak_polished_rod_load                  # N
-result.liquid_rate * 86400                     # m³/d delivered
+result.liquid_rate * 86400                     # m³/d delivered (about 21.9)
+result.pump_stroke                             # plunger stroke in the barrel, m (about 2.3)
+result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
 ```
+
+The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
+of the volume it takes in is free gas, which has to be compressed before the travelling
+valve opens, 42 % of the way down the downstroke; and the fluid left between the valves
+expands again before the standing valve opens, a tenth of the way up. `liquid_rate` is
+the liquid of the fluid that comes in over the effective stroke. While both valves are
+closed that fluid keeps the composition it had at the intake: its free gas follows the
+gas law and none of it dissolves, for lack of time (Takacs 2015).
+
+With more free gas, or more room between the valves at the bottom of the stroke
+(`dead_space`), the fluid in the pump can be compressed and expanded without opening
+either valve. The run then has the `status` `"not_pumping"` instead of `"ok"`, a rate of
+zero and a warning that names the gas lock.
 
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:
@@ -233,12 +248,12 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percent of the allowable stress per section, top first (70, 64)
-rods_check.in_compression    # (False, True): the bottom section goes into effective compression
-rods_check.ok                # False: within the allowable stress, but with a section in compression
+rods_check.loading_percent   # percent of the allowable stress per section, top first (67, 61)
+rods_check.in_compression    # (False, False): no section goes into effective compression
+rods_check.ok                # True: within the allowable stress, and no section in compression
 
 unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 59)
+unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
 
@@ -250,13 +265,9 @@ cross-section: at the bottom of the string the true load is negative on every do
 (the tubing pressure pushes on the rod end), but that hydrostatic load cannot buckle a
 rod, whereas a negative effective load can.
 
-Here the effective load does become negative in the bottom section. At the intake
-pressure of this run, 1.5 MPa, about 40 % of the volume the pump takes in is free gas.
-The gas has to be compressed before the travelling valve opens, a quarter of the way
-down the downstroke, so the rods give up the fluid load while they are already moving
-fast, and the simulation shows more than 3 kN of effective compression about 100 m
-above the pump. At the operating point found in the next section, with a higher intake
-pressure and little free gas, the same check finds none.
+Here the effective load never becomes negative: its smallest value along the string is
+zero, at the pump, while the travelling valve is open. The free gas in the pump cushions
+the unloading: the rods give up the fluid load gradually, while the gas is compressed.
 
 The intake pressure itself can come from an acoustic fluid level: casinghead pressure,
 gas column and the annular liquid column, lightened by the gas bubbling through it:
@@ -306,15 +317,15 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": the pump's delivery and the inflow agree here
-op.rate * 86400                  # m³/d (about 38)
+op.rate * 86400                  # m³/d (about 37.5)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, the simulation at the operating point
-rod_string_loading(op.pump, rods).in_compression   # (False, False) at this intake pressure
+op.pump.effective_pump_stroke / op.pump.pump_stroke   # little free gas here (about 0.99)
 ```
 
 Check `op.status`: any other value means the point returned is not a balance of pump
-and reservoir (for example `"pumped_off"`, `"pump_tagging"` or `"flowing"`). The
-warnings of the simulation at the returned point are passed on.
+and reservoir (for example `"pumped_off"`, `"pump_tagging"`, `"not_pumping"` or
+`"flowing"`). The warnings of the simulation at the returned point are passed on.
 
 For a flowing well, `operating_point` intersects the inflow curve with the tubing's
 outflow curve, built from pressure traverses:

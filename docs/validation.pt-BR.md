@@ -31,7 +31,7 @@ uma concordância de algumas partes em 10⁵.
 | Correlações de escoamento multifásico (25 correlações × ~300 estados) | 7.495 |
 | Mapas de padrões de escoamento (ascendente, quase horizontal, descendente, parede rugosa) | 5.100 |
 | Perfis de pressão (poços e dutos, todas as 25 correlações, nos dois sentidos) | 150 |
-| Simulações de bombeio mecânico (1 a 4 seções de hastes, coluna ancorada ou não, com e sem gás, batida da bomba) | 69 |
+| Simulações de bombeio mecânico (1 a 4 seções de hastes, coluna ancorada ou não, com e sem gás, batida da bomba, bombas que não bombeiam) | 69 |
 
 ## Exemplos resolvidos publicados
 

@@ -311,12 +311,12 @@ def test_hydrostatic_load_on_the_rod_end_is_not_compression() -> None:
     """A healthy design: the true load at the bottom is negative, the effective load is not.
 
     On the downstroke the travelling valve is open and the bottom rod carries minus the
-    discharge pressure times its area (about -4.3 kN here), which used to be reported as
-    compression and made every design fail.
+    discharge pressure (gauge) times its area, about -4.3 kN here, which used to be
+    reported as compression and made every design fail.
     """
     r = _pumped(2.441, 2.875, 1.75, SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0), 0.01)
     area = TWO_TAPERS.sections[-1].area
-    assert r.min_load[0] == pytest.approx(-r.discharge_pressure * area)
+    assert r.min_load[0] == pytest.approx(-(r.discharge_pressure - units.P_STANDARD) * area)
     assert r.min_load[0] < -4.0e3
     check = rod_string_loading(r, TWO_TAPERS)
     assert check.in_compression == (False, False)
@@ -328,10 +328,13 @@ def test_hydrostatic_load_on_the_rod_end_is_not_compression() -> None:
     assert r.min_effective_load.shape == r.min_load.shape
     assert r.min_effective_load[0] == 0.0
     assert np.min(r.min_effective_load) == 0.0
-    # Above the pump it is the true load plus the tubing pressure on the rod section.
+    # Above the pump it is the true load plus the tubing pressure (gauge, like the loads)
+    # on the rod section.
     k = int(np.argmin(np.abs(r.depth - 1200.0)))
     pressure = 1.0e6 + (r.discharge_pressure - 1.0e6) * r.depth[k] / TWO_TAPERS.length
-    assert r.min_effective_load[k] == pytest.approx(r.min_load[k] + pressure * area)
+    assert r.min_effective_load[k] == pytest.approx(
+        r.min_load[k] + (pressure - units.P_STANDARD) * area
+    )
     # The Goodman check itself is as before: true stresses, also where they are negative.
     by_true_load = rod_string_loading(_envelope(r.depth, r.min_load, r.max_load), TWO_TAPERS)
     for name in ("max_stress", "min_stress", "allowable_stress", "loading_percent"):

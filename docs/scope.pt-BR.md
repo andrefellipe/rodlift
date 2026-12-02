@@ -110,10 +110,20 @@ mostra, método por método, como cada um foi conferido.
   vazios de cerca de 0,55, não é modelado.
 - **Ainda não incluídos:** dimensionamento do motor e projeto das seções da coluna de
   hastes.
-- **Modelo da bomba.** Gás livre e compressibilidade do líquido na câmara da bomba,
-  separação de gás no fundo, coluna de produção ancorada ou não. A pressão de sucção é
-  um dado de entrada: um poço em pump-off (pancada de fluido causada pela queda do nível
-  de fluido) não é modelado. A batida da bomba é detectada e interrompe a simulação.
+- **Modelo da bomba.** A câmara admite o fluido que chega à sucção depois da separação
+  de gás no fundo, como mistura homogênea, e conserva a sua massa enquanto as duas
+  válvulas estão fechadas; a coluna de produção é ancorada ou não. Com as válvulas
+  fechadas, o fluido mantém a composição que tinha na sucção: o gás livre segue a lei dos
+  gases e nada dele se dissolve na fração de segundo que dura a compressão (Takacs
+  2015), e o óleo é comprimido com a correlação de compressibilidade do óleo do fluido
+  (ajustada a óleos acima do ponto de bolha, e generosa para um óleo sem gás a baixa
+  pressão). A vazão de líquido é o líquido admitido ao longo do curso efetivo do pistão;
+  uma bomba por cujas válvulas não passa fluido, como uma bomba bloqueada por gás, tem o
+  status `"not_pumping"`. Não são modelados: a segregação de gás e líquido dentro da
+  camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas
+  de pressão e vazamentos nas válvulas. A pressão de sucção é um dado de entrada: um poço
+  em pump-off (pancada de fluido causada pela queda do nível de fluido) não é modelado. A
+  batida da bomba é detectada e interrompe a simulação.
 - **Malha das hastes.** A coluna de hastes é dividida em células iguais, dimensionadas
   pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
   célula: uma seção de hastes de qualquer comprimento é resolvida. Com o passo de tempo

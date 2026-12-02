@@ -25,7 +25,6 @@ from rodlift.rodpump import (
     RodString,
     SurfaceMotion,
     Tubing,
-    surface_liquid_rate,
 )
 
 PSI = units.PSI
@@ -153,7 +152,7 @@ def test_rod_pump_ok_means_delivery_equals_inflow(
     ipr = LinearIPR(reservoir, max_rate / 86_400 / reservoir)
     zeros = np.zeros(4)
 
-    def delivery(p: float) -> float:  # displacement, m³/s, rising with the intake pressure
+    def delivery(p: float) -> float:  # liquid delivered, m³/s, rising with the intake pressure
         step = jump[1] if jump is not None and p >= jump[0] * reservoir else 0.0
         return (base + slope * p / 1e6 + step) / 86_400
 
@@ -176,7 +175,7 @@ def test_rod_pump_ok_means_delivery_equals_inflow(
             tolerance=tolerance,
         )  # fmt: skip
     supplied = float(ipr.rate(op.intake_pressure))
-    delivered = surface_liquid_rate(WATER, op.intake_pressure, 340.0, op.pump.pump_displacement)
+    delivered = op.pump.liquid_rate  # no plunger clearance given: no slippage
     assert op.rate == pytest.approx(supplied)
     assert units.P_STANDARD <= op.intake_pressure <= reservoir
     if op.status in ("ok", "flowing"):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import Any
 
@@ -87,8 +88,8 @@ def run_case(x: dict[str, Any]) -> RodPumpResult:
 
 
 def _id(i: int, c: dict[str, Any]) -> str:
-    x = c["inputs"]
-    tag = "-tagging" if c["outputs"]["error"] == 2 else ""
+    x, out = c["inputs"], c["outputs"]
+    tag = "-tagging" if out["error"] == 2 else "-not-pumping" if out["not_pumping"] else ""
     return f"{i}-{int(x['n_sections'])}taper-{'anch' if x['anchored'] else 'free'}{tag}"
 
 
@@ -104,7 +105,10 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
         assert r.min_valve_spacing == pytest.approx(out["min_valve_spacing"], abs=1e-4)
         return
     assert out["error"] == 0
-    assert r.status == "ok"
+    # A pump through whose valves nothing goes is a complete run, compared like the rest.
+    assert r.status == ("not_pumping" if out["not_pumping"] else "ok")
+    # Single-precision traverse in the reference.
+    assert r.discharge_pressure == pytest.approx(out["discharge_pressure"], rel=rtol)
     load_scale = float(np.max(np.abs(out["surface_load"])))
     np.testing.assert_allclose(r.surface_position, out["surface_position"], rtol=0, atol=1e-6)
     np.testing.assert_allclose(r.surface_load, out["surface_load"], rtol=0, atol=rtol * load_scale)
@@ -131,4 +135,14 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
     # A minimum over thousands of steps: single-precision noise reaches a few micrometres.
     assert r.min_valve_spacing == pytest.approx(out["min_valve_spacing"], rel=rtol, abs=1e-5)
     assert r.pump_displacement == pytest.approx(out["pump_displacement"], rel=rtol)
-    assert r.liquid_rate == pytest.approx(out["liquid_rate"], rel=rtol)
+    # Gross stroke: the displacement over the plunger area and the pumping speed. The
+    # effective stroke is a difference of two valve spacings, and the rate follows it:
+    # their tolerances are those of the gross stroke and of the gross displacement.
+    gross = out["pump_displacement"] * (60.0 / x["spm"]) / (math.pi * x["plunger_d"] ** 2 / 4.0)
+    assert r.pump_stroke == pytest.approx(gross, rel=rtol)
+    assert r.effective_pump_stroke == pytest.approx(
+        out["effective_pump_stroke"], rel=rtol, abs=rtol * gross
+    )
+    assert r.liquid_rate == pytest.approx(
+        out["liquid_rate"], rel=rtol, abs=rtol * out["pump_displacement"]
+    )

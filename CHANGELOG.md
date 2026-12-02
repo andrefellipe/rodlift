@@ -26,6 +26,47 @@ All notable changes to this project are documented here. The format follows
   the shoulder (about 0.7 kN between 3/4 in and 7/8 in rods at a depth of 600 m). The two points
   now carry their own loads, and `rod_string_loading` gives each section the point on
   its side.
+- **Pump chamber: a pressure law that conserves mass** (#62). While both valves are
+  closed the chamber now holds a fixed mass of fluid at the composition it had at the
+  intake: its free gas follows the gas law and none of it dissolves, for lack of time
+  (Takacs 2015, Eq. 6.44), and the oil and the water follow their compressibilities. The
+  volume of that fluid is tabulated against pressure once per run, and the chamber
+  pressure is the one at which the fluid fills the chamber. Until now the pressure was
+  advanced step by step with a compressibility that took the free-gas fraction from the
+  equilibrium at each chamber pressure: as the pressure rose, gas left the calculation
+  without leaving its volume behind, so the fluid was too stiff and gas interference
+  was under-predicted. Between 1.5 and 12 MPa a 30 °API oil with 50 m³/m³ of gas changes
+  volume 3.21 times; the earlier law gave 2.39. **Results with free gas in the pump
+  change**: the valves open later (in the getting-started example the travelling valve
+  at 42 % of the downstroke instead of 25 %), and the effective compression that the
+  example showed in the rods is gone. Gas-free results change by tenths of a percent.
+  The rod-pump reference data were regenerated with the same law in the reference
+  implementation.
+- **Liquid rate from the effective plunger stroke** (#63). `liquid_rate` was the liquid
+  fraction of the gross displacement, as if the standing valve were open for the whole
+  upstroke. It is now the liquid of the fluid that comes in through the standing valve:
+  in a 1,500 m example 22.2 against 24.8 m³/d with 39 % of free gas at the intake, and
+  5.6 against 9.2 m³/d with 77 %. `rod_pump_operating_point` uses that rate and takes
+  the plunger slippage from the volume taken in over the effective stroke, so the
+  operating points of gassy wells move to higher intake pressures and lower rates
+  (183.5 against 187.1 bbl/d in the well-design guide).
+- **A pump that does not pump was reported as `"ok"`, with a rate** (#63). When no fluid
+  goes through the valves in the last cycle (a gas-locked pump, or a plunger travel
+  taken up by the stretch of unanchored tubing), the result now has the status
+  `"not_pumping"`, a rate of zero and a `SimulationWarning` that says which of the two
+  it is. With the corrected chamber law this is no longer rare: a pump with 77 % of free
+  gas at its intake and 1.5 m between the valves at the bottom of a 2.2 m stroke does
+  not pump.
+- **Gauge pressure on the lower end of the rods** (#65). The load at the pump end took
+  the absolute discharge pressure, while the shoulders and the polished rod took gauge
+  pressures. All loads rise by atmospheric pressure times the cross-section of the
+  bottom rods (29 N for 3/4 in rods, 115 N for 1 1/2 in sinker bars), and `simulate`
+  and `diagnose` now count the loads from the same static state.
+- **`simulate` raised `ZeroDivisionError`** for a gas-free oil whose fitted
+  compressibility is negative and taken as zero (a cool, heavy oil), without water and
+  with anchored tubing: nothing in the chamber gives. Such a chamber is now solved like
+  any other: the plunger stands still while the load passes between the tubing and the
+  rods.
 
 ### Changed
 
@@ -41,11 +82,23 @@ All notable changes to this project are documented here. The format follows
 - **Points of the load envelope.** `depth`, `min_load`, `max_load`, `min_stress`,
   `max_stress` and `min_effective_load` of `RodPumpResult` now hold the pump end, the
   centres of the grid cells and the two ends of every rod section.
+- **Speed of `simulate`.** The fluid properties are evaluated once per run, not at every
+  time step with the valves closed. With 7.5 times the time steps of 0.3.1, a default
+  run of a 1,300 m well at 8 strokes/min takes 0.04 s against 0.06 to 0.12 s, and the
+  search of `rod_pump_operating_point` 0.4 s against 1.1 s.
+- **Damping of a plunger at rest.** The rod-fluid damping depends on the direction of
+  the plunger. A plunger that stands still (held by a chamber full of liquid, or before
+  the first stress wave reaches it) now keeps the direction in which it last moved; a
+  velocity of exactly zero used to count as upward.
 
 ### Deprecated
 
 - `minimum_points_per_cycle`: a rod section of any length is now resolved at any
   `points_per_cycle`. Use `default_points_per_cycle`.
+- `liquid_compressibility`: `simulate` no longer uses it. The fluid in the pump chamber
+  is now compressed at the composition it has at the intake;
+  `rodlift.pvt.oil.oil_compressibility` gives the compressibility of the oil for any
+  solution GOR.
 - The statuses `"under_resolved"` and `"plunger_not_converged"` of `RodPumpResult` (and
   `"plunger_not_converged"` of `RodPumpOperatingPoint`) are no longer returned: the grid
   resolves a rod section of any length, and the plunger equation is solved in closed
@@ -57,6 +110,10 @@ All will be removed in rodlift 1.0.
 
 - `default_points_per_cycle(rods, motion)`: the number of time steps per cycle that
   `simulate` uses by default.
+- `RodPumpResult.pump_stroke` and `RodPumpResult.effective_pump_stroke`: the plunger
+  stroke relative to the pump barrel (gross stroke) and the part of it with the standing
+  valve open, in which the pump takes in fluid (net stroke).
+- The status `"not_pumping"` of `RodPumpResult` and of `RodPumpOperatingPoint`.
 
 ## [0.3.1] - 2026-12-02
 

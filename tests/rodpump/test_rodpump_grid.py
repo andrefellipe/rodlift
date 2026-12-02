@@ -7,7 +7,8 @@ rod sections: a change of diameter may fall inside a cell. These tests establish
 * the number of time steps chosen by default, and the smallest number accepted;
 * the lumped cells: the mass, static stretch, first moment and damping of the string are
   exact, and every cell satisfies the stability bound;
-* convergence with the time step, for strings with long and with very short sections;
+* convergence with the time step, for strings with long and with very short sections
+  and for pumps that take in free gas;
 * an independent check of the cards: the pump card that Gibbs and Neely's Fourier-series
   solution of the damped wave equation (:func:`rodlift.rodpump.diagnose`) computes from
   the simulated surface card is the simulated pump card;
@@ -99,8 +100,21 @@ SINKER_BARS = "100 m of sinker bars"
 FOUR_TAPERS = "four tapers on unanchored tubing, 20 m of sinker bars"
 SINGLE = "one section at 5 strokes/min"
 EXAMPLE_4_5 = "sharp load peaks (Takacs' Example 4.5)"
+SOME_GAS = "39 % of free gas at the intake"
+GASSY = "77 % of free gas at the intake"
 WELLS = {
     TWO_TAPERS: Well(string((600.0, 0.875), (900.0, 0.75))),
+    # The same well with free gas in the pump: the valves open late, after the fluid
+    # between them has been compressed or expanded (10 % and 35 % of the plunger stroke
+    # take in no fluid).
+    SOME_GAS: Well(
+        string((600.0, 0.875), (900.0, 0.75)),
+        fluid=BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4),
+    ),
+    GASSY: Well(
+        string((600.0, 0.875), (900.0, 0.75)),
+        fluid=BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.0),
+    ),
     # The case that the earlier grid could not resolve below 770 points per cycle.
     SINKER_BARS: Well(
         string((700.0, 0.875), (700.0, 0.75), (100.0, 1.5)),
@@ -412,11 +426,13 @@ def _grid_errors(coarse: RodPumpResult, fine: RodPumpResult) -> dict[str, float]
 # liquid rate, RMS of the surface card over its load range. In the comments, the errors
 # measured at the default grid (and at twice its points) against four times its points.
 GRID_ERRORS = {
-    TWO_TAPERS: (0.09, 0.05, 0.006, 0.19),  # 0.045 (0.001), 0.025 (0.018), 0.0027, 0.092
-    SINKER_BARS: (0.07, 0.3, 0.013, 0.31),  # 0.032 (0.008), 0.149 (0.011), 0.0065, 0.153
-    FOUR_TAPERS: (0.07, 0.1, 0.006, 0.22),  # 0.0004 (0.035), 0.005 (0.047), 0.0029, 0.108
-    SINGLE: (0.3, 1.0, 0.001, 0.08),  # 0.147 (0.049), 0.502 (0.158), 0.0001, 0.041
-    EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.909 (0.331), 0.0043, 0.042
+    TWO_TAPERS: (0.2, 0.22, 0.004, 0.11),  # 0.101 (0.005), 0.108 (0.020), 0.0016, 0.052
+    SINKER_BARS: (0.07, 0.14, 0.012, 0.17),  # 0.034 (0.035), 0.036 (0.069), 0.0059, 0.081
+    FOUR_TAPERS: (0.06, 0.07, 0.007, 0.21),  # 0.018 (0.028), 0.034 (0.032), 0.0033, 0.104
+    SINGLE: (0.37, 0.85, 0.001, 0.06),  # 0.183 (0.068), 0.421 (0.130), 0.0003, 0.030
+    EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.907 (0.330), 0.0044, 0.042
+    SOME_GAS: (0.075, 1.3, 0.001, 0.07),  # 0.037 (0.013), 0.665 (0.279), 0.0004, 0.035
+    GASSY: (0.01, 0.2, 0.002, 0.045),  # 0.002 (0.0003), 0.101 (0.062), 0.0006, 0.022
 }
 
 
@@ -428,10 +444,14 @@ def test_default_grid_against_finer_grids(name: str) -> None:
     The three runs take the same number of cycles, so that they differ by the grid
     alone. The error of the card as a whole falls in proportion to the time step: a
     third of it is left at twice the points when both are measured against four times
-    the points (0.32 to 0.38 in these wells). The peak and the minimum load are single
-    points of the card: their errors, a few hundredths of a percent where the card is
-    smooth there, also depend on where the changes of diameter fall inside the cells and
-    do not fall steadily, so they are only bounded.
+    the points (0.32 to 0.46 in the wells without free gas; 0.51 and 0.62 in the two
+    with it, where the error is already two to five hundredths of a percent at the
+    default grid). The peak and the minimum load are single points of the card: their
+    errors, a few hundredths of a percent where the card is smooth there, also depend
+    on where the changes of diameter fall inside the cells and do not fall steadily, so
+    they are only bounded. The liquid rate follows the effective plunger stroke, the
+    part of the stroke with the standing valve open: free gas does not make it less
+    accurate.
     """
     well = WELLS[name]
     peak, minimum, stroke, card = GRID_ERRORS[name]
@@ -447,7 +467,7 @@ def test_default_grid_against_finer_grids(name: str) -> None:
     for quantity, limit in allowed.items():
         assert at_default[quantity] <= limit, quantity
         assert at_twice[quantity] <= limit, quantity
-    assert at_twice["card"] < 0.6 * at_default["card"]
+    assert at_twice["card"] < (0.75 if name in (SOME_GAS, GASSY) else 0.6) * at_default["card"]
 
 
 # --------------------------------------------------------------------------- #
@@ -537,14 +557,14 @@ def _against_the_fourier_solution(
 # fluid load, and RMS difference of the position, percent of the stroke. In the comments,
 # the three measured at the default grid, at twice and at four times its points.
 FOURIER = {
-    # load 0.0298, 0.0095, 0.0025; largest 0.406, 0.125, 0.062; position 0.00080, 0.00017, 0.00005
-    TWO_TAPERS: (0.06, 0.8, 0.0016),
-    # load 0.0528, 0.0238, 0.0076; largest 0.730, 0.374, 0.196; position 0.00029, 0.00012, 0.00003
-    SINKER_BARS: (0.11, 1.5, 0.0006),
-    # load 0.0225, 0.0104, 0.0018; largest 0.296, 0.125, 0.074; position 0.00041, 0.00012, 0.00002
+    # load 0.0284, 0.0093, 0.0026; largest 0.364, 0.127, 0.065; position 0.00089, 0.00015, 0.00004
+    TWO_TAPERS: (0.06, 0.75, 0.0018),
+    # load 0.0499, 0.0218, 0.0066; largest 0.601, 0.326, 0.101; position 0.00026, 0.00013, 0.00003
+    SINKER_BARS: (0.1, 1.2, 0.0006),
+    # load 0.0226, 0.0103, 0.0016; largest 0.289, 0.117, 0.062; position 0.00041, 0.00012, 0.00002
     FOUR_TAPERS: (0.045, 0.6, 0.0008),
-    # load 0.0123, 0.0040, 0.0015; largest 0.431, 0.171, 0.080; position 0.00016, 0.00004, 0.00001
-    SINGLE: (0.025, 0.85, 0.0003),
+    # load 0.0108, 0.0045, 0.0016; largest 0.249, 0.204, 0.093; position 0.00015, 0.00004, 0.00001
+    SINGLE: (0.022, 0.5, 0.0003),
 }
 
 
@@ -568,7 +588,7 @@ def test_pump_card_is_the_fourier_solution_for_the_surface_card(name: str) -> No
         assert difference[0] <= load_rms
         assert difference[1] <= load_max
         assert difference[2] <= position_rms
-    # Doubling the points leaves 0.32 to 0.46 of the load difference and 0.21 to 0.42 of
+    # Doubling the points leaves 0.33 to 0.46 of the load difference and 0.17 to 0.52 of
     # the position difference.
     assert at_twice[0] < 0.7 * at_default[0]
     assert at_twice[2] < 0.7 * at_default[2]
@@ -580,7 +600,7 @@ def test_fourier_comparison_tells_a_wrong_model() -> None:
     well = WELLS[TWO_TAPERS]
     allowed = FOURIER[TWO_TAPERS][2]
     r = periodic_run(TWO_TAPERS, 1)
-    assert _against_the_fourier_solution(well, r)[2] <= allowed  # 0.00080 % of the stroke
+    assert _against_the_fourier_solution(well, r)[2] <= allowed  # 0.00089 % of the stroke
     stiffer = replace(well.rods, elastic_modulus=1.01 * well.rods.elastic_modulus)
     falsified: dict[str, dict[str, Any]] = {
         "damping coefficient 10 % higher": {"damping": 1.1},  # 0.046 % of the stroke
@@ -609,8 +629,8 @@ def test_short_sections_are_resolved(name: str) -> None:
         warnings.simplefilter("error")
         coarse = well.run(points_per_cycle=200)
     assert coarse.status == "ok"
-    # Already close to the default grid. Measured in the two wells: peak load 0.10 % and
-    # 0.83 % away, minimum load 4.0 % and 4.5 %, liquid rate 0.15 % and 0.11 %.
+    # Already close to the default grid. Measured in the two wells: peak load 0.07 % and
+    # 0.87 % away, minimum load 5.1 % and 4.8 %, liquid rate 0.15 % and 0.13 %.
     assert coarse.peak_polished_rod_load == pytest.approx(r.peak_polished_rod_load, rel=0.017)
     assert coarse.minimum_polished_rod_load == pytest.approx(r.minimum_polished_rod_load, rel=0.09)
     assert coarse.liquid_rate == pytest.approx(r.liquid_rate, rel=0.003)
@@ -620,10 +640,10 @@ def test_short_sections_are_resolved(name: str) -> None:
 def test_a_very_short_bottom_section_does_not_disturb_the_run() -> None:
     """1 cm of 1.5 in bar below the string: the same stroke, rate and card.
 
-    The polished-rod load itself is lower by a static 87 N: the simulator takes the
-    absolute discharge pressure on the lower end of the rods and gauge pressures on the
-    shoulders, so a larger bottom cross-section, however short, adds the atmospheric
-    pressure on the difference of the two cross-sections.
+    The fluid pressure on the larger lower end and on the shoulder just above it cancel
+    but for the weight of 1 cm of fluid: both are gauge pressures. (Until 0.4.0 the lower
+    end took the absolute pressure, and such a stub lowered every load by atmospheric
+    pressure on the difference of the two cross-sections, 87 N.)
     """
     well = WELLS[TWO_TAPERS]
     bottom = well.rods.sections[-1]
@@ -644,17 +664,16 @@ def test_a_very_short_bottom_section_does_not_disturb_the_run() -> None:
     plain = well.run(discharge_pressure=1.2e7)
     short = with_stub.run(discharge_pressure=1.2e7)
     assert plain.status == short.status == "ok"
-    # Measured: 0.0006 % on the stroke and the rate.
-    assert short.pump_displacement == pytest.approx(plain.pump_displacement, rel=1e-3)
-    assert short.liquid_rate == pytest.approx(plain.liquid_rate, rel=1e-3)
-    static = P_ATM * (stub.area - bottom.area)
-    assert static == pytest.approx(86.6, abs=0.1)
-    # Measured: 1.3 N and 5.9 N (0.002 % and 0.02 %) from the loads less the static term,
-    # and at most 14 N anywhere on the card.
+    # Measured: 0.0004 % on the stroke and the rate.
+    assert short.pump_displacement == pytest.approx(plain.pump_displacement, rel=1e-4)
+    assert short.liquid_rate == pytest.approx(plain.liquid_rate, rel=1e-4)
+    assert P_ATM * (stub.area - bottom.area) == pytest.approx(86.6, abs=0.1)
+    # Measured: 1.1 N and 6.1 N (0.002 % and 0.02 %) on the peak and the minimum load, and
+    # at most 13 N anywhere on the card.
     peak, minimum = plain.peak_polished_rod_load, plain.minimum_polished_rod_load
-    assert short.peak_polished_rod_load == pytest.approx(peak - static, rel=1e-3)
-    assert short.minimum_polished_rod_load == pytest.approx(minimum - static, rel=1e-3)
-    np.testing.assert_allclose(short.surface_load, plain.surface_load - static, atol=1e-3 * peak)
+    assert short.peak_polished_rod_load == pytest.approx(peak, abs=5.0)
+    assert short.minimum_polished_rod_load == pytest.approx(minimum, abs=15.0)
+    np.testing.assert_allclose(short.surface_load, plain.surface_load, atol=30.0)
 
 
 # --------------------------------------------------------------------------- #

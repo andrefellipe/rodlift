@@ -238,8 +238,13 @@ def test_rod_pump_operating_point_balances_pump_and_reservoir() -> None:
         )
     )
     assert r.slippage == pytest.approx(slip, rel=1e-9)
-    delivered = surface_liquid_rate(FLUID, r.intake_pressure, 340.0, run.pump_displacement - slip)
+    # The pump takes in fluid over its effective stroke only; the slippage comes off
+    # that volume.
+    assert run.effective_pump_stroke < run.pump_stroke
+    taken_in = run.effective_pump_stroke * PUMP.area / MOTION.period
+    delivered = surface_liquid_rate(FLUID, r.intake_pressure, 340.0, taken_in - slip)
     assert delivered == pytest.approx(r.rate, rel=2e-3)
+    assert delivered == pytest.approx(run.liquid_rate * (1.0 - slip / taken_in), rel=1e-12)
 
 
 def test_rod_pump_pumped_off() -> None:
@@ -424,6 +429,77 @@ def test_rod_pump_that_delivers_nothing(monkeypatch: pytest.MonkeyPatch) -> None
     assert r.intake_pressure == pytest.approx(ipr.reservoir_pressure, rel=2e-3)
     assert not caught
     assert len(tried) < 15
+
+
+def test_rod_pump_that_never_pumps(monkeypatch: pytest.MonkeyPatch) -> None:
+    # No fluid through the valves at any intake pressure: the static well, and it says so.
+    ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)
+    r, caught, tried = _search(monkeypatch, lambda p: _result(0.0, "not_pumping"), ipr)
+    assert r.status == "not_pumping"
+    assert r.pump.status == "not_pumping"
+    assert r.rate <= 1e-3 * ipr.max_rate
+    assert r.intake_pressure == pytest.approx(ipr.reservoir_pressure, rel=2e-3)
+    assert not caught
+    assert len(tried) < 15
+
+
+def test_rod_pump_locked_at_low_intake_pressures(monkeypatch: pytest.MonkeyPatch) -> None:
+    ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)  # 50 m³/d at zero pressure, 30 at 4 MPa
+    q = 1 / 86_400
+
+    # Gas-locked below 4 MPa; above it the delivery rises from zero, 20 m³/d per MPa:
+    # pump and reservoir balance at 5.2 MPa, where both are 24 m³/d.
+    def unlocking(p: float) -> RodPumpResult:
+        return _result(0.0, "not_pumping") if p < 4e6 else _result(20 * q * (p - 4e6) / 1e6)
+
+    r, caught, _ = _search(monkeypatch, unlocking, ipr)
+    assert r.status == "ok"
+    assert r.pump.status == "ok"
+    assert r.intake_pressure == pytest.approx(5.2e6, rel=2e-3)
+    assert r.rate == pytest.approx(24 * q, rel=2e-3)
+    assert not caught
+
+    # A delivery that jumps past the supply where the pump unlocks: the well draws down
+    # into the lock, and the point returned is the highest locked pressure found.
+    def jumping(p: float) -> RodPumpResult:
+        return _result(0.0, "not_pumping") if p < 4e6 else _result(40 * q)
+
+    r, caught, _ = _search(monkeypatch, jumping, ipr)
+    assert r.status == "not_pumping"
+    assert r.pump.status == "not_pumping"
+    assert r.intake_pressure < 4e6
+    assert r.intake_pressure == pytest.approx(4e6, rel=1e-6)
+    assert not caught
+
+
+@pytest.mark.slow
+def test_rod_pump_operating_point_above_the_gas_lock() -> None:
+    """A gassy well with 1.5 m between the valves: locked at low intake pressures.
+
+    At 1.5 MPa and below (77 % of free gas and more) no fluid goes through the valves.
+    A weak reservoir is drawn down towards that pressure, and the search ends just above
+    it, at 2.1 MPa, where the pump takes in fluid over a third of its stroke and
+    delivers what the reservoir supplies.
+    """
+    gassy = BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.0)
+    wide = Pump(plunger_diameter=1.75 * IN, dead_space=1.5)
+    ipr = LinearIPR(3.0e6, 10 / 86_400 / 2.0e6)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        low = simulate(
+            RODS, TUBING, wide, MOTION, gassy, intake_pressure=1.5e6,
+            points_per_cycle=COARSE, **CONDITIONS,
+        )  # fmt: skip
+        r = rod_pump_operating_point(
+            ipr, RODS, TUBING, wide, MOTION, gassy, points_per_cycle=COARSE, **CONDITIONS
+        )
+    assert low.status == "not_pumping"
+    assert r.status == "ok"
+    assert r.pump.status == "ok"
+    assert r.intake_pressure == pytest.approx(2.08e6, rel=0.02)
+    assert r.pump.liquid_rate == pytest.approx(r.rate, rel=2e-3)
+    assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
+    assert r.pump.effective_pump_stroke == pytest.approx(0.365 * r.pump.pump_stroke, rel=0.05)
 
 
 def test_rod_pump_warnings_of_the_returned_simulation_only(

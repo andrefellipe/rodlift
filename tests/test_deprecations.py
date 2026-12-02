@@ -16,6 +16,7 @@ from rodlift.inflow import LinearIPR
 from rodlift.nodal import rod_pump_operating_point
 from rodlift.pvt import BlackOil
 from rodlift.pvt.gas import z_factor_dranchuk_abou_kassem
+from rodlift.pvt.oil import oil_compressibility
 from rodlift.rodpump import (
     AirCounterbalance,
     Pump,
@@ -24,6 +25,7 @@ from rodlift.rodpump import (
     SurfaceMotion,
     Tubing,
     default_points_per_cycle,
+    liquid_compressibility,
     minimum_points_per_cycle,
     simulate,
 )
@@ -103,6 +105,22 @@ def test_minimum_points_per_cycle() -> None:
     assert len(result.surface_load) == n
     with pytest.raises(InvalidInputError, match="needs at least 77 to divide the string"):
         simulate(RODS, TUBING, PUMP, MOTION, FLUID, points_per_cycle=n - 1, **kw)
+
+
+def test_liquid_compressibility() -> None:
+    # Since 0.4.0 the simulator compresses the chamber fluid at its intake composition.
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.4)
+    with pytest.warns(DeprecationWarning, match="removed in rodlift 1.0") as record:
+        value = liquid_compressibility(fluid, 3.0e6, 340.0, water_compressibility=5e-10)
+    assert "rodlift.pvt.oil.oil_compressibility()" in str(record[0].message)
+    rs = float(fluid.properties(3.0e6, 340.0).rs)  # solution GOR at this pressure
+    oil = float(oil_compressibility(3.0e6, 340.0, 30.0, 0.7, rs))
+    assert value == pytest.approx(0.6 * oil + 0.4 * 5e-10, rel=1e-12)
+    # A fitted oil compressibility below zero (cool, heavy, gas-free oil) counts as zero.
+    heavy = BlackOil(api=15.0, gas_sg=0.7, gor=0.0, water_cut=0.25)
+    with pytest.warns(DeprecationWarning, match="liquid_compressibility"):
+        value = _quiet(liquid_compressibility, heavy, 3.0e6, 290.0)
+    assert value == pytest.approx(0.25 * 4.9e-10, rel=1e-12)
 
 
 def test_z_factor_tolerance_names() -> None:
