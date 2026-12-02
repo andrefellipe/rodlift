@@ -1674,7 +1674,7 @@ of them concerns a default method; they are listed with their possible effect un
 <tr>
 <td>Rod-pump simulator (damped wave equation, plunger and valve model)</td>
 <td>📗</td>
-<td>Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>: predictive Example 4.12 (peak load, minimum load, polished-rod and hydraulic power, pump stroke within 2–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below)</td>
+<td>Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below). The numerical scheme is checked separately (<code>tests/rodpump/test_rodpump_grid.py</code>): by grid convergence on five wells, with rod sections as short as 20 m (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs &amp; Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke</td>
 </tr>
 <tr>
 <td>Gibbs wave-equation damping; rod–fluid damping</td>
@@ -1684,7 +1684,7 @@ of them concerns a default method; they are listed with their possible effect un
 <tr>
 <td>Pumping-unit kinematics (<code>PumpingUnit</code>): position, torque factor, top/bottom crank angles, velocity, acceleration</td>
 <td>✅</td>
-<td>API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.2 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position</td>
+<td>API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.5 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position</td>
 </tr>
 <tr>
 <td>Diagnostic analysis (<code>diagnose</code>, <code>estimate_damping</code>)</td>
@@ -1804,7 +1804,7 @@ test suite (<code>tests/flow/test_published_examples.py</code>).</p>
 </tr>
 <tr>
 <td>Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement</td>
-<td>Takacs (2015), Examples 4.5, 4.6 and 4.12 (<code>tests/rodpump/test_rodpump_published_examples.py</code>). Against the API RP 11L examples the minimum polished-rod load is 7–12 % lower: the wave equation gives a wider load range than the RP 11L chart correlation</td>
+<td>Takacs (2015), Examples 4.5, 4.6 and 4.12 (<code>tests/rodpump/test_rodpump_published_examples.py</code>). Against the API RP 11L examples the minimum polished-rod load is 11–13 % lower: the wave equation gives a wider load range than the RP 11L chart correlation</td>
 </tr>
 <tr>
 <td>Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson &amp; McKetta) with the salinity correction of Dodson &amp; Standing, water surface tension (Hough et al.)</td>

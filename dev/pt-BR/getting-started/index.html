@@ -1507,7 +1507,6 @@ calculado em uma única chamada:</p>
     <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span>      <span class="c1"># K</span>
     <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>   <span class="c1"># K</span>
     <span class="n">damping_viscosity</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>        <span class="c1"># Pa·s</span>
-    <span class="n">points_per_cycle</span><span class="o">=</span><span class="mi">400</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">surface_load</span>   <span class="c1"># carta de superfície (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span>         <span class="c1"># carta de fundo (m, N)</span>
@@ -1579,22 +1578,21 @@ espaçadas no tempo ao longo de um ciclo (aqui, a carta simulada):</p>
 <code>ConvergenceWarning</code> informa quando isso não aconteceu.</p>
 <div class="admonition tip">
 <p class="admonition-title">Resolução da malha</p>
-<p>O passo de tempo é o período de bombeio dividido por <code>points_per_cycle</code>, e cada
-seção de hastes é dividida em elementos não menores do que a distância que uma onda
-de tensão percorre em um passo (cerca de 5.100 m/s no aço). Toda seção precisa de
-pelo menos dois elementos:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">minimum_points_per_cycle</span>
+<p>Por padrão, <code>simulate</code> usa passos de tempo de no máximo 5 ms, e cada carta tem um
+ponto por passo:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">default_points_per_cycle</span>
 
-<span class="n">minimum_points_per_cycle</span><span class="p">(</span><span class="n">rods</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>   <span class="c1"># menor points_per_cycle para esta coluna (cerca de 129)</span>
+<span class="n">default_points_per_cycle</span><span class="p">(</span><span class="n">rods</span><span class="p">,</span> <span class="n">motion</span><span class="p">)</span>   <span class="c1"># passos de tempo por ciclo: 7.5 s / 5 ms (cerca de 1500)</span>
 </code></pre></div>
-<p>A seção mais curta define esse número, e uma velocidade de bombeio baixa o aumenta:
-uma seção de 100 m de hastes pesadas (sinker bars) a 8 ciclos/min precisa de 770
-pontos. Com menos pontos, as equações não são resolvidas nessa seção, e as cargas e
-vazões podem ficar longe da solução. Nesse caso <code>simulate</code> ainda devolve os seus
-números, com <code>result.status</code> igual a <code>"under_resolved"</code> e um <code>SimulationWarning</code>
-que informa os pontos necessários; já <code>rod_pump_operating_point</code> levanta um erro.
-<code>points_per_cycle</code> pode chegar a 25.000 (o bastante para uma única haste de 25 ft a
-4 ciclos/min); o tempo de execução cresce na mesma proporção.</p>
+<p>A coluna de hastes é dividida em células iguais, de acordo com o passo de tempo,
+quaisquer que sejam os comprimentos das suas seções; assim, uma seção de hastes de
+qualquer comprimento é resolvida, inclusive alguns metros de hastes pesadas (sinker
+bars). Com essa malha, as cargas máxima e mínima na haste polida ficam tipicamente a
+poucos décimos de por cento dos valores obtidos com uma malha muito mais fina. Para
+conferir um resultado, reduza o passo de tempo à metade com
+<code>points_per_cycle=2 * default_points_per_cycle(rods, motion)</code>: o erro é
+aproximadamente proporcional ao passo de tempo, e o tempo de execução, ao número de
+passos.</p>
 </div>
 <h3 id="verificacoes-de-projeto">Verificações de projeto<a class="headerlink" href="#verificacoes-de-projeto" title="Permanent link">&para;</a></h3>
 <p>As tensões nas hastes obtidas na simulação vão para o diagrama de Goodman modificado
@@ -1605,12 +1603,12 @@ designação API de uma unidade de bombeio:</p>
 <span class="n">rods_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
     <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">],</span>  <span class="c1"># 0.9</span>
 <span class="p">)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percentual da tensão admissível por seção, a de cima primeiro (69, 63)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, False): nenhuma seção entra em compressão efetiva</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># True: dentro da tensão admissível e sem compressão</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percentual da tensão admissível por seção, a de cima primeiro (70, 64)</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, True): a seção de baixo entra em compressão efetiva</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># False: dentro da tensão admissível, mas com uma seção em compressão</span>
 
 <span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">)</span>
-<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># pico de carga na haste polida, % de 21,300 lbf (cerca de 56.5)</span>
+<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># pico de carga na haste polida, % de 21,300 lbf (cerca de 59)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">critical_speed</span>              <span class="c1"># ciclos/min para este curso (cerca de 18.2)</span>
 </code></pre></div>
 <p>Passe um resultado de <code>torque_analysis</code> como terceiro argumento para verificar também o
@@ -1620,6 +1618,13 @@ carga <em>efetiva</em>, a carga real mais a pressão local do fluido multiplicad
 seção da haste: na extremidade inferior da coluna a carga real é negativa em todo curso
 descendente (a pressão na coluna de produção empurra a ponta da haste), mas essa carga
 hidrostática não é capaz de flambar uma haste, ao passo que uma carga efetiva negativa é.</p>
+<p>Aqui a carga efetiva fica de fato negativa na seção de baixo. Na pressão de sucção desta
+simulação, 1,5 MPa, cerca de 40 % do volume admitido pela bomba é gás livre. Esse gás
+precisa ser comprimido antes que a válvula de passeio abra, a um quarto do curso
+descendente; assim, as hastes entregam a carga de fluido quando já se movem depressa, e
+a simulação mostra mais de 3 kN de compressão efetiva a cerca de 100 m acima da bomba.
+No ponto de operação encontrado na próxima seção, com pressão de sucção mais alta e
+pouco gás livre, a mesma verificação não encontra compressão.</p>
 <p>A própria pressão de sucção pode vir de um nível de fluido medido por registro acústico:
 pressão na cabeça do revestimento, coluna de gás e coluna de líquido no anular, aliviada
 pelo gás que borbulha através dela:</p>
@@ -1662,9 +1667,10 @@ canhoneados, a menos que se informe <code>pressure_below_pump</code>):</p>
     <span class="n">plunger_clearance</span><span class="o">=</span><span class="mf">0.006</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">plunger_length</span><span class="o">=</span><span class="mi">48</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": a vazão da bomba e o influxo coincidem aqui</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (cerca de 37.6)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (cerca de 38)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span>               <span class="c1"># Pa</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, a simulação no ponto de operação</span>
+<span class="n">rod_string_loading</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="p">,</span> <span class="n">rods</span><span class="p">)</span><span class="o">.</span><span class="n">in_compression</span>   <span class="c1"># (False, False) nesta pressão de sucção</span>
 </code></pre></div>
 <p>Confira <code>op.status</code>: qualquer outro valor significa que o ponto devolvido não é um
 equilíbrio entre a bomba e o reservatório (por exemplo <code>"pumped_off"</code>, <code>"pump_tagging"</code>

@@ -1641,8 +1641,9 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
   pressures where delivery would balance supply; the point returned is the
   highest intake pressure found at which it tags (above it the pump delivers
   more than the reservoir supplies, so the well draws down into tagging);</li>
-<li><code>"plunger_not_converged"</code>: likewise, with simulations whose plunger
-  boundary condition could not be solved;</li>
+<li><code>"plunger_not_converged"</code>: no longer returned (since 0.4.0 the plunger
+  equation of the simulator is solved in closed form); the value will be removed
+  in rodlift 1.0;</li>
 <li><code>"not_converged"</code>: no intake pressure was found at which delivery and
   supply agree within the tolerance (the delivery jumps past the supply).</li>
 </ul>
@@ -2097,7 +2098,7 @@ with the rate:</p>
     <span class="n">plunger_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">slippage_method</span><span class="p">:</span> <span class="n">SlippageMethod</span> <span class="o">=</span> <span class="s2">"patterson_2007"</span><span class="p">,</span>
     <span class="n">slippage_viscosity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpOperatingPoint</span>
 </code></pre></div>
@@ -2534,11 +2535,9 @@ than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>If the reservoir pressure is too low for the well to produce above the minimum
-intake pressure; if <code>points_per_cycle</code> is too small to give every rod section
-two grid elements (the message gives the smallest value that does, see
-:func:<code>~rodlift.rodpump.minimum_points_per_cycle</code>), since the simulations would
-not be reliable at any intake pressure; or if the tubing traverse for the
-discharge pressure cannot reach the pump.</p>
+intake pressure; if <code>points_per_cycle</code> is too small to divide the rod string
+into two grid cells; or if the tubing traverse for the discharge pressure cannot
+reach the pump.</p>
               </div>
             </td>
           </tr>

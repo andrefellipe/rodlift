@@ -1005,6 +1005,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.rodpump.simulate.default_points_per_cycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        default_points_per_cycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.rodpump.simulate.minimum_points_per_cycle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2466,6 +2477,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.rodpump.simulate.default_points_per_cycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        default_points_per_cycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.rodpump.simulate.minimum_points_per_cycle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3669,16 +3691,32 @@
 <p>The rod string is modelled with Gibbs' damped one-dimensional wave equation
 [Gibbs1963]_</p>
 <p><code>ρ A ∂²u/∂t² = ∂/∂x (E A ∂u/∂x) − c ρ A ∂u/∂t</code></p>
-<p>solved here with an explicit finite-difference scheme on a grid with <code>Δx ≥ a Δt</code>
-(<code>a</code> = speed of sound in the rods); Doty &amp; Schmidt [DotySchmidt1983]_ describe a
-related formulation based on the method of characteristics. Each rod section is divided
-into <code>int(L / (a Δt))</code> elements and needs at least two of them
-(:func:<code>minimum_points_per_cycle</code>); a shorter section is reported with the status
-<code>"under_resolved"</code>. The upper boundary
-follows the polished-rod motion of the pumping unit; the lower boundary is the pump,
-whose chamber pressure follows from a volume balance of the liquid, the free gas and —
-for unanchored tubing — the tubing stretch, bounded by the intake and discharge
-pressures through the standing and travelling valves.</p>
+<p>solved with the explicit central-difference scheme on a staggered grid: the velocities
+at the grid nodes and half time levels, the loads in the cells between the nodes at whole
+time levels. The string is divided into <code>M = int(L / (a Δt))</code> equal cells (<code>L</code> = its
+length, <code>a</code> = speed of sound in the rods, <code>Δt = period / points_per_cycle</code>), the
+most for which the Courant number <code>a Δt / Δx</code> does not exceed 1, the stability limit;
+close to 1 the scheme carries stress waves with hardly any numerical dispersion. A
+change of rod diameter need not fall on a node: the compliance of a cell is
+<code>∫ dx / (E A)</code> and the mass of a node <code>∫ ρ A φ dx</code> (<code>φ</code> = the linear shape function
+of the node), which keeps the mass and the static stretch of every section exact
+whatever its length, and keeps the scheme stable [#stability]<em>. The scheme is second-order
+accurate where the solution is smooth; at the sharp corners that the valves put on the
+loads, the error falls in proportion to the time step. Doty &amp; Schmidt
+[DotySchmidt1983]</em> describe a related formulation based on the method of
+characteristics.</p>
+<p>The upper boundary follows the polished-rod motion of the pumping unit; the lower
+boundary is the pump, whose chamber pressure follows from a volume balance of the liquid,
+the free gas and — for unanchored tubing — the tubing stretch, bounded by the intake and
+discharge pressures through the standing and travelling valves. The plunger is the lowest
+node, a half cell on which the fluid load acts; that load enters the equation of motion
+implicitly, so that the time step is not limited by the stiffness of a chamber full of
+liquid.</p>
+<p>.. [#stability] With one rod material, the largest natural frequency <code>ω</code> of a cell of
+   length <code>h</code> satisfies <code>ω² = (1/S)(1/m₋ + 1/m₊) ≤ 4 a² / h²</code> (<code>S</code> = its compliance,
+   <code>m₋</code> and <code>m₊</code> = its contributions to the masses of its two nodes), by the
+   Cauchy-Schwarz inequality; the scheme is stable for <code>ω Δt ≤ 2</code>, hence for
+   <code>a Δt ≤ h</code>.</p>
 
 
 <details class="references" open>
@@ -3784,7 +3822,10 @@ positive, buoyancy included).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Depth of the rod-string grid points, m (pump end first).</p>
+                <p>Depth of the points of the load envelope, m (pump end first): the two ends of
+every rod section and the centres of the grid cells between them. A change of
+rod diameter appears twice, with the loads just below and just above it (they
+differ by the fluid pressure on the shoulder).</p>
               </div>
             </td>
           </tr>
@@ -3881,15 +3922,12 @@ are not modelled. <code>None</code> for a result built without it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"ok"</code>; <code>"pump_tagging"</code> if the plunger hits the standing valve;
-<code>"plunger_not_converged"</code> if the plunger boundary condition could not be
-solved. The card arrays hold the values computed until the problem occurred
-(NaN after it), and a :class:<code>~rodlift.exceptions.SimulationWarning</code> is emitted.
-<code>"under_resolved"</code> if the run finished but some rod section had fewer than two
-grid elements (see :func:<code>minimum_points_per_cycle</code>): the cards, loads and rates
-are then not a solution of the wave equation and can be far from it; a
-:class:<code>~rodlift.exceptions.SimulationWarning</code> gives the <code>points_per_cycle</code>
-needed.</p>
+                <p><code>"ok"</code>; <code>"pump_tagging"</code> if the plunger hits the standing valve: the card
+arrays then hold the values computed until it did (NaN after it), and a
+:class:<code>~rodlift.exceptions.SimulationWarning</code> is emitted.
+<code>"plunger_not_converged"</code> and <code>"under_resolved"</code> are no longer returned:
+since 0.4.0 the plunger equation is solved in closed form and the grid resolves
+a rod section of any length. Both values will be removed in rodlift 1.0.</p>
               </div>
             </td>
           </tr>
@@ -4296,28 +4334,25 @@ the discharge pressure.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="rodlift.rodpump.simulate.minimum_points_per_cycle" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">minimum_points_per_cycle</span>
+<h3 id="rodlift.rodpump.simulate.default_points_per_cycle" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">default_points_per_cycle</span>
 
 
-<a href="#rodlift.rodpump.simulate.minimum_points_per_cycle" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">minimum_points_per_cycle</span><span class="p">(</span>
+<a href="#rodlift.rodpump.simulate.default_points_per_cycle" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">default_points_per_cycle</span><span class="p">(</span>
     <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Smallest <code>points_per_cycle</code> at which :func:<code>simulate</code> resolves every rod section.</p>
-<p>With a time step <code>Δt = period / points_per_cycle</code> a rod section of length <code>L</code> is
-divided into <code>int(L / (a Δt))</code> elements (<code>a</code> = speed of sound in the rods), so
-that no element is shorter than the distance a stress wave travels in a step. A
-section needs at least two elements, <code>L ≥ 2 a Δt</code>: with a single one it has no
-interior grid point, where the scheme applies the equation of motion, so its mass
-and damping drop out and the velocities at its ends are merely interpolated from
-its neighbours; if it is shorter than <code>a Δt</code> the element is also shorter than the
-stability limit (Courant number <code>a Δt / Δx</code> above 1). The shortest section
-therefore sets the number of points: about <code>2 a period / L</code>.</p>
+        <p>Number of time steps per pumping cycle that :func:<code>simulate</code> uses by default.</p>
+<p>The smallest number that gives a time step of at most 5 ms, at least 8 cells along
+the rod string and at least 200 points on the cards (at most 25,000). With it the
+peak and minimum polished-rod loads are typically within a few tenths of a percent
+of their values on a much finer grid (up to 1 % on the minimum load in the wells
+tested), and the plunger stroke within a hundredth of a percent; the error falls in
+proportion to the time step.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4387,10 +4422,7 @@ therefore sets the number of points: about <code>2 a period / L</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Smallest number of time steps per cycle that gives every section two elements
-(at least 2). It can exceed the largest value :func:<code>simulate</code> accepts
-(25,000) for a very short section at a low pumping speed; such a section is
-better described as part of its neighbour.</p>
+                <p>Time steps per cycle, which is also the number of points of each card.</p>
               </div>
             </td>
           </tr>
@@ -4399,20 +4431,122 @@ better described as part of its neighbour.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
-    <p>A 100 m section of sinker bars below 1,400 m of rods, at 8 strokes/min:</p>
+    <p>A 1,500 m rod string at 8 strokes/min (a period of 7.5 s):</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">RodSection</span><span class="p">,</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">SurfaceMotion</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">IN</span> <span class="o">=</span> <span class="mf">0.0254</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">rods</span> <span class="o">=</span> <span class="n">RodString</span><span class="p">(</span>
 <span class="gp">... </span>    <span class="p">(</span>
-<span class="gp">... </span>        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">700.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
-<span class="gp">... </span>        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">700.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.75</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
-<span class="gp">... </span>        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">100.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">1.5</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
+<span class="gp">... </span>        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">600.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
+<span class="gp">... </span>        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">900.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.75</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
 <span class="gp">... </span>    <span class="p">),</span>
 <span class="gp">... </span>    <span class="n">polished_rod_diameter</span><span class="o">=</span><span class="mf">1.25</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">minimum_points_per_cycle</span><span class="p">(</span><span class="n">rods</span><span class="p">,</span> <span class="n">SurfaceMotion</span><span class="p">(</span><span class="n">stroke_length</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">))</span>
-<span class="go">770</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">default_points_per_cycle</span><span class="p">(</span><span class="n">rods</span><span class="p">,</span> <span class="n">SurfaceMotion</span><span class="p">(</span><span class="n">stroke_length</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">))</span>
+<span class="go">1500</span>
 </code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.rodpump.simulate.minimum_points_per_cycle" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">minimum_points_per_cycle</span>
+
+
+<a href="#rodlift.rodpump.simulate.minimum_points_per_cycle" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">minimum_points_per_cycle</span><span class="p">(</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Smallest <code>points_per_cycle</code> that :func:<code>simulate</code> accepts for this rod string.</p>
+<p>.. deprecated:: 0.4.0
+    Since 0.4.0 the grid resolves a rod section of any length, so there is no
+    longer a number of points below which a short section is not solved. Use
+    :func:<code>default_points_per_cycle</code> for the number :func:<code>simulate</code> chooses, or a
+    multiple of it for a finer grid. This function will be removed in rodlift 1.0.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>rods</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rod string.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>motion</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PolishedRodMotion (rodlift.rodpump.kinematics.PolishedRodMotion)" href="#rodlift.rodpump.kinematics.PolishedRodMotion">PolishedRodMotion</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Polished-rod motion (its period sets the time step).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Smallest number of time steps per cycle that gives the rod string the two grid
+cells the scheme needs (at least 2); far fewer than an accurate run takes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -4440,7 +4574,7 @@ better described as part of its neighbour.</p>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
     <span class="n">water_compressibility</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">WATER_COMPRESSIBILITY</span><span class="p">,</span>
@@ -4674,20 +4808,21 @@ run.</p>
                 <code>points_per_cycle</code>
             </td>
             <td>
-                  <code><span title="int">int</span></code>
+                  <code><span title="int">int</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Time steps per pumping cycle (also the number of card points), from 2 to
-25,000. Every rod section needs at least two grid elements, which takes
-:func:<code>minimum_points_per_cycle</code> points: about <code>2 a period / L</code> for the
-shortest section of length <code>L</code> (<code>a</code> = speed of sound in the rods), e.g. 770
-for a 100 m section at 8 strokes/min. With fewer, the run is reported as
-<code>"under_resolved"</code>. The run time is proportional to <code>points_per_cycle</code>.</p>
+                <p>Time steps per pumping cycle, which is also the number of points of each card
+(at most 25,000). Default: :func:<code>default_points_per_cycle</code>, a time step of at
+most 5 ms (1,500 points at 8 strokes/min), with which the peak and minimum
+polished-rod loads are typically within a few tenths of a percent of their
+values on a much finer grid (up to 1 % on the minimum load in the wells tested).
+The error and the run time are roughly proportional to the time step and to its
+inverse, respectively.</p>
               </div>
             </td>
             <td>
-                  <code>200</code>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -4796,8 +4931,10 @@ stock-tank conditions), the discharge pressure used (Pa, absolute) and the
             </td>
             <td>
               <div class="doc-md-description">
-                <p>For non-physical inputs, and when the discharge pressure has to be computed
-but the tubing traverse cannot reach the pump (see :func:<code>discharge_pressure</code>).</p>
+                <p>For non-physical inputs; when <code>points_per_cycle</code> is too small to divide the
+rod string into two grid cells; and when the discharge pressure has to be
+computed but the tubing traverse cannot reach the pump (see
+:func:<code>discharge_pressure</code>).</p>
               </div>
             </td>
           </tr>
@@ -4841,10 +4978,9 @@ last cycle (increase <code>cycles</code>).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the intake pressure is not below the discharge pressure; if a rod section
-has fewer than two grid elements or the simulation stops early (see
-<code>status</code>); if the plunger hardly moves; or if the polished-rod load becomes
-negative.</p>
+                <p>If the intake pressure is not below the discharge pressure; if the simulation
+stops early (see <code>status</code>); if the plunger hardly moves; or if the
+polished-rod load becomes negative.</p>
               </div>
             </td>
           </tr>
@@ -4869,14 +5005,16 @@ strokes/min, pumping a dead oil with 40 % water:</p>
 <span class="gp">... </span>    <span class="n">rods</span><span class="p">,</span> <span class="n">tubing</span><span class="p">,</span> <span class="n">pump</span><span class="p">,</span> <span class="n">motion</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span>
 <span class="gp">... </span>    <span class="n">intake_pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
 <span class="gp">... </span>    <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
-<span class="gp">... </span>    <span class="n">damping_viscosity</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">cycles</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">points_per_cycle</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">damping_viscosity</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">result</span><span class="o">.</span><span class="n">status</span>
 <span class="go">'ok'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="p">)</span>  <span class="c1"># points of each card: 12 s in steps of 5 ms</span>
+<span class="go">2400</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># m³/d at stock-tank conditions</span>
-<span class="go">26.6</span>
+<span class="go">26.7</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span> <span class="o">/</span> <span class="mf">1e3</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># kN</span>
-<span class="go">38.0</span>
+<span class="go">38.4</span>
 </code></pre></div>
 
 
@@ -9510,9 +9648,12 @@ of the inputs is one (broadcast together).</p>
         <p>Stress loading of each rod section on the modified Goodman diagram.</p>
 <p>The minimum and maximum loads along the string of a :func:<code>~rodlift.rodpump.simulate</code>
 or :func:<code>~rodlift.rodpump.diagnose</code> result are divided by the area of the section
-they belong to (a node at a taper junction counts for both sections), and
-<code>S_max/S_a</code> is evaluated at every node with :func:<code>goodman_allowable_stress</code>; each
-section reports its most heavily loaded node.</p>
+they belong to, and <code>S_max/S_a</code> is evaluated at every point with
+:func:<code>goodman_allowable_stress</code>; each section reports its most heavily loaded point.
+Where the rod diameter changes, a <code>simulate</code> result has two points, with the loads
+just below and just above the shoulder (they differ by the fluid pressure on it):
+each section takes the point on its own side. A single point there, as in a
+<code>diagnose</code> result, counts for both sections.</p>
 <p>The two checks use different loads. The Goodman check uses the <strong>true</strong> load (axial
 force in the rod, <code>min_load</code> and <code>max_load</code>), as the published examples do.
 Compression is judged on the <strong>effective</strong> load, the true load plus the local fluid

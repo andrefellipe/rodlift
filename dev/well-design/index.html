@@ -1404,10 +1404,10 @@ loads below come from the same run:</p>
           <span class="sa">f</span><span class="s2">"intake </span><span class="si">{</span><span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">PSI</span><span class="si">:</span><span class="s2">4.0f</span><span class="si">}</span><span class="s2"> psi"</span><span class="p">)</span>
 </code></pre></div>
 <p>which prints</p>
-<div class="highlight"><pre><span></span><code>1.5 in,  8.0 spm: 139.2 bbl/d, intake  836 psi
-1.75 in,  8.0 spm: 166.6 bbl/d, intake  658 psi
-2.0 in,  8.0 spm: 186.1 bbl/d, intake  506 psi
-2.0 in, 10.0 spm: 199.0 bbl/d, intake  385 psi
+<div class="highlight"><pre><span></span><code>1.5 in,  8.0 spm: 139.9 bbl/d, intake  832 psi
+1.75 in,  8.0 spm: 167.4 bbl/d, intake  653 psi
+2.0 in,  8.0 spm: 187.1 bbl/d, intake  498 psi
+2.0 in, 10.0 spm: 198.8 bbl/d, intake  387 psi
 </code></pre></div>
 <p>A small pump leaves the intake pressure high and much of the well's potential unused.
 The 2 in plunger at 10 strokes/min produces the most, about 199 bbl/d; the inflow curve
@@ -1435,29 +1435,29 @@ stroke; the exact stroke of the longest crank hole is the 88.3 in computed above
 
 
 <span class="n">fast</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
-<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of its rating (about 70)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of its rating (about 74.5)</span>
 <span class="n">fast</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % of the critical speed (about 55)</span>
 </code></pre></div>
-<p>At 10 strokes/min the gearbox works at 70 % of its rating and the unit runs at 55 % of
-its critical speed: within the ratings. At 8 strokes/min the same pump gives 186 bbl/d,
-7 % less, with the gearbox at about half its rating:</p>
+<p>At 10 strokes/min the gearbox works at about three quarters of its rating and the unit
+runs at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pump
+gives 187 bbl/d, 6 % less, with the gearbox at 64 % of its rating:</p>
 <div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of rating (about 52)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># structure, % of rating (about 46.5)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of rating (about 64)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># structure, % of rating (about 49)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % of the critical speed (about 44)</span>
 </code></pre></div>
 <p>The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-here takes the 2 in pump at 8 strokes/min: the last 13 bbl/d would cost 25 % more
+here takes the 2 in pump at 8 strokes/min: the last 12 bbl/d would cost 25 % more
 strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
 remains available, within the ratings, if the extra production is worth it):</p>
 <div class="highlight"><pre><span></span><code><span class="n">op</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": pump and reservoir balance</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (about 186.1)</span>
-<span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>         <span class="c1"># psi (about 506)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (about 187.1)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>         <span class="c1"># psi (about 498)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">slippage</span> <span class="o">/</span> <span class="n">BPD</span>                <span class="c1"># plunger slippage, bbl/d (about 1.1)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span>
-<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># peak polished-rod load, lbf (about 9903)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># peak polished-rod load, lbf (about 10403)</span>
 </code></pre></div>
 <h2 id="5-can-the-rods-carry-it">5. Can the rods carry it?<a class="headerlink" href="#5-can-the-rods-carry-it" title="Permanent link">&para;</a></h2>
 <p><code>rod_string_loading</code> places each taper's maximum and minimum stress on the modified
@@ -1467,8 +1467,8 @@ Goodman diagram, here with the API service factor for Grade D rods in salt water
 <span class="n">rod_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
     <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">]</span>
 <span class="p">)</span>
-<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="c1"># top taper, % of the allowable stress (about 54)</span>
-<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>     <span class="c1"># bottom taper, % (about 48)</span>
+<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="c1"># top taper, % of the allowable stress (about 58)</span>
+<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>     <span class="c1"># bottom taper, % (about 51)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">in_compression</span>         <span class="c1"># (False, False): no taper goes into effective compression</span>
 </code></pre></div>
 <p>Both tapers stay well below 100 %, and neither goes into compression. The Goodman
@@ -1496,7 +1496,7 @@ with the design:</p>
 <span class="p">)</span>
 <span class="n">survey</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>     <span class="c1"># psi (about 459)</span>
 </code></pre></div>
-<p>Here the survey gives about 459 psi against the 506 psi of the design: the pump draws
+<p>Here the survey gives about 459 psi against the 498 psi of the design: the pump draws
 the well down a little more than predicted. An intake pressure well above the design
 value would mean the pump is not delivering what was expected (worn pump, gas interference, a leak); one near it confirms the design.
 <code>rodlift.rodpump.diagnose</code> then turns a measured surface card into a pump card to find

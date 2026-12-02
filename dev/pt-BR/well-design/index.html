@@ -1410,10 +1410,10 @@ vêm da mesma simulação:</p>
           <span class="sa">f</span><span class="s2">"intake </span><span class="si">{</span><span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">PSI</span><span class="si">:</span><span class="s2">4.0f</span><span class="si">}</span><span class="s2"> psi"</span><span class="p">)</span>
 </code></pre></div>
 <p>que imprime (<code>spm</code> são ciclos por minuto, e <code>intake</code> é a pressão de sucção)</p>
-<div class="highlight"><pre><span></span><code>1.5 in,  8.0 spm: 139.2 bbl/d, intake  836 psi
-1.75 in,  8.0 spm: 166.6 bbl/d, intake  658 psi
-2.0 in,  8.0 spm: 186.1 bbl/d, intake  506 psi
-2.0 in, 10.0 spm: 199.0 bbl/d, intake  385 psi
+<div class="highlight"><pre><span></span><code>1.5 in,  8.0 spm: 139.9 bbl/d, intake  832 psi
+1.75 in,  8.0 spm: 167.4 bbl/d, intake  653 psi
+2.0 in,  8.0 spm: 187.1 bbl/d, intake  498 psi
+2.0 in, 10.0 spm: 198.8 bbl/d, intake  387 psi
 </code></pre></div>
 <p>Uma bomba pequena deixa a pressão de sucção alta e boa parte do potencial do poço sem
 uso. O pistão de 2 in a 10 ciclos/min é o que mais produz, cerca de 199 bbl/d; a curva
@@ -1443,30 +1443,30 @@ manivela é o de 88,3 in calculado acima):</p>
 
 
 <span class="n">fast</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
-<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 70)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 74.5)</span>
 <span class="n">fast</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % da velocidade crítica (cerca de 55)</span>
 </code></pre></div>
-<p>A 10 ciclos/min o redutor trabalha a 70 % da sua capacidade nominal e a unidade opera a
-55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a mesma bomba produz
-186 bbl/d, 7 % a menos, com o redutor a cerca de metade da sua capacidade:</p>
+<p>A 10 ciclos/min o redutor trabalha a cerca de três quartos da sua capacidade nominal e a
+unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a
+mesma bomba produz 187 bbl/d, 6 % a menos, com o redutor a 64 % da sua capacidade:</p>
 <div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 52)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># estrutura, % da capacidade nominal (cerca de 46.5)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 64)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># estrutura, % da capacidade nominal (cerca de 49)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % da velocidade crítica (cerca de 44)</span>
 </code></pre></div>
 <p>A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 13 bbl/d
+desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 12 bbl/d
 custariam 25 % mais ciclos e, com eles, mais desgaste das hastes, da bomba e do redutor
 (os 10 ciclos/min continuam disponíveis, dentro das capacidades, se a produção adicional
 compensar):</p>
 <div class="highlight"><pre><span></span><code><span class="n">op</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": bomba e reservatório em equilíbrio</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (cerca de 186.1)</span>
-<span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>         <span class="c1"># psi (cerca de 506)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (cerca de 187.1)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>         <span class="c1"># psi (cerca de 498)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">slippage</span> <span class="o">/</span> <span class="n">BPD</span>                <span class="c1"># escorregamento no pistão, bbl/d (cerca de 1.1)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span>
-<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># pico de carga na haste polida, lbf (cerca de 9903)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># pico de carga na haste polida, lbf (cerca de 10403)</span>
 </code></pre></div>
 <h2 id="5-as-hastes-suportam">5. As hastes suportam?<a class="headerlink" href="#5-as-hastes-suportam" title="Permanent link">&para;</a></h2>
 <p><code>rod_string_loading</code> coloca as tensões máxima e mínima de cada seção no diagrama de
@@ -1477,8 +1477,8 @@ salgada:</p>
 <span class="n">rod_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
     <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">]</span>
 <span class="p">)</span>
-<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="c1"># seção de cima, % da tensão admissível (cerca de 54)</span>
-<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>     <span class="c1"># seção de baixo, % (cerca de 48)</span>
+<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="c1"># seção de cima, % da tensão admissível (cerca de 58)</span>
+<span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>     <span class="c1"># seção de baixo, % (cerca de 51)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">in_compression</span>         <span class="c1"># (False, False): nenhuma seção entra em compressão efetiva</span>
 </code></pre></div>
 <p>As duas seções ficam bem abaixo de 100 %, e nenhuma entra em compressão. A verificação
@@ -1506,7 +1506,7 @@ pelo anular) para comparar com o projeto:</p>
 <span class="p">)</span>
 <span class="n">survey</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>     <span class="c1"># psi (cerca de 459)</span>
 </code></pre></div>
-<p>Aqui o registro dá cerca de 459 psi, contra os 506 psi do projeto: a bomba rebaixa o
+<p>Aqui o registro dá cerca de 459 psi, contra os 498 psi do projeto: a bomba rebaixa o
 poço um pouco mais do que o previsto. Uma pressão de sucção bem acima do valor de
 projeto indicaria que a bomba não está entregando o esperado (bomba gasta, interferência
 de gás, vazamento); uma pressão próxima dele confirma o projeto.
