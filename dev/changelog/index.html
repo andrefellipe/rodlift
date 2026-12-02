@@ -1145,7 +1145,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#031-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.3.1 - 2026-12-02
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.3.1 - 2026-12-02">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1579,7 +1590,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#031-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.3.1 - 2026-12-02
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.3.1 - 2026-12-02">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1994,7 +2016,13 @@
 <p>All notable changes to this project are documented here. The format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
-<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.1...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="031-2026-12-02"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.0...v0.3.1">0.3.1</a> - 2026-12-02<a class="headerlink" href="#031-2026-12-02" title="Permanent link">&para;</a></h2>
+<p>Results that say what they are. A review of 0.3.0 found cases in which a traverse, a
+rod-pump simulation or a nodal calculation returned a wrong or meaningless number with
+the status <code>"ok"</code>. This release changes no physics: those cases now have their own status,
+warning or error. Code that tests <code>status == "ok"</code> (or <code>complete</code>) keeps working and now
+rejects them; code that ignores <code>status</code> should start checking it.</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Flow beyond critical was reported as <code>"ok"</code>:</strong> the kinetic-energy group of the
@@ -2083,6 +2111,11 @@
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Reference implementation:</strong> the README and the docs no longer call it "independent".
+  It is a separately maintained, non-public implementation of the same equations, and the
+  Validation page says what its data are evidence of and what they are not.</li>
+<li><strong>AI assistance</strong> is stated in the README and in CONTRIBUTING; questions go to
+  Discussions.</li>
 <li><strong>DOI:</strong> releases are archived on Zenodo; the DOI <code>10.5281/zenodo.24734404</code> (all versions) is in
   <code>CITATION.cff</code>, the README and the <em>How to cite</em> page.</li>
 </ul>
