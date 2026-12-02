@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from typing import Any
 
 import numpy as np
 import pytest
@@ -32,6 +33,12 @@ from rodlift.rodpump import (
 
 IN, LBF, INLB = 0.0254, 4.4482216152605, 0.112984829
 LBMFT2, PSI, DEG = 0.0421401101, 6894.757, math.pi / 180.0
+
+
+def _trapezoid(y: Any, x: Any) -> float:
+    """Trapezoidal integral of y dx (NumPy renamed its own between 1.26 and 2.0)."""
+    y, x = np.asarray(y, dtype=float), np.asarray(x, dtype=float)
+    return float(np.sum(0.5 * (y[1:] + y[:-1]) * np.diff(x)))
 
 
 def unit(
@@ -190,7 +197,7 @@ def test_cycle_energy_balance(card: tuple[PumpingUnit, RodPumpResult]) -> None:
     """Mean net torque = polished-rod work per radian; counterweights average to zero."""
     u, r = card
     a = torque_analysis(r, u, CrankCounterbalance(max_moment=300_000.0 * INLB))
-    work = abs(float(np.trapezoid(r.surface_load, r.surface_position)))
+    work = abs(float(_trapezoid(r.surface_load, r.surface_position)))
     assert float(np.mean(a.net)) == pytest.approx(work / (2 * math.pi), rel=0.02)
     assert abs(float(np.mean(a.counterbalance))) < 1e-6 * float(np.max(np.abs(a.counterbalance)))
 

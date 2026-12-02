@@ -106,7 +106,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: uv sync --no-default-groups --group test --resolution lowest-direct  # re-resolves on purpose
-      - run: uv run pytest
+      - run: uv run --no-sync pytest  # --no-sync: keep the lowest versions installed above
 
   docs:
     runs-on: ubuntu-latest
