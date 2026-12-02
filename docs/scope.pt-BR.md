@@ -114,12 +114,23 @@ mostra, método por método, como cada um foi conferido.
   separação de gás no fundo, coluna de produção ancorada ou não. A pressão de sucção é
   um dado de entrada: um poço em pump-off (pancada de fluido causada pela queda do nível
   de fluido) não é modelado. A batida da bomba é detectada e interrompe a simulação.
-- **Malha das hastes.** O esquema explícito precisa de pelo menos dois elementos de
-  malha em cada seção de hastes, o que define um número mínimo de passos de tempo por
-  ciclo (`minimum_points_per_cycle`); uma simulação com menos passos é devolvida com o
-  status `"under_resolved"` e um aviso, e os seus números não são confiáveis. Uma seção
-  curta demais até para 25.000 passos por ciclo precisa ser descrita como parte da
-  seção vizinha.
+- **Malha das hastes.** A coluna de hastes é dividida em células iguais, dimensionadas
+  pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
+  célula: uma seção de hastes de qualquer comprimento é resolvida. Com o passo de tempo
+  padrão de no máximo 5 ms (`default_points_per_cycle`), as cargas máxima e mínima na
+  haste polida ficam tipicamente a poucos décimos de por cento dos valores obtidos com
+  uma malha muito mais fina (até 1 % na carga mínima, nos poços testados), e o curso do
+  pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
+  solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
+  na proporção do passo de tempo.
+- **Pressão de descarga.** Quando não é informada, a pressão de descarga da bomba vem de
+  um perfil de pressão na coluna de produção, descrita como um tubo cujo diâmetro é o
+  diâmetro interno da coluna menos o diâmetro da seção de hastes de fundo, em todo o
+  comprimento. A área de escoamento fica então em cerca da metade da real (para coluna de
+  2⅞ in e hastes de ¾ in), o que pouco importa para óleo morto e importa muito para poços
+  com gás; e uma coluna de hastes que termina em hastes pesadas leva o diâmetro delas
+  para toda a coluna de produção (16,9 contra 15,1 MPa em um exemplo de 1.500 m). Nos
+  dois casos, informe `discharge_pressure`.
 
 ## Desempenho do influxo e análise nodal
 
@@ -144,8 +155,8 @@ mostra, método por método, como cada um foi conferido.
   referência mantida à parte, em precisão simples; a concordância é de algumas partes em
   10⁵.
 - Os métodos iterativos sinalizam a falta de convergência com `ConvergenceWarning`; os
-  perfis de pressão e as simulações de bombeio que param antes do fim, ou cuja malha é
-  grosseira demais, sinalizam isso com um aviso e um campo `status`.
+  perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
+  um aviso e um campo `status`.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem

@@ -5,16 +5,34 @@ The rod string is modelled with Gibbs' damped one-dimensional wave equation
 
 ``ρ A ∂²u/∂t² = ∂/∂x (E A ∂u/∂x) − c ρ A ∂u/∂t``
 
-solved here with an explicit finite-difference scheme on a grid with ``Δx ≥ a Δt``
-(``a`` = speed of sound in the rods); Doty & Schmidt [DotySchmidt1983]_ describe a
-related formulation based on the method of characteristics. Each rod section is divided
-into ``int(L / (a Δt))`` elements and needs at least two of them
-(:func:`minimum_points_per_cycle`); a shorter section is reported with the status
-``"under_resolved"``. The upper boundary
-follows the polished-rod motion of the pumping unit; the lower boundary is the pump,
-whose chamber pressure follows from a volume balance of the liquid, the free gas and —
-for unanchored tubing — the tubing stretch, bounded by the intake and discharge
-pressures through the standing and travelling valves.
+solved with the explicit central-difference scheme on a staggered grid: the velocities
+at the grid nodes and half time levels, the loads in the cells between the nodes at whole
+time levels. The string is divided into ``M = int(L / (a Δt))`` equal cells (``L`` = its
+length, ``a`` = speed of sound in the rods, ``Δt = period / points_per_cycle``), the
+most for which the Courant number ``a Δt / Δx`` does not exceed 1, the stability limit;
+close to 1 the scheme carries stress waves with hardly any numerical dispersion. A
+change of rod diameter need not fall on a node: the compliance of a cell is
+``∫ dx / (E A)`` and the mass of a node ``∫ ρ A φ dx`` (``φ`` = the linear shape function
+of the node), which keeps the mass and the static stretch of every section exact
+whatever its length, and keeps the scheme stable [#stability]_. The scheme is second-order
+accurate where the solution is smooth; at the sharp corners that the valves put on the
+loads, the error falls in proportion to the time step. Doty & Schmidt
+[DotySchmidt1983]_ describe a related formulation based on the method of
+characteristics.
+
+The upper boundary follows the polished-rod motion of the pumping unit; the lower
+boundary is the pump, whose chamber pressure follows from a volume balance of the liquid,
+the free gas and — for unanchored tubing — the tubing stretch, bounded by the intake and
+discharge pressures through the standing and travelling valves. The plunger is the lowest
+node, a half cell on which the fluid load acts; that load enters the equation of motion
+implicitly, so that the time step is not limited by the stiffness of a chamber full of
+liquid.
+
+.. [#stability] With one rod material, the largest natural frequency ``ω`` of a cell of
+   length ``h`` satisfies ``ω² = (1/S)(1/m₋ + 1/m₊) ≤ 4 a² / h²`` (``S`` = its compliance,
+   ``m₋`` and ``m₊`` = its contributions to the masses of its two nodes), by the
+   Cauchy-Schwarz inequality; the scheme is stable for ``ω Δt ≤ 2``, hence for
+   ``a Δt ≤ h``.
 
 References
 ----------
@@ -28,7 +46,6 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final, Literal, TypeAlias
 
@@ -57,6 +74,7 @@ from rodlift.traverse import Pipe, pressure_traverse
 __all__ = [
     "RodPumpResult",
     "RodPumpStatus",
+    "default_points_per_cycle",
     "discharge_pressure",
     "minimum_points_per_cycle",
     "simulate",
@@ -79,7 +97,10 @@ class RodPumpResult:
         Downhole card: plunger position (m) and load on the bottom rod (N; tension
         positive, buoyancy included).
     depth
-        Depth of the rod-string grid points, m (pump end first).
+        Depth of the points of the load envelope, m (pump end first): the two ends of
+        every rod section and the centres of the grid cells between them. A change of
+        rod diameter appears twice, with the loads just below and just above it (they
+        differ by the fluid pressure on the shoulder).
     min_load, max_load
         Minimum and maximum axial load at each depth (pump end included) during the
         last cycle, N.
@@ -106,15 +127,12 @@ class RodPumpResult:
     discharge_pressure
         Pump discharge pressure used, Pa.
     status
-        ``"ok"``; ``"pump_tagging"`` if the plunger hits the standing valve;
-        ``"plunger_not_converged"`` if the plunger boundary condition could not be
-        solved. The card arrays hold the values computed until the problem occurred
-        (NaN after it), and a :class:`~rodlift.exceptions.SimulationWarning` is emitted.
-        ``"under_resolved"`` if the run finished but some rod section had fewer than two
-        grid elements (see :func:`minimum_points_per_cycle`): the cards, loads and rates
-        are then not a solution of the wave equation and can be far from it; a
-        :class:`~rodlift.exceptions.SimulationWarning` gives the ``points_per_cycle``
-        needed.
+        ``"ok"``; ``"pump_tagging"`` if the plunger hits the standing valve: the card
+        arrays then hold the values computed until it did (NaN after it), and a
+        :class:`~rodlift.exceptions.SimulationWarning` is emitted.
+        ``"plunger_not_converged"`` and ``"under_resolved"`` are no longer returned:
+        since 0.4.0 the plunger equation is solved in closed form and the grid resolves
+        a rod section of any length. Both values will be removed in rodlift 1.0.
     """
 
     surface_position: FloatArray
@@ -263,30 +281,30 @@ def discharge_pressure(
 _tubing_discharge_pressure = discharge_pressure  # simulate() has a parameter of that name
 
 _MAX_POINTS_PER_CYCLE: Final = 25_000
-"""Largest ``points_per_cycle`` accepted by :func:`simulate`.
-
-Enough to give two elements to a single 25 ft (7.62 m) steel rod at 4 strokes/min and
-faster; the run time grows in proportion to ``points_per_cycle``."""
-
-
-def _elements(rods: RodString, period: float, points_per_cycle: int) -> list[int]:
-    """Grid elements of each rod section (top first) before the floor of one element."""
-    ds_min = rods.sound_speed * (period / points_per_cycle)
-    return [int(sec.length / ds_min) for sec in rods.sections]
+"""Largest ``points_per_cycle`` accepted by :func:`simulate`."""
+_DEFAULT_TIME_STEP: Final = 0.005
+"""Largest time step of the default grid, s: short against the few hundredths of a second
+in which the load on the plunger is picked up or released."""
+_DEFAULT_MIN_CELLS: Final = 8
+"""Fewest rod-string cells of the default grid (matters for very shallow wells)."""
+_DEFAULT_MIN_POINTS: Final = 200
+"""Fewest points per cycle of the default grid."""
 
 
-def minimum_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
-    """Smallest ``points_per_cycle`` at which :func:`simulate` resolves every rod section.
+def _cells(rods: RodString, period: float, points_per_cycle: int) -> int:
+    """Number of equal cells along the rod string: the most with ``Δx ≥ a Δt``."""
+    return int(rods.length / (rods.sound_speed * (period / points_per_cycle)) + 1e-9)
 
-    With a time step ``Δt = period / points_per_cycle`` a rod section of length ``L`` is
-    divided into ``int(L / (a Δt))`` elements (``a`` = speed of sound in the rods), so
-    that no element is shorter than the distance a stress wave travels in a step. A
-    section needs at least two elements, ``L ≥ 2 a Δt``: with a single one it has no
-    interior grid point, where the scheme applies the equation of motion, so its mass
-    and damping drop out and the velocities at its ends are merely interpolated from
-    its neighbours; if it is shorter than ``a Δt`` the element is also shorter than the
-    stability limit (Courant number ``a Δt / Δx`` above 1). The shortest section
-    therefore sets the number of points: about ``2 a period / L``.
+
+def default_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
+    """Number of time steps per pumping cycle that :func:`simulate` uses by default.
+
+    The smallest number that gives a time step of at most 5 ms, at least 8 cells along
+    the rod string and at least 200 points on the cards (at most 25,000). With it the
+    peak and minimum polished-rod loads are typically within a few tenths of a percent
+    of their values on a much finer grid (up to 1 % on the minimum load in the wells
+    tested), and the plunger stroke within a hundredth of a percent; the error falls in
+    proportion to the time step.
 
     Parameters
     ----------
@@ -298,67 +316,141 @@ def minimum_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
     Returns
     -------
     int
-        Smallest number of time steps per cycle that gives every section two elements
-        (at least 2). It can exceed the largest value :func:`simulate` accepts
-        (25,000) for a very short section at a low pumping speed; such a section is
-        better described as part of its neighbour.
+        Time steps per cycle, which is also the number of points of each card.
 
     Examples
     --------
-    A 100 m section of sinker bars below 1,400 m of rods, at 8 strokes/min:
+    A 1,500 m rod string at 8 strokes/min (a period of 7.5 s):
 
     >>> from rodlift.rodpump import RodSection, RodString, SurfaceMotion
     >>> IN = 0.0254
     >>> rods = RodString(
     ...     (
-    ...         RodSection(length=700.0, diameter=0.875 * IN),
-    ...         RodSection(length=700.0, diameter=0.75 * IN),
-    ...         RodSection(length=100.0, diameter=1.5 * IN),
+    ...         RodSection(length=600.0, diameter=0.875 * IN),
+    ...         RodSection(length=900.0, diameter=0.75 * IN),
     ...     ),
     ...     polished_rod_diameter=1.25 * IN,
     ... )
-    >>> minimum_points_per_cycle(rods, SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0))
-    770
+    >>> default_points_per_cycle(rods, SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0))
+    1500
     """
     period = motion.period
-    shortest = min(sec.length for sec in rods.sections)
-    # From just below 2 a T / L, step up to the threshold of the expression the grid
-    # uses, so that rounding cannot put the answer one point off.
-    n = max(math.floor(2.0 * rods.sound_speed * period / shortest) - 1, 2)
-    while min(_elements(rods, period, n)) < 2:
+    travel_time = rods.length / rods.sound_speed
+    points = max(
+        _DEFAULT_MIN_POINTS,
+        math.ceil(period / _DEFAULT_TIME_STEP - 1e-9),
+        math.ceil(_DEFAULT_MIN_CELLS * period / travel_time - 1e-9),
+    )
+    return min(points, _MAX_POINTS_PER_CYCLE)
+
+
+def minimum_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
+    """Smallest ``points_per_cycle`` that :func:`simulate` accepts for this rod string.
+
+    .. deprecated:: 0.4.0
+        Since 0.4.0 the grid resolves a rod section of any length, so there is no
+        longer a number of points below which a short section is not solved. Use
+        :func:`default_points_per_cycle` for the number :func:`simulate` chooses, or a
+        multiple of it for a finer grid. This function will be removed in rodlift 1.0.
+
+    Parameters
+    ----------
+    rods
+        Rod string.
+    motion
+        Polished-rod motion (its period sets the time step).
+
+    Returns
+    -------
+    int
+        Smallest number of time steps per cycle that gives the rod string the two grid
+        cells the scheme needs (at least 2); far fewer than an accurate run takes.
+    """
+    warnings.warn(
+        "minimum_points_per_cycle() is deprecated: since 0.4.0 simulate() resolves a rod "
+        "section of any length; use default_points_per_cycle() for the number it chooses. "
+        "It will be removed in rodlift 1.0",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return _minimum_points(rods, motion.period)
+
+
+def _minimum_points(rods: RodString, period: float) -> int:
+    """Smallest points per cycle with two cells along the rod string (at least 2)."""
+    n = max(math.floor(2.0 * rods.sound_speed * period / rods.length) - 1, 2)
+    while _cells(rods, period, n) < 2:
         n += 1
     return n
 
 
-def _root(
-    func: Callable[[float], float], x1: float, x2: float, tol: float, max_iter: int = 30
-) -> float | None:
-    """Secant iteration with a bisection safeguard when the root is bracketed."""
-    y1 = func(x1)
-    if abs(y1) < tol:
-        return x1
-    y2 = func(x2)
-    if abs(y2) < tol:
-        return x2
-    for _ in range(max_iter):
-        x3 = 0.5 * (x1 + x2) if y1 * y2 < 0 else (x1 * y2 - x2 * y1) / (y2 - y1)
-        y3 = func(x3)
-        if abs(y3) < tol or abs(x3 - x2) < tol:
-            return x3
-        if y3 * y1 < 0:
-            x2, y2 = x3, y3
-        elif y2 * y3 < 0:
-            x1, y1 = x3, y3
-        else:
-            x1, y1, x2, y2 = x2, y2, x3, y3
-    return None
+def _lumped_grid(
+    edges: list[float],
+    rho_a: list[float],
+    e_a: list[float],
+    damping: list[tuple[float, float]],
+    cells: int,
+) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
+    """Node masses, cell compliances and node damping of a grid of equal cells.
+
+    ``edges`` are the heights of the section ends above the pump (``edges[0] = 0``);
+    ``rho_a``, ``e_a`` and ``damping`` (upstroke, downstroke coefficients, 1/s) hold one
+    value per section. A cell may hold parts of several sections: its compliance is
+    ``∫ dx / (E A)`` over the cell, and each part contributes ``∫ ρ A φ dx`` to the mass
+    of the two nodes of the cell, ``φ`` being the linear shape function of the node
+    (and ``∫ c ρ A φ dx`` to its damping). The total mass and the static stretch of
+    every section are therefore exact for any section length.
+
+    Returns ``(mass, compliance, damping_up, damping_down)``: kg per node, m/N per cell,
+    kg/s per node.
+    """
+    length = edges[-1]
+    dx = length / cells
+    mass, comp = np.zeros(cells + 1), np.zeros(cells)
+    d_up, d_down = np.zeros(cells + 1), np.zeros(cells + 1)
+    k, last = 0, len(rho_a) - 1
+    for c in range(cells):
+        x0 = c * dx
+        x1 = length if c == cells - 1 else (c + 1) * dx
+        h = x1 - x0
+        while True:
+            lo, hi = max(x0, edges[k]), min(x1, edges[k + 1])
+            if hi > lo:
+                below = ((x1 - lo) ** 2 - (x1 - hi) ** 2) / (2.0 * h)
+                above = ((hi - x0) ** 2 - (lo - x0) ** 2) / (2.0 * h)
+                comp[c] += (hi - lo) / e_a[k]
+                mass[c] += rho_a[k] * below
+                mass[c + 1] += rho_a[k] * above
+                d_up[c] += rho_a[k] * damping[k][0] * below
+                d_up[c + 1] += rho_a[k] * damping[k][0] * above
+                d_down[c] += rho_a[k] * damping[k][1] * below
+                d_down[c + 1] += rho_a[k] * damping[k][1] * above
+            if k == last or edges[k + 1] >= x1:
+                break
+            k += 1
+    return mass, comp, d_up, d_down
+
+
+_LOAD_WEIGHTS: Final = (8.0 / 27.0, 12.0 / 27.0, 6.0 / 27.0, 1.0 / 27.0)
+"""Weights of the fluid load on the plunger one step ahead, now, and one and two steps back
+in the equation of motion of the plunger node.
+
+The mean is centred on the current time level (second-order accurate) and implicit, so
+that the time step is not limited by the stiffness of the chamber. While both valves are
+closed on a chamber full of liquid the plunger is all but held, and the fluid load is the
+force that holds it; with these weights an error in that force is halved at every step
+(the three roots of ``8 r³ + 12 r² + 6 r + 1`` are −1/2). The symmetric weights
+1/4, 1/2, 1/4 are also stable, but leave such an error alternating in sign from step to
+step, and growing."""
 
 
 class _RodModel:
-    """Finite-difference state of the rod string and pump chamber (internal).
+    """State of the rod string and pump chamber on the staggered grid (internal).
 
-    Sections are indexed from the pump (0) upward; each section ``k`` has nodes
-    ``0..m[k]`` and the top node of a section coincides with the bottom node of the next.
+    The string is divided into ``cells`` equal cells; node 0 is the plunger and node
+    ``cells`` the polished rod. ``v`` holds the node velocities at the half time level
+    and ``f`` the dynamic load of each cell at the whole time level: the true load less
+    its value in the string at rest with the travelling valve open.
     """
 
     def __init__(
@@ -369,6 +461,7 @@ class _RodModel:
         fluid: BlackOil,
         *,
         dt: float,
+        cells: int,
         pd: float,
         psuc: float,
         wellhead_pressure: float,
@@ -377,23 +470,24 @@ class _RodModel:
         damping_factor: float,
         water_compressibility: float,
     ) -> None:
-        self.fluid, self.pump, self.dt = fluid, pump, dt
+        self.fluid, self.pump, self.dt, self.cells = fluid, pump, dt, cells
         self.pd, self.psuc, self.t_pump = pd, psuc, pump_temperature
         self.water_compressibility = water_compressibility
         self.ap = pump.area
-        self.er, self.ror = rods.elastic_modulus, rods.density
+        self.ror = rods.density
         self.db = rods.length
         anc = 1.0 if tubing.anchored else 0.0
         self.stretch = (
             self.db * self.ap * (1.0 - anc) / (tubing.elastic_modulus * tubing.steel_area)
         )
 
-        self.secs = list(reversed(rods.sections))
+        self.secs = list(reversed(rods.sections))  # from the pump upward
         self.area = [sec.area for sec in self.secs]
-        ds_min = rods.sound_speed * dt
-        self.m = [max(int(sec.length / ds_min), 1) for sec in self.secs]
-        self.ds = [sec.length / mk for sec, mk in zip(self.secs, self.m, strict=True)]
-        self.damp = [
+        self.edges = [0.0]
+        for sec in self.secs:
+            self.edges.append(self.edges[-1] + sec.length)
+        self.edges[-1] = self.db
+        damp = [
             damping_coefficients(
                 sound_speed=rods.sound_speed,
                 rod_length=self.db,
@@ -406,50 +500,81 @@ class _RodModel:
             )
             for sec in self.secs
         ]
-        # Fluid pressure in the tubing at the bottom of each section (linear profile).
+        mass, comp, d_up, d_down = _lumped_grid(
+            self.edges,
+            [self.ror * a for a in self.area],
+            [rods.elastic_modulus * a for a in self.area],
+            [(d.upstroke, d.downstroke) for d in damp],
+            cells,
+        )
+        self.dx = self.db / cells
+        self.top_mass = float(mass[cells])
+        self.load_step = dt / comp  # load change of a cell per unit of velocity difference
+        # Coefficients of the equation of motion of the nodes for each stroke direction
+        # (the rod-fluid damping differs between the upstroke and the downstroke).
+        self._up = self._node_coefficients(mass, d_up)
+        self._down = self._node_coefficients(mass, d_down)
+
+        # Fluid pressure in the tubing at the bottom of each section (linear profile),
+        # and the true load of each section at rest with the travelling valve open: the
+        # discharge pressure on the lower end of the rods and the fluid pressure on the
+        # shoulder at each change of diameter.
         self.p_col = [pd]
         for sec in self.secs:
             self.p_col.append(self.p_col[-1] - (pd - wellhead_pressure) * sec.length / self.db)
+        self.static = [-pd * self.area[0]]
+        for k in range(1, len(self.secs)):
+            shoulder = (self.p_col[k] - P_ATM) * (self.area[k] - self.area[k - 1])
+            self.static.append(self.static[-1] - shoulder)
 
-        # At rest; loads from the fluid pressure acting on the area changes.
-        self.f0 = [np.zeros(mk + 1) for mk in self.m]
-        self.v0 = [np.zeros(mk + 1) for mk in self.m]
-        f_res, prev_area = 0.0, 0.0
-        for k in range(len(self.secs)):
-            f_res -= (self.p_col[k] - P_ATM) * (self.area[k] - prev_area)
-            prev_area = self.area[k]
-            self.f0[k][:] = f_res
-        self.f1 = [a.copy() for a in self.f0]
-        self.v1 = [a.copy() for a in self.v0]
-        self.fmin = [np.full(mk + 1, np.inf) for mk in self.m]
-        self.fmax = [np.full(mk + 1, -np.inf) for mk in self.m]
+        self.v = np.zeros(cells + 1)
+        self.f = np.zeros(cells)
+        self.vp = 0.0  # plunger velocity at the last half time level
         self.pb = pd
         self.stv = pump.dead_space
         self.u_pump = 0.0
+        self.fluid_load = 0.0  # (pd - pb) ap, the dynamic load on the plunger
+        self.fluid_load_before = 0.0  # one and two time levels back
+        self.fluid_load_earlier = 0.0
+        self.top_load = 0.0  # dynamic load at the top of the string
+        self.fmin = np.full(cells, np.inf)
+        self.fmax = np.full(cells, -np.inf)
+        # Section ends between cell centres: (cell below, weight of the cell above).
+        self.ends = [self._between_centres(x) for x in self.edges[1:-1]]
+        self.end_min = [math.inf] * len(self.ends)
+        self.end_max = [-math.inf] * len(self.ends)
+        self.top_min, self.top_max = math.inf, -math.inf
+        self.pump_min, self.pump_max = math.inf, -math.inf
         # Chamber-fluid terms by chamber pressure (the temperature is fixed). The
         # chamber pressure often sits exactly at the intake or discharge pressure, so
         # most time steps repeat an earlier PVT evaluation.
         self._fluid_cache: dict[float, tuple[float, float]] = {}
 
-    # ------------------------------------------------------------------ #
-    def update_velocities(self, surface_velocity: float) -> None:
-        """New velocities at interior nodes, junctions and the surface."""
-        ns, dt = len(self.secs), self.dt
-        self.v1[-1][-1] = surface_velocity
-        upstroke = self.v0[0][0] >= 0.0  # damping switches with the plunger direction
-        for k in range(ns):
-            c = self.damp[k].upstroke if upstroke else self.damp[k].downstroke
-            coef = dt / (self.ror * self.area[k] * self.ds[k])
-            f0, v0, mk = self.f0[k], self.v0[k], self.m[k]
-            self.v1[k][1:mk] = (coef * (f0[2:] - f0[:-2]) + (2.0 - c * dt) * v0[1:mk]) / (
-                2.0 + c * dt
-            )
-        for k in range(ns - 1):  # section junctions: momentum-weighted average
-            wl, wu = self.area[k] / self.ds[k], self.area[k + 1] / self.ds[k + 1]
-            vj = (wl * self.v1[k][self.m[k] - 1] + wu * self.v1[k + 1][1]) / (wl + wu)
-            self.v1[k][self.m[k]] = vj
-            self.v1[k + 1][0] = vj
+    def _node_coefficients(
+        self, mass: FloatArray, damping: FloatArray
+    ) -> tuple[FloatArray, FloatArray, float, float, float]:
+        """Terms of ``m (v⁺ − v⁻)/Δt + d (v⁺ + v⁻)/2 = force`` solved for ``v⁺``.
 
+        Returns the factors of ``v⁻`` and of the force for the interior nodes, the
+        factors of ``v⁺`` and ``v⁻`` for the plunger node, and the damping coefficient
+        (1/s) of the top node.
+        """
+        n, dt = self.cells, self.dt
+        half = 0.5 * dt * damping / mass
+        inner = slice(1, n)
+        keep = (1.0 - half[inner]) / (1.0 + half[inner])
+        gain = dt / (mass[inner] * (1.0 + half[inner]))
+        ahead = float(mass[0] / dt * (1.0 + half[0]))
+        behind = float(mass[0] / dt * (1.0 - half[0]))
+        return keep, gain, ahead, behind, float(damping[n] / mass[n])
+
+    def _between_centres(self, x: float) -> tuple[int, float]:
+        """Cell pair whose centres enclose the height ``x``, and the upper cell's weight."""
+        position = x / self.dx - 0.5
+        below = min(max(math.floor(position), 0), self.cells - 2)
+        return below, position - below
+
+    # ------------------------------------------------------------------ #
     def fluid_terms(self, pressure: float) -> tuple[float, float]:
         """Liquid compressibility (1/Pa) and free-gas fraction in the pump chamber.
 
@@ -471,60 +596,101 @@ class _RodModel:
             terms = self._fluid_cache[pressure] = self.fluid_terms(pressure)
         return terms
 
-    def _chamber_pressure(self, vp: float, kl: float, al: float) -> float:
-        """Pump-chamber pressure after the plunger moves with velocity ``vp``."""
-        du = 0.5 * (vp + self.v0[0][0]) * self.dt
+    def step(self, p0: float, p1: float, p2: float) -> None:
+        """Advance one time step.
+
+        ``p0``, ``p1`` and ``p2`` are the polished-rod positions at the old time level,
+        at the new one and one step later (the last one gives the acceleration of the
+        top node, which the polished-rod load includes).
+        """
+        dt, n, v, f = self.dt, self.cells, self.v, self.f
+        # The rod-fluid damping switches with the direction of the plunger.
+        keep, gain, ahead, behind, top_damping = self._up if self.vp >= 0.0 else self._down
+        inner = v[1:n]
+        inner *= keep
+        inner += gain * (f[1:] - f[:-1])
+        v[n] = (p1 - p0) / dt
+
+        # Plunger node: half a cell, pulled up by the load of the first cell and down by
+        # the fluid load on the plunger. That load is taken implicitly, as a weighted
+        # mean of its values one step ahead, now, and one and two steps back (see
+        # _LOAD_WEIGHTS). Over a step the chamber pressure changes in proportion to the
+        # plunger travel, between the discharge pressure (travelling valve open) and the
+        # intake pressure (standing valve open), so the equation for the plunger velocity
+        # is linear on each of the three branches.
+        kl, al = self.chamber_fluid(self.pb)
         compliance = self.stretch + kl * self.stv * (1.0 - al) + self.stv * al / self.pb
+        now = self.fluid_load
+        w_ahead, w_now, w_before, w_earlier = _LOAD_WEIGHTS
+        rhs = (
+            behind * self.vp
+            + float(f[0])
+            - (
+                w_now * now
+                + w_before * self.fluid_load_before
+                + w_earlier * self.fluid_load_earlier
+            )
+        )
+        slope = self.ap * dt / compliance
+        lowest = (self.pd - max(self.pd, self.psuc)) * self.ap  # chamber at its highest pressure
+        highest = (self.pd - self.psuc) * self.ap  # chamber at the intake pressure
+        vp = (rhs - w_ahead * lowest) / ahead
+        if highest > lowest and now + slope * vp > lowest:
+            vp = (rhs - w_ahead * highest) / ahead
+            if now + slope * vp < highest:
+                vp = (rhs - w_ahead * now) / (ahead + w_ahead * slope)
         # Travelling valve caps the pressure at discharge, standing valve floors it at
         # intake; with intake above discharge the intake wins.
-        return float(max(min(self.pb - du / compliance, self.pd), self.psuc))
+        pb = max(min(self.pb - dt * vp / compliance, self.pd), self.psuc)
+        self.u_pump += dt * vp
+        self.pb = pb
+        self.stv = self.u_pump + self.pump.dead_space - (self.pd - pb) * self.stretch
+        self.fluid_load_earlier, self.fluid_load_before = self.fluid_load_before, now
+        self.fluid_load = (self.pd - pb) * self.ap
+        self.vp = vp
+        v[0] = vp
 
-    def solve_plunger(self) -> bool:
-        """Plunger velocity and chamber pressure; ``False`` if no solution was found."""
-        kl, al = self.chamber_fluid(self.pb)
-        a0, ds0, pd, ap = self.area[0], self.ds[0], self.pd, self.ap
-        f_prev = (pd - self.pb) * ap - pd * a0
+        f += self.load_step * (v[1:] - v[:-1])
+        # Polished-rod load: the load of the top cell plus the force that accelerates
+        # (and damps) the half cell above its centre.
+        acceleration = (p2 - 2.0 * p1 + p0) / (dt * dt)
+        velocity = (p2 - p0) / (2.0 * dt)
+        self.top_load = float(f[n - 1]) + self.top_mass * (acceleration + top_damping * velocity)
 
-        def residual(vp: float) -> float:
-            f_new = (pd - self._chamber_pressure(vp, kl, al)) * ap - pd * a0
-            return float(self.v1[0][1] - (f_new - f_prev) * ds0 / (self.er * a0 * self.dt) - vp)
-
-        vs = self.v1[-1][-1]
-        vp = _root(residual, vs - 0.1, vs + 0.1, 1e-6)
-        if vp is None:
-            return False
-        self.v1[0][0] = vp
-        self.u_pump += 0.5 * (vp + self.v0[0][0]) * self.dt
-        self.pb = self._chamber_pressure(vp, kl, al)
-        self.stv = self.u_pump + self.pump.dead_space - (pd - self.pb) * self.stretch
-        self.f1[0][0] = (pd - self.pb) * ap - pd * a0
-        return True
-
-    def update_loads(self, *, track_extremes: bool) -> None:
-        """New loads from the velocity gradients; then advance the time level."""
-        ns, dt = len(self.secs), self.dt
-        for k in range(ns):
-            stiff = self.er * self.area[k] * dt / self.ds[k]
-            f0, f1, v1, mk = self.f0[k], self.f1[k], self.v1[k], self.m[k]
-            f1[1:mk] = 0.5 * stiff * (v1[2:] - v1[:-2]) + f0[1:mk]
-            f1[mk] = stiff * (v1[mk] - v1[mk - 1]) + f0[mk]
-            if k < ns - 1:
-                stiff_u = self.er * self.area[k + 1] * dt / self.ds[k + 1]
-                vu = self.v1[k + 1]
-                self.f1[k + 1][0] = stiff_u * (vu[1] - vu[0]) + self.f0[k + 1][0]
-            if track_extremes:
-                lo = 0 if k == 0 else 1  # the pump end is a node of the bottom section
-                self.fmin[k][lo:] = np.minimum(self.fmin[k][lo:], f1[lo:])
-                self.fmax[k][lo:] = np.maximum(self.fmax[k][lo:], f1[lo:])
-        for k in range(ns):
-            self.f0[k][:] = self.f1[k]
-            self.v0[k][:] = self.v1[k]
+    def track_extremes(self) -> None:
+        """Update the load envelope with the loads of the current time level."""
+        f = self.f
+        np.minimum(self.fmin, f, out=self.fmin)
+        np.maximum(self.fmax, f, out=self.fmax)
+        for i, (below, weight) in enumerate(self.ends):
+            load = float(f[below]) + weight * float(f[below + 1] - f[below])
+            self.end_min[i] = min(self.end_min[i], load)
+            self.end_max[i] = max(self.end_max[i], load)
+        self.top_min, self.top_max = (
+            min(self.top_min, self.top_load),
+            max(self.top_max, self.top_load),
+        )
+        self.pump_min = min(self.pump_min, self.fluid_load)
+        self.pump_max = max(self.pump_max, self.fluid_load)
 
     def reset_extremes(self) -> None:
         """Start a new load envelope (each cycle is tracked on its own)."""
-        for k in range(len(self.secs)):
-            self.fmin[k][:] = np.inf
-            self.fmax[k][:] = -np.inf
+        self.fmin[:] = np.inf
+        self.fmax[:] = -np.inf
+        self.end_min = [math.inf] * len(self.ends)
+        self.end_max = [-math.inf] * len(self.ends)
+        self.top_min, self.top_max = math.inf, -math.inf
+        self.pump_min, self.pump_max = math.inf, -math.inf
+
+    @property
+    def surface_load(self) -> float:
+        """True load at the top of the rod string less the rod weight, N."""
+        return self.static[-1] + self.top_load
+
+    @property
+    def pump_load(self) -> float:
+        """True load on the bottom rod, N."""
+        return self.static[0] + self.fluid_load
 
     # ------------------------------------------------------------------ #
     def rod_weight(self, polished_rod_diameter: float, weight_factor: float) -> float:
@@ -537,42 +703,67 @@ class _RodModel:
         return mass * G - (self.p_col[-1] - P_ATM) * (a_pr - self.area[-1])
 
     def profiles(self, weight_factor: float) -> dict[str, FloatArray]:
-        """Load and stress envelopes along the string (pump end first)."""
-        out: dict[str, list[float]] = {
-            k: [] for k in ("depth", "min_load", "max_load", "min_stress", "max_stress")
-        }
-        z, below = self.db, 0.0
-        ns = len(self.secs)
-        lo, hi = self.fmin[0][0], self.fmax[0][0]  # pump end
-        for key, val in zip(out, (z, lo, hi, lo / self.area[0], hi / self.area[0]), strict=True):
-            out[key].append(val)
-        # Effective load: true load plus fluid pressure times rod area. At the pump end
-        # this is the fluid load on the plunger, (pd - pb) ap, exactly.
-        p_top = self.p_col[-1]
-        effective = [lo + self.pd * self.area[0]]
+        """Load and stress envelopes along the string (pump end first).
+
+        The points are the two ends of every section (a change of diameter appears
+        twice, with the rod area below and above it) and the centres of the cells
+        between them.
+        """
+        ns, dx = len(self.secs), self.dx
+        centres = (np.arange(self.cells) + 0.5) * dx
+        weight_below = [0.0]  # rod weight (in fluid-free air) below each section end
         for k in range(ns):
-            for i in range(1, self.m[k] + 1):
-                z -= self.ds[k]
-                below += self.ror * self.area[k] * weight_factor * self.ds[k] * G
-                lo, hi = self.fmin[k][i] + below, self.fmax[k][i] + below
-                for key, val in zip(
-                    out, (max(z, 0.0), lo, hi, lo / self.area[k], hi / self.area[k]), strict=True
-                ):
-                    out[key].append(val)
-                pressure = p_top + (self.pd - p_top) * max(z, 0.0) / self.db
-                effective.append(lo + pressure * self.area[k])
-            if k < ns - 1:  # same point just above the junction (next section's area)
-                lo, hi = out["min_load"][-1], out["max_load"][-1]
-                for key, val in zip(
-                    out,
-                    (out["depth"][-1], lo, hi, lo / self.area[k + 1], hi / self.area[k + 1]),
-                    strict=True,
-                ):
-                    out[key].append(val)
-                effective.append(effective[-1])  # continuous across a change of area
-        profiles = {key: np.asarray(val, dtype=float) for key, val in out.items()}
-        profiles["min_effective_load"] = np.asarray(effective, dtype=float)
-        return profiles
+            span = self.edges[k + 1] - self.edges[k]
+            weight_below.append(
+                weight_below[-1] + self.ror * self.area[k] * weight_factor * span * G
+            )
+        height: list[float] = []
+        lo: list[float] = []
+        hi: list[float] = []
+        area: list[float] = []
+
+        def add(x: float, k: int, low: float, high: float) -> None:
+            weight = (
+                weight_below[k] + self.ror * self.area[k] * weight_factor * (x - self.edges[k]) * G
+            )
+            height.append(x)
+            lo.append(low + self.static[k] + weight)
+            hi.append(high + self.static[k] + weight)
+            area.append(self.area[k])
+
+        tol = 1e-9 * self.db  # a cell centre that falls on a section end is that end
+        for k in range(ns):
+            if k == 0:
+                add(0.0, 0, self.pump_min, self.pump_max)
+            else:
+                add(self.edges[k], k, self.end_min[k - 1], self.end_max[k - 1])
+            inside = np.flatnonzero(
+                (centres > self.edges[k] + tol) & (centres < self.edges[k + 1] - tol)
+            )
+            for c in inside:
+                add(float(centres[c]), k, float(self.fmin[c]), float(self.fmax[c]))
+            if k == ns - 1:
+                add(self.db, k, self.top_min, self.top_max)
+            else:
+                add(self.edges[k + 1], k, self.end_min[k], self.end_max[k])
+        x = np.asarray(height)
+        depth = np.maximum(self.db - x, 0.0)
+        low, high, areas = np.asarray(lo), np.asarray(hi), np.asarray(area)
+        # Effective load: true load plus fluid pressure times rod area. At the pump end
+        # this is the fluid load on the plunger, (pd - pb) ap, exactly (the pressure is
+        # written so that it is pd itself there). The loads take the pressure on the
+        # shoulders as gauge, so the same is done here for the area added at each change
+        # of diameter: the effective load is then continuous across it.
+        p_top = self.p_col[-1]
+        pressure = self.pd - (self.pd - p_top) * x / self.db
+        return {
+            "depth": depth,
+            "min_load": low,
+            "max_load": high,
+            "min_stress": low / areas,
+            "max_stress": high / areas,
+            "min_effective_load": low + pressure * areas - P_ATM * (areas - self.area[0]),
+        }
 
 
 _MAX_CYCLES: Final = 100
@@ -603,9 +794,15 @@ def _run_cycles(
     adaptive: bool,
 ) -> _CycleRun:
     """March the rod model cycle by cycle; with ``adaptive``, stop once periodic."""
-    dtheta = 2.0 * math.pi / points_per_cycle
-    card = np.full((4, points_per_cycle), np.nan)
-    previous = np.full(points_per_cycle, np.nan)
+    n = points_per_cycle
+    dtheta = 2.0 * math.pi / n
+    # Polished-rod positions at the time levels of one cycle, with the level before the
+    # first and the one after the last (the motion is periodic).
+    position = np.empty(n + 2)
+    position[1 : n + 1] = [motion.position(step * dtheta) for step in range(1, n + 1)]
+    position[0], position[n + 1] = position[n], position[1]
+    card = np.full((4, n), np.nan)
+    previous = np.full(n, np.nan)
     status: RodPumpStatus = "ok"
     stv_min, u_min, u_max = math.inf, math.inf, -math.inf
     cycle = step = 0
@@ -614,24 +811,16 @@ def _run_cycles(
         previous = card[1].copy()
         model.reset_extremes()
         u_min, u_max = math.inf, -math.inf
-        for step in range(1, points_per_cycle + 1):
-            theta = step * dtheta
-            model.update_velocities(motion.velocity(theta))
-            if not model.solve_plunger():
-                status = "plunger_not_converged"
-                break
-            u_min, u_max = min(u_min, model.stv), max(u_max, model.stv)
-            stv_min = min(stv_min, model.stv)
-            if model.stv <= 0.0:
+        for step in range(1, n + 1):
+            model.step(position[step - 1], position[step], position[step + 1])
+            stv = model.stv
+            u_min, u_max = min(u_min, stv), max(u_max, stv)
+            stv_min = min(stv_min, stv)
+            if stv <= 0.0:
                 status = "pump_tagging"
                 break
-            model.update_loads(track_extremes=True)
-            card[:, step - 1] = (
-                motion.position(theta),
-                model.f1[-1][-1],
-                model.u_pump,
-                model.f1[0][0],
-            )
+            model.track_extremes()
+            card[:, step - 1] = (position[step], model.surface_load, model.u_pump, model.pump_load)
         if status != "ok":
             card[:, step - 1 :] = np.nan  # the rest belongs to an earlier cycle
             break
@@ -644,7 +833,7 @@ def _run_cycles(
 
 def _check_inputs(
     *,
-    points_per_cycle: int,
+    points_per_cycle: int | None,
     cycles: int | None,
     discharge_pressure: float | None,
     intake_pressure: float,
@@ -656,7 +845,7 @@ def _check_inputs(
     damping_factor: float,
 ) -> None:
     """Validate the scalar inputs of :func:`simulate` (warn on suspicious units)."""
-    if not 2 <= points_per_cycle <= _MAX_POINTS_PER_CYCLE:
+    if points_per_cycle is not None and not 2 <= points_per_cycle <= _MAX_POINTS_PER_CYCLE:
         msg = f"points_per_cycle must be between 2 and {_MAX_POINTS_PER_CYCLE}"
         raise InvalidInputError(msg)
     if cycles is not None and cycles < 1:
@@ -684,32 +873,6 @@ def _check_inputs(
     check_pressure("wellhead_pressure", wellhead_pressure, stacklevel=4)
     check_temperature("pump_temperature", pump_temperature, stacklevel=4)
     check_temperature("surface_temperature", surface_temperature, stacklevel=4)
-
-
-def _under_resolved_message(
-    rods: RodString, motion: PolishedRodMotion, points_per_cycle: int
-) -> str:
-    """Which sections have fewer than two elements and the points per cycle they need."""
-    elements = _elements(rods, motion.period, points_per_cycle)
-    short = [
-        f"section {k + 1} ({sec.length:.4g} m)"
-        for k, (sec, m) in enumerate(zip(rods.sections, elements, strict=True))
-        if m < 2
-    ]
-    needed = minimum_points_per_cycle(rods, motion)
-    if needed <= _MAX_POINTS_PER_CYCLE:
-        remedy = f"use points_per_cycle >= {needed}"
-    else:
-        remedy = (
-            f"it would take points_per_cycle = {needed}, above the limit of "
-            f"{_MAX_POINTS_PER_CYCLE}: describe the short section as part of its neighbour"
-        )
-    return (
-        f"time step too large for the rod grid at points_per_cycle = {points_per_cycle}: "
-        f"{', '.join(short)} (top first) cannot be divided into two elements, so the "
-        "wave equation is not solved there and the result can be far from the solution "
-        f"(status 'under_resolved'); {remedy}"
-    )
 
 
 def _warn_about_result(
@@ -777,7 +940,7 @@ def simulate(
     surface_temperature: float,
     damping_viscosity: float,
     discharge_pressure: float | None = None,
-    points_per_cycle: int = 200,
+    points_per_cycle: int | None = None,
     cycles: int | None = None,
     damping_factor: float = 0.05,
     water_compressibility: float = WATER_COMPRESSIBILITY,
@@ -806,12 +969,13 @@ def simulate(
         consistent pair, pass the discharge pressure for the ``liquid_rate`` of a first
         run.
     points_per_cycle
-        Time steps per pumping cycle (also the number of card points), from 2 to
-        25,000. Every rod section needs at least two grid elements, which takes
-        :func:`minimum_points_per_cycle` points: about ``2 a period / L`` for the
-        shortest section of length ``L`` (``a`` = speed of sound in the rods), e.g. 770
-        for a 100 m section at 8 strokes/min. With fewer, the run is reported as
-        ``"under_resolved"``. The run time is proportional to ``points_per_cycle``.
+        Time steps per pumping cycle, which is also the number of points of each card
+        (at most 25,000). Default: :func:`default_points_per_cycle`, a time step of at
+        most 5 ms (1,500 points at 8 strokes/min), with which the peak and minimum
+        polished-rod loads are typically within a few tenths of a percent of their
+        values on a much finer grid (up to 1 % on the minimum load in the wells tested).
+        The error and the run time are roughly proportional to the time step and to its
+        inverse, respectively.
     cycles
         Number of cycles to simulate (the last one is returned). Default: run until
         the surface card is periodic (its loads change by less than 0.1 % of their
@@ -833,8 +997,10 @@ def simulate(
     Raises
     ------
     InvalidInputError
-        For non-physical inputs, and when the discharge pressure has to be computed
-        but the tubing traverse cannot reach the pump (see :func:`discharge_pressure`).
+        For non-physical inputs; when ``points_per_cycle`` is too small to divide the
+        rod string into two grid cells; and when the discharge pressure has to be
+        computed but the tubing traverse cannot reach the pump (see
+        :func:`discharge_pressure`).
 
     Warns
     -----
@@ -844,10 +1010,9 @@ def simulate(
     UnitsWarning
         If a pressure or temperature looks like psi/bar or °C/°F.
     SimulationWarning
-        If the intake pressure is not below the discharge pressure; if a rod section
-        has fewer than two grid elements or the simulation stops early (see
-        ``status``); if the plunger hardly moves; or if the polished-rod load becomes
-        negative.
+        If the intake pressure is not below the discharge pressure; if the simulation
+        stops early (see ``status``); if the plunger hardly moves; or if the
+        polished-rod load becomes negative.
 
     Examples
     --------
@@ -868,14 +1033,16 @@ def simulate(
     ...     rods, tubing, pump, motion, fluid,
     ...     intake_pressure=1.5e6, wellhead_pressure=1.0e6,
     ...     pump_temperature=340.0, surface_temperature=300.0,
-    ...     damping_viscosity=0.01, cycles=4, points_per_cycle=200,
+    ...     damping_viscosity=0.01,
     ... )
     >>> result.status
     'ok'
+    >>> len(result.surface_load)  # points of each card: 12 s in steps of 5 ms
+    2400
     >>> round(result.liquid_rate * 86400, 1)  # m³/d at stock-tank conditions
-    26.6
+    26.7
     >>> round(result.peak_polished_rod_load / 1e3, 1)  # kN
-    38.0
+    38.4
     """
     _check_inputs(
         points_per_cycle=points_per_cycle,
@@ -893,6 +1060,24 @@ def simulate(
     t_cycle = motion.period
     n_min = cycles if cycles is not None else int(15.0 / t_cycle + 1.0)
     n_max = cycles if cycles is not None else max(n_min, _MAX_CYCLES)
+    if points_per_cycle is None:
+        points_per_cycle = default_points_per_cycle(rods, motion)
+    cells = _cells(rods, t_cycle, points_per_cycle)
+    if cells < 2:
+        needed = _minimum_points(rods, t_cycle)
+        if needed > _MAX_POINTS_PER_CYCLE:
+            msg = (
+                f"the rod string ({rods.length:.4g} m) is too short for this pumping speed: "
+                f"dividing it into two grid cells would take points_per_cycle = {needed}, "
+                f"above the limit of {_MAX_POINTS_PER_CYCLE}"
+            )
+        else:
+            msg = (
+                f"points_per_cycle = {points_per_cycle} is too small for this rod string and "
+                f"pumping speed: it needs at least {needed} to divide the string into two "
+                "grid cells (the default, default_points_per_cycle(), is far larger)"
+            )
+        raise InvalidInputError(msg)
     dt = t_cycle / points_per_cycle
 
     if discharge_pressure is None:
@@ -929,6 +1114,7 @@ def simulate(
         # any chamber pressure is in equilibrium with the gas admitted.
         pump_fluid(fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es),
         dt=dt,
+        cells=cells,
         pd=pd,
         psuc=intake_pressure,
         wellhead_pressure=wellhead_pressure,
@@ -937,11 +1123,6 @@ def simulate(
         damping_factor=damping_factor,
         water_compressibility=water_compressibility,
     )
-    under_resolved = min(model.m) < 2
-    if under_resolved:
-        warnings.warn(
-            _under_resolved_message(rods, motion, points_per_cycle), SimulationWarning, stacklevel=2
-        )
     run = _run_cycles(model, motion, points_per_cycle, n_min, n_max, adaptive=cycles is None)
     card, previous, status = run.card, run.previous, run.status
     weight = model.rod_weight(rods.polished_rod_diameter, rods.weight_factor)
@@ -967,8 +1148,6 @@ def simulate(
         pump_displacement=displacement,
         liquid_rate=rate,
         discharge_pressure=pd,
-        # A run that stopped early says so; one that finished on a grid that is too
-        # coarse returns its numbers, marked.
-        status="under_resolved" if status == "ok" and under_resolved else status,
+        status=status,
         min_effective_load=prof["min_effective_load"],
     )

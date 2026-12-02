@@ -30,7 +30,7 @@ from rodlift.rodpump import (
     RodString,
     SurfaceMotion,
     Tubing,
-    minimum_points_per_cycle,
+    default_points_per_cycle,
     plunger_slippage,
     simulate,
     surface_liquid_rate,
@@ -198,6 +198,9 @@ CONDITIONS: dict[str, Any] = {
     "surface_temperature": 300.0,
     "damping_viscosity": 0.01,
 }
+# What the searches below check does not depend on the rod-string grid: a coarse one (the
+# default is 1,500 points per cycle at 8 strokes/min) keeps their simulations short.
+COARSE = 300
 
 
 @pytest.mark.slow
@@ -213,6 +216,7 @@ def test_rod_pump_operating_point_balances_pump_and_reservoir() -> None:
         pressure_below_pump=1.0e5,
         plunger_clearance=0.006 * IN,
         plunger_length=48 * IN,
+        points_per_cycle=COARSE,
         **CONDITIONS,
     )
     assert r.status == "ok"
@@ -220,8 +224,9 @@ def test_rod_pump_operating_point_balances_pump_and_reservoir() -> None:
     assert r.rate == pytest.approx(ipr.rate(r.bottomhole_pressure))
     # An independent run at the operating intake pressure delivers the same rate.
     run = simulate(
-        RODS, TUBING, PUMP, MOTION, FLUID, intake_pressure=r.intake_pressure, **CONDITIONS
-    )
+        RODS, TUBING, PUMP, MOTION, FLUID, intake_pressure=r.intake_pressure,
+        points_per_cycle=COARSE, **CONDITIONS,
+    )  # fmt: skip
     slip = float(
         plunger_slippage(
             plunger_diameter=PUMP.plunger_diameter,
@@ -269,12 +274,15 @@ DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
 def test_rod_pump_tagging_at_the_balance_is_not_ok() -> None:
     """The reported case: the pump tags wherever it would balance the inflow.
 
-    Above about 1.95 MPa of intake pressure the pump delivers 44 m³/d against an inflow
+    Above about 1.8 MPa of intake pressure the pump delivers 44 m³/d against an inflow
     of 39 m³/d, and below it the plunger hits the standing valve. The search used to end
     on that jump and call it "ok".
     """
     ipr = VogelIPR(20e6, 40 / 86_400)
-    conditions = {**CONDITIONS, "damping_viscosity": 0.001}
+    # 600 points per cycle (the default is 1,200 at 10 strokes/min): with fewer, the runs
+    # next to the tagging limit, where the plunger travels a good part of the valve
+    # spacing in one time step, take the full 100 cycles without becoming periodic.
+    conditions = {**CONDITIONS, "damping_viscosity": 0.001, "points_per_cycle": 600}
     pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.5)
     motion = SurfaceMotion(stroke_length=3.0, strokes_per_minute=10.0)
     with pytest.warns(SimulationWarning, match="the plunger hit the standing valve") as caught:
@@ -301,24 +309,54 @@ def test_rod_pump_that_would_flow_is_not_ok() -> None:
     # discharge pressure, where the well flows through the pump.
     ipr = LinearIPR(20e6, 40 / 86_400 / 5.0e6)
     with pytest.warns(SimulationWarning, match="the well would flow without the pump"):
-        r = rod_pump_operating_point(ipr, RODS, TUBING, PUMP, MOTION, FLUID, **CONDITIONS)
+        r = rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, FLUID, points_per_cycle=COARSE, **CONDITIONS
+        )
     assert r.status == "flowing"
     assert r.pump.status == "ok"
     assert r.intake_pressure > r.pump.discharge_pressure
     assert r.pump.liquid_rate == pytest.approx(r.rate, rel=1e-3)
 
 
-def test_rod_pump_needs_a_resolved_grid() -> None:
-    # The grid does not depend on the intake pressure, so the search cannot succeed: an
-    # error with the number of points needed, instead of thirty silent simulations.
+@pytest.mark.slow
+def test_rod_pump_operating_point_with_a_short_rod_section() -> None:
+    """100 m of sinker bars and the default grid: a search like any other.
+
+    The earlier grid needed 770 points per cycle for this string and the search refused
+    to start with fewer.
+    """
     sinker_bars = RodString(
         (*RODS.sections, RodSection(length=100.0, diameter=1.5 * IN)),
         polished_rod_diameter=1.25 * IN,
     )
-    assert minimum_points_per_cycle(sinker_bars, MOTION) == 770
     ipr = LinearIPR(6.0e6, 40 / 86_400 / 2.0e6)
-    with pytest.raises(InvalidInputError, match=r"points_per_cycle = 200 .* >= 770"):
-        rod_pump_operating_point(ipr, sinker_bars, TUBING, PUMP, MOTION, FLUID, **CONDITIONS)
+    r = rod_pump_operating_point(ipr, sinker_bars, TUBING, PUMP, MOTION, DEAD_OIL, **CONDITIONS)
+    assert r.status == "ok"
+    assert r.pump.status == "ok"
+    assert len(r.pump.surface_load) == default_points_per_cycle(sinker_bars, MOTION) == 1500
+    assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
+    assert r.pump.liquid_rate == pytest.approx(r.rate, rel=2e-3)  # the search's tolerance
+    # The 200 points per cycle that used to be refused (seven cells, each longer than the
+    # sinker bars) find the same balance: here the two searches end at the same intake
+    # pressure, with deliveries 0.06 % apart. The peak load there is 0.65 % lower.
+    coarse = rod_pump_operating_point(
+        ipr, sinker_bars, TUBING, PUMP, MOTION, DEAD_OIL, points_per_cycle=200, **CONDITIONS
+    )
+    assert coarse.status == "ok"
+    assert coarse.rate == pytest.approx(r.rate, rel=3e-3)
+    assert coarse.pump.liquid_rate == pytest.approx(coarse.rate, rel=2e-3)
+    assert coarse.pump.peak_polished_rod_load == pytest.approx(
+        r.pump.peak_polished_rod_load, rel=0.013
+    )
+
+
+def test_rod_pump_grid_too_coarse_for_any_intake_pressure() -> None:
+    # Fewer than two cells along the rod string: the error of the first simulation.
+    ipr = LinearIPR(6.0e6, 40 / 86_400 / 2.0e6)
+    with pytest.raises(InvalidInputError, match=r"points_per_cycle = 50 is too small"):
+        rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, FLUID, points_per_cycle=50, **CONDITIONS
+        )
 
 
 def _result(displacement: float, status: RodPumpStatus = "ok") -> RodPumpResult:

@@ -50,7 +50,7 @@ from rodlift.pvt import BlackOil
 from rodlift.rodpump.intake import surface_liquid_rate
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
-from rodlift.rodpump.simulate import RodPumpResult, minimum_points_per_cycle, simulate
+from rodlift.rodpump.simulate import RodPumpResult, simulate
 from rodlift.rodpump.slippage import SlippageMethod, plunger_slippage
 from rodlift.traverse import Pipe, pressure_traverse
 
@@ -346,8 +346,9 @@ class RodPumpOperatingPoint:
           pressures where delivery would balance supply; the point returned is the
           highest intake pressure found at which it tags (above it the pump delivers
           more than the reservoir supplies, so the well draws down into tagging);
-        * ``"plunger_not_converged"``: likewise, with simulations whose plunger
-          boundary condition could not be solved;
+        * ``"plunger_not_converged"``: no longer returned (since 0.4.0 the plunger
+          equation of the simulator is solved in closed form); the value will be removed
+          in rodlift 1.0;
         * ``"not_converged"``: no intake pressure was found at which delivery and
           supply agree within the tolerance (the delivery jumps past the supply).
     """
@@ -379,7 +380,7 @@ def rod_pump_operating_point(
     plunger_length: float | None = None,
     slippage_method: SlippageMethod = "patterson_2007",
     slippage_viscosity: float | None = None,
-    points_per_cycle: int = 200,
+    points_per_cycle: int | None = None,
     tolerance: float = 1e-3,
 ) -> RodPumpOperatingPoint:
     """Rate and pump intake pressure at which a rod pump matches the well's inflow.
@@ -438,11 +439,9 @@ surface_temperature, damping_viscosity, points_per_cycle
     ------
     InvalidInputError
         If the reservoir pressure is too low for the well to produce above the minimum
-        intake pressure; if ``points_per_cycle`` is too small to give every rod section
-        two grid elements (the message gives the smallest value that does, see
-        :func:`~rodlift.rodpump.minimum_points_per_cycle`), since the simulations would
-        not be reliable at any intake pressure; or if the tubing traverse for the
-        discharge pressure cannot reach the pump.
+        intake pressure; if ``points_per_cycle`` is too small to divide the rod string
+        into two grid cells; or if the tubing traverse for the discharge pressure cannot
+        reach the pump.
 
     Warns
     -----
@@ -475,15 +474,6 @@ surface_temperature, damping_viscosity, points_per_cycle
         msg = (
             "the reservoir pressure less pressure_below_pump is not above the minimum "
             "intake pressure: the well cannot produce"
-        )
-        raise InvalidInputError(msg)
-    needed = minimum_points_per_cycle(rods, motion)
-    if points_per_cycle < needed:
-        # The grid does not depend on the intake pressure: every trial would be wrong.
-        msg = (
-            f"points_per_cycle = {points_per_cycle} is too small for this rod string and "
-            f"pumping speed: the shortest rod section needs points_per_cycle >= {needed} to "
-            "be divided into two grid elements (see rodlift.rodpump.minimum_points_per_cycle)"
         )
         raise InvalidInputError(msg)
     viscosity = damping_viscosity if slippage_viscosity is None else slippage_viscosity

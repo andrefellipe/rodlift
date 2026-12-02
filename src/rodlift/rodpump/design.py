@@ -58,6 +58,7 @@ from types import MappingProxyType
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
+from numpy.typing import NDArray
 
 from rodlift import units
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
@@ -226,6 +227,24 @@ def _per_section(value: float | Sequence[float], n: int, name: str) -> list[floa
     return [float(value)] * n
 
 
+def _section_of_each_point(depth: FloatArray, sections: int) -> NDArray[np.intp] | None:
+    """Section (0 = top) of each envelope point, from the repeated depths at the shoulders.
+
+    The envelope of :func:`simulate` runs along the string and repeats the depth of
+    every change of diameter. ``None`` if the depths do not have that form (the nodes of
+    :func:`diagnose`, an envelope built by hand): the points are then assigned by depth
+    alone.
+    """
+    repeats = np.flatnonzero(np.diff(depth) == 0.0)
+    if len(repeats) != sections - 1 or len(depth) < 2:
+        return None
+    upward = depth[0] > depth[-1]  # pump end first
+    owner = np.zeros(len(depth), dtype=np.intp)
+    for i in repeats:
+        owner[i + 1 :] += 1
+    return sections - 1 - owner if upward else owner
+
+
 def rod_string_loading(
     result: RodPumpResult | DiagnosticResult,
     rods: RodString,
@@ -239,9 +258,12 @@ def rod_string_loading(
 
     The minimum and maximum loads along the string of a :func:`~rodlift.rodpump.simulate`
     or :func:`~rodlift.rodpump.diagnose` result are divided by the area of the section
-    they belong to (a node at a taper junction counts for both sections), and
-    ``S_max/S_a`` is evaluated at every node with :func:`goodman_allowable_stress`; each
-    section reports its most heavily loaded node.
+    they belong to, and ``S_max/S_a`` is evaluated at every point with
+    :func:`goodman_allowable_stress`; each section reports its most heavily loaded point.
+    Where the rod diameter changes, a ``simulate`` result has two points, with the loads
+    just below and just above the shoulder (they differ by the fluid pressure on it):
+    each section takes the point on its own side. A single point there, as in a
+    ``diagnose`` result, counts for both sections.
 
     The two checks use different loads. The Goodman check uses the **true** load (axial
     force in the rod, ``min_load`` and ``max_load``), as the published examples do.
@@ -305,10 +327,15 @@ def rod_string_loading(
         k: [] for k in ("top", "smax", "smin", "sa", "load", "sf_act")
     }
     compression: list[bool] = []
+    # A change of rod diameter appears twice in the envelope, with the loads just below
+    # and just above the shoulder: each section takes the point on its own side.
+    owner = _section_of_each_point(depth, len(rods.sections))
     top = 0.0
-    for sec, t, der in zip(rods.sections, strengths, deratings, strict=True):
+    for k, (sec, t, der) in enumerate(zip(rods.sections, strengths, deratings, strict=True)):
         bottom = top + sec.length
         inside = (depth >= top - tol) & (depth <= bottom + tol) & np.isfinite(lo + hi)
+        if owner is not None:
+            inside &= owner == k
         if not np.any(inside):
             msg = "the result has no nodes in a rod section"
             raise InvalidInputError(msg)

@@ -441,7 +441,7 @@
    "plunger_length:KEYWORD_ONLY=None",
    "slippage_method:KEYWORD_ONLY='patterson_2007'",
    "slippage_viscosity:KEYWORD_ONLY=None",
-   "points_per_cycle:KEYWORD_ONLY=200",
+   "points_per_cycle:KEYWORD_ONLY=None",
    "tolerance:KEYWORD_ONLY=0.001"
   ],
   "tubing_outflow": [
@@ -1294,6 +1294,10 @@
    "tubing_inner_diameter:KEYWORD_ONLY",
    "plunger_area:KEYWORD_ONLY"
   ],
+  "default_points_per_cycle": [
+   "rods:POSITIONAL_OR_KEYWORD",
+   "motion:POSITIONAL_OR_KEYWORD"
+  ],
   "diagnose": [
    "rods:POSITIONAL_OR_KEYWORD",
    "surface_position:POSITIONAL_OR_KEYWORD",
@@ -1465,7 +1469,7 @@
    "surface_temperature:KEYWORD_ONLY",
    "damping_viscosity:KEYWORD_ONLY",
    "discharge_pressure:KEYWORD_ONLY=None",
-   "points_per_cycle:KEYWORD_ONLY=200",
+   "points_per_cycle:KEYWORD_ONLY=None",
    "cycles:KEYWORD_ONLY=None",
    "damping_factor:KEYWORD_ONLY=0.05",
    "water_compressibility:KEYWORD_ONLY=4.9e-10"

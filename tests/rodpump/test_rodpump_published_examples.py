@@ -7,9 +7,10 @@
   factor 0.1; its minimum polished-rod load comes out lower than RP 11L's (wider load
   range), so that comparison has a wider tolerance.
 
-All cases use the default (conventional-unit) polished-rod motion, a fluid of the stated
-specific gravity, no annulus viscosity (Gibbs damping only, as in the examples), and in
-the RP 11L cases the discharge and intake pressures implied by the stated fluid level.
+All cases use the default (conventional-unit) polished-rod motion, the default grid of
+the simulator (a time step of 5 ms), a fluid of the stated specific gravity, no annulus
+viscosity (Gibbs damping only, as in the examples), and in the RP 11L cases the discharge
+and intake pressures implied by the stated fluid level.
 
 Takacs, G. (2015). *Sucker-Rod Pumping Handbook: Production Engineering Fundamentals
 and Long-Stroke Rod Pumping*. Gulf Professional Publishing, Waltham, MA.
@@ -65,7 +66,7 @@ def _run(
         r = simulate(
             rods, tubing, pump, motion, _fluid(sg),
             pump_temperature=300.0, surface_temperature=300.0, damping_viscosity=0.0,
-            damping_factor=damping, points_per_cycle=800, **kw,
+            damping_factor=damping, **kw,
         )  # fmt: skip
     assert r.status == "ok"
     prhp = abs(float(_trapezoid(r.surface_load, r.surface_position))) / motion.period / HP
@@ -88,7 +89,8 @@ def test_example_4_12_predictive_cards() -> None:
         intake_pressure=ATM, wellhead_pressure=ATM,
     )  # fmt: skip
     hydraulic = r.pump_displacement * (r.discharge_pressure - ATM) / HP
-    assert r.peak_polished_rod_load / LBF == pytest.approx(18_263, rel=0.02)
+    # Printed to the pound: 18,313 lb here, and 18,330 lb on a grid 16 times finer.
+    assert r.peak_polished_rod_load / LBF == pytest.approx(18_263, rel=0.01)
     assert r.minimum_polished_rod_load / LBF == pytest.approx(6_200, rel=0.05)  # Fig. 4.11
     assert prhp == pytest.approx(9.7, rel=0.03)
     assert hydraulic == pytest.approx(7.7, rel=0.03)

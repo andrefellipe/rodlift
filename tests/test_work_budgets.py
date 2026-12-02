@@ -70,14 +70,16 @@ def _count_properties(monkeypatch: pytest.MonkeyPatch) -> _Counter:
 
 
 def test_simulate_fluid_property_evaluations(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Three cycles on the default grid: 1,500 time steps per cycle at 8 strokes/min.
     counter = _count_properties(monkeypatch)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
         result = simulate(
             RODS, TUBING, PUMP, MOTION, GASSY, intake_pressure=1.5e6, discharge_pressure=8e6,
-            points_per_cycle=400, cycles=3, **CONDITIONS,
+            cycles=3, **CONDITIONS,
         )  # fmt: skip
     assert result.status == "ok"
+    assert len(result.surface_load) == 1500
     print(f"simulate: {counter.calls} property evaluations")
     assert counter.calls <= BUDGETS["simulate"]
 
@@ -137,10 +139,21 @@ def test_rod_pump_operating_point_simulations(monkeypatch: pytest.MonkeyPatch) -
 
 
 BUDGETS: dict[str, int] = {  # measured count in the comment
-    "simulate": 900,  # 744
+    # 2761. The chamber-fluid terms are evaluated at every time step while both valves
+    # are closed, and the default grid of the rod-string solver of 0.4.0 has 7.5 times
+    # the time steps of the earlier default (1,500 per cycle against 200 at 8
+    # strokes/min), for loads within tenths of a percent instead of several percent. The
+    # count per time step did not change: 733 at the 400 points per cycle this test used
+    # before, against 744 then. A table of those terms is to replace the evaluations in
+    # the next change, which is expected to bring this budget below its earlier 900.
+    "simulate": 3450,
     "traverse_hagedorn_brown_modified": 190,  # 150
     "traverse_beggs_brill": 190,  # 150
     "traverse_duns_ros": 190,  # 151
     "operating_point": 70,  # 56: 40 scanned rates and 16 bisection steps
-    "rod_pump_operating_point": 14,  # 11
+    # 9 on the default grid (11 with the earlier scheme and its default, 12 with 200 to
+    # 400 points per cycle now). The number of simulations did not grow, but each one
+    # takes the time steps of the default grid, so the search costs several times more
+    # until the change described above.
+    "rod_pump_operating_point": 14,
 }

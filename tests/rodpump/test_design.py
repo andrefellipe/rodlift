@@ -239,6 +239,46 @@ def test_tapered_string_sections_and_validation() -> None:
         rod_string_loading(_envelope(depth * 2.0, lo, hi), rods)
 
 
+def test_each_section_takes_the_point_on_its_own_side_of_a_shoulder() -> None:
+    """A change of diameter appears twice in the envelope, with two different loads.
+
+    simulate() gives the load just below the shoulder and the load just above it, which
+    differ by the fluid pressure on the shoulder: by kilonewtons at the top of sinker
+    bars. Each section is checked with the load in its own rods.
+    """
+    rods = RodString(
+        (RodSection(length=400.0, diameter=0.75 * IN), RodSection(length=600.0, diameter=1.5 * IN)),
+        polished_rod_diameter=1.25 * IN,
+    )
+    top, bars = rods.sections
+    depth = np.array([1000.0, 700.0, 400.0, 400.0, 200.0, 0.0])  # pump end first
+    lo = np.array([1.0, 2.0, 3.0, 13.0, 14.0, 15.0]) * 1e3
+    # The load above the shoulder (index 3) is the larger one: taking it for the bars
+    # would give 40 kN at their top instead of 30 kN.
+    hi = np.array([10.0, 20.0, 30.0, 40.0, 39.0, 38.0]) * 1e3
+    res = rod_string_loading(_envelope(depth, lo, hi), rods)
+    assert res.max_stress == pytest.approx([40e3 / top.area, 30e3 / bars.area], rel=1e-15)
+    assert res.min_stress == pytest.approx([13e3 / top.area, 3e3 / bars.area], rel=1e-15)
+    # The load below the shoulder (index 2) is the larger one: taking it for the rods
+    # above would give 50 kN at their bottom instead of 40 kN.
+    hi[2] = 50e3
+    res = rod_string_loading(_envelope(depth, lo, hi), rods)
+    assert res.max_stress == pytest.approx([40e3 / top.area, 50e3 / bars.area], rel=1e-15)
+    # The compression flag follows the same rule, in either order of the points.
+    for index, expected in ((2, (False, True)), (3, (True, False))):
+        effective = lo.copy()
+        effective[index] = -1.0e3
+        pump_first = _envelope(depth, lo, hi, effective)
+        surface_first = _envelope(depth[::-1], lo[::-1], hi[::-1], effective[::-1])
+        assert rod_string_loading(pump_first, rods).in_compression == expected
+        assert rod_string_loading(surface_first, rods).in_compression == expected
+    # An envelope with a single point at the shoulder, as diagnose() returns: that point
+    # counts for both sections.
+    once = [0, 1, 2, 4, 5]
+    res = rod_string_loading(_envelope(depth[once], lo[once], hi[once]), rods)
+    assert res.max_stress == pytest.approx([50e3 / top.area, 50e3 / bars.area], rel=1e-15)
+
+
 # --- Compression: effective load ---------------------------------------------------------
 TWO_TAPERS = RodString(
     (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=900.0, diameter=0.75 * IN)),
@@ -370,7 +410,7 @@ def test_compression_follows_the_effective_load_only(
     for name in ("top_depth", "max_stress", "min_stress", "allowable_stress", "loading_percent"):
         np.testing.assert_array_equal(getattr(check, name), getattr(plain, name))
     rounding = 1e-9 * float(np.max(np.abs(hi_a)))
-    top, bottom = effective[2:], effective[:4]  # the junction nodes count for both
+    top, bottom = effective[3:], effective[:3]  # each junction point on its own side
     assert check.in_compression == (
         bool(np.any(top < -rounding)),
         bool(np.any(bottom < -rounding)),
@@ -378,8 +418,8 @@ def test_compression_follows_the_effective_load_only(
     assert check.ok == (all(check.passed) and not any(check.in_compression))
     # Without the effective load the true load decides, as for hand-made envelopes.
     assert plain.in_compression == (
-        bool(np.any(lo_a[2:] < -rounding)),
-        bool(np.any(lo_a[:4] < -rounding)),
+        bool(np.any(lo_a[3:] < -rounding)),
+        bool(np.any(lo_a[:3] < -rounding)),
     )
 
 

@@ -81,5 +81,5 @@ atol = 1e-3       # psi
 # relative to the plunger stroke (the reference evaluates PVT in single precision).
 # --------------------------------------------------------------------------- #
 [rodpump]
-rtol = 2e-4
+rtol = 5e-5
 atol = 1e-6

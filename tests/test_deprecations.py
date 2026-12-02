@@ -23,6 +23,8 @@ from rodlift.rodpump import (
     RodString,
     SurfaceMotion,
     Tubing,
+    default_points_per_cycle,
+    minimum_points_per_cycle,
     simulate,
 )
 from rodlift.traverse import Rates, flow_state, shiu_beggs_relaxation_distance
@@ -66,7 +68,12 @@ def test_simulate_fluid_viscosity() -> None:
 
 def test_operating_point_viscosities() -> None:
     ipr = LinearIPR(6.0e6, 40 / 86_400 / 2.0e6)
-    kw = {"plunger_clearance": 0.004 * IN, "plunger_length": 48 * IN, **CONDITIONS}
+    kw = {
+        "plunger_clearance": 0.004 * IN,
+        "plunger_length": 48 * IN,
+        "points_per_cycle": 200,  # the renamed arguments do not depend on the grid
+        **CONDITIONS,
+    }
     new = _quiet(
         rod_pump_operating_point, ipr, RODS, TUBING, PUMP, MOTION, FLUID,
         damping_viscosity=0.01, slippage_viscosity=0.002, **kw,
@@ -81,6 +88,21 @@ def test_operating_point_viscosities() -> None:
         "rod_pump_operating_point(): 'liquid_viscosity' is renamed 'slippage_viscosity'",
     }
     assert old.rate == new.rate
+
+
+def test_minimum_points_per_cycle() -> None:
+    # Since 0.4.0 the grid resolves a rod section of any length: there is no number of
+    # points below which a short section is not solved, only the two cells the scheme needs.
+    with pytest.warns(DeprecationWarning, match="removed in rodlift 1.0") as record:
+        n = minimum_points_per_cycle(RODS, MOTION)
+    assert "use default_points_per_cycle()" in str(record[0].message)
+    assert n == 77  # 2 a T / L = 76.997 for 1,000 m at 8 strokes/min
+    assert n < default_points_per_cycle(RODS, MOTION) == 1500
+    kw = {"intake_pressure": 1.5e6, "damping_viscosity": 0.01, "cycles": 1, **CONDITIONS}
+    result = _quiet(simulate, RODS, TUBING, PUMP, MOTION, FLUID, points_per_cycle=n, **kw)
+    assert len(result.surface_load) == n
+    with pytest.raises(InvalidInputError, match="needs at least 77 to divide the string"):
+        simulate(RODS, TUBING, PUMP, MOTION, FLUID, points_per_cycle=n - 1, **kw)
 
 
 def test_z_factor_tolerance_names() -> None:
@@ -159,5 +181,6 @@ def test_warnings_point_at_the_caller() -> None:
             area_factor=0.03, unbalance_pressure=5e5, pressure_bottom=2e6, pressure_top=1.8e6
         )
         _ = cb.pressure_top
-    assert len(record) == 5
+        minimum_points_per_cycle(RODS, MOTION)
+    assert len(record) == 6
     assert {w.filename for w in record} == {__file__}

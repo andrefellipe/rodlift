@@ -12,7 +12,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from rodlift.exceptions import InvalidInputError, RodliftWarning, SimulationWarning
+from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable
 from rodlift.rodpump import (
     Pump,
@@ -24,12 +24,10 @@ from rodlift.rodpump import (
     damping_coefficients,
     discharge_pressure,
     free_gas_fraction,
-    minimum_points_per_cycle,
     pump_fluid,
     simulate,
 )
 from rodlift.rodpump.damping import annulus_k1, annulus_k2
-from rodlift.rodpump.simulate import _elements
 
 IN = 0.0254
 RODS = RodString(
@@ -248,127 +246,32 @@ def test_more_damping_adds_drag_both_ways() -> None:
     assert high.minimum_polished_rod_load < low.minimum_polished_rod_load
 
 
-def test_coarse_grid_warns() -> None:
-    with pytest.warns(SimulationWarning, match=r"sections? 1 .* use points_per_cycle >= 129"):
-        r = simulate(
+def test_grid_with_fewer_than_two_cells_is_an_error() -> None:
+    # 50 steps of 0.15 s: a stress wave travels 770 m in one step, more than half of the
+    # 1,300 m string, which then cannot be divided into the two cells the scheme needs.
+    with pytest.raises(
+        InvalidInputError, match=r"points_per_cycle = 50 is too small .* at least 60"
+    ):
+        simulate(
             RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=1.5e6,
             wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
             damping_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
         )  # fmt: skip
-    assert r.status == "under_resolved"
 
 
-# A 100 m section of sinker bars: 2 a T / L = 770 points at 8 strokes/min.
-SINKER_BARS = RodString(
-    (
-        RodSection(length=700.0, diameter=0.875 * IN),
-        RodSection(length=700.0, diameter=0.75 * IN),
-        RodSection(length=100.0, diameter=1.5 * IN),
-    ),
-    polished_rod_diameter=1.25 * IN,
-)
-
-
-def test_under_resolved_section_is_not_ok() -> None:
-    """One element in the bottom section: the numbers are returned, marked and explained."""
-    assert minimum_points_per_cycle(SINKER_BARS, MOTION) == 770
-    r, messages = _simulate_warning(
-        rods=SINKER_BARS, discharge_pressure=1.5e7, points_per_cycle=200, cycles=2
-    )
-    assert r.status == "under_resolved"
-    assert np.all(np.isfinite(r.surface_load))
-    grid = [m for m in messages if "rod grid" in m]
-    assert len(grid) == 1
-    assert "points_per_cycle = 200" in grid[0]
-    assert "section 3 (100 m)" in grid[0]
-    assert "section 1" not in grid[0]
-    assert "use points_per_cycle >= 770" in grid[0]
-    # At the stated number of points the grid is fine: no status, no warning.
-    r, messages = _simulate_warning(
-        rods=SINKER_BARS, discharge_pressure=1.5e7, points_per_cycle=770, cycles=2
-    )
-    assert r.status == "ok"
-    assert not any("rod grid" in m for m in messages)
-
-
-@pytest.mark.slow
-def test_resolved_grids_agree_where_the_coarse_one_does_not() -> None:
-    """The reported case: 103 kN on the coarse grid against 78 kN on resolved ones."""
-    peak, rate = {}, {}
-    for points in (200, 770, 1000):
-        r, _ = _simulate_warning(
-            rods=SINKER_BARS, discharge_pressure=1.5e7, points_per_cycle=points
-        )
-        peak[points], rate[points] = r.peak_polished_rod_load, r.liquid_rate * 86_400
-    assert peak[770] == pytest.approx(peak[1000], rel=0.01)
-    assert rate[770] == pytest.approx(rate[1000], rel=0.01)
-    assert peak[200] > 1.25 * peak[1000]
-    assert rate[200] < 0.6 * rate[1000]
-
-
-def test_a_stopped_run_keeps_its_status_on_a_coarse_grid() -> None:
-    # A run that stops keeps the status of the stop, also on a grid that is too coarse.
-    deep = RodString(
-        (
-            RodSection(length=1200.0, diameter=0.875 * IN),
-            RodSection(length=1300.0, diameter=0.75 * IN),
-        ),
-        polished_rod_diameter=1.25 * IN,
-    )
-    r, messages = _simulate_warning(
-        rods=deep,
-        pump=Pump(plunger_diameter=2.25 * IN, dead_space=0.005),
-        tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False),
-        intake_pressure=3.0e5,
-        wellhead_pressure=2.0e6,
-        points_per_cycle=60,
-    )
-    assert any("rod grid" in m for m in messages)
-    assert r.status == "pump_tagging"
-
-
-def test_section_too_short_for_any_grid() -> None:
-    # A 1 m section would need more points than simulate accepts: say what to do.
-    stub = RodString(
-        (RodSection(length=1299.0, diameter=0.875 * IN), RodSection(length=1.0, diameter=1.5 * IN)),
-        polished_rod_diameter=1.25 * IN,
-    )
-    needed = minimum_points_per_cycle(stub, MOTION)
-    assert needed > 25_000
-    r, messages = _simulate_warning(rods=stub, discharge_pressure=1.0e7, cycles=1)
-    assert r.status == "under_resolved"
-    assert any(f"points_per_cycle = {needed}, above the limit of 25000" in m for m in messages)
-    assert any("part of its neighbour" in m for m in messages)
-
-
-@settings(max_examples=200, deadline=None)
-@given(
-    lengths=st.lists(st.floats(5.0, 3000.0), min_size=1, max_size=4),
-    spm=st.floats(1.0, 20.0),
-    modulus=st.floats(5.0e10, 2.2e11),
-)
-def test_minimum_points_per_cycle_is_the_threshold(
-    lengths: list[float], spm: float, modulus: float
-) -> None:
-    """Two elements in every section at the number returned, and not with one point less."""
-    rods = RodString(
-        tuple(RodSection(length=x, diameter=0.875 * IN) for x in lengths),
-        polished_rod_diameter=1.25 * IN,
-        elastic_modulus=modulus,
-    )
-    motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=spm)
-    n = minimum_points_per_cycle(rods, motion)
-    assert n >= 2
-    assert min(_elements(rods, motion.period, n)) >= 2
-    if n > 2:
-        assert min(_elements(rods, motion.period, n - 1)) < 2
-    # The shortest section sets it: 2 a T / L, rounded up.
-    exact = 2.0 * rods.sound_speed * motion.period / min(lengths)
-    assert abs(n - max(math.ceil(exact), 2)) <= 1
-    # No element is shorter than the distance a wave travels in a time step.
-    step = rods.sound_speed * motion.period / n
-    for length, m in zip(lengths, _elements(rods, motion.period, n), strict=True):
-        assert length / m >= step * (1.0 - 1e-12)
+def test_rod_string_too_short_for_any_grid_is_an_error() -> None:
+    # A 2 m string: a stress wave crosses it in 0.4 ms, so two cells would take more
+    # time steps per cycle than simulate accepts. The default (the cap) is not enough
+    # either, and the message says what is wrong instead of asking for more points.
+    stub = RodString((RodSection(length=2.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN)
+    with pytest.raises(
+        InvalidInputError, match=r"rod string \(2 m\) is too short .* above the limit of 25000"
+    ):
+        simulate(
+            stub, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=1.5e6,
+            wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
+            damping_viscosity=0.01, discharge_pressure=1.0e7,
+        )  # fmt: skip
 
 
 def test_discharge_pressure_needs_a_complete_traverse() -> None:
@@ -397,7 +300,7 @@ def test_flowing_well_warns() -> None:
         simulate(
             RODS, TUBING, PUMP, MOTION, DEAD_OIL, intake_pressure=2.0e7,
             wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
-            damping_viscosity=0.01, points_per_cycle=50, discharge_pressure=1.0e7,
+            damping_viscosity=0.01, points_per_cycle=100, discharge_pressure=1.0e7,
         )  # fmt: skip
 
 
@@ -542,7 +445,7 @@ def test_chamber_fluid_terms_match_public_functions() -> None:
 
     model = _RodModel(
         RODS, TUBING, SEPARATOR_PUMP, GASSY,
-        dt=0.01, pd=8e6, psuc=1.5e6, wellhead_pressure=1e6, pump_temperature=340.0,
+        dt=0.01, cells=20, pd=8e6, psuc=1.5e6, wellhead_pressure=1e6, pump_temperature=340.0,
         damping_viscosity=0.01, damping_factor=0.05, water_compressibility=5e-10,
     )  # fmt: skip
     # The model holds the admitted fluid: separation is applied before, not again here.
@@ -614,16 +517,6 @@ def test_surface_motion_periodic_and_velocity_is_the_derivative(
     h = 1e-5
     dx = (motion.position(theta + h) - motion.position(theta - h)) / (2 * h)
     np.testing.assert_allclose(motion.velocity(theta), motion.angular_speed * dx, atol=1e-7 * s)
-
-
-def test_plunger_root_solver_exits() -> None:
-    from rodlift.rodpump.simulate import _root  # noqa: PLC0415
-
-    assert _root(lambda x: x, 0.0, 1.0, 1e-9) == 0.0  # first guess is the root
-    assert _root(lambda x: x - 1.0, 0.0, 1.0, 1e-9) == 1.0  # second guess is the root
-    root = _root(lambda x: x * x - 2.0, 0.0, 3.0, 1e-6)  # the tolerance simulate uses
-    assert root == pytest.approx(math.sqrt(2.0), abs=1e-5)
-    assert _root(math.exp, 0.0, 1.0, 1e-9) is None  # no root
 
 
 def test_scalar_results_are_plain_floats() -> None:

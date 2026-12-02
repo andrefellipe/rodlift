@@ -102,11 +102,21 @@ each one has been checked.
   separation, anchored or unanchored tubing. The intake pressure is an input: a
   pumped-off well (fluid pound from a falling fluid level) is not modelled. Pump
   tagging is detected and stops the run.
-- **Rod grid.** The explicit scheme needs at least two grid elements in every rod
-  section, which sets a minimum number of time steps per cycle
-  (`minimum_points_per_cycle`); a run with fewer is returned with the status
-  `"under_resolved"` and a warning, and its numbers are not reliable. A section too
-  short even for 25,000 steps per cycle has to be described as part of its neighbour.
+- **Rod grid.** The rod string is divided into equal cells sized by the time step, and a
+  change of rod diameter may fall inside a cell: a rod section of any length is
+  resolved. With the default time step of at most 5 ms (`default_points_per_cycle`) the
+  peak and minimum polished-rod loads are typically within a few tenths of a percent of
+  their values on a much finer grid (up to 1 % on the minimum load in the wells tested),
+  and the plunger stroke within a hundredth of a percent. The scheme is second-order
+  accurate where the solution is smooth; at the sharp corners that the valves put on the
+  loads, the error falls in proportion to the time step.
+- **Discharge pressure.** When it is not given, the pump discharge pressure comes from a
+  pressure traverse of the tubing, described as a pipe whose diameter is the tubing inner
+  diameter less the diameter of the bottom rod section, over its whole length. The flow
+  area is then about half the true one (for 2⅞ in tubing and ¾ in rods), which matters
+  little for dead oil and a great deal for gassy wells; and a rod string that ends in
+  sinker bars gives their diameter to the whole tubing (16.9 against 15.1 MPa in a
+  1,500 m example). In both cases pass `discharge_pressure`.
 
 ## Inflow performance and nodal analysis
 
@@ -129,8 +139,7 @@ each one has been checked.
 - Results are computed in double precision and checked against a separately maintained
   single-precision reference implementation; agreement is a few parts in 10⁵.
 - Iterative solvers report non-convergence with `ConvergenceWarning`; traverses and
-  rod-pump runs that stop early, or whose grid is too coarse, report it with a warning
-  and a `status` field.
+  rod-pump runs that stop early report it with a warning and a `status` field.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
