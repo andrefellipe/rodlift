@@ -3706,12 +3706,17 @@ loads, the error falls in proportion to the time step. Doty &amp; Schmidt
 [DotySchmidt1983]</em> describe a related formulation based on the method of
 characteristics.</p>
 <p>The upper boundary follows the polished-rod motion of the pumping unit; the lower
-boundary is the pump, whose chamber pressure follows from a volume balance of the liquid,
-the free gas and — for unanchored tubing — the tubing stretch, bounded by the intake and
-discharge pressures through the standing and travelling valves. The plunger is the lowest
-node, a half cell on which the fluid load acts; that load enters the equation of motion
-implicitly, so that the time step is not limited by the stiffness of a chamber full of
-liquid.</p>
+boundary is the pump. The fluid in its chamber changes only through an open valve: the
+travelling valve opens when that fluid would not fit in the chamber at the discharge
+pressure, the standing valve when it would not fill it at the intake pressure. While both
+are closed the chamber holds a fixed mass, and its pressure is the one at which that mass
+fills the chamber, whose length follows the plunger and — for unanchored tubing — the
+stretch of the tubing. The fluid then keeps the composition it had at the intake: its
+free gas is compressed and expanded by the gas law and none of it dissolves, for lack of
+time [Takacs2015]_; the oil and the water follow their compressibilities. The plunger is
+the lowest node, a half cell on which the fluid load acts; that load enters the equation
+of motion implicitly, so that the time step is not limited by the stiffness of a chamber
+full of liquid.</p>
 <p>.. [#stability] With one rod material, the largest natural frequency <code>ω</code> of a cell of
    length <code>h</code> satisfies <code>ω² = (1/S)(1/m₋ + 1/m₊) ≤ 4 a² / h²</code> (<code>S</code> = its compliance,
    <code>m₋</code> and <code>m₊</code> = its contributions to the masses of its two nodes), by the
@@ -3724,7 +3729,9 @@ liquid.</p>
   <p>.. [Gibbs1963] Gibbs, S.G. (1963). "Predicting the behavior of sucker-rod pumping
    systems." <em>J. Pet. Technol.</em>, 15(7), 769-778.
 .. [DotySchmidt1983] Doty, D.R. and Schmidt, Z. (1983). "An improved model for sucker
-   rod pumping." <em>SPE J.</em>, 23(1), 33-41.</p>
+   rod pumping." <em>SPE J.</em>, 23(1), 33-41.
+.. [Takacs2015] Takacs, G. (2015). <em>Sucker-Rod Pumping Handbook</em>. Gulf Professional
+   Publishing. Sec. 6.4 (gas interference), Eq. 6.44.</p>
 </details>
 
 
@@ -3774,6 +3781,8 @@ liquid.</p>
     <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">status</span><span class="p">:</span> <span class="n">RodPumpStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
     <span class="n">min_effective_load</span><span class="p">:</span> <span class="n">FloatArray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pump_stroke</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">effective_pump_stroke</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -3858,15 +3867,15 @@ last cycle, N.</p>
             <td>
               <div class="doc-md-description">
                 <p>Minimum effective load at each depth, N: the true axial load <code>min_load</code> plus
-the tubing fluid pressure there times the rod cross-section. The true load of a
-rod immersed in fluid includes the pressure on its lower end (at the pump, on
-the downstroke, minus the discharge pressure times the rod area), a hydrostatic
-load that cannot buckle it; a rod tends to buckle where the effective load is
-negative. The pressure is the simulator's linear profile from the wellhead to
-the discharge pressure (absolute, as in the pump boundary condition), so the
-effective load at the pump end is the fluid load on the plunger and never
-negative: plunger friction and the pressure drop through the travelling valve
-are not modelled. <code>None</code> for a result built without it.</p>
+the tubing fluid pressure there (gauge) times the rod cross-section. The true
+load of a rod immersed in fluid includes the pressure on its lower end (at the
+pump, on the downstroke, minus the discharge pressure times the rod area), a
+hydrostatic load that cannot buckle it; a rod tends to buckle where the
+effective load is negative. The pressure is the simulator's linear profile from
+the wellhead to the discharge pressure, so the effective load at the pump end
+is the fluid load on the plunger and never negative: plunger friction and the
+pressure drop through the travelling valve are not modelled. <code>None</code> for a
+result built without it.</p>
               </div>
             </td>
           </tr>
@@ -3889,7 +3898,8 @@ are not modelled. <code>None</code> for a result built without it.</p>
             <td>
               <div class="doc-md-description">
                 <p>Volume swept per unit time by the plunger stroke relative to the pump barrel
-(tubing stretch removed), at pump conditions, m³/s.</p>
+(<code>pump_stroke</code>; tubing stretch removed), at pump conditions, m³/s. With free
+gas in the pump only part of it admits fluid: see <code>effective_pump_stroke</code>.</p>
               </div>
             </td>
           </tr>
@@ -3900,7 +3910,8 @@ are not modelled. <code>None</code> for a result built without it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Stock-tank liquid rate delivered, m³/s.</p>
+                <p>Stock-tank liquid rate delivered, m³/s: the liquid of the fluid that comes in
+through the standing valve in a cycle, over the period.</p>
               </div>
             </td>
           </tr>
@@ -3924,10 +3935,42 @@ are not modelled. <code>None</code> for a result built without it.</p>
               <div class="doc-md-description">
                 <p><code>"ok"</code>; <code>"pump_tagging"</code> if the plunger hits the standing valve: the card
 arrays then hold the values computed until it did (NaN after it), and a
-:class:<code>~rodlift.exceptions.SimulationWarning</code> is emitted.
+:class:<code>~rodlift.exceptions.SimulationWarning</code> is emitted. <code>"not_pumping"</code>
+if no fluid goes through the valves in the last cycle, so that the pump
+delivers nothing (<code>liquid_rate</code> is 0; the cards are complete): a gas-locked
+pump, whose chamber fluid is compressed and expanded without reaching the
+discharge and the intake pressures, or a plunger travel taken up by the stretch
+of the tubing; the warning emitted says which.
 <code>"plunger_not_converged"</code> and <code>"under_resolved"</code> are no longer returned:
 since 0.4.0 the plunger equation is solved in closed form and the grid resolves
 a rod section of any length. Both values will be removed in rodlift 1.0.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.pump_stroke">pump_stroke</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m;
+0 if the run stopped early. NaN for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.effective_pump_stroke">effective_pump_stroke</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Part of <code>pump_stroke</code> in which the standing valve is open and the pump takes
+in fluid (net stroke), m. The rest goes into expanding the fluid left between
+the valves until the chamber is down to the intake pressure; with free gas in
+the pump that can be a large part of the stroke. NaN for a result built without
+it.</p>
               </div>
             </td>
           </tr>
@@ -4584,6 +4627,13 @@ cells the scheme needs (at least 2); far fewer than an accurate run takes.</p>
     <div class="doc doc-contents ">
 
         <p>Simulate the rod string, pump and surface motion and return dynamometer cards.</p>
+<p>The pump takes in the fluid that reaches its intake after downhole gas separation,
+free gas included. That gas is compressed before the travelling valve opens, and the
+fluid left between the valves expands again before the standing valve opens, so the
+pump takes in fluid over part of its stroke only (<code>effective_pump_stroke</code> of the
+result), and <code>liquid_rate</code> is the liquid of that fluid. With enough gas, or enough
+room between the valves (<code>dead_space</code> of the pump), neither valve opens: the
+result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4868,7 +4918,7 @@ range over a cycle), at least 15 s plus one cycle and at most 100 cycles.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Isothermal compressibility of water, 1/Pa.</p>
+                <p>Isothermal compressibility of the water in the pump chamber, 1/Pa.</p>
               </div>
             </td>
             <td>
@@ -4905,10 +4955,11 @@ range over a cycle), at least 15 s plus one cycle and at most 100 cycles.</p>
             <td>
               <div class="doc-md-description">
                 <p>Surface and downhole cards of the last simulated cycle (positions in m, loads in
-N), the load and stress envelopes along the rod string (N, Pa), the pump
-displacement (m³/s at pump conditions), the liquid rate delivered (m³/s at
-stock-tank conditions), the discharge pressure used (Pa, absolute) and the
-<code>status</code> of the run.</p>
+N, counted from atmospheric pressure), the load and stress envelopes along the
+rod string (N, Pa), the plunger stroke and the part of it that takes in fluid
+(m), the pump displacement (m³/s at pump conditions), the liquid rate delivered
+(m³/s at stock-tank conditions), the discharge pressure used (Pa, absolute) and
+the <code>status</code> of the run.</p>
               </div>
             </td>
           </tr>
@@ -4979,8 +5030,19 @@ last cycle (increase <code>cycles</code>).</p>
             <td>
               <div class="doc-md-description">
                 <p>If the intake pressure is not below the discharge pressure; if the simulation
-stops early (see <code>status</code>); if the plunger hardly moves; or if the
-polished-rod load becomes negative.</p>
+stops early or the pump does not pump (see <code>status</code>); if the plunger hardly
+moves; or if the polished-rod load becomes negative.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationRangeWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>From the fluid-property correlations, for example when the fitted
+compressibility of a cool, heavy oil is negative (it is then taken as zero).</p>
               </div>
             </td>
           </tr>
@@ -5012,7 +5074,7 @@ strokes/min, pumping a dead oil with 40 % water:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="p">)</span>  <span class="c1"># points of each card: 12 s in steps of 5 ms</span>
 <span class="go">2400</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># m³/d at stock-tank conditions</span>
-<span class="go">26.7</span>
+<span class="go">26.6</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span> <span class="o">/</span> <span class="mf">1e3</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># kN</span>
 <span class="go">38.4</span>
 </code></pre></div>
@@ -5601,7 +5663,10 @@ to the body weight of steel at 487.5 lb/ft³).</p>
             <td>
               <div class="doc-md-description">
                 <p>Distance between the travelling and standing valves at the bottom of the
-plunger stroke, m.</p>
+plunger stroke, m. The fluid left there at the discharge pressure expands on the
+upstroke before the pump takes in more: with free gas in the pump, the larger
+the dead space, the shorter the effective stroke, until neither valve opens (a
+gas lock).</p>
               </div>
             </td>
           </tr>
@@ -11908,6 +11973,12 @@ clearance outside the tested range.</p>
     <div class="doc doc-contents ">
 
         <p>Isothermal compressibility of the oil-water liquid, 1/Pa.</p>
+<p>.. deprecated:: 0.4.0
+    :func:<code>~rodlift.rodpump.simulate</code> no longer uses this function: since 0.4.0 the
+    fluid in the pump chamber is compressed at the composition it has at the intake,
+    the oil with the solution GOR of the intake pressure and not of each chamber
+    pressure. :func:<code>rodlift.pvt.oil.oil_compressibility</code> gives the compressibility
+    of the oil for any solution GOR. This function will be removed in rodlift 1.0.</p>
 <p>Volume-weighted (by water cut) average of the oil compressibility — from the
 fluid's compressibility correlation evaluated with the oil's solution GOR at this
 pressure — and the water compressibility.</p>

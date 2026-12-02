@@ -1639,6 +1639,11 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
   pressures where delivery would balance supply; the point returned is the
   highest intake pressure found at which it tags (above it the pump delivers
   more than the reservoir supplies, so the well draws down into tagging);</li>
+<li><code>"not_pumping"</code>: no fluid goes through the valves of the pump (a gas-locked
+  pump, or a plunger travel taken up by the stretch of the tubing; see
+  :class:<code>~rodlift.rodpump.RodPumpResult</code>) at any intake pressure up to the
+  static pressure of the reservoir, where the point is returned: the well does
+  not produce;</li>
 <li><code>"plunger_not_converged"</code>: no longer returned (since 0.4.0 the plunger
   equation of the simulator is solved in closed form); the value will be removed
   in rodlift 1.0;</li>
@@ -2108,9 +2113,10 @@ with the rate:</p>
 (the static pressure of the fluid between the pump intake and the mid-perforations;
 0 when the pump is set there). At an intake pressure <code>p</code> the reservoir supplies
 <code>inflow.rate(p + pressure_below_pump)</code> and the pump delivers the stock-tank liquid
-of its displacement less the plunger slippage (when a clearance is given); the
-delivered rate rises with <code>p</code> while the supply falls, and the intake pressure where
-they agree is found by bisection.</p>
+of the fluid it takes in (<code>liquid_rate</code> of the simulation, from the effective
+plunger stroke) less the plunger slippage (when a clearance is given); the delivered
+rate rises with <code>p</code> while the supply falls, and the intake pressure where they
+agree is found by bisection.</p>
 <p>The result is <code>"ok"</code> only if the simulation at the returned intake pressure ran
 normally (<code>pump.status</code> <code>"ok"</code>) and its delivery matches the supply within
 <code>tolerance</code>; any other outcome has its own <code>status</code> (see
@@ -2404,7 +2410,7 @@ of the simulation that is returned are.</p>
               <div class="doc-md-description">
                 <p>Diametral plunger-barrel clearance and plunger length, m. When both are given,
 the slippage of :func:<code>~rodlift.rodpump.plunger_slippage</code> is subtracted from the
-displacement.</p>
+volume that the pump takes in over its effective stroke.</p>
               </div>
             </td>
             <td>
@@ -2422,7 +2428,7 @@ displacement.</p>
               <div class="doc-md-description">
                 <p>Diametral plunger-barrel clearance and plunger length, m. When both are given,
 the slippage of :func:<code>~rodlift.rodpump.plunger_slippage</code> is subtracted from the
-displacement.</p>
+volume that the pump takes in over its effective stroke.</p>
               </div>
             </td>
             <td>

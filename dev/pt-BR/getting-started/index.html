@@ -1511,8 +1511,21 @@ calculado em uma única chamada:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">surface_load</span>   <span class="c1"># carta de superfície (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span>         <span class="c1"># carta de fundo (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>                  <span class="c1"># N</span>
-<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d produzidos</span>
+<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d produzidos (cerca de 21.9)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># curso do pistão na camisa, m (cerca de 2.3)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># a parte dele em que a bomba admite fluido, m (cerca de 2.1)</span>
 </code></pre></div>
+<p>A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
+volume admitido é gás livre, que precisa ser comprimido antes que a válvula de passeio
+abra, a 42 % do curso descendente; e o fluido que resta entre as válvulas volta a se
+expandir antes que a válvula de pé abra, a um décimo do curso ascendente. <code>liquid_rate</code> é
+o líquido do fluido que entra ao longo do curso efetivo. Enquanto as duas válvulas estão
+fechadas, esse fluido mantém a composição que tinha na sucção: o gás livre segue a lei
+dos gases e nada dele se dissolve, por falta de tempo (Takacs 2015).</p>
+<p>Com mais gás livre, ou mais espaço entre as válvulas no fim do curso descendente
+(<code>dead_space</code>), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
+válvulas. A simulação tem então o <code>status</code> <code>"not_pumping"</code> em vez de <code>"ok"</code>, vazão nula e
+um aviso que indica o bloqueio de gás.</p>
 <p>Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">plunger_slippage</span>
@@ -1603,12 +1616,12 @@ designação API de uma unidade de bombeio:</p>
 <span class="n">rods_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
     <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">],</span>  <span class="c1"># 0.9</span>
 <span class="p">)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percentual da tensão admissível por seção, a de cima primeiro (70, 64)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, True): a seção de baixo entra em compressão efetiva</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># False: dentro da tensão admissível, mas com uma seção em compressão</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percentual da tensão admissível por seção, a de cima primeiro (67, 61)</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, False): nenhuma seção entra em compressão efetiva</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># True: dentro da tensão admissível, e sem seção em compressão</span>
 
 <span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">)</span>
-<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># pico de carga na haste polida, % de 21,300 lbf (cerca de 59)</span>
+<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># pico de carga na haste polida, % de 21,300 lbf (cerca de 56)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">critical_speed</span>              <span class="c1"># ciclos/min para este curso (cerca de 18.2)</span>
 </code></pre></div>
 <p>Passe um resultado de <code>torque_analysis</code> como terceiro argumento para verificar também o
@@ -1618,13 +1631,10 @@ carga <em>efetiva</em>, a carga real mais a pressão local do fluido multiplicad
 seção da haste: na extremidade inferior da coluna a carga real é negativa em todo curso
 descendente (a pressão na coluna de produção empurra a ponta da haste), mas essa carga
 hidrostática não é capaz de flambar uma haste, ao passo que uma carga efetiva negativa é.</p>
-<p>Aqui a carga efetiva fica de fato negativa na seção de baixo. Na pressão de sucção desta
-simulação, 1,5 MPa, cerca de 40 % do volume admitido pela bomba é gás livre. Esse gás
-precisa ser comprimido antes que a válvula de passeio abra, a um quarto do curso
-descendente; assim, as hastes entregam a carga de fluido quando já se movem depressa, e
-a simulação mostra mais de 3 kN de compressão efetiva a cerca de 100 m acima da bomba.
-No ponto de operação encontrado na próxima seção, com pressão de sucção mais alta e
-pouco gás livre, a mesma verificação não encontra compressão.</p>
+<p>Aqui a carga efetiva nunca fica negativa: seu menor valor ao longo da coluna é zero, na
+bomba, enquanto a válvula de passeio está aberta. O gás livre na bomba amortece o
+descarregamento: as hastes entregam a carga de fluido aos poucos, enquanto o gás é
+comprimido.</p>
 <p>A própria pressão de sucção pode vir de um nível de fluido medido por registro acústico:
 pressão na cabeça do revestimento, coluna de gás e coluna de líquido no anular, aliviada
 pelo gás que borbulha através dela:</p>
@@ -1667,14 +1677,14 @@ canhoneados, a menos que se informe <code>pressure_below_pump</code>):</p>
     <span class="n">plunger_clearance</span><span class="o">=</span><span class="mf">0.006</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">plunger_length</span><span class="o">=</span><span class="mi">48</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": a vazão da bomba e o influxo coincidem aqui</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (cerca de 38)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (cerca de 37.5)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span>               <span class="c1"># Pa</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, a simulação no ponto de operação</span>
-<span class="n">rod_string_loading</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="p">,</span> <span class="n">rods</span><span class="p">)</span><span class="o">.</span><span class="n">in_compression</span>   <span class="c1"># (False, False) nesta pressão de sucção</span>
+<span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># pouco gás livre aqui (cerca de 0.99)</span>
 </code></pre></div>
 <p>Confira <code>op.status</code>: qualquer outro valor significa que o ponto devolvido não é um
-equilíbrio entre a bomba e o reservatório (por exemplo <code>"pumped_off"</code>, <code>"pump_tagging"</code>
-ou <code>"flowing"</code>). Os avisos da simulação no ponto devolvido são repassados.</p>
+equilíbrio entre a bomba e o reservatório (por exemplo <code>"pumped_off"</code>, <code>"pump_tagging"</code>,
+<code>"not_pumping"</code> ou <code>"flowing"</code>). Os avisos da simulação no ponto devolvido são repassados.</p>
 <p>Em um poço surgente, <code>operating_point</code> cruza a curva de influxo com a curva de pressão
 requerida pela coluna de produção, construída a partir de perfis de pressão:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">VogelIPR</span>

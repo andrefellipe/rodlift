@@ -1676,7 +1676,7 @@ of them concerns a default method; they are listed with their possible effect un
 <tr>
 <td>Rod-pump simulator (damped wave equation, plunger and valve model)</td>
 <td>📗</td>
-<td>Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below). The numerical scheme is checked separately (<code>tests/rodpump/test_rodpump_grid.py</code>): by grid convergence on five wells, with rod sections as short as 20 m (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs &amp; Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke</td>
+<td>Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below). The numerical scheme is checked separately (<code>tests/rodpump/test_rodpump_grid.py</code>): by grid convergence on seven wells, with rod sections as short as 20 m and with up to 77 % of free gas at the pump intake (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs &amp; Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke. The pump chamber has its own tests (<code>tests/rodpump/test_pump_chamber.py</code>): the volume of its fluid against Takacs (2015), Eq. 6.44 (the free gas admitted follows the gas law, and none of it dissolves while the valves are closed) and against the fluid's own properties at the intake; the mass in the chamber is constant while both valves are closed; the liquid rate is the liquid that comes in through the standing valve; and a pump whose chamber cannot be compressed to the discharge pressure delivers nothing (the comparison of Takacs' Sec. 3.2.6.3.1, there for gas alone)</td>
 </tr>
 <tr>
 <td>Gibbs wave-equation damping; rod–fluid damping</td>
@@ -1975,7 +1975,16 @@ documentation. Notable cases:</p>
 <li><strong>Oliemans</strong> uses the Lockhart &amp; Martinelli holdup, which Brill &amp; Beggs (1991) report
   worked best with the method; their worked example uses Eaton's holdup instead.</li>
 <li><strong>Pump displacement</strong> is the plunger stroke relative to the pump barrel, so tubing
-  stretch reduces it for unanchored tubing.</li>
+  stretch reduces it for unanchored tubing. The liquid rate comes from the effective
+  stroke, the part of it with the standing valve open.</li>
+<li><strong>Fluid in the pump chamber</strong>: Takacs (2015) describes the compression of the free gas
+  alone, over an incompressible liquid. rodlift adds the compressibility of the oil
+  (that of an undersaturated oil whose bubble point is the intake pressure) and of the
+  water, takes the same law for the expansion of the fluid left between the valves on
+  the upstroke, and treats gas and liquid as a uniform mixture.</li>
+<li><strong>Loads</strong> are counted from atmospheric pressure: the fluid pressure on the lower end
+  of the rods, on the shoulders at the changes of rod diameter and on the polished rod
+  is gauge, which is what a load cell at the surface reads.</li>
 </ul>
 
 

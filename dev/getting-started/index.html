@@ -1506,8 +1506,21 @@ single call:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">surface_load</span>   <span class="c1"># surface card (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span>         <span class="c1"># downhole card (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>                  <span class="c1"># N</span>
-<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d delivered</span>
+<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d delivered (about 21.9)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># plunger stroke in the barrel, m (about 2.3)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># the part of it that takes in fluid, m (about 2.1)</span>
 </code></pre></div>
+<p>The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
+of the volume it takes in is free gas, which has to be compressed before the travelling
+valve opens, 42 % of the way down the downstroke; and the fluid left between the valves
+expands again before the standing valve opens, a tenth of the way up. <code>liquid_rate</code> is
+the liquid of the fluid that comes in over the effective stroke. While both valves are
+closed that fluid keeps the composition it had at the intake: its free gas follows the
+gas law and none of it dissolves, for lack of time (Takacs 2015).</p>
+<p>With more free gas, or more room between the valves at the bottom of the stroke
+(<code>dead_space</code>), the fluid in the pump can be compressed and expanded without opening
+either valve. The run then has the <code>status</code> <code>"not_pumping"</code> instead of <code>"ok"</code>, a rate of
+zero and a warning that names the gas lock.</p>
 <p>Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">plunger_slippage</span>
@@ -1595,12 +1608,12 @@ default), and the card against the ratings in a pumping unit's API designation:<
 <span class="n">rods_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
     <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">],</span>  <span class="c1"># 0.9</span>
 <span class="p">)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percent of the allowable stress per section, top first (70, 64)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, True): the bottom section goes into effective compression</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># False: within the allowable stress, but with a section in compression</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percent of the allowable stress per section, top first (67, 61)</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, False): no section goes into effective compression</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># True: within the allowable stress, and no section in compression</span>
 
 <span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">)</span>
-<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># peak polished-rod load, % of 21,300 lbf (about 59)</span>
+<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># peak polished-rod load, % of 21,300 lbf (about 56)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">critical_speed</span>              <span class="c1"># strokes/min for this stroke (about 18.2)</span>
 </code></pre></div>
 <p>Pass a <code>torque_analysis</code> result as the third argument to check the gearbox torque too.</p>
@@ -1609,13 +1622,9 @@ default), and the card against the ratings in a pumping unit's API designation:<
 cross-section: at the bottom of the string the true load is negative on every downstroke
 (the tubing pressure pushes on the rod end), but that hydrostatic load cannot buckle a
 rod, whereas a negative effective load can.</p>
-<p>Here the effective load does become negative in the bottom section. At the intake
-pressure of this run, 1.5 MPa, about 40 % of the volume the pump takes in is free gas.
-The gas has to be compressed before the travelling valve opens, a quarter of the way
-down the downstroke, so the rods give up the fluid load while they are already moving
-fast, and the simulation shows more than 3 kN of effective compression about 100 m
-above the pump. At the operating point found in the next section, with a higher intake
-pressure and little free gas, the same check finds none.</p>
+<p>Here the effective load never becomes negative: its smallest value along the string is
+zero, at the pump, while the travelling valve is open. The free gas in the pump cushions
+the unloading: the rods give up the fluid load gradually, while the gas is compressed.</p>
 <p>The intake pressure itself can come from an acoustic fluid level: casinghead pressure,
 gas column and the annular liquid column, lightened by the gas bubbling through it:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">pump_intake_pressure</span>
@@ -1655,14 +1664,14 @@ pressure (the pump is set at the perforations unless <code>pressure_below_pump</
     <span class="n">plunger_clearance</span><span class="o">=</span><span class="mf">0.006</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">plunger_length</span><span class="o">=</span><span class="mi">48</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": the pump's delivery and the inflow agree here</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (about 38)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (about 37.5)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span>               <span class="c1"># Pa</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, the simulation at the operating point</span>
-<span class="n">rod_string_loading</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="p">,</span> <span class="n">rods</span><span class="p">)</span><span class="o">.</span><span class="n">in_compression</span>   <span class="c1"># (False, False) at this intake pressure</span>
+<span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># little free gas here (about 0.99)</span>
 </code></pre></div>
 <p>Check <code>op.status</code>: any other value means the point returned is not a balance of pump
-and reservoir (for example <code>"pumped_off"</code>, <code>"pump_tagging"</code> or <code>"flowing"</code>). The
-warnings of the simulation at the returned point are passed on.</p>
+and reservoir (for example <code>"pumped_off"</code>, <code>"pump_tagging"</code>, <code>"not_pumping"</code> or
+<code>"flowing"</code>). The warnings of the simulation at the returned point are passed on.</p>
 <p>For a flowing well, <code>operating_point</code> intersects the inflow curve with the tubing's
 outflow curve, built from pressure traverses:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">VogelIPR</span>

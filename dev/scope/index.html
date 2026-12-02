@@ -1444,10 +1444,19 @@ each one has been checked.</p>
   density (no oil-water layering), and the churn regime above a void fraction of about
   0.55 is not modelled.</li>
 <li><strong>Not included yet:</strong> prime-mover sizing, rod-string taper design.</li>
-<li><strong>Pump model.</strong> Free gas and liquid compressibility in the pump chamber, downhole gas
-  separation, anchored or unanchored tubing. The intake pressure is an input: a
-  pumped-off well (fluid pound from a falling fluid level) is not modelled. Pump
-  tagging is detected and stops the run.</li>
+<li><strong>Pump model.</strong> The chamber takes in the fluid that reaches the intake after downhole
+  gas separation, as a uniform mixture, and conserves its mass while both valves are
+  closed; the tubing is anchored or not. With the valves closed the fluid keeps the
+  composition it had at the intake: its free gas follows the gas law and none of it
+  dissolves in the fraction of a second that the compression lasts (Takacs 2015), and
+  the oil is compressed with the fluid's oil-compressibility correlation (fitted to oils
+  above their bubble point, and generous for a gas-free oil at low pressure). The
+  liquid rate is the liquid taken in over the effective plunger stroke; a pump through
+  whose valves no fluid goes, such as a gas-locked pump, has the status
+  <code>"not_pumping"</code>. Not modelled: gas and liquid separating inside the barrel, the
+  plunger slippage that feeds a gas-locked pump, pressure drops and leaks at the
+  valves. The intake pressure is an input: a pumped-off well (fluid pound from a
+  falling fluid level) is not modelled. Pump tagging is detected and stops the run.</li>
 <li><strong>Rod grid.</strong> The rod string is divided into equal cells sized by the time step, and a
   change of rod diameter may fall inside a cell: a rod section of any length is
   resolved. With the default time step of at most 5 ms (<code>default_points_per_cycle</code>) the
