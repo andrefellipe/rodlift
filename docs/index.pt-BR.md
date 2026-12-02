@@ -39,5 +39,5 @@ cada uma citando a sua publicação original, e as combina em modelos de nível 
 5. Cinemática da unidade de bombeio, torque no redutor e contrabalanceio, análise
    diagnóstica (cartas de fundo a partir de cartas de superfície medidas) — disponível
    desde a versão 0.2.0
-6. Escorregamento no pistão, desempenho do influxo (IPR) e análise nodal — na versão em
-   desenvolvimento
+6. Escorregamento no pistão, desempenho do influxo (IPR) e análise nodal, verificações de
+   projeto das hastes e da unidade de bombeio — disponível desde a versão 0.3.0

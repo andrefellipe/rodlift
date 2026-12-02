@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+Plunger slippage, inflow performance and nodal analysis, design checks for the rods and
+the pumping unit, pump intake pressure from a fluid level, and documentation in
+Portuguese. Some arguments are renamed: the old names keep working until 1.0 and emit a
+`DeprecationWarning`. See *Breaking changes* for the few changes that need action.
+
 ### Breaking changes
 
 - `discharge_pressure(..., gas_separation_efficiency=...)` with a positive efficiency now
@@ -485,7 +492,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/andrefellipe/rodlift/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/andrefellipe/rodlift/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...v0.1.0
 [0.1.0a4]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a3...v0.1.0a4

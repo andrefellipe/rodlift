@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/andrefellipe/rodlift"
 url: "https://rodlift.andrefellipelabs.com"
 license: Apache-2.0
-version: 0.2.0
-date-released: "2026-11-30"
+version: 0.3.0
+date-released: "2026-12-01"
 keywords:
   - petroleum engineering
   - production engineering
