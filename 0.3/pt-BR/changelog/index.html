@@ -1,0 +1,2505 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/0.3/pt-BR/changelog/">
+      
+      
+        <link rel="prev" href="../citing/">
+      
+      
+      
+        
+          <link rel="alternate" href="../../changelog/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Histórico de mudanças (em inglês) - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#changelog" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../" title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Histórico de mudanças (em inglês)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Selecione o idioma">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../changelog/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primeiros passos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto de um poço com bombeio mecânico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da API (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da API (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como citar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#030-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.3.0 - 2026-12-01
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.3.0 - 2026-12-01">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#breaking-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Breaking changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.2.0 - 2026-11-30
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.2.0 - 2026-11-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0 - 2026-11-30
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0 - 2026-11-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#breaking-changes_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Breaking changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#packaging-and-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packaging and project
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a4-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a4 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a4 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a3-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a3 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a3 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a2-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a2 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a2 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a1-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a1 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a1 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed (verification)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#030-2026-12-01" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.3.0 - 2026-12-01
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.3.0 - 2026-12-01">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#breaking-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Breaking changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.2.0 - 2026-11-30
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.2.0 - 2026-11-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2026-11-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0 - 2026-11-30
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0 - 2026-11-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#breaking-changes_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Breaking changes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#packaging-and-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Packaging and project
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a4-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a4 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a4 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a3-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a3 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a3 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a2-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a2 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a2 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010a1-2026-11-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0a1 - 2026-11-29
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.1.0a1 - 2026-11-29">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed-verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed (verification)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<p>All notable changes to this project are documented here. The format follows
+<a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
+<a href="https://semver.org/">Semantic Versioning</a>.</p>
+<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="030-2026-12-01"><a href="https://github.com/andrefellipe/rodlift/compare/v0.2.0...v0.3.0">0.3.0</a> - 2026-12-01<a class="headerlink" href="#030-2026-12-01" title="Permanent link">&para;</a></h2>
+<p>Plunger slippage, inflow performance and nodal analysis, design checks for the rods and
+the pumping unit, pump intake pressure from a fluid level, and documentation in
+Portuguese. Some arguments are renamed: the old names keep working until 1.0 and emit a
+<code>DeprecationWarning</code>. See <em>Breaking changes</em> for the few changes that need action.</p>
+<h3 id="breaking-changes">Breaking changes<a class="headerlink" href="#breaking-changes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>discharge_pressure(..., gas_separation_efficiency=...)</code> with a positive efficiency now
+  requires the pump <code>intake_pressure</code> (only the free gas at the intake can be
+  separated); calls without it raise <code>ValueError</code>.</li>
+</ul>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Downhole gas separation</strong> removed a share of all the gas, dissolved gas included:
+  the tubing above the pump carried <code>GOR × (1 − E_s)</code> (making the discharge pressure
+  too high, e.g. by 7 % at a high intake pressure) and the pump chamber recomputed the
+  separated free gas at every chamber pressure (too much gas when compressed). Only the
+  free gas at the intake is now separated (<code>pump_fluid</code>), and the chamber and tubing
+  carry the admitted fluid.</li>
+<li><strong>Rod–fluid damping</strong> jumped to twice Gibbs' coefficient on the upstroke wherever
+  Lea's annulus term was negative, so any non-zero viscosity changed the damping
+  discontinuously; the annulus term is now floored at zero (both strokes).</li>
+<li><strong>Near-dead oil:</strong> Standing's bubble point turned negative below a few scf/STB (NaN
+  viscosity, failed traverses and simulations); <code>BlackOil.bubble_point</code> is now at least
+  standard pressure.</li>
+<li><strong>Traverses against the flow down a descending pipe</strong> could drive the pressure below
+  zero and crash; they now stop with status <code>"below_atmospheric"</code>.</li>
+<li><strong>Pumping-unit acceleration</strong> divided by zero at a dead point (crank and pitman
+  aligned); the finite limit is used.</li>
+<li><strong>Heavy, cool, gas-poor oils:</strong> a negative Vazquez-Beggs compressibility (outside its
+  data) now warns and is floored at zero in <code>BlackOil</code> and the pump model; Trube's
+  pseudo-critical properties are clamped to the chart instead of turning negative.</li>
+<li><strong>Holdups stay within [0, 1]:</strong> Mukhopadhyay's oil-water fit and Chawla's chart are
+  clipped, and Guzhov-Litvinov returns the no-slip value when the oil is not lighter
+  than the water.</li>
+<li><strong>Input checks:</strong> <code>pressure_gradient</code> rejects an unknown method also in single-phase
+  flow; <code>PipeSection</code>, <code>Rates</code>, <code>TemperatureProfile</code>, <code>shiu_beggs_relaxation_distance</code>,
+  <code>flanigan_factor</code>, <code>damping_coefficients</code>, <code>surface_liquid_rate</code> and the oil-water
+  mixing functions reject NaN, negative or out-of-range inputs; <code>tubing_outflow</code> and
+  <code>rod_pump_operating_point</code> report unit mistakes.</li>
+<li><strong>Gas-free fluids</strong> no longer emit thousands of z-factor range warnings.</li>
+<li><strong>Nodal analysis:</strong> <code>operating_point</code> reported <code>"no_flow"</code> when the curves crossed
+  below the first scanned rate (a fortieth of the maximum inflow rate by default); it now
+  also searches below it.</li>
+<li><code>simulate</code> returned NumPy scalars for <code>liquid_rate</code>, <code>pump_displacement</code> and
+  <code>min_valve_spacing</code>; they are plain <code>float</code> as annotated.</li>
+<li><strong>Tiny water cuts</strong> (e.g. <code>1e-308</code>) no longer overflow in <code>BlackOil.properties</code>.</li>
+<li><strong>Lasater's chart end:</strong> past the chart's last point (p·γg/T = 6.7, gas mole fraction
+  0.85) the solution GOR and the bubble point were held at the chart's last value
+  without a warning, so for heavy, gas-rich oils Rs below the bubble point stopped short
+  of the producing GOR. They are still held there (no data beyond the chart), now with a
+  <code>CorrelationRangeWarning</code>. <code>BlackOil</code> evaluates the saturated solution GOR only up to
+  the bubble point, so pressures above it no longer trigger range warnings.</li>
+<li><strong>Oil density at the bubble point:</strong> Katz's dissolved-gas gravity could exceed what the
+  gas material balance allows, so the free-gas gravity was clipped (creating gas mass)
+  and the oil density jumped at the bubble point (e.g. 699.5 → 674.6 kg/m³ for a
+  35 °API oil). The dissolved-gas gravity is now limited so that Brill &amp; Mukherjee's
+  Eqs. B-33 to B-35 all hold; densities, gradients and pump results change slightly
+  below the bubble point for gas-rich oils.</li>
+</ul>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>InvalidInputError</code></strong> (a <code>RodliftError</code> and a <code>ValueError</code>), raised by all input
+  checks, and <strong><code>SimulationWarning</code></strong> (a <code>RodliftWarning</code>) for rod-pump simulations that
+  need attention; existing <code>except ValueError</code> and <code>RodliftWarning</code> filters still work.</li>
+<li><strong>API stability:</strong> a snapshot test of the public API, the deprecation policy (Scope
+  page) and a naming glossary (Units page).</li>
+<li><strong>Plunger slippage</strong>: <code>plunger_slippage</code> gives the liquid leaking back past the plunger,
+  averaged over the pumping cycle, from the Patterson et al. (2007) equation (default,
+  with pumping speed), Patterson et al. (2000), the modified Robinson–Reekstin equation
+  (Patterson &amp; Williams 1998) or laminar gap-flow theory with plunger eccentricity and
+  motion (Tao &amp; Donovan 1955; Rowlan, McCoy &amp; Lea 2012); <code>plunger_clearance</code> inverts it
+  to choose a clearance; both accept arrays. Verified against Takacs (2015) Example 4.13
+  and the 2007 test-well data.</li>
+<li><strong>Inflow performance</strong> (<code>rodlift.inflow</code>): constant productivity index (and Darcy's
+  radial productivity index), Vogel (1968) with Standing's (1970) flow efficiency,
+  Fetkovich (1973) with a multi-rate fit, Brown's composite curve for oil and water, and
+  Wiggins' (1994) three-phase curves; each fitted from a well test, with rate and
+  pressure as inverse functions. Verified against Vogel's and Standing's examples and
+  Takacs (2015) Examples 2.13–2.15.</li>
+<li><strong>Nodal analysis</strong> (<code>rodlift.nodal</code>): <code>operating_point</code> intersects an inflow curve with
+  an outflow curve (<code>tubing_outflow</code> builds one from pressure traverses);
+  <code>rod_pump_operating_point</code> finds the pump intake pressure at which a rod pump's
+  delivery, less plunger slippage, matches the inflow (Schmidt &amp; Doty 1989).</li>
+<li><strong>Design checks</strong> (<code>rodlift.rodpump</code>): <code>rod_string_loading</code> puts each rod section's
+  stresses on the modified Goodman diagram (API RP 11BR and the premium-connection form;
+  Takacs 2015, Eqs. 3.21–3.23) with grade tensile strengths and service factors;
+  <code>parse_unit_designation</code> reads API Spec 11E designations, and <code>check_pumping_unit</code>
+  compares a card (and its torque analysis) with the unit's structure, stroke, torque
+  and speed ratings (<code>critical_pumping_speed</code>, Takacs Eq. 5.4; <code>reducer_rating_speed</code>,
+  API Spec 11E §4.4.3). Reproduces Takacs' rod-string design exhibits.</li>
+<li><strong>Pump intake pressure from a fluid level</strong> (<code>pump_intake_pressure</code>): casinghead
+  pressure, gas column (<code>gas_column_pressure</code>) and the annular liquid column lightened by
+  the gas flowing through it (<code>annulus_void_fraction</code>, Hasan, Kabir &amp; Rahman 1988). Matches
+  Takacs' worked examples within 1 psi.</li>
+</ul>
+<h3 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h3>
+<p>These names keep working with a <code>DeprecationWarning</code> and will be removed in 1.0:</p>
+<ul>
+<li><code>simulate(fluid_viscosity=...)</code> and <code>rod_pump_operating_point(fluid_viscosity=...)</code>:
+  use <code>damping_viscosity</code> (it is only used for the rod–fluid damping).</li>
+<li><code>rod_pump_operating_point(liquid_viscosity=...)</code>: use <code>slippage_viscosity</code>.</li>
+<li><code>z_factor_dranchuk_abou_kassem(tol=..., max_iter=...)</code>: use <code>tolerance</code> and
+  <code>max_iterations</code>.</li>
+<li><code>flow_state(props=...)</code>: use <code>properties</code>.</li>
+<li><code>AirCounterbalance(pressure_bottom=..., pressure_top=...)</code> and the attributes of the
+  same names: use <code>bottom_pressure</code> and <code>top_pressure</code>.</li>
+<li><code>shiu_beggs_relaxation_distance</code>: all arguments after <code>mass_rate</code> are now
+  keyword-only; passing them by position warns.</li>
+</ul>
+<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Versions:</strong> the documentation site now keeps one copy per release, with a version
+  selector in the header: <code>latest</code> is the newest release and <code>dev</code> follows the <code>main</code>
+  branch. Addresses from before (such as <code>/scope/</code>) continue under <code>/latest/</code>.</li>
+<li><strong>Portuguese (pt-BR):</strong> the guide pages are available in Brazilian Portuguese, with a
+  language switch in the header. The API reference, the verification page and the
+  changelog stay in English.</li>
+<li><strong>Docstrings:</strong> every public function, method and class now documents each argument
+  and return value with its SI unit (and sign convention where there is one), and the
+  main entry points have runnable examples.</li>
+<li><strong>Designing a rod-pumped well</strong>: a worked guide from the well test to a checked design
+  (inflow curve, pump size and speed, gearbox and structure ratings, rod stresses, and the
+  fluid-level check after start-up). Its examples run in the test suite.</li>
+</ul>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Results and property records that hold arrays (<code>RodPumpResult</code>, <code>DiagnosticResult</code>,
+  <code>TraverseResult</code>, <code>TorqueAnalysis</code>, <code>TorqueComponents</code>, <code>RodStringLoading</code>,
+  <code>FluidProperties</code>, <code>PVTTable</code>) compare by identity: <code>==</code> used to raise "the truth value
+  of an array is ambiguous".</li>
+<li><strong>Faster simulations and traverses:</strong> <code>simulate</code> evaluates the pump-chamber fluid
+  properties once per pressure in a run and updates the rod grid with array operations
+  (about 3× faster, identical results); pressure traverses solve each segment with
+  secant steps safeguarded by bisection (about 5× fewer iterations), which also makes
+  <code>rod_pump_operating_point</code> about 4–5× faster. A segment across which the gradient
+  jumps (e.g. at a flow-regime boundary) now ends at the jump with status
+  <code>"not_converged"</code> instead of using up the iteration limit.</li>
+<li><strong>Arrays accepted everywhere:</strong> the friction factors, <code>PumpingUnit</code> and
+  <code>SurfaceMotion</code> kinematics, <code>AirCounterbalance.effect</code>, <code>gearbox_torque</code> and
+  <code>radial_productivity_index</code> now accept arrays as well as scalars (scalar results are
+  unchanged and still returned as <code>float</code>).</li>
+</ul>
+<h2 id="020-2026-11-30"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0...v0.2.0">0.2.0</a> - 2026-11-30<a class="headerlink" href="#020-2026-11-30" title="Permanent link">&para;</a></h2>
+<p>Beam-pumping-unit kinematics, gearbox torque and diagnostic analysis. No breaking
+changes.</p>
+<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Pumping-unit kinematics</strong>: <code>PumpingUnit</code> gives the exact polished-rod position,
+  velocity, acceleration and torque factor of a beam pumping unit from its API Spec 11E
+  dimensions (Class I, Class III with crank counterbalance, air-balanced; either
+  rotation where allowed), after API Spec 11E Appendices B–D and Svinos (1983).
+  <code>simulate()</code> accepts it as the polished-rod motion (any <code>PolishedRodMotion</code>).
+  Verified against Takacs (2015) Examples 3.16, 3.17 and 4.12.</li>
+<li><strong>Gearbox torque and counterbalance</strong>: <code>gearbox_torque</code> and <code>torque_analysis</code> (net
+  reducer torque over a simulated card, peak, minimum, cyclic load factor) with
+  <code>CrankCounterbalance</code> (including the phase angle of phased-crank units) or
+  <code>AirCounterbalance</code>, optional articulating beam inertia (Gibbs 1975);
+  <code>permissible_load</code>, <code>max_moment_from_cbe</code> and <code>optimum_counterbalance</code> (equal peaks
+  or minimum cyclic load factor). Verified against Gibbs (1975) Tables 1–2, Takacs
+  (2015) Fig. 4.29 and API Spec 11E Appendix D.</li>
+<li><strong>Diagnostic analysis</strong>: <code>diagnose</code> computes the pump card, plunger stroke, rod-load
+  and stress envelopes and the card powers from a measured surface card, with Everitt &amp;
+  Jennings' (1992) finite differences or Gibbs &amp; Neely's (1966) Fourier series;
+  <code>estimate_damping</code> matches the pump-card power to the hydraulic power. Verified
+  against exact solutions, round trips through <code>simulate</code>, and Everitt &amp; Jennings'
+  Case 1.</li>
+</ul>
+<h2 id="010-2026-11-30"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...v0.1.0">0.1.0</a> - 2026-11-30<a class="headerlink" href="#010-2026-11-30" title="Permanent link">&para;</a></h2>
+<p>First beta release. Every method has been checked against its original publication or
+published reproductions, and the rod-pump simulator against published worked examples;
+the remaining open items, none of them a default method, are listed on the
+verification page. Breaking changes against 0.1.0a4 are listed below.</p>
+<h3 id="breaking-changes_1">Breaking changes<a class="headerlink" href="#breaking-changes_1" title="Permanent link">&para;</a></h3>
+<p>The API is settled before 0.1.0; update calls as follows.</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pressure_traverse(pipe, fluid, rate, p, ...)</code></td>
+<td><code>pressure_traverse(pipe, fluid, liquid_rate=rate, pressure=p, ...)</code></td>
+</tr>
+<tr>
+<td><code>RodSection(600.0, 0.022)</code></td>
+<td><code>RodSection(length=600.0, diameter=0.022)</code></td>
+</tr>
+<tr>
+<td><code>Tubing(0.062, 0.073)</code>, <code>Pump(0.044, 0.5)</code></td>
+<td><code>Tubing(inner_diameter=..., outer_diameter=...)</code>, <code>Pump(plunger_diameter=..., dead_space=...)</code></td>
+</tr>
+<tr>
+<td><code>PipeSection(800.0, angle, 0.062)</code>, <code>SurfaceMotion(2.5, 8.0)</code></td>
+<td>keyword arguments (<code>length=</code>, <code>inclination=</code>, <code>diameter=</code>; <code>stroke_length=</code>, <code>strokes_per_minute=</code>)</td>
+</tr>
+<tr>
+<td><code>FlowState(...)</code> positional</td>
+<td>keyword arguments only</td>
+</tr>
+<tr>
+<td><code>pressure_gradient(state, "dukler")</code>, <code>liquid_holdup(state, "eaton")</code></td>
+<td><code>method="dukler"</code>, <code>method="eaton"</code></td>
+</tr>
+<tr>
+<td><code>simulate(..., discharge=p)</code></td>
+<td><code>simulate(..., discharge_pressure=p)</code></td>
+</tr>
+<tr>
+<td><code>free_gas_fraction(..., separation=e)</code>, <code>surface_liquid_rate(..., separation=e)</code></td>
+<td><code>gas_separation_efficiency=e</code> (as on <code>Pump</code>)</td>
+</tr>
+<tr>
+<td>method <code>"vasquez_beggs"</code></td>
+<td><code>"vazquez_beggs"</code> (the authors' spelling; the old name still works with a <code>DeprecationWarning</code>)</td>
+</tr>
+<tr>
+<td>method <code>"guzov_litvinov"</code></td>
+<td><code>"guzhov_litvinov"</code> (old name still works with a <code>DeprecationWarning</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Also: correlation and holdup method names are typed (<code>CorrelationName</code>,
+<code>HoldupMethod</code>), so type checkers catch misspellings; unknown names raise
+<code>ValueError</code> listing the valid ones, and <code>Correlations</code> checks its names when created.
+<code>get_correlation</code> no longer documents <code>NotImplementedError</code> (all correlations exist).</p>
+<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Rod-pump simulator checked against Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>:
+  predicted cards of Example 4.12 (peak load, polished-rod and hydraulic power within
+  2 %) and the API RP 11L Examples 4.5 and 4.6 (plunger stroke and displacement within
+  2 %, peak load within 4 %).</li>
+<li>Input validation: <code>BlackOil</code>, <code>FlowState</code> and <code>pressure_traverse</code> reject NaN,
+  infinite or non-physical inputs, and an unknown correlation name fails at once.</li>
+<li><code>UnitsWarning</code> when a pressure or temperature looks like psi/bar or °C/°F instead of
+  Pa and K.</li>
+<li><code>CorrelationDomainError</code> (a <code>ValueError</code>) for correlations that cannot be evaluated
+  at the given conditions (Guzhov, Olujić, Mukherjee &amp; Brill); a traverse then stops
+  with status <code>"out_of_correlation_domain"</code>. <code>RodliftError</code> base class.</li>
+<li><code>TraverseResult.complete</code>.</li>
+<li><code>SurfaceMotion.harmonic()</code> (simple harmonic polished-rod motion) and
+  <code>CONVENTIONAL_UNIT_AVERAGE</code>, the default Fourier coefficients, now traced to their
+  source: the average for conventional units of Laine, Cole &amp; Jennings (1989).</li>
+<li>Documentation: Scope and limitations page, How to cite page and <code>CITATION.cff</code>;
+  the warnings section of Getting started lists every warning type.</li>
+<li>API reference: a page for warnings and errors; internal helpers are no longer listed.</li>
+<li>Property-based test: all 25 correlations give finite gradients and a holdup in
+  [0, 1] over a wide range of states.</li>
+</ul>
+<h3 id="packaging-and-project">Packaging and project<a class="headerlink" href="#packaging-and-project" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Python 3.15 supported and tested; build backend <code>hatchling&gt;=1.27</code>; the unused <code>units</code>
+  extra (pint) is removed.</li>
+<li>CI: locked dependencies, documentation built on every pull request, a single
+  <code>all-green</code> check, coverage upload once configured, actions pinned to commit SHAs
+  and audited with zizmor. Releases check that the tag matches the package version and
+  run the tests before building.</li>
+<li>Security policy (private vulnerability reporting), code of conduct, issue templates.</li>
+</ul>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Checked against more original papers</strong> (and changed where they differ):</li>
+<li>Chierici, Ciucci &amp; Sclocchi (1974): bubble/slug boundary 1.071 − 7.35 v_m²/(g d)
+    with floor 0.18 (the reproduction used Orkiszewski's form), slip 24 cm/s,
+    acceleration in every pattern, the authors' own mist-film constants, and the
+    transition evaluated at the boundary gas rates with a modified gas density.</li>
+<li>Yocum (1973): above N_f² = 4 the friction factor is Colebrook at the mixture
+    Reynolds number, as in the paper; chart nodes re-digitised from the original.</li>
+<li>Chew &amp; Connally (1959): A and b from the authors' table (to Rs = 1600 scf/STB);
+    the unsourced values above it are replaced by an extrapolation with a warning.</li>
+<li>Aziz, Govier &amp; Fogarasi (1972): no kinetic term in the transition, as in the
+    authors' program.</li>
+<li>Mukhopadhyay oil–water holdup (published as Mukherjee, Beggs &amp; Brill 1981): the
+    downhill equation's Froude exponent is 0.0965, not 0.2093 (the Reynolds exponent
+    of the authors' alternative equation); downhill water holdup changes by
+    N_Fr^0.11 (±25 % for N_Fr between 0.1 and 10).</li>
+<li>Default polished-rod motion traced to Laine, Cole &amp; Jennings (1989).</li>
+<li><strong>Charts settled against two reproductions</strong>: Hagedorn &amp; Brown CN_L (was 3–9 % low
+  above N_L = 0.02), the rising limb of Duns &amp; Ros F6, one column and one node of
+  Thom's multiplier (Pearson), and the gas-in-water solubility grid (errors up to
+  22 % with the coarse grid).</li>
+<li>Water: one salinity conversion (from Brill &amp; Beggs' brine-density chart) instead of
+  two unsourced constants; brine-viscosity factor as printed.</li>
+<li>
+<p>Citations: Dukler holdup chart, Guzhov &amp; Litvinov, Olujić reproductions, Fancher &amp;
+  Brown data range.</p>
+</li>
+<li>
+<p>Documentation no longer over-claims: array inputs are supported by the fluid-property
+  functions only; range warnings exist only where a correlation's published range is
+  coded; one status wording (alpha) throughout.</p>
+</li>
+<li>
+<p>Downward flow patterns checked against the Barnea, Shoham &amp; Taitel (1982) papers:
+  vertical downflow now has bubble flow in wide pipes and the maximum-packing line
+  includes the bubble rise velocity; downward slopes to −10° (was −15°) use the
+  near-horizontal model with the paper's Froude-number wave criterion and h_L/D = 0.35
+  for annular flow. Only flow-pattern labels change, not pressure gradients.</p>
+</li>
+<li>
+<p>A traverse that crosses the bubble point no longer fails with Dukler or Eaton
+  (division by zero at an all-liquid segment end).</p>
+</li>
+<li>Every correlation called directly with a state without gas or without liquid uses the
+  single-phase model.</li>
+<li>Mukherjee &amp; Brill no longer overflows at large exponents.</li>
+<li>Physical bounds: Beggs &amp; Brill and Pearson holdup at most 1; Orkiszewski slug density
+  between the phase densities and friction not negative.</li>
+<li>Eaton's friction chart is read within its printed range (with a
+  <code>CorrelationRangeWarning</code>) instead of being extrapolated.</li>
+<li>The rod-pump tubing traverse keeps every fluid option (e.g. measured viscosities).</li>
+<li>No overflow warning for saturated black-oil states.</li>
+<li>Silent results now warn: a traverse that stops early; a rod-pump run that stops early
+  (card points not reached are NaN instead of an earlier cycle's values); a plunger that
+  hardly moves; a negative polished-rod load.</li>
+<li>The rod load and stress envelopes include the pump end.</li>
+<li><code>simulate()</code> runs until the card is periodic by default (it used a fixed 15 s, which
+  left a transient at higher pumping speeds: up to 9 % on the minimum polished-rod load
+  at 15 strokes/min); a <code>ConvergenceWarning</code> reports a card that is not yet periodic.</li>
+</ul>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Woelflin emulsion viscosity:</strong> the emulsion inverts at 60 % water (the end of
+  Woelflin's data, within the 60–70 % of Brill &amp; Beggs 1991), not at 35 %, which had no
+  source. Above 35 % water the liquid viscosity is therefore higher: it follows
+  Woelflin's medium-emulsion curve up to 60 %, and blends toward water only above that
+  (about 1.3× the previous value at 40 % water, 2.9× at 50 % and 6.7× at 60–80 %).</li>
+<li>Egbogah &amp; Ng (pour-point form): one constant restored to its published value
+  (0.9581957; effect below 10⁻⁵).</li>
+<li>Glasø, Kartoatmodjo &amp; Schmidt, Egbogah &amp; Ng, Dranchuk &amp; Abou-Kassem, Woelflin and
+  Minami &amp; Brill checked against published reproductions; citations and evidence
+  levels updated. Every method now has published evidence except the parts of Olujić
+  listed on the verification page.</li>
+</ul>
+<h2 id="010a4-2026-11-29"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0a3...v0.1.0a4">0.1.0a4</a> - 2026-11-29<a class="headerlink" href="#010a4-2026-11-29" title="Permanent link">&para;</a></h2>
+<p>Fourth pre-release: the Chawla, Olujić and one-point viscosity methods checked against
+their original papers or published reproductions, the Lockhart &amp; Martinelli fits limited
+to the published range, and an evidence level for every method on the verification page.</p>
+<h3 id="added_3">Added<a class="headerlink" href="#added_3" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Verification page: the evidence each method has (original publication, a reproduction
+  cited <em>apud</em>, or the reference implementation only), method by method.</li>
+</ul>
+<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The one-point dead-oil viscosity method (<code>singh</code>) is now verified through two
+  independent reproductions of Puttagunta, Miadonye &amp; Singh (1992); citations and
+  documentation updated (no change in results).</li>
+<li><strong>Olujić</strong> checked against two reproductions of the original (Awad 2007; Moreno Quibén
+  2005): in the β region (bubble and plug flow) the mixture viscosity is the harmonic
+  mean μ_L/[1 − x(1 − μ_L/μ_G)], as printed by Awad (was the quality-weighted arithmetic
+  mean); β-region friction changes by −70 % to +20 %. The regions are now reported as
+  bubble (β) and unknown (α, which spans wavy, slug and annular flow) instead of slug
+  and annular. The documentation states which parts come only from the reference
+  implementation.</li>
+<li>
+<p>Lockhart &amp; Martinelli: the curve fits are evaluated only within the range of the
+  published curves (X = 0.01–100 for turbulent–turbulent flow, 0.01–10 otherwise, Brill &amp;
+  Beggs 1991, Fig. 4.7); beyond it φ_L is held at the end value with a warning. One fit
+  diverged above X ≈ 10 (φ_L = 3.9 at X = 100 against about 1.1 on the chart).</p>
+</li>
+<li>
+<p>Chawla holdup checked against both original papers. The ε chart (Chawla 1968) was
+  re-digitised: the old table had no nodes between ε-parameter values of 0.004 and 0.2
+  and read up to 11 % low there, which made the holdup up to about 7 % low. The holdup
+  chart (Chawla 1969) matched within 3 % up to ε ≈ 0.07; its ε = 0.1 node was re-read
+  (was up to 6 % low). The documentation now states the method's limits.</p>
+</li>
+</ul>
+<h2 id="010a3-2026-11-29"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...v0.1.0a3">0.1.0a3</a> - 2026-11-29<a class="headerlink" href="#010a3-2026-11-29" title="Permanent link">&para;</a></h2>
+<p>Third pre-release: Hasan &amp; Kabir for deviated wells, and the Pearson method checked
+against the original MIT report.</p>
+<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Pearson (Griffith et al. 1973)</strong> checked against the original MIT report: the
+  slug/annular transition is piecewise in the dimensionless liquid velocity (above 1.5,
+  annular needs v_sg ≥ (7 + 0.06 ρ_L/ρ_G) v_sl in superficial velocities; below, the
+  0.9 + 0.6 N_L line), and friction is the liquid-only value at the mixture mass flux
+  divided by the liquid density (was the slip mixture density, overstating friction by
+  ρ_L/ρ_s). The report's worked example is reproduced.</li>
+</ul>
+<h3 id="added_4">Added<a class="headerlink" href="#added_4" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Hasan &amp; Kabir for <strong>deviated wells</strong> (Hasan &amp; Kabir 1988, "Predicting multiphase flow
+  behavior in a deviated well"): the bubble/slug boundary scales with cos θ and the
+  Taylor-bubble rise velocity with √(cos θ)(1 + sin θ)^1.2, θ being the deviation from
+  vertical; the other relations are unchanged, as in the paper. Previously only the
+  hydrostatic term depended on inclination. Downward flow is outside the model and
+  now warns.</li>
+</ul>
+<h2 id="010a2-2026-11-29"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0a1...v0.1.0a2">0.1.0a2</a> - 2026-11-29<a class="headerlink" href="#010a2-2026-11-29" title="Permanent link">&para;</a></h2>
+<p>Second pre-release. Equations, constants and charts checked against Brill &amp; Mukherjee
+(1999), Brill &amp; Beggs (1991), ASTM D341-17 and the original papers of Hasan &amp; Kabir,
+Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results change; see below.</p>
+<h3 id="added_5">Added<a class="headerlink" href="#added_5" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>shiu_beggs_relaxation_distance(..., wellhead_pressure=...)</code>: the more accurate
+  Set 1 correlation of Shiu &amp; Beggs (1980) when the wellhead pressure is known.</li>
+<li>Worked examples of Brill &amp; Beggs (1991), chapters 3 and 4, added as tests
+  (12 examples, vertical wells and a gas pipeline).</li>
+<li><code>orkiszewski_modified</code>: Orkiszewski's method with continuous liquid-distribution
+  coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
+  Brill &amp; Mukherjee (1999), Eqs. 4.80–4.84.</li>
+</ul>
+<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Trube compressibility follows Trube's (1957) procedure: the pseudo-critical
+  temperature comes from the oil gravity <strong>and</strong> its bubble-point pressure at 60 °F
+  (Standing), and the pseudo-critical pressure from the gravity curve at that
+  temperature. Both charts re-digitised from the original paper. Brill &amp; Beggs
+  Example 2.2 is reproduced within 6 % (was 20 %).</li>
+<li>Shiu &amp; Beggs (Set 2) uses the printed constant 0.0149 (was e^−4.2051 = 0.014918).</li>
+<li>Beggs &amp; Brill with Palmer factors: the 0.924 factor applies to uphill flow only;
+  horizontal holdup is no longer corrected (Brill &amp; Beggs 1991).</li>
+<li>Barnea's annular-flow transition uses the gas friction coefficients 0.046 and 0.2
+  (was 0.042), the values used for the liquid film; Barnea (1986) does not print the
+  gas values. The minimum gas velocity for annular flow decreases by about 5 %.</li>
+<li>The measured-viscosity dead-oil methods (<code>astm_d341</code>, <code>singh</code>) convert between
+  dynamic and kinematic viscosity with the oil density from the ASTM D1250-80 /
+  API MPMS 11.1 crude-oil volume correction factor, replacing an unsourced linear
+  temperature correction of the oil specific gravity. The oil density changes by
+  about 0.5 % for typical oils, and up to about 5 % for very light oils far from 60 °F.</li>
+</ul>
+<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Lockhart &amp; Martinelli friction was too low by a factor φ_L</strong> (about 4× at X = 1 and
+  30× in a typical gas pipeline): the DeGance &amp; Atherton curve fits give φ_L, and the
+  multiplier is φ_L². The viscous/turbulent limit is now Re = 1000, and the single-phase
+  gradients (also used by the Lockhart &amp; Martinelli holdup) use the pipe's roughness
+  instead of commercial steel. Brill &amp; Beggs (1991) Example 4.5 is reproduced.</li>
+<li>Oliemans: friction factor at the pipe's relative roughness.</li>
+<li>ASTM D341 low-viscosity terms: two constants corrected to ASTM D341-17
+  (2.65868 and −0.0038138; effect on viscosity below 10⁻⁵).</li>
+<li><strong>Charts re-digitised</strong> from Brill &amp; Beggs (1991): Hagedorn &amp; Brown secondary
+  correction ψ (was up to 0.09 low, i.e. holdup up to 6 % low), Poettmann &amp; Carpenter
+  (13-19 % low on the steep part), and the whole Baxendell &amp; Thomas curve, which
+  follows Poettmann &amp; Carpenter at low rates (the friction factor was extrapolated
+  there and up to 4× too low). The Poettmann &amp; Carpenter chart now starts at
+  d v ρ = 1.97 lbm/(ft·s), as published; lower values are extrapolated with a warning.</li>
+<li><strong>Free-gas gravity</strong> below the bubble point is now the material-balance value, capped
+  by the total gas gravity (Brill &amp; Beggs 1991). Previously it was always set to the
+  total gas gravity, overstating free-gas density and viscosity (by about 17 % in the
+  book's example).</li>
+<li><strong>Trube compressibility chart</strong>: the reduced-pressure node labelled 7 held the
+  values of the Pr = 4 curve; both curves are now included. Undersaturated-oil
+  compressibility from Trube changes by up to a factor of 2 for Pr between 3 and 10.</li>
+<li>Hasan &amp; Kabir now follows the model summarised in the Appendix of the 1988 paper
+  (with the 1989 erratum): the paper's own flow-pattern transitions (bubble/slug at
+  f_g = 0.25, dispersed bubble, Hewitt &amp; Roberts churn boundary, annular), churn-flow
+  distribution parameter 1.15, slug/churn friction on ρ_L(1 − f_g) with the liquid
+  Reynolds number, and bubble-flow equations for dispersed bubble flow.</li>
+</ul>
+<h2 id="010a1-2026-11-29"><a href="https://github.com/andrefellipe/rodlift/releases/tag/v0.1.0a1">0.1.0a1</a> - 2026-11-29<a class="headerlink" href="#010a1-2026-11-29" title="Permanent link">&para;</a></h2>
+<p>First public pre-release. Some constants are still being checked against the original
+publications; see <a href="https://rodlift.andrefellipelabs.com/verification/">Verification status</a>.</p>
+<h3 id="fixed-verification">Fixed (verification)<a class="headerlink" href="#fixed-verification" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Duns &amp; Ros mist-flow film-roughness constants (0.0749, 0.3713, exponent 0.302,
+  threshold 0.005) — affects Duns &amp; Ros, Orkiszewski, Aziz et al. and Chierici et al.
+  in mist and transition flow.</li>
+<li>Corrections confirmed against Brill &amp; Mukherjee (1999), <em>Multiphase Flow in Wells</em>:
+  Aziz et al. slug-flow friction f ρ_L H_L v_m²/(2d); Chierici et al. bubble/slug
+  boundary floor 0.13 and bubble-rise velocity v_b = 0.2 v_m + C₁√(gd) at high liquid
+  Reynolds numbers; Beggs &amp; Brill with Palmer factors keeps the uphill holdup at or
+  above the no-slip holdup; Mukherjee &amp; Brill uses the uphill coefficient set for
+  horizontal flow; minimum diameter for bubble flow 19.01[…]^½ without margin.</li>
+<li>Worked examples 4.2–4.7 of Brill &amp; Mukherjee (1999) added as tests.</li>
+<li>References: rod–fluid annulus damping now credited to Lea (1991); one-point
+  viscosity method to Puttagunta, Miadonye &amp; Singh (1992); corrected author name in
+  Taitel, Barnea &amp; Dukler (1980); salinity correction of gas solubility credited to
+  Dodson &amp; Standing (1944); completed pages and titles of several references.</li>
+</ul>
+<h3 id="added_6">Added<a class="headerlink" href="#added_6" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>rodlift.units</code>: SI/oilfield unit conversions and standard conditions.</li>
+<li><code>rodlift.pvt.oil</code>: solution GOR and bubble point (Standing, Lasater, Vasquez–Beggs,
+  Glasø, Kartoatmodjo–Schmidt), saturated oil FVF, undersaturated compressibility
+  (Trube, Vasquez–Beggs), dead-oil viscosity (ASTM D341, Beal, Beggs–Robinson,
+  Egbogah–Ng, Glasø, Singh), live-oil viscosity (Chew–Connally, Beggs–Robinson),
+  undersaturated viscosity (Beal, Vasquez–Beggs), dissolved-gas gravity (Katz).</li>
+<li><code>rodlift.pvt.gas</code>: pseudo-critical properties with Kay mixing and Wichert–Aziz
+  correction, Dranchuk–Abou-Kassem z-factor, gas FVF, density and Lee viscosity.</li>
+<li><code>rodlift.pvt.water</code>: gas solubility in brine, water FVF and viscosity.</li>
+<li><code>rodlift.pvt.liquid</code>: oil–water viscosity (volumetric, Woelflin emulsion) and
+  gas–liquid surface tension (Baker–Swerdloff, Hough et al.).</li>
+<li><code>rodlift.pvt.BlackOil</code>: combined black-oil fluid model with optional laboratory PVT
+  table.</li>
+<li><code>rodlift.flow</code>: <code>FlowState</code> / <code>GradientResult</code> API, <code>pressure_gradient</code> dispatcher and
+  single-phase gradient.</li>
+<li>24 multiphase pressure-gradient correlations: Poettmann–Carpenter, Baxendell–Thomas,
+  Fancher–Brown, Hagedorn–Brown (original and modified), Beggs–Brill (original and with
+  Palmer's corrections), Orkiszewski, Duns–Ros, Chierici et al., Aziz–Govier–Fogarasi,
+  Griffith et al. (Pearson), Mukherjee–Brill, Hasan–Kabir, Dukler (four holdup options),
+  Eaton, Lockhart–Martinelli, Oliemans, Olujić, Guzhov and Yocum.</li>
+<li><code>rodlift.flow.holdup</code>: seven liquid-holdup correlations.</li>
+<li><code>rodlift.flow.patterns</code>: mechanistic flow-pattern prediction (Taitel–Dukler,
+  Taitel–Barnea–Dukler, Barnea et al.) for all inclinations.</li>
+<li><code>rodlift.flow.friction</code>: Colebrook / Duns–Ros rough-wall and smooth-pipe factors.</li>
+<li><code>rodlift.flow.oil_water</code>: in-situ water holdup and liquid density of flowing oil–water
+  mixtures (no slip, Guzov–Litvinov, Mukhopadhyay).</li>
+<li><code>rodlift.traverse</code>: pressure and temperature traverses along wells and pipelines —
+  multi-section geometry, marching with or against the flow with any correlation,
+  linear or Shiu–Beggs/Ramey temperature profiles, Flanigan hilly-terrain correction,
+  optional mechanistic flow patterns per segment.</li>
+<li><code>rodlift.rodpump</code>: predictive sucker-rod pumping simulation — damped wave equation
+  for tapered strings (up to four sections), Fourier polished-rod motion, pump chamber
+  with liquid and gas compressibility and tubing stretch, rod–fluid viscous damping;
+  surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
+  pump displacement and surface liquid rate.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>
