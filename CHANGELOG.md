@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-02
+
+Results that say what they are. A review of 0.3.0 found cases in which a traverse, a
+rod-pump simulation or a nodal calculation returned a wrong or meaningless number with
+the status `"ok"`. This release changes no physics: those cases now have their own status,
+warning or error. Code that tests `status == "ok"` (or `complete`) keeps working and now
+rejects them; code that ignores `status` should start checking it.
+
 ### Fixed
 
 - **Flow beyond critical was reported as `"ok"`:** the kinetic-energy group of the
@@ -91,6 +99,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **Reference implementation:** the README and the docs no longer call it "independent".
+  It is a separately maintained, non-public implementation of the same equations, and the
+  Validation page says what its data are evidence of and what they are not.
+- **AI assistance** is stated in the README and in CONTRIBUTING; questions go to
+  Discussions.
 - **DOI:** releases are archived on Zenodo; the DOI `10.5281/zenodo.24734404` (all versions) is in
   `CITATION.cff`, the README and the *How to cite* page.
 
@@ -580,7 +593,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/andrefellipe/rodlift/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/andrefellipe/rodlift/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/andrefellipe/rodlift/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/andrefellipe/rodlift/compare/v0.1.0a4...v0.1.0
