@@ -41,7 +41,7 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
 - **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow
   correlations evaluate one `FlowState` at a time.
 - **Typed** (`py.typed`, mypy-strict) and validated against published worked examples
-  and an independent reference implementation; every method cites its original
+  and a separately maintained reference implementation; every method cites its original
   publication.
 
 ## Installation
@@ -84,9 +84,23 @@ rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 5. Pumping-unit kinematics, gearbox torque and counterbalance, diagnostic analysis ✅
 6. Plunger slippage, inflow performance and nodal analysis, design checks ✅
 
+## Getting help
+
+Ask questions and share what you do with rodlift in
+[Discussions](https://github.com/andrefellipe/rodlift/discussions); report bugs in
+[Issues](https://github.com/andrefellipe/rodlift/issues).
+
 ## Contributing
 
 See [CONTRIBUTING.md](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md). Bug reports and pull requests are welcome.
+
+## AI assistance
+
+rodlift is developed with AI assistance (Claude, by Anthropic): much of the code, tests
+and documentation was drafted with it. The author makes the design decisions, checks each
+method against its publication (see the
+[verification page](https://rodlift.andrefellipelabs.com/latest/verification/)) and
+reviews every change.
 
 ## License
 

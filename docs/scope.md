@@ -115,7 +115,7 @@ each one has been checked.
 
 ## Numerical behaviour
 
-- Results are computed in double precision and checked against an independent
+- Results are computed in double precision and checked against a separately maintained
   single-precision reference implementation; agreement is a few parts in 10⁵.
 - Iterative solvers report non-convergence with `ConvergenceWarning`; traverses and
   rod-pump runs that stop early report it with a warning and a `status` field.

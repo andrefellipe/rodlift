@@ -99,8 +99,8 @@ def olujic(state: FlowState) -> GradientResult:
     """Olujić (1985) correlation [Olujic1985]_.
 
     The original article could not be obtained; the method is implemented as reproduced
-    in two theses [Awad2007]_, [MorenoQuiben2005]_ and in an independent reference
-    implementation. Two regions are distinguished by comparing the gas-to-liquid volume
+    in two theses [Awad2007]_, [MorenoQuiben2005]_ and in a separately maintained
+    reference implementation. Two regions are distinguished by comparing the gas-to-liquid volume
     ratio with a function of a gas Froude number:
 
     * **β region** (low quality: bubble and plug flow, gas and liquid at nearly the same

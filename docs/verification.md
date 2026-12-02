@@ -1,7 +1,7 @@
 # Verification status
 
-Every correlation in rodlift cites its original publication, and is checked against an
-independent reference implementation (see [Validation](validation.md)). Agreement with a
+Every correlation in rodlift cites its original publication, and is checked against a
+separately maintained reference implementation (see [Validation](validation.md)). Agreement with a
 reference implementation shows that the code does what it is meant to do; it does not by
 itself prove that each constant matches the printed paper. The constants, equation forms
 and chart digitisations have therefore also been checked against the original
@@ -19,11 +19,11 @@ The strongest evidence each method has, from best to weakest:
 - **✅ Original** — checked against the original publication.
 - **📗 Reproduction** — checked against a book or paper that reproduces the method
   (cited *apud*), usually with a published worked example reproduced as a test.
-- **⚙️ Implementation** — the original could not be obtained; the method agrees with an
-  independent reference implementation and is physically consistent, but its constants
+- **⚙️ Implementation** — the original could not be obtained; the method agrees with the
+  reference implementation and is physically consistent, but its constants
   or charts have not been checked against a publication.
 
-Every method is also checked against the independent reference implementation
+Every method is also checked against the reference implementation
 ([Validation](validation.md)).
 
 ### Pressure-gradient correlations

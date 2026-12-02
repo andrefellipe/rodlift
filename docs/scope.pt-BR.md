@@ -128,7 +128,7 @@ mostra, método por método, como cada um foi conferido.
 ## Comportamento numérico
 
 - Os resultados são calculados em precisão dupla e conferidos com uma implementação de
-  referência independente, em precisão simples; a concordância é de algumas partes em
+  referência mantida à parte, em precisão simples; a concordância é de algumas partes em
   10⁵.
 - Os métodos iterativos sinalizam a falta de convergência com `ConvergenceWarning`; os
   perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
