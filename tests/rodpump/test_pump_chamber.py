@@ -29,7 +29,7 @@ from hypothesis import strategies as st
 
 from rodlift import units
 from rodlift.exceptions import ConvergenceWarning, RodliftWarning, SimulationWarning
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, Correlations, Separator
 from rodlift.pvt.gas import z_factor
 from rodlift.pvt.oil import oil_compressibility
 from rodlift.rodpump import (
@@ -988,3 +988,161 @@ def test_tagging_run_in_anchored_tubing_is_close_to_that_pump(
     scale = float(np.ptp(spaced.surface_load))
     assert np.max(np.abs(tagging.surface_load - spaced.surface_load)) < 5e-3 * scale
     assert tagging.peak_polished_rod_load == pytest.approx(spaced.peak_polished_rod_load, rel=1e-3)
+
+
+# --------------------------------------------------------------------------- #
+# When the default run stops
+# --------------------------------------------------------------------------- #
+TOL = simulator._PERIODIC_TOL
+
+
+def test_stop_rule_on_changes_that_shrink_by_a_constant_ratio() -> None:
+    """The run stops when the cycles to come, together, would change less than the tolerance.
+
+    Changes ``d, d r, d r², ...`` leave ``d r / (1 − r)`` to come after the first.
+    """
+    is_periodic = simulator._is_periodic
+    # Fast settling (each change a quarter of the one before): the change itself decides.
+    assert not is_periodic(1.01 * TOL, 4.04 * TOL)
+    assert is_periodic(0.99 * TOL, 3.96 * TOL)
+    # Slow settling (1 % less each cycle): 99 times the change is still to come.
+    assert not is_periodic(0.5 * TOL, 0.5 * TOL / 0.99)
+    assert not is_periodic(0.0102 * TOL, 0.0102 * TOL / 0.99)
+    # A change that does not shrink says nothing about what is to come ...
+    assert not is_periodic(0.5 * TOL, 0.5 * TOL)
+    assert not is_periodic(0.5 * TOL, 0.4 * TOL)
+    # ... unless it is a hundred times below the tolerance.
+    assert is_periodic(0.01 * TOL, 0.005 * TOL)
+    assert is_periodic(0.0, 0.0)
+    # The first cycle has nothing to compare with.
+    assert not is_periodic(math.inf, math.inf)
+    assert is_periodic(0.5 * TOL, math.inf)  # a small first difference is enough
+
+
+@given(change=st.floats(0.0, 1.0), ratio=st.floats(0.0, 2.0))
+def test_stop_rule_bounds_what_is_left(change: float, ratio: float) -> None:
+    """Where the rule lets a run stop, a geometric tail adds no more than the tolerance."""
+    before = change / ratio if ratio > 0.0 else math.inf
+    if not simulator._is_periodic(change, before):
+        return
+    assert change <= TOL
+    if change > 1e-2 * TOL:
+        assert ratio < 1.0
+        assert change * ratio / (1.0 - ratio) <= TOL * (1.0 + 1e-12)
+
+
+def _near_gas_lock(
+    dead_space: float, **kw: Any
+) -> tuple[RodPumpResult, list[warnings.WarningMessage]]:
+    """A 1,830 m well with 0.5 MPa at the intake of a pump that takes in mostly gas."""
+    rods = RodString(
+        (RodSection(length=1830.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    fluid = BlackOil(api=19.0, gas_sg=0.83, gor=77.0, water_cut=0.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = simulate(
+            rods,
+            Tubing(inner_diameter=1.995 * IN, outer_diameter=2.375 * IN, anchored=False),
+            Pump(plunger_diameter=1.5 * IN, dead_space=dead_space, gas_separation_efficiency=0.53),
+            SurfaceMotion(stroke_length=2.4, strokes_per_minute=9.5),
+            fluid,
+            intake_pressure=0.53e6,
+            wellhead_pressure=1.57e6,
+            pump_temperature=363.0,
+            surface_temperature=305.0,
+            damping_viscosity=0.0072,
+            **kw,
+        )
+    return result, [w for w in caught if issubclass(w.category, ConvergenceWarning)]
+
+
+def test_run_goes_on_while_the_pump_chamber_still_drifts() -> None:
+    """Close to gas lock the surface card settles long before the fluid taken in does.
+
+    With 24.8 cm between the valves this pump is periodic after some 40 cycles. A run
+    that stopped when its surface loads changed by less than 0.1 % in a cycle (the rule
+    before 0.4.0) ended with the rate 1.0 % low and the valve spacing 2 mm off.
+    """
+    result, caught = _near_gas_lock(0.248)
+    periodic, _ = _near_gas_lock(0.248, cycles=400)
+    assert caught == []
+    assert result.status == periodic.status == "ok"
+    assert periodic.liquid_rate * 86400 == pytest.approx(3.164, abs=0.002)
+    assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=2e-3)
+    assert result.effective_pump_stroke == pytest.approx(periodic.effective_pump_stroke, rel=2e-3)
+    assert result.min_valve_spacing == pytest.approx(periodic.min_valve_spacing, abs=5e-4)
+    assert result.peak_polished_rod_load == pytest.approx(periodic.peak_polished_rod_load, rel=1e-3)
+
+
+def test_run_that_settles_fast_is_not_made_longer() -> None:
+    """A liquid-full pump is periodic within the tolerance after its first few cycles."""
+    cycles: list[int] = []
+    run_cycles = simulator._run_cycles
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        run = run_cycles(*args, **kwargs)
+        cycles.append(run.cycle)
+        assert run.settled
+        assert run.change <= TOL
+        return run
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(simulator, "_run_cycles", counting)
+        result = run(points_per_cycle=None, discharge_pressure=None)
+        periodic = run(points_per_cycle=None, discharge_pressure=None, cycles=60)
+    assert cycles[0] <= 8
+    scale = float(np.ptp(periodic.surface_load))
+    assert np.max(np.abs(result.surface_load - periodic.surface_load)) < TOL * scale
+    assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=1e-4)
+
+
+def test_run_that_does_not_settle_in_100_cycles_says_so() -> None:
+    """The pump of issue #128: 23.31 cm between its valves, a fraction of a millimetre to spare.
+
+    It drifts by a part in a thousand per cycle for more than a hundred cycles. The
+    default run used to stop after 22 of them, with the rate 10 % low and no warning.
+    """
+    rods = RodString(
+        (RodSection(length=1831.14, diameter=0.75 * IN),),
+        polished_rod_diameter=1.25 * IN,
+        density=7850.0,
+        elastic_modulus=2.01705e11,
+    )
+    tubing = Tubing(
+        inner_diameter=0.050673, outer_diameter=0.060325, anchored=False, elastic_modulus=2.07e11
+    )
+    pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.2331, gas_separation_efficiency=0.5319)
+    motion = SurfaceMotion(stroke_length=2.3661, strokes_per_minute=9.4959)
+    fluid = BlackOil(
+        api=18.8575, gas_sg=0.83487, gor=77.1475, water_cut=0.0, water_sg=1.07,
+        separator=Separator(101_325.0, 293.15),
+        correlations=Correlations(
+            solution_gor="lasater", oil_fvf="standing", oil_compressibility="vazquez_beggs",
+            dead_oil_viscosity="beal", live_oil_viscosity="chew_connally",
+            undersaturated_oil_viscosity="beal",
+        ),
+    )  # fmt: skip
+
+    def simulated(cycles: int | None) -> tuple[RodPumpResult, list[warnings.WarningMessage]]:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = simulate(
+                rods, tubing, pump, motion, fluid,
+                intake_pressure=526_884.0, wellhead_pressure=1_570_199.0,
+                pump_temperature=362.974, surface_temperature=305.116,
+                damping_viscosity=0.0072152, cycles=cycles,
+            )  # fmt: skip
+        return result, [w for w in caught if issubclass(w.category, ConvergenceWarning)]
+
+    result, caught = simulated(None)
+    assert len(caught) == 1
+    message = str(caught[0].message)
+    assert "did not become periodic in 100 cycles" in message
+    assert "pass cycles to run longer" in message
+    periodic, caught = simulated(200)
+    assert caught == []
+    assert periodic.liquid_rate * 86400 == pytest.approx(3.359, abs=0.002)
+    # After 100 cycles the rate is within 1 % (it was 10 % low after 22).
+    assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=0.012)
+    assert result.liquid_rate < periodic.liquid_rate

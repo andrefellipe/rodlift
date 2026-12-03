@@ -67,6 +67,18 @@ All notable changes to this project are documented here. The format follows
   with anchored tubing: nothing in the chamber gives. Such a chamber is now solved like
   any other: the plunger stands still while the load passes between the tubing and the
   rods.
+- **A run stopped as periodic while the pump was still drifting** (#128). The default
+  run of `simulate` stopped when its surface loads changed by less than 0.1 % of their
+  range in a cycle. For a pump with much free gas close to its tagging limit the surface
+  card settles long before the pump chamber does: one such well changed by a part in a
+  thousand per cycle for over a hundred cycles, and the run stopped after 22 of them
+  with the liquid rate 10 % low, the valve spacing off by 2.3 cm and the peak load 1.7 %
+  low, without a warning. The run now also compares the effective plunger stroke and
+  the smallest valve spacing from cycle to cycle, and stops only when the cycles still
+  to come would add less than the tolerance if the changes went on shrinking as they
+  do. A run that reaches 100 cycles without that gives a `ConvergenceWarning` (in the
+  well above the rate is then within 1 %). Wells that settle fast are not affected: of
+  160 random runs 10 changed, by less than 0.1 % of the load range, at no cost in time.
 - **Pump tagging is judged on the periodic cycle** (#64). `simulate` stopped at the
   first time step in which the plunger reached the standing valve, in any cycle. A run
   starts from rest, and at a high pumping speed its first cycles reach lower than the
