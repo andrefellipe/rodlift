@@ -1145,7 +1145,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#040-2026-12-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.4.0 - 2026-12-03
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.4.0 - 2026-12-03">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1651,7 +1662,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#040-2026-12-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.4.0 - 2026-12-03
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.4.0 - 2026-12-03">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2138,7 +2160,30 @@
 <p>All notable changes to this project are documented here. The format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
-<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.1...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.4.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="040-2026-12-03"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.1...v0.4.0">0.4.0</a> - 2026-12-03<a class="headerlink" href="#040-2026-12-03" title="Permanent link">&para;</a></h2>
+<p>A new rod-pump simulator under the same functions. The rod string is solved on a grid
+that resolves sections of any length, the pump chamber conserves mass, and the liquid
+rate is the liquid that the pump really takes in. <strong>Every rod-pump result changes</strong>,
+and code written for 0.3.1 should expect the following:</p>
+<ul>
+<li><strong>Numbers.</strong> Loads move by up to a few percent (more for runs at the old default
+  grid with short rod sections), and with free gas at the pump intake the liquid rate
+  is lower: 22.2 against 24.8 m³/d with 39 % of free gas in one example, 5.6 against 9.2
+  with 77 %.</li>
+<li><strong>Array lengths.</strong> A default run has a time step of at most 5 ms, about 1,500 card
+  points at 8 strokes/min where it had 200. Code that assumed 200 points, or that passed
+  <code>points_per_cycle</code> to gain accuracy, should let the default work.</li>
+<li><strong>Statuses.</strong> A pump through whose valves nothing goes is <code>"not_pumping"</code>, with a
+  rate of zero. <code>"under_resolved"</code> and <code>"plunger_not_converged"</code> are no longer returned.</li>
+<li><strong>Pump tagging.</strong> It is judged on the periodic cycle, not on the start of the run; a
+  tagging run returns complete cards and a negative <code>min_valve_spacing</code>, the valve
+  spacing that the pump lacks.</li>
+<li><strong><code>diagnose</code></strong> uses the first 20 harmonics of the measured position by default, which
+  keeps its noise out of the pump card; a clean card gives the same result as before.</li>
+</ul>
+<p>The traverses, the flow correlations, the fluid properties, inflow and nodal analysis of
+wells without a rod pump are unchanged.</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Accuracy of the rod-string solver</strong> (#61). The rod string is now solved on a staggered
@@ -2265,7 +2310,7 @@
 <li><strong>Speed of <code>simulate</code>.</strong> The fluid properties are evaluated once per run, not at every
   time step with the valves closed. With 7.5 times the time steps of 0.3.1, a default
   run of a 1,300 m well at 8 strokes/min takes 0.04 s against 0.06 to 0.12 s, and the
-  search of <code>rod_pump_operating_point</code> 0.4 s against 1.1 s.</li>
+  search of <code>rod_pump_operating_point</code> in the well-design guide 0.4 s against 1.1 s.</li>
 <li><strong>What a run with pump tagging returns</strong> (#64). The contact of the plunger and the
   standing valve is not modelled. A plunger that reaches the valve now takes the bottom
   of the pump chamber down with it, so the run is that of the same pump with the
@@ -2278,7 +2323,8 @@
   <code>pump_stroke</code>, <code>pump_displacement</code> and <code>liquid_rate</code> are still 0, and the warning
   gives the distance. A tagging run now takes as long as any other (it used to stop in
   its first or second cycle), so an operating-point search that crosses the tagging
-  limit takes longer: 1.2 s against 0.9 s in the example of the tests.</li>
+  limit takes longer: 1.2 s against 0.9 s in the tagging example of the tests, both
+  measured in this version.</li>
 <li><strong><code>rod_pump_operating_point</code> gives its own warning for a pump that tags</strong> where it
   would balance the reservoir (#64). The simulation that it returns is the one at the
   tagging limit, where the plunger just reaches the valve: its <code>min_valve_spacing</code> is
@@ -2294,9 +2340,12 @@
   and <code>min_valve_spacing</code> is what is left. That travel is now a test against the
   analytical solution of the damped wave equation, of which Coberly's formula (Takacs
   2015, Eq. 4.14) is the leading term.</li>
-<li><strong>Rod-pump reference data</strong> (#64): regenerated with the same rule in the reference
-  implementation. The 58 cases that do not tag are unchanged except for
-  <code>min_valve_spacing</code>; the 11 that tag are now compared over their whole cards.</li>
+<li><strong>Rod-pump reference data</strong>: regenerated with each of these changes made in the same
+  way in the reference implementation (69 cases). The cases that tag are now compared
+  over their whole cards.</li>
+<li><strong>Statuses that are no longer returned.</strong> <code>"under_resolved"</code> and
+  <code>"plunger_not_converged"</code> (see <em>Deprecated</em>): code that branches on them can drop the
+  branch.</li>
 <li><strong>Plunger slippage in <code>rod_pump_operating_point</code> is documented for what it does</strong>
   (#66). The liquid that leaks past the plunger fills part of the barrel in place of
   fluid from the well, so it comes off the volume that the pump takes in, as in Takacs
@@ -2334,6 +2383,8 @@
   stroke relative to the pump barrel (gross stroke) and the part of it with the standing
   valve open, in which the pump takes in fluid (net stroke).</li>
 <li>The status <code>"not_pumping"</code> of <code>RodPumpResult</code> and of <code>RodPumpOperatingPoint</code>.</li>
+<li><code>position_harmonics</code>, an argument of <code>diagnose</code> and <code>estimate_damping</code>: the number of
+  harmonics of the polished-rod position that are used (default 20; <code>None</code> for all).</li>
 </ul>
 <h2 id="031-2026-12-02"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.0...v0.3.1">0.3.1</a> - 2026-12-02<a class="headerlink" href="#031-2026-12-02" title="Permanent link">&para;</a></h2>
 <p>Results that say what they are. A review of 0.3.0 found cases in which a traverse, a
