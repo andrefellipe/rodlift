@@ -523,6 +523,9 @@ def optimum_counterbalance(
     ``optimum_counterbalance(result, unit)`` followed by :func:`torque_analysis` with
     ``CrankCounterbalance(max_moment=...)``.
     """
+    if criterion not in ("equal_peaks", "minimum_load_factor"):
+        msg = f"criterion must be 'equal_peaks' or 'minimum_load_factor', got {criterion!r}"
+        raise InvalidInputError(msg)
     base = torque_analysis(
         result,
         unit,

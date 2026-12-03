@@ -39,7 +39,7 @@ from typing import Final, Literal, TypeAlias
 
 from rodlift import units
 from rodlift._deprecate import renamed_arguments
-from rodlift._validate import check_pressure, check_temperature, require_finite
+from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import (
     ConvergenceWarning,
     InvalidInputError,
@@ -266,9 +266,7 @@ def operating_point(
     9.14
     """
     require_finite("tolerance", tolerance, positive=True)
-    if points < 2:
-        msg = "points must be at least 2"
-        raise InvalidInputError(msg)
+    require_count("points", points, minimum=2)
     q_max = inflow.max_rate
     agreement = _AGREEMENT_FACTOR * tolerance * inflow.reservoir_pressure
 

@@ -1,0 +1,287 @@
+"""Inputs that used to slip through, or to end in a raw Python error (issue #138)."""
+
+from __future__ import annotations
+
+import math
+import warnings
+from typing import Any
+
+import numpy as np
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from rodlift._validate import _first_outside, check_pressure, check_temperature, require_count
+from rodlift.exceptions import InvalidInputError, UnitsWarning
+from rodlift.flow import FlowState
+from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
+from rodlift.inflow import VogelIPR
+from rodlift.nodal import operating_point
+from rodlift.pvt import BlackOil, PVTTable
+from rodlift.rodpump import (
+    Pump,
+    PumpingUnit,
+    RodSection,
+    RodString,
+    SurfaceMotion,
+    Tubing,
+    diagnose,
+    discharge_pressure,
+    free_gas_fraction,
+    optimum_counterbalance,
+    simulate,
+    surface_liquid_rate,
+)
+from rodlift.traverse import Pipe, PipeSection, pressure_traverse
+
+IN = 0.0254
+RODS = RodString((RodSection(length=1000.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN)
+TUBING = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN)
+PUMP = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
+MOTION = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+FLUID = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+CONDITIONS: dict[str, Any] = {
+    "intake_pressure": 1.5e6,
+    "wellhead_pressure": 1.0e6,
+    "pump_temperature": 340.0,
+    "surface_temperature": 300.0,
+    "damping_viscosity": 0.01,
+}
+
+
+def run(**kw: Any) -> Any:
+    args: dict[str, Any] = {
+        "rods": RODS, "tubing": TUBING, "pump": PUMP, "motion": MOTION, "fluid": FLUID,
+    }  # fmt: skip
+    args.update({k: kw.pop(k) for k in list(kw) if k in args})
+    return simulate(*args.values(), **{**CONDITIONS, "points_per_cycle": 200, **kw})
+
+
+# --------------------------------------------------------------------------- #
+# Counts are integers
+# --------------------------------------------------------------------------- #
+def test_count_helper() -> None:
+    assert require_count("n", 3) == 3
+    assert require_count("n", np.int64(7), minimum=2) == 7
+    assert type(require_count("n", np.int32(4))) is int
+    for bad in (2.0, 2.5, "3", None, True, math.nan):
+        with pytest.raises(InvalidInputError, match="n must be an integer"):
+            require_count("n", bad)
+    with pytest.raises(InvalidInputError, match="n must be at least 2, got 1"):
+        require_count("n", 1, minimum=2)
+    with pytest.raises(InvalidInputError, match="n must be between 2 and 9, got 10"):
+        require_count("n", 10, minimum=2, maximum=9)
+
+
+@given(st.integers(-1000, 1000), st.integers(-10, 10))
+def test_count_helper_accepts_exactly_the_integers_from_the_minimum_up(n: int, low: int) -> None:
+    if n >= low:
+        assert require_count("n", n, minimum=low) == n
+    else:
+        with pytest.raises(InvalidInputError):
+            require_count("n", n, minimum=low)
+
+
+@pytest.mark.parametrize(
+    ("argument", "value"),
+    [("points_per_cycle", 200.5), ("cycles", 2.5), ("cycles", 0), ("points_per_cycle", 1)],
+)
+def test_simulate_refuses_counts_that_are_not_whole(argument: str, value: Any) -> None:
+    with pytest.raises(InvalidInputError, match=argument):
+        run(**{argument: value})
+
+
+def test_other_counts_are_checked_too() -> None:
+    card = run()
+    kw: dict[str, Any] = {
+        "strokes_per_minute": 8.0, "discharge_pressure": card.discharge_pressure,
+    }  # fmt: skip
+    for argument in ("resample", "fourier_terms", "position_harmonics"):
+        with pytest.raises(InvalidInputError, match=f"{argument} must be an integer"):
+            diagnose(RODS, card.surface_position, card.surface_load, **{**kw, argument: 1.5})
+    with pytest.raises(InvalidInputError, match="resample must be at least 1"):
+        diagnose(RODS, card.surface_position, card.surface_load, resample=0, **kw)
+    ipr = VogelIPR(20e6, 40 / 86_400)
+    with pytest.raises(InvalidInputError, match="points must be an integer"):
+        operating_point(ipr, lambda q: 5e6 + 1e9 * q, points=2.5)  # type: ignore[arg-type]
+    with pytest.raises(InvalidInputError, match="points must be at least 2"):
+        operating_point(ipr, lambda q: 5e6 + 1e9 * q, points=1)
+    for segments, message in ((2.5, "must be an integer"), (0, "must be at least 1")):
+        with pytest.raises(InvalidInputError, match=f"segments {message}"):
+            pressure_traverse(
+                Pipe.vertical_well(1000.0, 0.062),
+                FLUID,
+                liquid_rate=1e-3,
+                pressure=1e6,
+                inlet_temperature=340.0,
+                outlet_temperature=300.0,
+                segments=segments,  # type: ignore[arg-type]
+            )
+
+
+# --------------------------------------------------------------------------- #
+# Values that gave a wrong number
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("efficiency", [2.0, -0.1, math.nan, math.inf])
+def test_gas_separation_efficiency_is_a_fraction(efficiency: float) -> None:
+    """2.0 used to give a free-gas fraction of 1.34 and a negative liquid rate."""
+    gassy = BlackOil(api=30.0, gas_sg=0.7, gor=80.0)
+    with pytest.raises(InvalidInputError, match="gas_separation_efficiency"):
+        free_gas_fraction(gassy, 2e6, 340.0, gas_separation_efficiency=efficiency)
+    with pytest.raises(InvalidInputError, match="gas_separation_efficiency"):
+        surface_liquid_rate(gassy, 2e6, 340.0, 1e-3, gas_separation_efficiency=efficiency)
+    # Also for a fluid that is all water, where the answer does not depend on it.
+    water = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.999999)
+    with pytest.raises(InvalidInputError, match="gas_separation_efficiency"):
+        free_gas_fraction(water, 2e6, 340.0, gas_separation_efficiency=efficiency)
+
+
+@pytest.mark.parametrize(
+    ("column", "values", "message"),
+    [
+        ("rs", (10.0, math.nan, 80.0), "PVTTable.rs must be finite"),
+        ("rs", (10.0, -1.0, 80.0), "PVTTable.rs must not be negative"),
+        ("bo", (1.05, -1.0, 1.25), "PVTTable.bo must be positive"),
+        ("bo", (1.05, math.inf, 1.25), "PVTTable.bo must be finite"),
+        ("pressure", (0.0, 5e6, 1e7), "PVTTable.pressure must be positive"),
+        ("bubble_point", math.nan, "PVTTable.bubble_point must be finite"),
+        ("bubble_point", -1.0, "PVTTable.bubble_point must be positive"),
+    ],
+)
+def test_pvt_table_checks_its_values(column: str, values: Any, message: str) -> None:
+    table: dict[str, Any] = {
+        "pressure": (1e6, 5e6, 1e7),
+        "rs": (10.0, 45.0, 80.0),
+        "bo": (1.05, 1.15, 1.25),
+        "bubble_point": 1e7,
+    }
+    PVTTable(**table)
+    table[column] = values
+    with pytest.raises(InvalidInputError, match=message):
+        PVTTable(**table)
+
+
+def test_fluid_state_must_be_positive() -> None:
+    """A negative pressure used to give NaN properties; zero already raised."""
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=80.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UnitsWarning)
+        for pressure, temperature in ((-1e6, 350.0), (0.0, 350.0), (1e7, -5.0), (1e7, 0.0)):
+            with pytest.raises(InvalidInputError, match="must be positive"):
+                fluid.properties(pressure, temperature)
+        with pytest.raises(InvalidInputError, match="must be positive"):
+            fluid.properties(np.array([1e7, -1e6]), 350.0)
+
+
+def test_counterbalance_criterion_is_checked() -> None:
+    """An unknown criterion used to be taken for "equal_peaks"."""
+    unit = PumpingUnit(
+        geometry="class_i",
+        a=111.0 * IN, c=96.05 * IN, p=114.0 * IN, r=37.0 * IN, k=151.34 * IN, i=96.0 * IN,
+        strokes_per_minute=8.0,
+    )  # fmt: skip
+    card = run(motion=unit)
+    with pytest.raises(InvalidInputError, match="criterion must be"):
+        optimum_counterbalance(card, unit, criterion="x")  # type: ignore[arg-type]
+    assert optimum_counterbalance(card, unit) > 0.0
+    assert optimum_counterbalance(card, unit, criterion="minimum_load_factor") > 0.0
+
+
+def test_rods_must_fit_in_the_tubing() -> None:
+    """They used to end in "section diameter must be positive, got -0.0022"."""
+    thick = RodString(
+        (RodSection(length=1000.0, diameter=2.5 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    with pytest.raises(InvalidInputError, match="the rods do not fit in the tubing"):
+        run(rods=thick)
+    with pytest.raises(InvalidInputError, match="the rods do not fit in the tubing"):
+        discharge_pressure(
+            thick, TUBING, FLUID, liquid_rate=1e-4, wellhead_pressure=1e6,
+            pump_temperature=340.0, surface_temperature=300.0,
+        )  # fmt: skip
+
+
+@pytest.mark.parametrize("roughness", [1.0, 0.05, -1e-6, math.nan])
+def test_roughness_is_smaller_than_the_pipe(roughness: float) -> None:
+    with pytest.raises(InvalidInputError, match="roughness"):
+        PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.05, roughness=roughness)
+    PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.05, roughness=0.0)
+    PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.05, roughness=1e-3)
+
+
+STATE: dict[str, Any] = {
+    "vsl": 1.0, "vsg": 0.5, "rho_l": 850.0, "rho_g": 50.0, "mu_l": 1e-3, "mu_g": 1e-5,
+    "sigma": 0.02, "diameter": 0.06, "inclination": math.pi / 2, "pressure": 5e6,
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "split",
+    [
+        {"vso": 0.3, "vsw": 0.3},  # 0.6 of a liquid velocity of 1
+        {"vso": 0.8, "vsw": 0.8},
+        {"vso": 1.5},
+        {"vsw": 1.2},
+        {"vso": -0.1, "vsw": 1.1},
+        {"vso": math.nan, "vsw": 1.0},
+    ],
+)
+def test_oil_and_water_velocities_add_up_to_the_liquid(split: dict[str, Any]) -> None:
+    with pytest.raises(InvalidInputError, match="vso and vsw"):
+        FlowState(**STATE, **split)
+
+
+@pytest.mark.parametrize(
+    "split", [{}, {"vso": 0.4, "vsw": 0.6}, {"vso": 1.0}, {"vsw": 0.25}, {"vso": 1.0, "vsw": 0.0}]
+)
+def test_oil_and_water_velocities_that_are_consistent(split: dict[str, Any]) -> None:
+    assert FlowState(**STATE, **split).vsl == 1.0
+
+
+# --------------------------------------------------------------------------- #
+# Raw errors
+# --------------------------------------------------------------------------- #
+def test_motion_without_travel_is_refused() -> None:
+    """It used to end in ZeroDivisionError inside the simulator."""
+    still = SurfaceMotion(stroke_length=2.5, strokes_per_minute=5.0, a=(), b=())
+    with pytest.raises(InvalidInputError, match="the polished rod does not move"):
+        run(motion=still, points_per_cycle=None, cycles=None)
+
+
+@pytest.mark.parametrize("inclination", [math.pi / 2, 0.1, -math.pi / 3])
+def test_oil_water_holdup_of_a_liquid_at_rest(inclination: float) -> None:
+    """Mukhopadhyay's equations divide by the velocity: ZeroDivisionError at rest."""
+    kw: dict[str, Any] = {
+        "diameter": 0.06, "inclination": inclination, "mu_liquid": 5e-3, "method": "mukhopadhyay",
+    }  # fmt: skip
+    assert in_situ_water_holdup(0.5, 0.0, 850.0, 1050.0, **kw) == 0.5
+    assert liquid_mixture_density(0.5, 0.0, 850.0, 1050.0, **kw) == pytest.approx(950.0)
+    assert 0.0 <= in_situ_water_holdup(0.5, 1e-6, 850.0, 1050.0, **kw) <= 1.0
+
+
+# --------------------------------------------------------------------------- #
+# The units warning names the value that is out of range
+# --------------------------------------------------------------------------- #
+def test_units_warning_reports_the_value_outside_the_range() -> None:
+    """It reported the smallest element: "pressure = 1e+06 Pa is outside 5000-1e+09 Pa"."""
+    with pytest.warns(UnitsWarning, match=r"pressure = 2e\+09 Pa is outside"):
+        check_pressure("pressure", np.array([1e6, 2e9, 30.0]))
+    with pytest.warns(UnitsWarning, match="temperature = 900 K is outside"):
+        check_temperature("temperature", np.array([[350.0, 900.0], [60.0, 300.0]]))
+    with pytest.warns(UnitsWarning, match="pressure = 14.7 Pa is outside"):
+        check_pressure("pressure", 14.7)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        check_pressure("pressure", np.array([1e6, math.nan, 5e7]))
+        check_temperature("temperature", 350.0)
+
+
+@given(
+    st.lists(st.floats(1.0, 1e12) | st.just(math.nan), min_size=1, max_size=8),
+    st.floats(10.0, 1e6),
+    st.floats(1e6, 1e10),
+)
+def test_first_value_outside_a_range(values: list[float], low: float, high: float) -> None:
+    found = _first_outside(np.array(values), low, high)
+    outside = [v for v in values if math.isfinite(v) and not low <= v <= high]
+    assert found == (outside[0] if outside else None)

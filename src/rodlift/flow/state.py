@@ -131,8 +131,27 @@ class FlowState:
         if self.vsl + self.vsg <= 0:
             msg = "at least one superficial velocity must be positive"
             raise InvalidInputError(msg)
+        self._check_liquid_split()
         if not -math.pi / 2 - _ANGLE_SLACK <= self.inclination <= math.pi / 2 + _ANGLE_SLACK:
             msg = "inclination must be within [-pi/2, pi/2] rad"
+            raise InvalidInputError(msg)
+
+    def _check_liquid_split(self) -> None:
+        """Refuse oil and water velocities that are negative or do not add up to ``vsl``."""
+        given = [v for v in (self.vso, self.vsw) if v is not None]
+        if not given:
+            return
+        if not all(math.isfinite(v) and v >= 0.0 for v in given):
+            msg = "vso and vsw must be finite and non-negative"
+            raise InvalidInputError(msg)
+        # One of the two alone cannot exceed the liquid; both together make it up.
+        total = sum(given)
+        slack = 1e-6 * self.vsl
+        if total > self.vsl + slack or (len(given) == 2 and total < self.vsl - slack):
+            msg = (
+                f"vso and vsw must add up to vsl: vso = {self.vso!r}, vsw = {self.vsw!r}, "
+                f"vsl = {self.vsl!r}"
+            )
             raise InvalidInputError(msg)
 
     # ------------------------------------------------------------------ #

@@ -58,7 +58,7 @@ from numpy.typing import ArrayLike
 
 from rodlift import units
 from rodlift._typing import FloatArray
-from rodlift._validate import require_finite
+from rodlift._validate import require_count, require_finite
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.model import RodString
 
@@ -339,9 +339,13 @@ def diagnose(
     if method not in ("finite_difference", "fourier"):
         msg = f"unknown method {method!r}"
         raise InvalidInputError(msg)
-    if resample < 1 or any(k is not None and k < 1 for k in (fourier_terms, position_harmonics)):
-        msg = "resample, fourier_terms and position_harmonics must be at least 1"
-        raise InvalidInputError(msg)
+    require_count("resample", resample)
+    for name, count in (
+        ("fourier_terms", fourier_terms),
+        ("position_harmonics", position_harmonics),
+    ):
+        if count is not None:
+            require_count(name, count)
     if damping_coefficient is None:
         require_finite("damping_factor", damping_factor)
         c = math.pi * rods.sound_speed * damping_factor / (2.0 * rods.length)

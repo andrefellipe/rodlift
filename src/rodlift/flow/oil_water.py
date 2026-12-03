@@ -79,7 +79,8 @@ def in_situ_water_holdup(
           (uphill) and 20 (downhill), with ``N_Fr = v_m²/(g d)`` and the no-slip
           mixture Reynolds number. The authors fitted 1.5-in. data at
           ``v_m ≈ 2.12 ft/s`` for ±30° to ±90° only and warn against other angles;
-          rodlift interpolates linearly between −30° and +30° (a modelling choice).
+          rodlift interpolates linearly between −30° and +30° (a modelling choice). For
+          a liquid at rest the input fraction is returned.
     """
     method = resolve("oil-water holdup", method, LiquidDensityMethod)
     fw = water_fraction
@@ -101,6 +102,8 @@ def in_situ_water_holdup(
         half = (1.0 - vr) / 2.0
         return float(half + math.sqrt(half**2 + vr * fw))
     if name == "mukhopadhyay":
+        if v_ft <= 0.0:  # a liquid at rest: the equations divide by its velocity
+            return fw
         d_ft = diameter / units.FT
         rho_l = fw * rho_w + (1.0 - fw) * rho_o
         nre = RE_FIELD * rho_l * v_ft * d_ft / (mu_liquid / units.CP)

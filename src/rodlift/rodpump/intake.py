@@ -9,7 +9,7 @@ from typing import Final
 import numpy as np
 
 from rodlift._typing import FloatArray, FloatOrArray
-from rodlift._validate import require_finite
+from rodlift._validate import require_finite, require_fraction
 from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
@@ -260,6 +260,7 @@ def free_gas_fraction(
     >>> round(free_gas_fraction(fluid, 1.5e6, 340.0, gas_separation_efficiency=0.6), 2)
     0.21
     """
+    require_fraction("gas_separation_efficiency", gas_separation_efficiency)
     if fluid.water_cut >= 1.0 - 1e-5:
         return 0.0
     props = fluid.properties(pressure, temperature)
@@ -318,6 +319,7 @@ def surface_liquid_rate(
     30.6
     """
     require_finite("displacement", displacement)
+    require_fraction("gas_separation_efficiency", gas_separation_efficiency)
     if displacement < 0.0:
         msg = f"displacement must be non-negative, got {displacement!r}"
         raise InvalidInputError(msg)

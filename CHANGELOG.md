@@ -22,6 +22,28 @@ All notable changes to this project are documented here. The format follows
   correlation's value now fails**: choose the method, or leave the data out. The points
   themselves are checked too (positive, finite, at different temperatures).
 
+- **Inputs that slipped through** (#138). Each of these now raises
+  `InvalidInputError` where it gave a wrong number or a raw Python error:
+  - `free_gas_fraction` and `surface_liquid_rate` with a `gas_separation_efficiency`
+    outside 0 to 1 (2.0 gave a free-gas fraction of 1.34 and a negative rate);
+  - a `PVTTable` with NaN, negative or zero values in its columns or bubble point;
+  - `BlackOil.properties` with a negative pressure or temperature (NaN properties);
+  - `optimum_counterbalance` with an unknown `criterion` (taken for `"equal_peaks"`);
+  - rods that do not fit in the tubing (`simulate`, `discharge_pressure`: the message
+    was about a negative section diameter);
+  - a `PipeSection` whose roughness is not smaller than its diameter;
+  - a `FlowState` whose `vso` and `vsw` do not add up to `vsl`;
+  - a polished-rod motion without travel (`ZeroDivisionError` in `simulate`);
+  - counts that are not integers: `points_per_cycle`, `cycles`, `resample`,
+    `fourier_terms`, `position_harmonics`, `points` and `segments` (a `TypeError` for
+    some, silently accepted for others). A whole float such as `200.0` is refused too.
+- **Oil-water holdup of a liquid at rest.** `in_situ_water_holdup` and
+  `liquid_mixture_density` with the method `"mukhopadhyay"` raised `ZeroDivisionError`
+  for a velocity of zero; they now return the input water fraction.
+- **The units warning named the wrong value** (#138). For an array it reported the
+  smallest element, not the one outside the range ("pressure = 1e+06 Pa is outside
+  5000-1e+09 Pa"); it now reports the first value that is outside.
+
 ## [0.4.0] - 2026-12-03
 
 A new rod-pump simulator under the same functions. The rod string is solved on a grid

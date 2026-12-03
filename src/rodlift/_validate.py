@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import operator
 import warnings
 
 import numpy as np
@@ -39,6 +40,28 @@ def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> No
         raise InvalidInputError(msg)
 
 
+def require_count(name: str, value: object, *, minimum: int = 1, maximum: int | None = None) -> int:
+    """``value`` as an ``int``; InvalidInputError unless it is an integer within the limits.
+
+    A float is refused even when it is whole: 2.0 cycles would pass, 2.5 would not, and a
+    count that came out of a division is better rounded where it is computed.
+    """
+    try:
+        if isinstance(value, bool):
+            raise TypeError
+        count = operator.index(value)  # type: ignore[arg-type]
+    except TypeError:
+        msg = f"{name} must be an integer, got {value!r}"
+        raise InvalidInputError(msg) from None
+    if maximum is not None and not minimum <= count <= maximum:
+        msg = f"{name} must be between {minimum} and {maximum}, got {count}"
+        raise InvalidInputError(msg)
+    if count < minimum:
+        msg = f"{name} must be at least {minimum}, got {count}"
+        raise InvalidInputError(msg)
+    return int(count)
+
+
 def require_fraction(name: str, value: ArrayLike) -> None:
     """Raise InvalidInputError unless every element of ``value`` is finite and within [0, 1]."""
     v = np.asarray(value, dtype=float)
@@ -47,12 +70,19 @@ def require_fraction(name: str, value: ArrayLike) -> None:
         raise InvalidInputError(msg)
 
 
+def _first_outside(value: ArrayLike, low: float, high: float) -> float | None:
+    """The first finite element of ``value`` outside ``[low, high]``, or None."""
+    v = np.atleast_1d(np.asarray(value, dtype=float)).ravel()
+    outside = np.flatnonzero(np.isfinite(v) & ((v < low) | (v > high)))
+    return float(v[outside[0]]) if outside.size else None
+
+
 def check_pressure(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
     """Warn if an absolute pressure in Pa looks like psi or bar."""
-    v = np.asarray(value, dtype=float)
-    if np.any(np.isfinite(v) & ((v < _P_MIN) | (v > _P_MAX))):
+    outside = _first_outside(value, _P_MIN, _P_MAX)
+    if outside is not None:
         warnings.warn(
-            f"{name} = {float(np.nanmin(v)):.4g} Pa is outside {_P_MIN:g}-{_P_MAX:g} Pa; "
+            f"{name} = {outside:.4g} Pa is outside {_P_MIN:g}-{_P_MAX:g} Pa; "
             "rodlift expects absolute pressure in pascal (did you pass psi or bar?)",
             UnitsWarning,
             stacklevel=stacklevel,
@@ -61,10 +91,10 @@ def check_pressure(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
 
 def check_temperature(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
     """Warn if a temperature in K looks like °C or °F."""
-    v = np.asarray(value, dtype=float)
-    if np.any(np.isfinite(v) & ((v < _T_MIN) | (v > _T_MAX))):
+    outside = _first_outside(value, _T_MIN, _T_MAX)
+    if outside is not None:
         warnings.warn(
-            f"{name} = {float(np.nanmin(v)):.4g} K is outside {_T_MIN:g}-{_T_MAX:g} K; "
+            f"{name} = {outside:.4g} K is outside {_T_MIN:g}-{_T_MAX:g} K; "
             "rodlift expects temperature in kelvin (did you pass °C or °F?)",
             UnitsWarning,
             stacklevel=stacklevel,
