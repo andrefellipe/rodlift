@@ -279,24 +279,34 @@ DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
 def test_rod_pump_tagging_at_the_balance_is_not_ok() -> None:
     """The reported case: the pump tags wherever it would balance the inflow.
 
-    Above about 1.8 MPa of intake pressure the pump delivers 44 m³/d against an inflow
-    of 39 m³/d, and below it the plunger hits the standing valve. The search used to end
-    on that jump and call it "ok".
+    Above about 1.4 MPa of intake pressure the pump delivers 44 m³/d against an inflow
+    of 39 m³/d, and below it the plunger reaches the standing valve in the periodic
+    cycle. The search used to end on that jump and call it "ok". (While the start-up of
+    each run was judged too, the limit was at 1.6 MPa.)
     """
     ipr = VogelIPR(20e6, 40 / 86_400)
-    # 600 points per cycle (the default is 1,200 at 10 strokes/min): with fewer, the runs
-    # next to the tagging limit, where the plunger travels a good part of the valve
-    # spacing in one time step, take the full 100 cycles without becoming periodic.
+    # 600 points per cycle (the default is 1,200 at 10 strokes/min) keep the test short:
+    # the runs below the tagging limit go on to the periodic cycle like the others.
     conditions = {**CONDITIONS, "damping_viscosity": 0.001, "points_per_cycle": 600}
     pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.5)
     motion = SurfaceMotion(stroke_length=3.0, strokes_per_minute=10.0)
-    with pytest.warns(SimulationWarning, match="the plunger hit the standing valve") as caught:
+    with pytest.warns(SimulationWarning, match="the plunger reaches the standing valve") as caught:
         r = rod_pump_operating_point(ipr, DEEP, TUBING, pump, motion, DEAD_OIL, **conditions)
-    assert len(caught) == 1  # the returned simulation only, not the thirty before it
+    # One warning, of the search: neither those of its thirty simulations nor that of
+    # the simulation returned, which is at the tagging limit and passes the valve by
+    # next to nothing.
+    assert len(caught) == 1
+    message = str(caught[0].message)
+    assert "at the intake pressures at which the pump would balance the reservoir" in message
+    assert f"above {r.intake_pressure:.6g} Pa the pump delivers more" in message
+    assert "needs more valve spacing (dead_space)" in message
+    assert "would pass it by" not in message
+    assert caught[0].filename == __file__
     assert r.status == "pump_tagging"
     assert r.pump.status == "pump_tagging"
     assert r.pump.pump_displacement == 0.0
-    assert 1.5e6 < r.intake_pressure < 2.5e6
+    assert -1e-6 < r.pump.min_valve_spacing < 0.0
+    assert 1.3e6 < r.intake_pressure < 1.6e6
     assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
     # Just above it the pump runs and delivers clearly more than the inflow.
     with warnings.catch_warnings():

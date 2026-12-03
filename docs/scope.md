@@ -115,7 +115,9 @@ each one has been checked.
   `"not_pumping"`. Not modelled: gas and liquid separating inside the barrel, the
   plunger slippage that feeds a gas-locked pump, pressure drops and leaks at the
   valves. The intake pressure is an input: a pumped-off well (fluid pound from a
-  falling fluid level) is not modelled. Pump tagging is detected and stops the run.
+  falling fluid level) is not modelled. A plunger that reaches the standing valve in
+  the periodic cycle is reported (`"pump_tagging"`), with the valve spacing that the
+  pump lacks; the impact itself is not modelled.
 - **Rod grid.** The rod string is divided into equal cells sized by the time step, and a
   change of rod diameter may fall inside a cell: a rod section of any length is
   resolved. With the default time step of at most 5 ms (`default_points_per_cycle`) the

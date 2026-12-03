@@ -151,11 +151,18 @@ class Pump:
     plunger_diameter
         Plunger diameter, m.
     dead_space
-        Distance between the travelling and standing valves at the bottom of the
-        plunger stroke, m. The fluid left there at the discharge pressure expands on the
-        upstroke before the pump takes in more: with free gas in the pump, the larger
-        the dead space, the shorter the effective stroke, until neither valve opens (a
-        gas lock).
+        Distance between the travelling and standing valves with the polished rod at the
+        bottom of its stroke and the rod string at rest, m: the pump as it is spaced,
+        with the unit stopped and no fluid load on the rods. In operation the plunger
+        travels below that position, because the inertia of the rods stretches them at
+        the bottom of the stroke (the overtravel: millimetres in a shallow, slow well,
+        tens of centimetres in a deep, fast one), so the valves come closer than this:
+        ``min_valve_spacing`` of the simulation result gives the distance left, and the
+        status ``"pump_tagging"`` says that there is none (``min_valve_spacing`` is then
+        negative: the spacing that the pump lacks). The fluid left between the valves at
+        the discharge pressure expands on the upstroke before the pump takes in more:
+        with free gas in the pump, the larger the dead space, the shorter the effective
+        stroke, until neither valve opens (a gas lock).
     gas_separation_efficiency
         Fraction of the free gas at the pump intake that is separated and vented
         up the casing (0-1).

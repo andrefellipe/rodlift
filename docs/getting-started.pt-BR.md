@@ -57,9 +57,11 @@ O rodlift avisa, em vez de falhar em silêncio. Todos os avisos derivam de
 - `ConvergenceWarning` — um método iterativo parou antes de atingir a tolerância.
 - `UnitsWarning` — uma entrada parece estar na unidade errada (por exemplo, °C em vez
   de K).
-- o próprio `RodliftWarning` — um perfil de pressão ou uma simulação de bombeio parou
-  antes do fim, ou um resultado é incomum (por exemplo, um pistão que quase não se
-  move); veja o campo `status` do resultado.
+- `SimulationWarning` — o resultado de uma simulação de bombeio requer atenção (por
+  exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
+  campo `status` do resultado.
+- o próprio `RodliftWarning` — um perfil de pressão parou antes do fim (veja o campo
+  `status` do resultado), ou alguma outra entrada ou resultado é incomum.
 
 Se preferir mais rigor, transforme os avisos em erros com o módulo padrão `warnings`:
 
@@ -132,6 +134,7 @@ result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d produzidos (cerca de 21.9)
 result.pump_stroke                             # curso do pistão na camisa, m (cerca de 2.3)
 result.effective_pump_stroke                   # a parte dele em que a bomba admite fluido, m (cerca de 2.1)
+result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.385)
 ```
 
 A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
@@ -146,6 +149,13 @@ Com mais gás livre, ou mais espaço entre as válvulas no fim do curso descende
 (`dead_space`), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
 válvulas. A simulação tem então o `status` `"not_pumping"` em vez de `"ok"`, vazão nula e
 um aviso que indica o bloqueio de gás.
+
+`dead_space` é a distância entre as válvulas com a haste polida no fim do curso
+descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
+posição, aqui 11,5 cm, e `min_valve_spacing` é a distância que resta. Com
+`dead_space=0.05` o pistão alcançaria a válvula de pé: o `status` é `"pump_tagging"`
+(batida da bomba), a vazão é nula e `min_valve_spacing` vale −0,042, o espaçamento entre
+as válvulas que falta à bomba (4,2 cm).
 
 Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:

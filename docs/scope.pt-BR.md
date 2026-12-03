@@ -127,8 +127,10 @@ mostra, método por método, como cada um foi conferido.
   status `"not_pumping"`. Não são modelados: a segregação de gás e líquido dentro da
   camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas
   de pressão e vazamentos nas válvulas. A pressão de sucção é um dado de entrada: um poço
-  em pump-off (pancada de fluido causada pela queda do nível de fluido) não é modelado. A
-  batida da bomba é detectada e interrompe a simulação.
+  em pump-off (pancada de fluido causada pela queda do nível de fluido) não é modelado. Um
+  pistão que alcança a válvula de pé no ciclo periódico é indicado (`"pump_tagging"`,
+  batida da bomba), com o espaçamento entre as válvulas que falta à bomba; o impacto em
+  si não é modelado.
 - **Malha das hastes.** A coluna de hastes é dividida em células iguais, dimensionadas
   pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
   célula: uma seção de hastes de qualquer comprimento é resolvida. Com o passo de tempo

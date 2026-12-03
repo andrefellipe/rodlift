@@ -98,21 +98,21 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
     out, x = case["outputs"], case["inputs"]
     r = run_case(x)
     rtol, atol = tolerance("rodpump")
-    if out["error"] == 2:
-        # The plunger hits the standing valve: same event, same overshoot.
-        assert r.status == "pump_tagging"
-        assert r.min_valve_spacing <= 0.0
-        assert r.min_valve_spacing == pytest.approx(out["min_valve_spacing"], abs=1e-4)
-        return
-    assert out["error"] == 0
-    # A pump through whose valves nothing goes is a complete run, compared like the rest.
-    assert r.status == ("not_pumping" if out["not_pumping"] else "ok")
+    # 0: a normal run (a pump through whose valves nothing goes is one, and is compared
+    # like the rest); 2: the plunger passes the standing valve in the last cycle. The
+    # cards and the envelope are then those of the same pump with the standing valve
+    # lower by the distance passed, and are compared like those of any other run.
+    assert out["error"] in (0, 2)
+    tagging = out["error"] == 2
+    assert r.status == (
+        "pump_tagging" if tagging else "not_pumping" if out["not_pumping"] else "ok"
+    )
     # Single-precision traverse in the reference.
     assert r.discharge_pressure == pytest.approx(out["discharge_pressure"], rel=rtol)
     load_scale = float(np.max(np.abs(out["surface_load"])))
+    stroke = float(np.ptp(out["pump_position"])) or 1.0
     np.testing.assert_allclose(r.surface_position, out["surface_position"], rtol=0, atol=1e-6)
     np.testing.assert_allclose(r.surface_load, out["surface_load"], rtol=0, atol=rtol * load_scale)
-    stroke = float(np.ptp(out["pump_position"])) or 1.0
     np.testing.assert_allclose(
         r.pump_position, out["pump_position"], rtol=0, atol=rtol * stroke + atol
     )
@@ -132,8 +132,16 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
         np.testing.assert_allclose(
             getattr(r, key)[1:], out[key], rtol=0, atol=rtol * scale, err_msg=key
         )
-    # A minimum over thousands of steps: single-precision noise reaches a few micrometres.
+    # The smallest valve spacing of the last cycle, negative when the plunger passes the
+    # standing valve (and then the distance passed). A minimum over the steps of a
+    # cycle: single-precision noise reaches a few micrometres.
     assert r.min_valve_spacing == pytest.approx(out["min_valve_spacing"], rel=rtol, abs=1e-5)
+    assert (r.min_valve_spacing < 0.0) == tagging
+    if tagging:
+        assert r.pump_displacement == r.liquid_rate == 0.0
+        assert r.pump_stroke == r.effective_pump_stroke == 0.0
+        assert out["pump_displacement"] == out["liquid_rate"] == 0.0
+        return
     assert r.pump_displacement == pytest.approx(out["pump_displacement"], rel=rtol)
     # Gross stroke: the displacement over the plunger area and the pumping speed. The
     # effective stroke is a difference of two valve spacings, and the rate follows it:

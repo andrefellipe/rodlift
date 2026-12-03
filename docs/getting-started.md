@@ -55,8 +55,10 @@ rodlift warns instead of failing silently. All warnings derive from
   outside it (the value is still returned). Many correlations have no range check.
 - `ConvergenceWarning` — an iterative solver stopped before its tolerance.
 - `UnitsWarning` — an input looks like the wrong units (e.g. °C instead of K).
-- `RodliftWarning` itself — a traverse or rod-pump run stopped early, or a result is
-  unusual (e.g. a plunger that hardly moves); see the result's `status`.
+- `SimulationWarning` — the result of a rod-pump run needs attention (e.g. a plunger
+  that reaches the standing valve, or one that hardly moves); see the result's `status`.
+- `RodliftWarning` itself — a traverse stopped early (see the result's `status`), or
+  some other input or result is unusual.
 
 Turn them into errors with the standard `warnings` module if you prefer strictness:
 
@@ -129,6 +131,7 @@ result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d delivered (about 21.9)
 result.pump_stroke                             # plunger stroke in the barrel, m (about 2.3)
 result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
+result.min_valve_spacing                       # smallest distance between the valves, m (about 0.385)
 ```
 
 The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
@@ -143,6 +146,13 @@ With more free gas, or more room between the valves at the bottom of the stroke
 (`dead_space`), the fluid in the pump can be compressed and expanded without opening
 either valve. The run then has the `status` `"not_pumping"` instead of `"ok"`, a rate of
 zero and a warning that names the gas lock.
+
+`dead_space` is the distance between the valves with the polished rod at the bottom of
+its stroke and the rod string at rest. In operation the plunger travels below that
+position, here by 11.5 cm, and `min_valve_spacing` is the distance left. With
+`dead_space=0.05` the plunger would reach the standing valve: the `status` is
+`"pump_tagging"`, the rate is zero, and `min_valve_spacing` is −0.042, the valve spacing
+that the pump lacks (4.2 cm).
 
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:

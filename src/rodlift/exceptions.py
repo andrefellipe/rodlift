@@ -33,8 +33,8 @@ class ConvergenceWarning(RodliftWarning):
 class SimulationWarning(RodliftWarning):
     """A rod-pump simulation ran but its result needs attention.
 
-    For example the plunger hit the standing valve, the polished-rod load became
-    negative, or the time step was too large for the rod grid. The message says which.
+    For example the plunger reaches the standing valve, the pump does not pump, or the
+    polished-rod load becomes negative. The message says which.
     """
 
 

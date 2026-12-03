@@ -35,7 +35,7 @@ import math
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal, TypeAlias
+from typing import Final, Literal, TypeAlias
 
 from rodlift import units
 from rodlift._deprecate import renamed_arguments
@@ -44,6 +44,7 @@ from rodlift.exceptions import (
     ConvergenceWarning,
     InvalidInputError,
     RodliftWarning,
+    SimulationWarning,
     UnitsWarning,
 )
 from rodlift.flow import CorrelationName
@@ -349,10 +350,13 @@ class RodPumpOperatingPoint:
           below the pump discharge pressure, where both valves stay open and the well
           flows through the pump, which the simulator does not model (it counts the
           plunger displacement only, so ``rate`` is a lower bound);
-        * ``"pump_tagging"``: the plunger hits the standing valve at the intake
+        * ``"pump_tagging"``: the plunger reaches the standing valve at the intake
           pressures where delivery would balance supply; the point returned is the
           highest intake pressure found at which it tags (above it the pump delivers
-          more than the reservoir supplies, so the well draws down into tagging);
+          more than the reservoir supplies, so the well draws down into tagging). The
+          pump needs more valve spacing. At the point returned the plunger only just
+          reaches the valve, so ``pump.min_valve_spacing`` is about zero there and
+          does not say how much: the balance lies at a lower intake pressure;
         * ``"not_pumping"``: no fluid goes through the valves of the pump (a gas-locked
           pump, or a plunger travel taken up by the stretch of the tubing; see
           :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
@@ -467,8 +471,11 @@ surface_temperature, damping_viscosity, points_per_cycle
     -----
     RodliftWarning
         The warnings of the simulation that is returned (for example a
-        :class:`~rodlift.exceptions.SimulationWarning` when the plunger hits the
-        standing valve or the well would flow without the pump).
+        :class:`~rodlift.exceptions.SimulationWarning` when the well would flow without
+        the pump).
+    SimulationWarning
+        If the plunger reaches the standing valve where the pump would balance the
+        reservoir (``status`` ``"pump_tagging"``).
     ConvergenceWarning
         If no balance was found (``status`` ``"not_converged"``).
     UnitsWarning
@@ -536,7 +543,23 @@ surface_temperature, damping_viscosity, points_per_cycle
         return float(inflow.rate(min(p + pressure_below_pump, inflow.reservoir_pressure)))
 
     def point(trial: _Trial, status: OperatingPointStatus) -> RodPumpOperatingPoint:
-        _repeat_warnings(trial.warnings)
+        messages = trial.warnings
+        if status == "pump_tagging":
+            # The simulation returned is the one at the tagging limit: its own warning
+            # gives the distance by which the plunger passes the valve there, next to
+            # nothing, which is not what the pump lacks at the balance.
+            messages = tuple(m for m in messages if _TAGGING not in str(m))
+            warnings.warn(
+                f"{_TAGGING} at the intake pressures at which the pump would balance the "
+                f"reservoir (status 'pump_tagging'): above {trial.pressure:.6g} Pa the pump "
+                "delivers more than the reservoir supplies, and below it the pump tags. "
+                "The pump needs more valve spacing (dead_space); the simulation returned "
+                "is the one at that limit, where the plunger just reaches the valve, so "
+                "its min_valve_spacing does not say how much",
+                SimulationWarning,
+                stacklevel=4,  # rod_pump_operating_point <- its wrapper <- the caller
+            )
+        _repeat_warnings(messages)
         return RodPumpOperatingPoint(
             rate=supplied(trial.pressure),
             intake_pressure=trial.pressure,
@@ -620,6 +643,10 @@ class _Trial:
     slippage: float
     result: RodPumpResult
     warnings: tuple[Warning | str, ...]
+
+
+_TAGGING: Final = "the plunger reaches the standing valve"
+"""Start of the simulator's warning for a tagging pump, and of the one given here."""
 
 
 def _repeat_warnings(messages: tuple[Warning | str, ...]) -> None:
