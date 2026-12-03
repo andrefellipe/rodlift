@@ -231,10 +231,14 @@ class BlackOil:
     correlations
         Correlation choices.
     pour_point
-        Oil pour point, K (needed by the ``"egbogah_ng_pour_point"`` method).
+        Oil pour point, K. Needed by the dead-oil viscosity method
+        ``"egbogah_ng_pour_point"`` and refused with any other, which would not use it.
     viscosity_reference
-        Measured dead-oil viscosities ``((T_K, μ), ...)`` for the ``"astm_d341"`` and
-        ``"singh"`` methods (see :func:`rodlift.pvt.oil.dead_oil_viscosity`).
+        Measured dead-oil viscosities ``((T_K, μ), ...)``, in Pa·s: two points at
+        different temperatures for the method ``"astm_d341"``, one for ``"singh"``
+        (see :func:`rodlift.pvt.oil.dead_oil_viscosity`). The method is chosen in
+        ``correlations``; measured points are refused with a method that would not use
+        them, so that they are never ignored silently.
     viscosity_reference_kinematic
         Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
     pvt_table
@@ -242,6 +246,13 @@ class BlackOil:
         at the bubble point should equal ``gor``; a difference of more than 1 % is
         reported with a :class:`~rodlift.exceptions.RodliftWarning` when the fluid is
         created (Rs is limited to ``gor`` in any case).
+
+    Raises
+    ------
+    InvalidInputError
+        If a value is outside its range; or if ``viscosity_reference`` or ``pour_point``
+        does not match the dead-oil viscosity method of ``correlations`` (missing where
+        the method needs it, or given where the method would not use it).
 
     Examples
     --------
@@ -255,6 +266,19 @@ class BlackOil:
     (47.88, 784.7)
     >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
     16.855
+
+    Measured dead-oil viscosities, with the method that uses them:
+
+    >>> from rodlift.pvt import Correlations
+    >>> measured = BlackOil(
+    ...     api=30.0,
+    ...     gas_sg=0.75,
+    ...     gor=0.0,
+    ...     viscosity_reference=((300.0, 0.5), (350.0, 0.1)),
+    ...     correlations=Correlations(dead_oil_viscosity="astm_d341"),
+    ... )
+    >>> round(float(measured.properties(1e7, 350.0).dead_oil_viscosity), 6)
+    0.1
     """
 
     api: float
@@ -290,6 +314,7 @@ class BlackOil:
         if self.gor < 0.0:
             msg = "gor must be non-negative"
             raise InvalidInputError(msg)
+        self._check_viscosity_data()
         if self.pvt_table is not None:
             tab = self.pvt_table
             rs_b = float(interp1(tab.bubble_point, tab.pressure, tab.rs))
@@ -301,6 +326,47 @@ class BlackOil:
                     RodliftWarning,
                     stacklevel=3,
                 )
+
+    def _check_viscosity_data(self) -> None:
+        """Refuse measured viscosity data that the chosen correlation would not use.
+
+        Measured viscosities and a pour point are used by three of the dead-oil
+        viscosity methods only. Given to a fluid with another method they would be
+        ignored without a word, and the correlation's value returned in their place.
+        """
+        method = self.correlations.dead_oil_viscosity
+        points = _oil._REFERENCE_POINTS.get(method, 0)
+        given = 0 if self.viscosity_reference is None else len(self.viscosity_reference)
+        if given != points:
+            if points == 0:
+                msg = (
+                    f"viscosity_reference is not used by the dead-oil viscosity method "
+                    f"{method!r}: choose Correlations(dead_oil_viscosity='astm_d341') for "
+                    "two measured points or 'singh' for one, or leave it out"
+                )
+            else:
+                msg = (
+                    f"the dead-oil viscosity method {method!r} uses {points} measured "
+                    f"point(s) in viscosity_reference, got {given}"
+                )
+            raise InvalidInputError(msg)
+        if self.viscosity_reference is not None:
+            _oil._check_reference_points(self.viscosity_reference)
+        if self.viscosity_reference_kinematic and self.viscosity_reference is None:
+            msg = "viscosity_reference_kinematic is set, but there is no viscosity_reference"
+            raise InvalidInputError(msg)
+        uses_pour_point = method == "egbogah_ng_pour_point"
+        if (self.pour_point is not None) != uses_pour_point:
+            msg = (
+                f"the dead-oil viscosity method {method!r} needs pour_point"
+                if uses_pour_point
+                else f"pour_point is not used by the dead-oil viscosity method {method!r}: "
+                "choose Correlations(dead_oil_viscosity='egbogah_ng_pour_point'), or leave "
+                "it out"
+            )
+            raise InvalidInputError(msg)
+        if self.pour_point is not None:
+            require_finite("pour_point", self.pour_point, positive=True)
 
     @property
     def oil_sg(self) -> float:
