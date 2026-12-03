@@ -29,7 +29,7 @@ from hypothesis import strategies as st
 
 from rodlift import units
 from rodlift.exceptions import ConvergenceWarning, RodliftWarning, SimulationWarning
-from rodlift.pvt import BlackOil, Correlations, Separator
+from rodlift.pvt import BlackOil
 from rodlift.pvt.gas import z_factor
 from rodlift.pvt.oil import oil_compressibility
 from rodlift.rodpump import (
@@ -101,6 +101,7 @@ class Trace:
     charge: list[float] = field(default_factory=list)  # chamber content after the step
     before: list[float] = field(default_factory=list)  # and before it
     bottom: list[float] = field(default_factory=list)  # chamber bottom above the standing valve, m
+    valve: list[bool] = field(default_factory=list)  # travelling valve open
 
     def last_cycle(self, points: int) -> tuple[np.ndarray, ...]:
         return tuple(
@@ -130,6 +131,7 @@ def recording(monkeypatch: pytest.MonkeyPatch) -> Trace:
             trace.charge.append(self.charge)
             trace.before.append(before)
             trace.bottom.append(self.floor)
+            trace.valve.append(self.valve_open)
 
     monkeypatch.setattr(simulator, "_RodModel", Recording)
     return trace
@@ -560,13 +562,8 @@ def _model(tubing: Tubing, fluid: BlackOil = DEAD_OIL) -> Any:
 @pytest.mark.parametrize("tubing", [ANCHORED, FREE], ids=["anchored", "free"])
 @pytest.mark.parametrize("name", FLUIDS)
 def test_string_at_rest_stays_exactly_at_rest(name: str, tubing: Tubing) -> None:
-    """No rounding in the state of rest: the travelling valve is open, nothing moves.
-
-    The damping coefficients depend on the direction of the plunger; a velocity of
-    rounding size, of either sign, once chose them.
-    """
+    """No rounding in the state of rest: the travelling valve is open, nothing moves."""
     model = _model(tubing, FLUIDS[name])
-    up = model.motion
     for _ in range(50):
         model.step(0.0, 0.0, 0.0)
     assert model.vp == 0.0
@@ -575,19 +572,47 @@ def test_string_at_rest_stays_exactly_at_rest(name: str, tubing: Tubing) -> None
     assert model.pb == DISCHARGE
     assert model.charge == model.stv == PUMP.dead_space
     assert model.admitted == model.discharged == 0.0
-    assert model.motion is up
+    assert model.valve_open
 
 
-def test_plunger_at_rest_keeps_the_direction_in_which_it_last_moved() -> None:
+def test_damping_set_is_that_of_the_travelling_valve() -> None:
+    """One step from each valve state: the node velocities are damped with its coefficients.
+
+    Valve open: the rods move through fluid that only they displace (the downstroke
+    coefficients). Valve closed: the plunger carries the fluid column, which moves with
+    it (the upstroke coefficients).
+    """
     model = _model(ANCHORED)
-    up, down = model._up, model._down
-    for velocity, expected in (
-        (0.3, up), (1e-12, up), (-1e-12, up), (-0.3, down), (-1e-12, down), (1e-12, down),
-        (0.0, down), (2e-9, up),
-    ):  # fmt: skip
-        model.vp = velocity
+    keep_up, keep_down = model._up[0], model._down[0]
+    assert np.all(keep_down < keep_up)  # more damping with the valve open, in this well
+    for valve_open, keep in ((True, keep_down), (False, keep_up), (True, keep_down)):
+        model.valve_open = valve_open
+        model.v[:] = 1.0
+        model.f[:] = 0.0
         model.step(0.0, 0.0, 0.0)
-        assert model.motion is expected, velocity
+        # Without load differences an interior node keeps this part of its velocity.
+        assert np.array_equal(model.v[1:-1], keep)
+
+
+@pytest.mark.parametrize("name", ["some gas", "gassy"])
+def test_valve_state_follows_the_chamber_not_the_direction_of_the_plunger(
+    name: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With free gas the travelling valve stays closed for part of the downstroke.
+
+    The fluid in the chamber is compressed while the plunger moves down, and the fluid
+    column above still moves with the plunger: the damping is that of the closed valve.
+    A plunger held on its chamber while the rods take the load has it too, whether it
+    is exactly at rest or creeping (issue #127).
+    """
+    result, trace = traced(monkeypatch, fluid=FLUIDS[name], cycles=6)
+    assert result.status == "ok"
+    spacing, pressure, _, _ = trace.last_cycle(400)
+    is_open = np.asarray(trace.valve[-400:])
+    assert np.array_equal(is_open, pressure == DISCHARGE)
+    moving_down = np.diff(spacing, prepend=spacing[-1]) < -1e-6
+    assert np.count_nonzero(moving_down & ~is_open) > 20
+    assert np.count_nonzero(moving_down & is_open) > 20
 
 
 @pytest.mark.parametrize("name", FLUIDS)
@@ -749,13 +774,13 @@ def _fast(
 def test_smallest_valve_spacing_is_that_of_the_last_cycle(monkeypatch: pytest.MonkeyPatch) -> None:
     """A run starts from rest, and at 12 strokes/min its second cycle reaches 2 cm lower.
 
-    The plunger travels 14.5 cm below its position at rest in the periodic cycle.
+    The plunger travels 14.4 cm below its position at rest in the periodic cycle.
     """
     result, smallest, caught = _fast(monkeypatch, 0.5)
     assert result.status == "ok"
     assert caught == []
     assert result.min_valve_spacing == smallest[-1]
-    assert 0.5 - result.min_valve_spacing == pytest.approx(0.145, abs=0.002)
+    assert 0.5 - result.min_valve_spacing == pytest.approx(0.144, abs=0.002)
     assert int(np.argmin(smallest)) == 1
     assert smallest[-1] - smallest.min() == pytest.approx(0.023, abs=0.003)
 
@@ -767,7 +792,7 @@ def test_start_up_of_the_run_does_not_decide_the_tagging(monkeypatch: pytest.Mon
     there with the status "pump_tagging".
     """
     result, smallest, caught = _fast(monkeypatch, 0.155)
-    assert smallest.min() == pytest.approx(-0.013, abs=0.003)
+    assert smallest.min() == pytest.approx(-0.012, abs=0.003)
     assert int(np.argmin(smallest)) == 1
     assert result.status == "ok"
     assert caught == []
@@ -786,7 +811,7 @@ def test_tagging_is_judged_on_the_last_cycle_simulated(monkeypatch: pytest.Monke
     """
     result, smallest, caught = _fast(monkeypatch, 0.155, cycles=2)
     assert result.status == "pump_tagging"
-    assert result.min_valve_spacing == smallest[1] == pytest.approx(-0.013, abs=0.003)
+    assert result.min_valve_spacing == smallest[1] == pytest.approx(-0.012, abs=0.003)
     assert [w.category for w in caught] == [SimulationWarning, ConvergenceWarning]
     assert "in cycle 2, the last one simulated" in str(caught[0].message)
     assert "not yet periodic" in str(caught[1].message)
@@ -800,12 +825,12 @@ def test_tagging_is_judged_on_the_last_cycle_simulated(monkeypatch: pytest.Monke
 def test_plunger_that_reaches_the_standing_valve_in_the_periodic_cycle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """13 cm between the valves under a plunger that travels 14.3 cm below its rest position."""
+    """13 cm between the valves under a plunger that travels 14.2 cm below its rest position."""
     result, smallest, caught = _fast(monkeypatch, 0.13)
     assert result.status == "pump_tagging"
     assert np.all(smallest < 0.0)  # in every cycle, the last one included
-    # By how much the plunger would pass the valve: 1.3 cm.
-    assert result.min_valve_spacing == smallest[-1] == pytest.approx(-0.0134, abs=0.0005)
+    # By how much the plunger would pass the valve: 1.2 cm.
+    assert result.min_valve_spacing == smallest[-1] == pytest.approx(-0.0124, abs=0.0005)
     assert [w.category for w in caught] == [SimulationWarning]
     message = str(caught[0].message)
     assert "the plunger reaches the standing valve" in message
@@ -826,14 +851,14 @@ def test_distance_passed_does_not_depend_on_the_spacing(monkeypatch: pytest.Monk
     """Below the tagging limit the plunger reaches the same depth, whatever the spacing.
 
     A pump that tags is simulated as the pump that just clears the standing valve, so
-    the lowest point of the plunger (14.34 cm below its position at rest) and the cards
+    the lowest point of the plunger (14.24 cm below its position at rest) and the cards
     are the same for 2 cm and for 13 cm between the valves, once the start-up of the
     runs has died out.
     """
     close, _, _ = _fast(monkeypatch, 0.02, cycles=40)
     wider, _, _ = _fast(monkeypatch, 0.13, cycles=40)
     assert close.status == wider.status == "pump_tagging"
-    assert 0.02 - close.min_valve_spacing == pytest.approx(0.1434, abs=2e-4)
+    assert 0.02 - close.min_valve_spacing == pytest.approx(0.1424, abs=2e-4)
     assert 0.02 - close.min_valve_spacing == pytest.approx(0.13 - wider.min_valve_spacing, abs=1e-8)
     scale = float(np.ptp(close.surface_load))
     assert np.max(np.abs(close.surface_load - wider.surface_load)) < 1e-8 * scale
@@ -943,9 +968,7 @@ def test_tagging_run_is_the_run_of_the_pump_with_the_spacing_that_it_lacks(
     keeps that bottom until the travelling valve is open again above the valve. That is
     the chamber of the same pump with the standing valve lower by the distance passed,
     so the run with that distance added to the spacing (and a micrometre more, to
-    clear the valve) has the same cards, with or without gas in the pump. Unanchored
-    tubing, in which the barrel moves and the plunger is never held at rest in it (see
-    the next test).
+    clear the valve) has the same cards, with or without gas in the pump.
     """
     kw = {"fluid": FLUIDS[name], "tubing": FREE, "cycles": 40}
     tagging, _, _ = _fast(monkeypatch, 0.13, **kw)
@@ -968,26 +991,25 @@ def test_tagging_run_is_the_run_of_the_pump_with_the_spacing_that_it_lacks(
     assert np.max(np.abs(tagging.pump_position - spaced.pump_position)) < 1e-5
 
 
-def test_tagging_run_in_anchored_tubing_is_close_to_that_pump(
+def test_tagging_run_in_anchored_tubing_is_that_pump_too(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """In anchored tubing the two runs differ by 0.2 % of the load range, not by rounding.
+    """In anchored tubing the plunger of a tagging run is held exactly at rest on its chamber.
 
-    The plunger of the tagging run is held exactly at rest on its empty chamber while
-    the rods take the fluid load, and keeps the damping of the downstroke; the plunger
-    of the pump with the spacing added creeps up by half a micrometre on the liquid
-    left between the valves, and has the damping of the upstroke (issue #127). The
-    distance passed is then 0.08 mm more than the spacing that the pump lacks.
+    While the damping was chosen by the direction of the plunger, that run kept the
+    damping of the downstroke during the load pick-up, the pump with the spacing added
+    (whose plunger creeps up on the liquid left between the valves) had that of the
+    upstroke, and the two differed by 0.2 % of the load range (issue #127).
     """
     tagging, _, _ = _fast(monkeypatch, 0.13, cycles=40)
     assert tagging.status == "pump_tagging"
     lacking = -tagging.min_valve_spacing
     spaced, _, _ = _fast(monkeypatch, 0.13 + lacking + 1e-6, cycles=40)
     assert spaced.status == "ok"
-    assert 0.0 < spaced.min_valve_spacing < 2e-4
+    assert spaced.min_valve_spacing == pytest.approx(1e-6, abs=5e-7)
     scale = float(np.ptp(spaced.surface_load))
-    assert np.max(np.abs(tagging.surface_load - spaced.surface_load)) < 5e-3 * scale
-    assert tagging.peak_polished_rod_load == pytest.approx(spaced.peak_polished_rod_load, rel=1e-3)
+    assert np.max(np.abs(tagging.surface_load - spaced.surface_load)) < 1e-5 * scale
+    assert tagging.peak_polished_rod_load == pytest.approx(spaced.peak_polished_rod_load, rel=1e-6)
 
 
 # --------------------------------------------------------------------------- #
@@ -1060,15 +1082,15 @@ def _near_gas_lock(
 def test_run_goes_on_while_the_pump_chamber_still_drifts() -> None:
     """Close to gas lock the surface card settles long before the fluid taken in does.
 
-    With 24.8 cm between the valves this pump is periodic after some 40 cycles. A run
-    that stopped when its surface loads changed by less than 0.1 % in a cycle (the rule
-    before 0.4.0) ended with the rate 1.0 % low and the valve spacing 2 mm off.
+    With 26.2 cm between the valves this pump is periodic after some 40 cycles. A run
+    that stops when its surface loads change by less than 0.1 % in a cycle (the rule
+    before 0.4.0) ends with the rate about 1 % low and the valve spacing 2 mm off.
     """
-    result, caught = _near_gas_lock(0.248)
-    periodic, _ = _near_gas_lock(0.248, cycles=400)
+    result, caught = _near_gas_lock(0.262)
+    periodic, _ = _near_gas_lock(0.262, cycles=400)
     assert caught == []
     assert result.status == periodic.status == "ok"
-    assert periodic.liquid_rate * 86400 == pytest.approx(3.164, abs=0.002)
+    assert periodic.liquid_rate * 86400 == pytest.approx(3.157, abs=0.002)
     assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=2e-3)
     assert result.effective_pump_stroke == pytest.approx(periodic.effective_pump_stroke, rel=2e-3)
     assert result.min_valve_spacing == pytest.approx(periodic.min_valve_spacing, abs=5e-4)
@@ -1097,52 +1119,18 @@ def test_run_that_settles_fast_is_not_made_longer() -> None:
     assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=1e-4)
 
 
-def test_run_that_does_not_settle_in_100_cycles_says_so() -> None:
-    """The pump of issue #128: 23.31 cm between its valves, a fraction of a millimetre to spare.
+def test_run_that_does_not_settle_in_time_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With 26.1 cm between the valves the same pump needs some 70 cycles.
 
-    It drifts by a part in a thousand per cycle for more than a hundred cycles. The
-    default run used to stop after 22 of them, with the rate 10 % low and no warning.
+    Stopped at 20, the run warns, and its rate is still 1 to 10 % off. (The well of issue
+    #128 needed more than the 100 cycles that a run may take.)
     """
-    rods = RodString(
-        (RodSection(length=1831.14, diameter=0.75 * IN),),
-        polished_rod_diameter=1.25 * IN,
-        density=7850.0,
-        elastic_modulus=2.01705e11,
-    )
-    tubing = Tubing(
-        inner_diameter=0.050673, outer_diameter=0.060325, anchored=False, elastic_modulus=2.07e11
-    )
-    pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.2331, gas_separation_efficiency=0.5319)
-    motion = SurfaceMotion(stroke_length=2.3661, strokes_per_minute=9.4959)
-    fluid = BlackOil(
-        api=18.8575, gas_sg=0.83487, gor=77.1475, water_cut=0.0, water_sg=1.07,
-        separator=Separator(101_325.0, 293.15),
-        correlations=Correlations(
-            solution_gor="lasater", oil_fvf="standing", oil_compressibility="vazquez_beggs",
-            dead_oil_viscosity="beal", live_oil_viscosity="chew_connally",
-            undersaturated_oil_viscosity="beal",
-        ),
-    )  # fmt: skip
-
-    def simulated(cycles: int | None) -> tuple[RodPumpResult, list[warnings.WarningMessage]]:
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            result = simulate(
-                rods, tubing, pump, motion, fluid,
-                intake_pressure=526_884.0, wellhead_pressure=1_570_199.0,
-                pump_temperature=362.974, surface_temperature=305.116,
-                damping_viscosity=0.0072152, cycles=cycles,
-            )  # fmt: skip
-        return result, [w for w in caught if issubclass(w.category, ConvergenceWarning)]
-
-    result, caught = simulated(None)
+    result, caught = _near_gas_lock(0.261)
+    assert caught == []
+    monkeypatch.setattr(simulator, "_MAX_CYCLES", 20)
+    stopped, caught = _near_gas_lock(0.261)
     assert len(caught) == 1
     message = str(caught[0].message)
-    assert "did not become periodic in 100 cycles" in message
+    assert "did not become periodic in 20 cycles" in message
     assert "pass cycles to run longer" in message
-    periodic, caught = simulated(200)
-    assert caught == []
-    assert periodic.liquid_rate * 86400 == pytest.approx(3.359, abs=0.002)
-    # After 100 cycles the rate is within 1 % (it was 10 % low after 22).
-    assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=0.012)
-    assert result.liquid_rate < periodic.liquid_rate
+    assert 0.01 < abs(stopped.liquid_rate / result.liquid_rate - 1.0) < 0.1
