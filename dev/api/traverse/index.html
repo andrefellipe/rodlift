@@ -1875,6 +1875,13 @@ ch. 1): guess Δp, evaluate the fluid and flow conditions at the segment mid-poi
 correlation, and repeat until the guess and the result agree. The iteration is
 accelerated with secant steps and safeguarded by damping and bisection (see
 <code>_Marcher.solve</code>).</p>
+<p>By default the traverse chooses the segments itself, from an estimate of the error of
+each step (see <code>_march_adaptive</code>): long where the gradient varies slowly, a fraction
+of a metre where it jumps, as at a change of flow regime. A march with equal segments
+is second-order accurate where the gradient is smooth, but only first-order across a
+jump, wherever it falls inside a segment: its end pressure moves in steps as the rate
+or the pressure at the start moves the jump from one segment to the next. Equal
+segments remain available (<code>segments</code>).</p>
 
 
 <details class="references" open>
@@ -1933,6 +1940,7 @@ accelerated with secant steps and safeguarded by damping and bisection (see
     <span class="n">iterations</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
     <span class="n">status</span><span class="p">:</span> <span class="n">TraverseStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
     <span class="n">pattern</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FlowPattern</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pressure_error</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1943,7 +1951,8 @@ accelerated with secant steps and safeguarded by damping and bisection (see
         <p>Result of :func:<code>pressure_traverse</code>.</p>
 <p>Node arrays have one more element than segment arrays. Distances are measured from
 the pipe <strong>inlet</strong>; arrays are ordered in the marching direction (from the end where
-the pressure was given).</p>
+the pressure was given). When the traverse chooses its steps the segments have
+different lengths, short ones around a change of flow regime.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -2049,6 +2058,20 @@ the pressure was given).</p>
             <td>
               <div class="doc-md-description">
                 <p>Fixed-point iterations used in each segment.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.pressure_error">pressure_error</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Estimate of the error of the pressure at the last node, Pa: the sum of the
+error estimates of the steps, when the traverse chose them (NaN with equal
+<code>segments</code>). It is the error left by the step size, not that of the
+correlation.</p>
               </div>
             </td>
           </tr>
@@ -2256,7 +2279,7 @@ near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given i
     <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"inlet"</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"beggs_brill"</span><span class="p">,</span>
-    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">temperature_model</span><span class="p">:</span> <span class="n">TemperatureModel</span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
     <span class="n">liquid_viscosity_method</span><span class="p">:</span> <span class="n">LiquidViscosityMethod</span> <span class="o">=</span> <span class="s2">"volumetric"</span><span class="p">,</span>
     <span class="n">liquid_density_method</span><span class="p">:</span> <span class="n">LiquidDensityMethod</span> <span class="o">=</span> <span class="s2">"no_slip"</span><span class="p">,</span>
@@ -2264,6 +2287,7 @@ near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given i
     <span class="n">flow_patterns</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-06</span><span class="p">,</span>
     <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">,</span>
+    <span class="n">error_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0001</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TraverseResult</span>
 </code></pre></div>
 
@@ -2433,15 +2457,17 @@ down to the bottom).</p>
                 <code>segments</code>
             </td>
             <td>
-                  <code><span title="int">int</span></code>
+                  <code><span title="int">int</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Approximate total number of segments (distributed over the sections by length).</p>
+                <p>Number of equal segments (distributed over the sections by length). Default:
+<code>None</code>, the traverse chooses its steps from <code>error_tolerance</code>, which is
+the better choice unless the nodes are wanted at fixed places.</p>
               </div>
             </td>
             <td>
-                  <code>50</code>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -2574,6 +2600,27 @@ horizontal two-phase segments get Flanigan's hydrostatic term
                   <code>200</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>error_tolerance</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Error allowed in each step when the traverse chooses its steps (<code>segments</code>
+not given), as a fraction of the pressure there. The estimates of the steps
+add up to <code>pressure_error</code> of the result. It is an estimate, not a bound: in
+887 random wells over all correlations the error of the end pressure was 0.18
+of it at the median and above it in two (by up to 18 %). With the default of
+1e-4 the end pressure of a 2,000 m well is typically within 1 to 2 kPa.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.0001</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -2637,7 +2684,8 @@ beyond critical (see <code>status</code> in :class:<code>TraverseResult</code>).
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When a segment does not converge (<code>status</code> is <code>"not_converged"</code>).</p>
+                <p>When a segment does not converge, or a step keeps an error estimate above the
+tolerance at the smallest step size (<code>status</code> is <code>"not_converged"</code>).</p>
               </div>
             </td>
           </tr>

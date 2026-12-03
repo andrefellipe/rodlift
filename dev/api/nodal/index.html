@@ -1707,7 +1707,7 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
     <span class="n">bottom_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
-    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span>
 </code></pre></div>
 
@@ -1849,15 +1849,17 @@ wellhead, K.</p>
                 <code>segments</code>
             </td>
             <td>
-                  <code><span title="int">int</span></code>
+                  <code><span title="int">int</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Approximate number of segments of each traverse.</p>
+                <p>Number of equal segments of each traverse. Default: steps chosen by the
+traverse for its error tolerance, which keeps the curve free of the steps that
+a change of flow pattern leaves in a march with equal segments.</p>
               </div>
             </td>
             <td>
-                  <code>50</code>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
