@@ -61,7 +61,7 @@ import numpy as np
 from rodlift import units
 from rodlift._deprecate import renamed_arguments
 from rodlift._typing import FloatArray
-from rodlift._validate import check_pressure, check_temperature, require_finite
+from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
 from rodlift.flow import CorrelationName
 from rodlift.pvt import BlackOil
@@ -292,6 +292,7 @@ def discharge_pressure(
         )
     else:
         tubing_fluid = fluid
+    _check_rods_fit(rods, tubing)
     depth = rods.length
     hydraulic = tubing.inner_diameter - rods.sections[-1].diameter
     segments = min(max(int(depth / units.FT / 328.0), 1), 99)
@@ -317,6 +318,18 @@ def discharge_pressure(
 
 
 _tubing_discharge_pressure = discharge_pressure  # simulate() has a parameter of that name
+
+
+def _check_rods_fit(rods: RodString, tubing: Tubing) -> None:
+    """Refuse a rod string with a section that does not fit inside the tubing."""
+    widest = max(section.diameter for section in rods.sections)
+    if widest >= tubing.inner_diameter:
+        msg = (
+            f"the rods do not fit in the tubing: a rod section is {widest:.4g} m in diameter "
+            f"and the tubing {tubing.inner_diameter:.4g} m inside"
+        )
+        raise InvalidInputError(msg)
+
 
 _MAX_POINTS_PER_CYCLE: Final = 25_000
 """Largest ``points_per_cycle`` accepted by :func:`simulate`."""
@@ -991,6 +1004,9 @@ def _run_cycles(
     # cycle (see ``_RodModel.floor``): zero unless the plunger passed the valve.
     u_min, u_max, lowest = math.inf, -math.inf, 0.0
     stroke_length = float(np.ptp(position[1 : n + 1]))
+    if not stroke_length > 0.0:
+        msg = "the polished rod does not move: the motion has the same position at every angle"
+        raise InvalidInputError(msg)
     # Fluid taken in and lowest point of the plunger in the cycle before, and the
     # changes of the last two cycles.
     taken_in, low = math.nan, math.nan
@@ -1059,12 +1075,12 @@ def _check_inputs(
     damping_factor: float,
 ) -> None:
     """Validate the scalar inputs of :func:`simulate` (warn on suspicious units)."""
-    if points_per_cycle is not None and not 2 <= points_per_cycle <= _MAX_POINTS_PER_CYCLE:
-        msg = f"points_per_cycle must be between 2 and {_MAX_POINTS_PER_CYCLE}"
-        raise InvalidInputError(msg)
-    if cycles is not None and cycles < 1:
-        msg = "cycles must be at least 1"
-        raise InvalidInputError(msg)
+    if points_per_cycle is not None:
+        require_count(
+            "points_per_cycle", points_per_cycle, minimum=2, maximum=_MAX_POINTS_PER_CYCLE
+        )
+    if cycles is not None:
+        require_count("cycles", cycles)
     for name, value in (
         ("intake_pressure", intake_pressure),
         ("wellhead_pressure", wellhead_pressure),
@@ -1312,6 +1328,7 @@ def simulate(
     >>> round(result.peak_polished_rod_load / 1e3, 1)  # kN
     38.4
     """
+    _check_rods_fit(rods, tubing)
     _check_inputs(
         points_per_cycle=points_per_cycle,
         cycles=cycles,

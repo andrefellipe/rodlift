@@ -149,6 +149,13 @@ class PVTTable:
         if len(set(self.pressure)) != n:
             msg = "PVTTable pressures must be distinct"
             raise InvalidInputError(msg)
+        require_finite("PVTTable.pressure", np.asarray(self.pressure, dtype=float), positive=True)
+        require_finite("PVTTable.bo", np.asarray(self.bo, dtype=float), positive=True)
+        require_finite("PVTTable.rs", np.asarray(self.rs, dtype=float))
+        if min(self.rs) < 0.0:
+            msg = f"PVTTable.rs must not be negative, got {min(self.rs)!r}"
+            raise InvalidInputError(msg)
+        require_finite("PVTTable.bubble_point", self.bubble_point, positive=True)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -602,6 +609,9 @@ class BlackOil:
         check_pressure("pressure", pressure)
         check_temperature("temperature", temperature)
         p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))
+        if np.any(p <= 0.0) or np.any(t <= 0.0):
+            msg = "pressure (Pa, absolute) and temperature (K) must be positive"
+            raise InvalidInputError(msg)
         pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
 
         rs, bo, co = self._rs_bo(p, t, pb)

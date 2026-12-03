@@ -27,7 +27,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._typing import FloatArray
-from rodlift._validate import check_pressure, check_temperature, require_finite
+from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
@@ -522,9 +522,7 @@ def pressure_traverse(
         tolerance=tolerance,
         max_iterations=max_iterations,
     )
-    if segments < 1:
-        msg = "segments must be at least 1"
-        raise InvalidInputError(msg)
+    require_count("segments", segments)
     where: str = start  # runtime check beyond the static Literal type
     if where not in ("inlet", "outlet"):
         msg = "start must be 'inlet' or 'outlet'"

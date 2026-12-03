@@ -41,8 +41,11 @@ class PipeSection:
         if abs(self.inclination) > math.pi / 2 + 1e-9:
             msg = "inclination must be within [-pi/2, pi/2] rad"
             raise InvalidInputError(msg)
-        if self.roughness < 0:
-            msg = "roughness must be non-negative"
+        if not 0.0 <= self.roughness < self.diameter:
+            msg = (
+                "roughness is an absolute height in metres, not negative and smaller than "
+                f"the diameter; got {self.roughness!r} for a diameter of {self.diameter!r}"
+            )
             raise InvalidInputError(msg)
 
     @property
