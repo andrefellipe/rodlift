@@ -2293,6 +2293,7 @@ pressure loss per unit length, plus liquid holdup and flow regime).</p>
     <span class="n">upstream</span><span class="p">:</span> <span class="n">FlowState</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">downstream</span><span class="p">:</span> <span class="n">FlowState</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">segment_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">flow_area</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -2361,7 +2362,8 @@ pressure loss per unit length, plus liquid holdup and flow regime).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Pipe inside diameter, m.</p>
+                <p>Pipe inside diameter, m. For a conduit that is not a circular pipe (an annulus),
+its hydraulic diameter, with <code>flow_area</code> given.</p>
               </div>
             </td>
           </tr>
@@ -2488,6 +2490,19 @@ acceleration term from the change in kinetic energy across a segment.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.flow.FlowState.flow_area">flow_area</span></code></td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Cross-sectional area open to the flow, m², when it is not that of a circular
+pipe of <code>diameter</code> (an annulus): the superficial velocities refer to it, and
+the correlations that use mass rates get them from it. Default: π·diameter²/4.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -2527,7 +2542,7 @@ acceleration term from the change in kinetic energy across a segment.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Pipe cross-sectional area, m².</p>
+        <p>Cross-sectional area open to the flow, m².</p>
 
     </div>
 

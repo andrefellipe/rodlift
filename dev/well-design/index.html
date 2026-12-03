@@ -1404,16 +1404,16 @@ loads below come from the same run:</p>
           <span class="sa">f</span><span class="s2">"intake </span><span class="si">{</span><span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">PSI</span><span class="si">:</span><span class="s2">4.0f</span><span class="si">}</span><span class="s2"> psi"</span><span class="p">)</span>
 </code></pre></div>
 <p>which prints</p>
-<div class="highlight"><pre><span></span><code>1.5 in,  8.0 spm: 138.7 bbl/d, intake  839 psi
-1.75 in,  8.0 spm: 165.5 bbl/d, intake  666 psi
-2.0 in,  8.0 spm: 183.5 bbl/d, intake  529 psi
+<div class="highlight"><pre><span></span><code>1.5 in,  8.0 spm: 137.7 bbl/d, intake  845 psi
+1.75 in,  8.0 spm: 165.1 bbl/d, intake  669 psi
+2.0 in,  8.0 spm: 183.2 bbl/d, intake  531 psi
 2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
 </code></pre></div>
 <p>A small pump leaves the intake pressure high and much of the well's potential unused.
 The 2 in plunger at 10 strokes/min produces the most, about 195 bbl/d; the inflow curve
 is flattening towards its 225 bbl/d maximum, so larger pumps would add little.</p>
 <p>The lower the intake pressure, the more of what enters the pump is free gas: 45 % of the
-volume at 427 psi, against 20 % at 839 psi. That gas is compressed before the travelling
+volume at 427 psi, against 20 % at 845 psi. That gas is compressed before the travelling
 valve opens, and what is left between the valves expands before the standing valve
 opens, so the pump takes in fluid over 92 % of its stroke in the last design, against
 99 % in the first. The rates above are the liquid that comes in over that effective
@@ -1441,7 +1441,7 @@ stroke; the exact stroke of the longest crank hole is the 88.3 in computed above
 
 
 <span class="n">fast</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
-<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of its rating (about 67.2)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of its rating (about 67.1)</span>
 <span class="n">fast</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % of the critical speed (about 55)</span>
 </code></pre></div>
 <p>At 10 strokes/min the gearbox works at about two thirds of its rating and the unit runs
@@ -1449,7 +1449,7 @@ at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pum
 183 bbl/d, 6 % less, with the gearbox at 63 % of its rating:</p>
 <div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of rating (about 63)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># structure, % of rating (about 48)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># structure, % of rating (about 48.6)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % of the critical speed (about 44)</span>
 </code></pre></div>
 <p>The critical speed is the speed above which the rods could not follow the falling
@@ -1459,12 +1459,12 @@ strokes, and with them more wear of the rods, the pump and the gearbox (10 strok
 remains available, within the ratings, if the extra production is worth it):</p>
 <div class="highlight"><pre><span></span><code><span class="n">op</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": pump and reservoir balance</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (about 183.5)</span>
-<span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>         <span class="c1"># psi (about 529)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">BPD</span>                    <span class="c1"># bbl/d (about 183.2)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>         <span class="c1"># psi (about 531)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">slippage</span> <span class="o">/</span> <span class="n">BPD</span>                <span class="c1"># plunger slippage, bbl/d (about 1.1)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span>
-<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># peak polished-rod load, lbf (about 10313)</span>
-<span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># part of the stroke that takes in fluid (about 95 %)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># peak polished-rod load, lbf (about 10349)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># part of the stroke that takes in fluid (about 94.5 %)</span>
 </code></pre></div>
 <h2 id="5-can-the-rods-carry-it">5. Can the rods carry it?<a class="headerlink" href="#5-can-the-rods-carry-it" title="Permanent link">&para;</a></h2>
 <p><code>rod_string_loading</code> places each taper's maximum and minimum stress on the modified
@@ -1503,7 +1503,7 @@ with the design:</p>
 <span class="p">)</span>
 <span class="n">survey</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>     <span class="c1"># psi (about 459)</span>
 </code></pre></div>
-<p>Here the survey gives about 459 psi against the 529 psi of the design: the pump draws
+<p>Here the survey gives about 459 psi against the 531 psi of the design: the pump draws
 the well down more than predicted. An intake pressure well above the design
 value would mean the pump is not delivering what was expected (worn pump, gas interference, a leak); one near it confirms the design.
 <code>rodlift.rodpump.diagnose</code> then turns a measured surface card into a pump card to find

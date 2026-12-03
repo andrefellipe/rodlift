@@ -1483,12 +1483,15 @@ each one has been checked.</p>
   accurate where the solution is smooth; at the sharp corners that the valves put on the
   loads, the error falls in proportion to the time step.</li>
 <li><strong>Discharge pressure.</strong> When it is not given, the pump discharge pressure comes from a
-  pressure traverse of the tubing, described as a pipe whose diameter is the tubing inner
-  diameter less the diameter of the bottom rod section, over its whole length. The flow
-  area is then about half the true one (for 2⅞ in tubing and ¾ in rods), which matters
-  little for dead oil and a great deal for gassy wells; and a rod string that ends in
-  sinker bars gives their diameter to the whole tubing (16.9 against 15.1 MPa in a
-  1,500 m example). In both cases pass <code>discharge_pressure</code>.</li>
+  pressure traverse of the annulus between the tubing and the rods, one section for each
+  section of the rod string. The velocities are those over the area of the annulus, and
+  the correlation is evaluated with its hydraulic diameter (tubing inner diameter less
+  rod diameter) in the place of the pipe diameter. Couplings, rod guides and the motion
+  of the rods are left out, and so is what distinguishes an annulus from a pipe of its
+  hydraulic diameter (in laminar flow, a friction factor up to 1.5 times as large when
+  the rods are centred and smaller when they lie against the tubing). For a very viscous
+  oil, where friction is a large part of the pressure, pass a measured or separately
+  computed <code>discharge_pressure</code>.</li>
 </ul>
 <h2 id="inflow-performance-and-nodal-analysis">Inflow performance and nodal analysis<a class="headerlink" href="#inflow-performance-and-nodal-analysis" title="Permanent link">&para;</a></h2>
 <ul>

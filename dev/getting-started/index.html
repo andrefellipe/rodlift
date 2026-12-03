@@ -1511,7 +1511,7 @@ single call:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d delivered (about 21.9)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># plunger stroke in the barrel, m (about 2.3)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># the part of it that takes in fluid, m (about 2.1)</span>
-<span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># smallest distance between the valves, m (about 0.384)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># smallest distance between the valves, m (about 0.38)</span>
 </code></pre></div>
 <p>The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
 of the volume it takes in is free gas, which has to be compressed before the travelling
@@ -1628,7 +1628,7 @@ default), and the card against the ratings in a pumping unit's API designation:<
 <span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># True: within the allowable stress, and no section in compression</span>
 
 <span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">)</span>
-<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># peak polished-rod load, % of 21,300 lbf (about 56)</span>
+<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># peak polished-rod load, % of 21,300 lbf (about 56.7)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">critical_speed</span>              <span class="c1"># strokes/min for this stroke (about 18.2)</span>
 </code></pre></div>
 <p>Pass a <code>torque_analysis</code> result as the third argument to check the gearbox torque too.</p>

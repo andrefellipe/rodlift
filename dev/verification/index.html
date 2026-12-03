@@ -1972,6 +1972,12 @@ documentation. Notable cases:</p>
   factor; the paper prints these values only for the liquid film.</li>
 <li><strong>Oliemans</strong> uses the Lockhart &amp; Martinelli holdup, which Brill &amp; Beggs (1991) report
   worked best with the method; their worked example uses Eaton's holdup instead.</li>
+<li><strong>Flow in an annulus</strong> (<code>PipeSection.inner_string_diameter</code>, used for the tubing-rod
+  annulus by <code>discharge_pressure</code>): the superficial velocities and the mass rates are
+  those of the true flow area, and each correlation is evaluated with the hydraulic
+  diameter in the place of the pipe diameter, for friction and for its holdup and
+  flow-pattern groups alike. This is the usual way to apply pipe correlations to an
+  annulus; none of them was developed for one.</li>
 <li><strong>Pump displacement</strong> is the plunger stroke relative to the pump barrel, so tubing
   stretch reduces it for unanchored tubing. The liquid rate comes from the effective
   stroke, the part of it with the standing valve open.</li>

@@ -1017,6 +1017,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        area
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.hydraulic_diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hydraulic_diameter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.geometry.PipeSection.rise" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1606,6 +1628,28 @@
   
     <nav class="md-nav" aria-label="PipeSection">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.area" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        area
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.hydraulic_diameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hydraulic_diameter
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#rodlift.traverse.geometry.PipeSection.rise" class="md-nav__link">
@@ -2779,6 +2823,7 @@ against a wellhead pressure of 1.5 MPa:</p>
     <span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.572e-05</span><span class="p">,</span>
+    <span class="n">inner_string_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -2786,7 +2831,7 @@ against a wellhead pressure of 1.5 MPa:</p>
 
 
 
-        <p>A straight pipe section.</p>
+        <p>A straight pipe section, or a straight section of an annulus.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -2844,9 +2889,33 @@ producing well, flow upward).</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.geometry.PipeSection.inner_string_diameter">inner_string_diameter</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Outside diameter of a string that runs inside the pipe, m: the rods inside the
+tubing of a pumping well, or the tubing for flow up the casing-tubing annulus.
+Default 0: no string, the flow has the whole pipe. With a string the flow is in
+the annulus around it: the velocities are those over the annulus area (see
+<code>area</code>), and the correlations are evaluated with the hydraulic diameter of
+the annulus (see <code>hydraulic_diameter</code>) in the place of the pipe diameter.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The hydraulic diameter is the usual way to apply pipe correlations to an annulus.
+It leaves out what is particular to one: the friction factor of laminar flow in a
+concentric annulus is up to 1.5 times that of a pipe of the hydraulic diameter, and
+that of an eccentric one is lower; the transitions between flow patterns differ too.</p>
+</details>
 
 
 
@@ -2864,6 +2933,54 @@ producing well, flow upward).</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.geometry.PipeSection.area" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">area</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.PipeSection.area" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">area</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Cross-sectional area open to the flow, m²: π(D² − d²)/4 around an inner string.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.geometry.PipeSection.hydraulic_diameter" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">hydraulic_diameter</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.PipeSection.hydraulic_diameter" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">hydraulic_diameter</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Four times the flow area over the wetted perimeter, m: D − d around an inner string.</p>
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-attribute">
 
@@ -4239,7 +4356,8 @@ oil-water slip (:mod:<code>rodlift.flow.oil_water</code>).</p>
               <div class="doc-md-description">
                 <p>In-situ flow conditions in the section, SI units: superficial velocities (m/s),
 phase densities (kg/m³), viscosities (Pa·s), surface tension (N/m), the pipe
-diameter, roughness (m) and inclination (rad from horizontal) and the stream
+diameter (the hydraulic diameter of an annulus, with its flow area), roughness
+(m) and inclination (rad from horizontal) and the stream
 data some correlations need. With no free gas, <code>vsg</code> is 0.</p>
               </div>
             </td>
