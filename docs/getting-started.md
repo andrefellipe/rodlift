@@ -131,7 +131,7 @@ result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d delivered (about 21.9)
 result.pump_stroke                             # plunger stroke in the barrel, m (about 2.3)
 result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
-result.min_valve_spacing                       # smallest distance between the valves, m (about 0.385)
+result.min_valve_spacing                       # smallest distance between the valves, m (about 0.384)
 ```
 
 The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
@@ -149,10 +149,10 @@ zero and a warning that names the gas lock.
 
 `dead_space` is the distance between the valves with the polished rod at the bottom of
 its stroke and the rod string at rest. In operation the plunger travels below that
-position, here by 11.5 cm, and `min_valve_spacing` is the distance left. With
+position, here by 11.6 cm, and `min_valve_spacing` is the distance left. With
 `dead_space=0.05` the plunger would reach the standing valve: the `status` is
-`"pump_tagging"`, the rate is zero, and `min_valve_spacing` is −0.042, the valve spacing
-that the pump lacks (4.2 cm).
+`"pump_tagging"`, the rate is zero, and `min_valve_spacing` is −0.040, the valve spacing
+that the pump lacks (4.0 cm).
 
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:
