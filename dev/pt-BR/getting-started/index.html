@@ -1449,9 +1449,11 @@ calculado em uma única chamada:</p>
 <li><code>ConvergenceWarning</code> — um método iterativo parou antes de atingir a tolerância.</li>
 <li><code>UnitsWarning</code> — uma entrada parece estar na unidade errada (por exemplo, °C em vez
   de K).</li>
-<li>o próprio <code>RodliftWarning</code> — um perfil de pressão ou uma simulação de bombeio parou
-  antes do fim, ou um resultado é incomum (por exemplo, um pistão que quase não se
-  move); veja o campo <code>status</code> do resultado.</li>
+<li><code>SimulationWarning</code> — o resultado de uma simulação de bombeio requer atenção (por
+  exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
+  campo <code>status</code> do resultado.</li>
+<li>o próprio <code>RodliftWarning</code> — um perfil de pressão parou antes do fim (veja o campo
+  <code>status</code> do resultado), ou alguma outra entrada ou resultado é incomum.</li>
 </ul>
 <p>Se preferir mais rigor, transforme os avisos em erros com o módulo padrão <code>warnings</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
@@ -1514,6 +1516,7 @@ calculado em uma única chamada:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d produzidos (cerca de 21.9)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># curso do pistão na camisa, m (cerca de 2.3)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># a parte dele em que a bomba admite fluido, m (cerca de 2.1)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># menor distância entre as válvulas, m (cerca de 0.385)</span>
 </code></pre></div>
 <p>A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
 volume admitido é gás livre, que precisa ser comprimido antes que a válvula de passeio
@@ -1526,6 +1529,12 @@ dos gases e nada dele se dissolve, por falta de tempo (Takacs 2015).</p>
 (<code>dead_space</code>), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
 válvulas. A simulação tem então o <code>status</code> <code>"not_pumping"</code> em vez de <code>"ok"</code>, vazão nula e
 um aviso que indica o bloqueio de gás.</p>
+<p><code>dead_space</code> é a distância entre as válvulas com a haste polida no fim do curso
+descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
+posição, aqui 11,5 cm, e <code>min_valve_spacing</code> é a distância que resta. Com
+<code>dead_space=0.05</code> o pistão alcançaria a válvula de pé: o <code>status</code> é <code>"pump_tagging"</code>
+(batida da bomba), a vazão é nula e <code>min_valve_spacing</code> vale −0,042, o espaçamento entre
+as válvulas que falta à bomba (4,2 cm).</p>
 <p>Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">plunger_slippage</span>

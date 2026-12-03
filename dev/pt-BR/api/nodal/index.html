@@ -1639,10 +1639,13 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
   below the pump discharge pressure, where both valves stay open and the well
   flows through the pump, which the simulator does not model (it counts the
   plunger displacement only, so <code>rate</code> is a lower bound);</li>
-<li><code>"pump_tagging"</code>: the plunger hits the standing valve at the intake
+<li><code>"pump_tagging"</code>: the plunger reaches the standing valve at the intake
   pressures where delivery would balance supply; the point returned is the
   highest intake pressure found at which it tags (above it the pump delivers
-  more than the reservoir supplies, so the well draws down into tagging);</li>
+  more than the reservoir supplies, so the well draws down into tagging). The
+  pump needs more valve spacing. At the point returned the plunger only just
+  reaches the valve, so <code>pump.min_valve_spacing</code> is about zero there and
+  does not say how much: the balance lies at a lower intake pressure;</li>
 <li><code>"not_pumping"</code>: no fluid goes through the valves of the pump (a gas-locked
   pump, or a plunger travel taken up by the stretch of the tubing; see
   :class:<code>~rodlift.rodpump.RodPumpResult</code>) at any intake pressure up to the
@@ -2575,8 +2578,19 @@ reach the pump.</p>
             <td>
               <div class="doc-md-description">
                 <p>The warnings of the simulation that is returned (for example a
-:class:<code>~rodlift.exceptions.SimulationWarning</code> when the plunger hits the
-standing valve or the well would flow without the pump).</p>
+:class:<code>~rodlift.exceptions.SimulationWarning</code> when the well would flow without
+the pump).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationWarning (rodlift.exceptions.SimulationWarning)" href="../exceptions/#rodlift.exceptions.SimulationWarning">SimulationWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the plunger reaches the standing valve where the pump would balance the
+reservoir (<code>status</code> <code>"pump_tagging"</code>).</p>
               </div>
             </td>
           </tr>

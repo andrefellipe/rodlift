@@ -1445,8 +1445,10 @@ single call:</p>
   outside it (the value is still returned). Many correlations have no range check.</li>
 <li><code>ConvergenceWarning</code> — an iterative solver stopped before its tolerance.</li>
 <li><code>UnitsWarning</code> — an input looks like the wrong units (e.g. °C instead of K).</li>
-<li><code>RodliftWarning</code> itself — a traverse or rod-pump run stopped early, or a result is
-  unusual (e.g. a plunger that hardly moves); see the result's <code>status</code>.</li>
+<li><code>SimulationWarning</code> — the result of a rod-pump run needs attention (e.g. a plunger
+  that reaches the standing valve, or one that hardly moves); see the result's <code>status</code>.</li>
+<li><code>RodliftWarning</code> itself — a traverse stopped early (see the result's <code>status</code>), or
+  some other input or result is unusual.</li>
 </ul>
 <p>Turn them into errors with the standard <code>warnings</code> module if you prefer strictness:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
@@ -1509,6 +1511,7 @@ single call:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d delivered (about 21.9)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># plunger stroke in the barrel, m (about 2.3)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># the part of it that takes in fluid, m (about 2.1)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># smallest distance between the valves, m (about 0.385)</span>
 </code></pre></div>
 <p>The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
 of the volume it takes in is free gas, which has to be compressed before the travelling
@@ -1521,6 +1524,12 @@ gas law and none of it dissolves, for lack of time (Takacs 2015).</p>
 (<code>dead_space</code>), the fluid in the pump can be compressed and expanded without opening
 either valve. The run then has the <code>status</code> <code>"not_pumping"</code> instead of <code>"ok"</code>, a rate of
 zero and a warning that names the gas lock.</p>
+<p><code>dead_space</code> is the distance between the valves with the polished rod at the bottom of
+its stroke and the rod string at rest. In operation the plunger travels below that
+position, here by 11.5 cm, and <code>min_valve_spacing</code> is the distance left. With
+<code>dead_space=0.05</code> the plunger would reach the standing valve: the <code>status</code> is
+<code>"pump_tagging"</code>, the rate is zero, and <code>min_valve_spacing</code> is −0.042, the valve spacing
+that the pump lacks (4.2 cm).</p>
 <p>Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">plunger_slippage</span>

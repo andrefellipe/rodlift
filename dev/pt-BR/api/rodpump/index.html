@@ -3886,7 +3886,13 @@ result built without it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Smallest distance between the travelling and standing valves, m.</p>
+                <p>Smallest distance between the travelling and standing valves in the last cycle,
+m: the spacing at rest (<code>dead_space</code> of the pump) less the distance that the
+plunger travels below its position at rest, the overtravel at the bottom of its
+stroke. Negative if the plunger reaches the standing valve (status
+<code>"pump_tagging"</code>): it would pass the valve by that distance, which is the
+valve spacing that the pump lacks (with that much more <code>dead_space</code> the
+plunger just reaches the valve).</p>
               </div>
             </td>
           </tr>
@@ -3933,9 +3939,16 @@ through the standing valve in a cycle, over the period.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"ok"</code>; <code>"pump_tagging"</code> if the plunger hits the standing valve: the card
-arrays then hold the values computed until it did (NaN after it), and a
-:class:<code>~rodlift.exceptions.SimulationWarning</code> is emitted. <code>"not_pumping"</code>
+                <p><code>"ok"</code>; <code>"pump_tagging"</code> if the plunger reaches the standing valve in the
+last cycle. The contact is not modelled: the run goes on as if the standing
+valve were lower by the distance that the plunger would pass it
+(<code>-min_valve_spacing</code>), so the cards and the load envelope are those of the
+same pump with that much more valve spacing, a pump that just clears the
+valve. <code>pump_stroke</code>, <code>pump_displacement</code> and <code>liquid_rate</code> are 0, since
+the pump as it is spaced cannot run like that, and a
+:class:<code>~rodlift.exceptions.SimulationWarning</code> gives the distance. The first
+cycles of a run, which starts from rest, are not judged: they can reach lower
+than the periodic cycle does. <code>"not_pumping"</code>
 if no fluid goes through the valves in the last cycle, so that the pump
 delivers nothing (<code>liquid_rate</code> is 0; the cards are complete): a gas-locked
 pump, whose chamber fluid is compressed and expanded without reaching the
@@ -3955,7 +3968,7 @@ a rod section of any length. Both values will be removed in rodlift 1.0.</p>
             <td>
               <div class="doc-md-description">
                 <p>Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m;
-0 if the run stopped early. NaN for a result built without it.</p>
+0 for a tagging pump. NaN for a result built without it.</p>
               </div>
             </td>
           </tr>
@@ -5029,9 +5042,9 @@ last cycle (increase <code>cycles</code>).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the intake pressure is not below the discharge pressure; if the simulation
-stops early or the pump does not pump (see <code>status</code>); if the plunger hardly
-moves; or if the polished-rod load becomes negative.</p>
+                <p>If the intake pressure is not below the discharge pressure; if the plunger
+reaches the standing valve or the pump does not pump (see <code>status</code>); if the
+plunger hardly moves; or if the polished-rod load becomes negative.</p>
               </div>
             </td>
           </tr>
@@ -5662,11 +5675,18 @@ to the body weight of steel at 487.5 lb/ft³).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Distance between the travelling and standing valves at the bottom of the
-plunger stroke, m. The fluid left there at the discharge pressure expands on the
-upstroke before the pump takes in more: with free gas in the pump, the larger
-the dead space, the shorter the effective stroke, until neither valve opens (a
-gas lock).</p>
+                <p>Distance between the travelling and standing valves with the polished rod at the
+bottom of its stroke and the rod string at rest, m: the pump as it is spaced,
+with the unit stopped and no fluid load on the rods. In operation the plunger
+travels below that position, because the inertia of the rods stretches them at
+the bottom of the stroke (the overtravel: millimetres in a shallow, slow well,
+tens of centimetres in a deep, fast one), so the valves come closer than this:
+<code>min_valve_spacing</code> of the simulation result gives the distance left, and the
+status <code>"pump_tagging"</code> says that there is none (<code>min_valve_spacing</code> is then
+negative: the spacing that the pump lacks). The fluid left between the valves at
+the discharge pressure expands on the upstroke before the pump takes in more:
+with free gas in the pump, the larger the dead space, the shorter the effective
+stroke, until neither valve opens (a gas lock).</p>
               </div>
             </td>
           </tr>
