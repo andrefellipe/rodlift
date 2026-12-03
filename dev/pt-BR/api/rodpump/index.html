@@ -4898,8 +4898,12 @@ inverse, respectively.</p>
             <td>
               <div class="doc-md-description">
                 <p>Number of cycles to simulate (the last one is returned). Default: run until
-the surface card is periodic (its loads change by less than 0.1 % of their
-range over a cycle), at least 15 s plus one cycle and at most 100 cycles.</p>
+the cycle is periodic, at least 15 s plus one cycle and at most 100 cycles.
+Periodic means that the cycle differs from the one before by less than 0.1 %,
+and that the cycles to come would add less than 0.1 % more if the differences
+went on shrinking as they do: in the surface loads relative to their range,
+and in the effective plunger stroke and the smallest valve spacing relative to
+the polished-rod stroke.</p>
               </div>
             </td>
             <td>
@@ -5021,8 +5025,10 @@ computed but the tubing traverse cannot reach the pump (see
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the surface card still changes by more than 1 % of its load range over the
-last cycle (increase <code>cycles</code>).</p>
+                <p>If the run does not become periodic in 100 cycles, as can happen for a pump
+with much free gas close to its tagging limit; or, with <code>cycles</code> given, if
+the surface card still changes by more than 1 % of its load range over the
+last cycle. In both cases, increase <code>cycles</code>.</p>
               </div>
             </td>
           </tr>
