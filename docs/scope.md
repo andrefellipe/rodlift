@@ -75,7 +75,9 @@ each one has been checked.
   cycle), by finite differences or Fourier series, with a damping coefficient that is
   given or estimated from the hydraulic power (`estimate_damping`). The damping is
   constant over the cycle and the rod string has one material; converting a
-  load-versus-position card to a time series is left to the user.
+  load-versus-position card to a time series is left to the user. Only the first 20
+  harmonics of the measured position are used by default, to keep its noise out of
+  the pump card; the load is used as measured.
 - **Plunger slippage** (`plunger_slippage`, `plunger_clearance`) is a separate
   calculation from the empirical equations of Patterson et al. or laminar gap-flow
   theory; `simulate` does not subtract it from the delivered rate.

@@ -5,15 +5,19 @@ from __future__ import annotations
 import itertools
 import math
 import warnings
+from typing import Any
 
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     DiagnosticMethod,
     Pump,
+    PumpingUnit,
     RodPumpResult,
     RodSection,
     RodString,
@@ -23,6 +27,7 @@ from rodlift.rodpump import (
     estimate_damping,
     simulate,
 )
+from rodlift.rodpump.diagnose import _first_harmonics
 
 IN, FT, LBF, PSI, G = 0.0254, 0.3048, 4.4482216152605, 6894.757, 9.80665
 P_ATM = 101_325.0
@@ -303,6 +308,8 @@ def test_invalid_inputs() -> None:
         diagnose(
             rods, y, f, damping_coefficient=-1.0, strokes_per_minute=10.0, discharge_pressure=1e7
         )
+    with pytest.raises(ValueError, match="position_harmonics must be at least 1"):
+        diagnose(rods, y, f, position_harmonics=0, strokes_per_minute=10.0, discharge_pressure=1e7)
     with pytest.raises(ValueError, match="hydraulic power"):
         estimate_damping(
             rods, y, f, hydraulic_power=1.0, strokes_per_minute=10.0, discharge_pressure=1e7
@@ -355,3 +362,151 @@ def test_damping_estimate_reports_non_convergence() -> None:
             discharge_pressure=pd,
             max_iterations=0,
         )
+
+
+# --------------------------------------------------------------------------- #
+# Noise in the measured position
+# --------------------------------------------------------------------------- #
+@pytest.fixture(scope="module")
+def measured() -> tuple[RodString, RodPumpResult, float]:
+    """A 1,500 m two-taper well sampled at 1,000 points per cycle, as a dynamometer would."""
+    rods = rods_of(*WELLS["two tapers"])
+    r, pd = run(rods, plunger=2.0, spm=10.0, stroke=90.0, nu=0.3, points=1000)
+    return rods, r, pd
+
+
+def _pump_load_error(result: RodPumpResult, load: np.ndarray) -> float:
+    """RMS difference from the simulated pump card, as a fraction of the fluid load."""
+    fluid_load = float(np.ptp(result.pump_load))
+    return float(np.sqrt(np.mean((load - result.pump_load) ** 2))) / fluid_load
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("method", "amplified"), [("finite_difference", 0.05), ("fourier", 0.15)])
+def test_noise_in_the_position_is_kept_out_of_the_pump_card(
+    measured: tuple[RodString, RodPumpResult, float], method: DiagnosticMethod, amplified: float
+) -> None:
+    """2 mm of noise in the polished-rod position: 0.1 % of the fluid load in the pump card.
+
+    Used as given, the same position puts 8 % (finite differences) or 20 % (Fourier
+    series) of the fluid load into the pump card: both methods multiply a harmonic of
+    the position by its frequency.
+    """
+    rods, r, pd = measured
+    noise = np.random.default_rng(0).normal(0.0, 0.002, r.surface_position.size)
+    kw: dict[str, Any] = {
+        "strokes_per_minute": 10.0, "discharge_pressure": pd, "damping_factor": 0.3,
+        "method": method,
+    }  # fmt: skip
+    clean = diagnose(rods, r.surface_position, r.surface_load, **kw)
+    noisy = diagnose(rods, r.surface_position + noise, r.surface_load, **kw)
+    as_given = diagnose(
+        rods, r.surface_position + noise, r.surface_load, position_harmonics=None, **kw
+    )
+    assert _pump_load_error(r, clean.pump_load) < 3e-4
+    assert _pump_load_error(r, noisy.pump_load) < 3e-3
+    assert _pump_load_error(r, as_given.pump_load) > amplified
+    assert noisy.pump_stroke == pytest.approx(clean.pump_stroke, rel=1e-3)
+    assert noisy.pump_power == pytest.approx(clean.pump_power, rel=2e-3)
+    assert as_given.pump_power < 0.99 * clean.pump_power  # the noise looks like damping
+
+
+@pytest.mark.slow
+def test_clean_card_is_not_changed_by_the_default(
+    measured: tuple[RodString, RodPumpResult, float],
+) -> None:
+    """The motion of a pumping unit is in its first harmonics: nothing is lost."""
+    rods, r, pd = measured
+    kw: dict[str, Any] = {
+        "strokes_per_minute": 10.0,
+        "discharge_pressure": pd,
+        "damping_factor": 0.3,
+    }
+    default = diagnose(rods, r.surface_position, r.surface_load, **kw)
+    as_given = diagnose(rods, r.surface_position, r.surface_load, position_harmonics=None, **kw)
+    scale = float(np.ptp(r.pump_load))
+    assert np.max(np.abs(default.pump_load - as_given.pump_load)) < 1e-9 * scale
+    assert np.max(np.abs(default.pump_position - as_given.pump_position)) < 1e-12
+
+
+@pytest.mark.slow
+def test_noise_in_the_load_is_not_amplified(
+    measured: tuple[RodString, RodPumpResult, float],
+) -> None:
+    """1 % of the fluid load as noise at the surface is under 1 % at the pump."""
+    rods, r, pd = measured
+    fluid_load = float(np.ptp(r.pump_load))
+    noise = np.random.default_rng(1).normal(0.0, 0.01 * fluid_load, r.surface_load.size)
+    d = diagnose(
+        rods, r.surface_position, r.surface_load + noise,
+        strokes_per_minute=10.0, discharge_pressure=pd, damping_factor=0.3,
+    )  # fmt: skip
+    assert _pump_load_error(r, d.pump_load) < 0.01
+
+
+@pytest.mark.slow
+def test_damping_estimate_from_a_noisy_position(
+    measured: tuple[RodString, RodPumpResult, float],
+) -> None:
+    """Noise in the position takes power out of the pump card, like damping: 5 % in c."""
+    rods, r, pd = measured
+    n = r.surface_position.size
+    velocity = (np.roll(r.pump_position, -1) - np.roll(r.pump_position, 1)) / (2 * 6.0 / n)
+    hydraulic = float(np.mean(r.pump_load * velocity))
+    noisy = r.surface_position + np.random.default_rng(2).normal(0.0, 0.002, n)
+    kw: dict[str, Any] = {
+        "strokes_per_minute": 10.0,
+        "hydraulic_power": hydraulic,
+        "discharge_pressure": pd,
+    }
+    true = math.pi * rods.sound_speed * 0.3 / (2 * rods.length)
+    assert estimate_damping(rods, noisy, r.surface_load, **kw) == pytest.approx(true, rel=5e-3)
+    as_given = estimate_damping(rods, noisy, r.surface_load, position_harmonics=None, **kw)
+    assert as_given < 0.97 * true
+
+
+def test_twenty_harmonics_hold_the_motion_of_a_beam_unit() -> None:
+    """Three unit geometries: within a billionth of the stroke."""
+    theta = 2.0 * math.pi * np.arange(2000) / 2000
+    dims = {
+        "class_i": (111.0, 96.05, 114.0, 37.0, 151.34, 96.0),
+        "class_iii": (222.0, 186.0, 135.75, 31.5, 169.37, 124.0),
+        "air_balanced": (150.0, 80.0, 110.0, 36.0, 120.0, 80.0),
+    }
+    for geometry, (a, c, p, r, k, i) in dims.items():
+        unit = PumpingUnit(
+            geometry=geometry,  # type: ignore[arg-type]
+            a=a * IN, c=c * IN, p=p * IN, r=r * IN, k=k * IN, i=i * IN,
+            strokes_per_minute=10.0,
+        )  # fmt: skip
+        position = np.asarray(unit.position(theta), dtype=float)
+        kept = _first_harmonics(position, 20)
+        assert np.max(np.abs(kept - position)) < 1e-9 * unit.stroke_length
+        assert np.max(np.abs(_first_harmonics(position, 5) - position)) > 1e-5 * unit.stroke_length
+
+
+@given(
+    amplitudes=st.lists(st.floats(-1.0, 1.0), min_size=1, max_size=12),
+    phase=st.floats(0.0, 6.0),
+    mean=st.floats(-5.0, 5.0),
+    extra=st.integers(0, 30),
+    points=st.sampled_from([64, 101, 400]),
+)
+def test_first_harmonics_keep_what_they_should(
+    amplitudes: list[float], phase: float, mean: float, extra: int, points: int
+) -> None:
+    """A series of K harmonics is unchanged by K or more, and the mean always stays."""
+    theta = 2.0 * math.pi * np.arange(points) / points
+    k = len(amplitudes)
+    series = np.full(points, mean)
+    for j, a in enumerate(amplitudes):
+        series = series + a * np.cos((j + 1) * theta + phase)
+    kept = _first_harmonics(series, k + extra)
+    np.testing.assert_allclose(kept, series, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(_first_harmonics(series, None), series, rtol=0, atol=0)
+    # Fewer harmonics: the mean and the first ones, and the same again if repeated.
+    fewer = _first_harmonics(series, 1)
+    assert float(np.mean(fewer)) == pytest.approx(float(np.mean(series)), abs=1e-12)
+    expected = mean + amplitudes[0] * np.cos(theta + phase)
+    np.testing.assert_allclose(fewer, expected, rtol=0, atol=1e-12)
+    np.testing.assert_allclose(_first_harmonics(fewer, 1), fewer, rtol=0, atol=1e-12)

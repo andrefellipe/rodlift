@@ -229,6 +229,14 @@ deslocamento.
     pump_card.pump_load                     # carga na haste de fundo ao longo do ciclo, N
     ```
 
+    Uma posição medida traz ruído, que este cálculo amplificaria: 2 mm de ruído em uma
+    carta de 1.500 pontos põem na carta de fundo um erro de 20 a 40 % da carga de
+    fluido. Por isso `diagnose` usa apenas os 20 primeiros harmônicos da posição
+    (`position_harmonics`), que contêm por inteiro o movimento de uma unidade de
+    bombeio de viga, e a carga completa, cujo ruído não é amplificado. Aumente esse
+    número para um movimento com reversões bruscas, como o de uma unidade de curso
+    longo.
+
 Por padrão, a simulação continua até que a carta se repita de um ciclo para o outro; um
 `ConvergenceWarning` informa quando isso não aconteceu.
 

@@ -18,6 +18,15 @@ which is solved downward to the pump. Two methods are provided:
   (exact for the continuous equation). ``fourier_terms`` truncates the series, which
   filters noise but rounds the corners of the card.
 
+Both methods amplify the short waves of the polished-rod position: a harmonic of the
+position enters the pump load multiplied by its frequency, and by a factor that grows
+with the damping and the depth. In a measured card those short waves are noise, since
+the motion that a pumping unit gives the polished rod is smooth: 10 harmonics describe
+it within a millionth of the stroke for a beam unit. So only the first
+``position_harmonics`` of the position are used, 20 by default; the load keeps all of
+its harmonics, which carry the corners of the pump card and whose noise is not
+amplified.
+
 Loads are split into a static part in equilibrium with gravity and the fluid pressure and
 a dynamic part that obeys the wave equation. The static part is that of
 :func:`~rodlift.rodpump.simulate`: the rod weight in air (times the string's weight
@@ -116,6 +125,15 @@ def _operator(v: FloatArray, dt: float, c: float) -> FloatArray:
     """``∂²v/∂t² + c ∂v/∂t`` with periodic central differences."""
     d2 = (np.roll(v, -1, -1) - 2.0 * v + np.roll(v, 1, -1)) / dt**2
     return d2 + c * _ddt(v, dt)
+
+
+def _first_harmonics(v: FloatArray, harmonics: int | None) -> FloatArray:
+    """The periodic series ``v`` with only its mean and its first ``harmonics`` harmonics."""
+    spec = np.fft.rfft(v)
+    if harmonics is None or harmonics >= spec.size - 1:
+        return v
+    spec[harmonics + 1 :] = 0.0
+    return np.asarray(np.fft.irfft(spec, v.size), dtype=float)
 
 
 def _resample(v: FloatArray, n_new: int) -> FloatArray:
@@ -247,6 +265,7 @@ def diagnose(
     method: DiagnosticMethod = "finite_difference",
     fourier_terms: int | None = None,
     resample: int = 1,
+    position_harmonics: int | None = 20,
 ) -> DiagnosticResult:
     """Pump card and rod-load profile from a surface dynamometer card.
 
@@ -273,11 +292,22 @@ def diagnose(
     method
         ``"finite_difference"`` or ``"fourier"`` (see the module description).
     fourier_terms
-        Number of harmonics kept by the Fourier method (default: all).
+        Number of harmonics of position and load kept by the Fourier method (default:
+        all). Cutting the load rounds the corners of the pump card; to keep noise in
+        the position out, ``position_harmonics`` is enough.
     resample
         Refine the time grid by this factor (band-limited interpolation) before the
         finite-difference march; refines the depth grid too. Results are returned at the
         input times.
+    position_harmonics
+        Number of harmonics of the polished-rod position that are used, with either
+        method; the rest is taken for measurement noise, which the calculation would
+        amplify (2 mm of noise on a 1,500-point card otherwise puts an error of 20 to
+        40 % of the fluid load into the pump card). The default of 20 keeps the motion
+        of a beam pumping unit within a billionth of the stroke. Raise it for a motion
+        with sharp reversals, such as that of a long-stroke unit (which 20 harmonics
+        describe within about 0.01 % of the stroke); ``None`` uses the position as
+        given. The load always keeps all its harmonics.
 
     Returns
     -------
@@ -309,8 +339,8 @@ def diagnose(
     if method not in ("finite_difference", "fourier"):
         msg = f"unknown method {method!r}"
         raise InvalidInputError(msg)
-    if resample < 1 or (fourier_terms is not None and fourier_terms < 1):
-        msg = "resample and fourier_terms must be at least 1"
+    if resample < 1 or any(k is not None and k < 1 for k in (fourier_terms, position_harmonics)):
+        msg = "resample, fourier_terms and position_harmonics must be at least 1"
         raise InvalidInputError(msg)
     if damping_coefficient is None:
         require_finite("damping_factor", damping_factor)
@@ -324,6 +354,7 @@ def diagnose(
 
     period = 60.0 / strokes_per_minute
     n = y.size
+    y = _first_harmonics(y, position_harmonics)
     q = resample if method == "finite_difference" else 1
     dt = period / (n * q)
     grid = _grid(rods, dt)
@@ -374,6 +405,7 @@ def estimate_damping(
     wellhead_pressure: float = P_ATM,
     tolerance: float = 1e-3,
     max_iterations: int = 30,
+    position_harmonics: int | None = 20,
 ) -> float:
     """Damping coefficient (1/s) at which the pump-card power equals the hydraulic power.
 
@@ -404,6 +436,9 @@ def estimate_damping(
         Relative tolerance on the match of the pump-card power to ``hydraulic_power``.
     max_iterations
         Largest number of secant iterations.
+    position_harmonics
+        Number of harmonics of the polished-rod position that are used, as in
+        :func:`diagnose` (``None``: all).
 
     Returns
     -------
@@ -434,6 +469,7 @@ def estimate_damping(
             discharge_pressure=discharge_pressure,
             wellhead_pressure=wellhead_pressure,
             damping_coefficient=c,
+            position_harmonics=position_harmonics,
         ).pump_power
 
     undamped = power(0.0)
@@ -442,7 +478,7 @@ def estimate_damping(
         raise InvalidInputError(msg)
     period = 60.0 / strokes_per_minute
     mass = rods.density * sum(s.area * s.length for s in rods.sections)
-    stroke = float(np.ptp(y))
+    stroke = float(np.ptp(_first_harmonics(y, position_harmonics)))
     c1 = 2.0 * (undamped - hydraulic_power) * period**2 / (math.pi**2 * mass * stroke**2)
     c0, p0 = 0.0, undamped - hydraulic_power
     p1 = power(c1) - hydraulic_power
