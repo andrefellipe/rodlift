@@ -44,6 +44,16 @@ All notable changes to this project are documented here. The format follows
   smallest element, not the one outside the range ("pressure = 1e+06 Pa is outside
   5000-1e+09 Pa"); it now reports the first value that is outside.
 
+- **A traverse far outside the fluid model ended in "vsg must be finite"** (#123). A
+  gas-free, very viscous oil pumped up a narrow annulus can need hundreds of MPa (its
+  viscosity grows with the pressure, and the pressure with the viscosity). Near 1 GPa
+  the gas z-factor has no solution, and the free-gas rate of a fluid without gas was
+  computed as zero times a NaN volume factor. Now no free gas stays none, and a
+  traverse that reaches a pressure at which the fluid model gives no finite properties
+  stops there with the status `"out_of_correlation_domain"` and a warning that names
+  the pressure. `discharge_pressure` and `simulate` then raise an `InvalidInputError`
+  that says where the traverse stopped and why.
+
 ## [0.4.0] - 2026-12-03
 
 A new rod-pump simulator under the same functions. The rod string is solved on a grid

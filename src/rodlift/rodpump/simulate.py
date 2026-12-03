@@ -308,11 +308,18 @@ def discharge_pressure(
         segments=segments,
     )
     if not r.complete:
+        reached = float(r.distance[0] - r.distance[-1])
         msg = (
             f"the tubing traverse from the wellhead stopped before the pump (status "
-            f"{r.status!r}, {float(r.distance[0] - r.distance[-1]):.4g} m of {depth:.4g} m): "
+            f"{r.status!r}, {reached:.4g} m of {depth:.4g} m, at {r.end_pressure:.4g} Pa): "
             "there is no discharge pressure for this rate and wellhead pressure"
         )
+        if r.status == "out_of_correlation_domain":
+            msg += (
+                "; the pressure-gradient correlation or the fluid properties cannot be "
+                "evaluated further down (the warning of the traverse says which), as when "
+                "a very viscous oil needs more pressure than any pump gives"
+            )
         raise InvalidInputError(msg)
     return r.end_pressure
 

@@ -127,8 +127,9 @@ class TraverseResult:
         before the end of the pipe, marching with the flow or against it down a
         descending pipe (arrays stop at the last valid node);
         ``"out_of_correlation_domain"`` if the correlation cannot be evaluated in some
-        segment (:class:`~rodlift.exceptions.CorrelationDomainError`; arrays stop
-        before it); ``"critical_flow"`` if the gradient of some segment was computed
+        segment (:class:`~rodlift.exceptions.CorrelationDomainError`), or if the fluid
+        model gives no finite properties at a pressure that the march reaches (arrays
+        stop before it); ``"critical_flow"`` if the gradient of some segment was computed
         with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
         critical (choked) flow and the conditions cannot exist in the pipe (see
         :attr:`rodlift.flow.GradientResult.critical_flow`; arrays stop before it);
@@ -267,6 +268,15 @@ def _next_step(
     return x + max(-limit, min(limit, step - x))
 
 
+class _OutsideFluidModelError(CorrelationDomainError, InvalidInputError):
+    """A state of the march at which the fluid model gives no finite properties.
+
+    It is both: the traverse stops with ``"out_of_correlation_domain"``, and the
+    segment solver, which retries a trial pressure that its own capped step threw
+    outside the fluid model, still sees an invalid input.
+    """
+
+
 @dataclass(frozen=True, slots=True)
 class _Marcher:
     """Evaluates gradients and solves single segments (internal)."""
@@ -283,16 +293,29 @@ class _Marcher:
     max_iterations: int
 
     def state(self, p: float, t: float, sec: PipeSection) -> FlowState:
-        return flow_state(
-            self.fluid,
-            self.fluid.properties(p, t),
-            self.rates,
-            sec,
-            p,
-            t,
-            liquid_viscosity_method=self.liquid_viscosity_method,
-            liquid_density_method=self.liquid_density_method,
-        )
+        """Flow state at a pressure and temperature of the march.
+
+        The inputs of the traverse were checked before the march, so a state that cannot
+        be built here is one at which the fluid model gives no finite properties (for
+        example the z-factor far above its pressure range).
+        """
+        try:
+            return flow_state(
+                self.fluid,
+                self.fluid.properties(p, t),
+                self.rates,
+                sec,
+                p,
+                t,
+                liquid_viscosity_method=self.liquid_viscosity_method,
+                liquid_density_method=self.liquid_density_method,
+            )
+        except InvalidInputError as exc:
+            msg = (
+                f"the fluid properties cannot be evaluated at {p:.4g} Pa and {t:.4g} K, "
+                f"outside the range of the fluid model ({exc})"
+            )
+            raise _OutsideFluidModelError(msg) from exc
 
     def gradient(
         self, p0: float, p1: float, t0: float, t1: float, sec: PipeSection, dl: float

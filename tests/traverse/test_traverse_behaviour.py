@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import math
+import warnings
 from typing import Any
 
 import numpy as np
@@ -19,13 +20,15 @@ from rodlift.exceptions import (
 )
 from rodlift.flow import CorrelationName
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, Correlations
 from rodlift.traverse import (
     Pipe,
     PipeSection,
+    Rates,
     TemperatureProfile,
     TraverseResult,
     flanigan_factor,
+    flow_state,
     pressure_traverse,
     shiu_beggs_relaxation_distance,
 )
@@ -455,3 +458,64 @@ def test_segment_step_bisects_when_the_secant_leaves_the_bracket() -> None:
     assert _next_step(1.0, 0.1, (0.0, 1.0), (0.5, 1.2)) == pytest.approx(1.0 + 1 / 9)
     # ... and outside (0.5, 1.05), where the bracket is bisected instead.
     assert _next_step(1.0, 0.1, (0.0, 1.0), (0.5, 1.05)) == pytest.approx(0.775)
+
+
+# --------------------------------------------------------------------------- #
+# A march that leaves the range of the fluid model
+# --------------------------------------------------------------------------- #
+HEAVY = BlackOil(
+    api=13.0,
+    gas_sg=0.63,
+    gor=0.0,
+    correlations=Correlations(dead_oil_viscosity="beal", undersaturated_oil_viscosity="beal"),
+)
+
+
+def test_traverse_stops_where_the_fluid_model_gives_no_properties() -> None:
+    """A gas-free, very viscous oil up a narrow annulus: 25 MPa after 100 m, 185 after 200.
+
+    Its viscosity grows with the pressure, and the pressure with the viscosity. Near
+    1 GPa the gas z-factor has no solution, and the march ended in "vsg must be
+    finite": the free-gas rate of a fluid without gas, zero times a NaN volume factor.
+    """
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = pressure_traverse(
+            Pipe.vertical_well(1800.0, 1.245 * 0.0254),  # 1.995 in tubing, 3/4 in rods
+            HEAVY,
+            liquid_rate=20.0 / 86400.0,
+            pressure=4.3e5,
+            start="outlet",
+            inlet_temperature=325.0,
+            outlet_temperature=294.0,
+            method="hagedorn_brown_modified",
+            segments=100,
+        )
+    assert r.status == "out_of_correlation_domain"
+    assert not r.complete
+    # The z-factor says that it found no solution; the traverse says where it stopped.
+    assert {w.category for w in caught} == {ConvergenceWarning, RodliftWarning}
+    (message,) = {str(w.message) for w in caught if w.category is RodliftWarning}
+    assert "traverse stopped in segment" in message
+    assert "the fluid properties cannot be evaluated at" in message
+    assert "outside the range of the fluid model" in message
+    reached = float(r.distance[0] - r.distance[-1])
+    assert 200.0 < reached < 400.0
+    assert np.all(np.isfinite(r.pressure))
+    assert 3.0e8 < r.end_pressure < 1.0e9
+    # The pressure does run away: each 100 m needs several times the last.
+    at_100, at_200 = (float(np.interp(-d, -r.distance, r.pressure)) for d in (1700.0, 1600.0))
+    assert at_100 == pytest.approx(25e6, rel=0.1)
+    assert at_200 == pytest.approx(185e6, rel=0.1)
+
+
+def test_no_free_gas_stays_none_whatever_the_gas_volume_factor() -> None:
+    """Zero times NaN was NaN: a fluid without gas does not need the gas volume factor."""
+    section = PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.05)
+    properties = HEAVY.properties(5.0e8, 310.0)
+    broken = dataclasses.replace(properties, bg=np.float64(math.nan))
+    state = flow_state(HEAVY, broken, Rates(oil=1e-4, water=0.0), section, 5.0e8, 310.0)
+    assert state.vsg == 0.0
+    gassy = BlackOil(api=30.0, gas_sg=0.7, gor=100.0)
+    props = gassy.properties(2.0e6, 330.0)
+    assert flow_state(gassy, props, Rates(oil=1e-4, water=0.0), section, 2.0e6, 330.0).vsg > 0.0
