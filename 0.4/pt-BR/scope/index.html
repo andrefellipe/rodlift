@@ -1,0 +1,1614 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/0.4/pt-BR/scope/">
+      
+      
+        <link rel="prev" href="../units/">
+      
+      
+        <link rel="next" href="../api/black_oil/">
+      
+      
+        
+          <link rel="alternate" href="../../scope/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Escopo e limitações - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#escopo-e-limitacoes" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../" title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Escopo e limitações
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Selecione o idioma">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../scope/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primeiros passos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto de um poço com bombeio mecânico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#propriedades-de-fluidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propriedades de fluidos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escoamento-multifasico-e-perfis-de-pressao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escoamento multifásico e perfis de pressão
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bombeio-mecanico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bombeio mecânico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#desempenho-do-influxo-e-analise-nodal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Desempenho do influxo e análise nodal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comportamento-numerico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comportamento numérico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estabilidade-da-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Estabilidade da API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uso-dos-resultados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uso dos resultados
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da API (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da API (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como citar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#propriedades-de-fluidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propriedades de fluidos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escoamento-multifasico-e-perfis-de-pressao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escoamento multifásico e perfis de pressão
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bombeio-mecanico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bombeio mecânico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#desempenho-do-influxo-e-analise-nodal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Desempenho do influxo e análise nodal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comportamento-numerico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comportamento numérico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estabilidade-da-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Estabilidade da API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uso-dos-resultados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uso dos resultados
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="escopo-e-limitacoes">Escopo e limitações<a class="headerlink" href="#escopo-e-limitacoes" title="Permanent link">&para;</a></h1>
+<p>O rodlift implementa métodos publicados de engenharia de produção, em sua maioria
+empíricos. Esta página diz o que os modelos cobrem e onde eles param, para que os
+resultados sejam usados dentro dos seus limites. A <a href="../verification/">página de verificação</a>
+mostra, método por método, como cada um foi conferido.</p>
+<h2 id="propriedades-de-fluidos">Propriedades de fluidos<a class="headerlink" href="#propriedades-de-fluidos" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Somente modelo black-oil.</strong> Óleo, gás e água são descritos pelas densidades em
+  condições de tanque, pela razão gás-óleo de produção e pela fração de água (BSW). Não
+  há modelo composicional (equação de estado), nem tratamento de condensado ou de óleo
+  volátil, nem modelo de parafinas ou asfaltenos.</li>
+<li><strong>Correlações empíricas.</strong> Cada correlação foi ajustada a um conjunto de dados
+  específico. Onde a faixa publicada de uma correlação está programada, usá-la fora
+  dessa faixa emite um <code>CorrelationRangeWarning</code>; muitas correlações não têm verificação
+  de faixa, e cabe ao usuário manter-se próximo das condições para as quais elas foram
+  desenvolvidas.</li>
+<li><strong>Tabelas PVT de laboratório</strong> (<code>PVTTable</code>): substituem as correlações de Rs e Bo até
+  o ponto de bolha da tabela e não são extrapoladas acima dele. Acima do ponto de bolha
+  o óleo é subsaturado: Rs é mantido no valor do ponto de bolha, e Bo segue as linhas da
+  própria tabela até a última e, além dela, a correlação de compressibilidade do óleo.
+  Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
+  difere da RGO de produção em mais de 1 % é sinalizada com um <code>RodliftWarning</code> quando
+  o fluido é criado.</li>
+<li><strong>Arrays.</strong> As funções de propriedades de fluidos e <code>BlackOil.properties</code> aceitam
+  escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
+  simulador de bombeio mecânico trabalham com um estado ou um poço por vez.</li>
+</ul>
+<h2 id="escoamento-multifasico-e-perfis-de-pressao">Escoamento multifásico e perfis de pressão<a class="headerlink" href="#escoamento-multifasico-e-perfis-de-pressao" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Regime permanente.</strong> Os gradientes e os perfis de pressão são de regime permanente;
+  não há modelo transiente (golfadas severas, partida, fechamento do poço).</li>
+<li><strong>Correlações, e não um simulador mecanicista.</strong> As 25 correlações de gradiente de
+  pressão são os métodos publicados, cada um com a sua faixa de validade (poços
+  verticais, dutos, diâmetros, fluidos). Os métodos para dutos, quando usados em trechos
+  inclinados, somam um termo hidrostático calculado com o seu holdup, o que os seus
+  autores não testaram. Os mapas mecanicistas de padrões de escoamento fornecem apenas o
+  nome do padrão; eles não alteram o gradiente de nenhuma correlação.</li>
+<li><strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
+  aceleração, o gradiente é dividido por <code>1 − E_k</code>, que se anula no escoamento crítico
+  (blocado); o grupo de energia cinética <code>E_k</code> é limitado a 0,95. Um gradiente calculado
+  nesse limite não é uma previsão da correlação: o resultado traz
+  <code>critical_flow = True</code>, e o perfil de pressão é interrompido ali com o status
+  <code>"critical_flow"</code> e um <code>RodliftWarning</code>. Chokes e escoamento através de restrições não
+  são modelados.</li>
+<li><strong>Fora do domínio de uma correlação</strong>, ela levanta <code>CorrelationDomainError</code> em vez de
+  devolver um número, e o perfil de pressão é interrompido ali com o status
+  <code>"out_of_correlation_domain"</code>: a carta de atrito de Guzhov, o escoamento acelerado em
+  Olujić, Mukherjee &amp; Brill com líquidos muito viscosos (número de viscosidade do
+  líquido acima de cerca de 80) ou com vazão de líquido quase nula em trecho descendente, e
+  os métodos baseados em uma velocidade de ascensão de bolhas (Aziz, Govier &amp; Fogarasi;
+  Hasan &amp; Kabir; Griffith, Lau, Hon &amp; Pearson; o escoamento em golfadas de Orkiszewski)
+  quando o modelo de fluido devolve um gás que não é mais leve que o líquido.</li>
+<li><strong>As temperaturas</strong> seguem um perfil linear ou o modelo de distância de relaxação de
+  Shiu &amp; Beggs; não há balanço de energia acoplado.</li>
+<li><strong>Um único tubo.</strong> Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
+  redes, chokes nem equipamentos de elevação artificial dentro dele.</li>
+</ul>
+<h2 id="bombeio-mecanico">Bombeio mecânico<a class="headerlink" href="#bombeio-mecanico" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Modelo preditivo de um poço vertical.</strong> A equação da onda amortecida, com
+  amortecimento viscoso (Gibbs) e um termo opcional para o anular entre as hastes e o
+  fluido (Lea). Não são modelados o atrito de Coulomb (mecânico), os poços desviados ou
+  tortuosos e a inércia do fluido.</li>
+<li><strong>Movimento da haste polida</strong>: ou a cinemática exata de uma unidade de bombeio de viga
+  a partir das suas dimensões da API Spec 11E (<code>PumpingUnit</code>: Classe I, Classe III com
+  contrabalanceio na manivela e unidades balanceadas a ar, com velocidade constante da
+  manivela), ou uma série de Fourier no ângulo da manivela (<code>SurfaceMotion</code>). Os
+  coeficientes de Fourier padrão são a média de Laine, Cole &amp; Jennings (1989) para
+  unidades convencionais, com diferença de até cerca de 9 % do curso em relação a uma
+  unidade específica (3 % em média); <code>SurfaceMotion.harmonic</code> fornece o movimento
+  harmônico simples. A variação da velocidade da manivela (escorregamento do motor) não
+  é modelada, e as dimensões da unidade precisam ser informadas: o rodlift não traz
+  catálogo de unidades comerciais.</li>
+<li><strong>Torque no redutor</strong> (<code>torque_analysis</code>, <code>gearbox_torque</code>): segue o método dos
+  fatores de torque da API, com contrabalanceio na manivela ou a ar e, opcionalmente, a
+  inércia de articulação da viga; a inércia rotativa (velocidade variável da manivela) e
+  a eficiência de torque da estrutura não estão incluídas.</li>
+<li><strong>Análise diagnóstica</strong> (<code>diagnose</code>): calcula a carta de fundo e o perfil de cargas
+  nas hastes a partir de uma carta de superfície medida (posição e carga igualmente
+  espaçadas no tempo ao longo de um ciclo), por diferenças finitas ou por série de
+  Fourier, com um coeficiente de amortecimento informado ou estimado a partir da
+  potência hidráulica (<code>estimate_damping</code>). O amortecimento é constante ao longo do
+  ciclo e a coluna de hastes tem um único material; a conversão de uma carta de carga
+  versus posição em uma série temporal fica a cargo do usuário. Por padrão, apenas os 20
+  primeiros harmônicos da posição medida são usados, para que o ruído dela não chegue à
+  carta de fundo; a carga é usada como medida.</li>
+<li><strong>Escorregamento no pistão</strong> (<code>plunger_slippage</code>, <code>plunger_clearance</code>): é um cálculo
+  à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
+  laminar em folgas; <code>simulate</code> não o subtrai da vazão entregue.
+  <code>rod_pump_operating_point</code> subtrai: o líquido que escorrega ocupa parte da camisa no
+  lugar do fluido do poço, de modo que ele sai do volume que a bomba admite (Takacs
+  2015, Eq. 4.91), e, com gás livre na sucção, a vazão de líquido entregue cai menos do
+  que o escorregamento. O escorregamento não entra na câmara simulada, de modo que a
+  sua ajuda na compressão do gás não é contada. As equações empíricas foram ajustadas a
+  testes com água e pistões metálicos de 1,5 a 2 in; pistões com anéis ou copos, camisas
+  gastas ou riscadas e válvulas com vazamento não são modelados.</li>
+<li><strong>Verificações de projeto</strong> (<code>rod_string_loading</code>, <code>check_pumping_unit</code>): comparam uma
+  carta simulada ou diagnosticada com o material das hastes e com as capacidades
+  nominais da unidade de bombeio: o diagrama de Goodman modificado para hastes de aço
+  (API RP 11BR, com as variantes de alta resistência e de conexões premium apresentadas
+  por Takacs), as capacidades de torque, de estrutura e de curso da API Spec 11E, lidas
+  da designação da unidade, a velocidade crítica de bombeio (Takacs, Eq. 5.4) e a
+  velocidade nominal do redutor. Elas verificam um projeto dado; o rodlift não
+  dimensiona os comprimentos das seções de hastes nem seleciona a unidade. Hastes de
+  fibra de vidro, tabelas de redução para luvas slimhole e margens de corrosão além do
+  fator de serviço ficam a cargo do usuário. A compressão nas hastes é avaliada pela
+  carga efetiva (carga real mais a pressão do fluido multiplicada pela área da seção da
+  haste); o simulador não tem atrito no pistão nem perda de carga nas válvulas, de modo
+  que a flambagem causada por eles na extremidade inferior da coluna não é prevista.</li>
+<li><strong>Pressão de sucção da bomba a partir do nível de fluido</strong> (<code>pump_intake_pressure</code>):
+  pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
+  coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo
+  Hasan, Kabir &amp; Rahman (1988). A coluna de líquido tem uma única massa específica (sem
+  separação entre óleo e água), e o regime agitado (churn), acima de uma fração de
+  vazios de cerca de 0,55, não é modelado.</li>
+<li><strong>Ainda não incluídos:</strong> dimensionamento do motor e projeto das seções da coluna de
+  hastes.</li>
+<li><strong>Modelo da bomba.</strong> A câmara admite o fluido que chega à sucção depois da separação
+  de gás no fundo, como mistura homogênea, e conserva a sua massa enquanto as duas
+  válvulas estão fechadas; a coluna de produção é ancorada ou não. Com as válvulas
+  fechadas, o fluido mantém a composição que tinha na sucção: o gás livre segue a lei dos
+  gases e nada dele se dissolve na fração de segundo que dura a compressão (Takacs
+  2015), e o óleo é comprimido com a correlação de compressibilidade do óleo do fluido
+  (ajustada a óleos acima do ponto de bolha, e generosa para um óleo sem gás a baixa
+  pressão). A vazão de líquido é o líquido admitido ao longo do curso efetivo do pistão;
+  uma bomba por cujas válvulas não passa fluido, como uma bomba bloqueada por gás, tem o
+  status <code>"not_pumping"</code>. Não são modelados: a segregação de gás e líquido dentro da
+  camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas
+  de pressão e vazamentos nas válvulas. A pressão de sucção é um dado de entrada: um poço
+  em pump-off (pancada de fluido causada pela queda do nível de fluido) não é modelado. Um
+  pistão que alcança a válvula de pé no ciclo periódico é indicado (<code>"pump_tagging"</code>,
+  batida da bomba), com o espaçamento entre as válvulas que falta à bomba; o impacto em
+  si não é modelado.</li>
+<li><strong>Malha das hastes.</strong> A coluna de hastes é dividida em células iguais, dimensionadas
+  pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
+  célula: uma seção de hastes de qualquer comprimento é resolvida. Com o passo de tempo
+  padrão de no máximo 5 ms (<code>default_points_per_cycle</code>), as cargas máxima e mínima na
+  haste polida ficam tipicamente a poucos décimos de por cento dos valores obtidos com
+  uma malha muito mais fina (até 1 % na carga mínima, nos poços testados), e o curso do
+  pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
+  solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
+  na proporção do passo de tempo.</li>
+<li><strong>Pressão de descarga.</strong> Quando não é informada, a pressão de descarga da bomba vem de
+  um perfil de pressão na coluna de produção, descrita como um tubo cujo diâmetro é o
+  diâmetro interno da coluna menos o diâmetro da seção de hastes de fundo, em todo o
+  comprimento. A área de escoamento fica então em cerca da metade da real (para coluna de
+  2⅞ in e hastes de ¾ in), o que pouco importa para óleo morto e importa muito para poços
+  com gás; e uma coluna de hastes que termina em hastes pesadas leva o diâmetro delas
+  para toda a coluna de produção (16,9 contra 15,1 MPa em um exemplo de 1.500 m). Nos
+  dois casos, informe <code>discharge_pressure</code>.</li>
+</ul>
+<h2 id="desempenho-do-influxo-e-analise-nodal">Desempenho do influxo e análise nodal<a class="headerlink" href="#desempenho-do-influxo-e-analise-nodal" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Relações empíricas de influxo</strong> (<code>rodlift.inflow</code>): índice de produtividade
+  constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta
+  de Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção
+  de um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
+  desempenho futuro, os poços horizontais e os poços de gás não são cobertos.</li>
+<li><strong>Análise nodal</strong> (<code>rodlift.nodal</code>): encontra um único ponto de operação. Em um poço
+  surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
+  surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
+  bomba nos canhoneados ou com uma diferença de pressão fixa entre eles. Um poço em
+  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
+  resultado só é <code>"ok"</code> onde os dois lados de fato coincidem; curvas que não se
+  encontram, uma curva de pressão requerida que não pode ser calculada até o
+  cruzamento, uma bomba que bate e um poço que surgiria através da bomba são
+  sinalizados pelo seu próprio <code>status</code>, sem simulação adicional.</li>
+</ul>
+<h2 id="comportamento-numerico">Comportamento numérico<a class="headerlink" href="#comportamento-numerico" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Os resultados são calculados em precisão dupla e conferidos com uma implementação de
+  referência mantida à parte, em precisão simples; a concordância é de algumas partes em
+  10⁵.</li>
+<li>Os métodos iterativos sinalizam a falta de convergência com <code>ConvergenceWarning</code>; os
+  perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
+  um aviso e um campo <code>status</code>.</li>
+<li>Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
+  <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
+  <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
+  <code>SimulationWarning</code>.</li>
+</ul>
+<h2 id="estabilidade-da-api">Estabilidade da API<a class="headerlink" href="#estabilidade-da-api" title="Permanent link">&para;</a></h2>
+<p>Até a versão 1.0, o rodlift ainda pode renomear ou remover funções e argumentos
+públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo menos uma
+versão e emite um <code>DeprecationWarning</code> que indica o substituto, e a mudança é listada em
+<em>Deprecated</em> no histórico de mudanças. A partir da 1.0, o projeto segue o versionamento
+semântico: mudanças incompatíveis só em uma nova versão principal. Os resultados podem
+mudar em qualquer versão quando um erro é corrigido ou uma equação é retificada; essas
+mudanças são listadas em <em>Fixed</em>.</p>
+<h2 id="uso-dos-resultados">Uso dos resultados<a class="headerlink" href="#uso-dos-resultados" title="Permanent link">&para;</a></h2>
+<p>O rodlift é distribuído sob a Licença Apache 2.0, sem garantias. Os seus resultados são
+estimativas obtidas com correlações publicadas e modelos simplificados; as decisões de
+engenharia devem se apoiar em dados de campo e no julgamento profissional.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>
