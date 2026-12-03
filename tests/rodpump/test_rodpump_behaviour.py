@@ -528,3 +528,21 @@ def test_discharge_pressure_of_an_oil_that_no_pump_could_lift() -> None:
                 SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0), fluid,
                 intake_pressure=1.5e6, damping_viscosity=0.5, **conditions,
             )  # fmt: skip
+
+
+def test_discharge_pressure_error_names_the_reason_of_the_stop() -> None:
+    """Critical flow at the wellhead is not a matter of fluid properties: no such hint."""
+    rods = RodString(
+        (RodSection(length=800.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    tubing = Tubing(inner_diameter=1.995 * IN, outer_diameter=2.375 * IN)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        with pytest.raises(InvalidInputError, match="status 'critical_flow'") as error:
+            discharge_pressure(
+                rods, tubing, BlackOil(api=35.0, gas_sg=0.7, gor=5000.0),
+                liquid_rate=500.0 / 86400.0, wellhead_pressure=1.1e5,
+                pump_temperature=330.0, surface_temperature=300.0,
+            )  # fmt: skip
+    assert "there is no discharge pressure" in str(error.value)
+    assert "fluid properties" not in str(error.value)
