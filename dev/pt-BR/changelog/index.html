@@ -2278,6 +2278,34 @@
   5.88 MPa at 5 m³/d (less velocity, more liquid holdup) and 8.21 to 6.47 MPa at
   100 m³/d (less friction). A string that ends in sinker bars no longer needs a
   <code>discharge_pressure</code> of its own.</li>
+<li><strong>The oil above the bubble point was compressed less than its compressibility says</strong>
+  (#70). <code>BlackOil</code> took the volume factor above the bubble point as
+  <code>Bob exp[co (pb − p)]</code>, with the compressibility <code>co</code> at the pressure itself, the form
+  that Brill &amp; Beggs (1991) and Brill &amp; Mukherjee (1999) print for a compressibility
+  that can be considered constant. The correlations give the compressibility at a
+  pressure, <code>−(1/Bo) dBo/dp</code> (Trube 1957), and the slope of that form is not it: for a
+  32 °API oil with 80 m³/m³ of gas (gas gravity 0.75) at 350 K and 1.5 times its bubble
+  point, <code>oil_compressibility</code> was 1.527e-9 1/Pa where <code>bo</code> fell at 1.018e-9 1/Pa. The
+  pump chamber, which integrates the compressibility, compressed the oil it took in
+  otherwise than the fluid model did. The oil is now compressed by the integral of its
+  compressibility from the bubble point (from the last row of a <code>PVTTable</code>),
+  <code>Bo = Bob exp(−∫ co dp)</code>, which is <code>Bob (pb/p)^A</code> for Vazquez &amp; Beggs' <code>co = A/p</code>;
+  Trube's chart is integrated exactly. <code>oil_compressibility</code> is unchanged, and is now
+  the slope of <code>bo</code>. <strong>Results with undersaturated oil change.</strong> That oil's Bo goes from
+  1.2451 to 1.2421. For oils of 20 to 40 °API with 20 to 200 m³/m³ of gas, between 320
+  and 380 K, Bo is up to 1.5 % lower (Vazquez &amp; Beggs) or 2.9 % (Trube) at twice the
+  bubble point, and up to 3.7 % or 4.5 % at five times it (below 70 MPa), and the oil
+  density rises in proportion. The reference traverses change by up to 0.6 % of their
+  pressure change, and rod-pump discharge pressures by up to 0.4 %. An oil with little
+  gas changes most, because its compressibility is integrated from near atmospheric
+  pressure, where Vazquez &amp; Beggs' <code>A/p</code> is large: a 1,500 m tubing traverse of a
+  30 °API oil with almost no gas ends 2.5 % higher at 380 K (0.6 % at 340 K, and at
+  most 0.2 % with 20 m³/m³ of gas). #124 is to give such oils a compressibility of
+  their own at low pressure.</li>
+<li><strong>A Trube warning pointed one call too far up</strong> (#149). <code>oil_compressibility</code> with
+  <code>method="trube"</code> attributed its warning about a pseudo-critical pressure clamped to
+  the end of the chart to the caller of the code that called it. It now points at the
+  call, as Trube's other warning does.</li>
 <li>
 <p><strong>Measured viscosities and a pour point were ignored without a word</strong> (#137).
   <code>BlackOil</code> takes measured dead-oil viscosities (<code>viscosity_reference</code>) and a pour

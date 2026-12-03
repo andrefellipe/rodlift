@@ -1951,6 +1951,21 @@ documentation. Notable cases:</p>
   the books give no upper limit. The limit tends to the total-gas gravity at the bubble
   point, so the oil density no longer jumps there (by about 4 % for a 35 °API oil with
   150 m³/m³ of gas) and gas mass is conserved.</li>
+<li><strong>Oil above the bubble point</strong>: the compressibility correlations give the isothermal
+  compressibility at a pressure, c_o = −(1/B_o) dB_o/dp (Trube 1957, Eq. 1), so the oil
+  formation volume factor is B_o = B_ob exp(−∫ c_o dp), integrated from the bubble point
+  (from the last row of a <code>PVTTable</code>), and its slope is the compressibility reported.
+  With Vazquez &amp; Beggs' c_o = A/p it is B_ob (p_b/p)^A; Trube's chart is integrated
+  exactly. Brill &amp; Beggs (1991, pp. 2-9 to 2-9b) and Brill &amp; Mukherjee (1999, Eqs. B-16
+  and B-19) approximate it by B_ob exp[c_o(p) (p_b − p)], for a compressibility that "can
+  be considered" constant. With c_o = A/p that form compresses the oil less (its exponent
+  is (1 − p_b/p)/ln(p/p_b) of the integral, 0.82 at 1.5 p_b), and its slope is not the
+  compressibility reported; Spivey, Valkó &amp; McCain (2007) explain that the exponential
+  form needs a compressibility averaged over the pressures. The pump chamber compresses
+  its oil the same way. For an oil with little gas the integral starts near atmospheric
+  pressure, where c_o = A/p is large: a 30 °API oil with almost no gas is compressed at
+  380 K by 9.6 % from atmospheric pressure to 20 MPa (by 1.9 % with c_o taken at
+  20 MPa), and its B_o falls below 1.</li>
 <li><strong>Dukler friction factor</strong> in laminar flow uses 16/Re; the paper gives only the
   turbulent smooth-pipe equation.</li>
 <li><strong>Aziz, Govier &amp; Fogarasi slug flow</strong> uses the paper's Eqs. 9–10 and 24 (also the form

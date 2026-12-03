@@ -2660,8 +2660,10 @@ bubble point), m³/m³.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Oil compressibility, 1/Pa. The Vazquez-Beggs value can be negative outside the
-range of its data (a warning is issued).</p>
+                <p>Oil compressibility at the given pressure, 1/Pa: the tangent value
+<code>−(1/V) dV/dp</code> at constant temperature, which :class:<code>~rodlift.pvt.BlackOil</code>
+integrates above the bubble point. The Vazquez-Beggs value can be negative
+outside the range of its data (a warning is issued).</p>
               </div>
             </td>
           </tr>

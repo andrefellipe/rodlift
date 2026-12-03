@@ -1460,7 +1460,9 @@ phase property at given pressures and temperatures and returns a
 :class:<code>FluidProperties</code> record, all in SI units.</p>
 <p>Oil density and the split of the gas into free and dissolved gas follow Brill and
 Mukherjee [BrillMukherjee1999]<em>, Secs. B.3.3-B.3.4 (Eqs. B-30 to B-35), also given by
-Brill and Beggs [BrillBeggs1991]</em>, Secs. 2.9-2.10, pp. 2-28 to 2-30.</p>
+Brill and Beggs [BrillBeggs1991]</em>, Secs. 2.9-2.10, pp. 2-28 to 2-30. Above the bubble
+point the oil is compressed by the integral of its compressibility ([Trube1957]<em>,
+[SpiveyValkoMcCain2007]</em>; see :meth:<code>BlackOil.properties</code>).</p>
 
 
 <details class="references" open>
@@ -1468,7 +1470,13 @@ Brill and Beggs [BrillBeggs1991]</em>, Secs. 2.9-2.10, pp. 2-28 to 2-30.</p>
   <p>.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
    6th ed. University of Tulsa.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
-   Wells</em>. SPE Monograph Vol. 17, Richardson, TX.</p>
+   Wells</em>. SPE Monograph Vol. 17, Richardson, TX.
+.. [Trube1957] Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon
+   reservoir fluids." <em>Trans. AIME</em>, 210, 341-344.
+.. [SpiveyValkoMcCain2007] Spivey, J.P., Valkó, P.P. and McCain, W.D. (2007).
+   "Applications of the coefficient of isothermal compressibility to various reservoir
+   situations with new correlations for each situation." <em>SPE Reservoir Evaluation &amp;
+   Engineering</em>, 10(1), 43-49. https://doi.org/10.2118/96415-PA</p>
 </details>
 
 
@@ -1745,9 +1753,10 @@ Brill and Beggs [BrillBeggs1991]</em>, Secs. 2.9-2.10, pp. 2-28 to 2-30.</p>
 extrapolated linearly below the first row). :class:<code>BlackOil</code> treats the oil above
 <code>bubble_point</code> as undersaturated: Rs is held at its bubble-point value, and Bo is
 interpolated only up to the last tabulated pressure (rows above the bubble point are
-measured undersaturated volumes), beyond which the oil is compressed with the
-oil-compressibility correlation. Rs is never taken below zero nor above the
-producing GOR of the fluid.</p>
+measured undersaturated volumes), beyond which the oil is compressed by the integral
+of the oil-compressibility correlation from the last row (see
+:meth:<code>BlackOil.properties</code>). Rs is never taken below zero nor above the producing
+GOR of the fluid.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -1927,7 +1936,11 @@ producing GOR of the fluid.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Undersaturated oil compressibility, 1/Pa (NaN where the oil is saturated).</p>
+                <p>Isothermal compressibility of the undersaturated oil, <code>−(1/Bo) dBo/dp</code>, 1/Pa:
+the correlation's value at the pressure, taken as zero where the fit is
+negative. It is the slope of <code>bo</code> above the bubble point (with a
+:class:<code>PVTTable</code>, beyond its last row). NaN where the oil is saturated, and for
+an oil without gas.</p>
               </div>
             </td>
           </tr>
@@ -2564,6 +2577,24 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
     </table>
 
 
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Above the bubble point <code>pb</code> the oil is undersaturated: Rs is the producing GOR,
+and the oil is compressed from its volume factor at the bubble point, <code>Bob</code>, by
+its isothermal compressibility <code>co = −(1/Bo) dBo/dp</code> ([Trube1957]_, Eq. 1),</p>
+<p><code>Bo = Bob exp(−∫ co dp)</code>, integrated from <code>pb</code> to the pressure,</p>
+<p>or from the last row of a :class:<code>PVTTable</code>. <code>oil_compressibility</code> is then the
+slope of <code>bo</code>. With Vazquez and Beggs' <code>co = A/p</code> this is <code>Bob (pb/p)**A</code>;
+Trube's chart is integrated exactly, cell by cell. Brill and Beggs
+[BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee [BrillMukherjee1999]_
+(Eqs. B-16 and B-19) approximate it by <code>Bob exp[co (pb − p)]</code>, with <code>co</code> at
+the pressure itself, for a compressibility that can be considered constant; for
+<code>co = A/p</code> that exponent is <code>(1 − pb/p)/ln(p/pb)</code> of the integral (0.82 at
+1.5 <code>pb</code>), and the exponential form needs a compressibility averaged over the
+pressures [SpiveyValkoMcCain2007]_. For an oil with little gas the integral starts
+near atmospheric pressure, where <code>A/p</code> is large.</p>
+</details>
+
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
@@ -2572,7 +2603,7 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">props</span><span class="o">.</span><span class="n">rs</span><span class="o">.</span><span class="n">tolist</span><span class="p">()]</span>
 <span class="go">[21.21, 47.88, 89.05]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">props</span><span class="o">.</span><span class="n">bo</span><span class="o">.</span><span class="n">tolist</span><span class="p">()]</span>
-<span class="go">[1.108, 1.177, 1.269]</span>
+<span class="go">[1.108, 1.177, 1.262]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">props</span><span class="o">.</span><span class="n">z</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">4</span><span class="p">)</span>
 <span class="go">0.8817</span>
 </code></pre></div>

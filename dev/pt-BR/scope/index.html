@@ -1367,7 +1367,8 @@ mostra, método por método, como cada um foi conferido.</p>
 <li><strong>Tabelas PVT de laboratório</strong> (<code>PVTTable</code>): substituem as correlações de Rs e Bo até
   o ponto de bolha da tabela e não são extrapoladas acima dele. Acima do ponto de bolha
   o óleo é subsaturado: Rs é mantido no valor do ponto de bolha, e Bo segue as linhas da
-  própria tabela até a última e, além dela, a correlação de compressibilidade do óleo.
+  própria tabela até a última; além dela, o óleo é comprimido pela integral da
+  correlação de compressibilidade do óleo a partir da última linha.
   Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
   difere da RGO de produção em mais de 1 % é sinalizada com um <code>RodliftWarning</code> quando
   o fluido é criado.</li>
@@ -1480,9 +1481,10 @@ mostra, método por método, como cada um foi conferido.</p>
   válvulas estão fechadas; a coluna de produção é ancorada ou não. Com as válvulas
   fechadas, o fluido mantém a composição que tinha na sucção: o gás livre segue a lei dos
   gases e nada dele se dissolve na fração de segundo que dura a compressão (Takacs
-  2015), e o óleo é comprimido com a correlação de compressibilidade do óleo do fluido
-  (ajustada a óleos acima do ponto de bolha, e generosa para um óleo sem gás a baixa
-  pressão). A vazão de líquido é o líquido admitido ao longo do curso efetivo do pistão;
+  2015), e o óleo é comprimido pela integral da correlação de compressibilidade do óleo
+  do fluido, como <code>BlackOil</code> comprime um óleo acima do ponto de bolha (as correlações
+  foram ajustadas a esses óleos e são generosas para um óleo com pouco ou nenhum gás a
+  baixa pressão). A vazão de líquido é o líquido admitido ao longo do curso efetivo do pistão;
   uma bomba por cujas válvulas não passa fluido, como uma bomba bloqueada por gás, tem o
   status <code>"not_pumping"</code>. Não são modelados: a segregação de gás e líquido dentro da
   camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas
