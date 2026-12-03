@@ -28,6 +28,8 @@ PAGES = [
     *sorted(p for p in (ROOT / "docs").rglob("*.md") if p not in TRANSLATIONS),
 ]
 SLOW_PAGES = {"docs/getting-started.md", "docs/well-design.md"}  # rod-pump simulations
+# A source distribution holds the tests without the documentation.
+pytestmark = pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
 
 _FENCE = re.compile(r"^(?P<indent>[ \t]*)```python[ \t]*$")
 _SKIP = "<!-- skip-test -->"

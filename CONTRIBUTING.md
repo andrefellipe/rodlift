@@ -202,10 +202,23 @@ are the heart of the review.
 
 ## Releases
 
-Releases are made by the maintainers. A pull request bumps the version in
-`pyproject.toml` and `CITATION.cff` and dates the *Unreleased* section of
-`CHANGELOG.md`; publishing a GitHub release tagged `vX.Y.Z` then builds the package and,
-after a maintainer's approval, publishes it to PyPI with trusted publishing.
+Releases are made by the maintainers, with a pull request and then a GitHub release.
+
+The pull request:
+
+1. sets the version in `pyproject.toml`, and runs `uv lock` so that `uv.lock` carries
+   it too;
+2. sets `version` and `date-released` in `CITATION.cff`;
+3. in `CHANGELOG.md`, turns *Unreleased* into `## [X.Y.Z] - YYYY-MM-DD` under a new,
+   empty *Unreleased* heading, and at the end of the file adds the link `[X.Y.Z]` and
+   points `[Unreleased]` at `vX.Y.Z...HEAD`.
+
+A test (`tests/test_release_metadata.py`) fails while these files disagree.
+
+Publishing a GitHub release tagged `vX.Y.Z` on `main` then builds the package, checks
+the tag against those files, tests the built wheel and, after a maintainer's approval,
+publishes it to PyPI with trusted publishing. The same release publishes the versioned
+documentation and is archived by Zenodo under the project's DOI.
 
 ## License
 

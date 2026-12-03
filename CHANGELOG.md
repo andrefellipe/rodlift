@@ -162,6 +162,14 @@ All notable changes to this project are documented here. The format follows
   the slippage. No result changes: the review of 0.3.0 had taken this for an error. The
   handbook's Examples 4.14 (leakage) and 4.15 (free gas) are now tests.
 
+### Internal
+
+- **Release checks** (#136). The release workflow now refuses a tag that does not match
+  `CITATION.cff` and a dated changelog section, or that is not on `main`, and installs
+  the built wheel outside the source tree before publishing; a test keeps
+  `pyproject.toml`, `uv.lock`, `CITATION.cff` and the changelog in step. CI no longer
+  cancels the run of a commit of `main` when the next one is pushed.
+
 ### Deprecated
 
 - `minimum_points_per_cycle`: a rod section of any length is now resolved at any
