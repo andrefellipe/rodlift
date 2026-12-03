@@ -119,7 +119,7 @@ def tubing_outflow(
     bottom_temperature: float,
     surface_temperature: float,
     method: CorrelationName = "hagedorn_brown_modified",
-    segments: int = 50,
+    segments: int | None = None,
 ) -> Callable[[float], float]:
     """Outflow curve of a flowing well: bottomhole pressure needed for a liquid rate.
 
@@ -142,7 +142,9 @@ def tubing_outflow(
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
     segments
-        Approximate number of segments of each traverse.
+        Number of equal segments of each traverse. Default: steps chosen by the
+        traverse for its error tolerance, which keeps the curve free of the steps that
+        a change of flow pattern leaves in a march with equal segments.
 
     Returns
     -------

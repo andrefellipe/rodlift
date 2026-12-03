@@ -51,6 +51,13 @@ each one has been checked.
   no finite properties, as for the gas z-factor near 1 GPa.
 - **Temperatures** follow a linear profile or the Shiu & Beggs relaxation-distance
   model; there is no coupled energy balance.
+- **Step size.** A traverse chooses its steps from an estimate of the error of each
+  step, short ones around a change of flow regime, where the gradient of most
+  correlations jumps, and reports the sum of the estimates (`pressure_error`). That
+  is the error left by the step size, not the error of the correlation. With equal
+  segments (`segments=...`) a jump inside a segment costs accuracy, and the end
+  pressure moves in steps as the rate changes: by up to 400 kPa between neighbouring
+  rates in one example with 50 segments, against 2 kPa with the default.
 - **Single pipe.** A traverse follows one pipe or well from end to end; there are no
   networks, chokes or artificial-lift devices inside it.
 

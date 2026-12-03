@@ -365,7 +365,7 @@ def test_viscous_oil_outside_mukherjee_brill_stops_the_traverse() -> None:
     # 11 °API oil at 283 K: the liquid viscosity number is 7400 and a flow-pattern
     # transition of the correlation, 10^(... + 3.695 N_L), overflowed (a raw
     # OverflowError before).
-    with pytest.warns(RodliftWarning, match="segment 1 of 50: .*viscosity number N_L"):
+    with pytest.warns(RodliftWarning, match="stopped 0 m from its start: .*viscosity number N_L"):
         r = pressure_traverse(
             Pipe.straight(1000.0, 0.0, 0.1),
             BlackOil(api=11.0, gas_sg=0.75, gor=10.0, water_cut=0.0),
@@ -519,3 +519,178 @@ def test_no_free_gas_stays_none_whatever_the_gas_volume_factor() -> None:
     gassy = BlackOil(api=30.0, gas_sg=0.7, gor=100.0)
     props = gassy.properties(2.0e6, 330.0)
     assert flow_state(gassy, props, Rates(oil=1e-4, water=0.0), section, 2.0e6, 330.0).vsg > 0.0
+
+
+# --------------------------------------------------------------------------- #
+# Step control
+# --------------------------------------------------------------------------- #
+DEEP_WELL = Pipe.vertical_well(2000.0, 0.062)
+LIVE_OIL = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
+FROM_WELLHEAD: dict[str, Any] = {
+    "pressure": 1.5e6, "start": "outlet", "inlet_temperature": 353.15, "outlet_temperature": 303.15,
+}  # fmt: skip
+JUMPY = ["hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski", "hasan_kabir"]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("method", JUMPY)
+def test_error_estimate_bounds_the_error_of_the_end_pressure(method: CorrelationName) -> None:
+    """The steps are chosen for an error estimate, which is returned with the result.
+
+    Against a run at a tolerance a thousand times smaller: the end pressure is within
+    the estimate (as it is in all but a few wells in a thousand), and within 3 kPa of
+    14 MPa. The Hasan and Kabir method changes regime
+    five times in this well, with jumps of the gradient of up to 3 kPa/m.
+    """
+    kw: dict[str, Any] = {"liquid_rate": 300.0 / 86400.0, "method": method, **FROM_WELLHEAD}
+    r = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
+    exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
+    assert r.status == exact.status == "ok"
+    assert exact.pressure_error < 100.0
+    error = abs(r.end_pressure - exact.end_pressure)
+    assert error <= r.pressure_error
+    assert 0.0 < r.pressure_error < 8.0e3
+    assert error < 3.0e3
+    assert len(r.holdup) < 120
+    assert len(exact.holdup) > 3 * len(r.holdup)
+
+
+@pytest.mark.slow
+def test_step_control_resolves_a_change_of_regime_that_equal_segments_miss() -> None:
+    """Hasan and Kabir: annular flow gives way to churn flow 107 m below the wellhead.
+
+    The gradient more than doubles there (1.9 to 5.0 kPa/m). With 50 equal segments of
+    40 m the change is placed at the end of a segment, and the bottomhole pressure is
+    64 kPa off; the step control has a segment end within 10 cm of the change.
+    """
+    kw: dict[str, Any] = {"liquid_rate": 300.0 / 86400.0, "method": "hasan_kabir", **FROM_WELLHEAD}
+    exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
+    equal = pressure_traverse(DEEP_WELL, LIVE_OIL, segments=50, **kw)
+    chosen = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
+    assert abs(equal.end_pressure - exact.end_pressure) > 40.0e3
+    assert abs(chosen.end_pressure - exact.end_pressure) < 3.0e3
+    assert math.isnan(equal.pressure_error)
+
+    def change(r: TraverseResult) -> tuple[float, float]:
+        """Depth of the node between annular and churn flow, and the two gradients there."""
+        names = [regime.name for regime in r.regime]
+        i = names.index("CHURN")
+        assert names[i - 1] == "ANNULAR"
+        total = r.friction + r.elevation_gradient + r.acceleration
+        return 2000.0 - float(r.distance[i]), float(total[i] / total[i - 1])
+
+    depth, ratio = change(exact)
+    assert depth == pytest.approx(107.3, abs=0.2)
+    assert ratio > 2.5
+    assert change(chosen)[0] == pytest.approx(depth, abs=0.1)
+    assert change(equal)[0] == pytest.approx(120.0, abs=1e-6)  # a multiple of 40 m
+    # Steps of a few centimetres at the change, of tens of metres away from it.
+    lengths = np.abs(np.diff(chosen.distance))
+    assert lengths.min() < 0.1
+    assert lengths.max() > 30.0
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("method", "low", "high", "steps"),
+    [("hasan_kabir", 130.0, 180.0, 100.0e3), ("beggs_brill", 40.0, 60.0, 10.0e3)],
+)
+def test_bottomhole_pressure_varies_smoothly_with_the_rate(
+    method: CorrelationName, low: float, high: float, steps: float
+) -> None:
+    """With equal segments the curve has steps, which a nodal solver can take for crossings.
+
+    Between neighbouring rates 2 m³/d apart the error changes by up to 400 kPa (Hasan
+    and Kabir) and 27 kPa (Beggs and Brill) with 50 segments: a change of flow regime
+    moves from one segment to the next. With step control it changes by less than
+    3 kPa.
+    """
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=150.0, water_cut=0.3)
+    rates = np.arange(low, high + 1.0, 2.0) / 86400.0
+
+    def curve(**kw: Any) -> np.ndarray:
+        with warnings.catch_warnings():  # equal segments do not converge at a jump
+            warnings.simplefilter("ignore", ConvergenceWarning)
+            return np.array(
+                [
+                    pressure_traverse(
+                        DEEP_WELL, fluid, liquid_rate=float(q), method=method, **FROM_WELLHEAD, **kw
+                    ).end_pressure
+                    for q in rates
+                ]
+            )
+
+    exact = curve(error_tolerance=1e-7)
+    chosen = curve()
+    assert np.max(np.abs(chosen - exact)) < 4.0e3
+    assert np.max(np.abs(np.diff(chosen - exact))) < 3.0e3
+    assert np.max(np.abs(np.diff(curve(segments=50) - exact))) > steps
+
+
+def test_equal_segments_are_kept_as_they_were() -> None:
+    """Asked for, equal segments give the nodes at fixed places and no error estimate."""
+    kw: dict[str, Any] = {"liquid_rate": 300.0 / 86400.0, "method": "beggs_brill", **FROM_WELLHEAD}
+    r = pressure_traverse(DEEP_WELL, LIVE_OIL, segments=40, **kw)
+    np.testing.assert_allclose(np.abs(np.diff(r.distance)), 50.0, rtol=1e-12)
+    assert len(r.holdup) == 40
+    assert math.isnan(r.pressure_error)
+    assert r.end_pressure == pytest.approx(15.3399e6, rel=1e-4)
+
+
+def test_steps_end_at_the_ends_of_the_pipe_sections() -> None:
+    """A step never straddles a change of diameter or inclination."""
+    pipe = Pipe(
+        (
+            PipeSection(length=700.0, inclination=math.radians(40.0), diameter=0.062),
+            PipeSection(length=300.0, inclination=math.pi / 2, diameter=0.0759),
+            PipeSection(length=1000.0, inclination=math.pi / 2, diameter=0.062),
+        )
+    )
+    for start, pressure in (("inlet", 2.0e7), ("outlet", 1.5e6)):
+        r = pressure_traverse(
+            pipe, LIVE_OIL, liquid_rate=200.0 / 86400.0, pressure=pressure, start=start,  # type: ignore[arg-type]
+            inlet_temperature=350.0, outlet_temperature=300.0,
+        )  # fmt: skip
+        assert r.status == "ok"
+        for junction in (0.0, 700.0, 1000.0, 2000.0):
+            assert np.min(np.abs(r.distance - junction)) < 1e-9
+        assert np.all(np.diff(r.distance) > 0.0) or np.all(np.diff(r.distance) < 0.0)
+        assert r.pressure_error > 0.0
+
+
+def test_a_tighter_tolerance_costs_steps_and_buys_accuracy() -> None:
+    kw: dict[str, Any] = {"liquid_rate": 300.0 / 86400.0, "method": "beggs_brill", **FROM_WELLHEAD}
+    runs = [
+        pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=tol, **kw)
+        for tol in (1e-3, 1e-5, 1e-7)
+    ]
+    steps = [len(r.holdup) for r in runs]
+    estimates = [r.pressure_error for r in runs]
+    assert steps[0] < steps[1] < steps[2]
+    assert estimates[0] > 10.0 * estimates[1] > 100.0 * estimates[2]
+    for r in runs[:2]:
+        assert abs(r.end_pressure - runs[2].end_pressure) <= r.pressure_error
+    for bad in (0.0, -1e-4, math.nan):
+        with pytest.raises(ValueError, match="error_tolerance"):
+            pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=bad, **kw)
+
+
+def test_step_control_stops_where_the_pipe_does_not_allow_the_flow() -> None:
+    """Marching with the flow up a well that cannot lift the fluid to the surface.
+
+    The traverse ends where the pressure reaches atmospheric: with step control, within
+    a metre; with 50 equal segments, at the last segment end before it.
+    """
+    kw: dict[str, Any] = {
+        "liquid_rate": 100.0 / 86400.0, "pressure": 8.0e6, "start": "inlet",
+        "inlet_temperature": 350.0, "outlet_temperature": 300.0, "method": "beggs_brill",
+    }  # fmt: skip
+    dead = BlackOil(api=30.0, gas_sg=0.7, gor=0.0)
+    with pytest.warns(RodliftWarning, match="below atmospheric"):
+        chosen = pressure_traverse(DEEP_WELL, dead, **kw)
+    with pytest.warns(RodliftWarning, match="below atmospheric"):
+        equal = pressure_traverse(DEEP_WELL, dead, segments=50, **kw)
+    assert chosen.status == equal.status == "below_atmospheric"
+    assert chosen.end_pressure == pytest.approx(101_325.0, rel=0.02)
+    assert equal.end_pressure > 2.0 * 101_325.0
+    assert equal.distance[-1] <= chosen.distance[-1] <= equal.distance[-1] + 40.0

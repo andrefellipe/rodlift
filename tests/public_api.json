@@ -452,7 +452,7 @@
    "bottom_temperature:KEYWORD_ONLY",
    "surface_temperature:KEYWORD_ONLY",
    "method:KEYWORD_ONLY='hagedorn_brown_modified'",
-   "segments:KEYWORD_ONLY=50"
+   "segments:KEYWORD_ONLY=None"
   ]
  },
  "rodlift.pvt": {
@@ -1599,7 +1599,8 @@
     "rho_g",
     "iterations",
     "status",
-    "pattern"
+    "pattern",
+    "pressure_error"
    ],
    "init": [
     "distance:POSITIONAL_OR_KEYWORD",
@@ -1617,7 +1618,8 @@
     "rho_g:POSITIONAL_OR_KEYWORD",
     "iterations:POSITIONAL_OR_KEYWORD",
     "status:POSITIONAL_OR_KEYWORD='ok'",
-    "pattern:POSITIONAL_OR_KEYWORD=None"
+    "pattern:POSITIONAL_OR_KEYWORD=None",
+    "pressure_error:POSITIONAL_OR_KEYWORD=nan"
    ],
    "members": {
     "complete": "property",
@@ -1655,14 +1657,15 @@
    "outlet_temperature:KEYWORD_ONLY",
    "start:KEYWORD_ONLY='inlet'",
    "method:KEYWORD_ONLY='beggs_brill'",
-   "segments:KEYWORD_ONLY=50",
+   "segments:KEYWORD_ONLY=None",
    "temperature_model:KEYWORD_ONLY='linear'",
    "liquid_viscosity_method:KEYWORD_ONLY='volumetric'",
    "liquid_density_method:KEYWORD_ONLY='no_slip'",
    "flanigan_rise:KEYWORD_ONLY=0.0",
    "flow_patterns:KEYWORD_ONLY=False",
    "tolerance:KEYWORD_ONLY=1e-06",
-   "max_iterations:KEYWORD_ONLY=200"
+   "max_iterations:KEYWORD_ONLY=200",
+   "error_tolerance:KEYWORD_ONLY=0.0001"
   ],
   "shiu_beggs_relaxation_distance": [
    "mass_rate:POSITIONAL_OR_KEYWORD",

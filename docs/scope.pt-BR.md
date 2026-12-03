@@ -56,6 +56,14 @@ mostra, método por método, como cada um foi conferido.
   propriedades finitas, como o fator z do gás perto de 1 GPa.
 - **As temperaturas** seguem um perfil linear ou o modelo de distância de relaxação de
   Shiu & Beggs; não há balanço de energia acoplado.
+- **Tamanho do passo.** O perfil escolhe os seus passos a partir de uma estimativa do
+  erro de cada passo, com passos curtos em torno de uma mudança de regime de
+  escoamento, onde o gradiente da maioria das correlações dá um salto, e informa a soma
+  das estimativas (`pressure_error`). Esse é o erro devido ao tamanho do passo, não o
+  erro da correlação. Com segmentos iguais (`segments=...`), um salto dentro de um
+  segmento custa precisão, e a pressão final varia em degraus quando a vazão muda: até
+  400 kPa entre vazões vizinhas em um exemplo com 50 segmentos, contra 2 kPa com o
+  padrão.
 - **Um único tubo.** Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
   redes, chokes nem equipamentos de elevação artificial dentro dele.
 
