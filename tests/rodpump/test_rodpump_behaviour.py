@@ -328,7 +328,7 @@ def test_pump_tagging_detected() -> None:
         wellhead_pressure=2.0e6,
     )
     assert r.status == "pump_tagging"
-    assert r.min_valve_spacing <= 0.0
+    assert r.min_valve_spacing < 0.0
     assert r.pump_displacement == 0.0
 
 
@@ -373,7 +373,7 @@ def test_unliftable_fluid_load_warns() -> None:
     assert any("hardly moves" in m for m in messages)
 
 
-def test_early_stop_warns_and_leaves_nan() -> None:
+def test_tagging_warns_and_keeps_the_cards_complete() -> None:
     deep = RodString(
         (
             RodSection(length=1200.0, diameter=0.875 * IN),
@@ -389,9 +389,16 @@ def test_early_stop_warns_and_leaves_nan() -> None:
         wellhead_pressure=2.0e6,
     )
     assert r.status == "pump_tagging"
-    assert any("stopped" in m for m in messages)
-    assert np.isnan(r.surface_load[-1])
+    assert r.min_valve_spacing < 0.0
+    assert len(messages) == 1
+    assert "reaches the standing valve" in messages[0]
+    assert f"would pass it by {-r.min_valve_spacing:.3g} m" in messages[0]
+    # The contact is not modelled: the cards are those of the same pump with the
+    # standing valve lower by that distance, and nothing is reported as pumped.
+    assert np.all(np.isfinite(r.surface_load))
+    assert np.all(np.isfinite(r.pump_position))
     assert np.isfinite(r.peak_polished_rod_load)
+    assert r.pump_stroke == r.pump_displacement == r.liquid_rate == 0.0
 
 
 @pytest.mark.parametrize(

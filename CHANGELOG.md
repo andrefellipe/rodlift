@@ -67,6 +67,16 @@ All notable changes to this project are documented here. The format follows
   with anchored tubing: nothing in the chamber gives. Such a chamber is now solved like
   any other: the plunger stands still while the load passes between the tubing and the
   rods.
+- **Pump tagging is judged on the periodic cycle** (#64). `simulate` stopped at the
+  first time step in which the plunger reached the standing valve, in any cycle. A run
+  starts from rest, and at a high pumping speed its first cycles reach lower than the
+  periodic cycle does: on a 1,500 m well at 12 strokes/min the plunger of a pump with
+  15.5 cm between its valves travels 16.8 cm below its position at rest in the second
+  cycle of the run and 14.3 cm in the periodic cycle, and the pump was reported as
+  tagging because of a transient of the calculation. The run now goes on to the
+  periodic cycle, and the status `"pump_tagging"` says that the plunger reaches the
+  valve in the last cycle simulated. In the operating-point example of the tests the
+  tagging limit moves from an intake pressure of 1.64 MPa to 1.43 MPa.
 
 ### Changed
 
@@ -90,6 +100,37 @@ All notable changes to this project are documented here. The format follows
   the plunger. A plunger that stands still (held by a chamber full of liquid, or before
   the first stress wave reaches it) now keeps the direction in which it last moved; a
   velocity of exactly zero used to count as upward.
+- **What a run with pump tagging returns** (#64). The contact of the plunger and the
+  standing valve is not modelled. A plunger that reaches the valve now takes the bottom
+  of the pump chamber down with it, so the run is that of the same pump with the
+  standing valve lower by the distance passed. `min_valve_spacing` is that distance as
+  a negative number, the valve spacing that the pump lacks: in 40 random wells the
+  spacing to add for the plunger to clear the valve was within 0.4 % of it. Until now
+  it was the fraction of a millimetre reached in the time step at which the run
+  stopped. The cards and the load envelope are complete, those of the pump so spaced;
+  they used to hold the values computed up to the contact and NaN after it.
+  `pump_stroke`, `pump_displacement` and `liquid_rate` are still 0, and the warning
+  gives the distance. A tagging run now takes as long as any other (it used to stop in
+  its first or second cycle), so an operating-point search that crosses the tagging
+  limit takes longer: 1.4 s against 0.9 s in the example of the tests.
+- **`rod_pump_operating_point` gives its own warning for a pump that tags** where it
+  would balance the reservoir (#64). The simulation that it returns is the one at the
+  tagging limit, where the plunger just reaches the valve: its `min_valve_spacing` is
+  about zero and does not say how much spacing the pump needs, and the warning now says
+  so instead of repeating that of the simulation.
+- **`min_valve_spacing` is the smallest valve spacing of the last cycle** (#64), like
+  the cards and the load envelope. It was the smallest of the whole run, start-up
+  included: up to 1.5 cm less in the reference cases.
+- **`Pump.dead_space` is documented as what the simulator takes it for** (#64): the
+  distance between the valves with the polished rod at the bottom of its stroke and the
+  rod string at rest. In operation the plunger travels below that position, by 4 mm for
+  800 m of rods at 5 strokes/min and by 18 cm for 2,500 m at 10 (unloaded strings),
+  and `min_valve_spacing` is what is left. That travel is now a test against the
+  analytical solution of the damped wave equation, of which Coberly's formula (Takacs
+  2015, Eq. 4.14) is the leading term.
+- **Rod-pump reference data** (#64): regenerated with the same rule in the reference
+  implementation. The 58 cases that do not tag are unchanged except for
+  `min_valve_spacing`; the 11 that tag are now compared over their whole cards.
 - **Plunger slippage in `rod_pump_operating_point` is documented for what it does**
   (#66). The liquid that leaks past the plunger fills part of the barrel in place of
   fluid from the well, so it comes off the volume that the pump takes in, as in Takacs
