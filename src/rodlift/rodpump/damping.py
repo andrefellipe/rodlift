@@ -7,7 +7,12 @@ Two contributions are combined:
 * viscous shear of the produced fluid in the annulus between rods and tubing, after Lea
   [Lea1991]_: laminar flow of a Newtonian fluid in a concentric annulus with a moving
   inner wall (rod) and a pressure-driven flow, which differs between upstroke and
-  downstroke because the fluid is lifted with the plunger on the upstroke only.
+  downstroke because the fluid is lifted with the plunger on the upstroke only. What
+  sets the two apart is the travelling valve: closed, the plunger carries the fluid
+  column, which moves with it; open, the rods move through fluid that only they
+  displace. The simulator uses the "upstroke" coefficient whenever the valve is closed
+  (also while the fluid in the pump is compressed on the way down) and the "downstroke"
+  coefficient whenever it is open.
 
 Lea presents the annulus model as an alternative to Gibbs' coefficient; rodlift adds
 the two (the Gibbs term then represents the remaining, non-viscous losses). Lea notes
@@ -91,9 +96,11 @@ class DampingCoefficients:
     Attributes
     ----------
     upstroke
-        Damping coefficient while the rods move up, 1/s.
+        Damping coefficient with the travelling valve closed (the plunger carries the
+        fluid column, as on the upstroke), 1/s.
     downstroke
-        Damping coefficient while the rods move down, 1/s.
+        Damping coefficient with the travelling valve open (the rods move through fluid
+        that only they displace, as on the downstroke), 1/s.
     """
 
     upstroke: float
@@ -136,7 +143,8 @@ def damping_coefficients(
     -------
     DampingCoefficients
         Upstroke and downstroke coefficients, 1/s: Gibbs' coefficient plus the annulus
-        term of each stroke (floored at zero), so never below Gibbs' coefficient.
+        term of each state of the travelling valve (floored at zero), so never below
+        Gibbs' coefficient.
     """
     for name, value in (
         ("sound_speed", sound_speed),
