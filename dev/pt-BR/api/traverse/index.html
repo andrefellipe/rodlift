@@ -2065,8 +2065,9 @@ the pressure was given).</p>
 before the end of the pipe, marching with the flow or against it down a
 descending pipe (arrays stop at the last valid node);
 <code>"out_of_correlation_domain"</code> if the correlation cannot be evaluated in some
-segment (:class:<code>~rodlift.exceptions.CorrelationDomainError</code>; arrays stop
-before it); <code>"critical_flow"</code> if the gradient of some segment was computed
+segment (:class:<code>~rodlift.exceptions.CorrelationDomainError</code>), or if the fluid
+model gives no finite properties at a pressure that the march reaches (arrays
+stop before it); <code>"critical_flow"</code> if the gradient of some segment was computed
 with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
 critical (choked) flow and the conditions cannot exist in the pipe (see
 :attr:<code>rodlift.flow.GradientResult.critical_flow</code>; arrays stop before it);
