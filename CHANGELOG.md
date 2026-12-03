@@ -54,6 +54,13 @@ All notable changes to this project are documented here. The format follows
   the pressure. `discharge_pressure` and `simulate` then raise an `InvalidInputError`
   that says where the traverse stopped and why.
 
+### Changed
+
+- **Memory of `z_factor`** (#139). The search for the root scanned 600 densities for
+  every state at once, 24 kB per state: 2.4 GB for 100,000 pressures. The states are
+  now scanned in blocks, and the same call needs 77 MB and takes 0.4 s instead of
+  0.7 s. The values are the same to the last bit.
+
 ## [0.4.0] - 2026-12-03
 
 A new rod-pump simulator under the same functions. The rod string is solved on a grid
