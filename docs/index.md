@@ -7,7 +7,7 @@ standard industry correlations as plain, typed Python functions — each citing 
 original publication — and composes them into higher-level models.
 
 !!! note "Status: beta"
-    All four layers are available. The API may still change before version 1.0; see
+    Every part listed below is available. The API may still change before version 1.0; see
     [Scope and limitations](scope.md) for what the models cover.
 
 ## Design principles

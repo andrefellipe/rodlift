@@ -11,8 +11,8 @@
 
 Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (Brasil)](https://rodlift.andrefellipelabs.com/latest/pt-BR/)
 
-> **Status: beta.** All four layers are available — fluid properties,
-> multiphase-flow correlations, pressure traverses and the rod-pump simulator. The API
+> **Status: beta.** Fluid properties, multiphase-flow correlations, pressure traverses,
+> the rod-pump simulator and diagnostic model, inflow and nodal analysis are available. The API
 > may still change before 1.0. Every method's evidence (original publication, published
 > reproduction or worked example) is on the
 > [verification page](https://rodlift.andrefellipelabs.com/latest/verification/), and its limits
@@ -36,6 +36,12 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
 - **Sucker-rod pumping** – predictive dynamometer cards (surface and downhole) from
   the damped wave equation, with pump-chamber gas and liquid compressibility, tubing
   stretch, rod–fluid damping, rod load and stress envelopes, and delivered liquid rate.
+- **Diagnosis and design** – the pump card from a measured surface card (finite
+  differences or Fourier series), pumping-unit kinematics, gearbox torque and
+  counterbalance, plunger slippage, and checks of the rods and the unit against their
+  ratings.
+- **Inflow and nodal analysis** – inflow performance curves (linear, Vogel, Fetkovich,
+  composite, Wiggins) and the operating point of a flowing or a rod-pumped well.
 - **SI units everywhere**, with explicit converters for oilfield units in
   `rodlift.units`.
 - **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow
@@ -47,7 +53,7 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
 ## Installation
 
 ```bash
-pip install rodlift
+pip install rodlift   # Python 3.11 or later
 ```
 
 ## Quick start

@@ -7,7 +7,7 @@ oferece as correlações consagradas da indústria como funções Python simples
 cada uma citando a sua publicação original, e as combina em modelos de nível mais alto.
 
 !!! note "Situação: beta"
-    As quatro camadas estão disponíveis. A API ainda pode mudar antes da versão 1.0;
+    Todas as partes listadas abaixo estão disponíveis. A API ainda pode mudar antes da versão 1.0;
     veja em [Escopo e limitações](scope.md) o que os modelos cobrem.
 
 !!! info "Sobre esta tradução"
