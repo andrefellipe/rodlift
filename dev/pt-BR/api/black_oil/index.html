@@ -2237,7 +2237,8 @@ producing GOR of the fluid.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Oil pour point, K (needed by the <code>"egbogah_ng_pour_point"</code> method).</p>
+                <p>Oil pour point, K. Needed by the dead-oil viscosity method
+<code>"egbogah_ng_pour_point"</code> and refused with any other, which would not use it.</p>
               </div>
             </td>
           </tr>
@@ -2248,8 +2249,11 @@ producing GOR of the fluid.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Measured dead-oil viscosities <code>((T_K, μ), ...)</code> for the <code>"astm_d341"</code> and
-<code>"singh"</code> methods (see :func:<code>rodlift.pvt.oil.dead_oil_viscosity</code>).</p>
+                <p>Measured dead-oil viscosities <code>((T_K, μ), ...)</code>, in Pa·s: two points at
+different temperatures for the method <code>"astm_d341"</code>, one for <code>"singh"</code>
+(see :func:<code>rodlift.pvt.oil.dead_oil_viscosity</code>). The method is chosen in
+<code>correlations</code>; measured points are refused with a method that would not use
+them, so that they are never ignored silently.</p>
               </div>
             </td>
           </tr>
@@ -2287,6 +2291,31 @@ created (Rs is limited to <code>gor</code> in any case).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a value is outside its range; or if <code>viscosity_reference</code> or <code>pour_point</code>
+does not match the dead-oil viscosity method of <code>correlations</code> (missing where
+the method needs it, or given where the method would not use it).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
@@ -2298,6 +2327,18 @@ created (Rs is limited to <code>gor</code> in any case).</p>
 <span class="go">(47.88, 784.7)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">fluid</span><span class="o">.</span><span class="n">bubble_point</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mi">180</span><span class="p">))</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
 <span class="go">16.855</span>
+</code></pre></div>
+    <p>Measured dead-oil viscosities, with the method that uses them:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">Correlations</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">measured</span> <span class="o">=</span> <span class="n">BlackOil</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">api</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">gor</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">viscosity_reference</span><span class="o">=</span><span class="p">((</span><span class="mf">300.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">),</span> <span class="p">(</span><span class="mf">350.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)),</span>
+<span class="gp">... </span>    <span class="n">correlations</span><span class="o">=</span><span class="n">Correlations</span><span class="p">(</span><span class="n">dead_oil_viscosity</span><span class="o">=</span><span class="s2">"astm_d341"</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">measured</span><span class="o">.</span><span class="n">properties</span><span class="p">(</span><span class="mf">1e7</span><span class="p">,</span> <span class="mf">350.0</span><span class="p">)</span><span class="o">.</span><span class="n">dead_oil_viscosity</span><span class="p">),</span> <span class="mi">6</span><span class="p">)</span>
+<span class="go">0.1</span>
 </code></pre></div>
 
 
