@@ -1,0 +1,263 @@
+"""Oil above its bubble point: the volume factor falls at the reported compressibility.
+
+The correlations give the isothermal compressibility ``co = −(1/Bo) dBo/dp`` at a pressure
+(Trube 1957, Eq. 1), so above the bubble point ``Bo = Bob exp(−∫ co dp)``, integrated from
+the bubble point, or from the last row of a PVT table. With Vazquez-Beggs' ``co = A/p``
+that is ``Bob (pb/p)^A``; Trube's chart is integrated exactly, cell by cell.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+import warnings
+from collections.abc import Callable
+from typing import Any
+
+import numpy as np
+import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
+
+from rodlift import units as u
+from rodlift._interp import interp2, loglog_integral
+from rodlift._typing import FloatArray
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError, RodliftWarning
+from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, oil
+from rodlift.pvt.oil import OilCompressibilityMethod
+
+METHODS: tuple[OilCompressibilityMethod, ...] = ("vazquez_beggs", "trube")
+CHART = (oil._TRUBE_TR, oil._TRUBE_LOGPR, oil._TRUBE_LOGCR)
+
+
+def fluid(method: OilCompressibilityMethod = "vazquez_beggs", **kw: Any) -> BlackOil:
+    """The oil of the issue (gas gravity 0.75, which the issue leaves out), unless told."""
+    args: dict[str, Any] = {"api": 32.0, "gas_sg": 0.75, "gor": 80.0, **kw}
+    return BlackOil(correlations=Correlations(oil_compressibility=method), **args)
+
+
+def with_own_table(oil_: BlackOil, rows: FloatArray, temperature: float) -> BlackOil:
+    """The same oil, with a PVT table of its own Rs and Bo at the pressures ``rows``."""
+    props = oil_.properties(rows, temperature)
+    table = PVTTable(
+        pressure=tuple(rows.tolist()),
+        rs=tuple(np.asarray(props.rs).tolist()),
+        bo=tuple(np.asarray(props.bo).tolist()),
+        bubble_point=float(oil_.bubble_point(temperature)),
+    )
+    return dataclasses.replace(oil_, pvt_table=table)
+
+
+def simpson_in_log(f: Callable[[FloatArray], Any], lo: float, hi: float) -> float:
+    """∫ f dx from ``lo`` to ``hi`` by Simpson's rule in ln x, 200,000 cells."""
+    cells = 200_000
+    s = np.linspace(math.log(lo), math.log(hi), cells + 1)
+    x = np.exp(s)
+    weights = np.ones(cells + 1)
+    weights[1:-1:2], weights[2:-1:2] = 4.0, 2.0
+    return float((s[1] - s[0]) / 3.0 * np.sum(weights * np.asarray(f(x)) * x))
+
+
+# --------------------------------------------------------------------------- #
+# The volume factor
+# --------------------------------------------------------------------------- #
+def test_compressibility_is_the_slope_of_the_volume_factor() -> None:
+    """The issue: 32 °API, GOR 80 m³/m³, 350 K, at 1.5 times the bubble point (14.24 MPa).
+
+    Bo fell there at 1.018e-9 1/Pa (Bo = 1.245069), two thirds of the reported 1.527e-9:
+    Bob exp[co(p) (pb − p)] has the slope co pb/p when co = A/p.
+    """
+    oil_ = fluid()
+    pb = float(oil_.bubble_point(350.0))
+    assert pb == pytest.approx(14.238e6, rel=1e-4)
+    p, h = 1.5 * pb, 1.5e-5 * pb
+    props = oil_.properties(np.array([p - h, p, p + h]), 350.0)
+    bo = np.asarray(props.bo)
+    co = float(np.asarray(props.oil_compressibility)[1])
+    assert co == pytest.approx(1.5269e-9, rel=1e-4)
+    assert -(math.log(bo[2]) - math.log(bo[0])) / (2.0 * h) == pytest.approx(co, rel=1e-6)
+    bob = float(oil_.properties(pb, 350.0).bo)
+    assert bo[1] == pytest.approx(bob * (pb / p) ** (co * p), rel=1e-12)
+    assert bo[1] == pytest.approx(1.242143, abs=5e-7)
+
+
+@settings(max_examples=80, deadline=None)
+@given(
+    api=st.floats(15.0, 45.0),
+    gas_sg=st.floats(0.6, 1.0),
+    gor=st.floats(5.0, 300.0),
+    temperature=st.floats(290.0, 420.0),
+    ratio=st.floats(1.001, 10.0),
+    method=st.sampled_from(METHODS),
+    table=st.booleans(),
+)
+# A cold heavy oil: Vazquez-Beggs' fit is negative, taken as zero, and Bo stays at Bob.
+@example(
+    api=12.0, gas_sg=0.9, gor=1.0, temperature=289.0, ratio=3.0, method=METHODS[0], table=False
+)
+@example(api=12.0, gas_sg=0.9, gor=1.0, temperature=289.0, ratio=3.0, method=METHODS[0], table=True)
+def test_volume_factor_falls_at_the_reported_compressibility(
+    api: float,
+    gas_sg: float,
+    gor: float,
+    temperature: float,
+    ratio: float,
+    method: OilCompressibilityMethod,
+    table: bool,
+) -> None:
+    """−d ln Bo/dp = co above the bubble point, or beyond the last row of a PVT table."""
+    oil_ = fluid(method, api=api, gas_sg=gas_sg, gor=gor)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        start = float(oil_.bubble_point(temperature))
+        start_bo = float(
+            oil.saturated_oil_fvf(gor, temperature, api, gas_sg, method=oil_.correlations.oil_fvf)
+        )
+        if table:
+            oil_ = with_own_table(oil_, np.array([0.5, 1.0, 1.3]) * start, temperature)
+            assert oil_.pvt_table is not None
+            start, start_bo = 1.3 * start, oil_.pvt_table.bo[-1]
+        p, h = ratio * start, 1e-5 * ratio * start
+        props = oil_.properties(np.array([start, p - h, p, p + h]), temperature)
+    bo = np.asarray(props.bo)
+    co = float(np.asarray(props.oil_compressibility)[2])
+    # Across a column of Trube's chart the slope of co changes: about 1e-6 of co here.
+    slope = -(math.log(bo[3]) - math.log(bo[1])) / (2.0 * h)
+    assert slope == pytest.approx(co, rel=1e-5, abs=1e-15)
+    assert bo[0] == pytest.approx(start_bo, rel=1e-14)
+    assert np.all(np.diff(bo) <= 0.0)
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_oil_with_a_table_of_its_own_values_is_the_same_oil(
+    method: OilCompressibilityMethod,
+) -> None:
+    """Compressed from the last row of the table or from the bubble point, the same Bo.
+
+    The integral from the bubble point is that up to the last row plus the rest. Taken at
+    the pressure itself, co gave two different oils, 0.8 % apart at 4 pb here.
+    """
+    oil_ = fluid(method)
+    pb = float(oil_.bubble_point(350.0))
+    tabled = with_own_table(oil_, np.array([0.3, 0.6, 1.0, 1.5, 2.0]) * pb, 350.0)
+    p = np.array([2.0, 2.5, 3.0, 4.0]) * pb
+    np.testing.assert_allclose(tabled.properties(p, 350.0).bo, oil_.properties(p, 350.0).bo,
+                               rtol=1e-12)  # fmt: skip
+
+
+def test_nearly_gas_free_oil_is_compressed_from_atmospheric_pressure() -> None:
+    """A known limitation, until #124: Vazquez-Beggs' co = A/p is large near 1 atm.
+
+    A 30 °API oil with almost no gas has its bubble point at atmospheric pressure, and is
+    compressed from there: at 380 K its Bo falls by 9.6 % up to 20 MPa, to below one (by
+    1.9 % with co taken at 20 MPa itself). The numbers are those of the published fit.
+    """
+    oil_ = fluid(api=30.0, gas_sg=0.75, gor=1e-9)
+    assert float(oil_.bubble_point(380.0)) == u.P_STANDARD
+    bob = float(oil_.properties(u.P_STANDARD, 380.0).bo)
+    bo = float(oil_.properties(20e6, 380.0).bo)
+    assert bo / bob == pytest.approx(1.0 - 0.0964, abs=5e-4)
+    assert bo == pytest.approx(0.978, abs=5e-4)
+
+
+# --------------------------------------------------------------------------- #
+# The integral
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize(
+    ("tr", "lo", "hi"),
+    [
+        (0.7, 2.0, 30.0),  # across several columns of Trube's chart
+        (0.95, 1.0, 1.5),  # below its first column (pr = 1.56)
+        (0.5, 45.0, 90.0),  # beyond its last (pr = 40)
+        (0.3, 0.5, 60.0),  # below its lowest line (Tr = 0.4), across every column
+        (1.3, 0.05, 1.0),  # above its highest line (Tr = 1.1)
+        (0.62, 1.2, 1.3),
+    ],
+)
+def test_chart_integral_is_exact(tr: float, lo: float, hi: float) -> None:
+    """The chart integrated as interp2 reads it, extrapolated lines and columns included."""
+
+    def cr(pr: FloatArray) -> FloatArray:
+        return np.asarray(10.0 ** interp2(np.full_like(pr, tr), np.log10(pr), *CHART))
+
+    exact = float(loglog_integral(tr, lo, hi, *CHART))
+    assert exact == pytest.approx(simpson_in_log(cr, lo, hi), rel=1e-9)
+
+
+def test_chart_integral_of_powers_of_x() -> None:
+    """A chart of 1/x up to x = 10 and x/100 beyond it: ∫ dx/x = ln(b/a), and so on.
+
+    Its two lines differ by a factor of 10, so half-way between them by √10.
+    """
+    chart = ([0.0, 1.0], [0.0, 1.0, 2.0], [[0.0, -1.0, 0.0], [1.0, 0.0, 1.0]])
+    lo = np.array([2.0, 5.0, 0.5, 100.0, 3.0])
+    hi = np.array([8.0, 20.0, 1.0, 200.0, 3.0])
+    expected = [math.log(4.0), math.log(2.0) + 1.5, math.log(2.0), 150.0, 0.0]
+    np.testing.assert_allclose(loglog_integral(0.0, lo, hi, *chart), expected, rtol=1e-14)
+    np.testing.assert_allclose(
+        loglog_integral(0.5, lo, hi, *chart), math.sqrt(10.0) * np.array(expected), rtol=1e-14
+    )
+    assert loglog_integral(0.5, 3.0, 3.0, *chart) == 0.0
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_integral_is_that_of_the_published_compressibility(
+    method: OilCompressibilityMethod,
+) -> None:
+    """In SI units: ∫ co dp of :func:`oil_compressibility` from the bubble point, 0 below it."""
+    args = (350.0, 30.0, 0.75, 80.0)  # temperature, API, gas gravity, Rs
+    separator = Separator()
+    p = np.array([5e6, 10e6, 25e6, 40e6])
+    co, integral = oil._undersaturated_compression(
+        p, 10e6, *args, method=method, separator=separator
+    )
+    np.testing.assert_array_equal(co, oil.oil_compressibility(p, *args, method=method))
+    assert integral[0] == integral[1] == 0.0
+    for top, got in zip(p[2:], integral[2:], strict=True):
+        expected = simpson_in_log(
+            lambda x: oil.oil_compressibility(x, *args, method=method), 10e6, float(top)
+        )
+        assert got == pytest.approx(expected, rel=1e-9)
+
+
+def test_shared_core_refuses_an_unknown_method() -> None:
+    """The public functions check the name first; the core does not rely on it."""
+    unknown: Any = "standing"
+    state = (np.array(3000.0), np.array(200.0), np.array(30.0), np.array(0.75), np.array(500.0))
+    with pytest.raises(InvalidInputError, match="unknown oil compressibility method"):
+        oil._compression_field(*state, None, method=unknown, separator=Separator(), stacklevel=2)
+
+
+# --------------------------------------------------------------------------- #
+# Warnings
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("table", [False, True])
+def test_compressibility_warns_the_caller_above_the_bubble_point_only(table: bool) -> None:
+    """A cold heavy oil, whose Vazquez-Beggs compressibility is negative at 289 K."""
+    oil_ = fluid(api=12.0, gas_sg=0.9, gor=10.0)
+    pb = float(oil_.bubble_point(289.0))
+    if table:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)
+            oil_ = with_own_table(oil_, np.array([0.5, 1.0]) * pb, 289.0)
+    with pytest.warns(CorrelationRangeWarning, match="negative") as record:
+        oil_.properties(np.array([0.5 * pb, 2.0 * pb]), 289.0)
+    assert {w.filename for w in record} == {__file__}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        oil_.properties(np.array([0.2 * pb, 0.5 * pb]), 289.0)  # saturated: no warning
+
+
+@pytest.mark.parametrize(
+    ("api", "gas_sg", "rs", "match"),
+    [
+        (8.0, 0.55, 0.5, "clamped"),  # pseudo-critical pressure < 0, far beyond the chart
+        (12.0, 1.3, 400.0, "Fig. 2"),  # bubble point outside Trube's Fig. 2
+    ],
+)
+def test_trube_warnings_point_at_the_caller(
+    api: float, gas_sg: float, rs: float, match: str
+) -> None:
+    with pytest.warns(CorrelationRangeWarning, match=match) as record:
+        oil.oil_compressibility(20e6, 350.0, api, gas_sg, rs, method="trube")
+    assert {w.filename for w in record} == {__file__}

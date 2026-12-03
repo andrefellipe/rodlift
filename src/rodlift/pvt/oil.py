@@ -82,7 +82,7 @@ from typing import Final, Literal, TypeAlias
 import numpy as np
 
 from rodlift import units
-from rodlift._interp import interp1, interp2
+from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
@@ -685,12 +685,12 @@ _TRUBE_LOGCR: Final = np.array(
 ).T  # shape (len(_TRUBE_TR), len(_TRUBE_LOGPR))
 
 
-def _trube_tpc(sg60: FloatArray, pb60: FloatArray) -> FloatArray:
+def _trube_tpc(sg60: FloatArray, pb60: FloatArray, *, stacklevel: int) -> FloatArray:
     """Pseudo-critical temperature [°R] from Trube's Fig. 2.
 
     Uses gravity and bubble point at 60 °F, interpolated linearly in gravity between the
     printed lines; Fig. 3 (gravity only) outside the gravity range of Fig. 2 or without
-    a bubble point.
+    a bubble point. ``stacklevel`` is that of the warning, counted from here.
     """
     sg60, pb60 = np.broadcast_arrays(as_array(sg60), as_array(pb60))
     fig3 = interp1(sg60, _TRUBE_SG, _TRUBE_TPC)
@@ -708,14 +708,20 @@ def _trube_tpc(sg60: FloatArray, pb60: FloatArray) -> FloatArray:
         warnings.warn(
             "bubble-point pressure outside Trube's Fig. 2; the lines are extrapolated",
             CorrelationRangeWarning,
-            stacklevel=4,
+            stacklevel=stacklevel,
         )
     return np.asarray(np.where(inside, t_lo + w * (t_hi - t_lo), fig3))
 
 
-def _co_trube_field(
-    p: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, rs: FloatArray
-) -> FloatArray:
+def _trube_state(
+    t: FloatArray, api: FloatArray, sg: FloatArray, rs: FloatArray, *, stacklevel: int
+) -> tuple[FloatArray, FloatArray]:
+    """Reduced temperature and pseudo-critical pressure (psia) of Trube's charts.
+
+    ``t`` in °F, ``rs`` in scf/STB. Neither depends on the pressure: the compressibility
+    of the undersaturated oil at any pressure ``p`` is ``cr(tr, p/ppc)/ppc``, with ``cr``
+    read from Trube's Fig. 1. ``stacklevel`` is that of the warnings, counted from here.
+    """
     sgo = 141.5 / (131.5 + api)
     # Apparent liquid density of the dissolved gas (Katz), lbm/ft³.
     rho_app = 38.52 * 10.0 ** (-0.00326 * api) + (94.75 - 33.93 * np.log10(api)) * np.log10(sg)
@@ -723,7 +729,9 @@ def _co_trube_field(
     m_oil = 350.3 * sgo
     sg60 = (m_gas + m_oil) / (5.615 + m_gas / rho_app) / 62.4
     tpc = _trube_tpc(
-        sg60, _pb_field("standing", rs, np.full_like(sg60, 60.0), api, sg, _DEFAULT_SEPARATOR)
+        sg60,
+        _pb_field("standing", rs, np.full_like(sg60, 60.0), api, sg, _DEFAULT_SEPARATOR),
+        stacklevel=stacklevel + 1,
     )
     ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
     bad = ~(ppc > 0.0)
@@ -733,14 +741,105 @@ def _co_trube_field(
         warnings.warn(
             "Trube: pseudo-critical properties far outside the chart; clamped to its end",
             CorrelationRangeWarning,
-            stacklevel=4,
+            stacklevel=stacklevel,
         )
         tpc = np.where(bad, np.clip(tpc, np.min(_TRUBE_TPC), np.max(_TRUBE_TPC)), tpc)
         ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
-    pr = p / ppc
-    tr = (t + 459.67) / tpc
-    cr = 10.0 ** interp2(tr, np.log10(pr), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
-    return np.asarray(cr / ppc)
+    return np.asarray((t + 459.67) / tpc), np.asarray(ppc)
+
+
+def _compression_field(
+    p: FloatArray,
+    t: FloatArray,
+    api: FloatArray,
+    sg: FloatArray,
+    rs: FloatArray,
+    p_ref: FloatArray | None,
+    *,
+    method: OilCompressibilityMethod,
+    separator: Separator,
+    stacklevel: int,
+) -> tuple[FloatArray, FloatArray]:
+    """Oil compressibility at ``p`` (1/psi, as fitted) and its integral from ``p_ref``.
+
+    Field units: ``p`` and ``p_ref`` in psia, ``t`` in °F, ``rs`` in scf/STB. The
+    integral of the compressibility floored at zero runs from ``p_ref`` to
+    ``max(p, p_ref)`` (dimensionless; zero without ``p_ref``). Both methods give it
+    exactly: Vazquez-Beggs' ``co = A/p`` integrates to ``max(A, 0) ln(p/p_ref)``, and
+    Trube's chart, linear on log-log axes between its lines, cell by cell.
+    ``stacklevel`` is that of the warnings, counted from here.
+    """
+    if method == "trube":
+        tr, ppc = _trube_state(t, api, sg, rs, stacklevel=stacklevel + 1)
+        cr = 10.0 ** interp2(tr, np.log10(p / ppc), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
+        co = np.asarray(cr / ppc)
+        if p_ref is None:
+            return co, np.zeros(co.shape)
+        # co dp = cr dpr along the isotherm: ppc and tr do not depend on the pressure.
+        top = np.maximum(p, p_ref)
+        integral = loglog_integral(
+            tr, p_ref / ppc, top / ppc, _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR
+        )
+        return co, integral
+    if method == "vazquez_beggs":
+        sg100 = _gas_sg_100_vazquez(sg, api, separator)
+        a = -1433.0 + 5.0 * rs + 17.2 * t - 1180.0 * sg100 + 12.61 * api  # 1e5 co p
+        co = np.asarray(a / (p * 1.0e5))
+        # The fit turns negative for heavy, cool, gas-poor oils (outside its data). The
+        # published value is returned; BlackOil and the pump model floor it at zero.
+        if np.any(co < 0.0):
+            warnings.warn(
+                "Vazquez-Beggs oil compressibility is negative here (heavy, cool, gas-poor "
+                "oil outside the correlation's data)",
+                CorrelationRangeWarning,
+                stacklevel=stacklevel,
+            )
+        if p_ref is None:
+            return co, np.zeros(co.shape)
+        integral = np.maximum(a, 0.0) / 1.0e5 * np.log(np.maximum(p, p_ref) / p_ref)
+        return co, np.asarray(integral)
+    raise _unknown("oil compressibility", method)
+
+
+def _undersaturated_compression(
+    pressure: ArrayLike,
+    reference: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    rs: ArrayLike,
+    *,
+    method: OilCompressibilityMethod,
+    separator: Separator,
+) -> tuple[FloatArray, FloatArray]:
+    """Oil compressibility at ``pressure`` and its integral from ``reference``.
+
+    The volume of an undersaturated oil follows from its compressibility, the tangent
+    value ``co = −(1/V) dV/dp`` at constant temperature ([Trube1957]_, Eq. 1): from a
+    ``reference`` pressure (the bubble point) to ``pressure``,
+    ``Bo = Bo(reference) · exp(−∫ co dp)``.
+
+    Returns
+    -------
+    tuple of ndarray
+        The compressibility at ``pressure`` as fitted, 1/Pa (see
+        :func:`oil_compressibility`), and the integral of the compressibility floored at
+        zero from ``reference`` to ``max(pressure, reference)``, dimensionless (0 at and
+        below ``reference``).
+    """
+    p, t = _field_pt(pressure, temperature)
+    co, integral = _compression_field(
+        p,
+        t,
+        as_array(api),
+        as_array(gas_sg),
+        as_array(units.m3_per_m3_to_scf_per_stb(rs)),
+        as_array(units.pa_to_psi(reference)),
+        method=method,
+        separator=separator,
+        stacklevel=3,
+    )
+    return as_array(units.per_psi_to_per_pa(co)), integral
 
 
 def oil_compressibility(
@@ -777,8 +876,10 @@ def oil_compressibility(
     Returns
     -------
     float or ndarray
-        Oil compressibility, 1/Pa. The Vazquez-Beggs value can be negative outside the
-        range of its data (a warning is issued).
+        Oil compressibility at the given pressure, 1/Pa: the tangent value
+        ``−(1/V) dV/dp`` at constant temperature, which :class:`~rodlift.pvt.BlackOil`
+        integrates above the bubble point. The Vazquez-Beggs value can be negative
+        outside the range of its data (a warning is issued).
 
     Warns
     -----
@@ -788,24 +889,17 @@ def oil_compressibility(
     """
     method = resolve("oil compressibility", method, OilCompressibilityMethod)
     p, t = _field_pt(pressure, temperature)
-    api_a, sg = as_array(api), as_array(gas_sg)
-    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
-    if method == "trube":
-        co = _co_trube_field(p, t, api_a, sg, rs_f)
-    elif method == "vazquez_beggs":
-        sg100 = _gas_sg_100_vazquez(sg, api_a, separator)
-        co = (-1433.0 + 5.0 * rs_f + 17.2 * t - 1180.0 * sg100 + 12.61 * api_a) / (p * 1.0e5)
-        # The fit turns negative for heavy, cool, gas-poor oils (outside its data). The
-        # published value is returned; BlackOil and the pump model floor it at zero.
-        if np.any(co < 0.0):
-            warnings.warn(
-                "Vazquez-Beggs oil compressibility is negative here (heavy, cool, gas-poor "
-                "oil outside the correlation's data)",
-                CorrelationRangeWarning,
-                stacklevel=2,
-            )
-    else:
-        raise _unknown("oil compressibility", method)
+    co, _ = _compression_field(
+        p,
+        t,
+        as_array(api),
+        as_array(gas_sg),
+        as_array(units.m3_per_m3_to_scf_per_stb(rs)),
+        None,
+        method=method,
+        separator=separator,
+        stacklevel=3,  # the caller of this function
+    )
     return units.per_psi_to_per_pa(co)
 
 

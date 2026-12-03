@@ -49,8 +49,12 @@ de testes; a [página de verificação](verification.md) os lista método por m�
 Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
 
 - a pressão de bolha é a inversa exata da razão de solubilidade em todas as correlações;
-- a razão de solubilidade cresce com a pressão, e o fator volume-formação do óleo nunca
-  fica abaixo de 1;
+- a razão de solubilidade cresce com a pressão, e o fator volume-formação do óleo
+  saturado nunca fica abaixo de 1;
+- acima do ponto de bolha, o fator volume-formação do óleo cai exatamente à
+  compressibilidade informada, −d ln B_o/dp = c_o, e é o mesmo quer o óleo seja
+  comprimido a partir do ponto de bolha, quer a partir da última linha de uma tabela PVT
+  com os seus próprios valores;
 - a raiz de Dranchuk–Abou-Kassem satisfaz a equação de estado até a precisão da máquina,
   e z → 1 quando a pressão → 0;
 - o modelo black-oil é contínuo no ponto de bolha e nunca dissolve mais gás do que o
