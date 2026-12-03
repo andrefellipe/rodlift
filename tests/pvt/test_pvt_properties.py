@@ -8,7 +8,7 @@ from typing import get_args
 
 import numpy as np
 import pytest
-from hypothesis import assume, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units as u
@@ -518,6 +518,17 @@ def test_oil_properties_continuous_at_bubble_point(fluid: BlackOil, t_f: float) 
 
 @settings(max_examples=60, deadline=None)
 @given(fluid=_GAS_FLUIDS, t_f=temperature_f, frac=st.floats(0.02, 0.999))
+@example(
+    fluid=BlackOil(
+        api=44.0,
+        gas_sg=1.125,
+        gor=float(u.scf_per_stb_to_m3_per_m3(30.0)),
+        water_cut=0.0,
+        correlations=Correlations(solution_gor="glaso", oil_fvf="standing"),
+    ),
+    t_f=80.0,
+    frac=0.021484375,
+)  # 4,983 Pa: left out, not a failure
 def test_gas_gravities_conserve_mass(fluid: BlackOil, t_f: float, frac: float) -> None:
     """Free + dissolved gas mass equals the produced gas mass (Eq. B-35), with
     γ_gd ≥ γ_gt (Eq. B-33) and γ_gt ≥ γ_gf ≥ 0.56 (Eq. B-34)."""
@@ -525,6 +536,9 @@ def test_gas_gravities_conserve_mass(fluid: BlackOil, t_f: float, frac: float) -
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", CorrelationRangeWarning)
         p = frac * float(fluid.bubble_point(t))
+        # A light oil with little gas has a low bubble point, and a small fraction of it
+        # is a pressure below 5 kPa, which rodlift takes for psi or bar and warns about.
+        assume(p >= 5.0e3)
         props = fluid.properties(p, t)
     fw = fluid.water_cut
     fo = 1.0 - fw
