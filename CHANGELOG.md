@@ -88,19 +88,19 @@ All notable changes to this project are documented here. The format follows
   low, without a warning. The run now also compares the effective plunger stroke and
   the smallest valve spacing from cycle to cycle, and stops only when the cycles still
   to come would add less than the tolerance if the changes went on shrinking as they
-  do. A run that reaches 100 cycles without that gives a `ConvergenceWarning` (in the
-  well above the rate is then within 1 %). Wells that settle fast are not affected: of
-  160 random runs 10 changed, by less than 0.1 % of the load range, at no cost in time.
+  do. A run that reaches 100 cycles without that gives a `ConvergenceWarning`. Wells
+  that settle fast are not affected: of 160 random runs 10 changed, by less than 0.1 %
+  of the load range, at no cost in time.
 - **Pump tagging is judged on the periodic cycle** (#64). `simulate` stopped at the
   first time step in which the plunger reached the standing valve, in any cycle. A run
   starts from rest, and at a high pumping speed its first cycles reach lower than the
   periodic cycle does: on a 1,500 m well at 12 strokes/min the plunger of a pump with
-  15.5 cm between its valves travels 16.8 cm below its position at rest in the second
-  cycle of the run and 14.3 cm in the periodic cycle, and the pump was reported as
+  15.5 cm between its valves travels 16.7 cm below its position at rest in the second
+  cycle of the run and 14.2 cm in the periodic cycle, and the pump was reported as
   tagging because of a transient of the calculation. The run now goes on to the
   periodic cycle, and the status `"pump_tagging"` says that the plunger reaches the
   valve in the last cycle simulated. In the operating-point example of the tests the
-  tagging limit moves from an intake pressure of 1.64 MPa to 1.43 MPa.
+  tagging limit moves from an intake pressure of 1.64 MPa to 1.44 MPa.
 
 ### Changed
 
@@ -145,7 +145,7 @@ All notable changes to this project are documented here. The format follows
   `pump_stroke`, `pump_displacement` and `liquid_rate` are still 0, and the warning
   gives the distance. A tagging run now takes as long as any other (it used to stop in
   its first or second cycle), so an operating-point search that crosses the tagging
-  limit takes longer: 1.4 s against 0.9 s in the example of the tests.
+  limit takes longer: 1.2 s against 0.9 s in the example of the tests.
 - **`rod_pump_operating_point` gives its own warning for a pump that tags** where it
   would balance the reservoir (#64). The simulation that it returns is the one at the
   tagging limit, where the plunger just reaches the valve: its `min_valve_spacing` is
