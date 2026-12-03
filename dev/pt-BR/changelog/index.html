@@ -2199,7 +2199,8 @@
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.4.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Measured viscosities and a pour point were ignored without a word</strong> (#137).
+<li>
+<p><strong>Measured viscosities and a pour point were ignored without a word</strong> (#137).
   <code>BlackOil</code> takes measured dead-oil viscosities (<code>viscosity_reference</code>) and a pour
   point (<code>pour_point</code>), but only three dead-oil viscosity methods use them, and the
   method is chosen elsewhere, in <code>correlations</code>. With the default method the data were
@@ -2211,7 +2212,31 @@
   it needs (reported when the fluid is built, no longer at the first property call).
   The message names the method to choose. <strong>Code that passed such data and got the
   correlation's value now fails</strong>: choose the method, or leave the data out. The points
-  themselves are checked too (positive, finite, at different temperatures).</li>
+  themselves are checked too (positive, finite, at different temperatures).</p>
+</li>
+<li>
+<p><strong>Inputs that slipped through</strong> (#138). Each of these now raises
+  <code>InvalidInputError</code> where it gave a wrong number or a raw Python error:</p>
+</li>
+<li><code>free_gas_fraction</code> and <code>surface_liquid_rate</code> with a <code>gas_separation_efficiency</code>
+    outside 0 to 1 (2.0 gave a free-gas fraction of 1.34 and a negative rate);</li>
+<li>a <code>PVTTable</code> with NaN, negative or zero values in its columns or bubble point;</li>
+<li><code>BlackOil.properties</code> with a negative pressure or temperature (NaN properties);</li>
+<li><code>optimum_counterbalance</code> with an unknown <code>criterion</code> (taken for <code>"equal_peaks"</code>);</li>
+<li>rods that do not fit in the tubing (<code>simulate</code>, <code>discharge_pressure</code>: the message
+    was about a negative section diameter);</li>
+<li>a <code>PipeSection</code> whose roughness is not smaller than its diameter;</li>
+<li>a <code>FlowState</code> whose <code>vso</code> and <code>vsw</code> do not add up to <code>vsl</code>;</li>
+<li>a polished-rod motion without travel (<code>ZeroDivisionError</code> in <code>simulate</code>);</li>
+<li>counts that are not integers: <code>points_per_cycle</code>, <code>cycles</code>, <code>resample</code>,
+    <code>fourier_terms</code>, <code>position_harmonics</code>, <code>points</code> and <code>segments</code> (a <code>TypeError</code> for
+    some, silently accepted for others). A whole float such as <code>200.0</code> is refused too.</li>
+<li><strong>Oil-water holdup of a liquid at rest.</strong> <code>in_situ_water_holdup</code> and
+  <code>liquid_mixture_density</code> with the method <code>"mukhopadhyay"</code> raised <code>ZeroDivisionError</code>
+  for a velocity of zero; they now return the input water fraction.</li>
+<li><strong>The units warning named the wrong value</strong> (#138). For an array it reported the
+  smallest element, not the one outside the range ("pressure = 1e+06 Pa is outside
+  5000-1e+09 Pa"); it now reports the first value that is outside.</li>
 </ul>
 <h2 id="040-2026-12-03"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.1...v0.4.0">0.4.0</a> - 2026-12-03<a class="headerlink" href="#040-2026-12-03" title="Permanent link">&para;</a></h2>
 <p>A new rod-pump simulator under the same functions. The rod string is solved on a grid
