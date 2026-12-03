@@ -1173,6 +1173,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#deprecated" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1661,6 +1672,17 @@
     <span class="md-ellipsis">
       
         Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
       
     </span>
   </a>
@@ -2283,6 +2305,14 @@
   (2015), Eq. 4.91; with free gas at the intake the liquid delivered falls by less than
   the slippage. No result changes: the review of 0.3.0 had taken this for an error. The
   handbook's Examples 4.14 (leakage) and 4.15 (free gas) are now tests.</li>
+</ul>
+<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Release checks</strong> (#136). The release workflow now refuses a tag that does not match
+  <code>CITATION.cff</code> and a dated changelog section, or that is not on <code>main</code>, and installs
+  the built wheel outside the source tree before publishing; a test keeps
+  <code>pyproject.toml</code>, <code>uv.lock</code>, <code>CITATION.cff</code> and the changelog in step. CI no longer
+  cancels the run of a commit of <code>main</code> when the next one is pushed.</li>
 </ul>
 <h3 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h3>
 <ul>
