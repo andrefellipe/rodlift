@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Measured viscosities and a pour point were ignored without a word** (#137).
+  `BlackOil` takes measured dead-oil viscosities (`viscosity_reference`) and a pour
+  point (`pour_point`), but only three dead-oil viscosity methods use them, and the
+  method is chosen elsewhere, in `correlations`. With the default method the data were
+  accepted and ignored: a fluid given 0.1 Pa·s measured at 350 K returned the
+  correlation's 0.0038 Pa·s. `BlackOil` now raises `InvalidInputError` when the data do
+  not match the method: measured points with a method other than `"astm_d341"` (two
+  points) or `"singh"` (one point), a pour point with a method other than
+  `"egbogah_ng_pour_point"`, the wrong number of points, or a method without the data
+  it needs (reported when the fluid is built, no longer at the first property call).
+  The message names the method to choose. **Code that passed such data and got the
+  correlation's value now fails**: choose the method, or leave the data out. The points
+  themselves are checked too (positive, finite, at different temperatures).
+
 ## [0.4.0] - 2026-12-03
 
 A new rod-pump simulator under the same functions. The rod string is solved on a grid

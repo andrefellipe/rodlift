@@ -74,6 +74,7 @@ References
 
 from __future__ import annotations
 
+import math
 import warnings
 from dataclasses import dataclass
 from typing import Final, Literal, TypeAlias
@@ -942,6 +943,37 @@ def _clamp_api(api: FloatArray, name: str) -> FloatArray:
     return np.asarray(np.where(api < 10.0, 11.0, api))
 
 
+_REFERENCE_POINTS: Final = {"astm_d341": 2, "singh": 1}
+"""Measured viscosity points that each dead-oil viscosity method uses."""
+
+
+def _check_reference_points(points: tuple[tuple[float, float], ...]) -> None:
+    """Refuse measured viscosity points that are not positive, finite and distinct."""
+    for point in points:
+        if len(point) != 2 or not all(math.isfinite(x) and x > 0.0 for x in point):
+            msg = (
+                "a reference viscosity point is (temperature in K, viscosity), both "
+                f"positive and finite; got {point!r}"
+            )
+            raise InvalidInputError(msg)
+    temperatures = [t for t, _ in points]
+    if len(set(temperatures)) != len(temperatures):
+        msg = f"reference viscosity points need different temperatures, got {temperatures!r}"
+        raise InvalidInputError(msg)
+
+
+def _points_used(
+    method: str, reference: tuple[tuple[float, float], ...] | None
+) -> tuple[tuple[float, float], ...]:
+    """The measured points that ``method`` uses, checked."""
+    needed = _REFERENCE_POINTS[method]
+    if reference is None or len(reference) < needed:
+        msg = f"method {method!r} needs {needed} reference viscosity point(s)"
+        raise InvalidInputError(msg)
+    _check_reference_points(reference[:needed])
+    return reference[:needed]
+
+
 def dead_oil_viscosity(
     temperature: ArrayLike,
     api: ArrayLike,
@@ -1013,10 +1045,7 @@ def dead_oil_viscosity(
     api_a = as_array(api)
 
     if method in ("astm_d341", "singh"):
-        needed = 2 if method == "astm_d341" else 1
-        if reference is None or len(reference) < needed:
-            msg = f"method {method!r} needs {needed} reference viscosity point(s)"
-            raise InvalidInputError(msg)
+        reference = _points_used(method, reference)
         sgo = 141.5 / (131.5 + api_a)
         sgo_t = _sg_at_temperature(sgo, t)
 
