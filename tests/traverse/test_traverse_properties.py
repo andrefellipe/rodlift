@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pytest
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
-from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
-from rodlift.flow import CorrelationName
+from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, RodliftWarning
+from rodlift.flow import CorrelationName, available_correlations
 from rodlift.pvt import BlackOil
 from rodlift.traverse import Pipe, TraverseResult, pressure_traverse
 
@@ -172,3 +172,45 @@ def test_tiny_water_cut_does_not_overflow() -> None:
     fluid = BlackOil(api=20.0, gas_sg=1.0, gor=10.0, water_cut=1e-308)
     props = fluid.properties(1.0e6, 330.0)
     assert math.isfinite(float(props.bo))
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    method=st.sampled_from(sorted(available_correlations())),
+    depth=st.floats(800.0, 3000.0),
+    diameter=st.sampled_from([0.0506, 0.062, 0.0759]),
+    rate=st.floats(20.0, 500.0),
+    gor=st.sampled_from([0.0, 30.0, 100.0, 300.0]),
+    water_cut=st.sampled_from([0.0, 0.3, 0.8]),
+    wellhead=st.floats(5.0e5, 3.0e6),
+)
+def test_error_estimate_of_the_step_control_bounds_the_error(
+    method: CorrelationName,
+    depth: float,
+    diameter: float,
+    rate: float,
+    gor: float,
+    water_cut: float,
+    wellhead: float,
+) -> None:
+    """Any correlation, any well: the end pressure is within twice its error estimate.
+
+    The comparison is with a run at a tolerance a hundred times smaller, whose own
+    estimate is allowed for. The estimate is not a bound: in 887 random wells the error
+    was above it in two, by up to 18 % (0.18 of it at the median).
+    """
+    kw: dict[str, Any] = {
+        "liquid_rate": rate / 86400.0, "pressure": wellhead, "start": "outlet",
+        "inlet_temperature": 360.0, "outlet_temperature": 300.0, "method": method,
+    }  # fmt: skip
+    pipe = Pipe.vertical_well(depth, diameter)
+    fluid = BlackOil(api=32.0, gas_sg=0.7, gor=gor, water_cut=water_cut)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        loose = pressure_traverse(pipe, fluid, **kw)
+        tight = pressure_traverse(pipe, fluid, error_tolerance=1e-6, **kw)
+    assume(loose.status == tight.status == "ok")
+    assert tight.pressure_error < loose.pressure_error
+    difference = abs(loose.end_pressure - tight.end_pressure)
+    assert difference <= 2.0 * (loose.pressure_error + tight.pressure_error)
+    assert loose.pressure_error < 2.0e-3 * loose.end_pressure

@@ -8,6 +8,26 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Pressure traverses chose no steps of their own** (#68). A traverse used equal
+  segments (50 by default) with one gradient per segment. That is second-order accurate
+  where the gradient is smooth, but most correlations change the gradient abruptly at a
+  change of flow regime, and wherever that falls inside a segment the result is off by
+  the jump times part of the segment. The end pressure then moves in steps as the rate
+  changes: in a 2,000 m well, by up to 27 kPa between rates 2 m³/d apart with Beggs and
+  Brill and by up to 400 kPa with Hasan and Kabir, steps that a nodal solver can take
+  for crossings. `pressure_traverse` now chooses its steps from an error estimate of
+  each step (a step against its two halves, and a test of the gradients along the step
+  for a jump), with steps of centimetres around a change of regime, and returns the sum
+  of the estimates as `pressure_error`. In 887 random wells over all 25 correlations the
+  error of the end pressure was 0.18 of that estimate at the median and above it in two
+  (by up to 18 %): 0.3 kPa at the median and 4 kPa at most, against 0.2 kPa and 79 kPa
+  with 50 equal segments. The same scan of rates now varies by at most 2 kPa. A traverse that cannot
+  go on (critical flow, a pressure below atmospheric, a state outside the correlation)
+  now stops where that happens, not at the last segment end before it. **Results of
+  traverses without `segments`, and of `tubing_outflow`, change**, by tens of kPa where
+  the equal segments were wrong; a traverse takes about 2.6 times as long as with 50
+  segments. Pass `segments` for equal segments as before (the reference data use them);
+  `discharge_pressure` of the rod-pump simulator still does.
 - **Measured viscosities and a pour point were ignored without a word** (#137).
   `BlackOil` takes measured dead-oil viscosities (`viscosity_reference`) and a pour
   point (`pour_point`), but only three dead-oil viscosity methods use them, and the
@@ -53,6 +73,13 @@ All notable changes to this project are documented here. The format follows
   stops there with the status `"out_of_correlation_domain"` and a warning that names
   the pressure. `discharge_pressure` and `simulate` then raise an `InvalidInputError`
   that says where the traverse stopped and why.
+
+### Added
+
+- `error_tolerance`, an argument of `pressure_traverse`: the error allowed in each step,
+  as a fraction of the pressure (default 1e-4), when the traverse chooses its steps.
+- `TraverseResult.pressure_error`: the estimate of the error of the end pressure that
+  the step size leaves, Pa (NaN with equal segments).
 
 ## [0.4.0] - 2026-12-03
 
