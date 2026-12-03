@@ -67,6 +67,18 @@ All notable changes to this project are documented here. The format follows
   with anchored tubing: nothing in the chamber gives. Such a chamber is now solved like
   any other: the plunger stands still while the load passes between the tubing and the
   rods.
+- **`diagnose` amplified the noise of a measured position** (#67). Both methods
+  multiply a harmonic of the polished-rod position by its frequency, and with the
+  default settings every harmonic of the card was used: 2 mm of noise on a card of
+  1,000 to 1,500 points put an error of 8 to 44 % of the fluid load into the pump card,
+  and made `estimate_damping` 5 % low, since the noise takes power out of the pump card
+  as damping does. Both functions now use only the first 20 harmonics of the position
+  by default (new argument `position_harmonics`; `None` uses the position as given),
+  and all of the load, whose noise is not amplified. The same noise then leaves 0.1 to
+  0.2 % in the pump card. The motion of a beam pumping unit is held within a billionth
+  of its stroke by 20 harmonics, so the pump card of a clean card does not change (by
+  1e-13 of the fluid load in the test well); for a motion with sharp reversals, as of
+  a long-stroke unit, raise the number.
 - **A run stopped as periodic while the pump was still drifting** (#128). The default
   run of `simulate` stopped when its surface loads changed by less than 0.1 % of their
   range in a cycle. For a pump with much free gas close to its tagging limit the surface

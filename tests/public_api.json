@@ -1315,7 +1315,8 @@
    "damping_coefficient:KEYWORD_ONLY=None",
    "method:KEYWORD_ONLY='finite_difference'",
    "fourier_terms:KEYWORD_ONLY=None",
-   "resample:KEYWORD_ONLY=1"
+   "resample:KEYWORD_ONLY=1",
+   "position_harmonics:KEYWORD_ONLY=20"
   ],
   "discharge_pressure": [
    "rods:POSITIONAL_OR_KEYWORD",
@@ -1339,7 +1340,8 @@
    "discharge_pressure:KEYWORD_ONLY",
    "wellhead_pressure:KEYWORD_ONLY=101325.0",
    "tolerance:KEYWORD_ONLY=0.001",
-   "max_iterations:KEYWORD_ONLY=30"
+   "max_iterations:KEYWORD_ONLY=30",
+   "position_harmonics:KEYWORD_ONLY=20"
   ],
   "free_gas_fraction": [
    "fluid:POSITIONAL_OR_KEYWORD",

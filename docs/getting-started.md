@@ -226,6 +226,13 @@ displacement.
     pump_card.pump_load                     # load on the bottom rod over the cycle, N
     ```
 
+    A measured position carries noise, which this calculation would amplify: 2 mm of
+    it on a card of 1,500 points puts an error of 20 to 40 % of the fluid load into the
+    pump card. `diagnose` therefore uses only the first 20 harmonics of the position
+    (`position_harmonics`), which hold the motion of a beam pumping unit completely,
+    and all of the load, whose noise is not amplified. Raise the number for a motion
+    with sharp reversals, such as that of a long-stroke unit.
+
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 
