@@ -278,11 +278,12 @@ def test_black_oil_with_pvt_table() -> None:
     with pytest.raises(ValueError, match="distinct"):
         PVTTable(pressure=(1.0, 1.0), rs=(0.0, 1.0), bo=(1.0, 1.1), bubble_point=1.0)
     # Rows above the bubble point are measured undersaturated volumes: Bo follows them
-    # up to the last row and is compressed beyond it; Rs stays at the GOR.
+    # up to the last row and is compressed beyond it; Rs stays at the GOR. Vazquez-Beggs'
+    # co = A/p, integrated from the last row: Bo = Bo(20 MPa) (20/30)^A.
     above = fluid.properties(np.array([15e6, 20e6, 30e6]), 350.0)
     assert np.all(np.asarray(above.rs) == 80.0)
-    co = oil.oil_compressibility(30e6, 350.0, 30.0, 0.8, 80.0)
-    np.testing.assert_allclose(above.bo, [1.29, 1.28, 1.28 * math.exp(-co * 10e6)], rtol=1e-12)
+    a = float(oil.oil_compressibility(30e6, 350.0, 30.0, 0.8, 80.0)) * 30e6
+    np.testing.assert_allclose(above.bo, [1.29, 1.28, 1.28 * (20.0 / 30.0) ** a], rtol=1e-12)
 
 
 _TABLE = PVTTable(
@@ -297,9 +298,9 @@ def test_pvt_table_is_not_extrapolated_above_its_bubble_point() -> None:
     p = np.array([15e6, 20e6, 30e6])
     props = fluid.properties(p, 350.0)
     np.testing.assert_array_equal(props.rs, [80.0, 80.0, 80.0])
-    # Undersaturated oil, as without a table: Bo = Bob exp[co (pb - p)].
+    # Undersaturated oil, as without a table: Bo = Bob (pb/p)^A, with co = A/p.
     co = np.asarray(oil.oil_compressibility(p, 350.0, 30.0, 0.75, 80.0))
-    np.testing.assert_allclose(props.bo, 1.25 * np.exp(co * (10e6 - p)), rtol=1e-12)
+    np.testing.assert_allclose(props.bo, 1.25 * (10e6 / p) ** (co * p), rtol=1e-12)
     np.testing.assert_allclose(props.oil_compressibility, co, rtol=1e-12)
     assert np.all(np.diff(np.asarray(props.bo)) < 0.0)
     assert np.all(np.asarray(props.bo) < 1.25)
@@ -441,7 +442,8 @@ def test_trube_route_brill_beggs_example_2_2() -> None:
     """Brill & Beggs (1991) Example 2.2: γ_o,60 = 0.79, p_b,60 = 2150 psia -> T_pc = 860 °R;
     c_o = 2.08e-5 /psi at 2150 psia and 200 °F (the book takes p_b from Lasater; rodlift,
     like Trube, from Standing, which gives about 6 % less)."""
-    assert float(oil._trube_tpc(np.array(0.79), np.array(2150.0))) == pytest.approx(860.0, abs=3.0)
+    tpc = oil._trube_tpc(np.array(0.79), np.array(2150.0), stacklevel=2)
+    assert float(tpc) == pytest.approx(860.0, abs=3.0)
     co = oil.oil_compressibility(
         u.psi_to_pa(2150.0),
         u.degf_to_k(200.0),

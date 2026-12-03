@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from refdata import assert_close, load_reference, tolerance
+from refdata import ReferenceBlackOil, assert_close, load_reference, tolerance
 from rodlift import units as u
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.pvt import (
@@ -299,23 +299,24 @@ _SKIPPED_WITHOUT_GAS = _GAS_FIELDS
 )
 def test_black_oil(cases: list[dict[str, Any]]) -> None:
     f = cases[0]["fluid"]
-    fluid = BlackOil(
-        api=f["api"],
-        gas_sg=f["gas_sg"],
-        gor=float(u.scf_per_stb_to_m3_per_m3(f["gor"])),
-        water_cut=f["water_cut"],
-        water_sg=f["water_sg"],
-        y_n2=f["y_n2"],
-        y_co2=f["y_co2"],
-        y_h2s=f["y_h2s"],
-        separator=Separator(
+    kwargs: dict[str, Any] = {
+        "api": f["api"],
+        "gas_sg": f["gas_sg"],
+        "gor": float(u.scf_per_stb_to_m3_per_m3(f["gor"])),
+        "water_cut": f["water_cut"],
+        "water_sg": f["water_sg"],
+        "y_n2": f["y_n2"],
+        "y_co2": f["y_co2"],
+        "y_h2s": f["y_h2s"],
+        "separator": Separator(
             pressure=float(u.psi_to_pa(f["p_sep"])), temperature=float(u.degf_to_k(f["t_sep"]))
         ),
-        correlations=Correlations(**f["correlations"]),
-    )
+        "correlations": Correlations(**f["correlations"]),
+    }
     p = u.psi_to_pa(_col(cases, "inputs", "p"))
     t = u.degf_to_k(_col(cases, "inputs", "t"))
-    props = fluid.properties(p, t)
+    # The reference's oil volume above the bubble point; rodlift's own is checked below.
+    props = ReferenceBlackOil(**kwargs).properties(p, t)
     rtol, atol = tolerance("black_oil")
     saturated = np.asarray(props.bubble_point) > np.asarray(p)
     for name, conv in _FIELD_CONVERSIONS.items():
@@ -327,3 +328,12 @@ def test_black_oil(cases: list[dict[str, Any]]) -> None:
             mask = ~saturated & (f["gor"] > 0.0)
             got, ref = got[mask], ref[mask]
         assert_close(got, ref, rtol, atol, name)
+    if f["gor"] > 0.0 and f["correlations"]["oil_compressibility"] == "vazquez_beggs":
+        # With co = A/p the reference's Bo = Bob exp[co (pb - p)] gives Bob, and rodlift
+        # compresses it by the integral of co from the bubble point: Bo = Bob (pb/p)^A.
+        above = ~saturated
+        x = _col(cases, "inputs", "p")[above]  # psia
+        pb, co, bo = (_col(cases, "outputs", name)[above] for name in ("pb", "co", "bo"))
+        integrated = bo * np.exp(np.maximum(co * x, 0.0) * np.log(pb / x) - co * (pb - x))
+        own = np.asarray(BlackOil(**kwargs).properties(p, t).bo, dtype=float)[above]
+        assert_close(own, integrated, rtol, atol, "bo of rodlift")

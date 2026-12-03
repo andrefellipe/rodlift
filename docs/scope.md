@@ -17,7 +17,8 @@ each one has been checked.
 - **Laboratory PVT tables** (`PVTTable`) replace the Rs and Bo correlations up to the
   table's bubble point; they are not extrapolated above it. There the oil is
   undersaturated: Rs is held at its bubble-point value, and Bo follows the table's own
-  rows up to the last one and the oil-compressibility correlation beyond it. Rs is kept
+  rows up to the last one; beyond it the oil is compressed by the integral of the
+  oil-compressibility correlation from the last row. Rs is kept
   between zero and the producing GOR; a table whose Rs at the bubble point differs from
   the producing GOR by more than 1 % is reported with a `RodliftWarning` when the fluid
   is created.
@@ -118,8 +119,9 @@ each one has been checked.
   closed; the tubing is anchored or not. With the valves closed the fluid keeps the
   composition it had at the intake: its free gas follows the gas law and none of it
   dissolves in the fraction of a second that the compression lasts (Takacs 2015), and
-  the oil is compressed with the fluid's oil-compressibility correlation (fitted to oils
-  above their bubble point, and generous for a gas-free oil at low pressure). The
+  the oil is compressed by the integral of the fluid's oil-compressibility correlation,
+  as `BlackOil` compresses an oil above its bubble point (the correlations were fitted to
+  such oils, and are generous for an oil with little or no gas at low pressure). The
   liquid rate is the liquid taken in over the effective plunger stroke; a pump through
   whose valves no fluid goes, such as a gas-locked pump, has the status
   `"not_pumping"`. Not modelled: gas and liquid separating inside the barrel, the

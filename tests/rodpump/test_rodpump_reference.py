@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from refdata import load_reference, tolerance
+from refdata import ReferenceBlackOil, load_reference, tolerance
 from rodlift import units
 from rodlift.exceptions import RodliftWarning
 from rodlift.pvt import BlackOil, Correlations, Separator
@@ -64,7 +64,7 @@ def run_case(x: dict[str, Any]) -> RodPumpResult:
         gas_separation_efficiency=x["separation"],
     )
     motion = SurfaceMotion(stroke_length=x["stroke"], strokes_per_minute=x["spm"])
-    fluid = BlackOil(
+    fluid = ReferenceBlackOil(  # the reference's oil volume above the bubble point
         api=x["api"],
         gas_sg=x["gas_sg"],
         gor=x["gor"],

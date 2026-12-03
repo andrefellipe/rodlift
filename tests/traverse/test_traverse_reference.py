@@ -9,10 +9,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-from refdata import load_reference, tolerance
+from refdata import ReferenceBlackOil, load_reference, tolerance
 from rodlift import units as u
 from rodlift.exceptions import RodliftWarning
-from rodlift.pvt import BlackOil, Correlations, Separator
+from rodlift.pvt import Correlations, Separator
 from rodlift.traverse import Pipe, TraverseResult, pressure_traverse
 
 CASES = load_reference("traverse", "gradient_traverse")["cases"]
@@ -21,7 +21,7 @@ P_ATM = u.pa_to_psi(u.P_STANDARD)
 
 def _run(x: dict[str, Any]) -> TraverseResult:
     bsw = x["bsw"] / 100.0
-    fluid = BlackOil(
+    fluid = ReferenceBlackOil(  # the reference's oil volume above the bubble point
         api=x["api"],
         gas_sg=x["sgg"],
         gor=float(u.scf_per_stb_to_m3_per_m3(x["rgl"] / (1.0 - bsw))),

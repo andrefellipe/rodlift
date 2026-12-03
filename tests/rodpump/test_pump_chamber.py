@@ -29,9 +29,9 @@ from hypothesis import strategies as st
 
 from rodlift import units
 from rodlift.exceptions import ConvergenceWarning, RodliftWarning, SimulationWarning
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, Correlations
 from rodlift.pvt.gas import z_factor
-from rodlift.pvt.oil import oil_compressibility
+from rodlift.pvt.oil import OilCompressibilityMethod, oil_compressibility
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -189,6 +189,25 @@ def test_liquid_follows_its_compressibility() -> None:
     # Compressed by 2 % from 1.5 to 11 MPa: the oil by the Vazquez-Beggs compressibility
     # of a gas-free oil, the water by the default 4.9e-10 1/Pa.
     assert volume[0] / volume[-1] == pytest.approx(1.0204, abs=2e-4)
+
+
+@pytest.mark.parametrize(("method", "rtol"), [("vazquez_beggs", 1e-14), ("trube", 2e-8)])
+def test_undersaturated_oil_is_compressed_as_the_fluid_model_compresses_it(
+    method: OilCompressibilityMethod, rtol: float
+) -> None:
+    """Above the bubble point the chamber holds the oil of :class:`BlackOil`: no free gas.
+
+    Both integrate the compressibility; Trube's chart is integrated exactly by the fluid
+    model and by the trapezoidal rule in ln p over the pressures of the chamber.
+    """
+    fluid = BlackOil(
+        api=30.0, gas_sg=0.75, gor=5.0, water_cut=0.0,
+        correlations=Correlations(oil_compressibility=method),
+    )  # fmt: skip
+    assert float(fluid.bubble_point(TEMPERATURE)) < INTAKE
+    pressure, volume = _law(fluid, points=513)
+    bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=rtol)
 
 
 @pytest.mark.parametrize("name", ["some gas", "gassy"])

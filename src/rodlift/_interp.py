@@ -2,7 +2,8 @@
 
 Unlike :func:`numpy.interp`, values outside the tabulated range are *linearly
 extrapolated* from the nearest segment, which is how chart-based correlations are
-conventionally evaluated in production-engineering software.
+conventionally evaluated in production-engineering software. :func:`loglog_integral`
+integrates a chart read on log-log axes exactly, cell by cell.
 """
 
 from __future__ import annotations
@@ -71,3 +72,56 @@ def interp2(
     a = f00 + (f01 - f00) * tx
     b = f10 + (f11 - f10) * tx
     return np.asarray(a + (b - a) * tz, dtype=np.float64)
+
+
+def loglog_integral(
+    z: ArrayLike,
+    x_lo: ArrayLike,
+    x_hi: ArrayLike,
+    zp: ArrayLike,
+    log10_xp: ArrayLike,
+    log10_table: ArrayLike,
+) -> FloatArray:
+    """Exact integral over ``x`` of a log-log chart, ``10**interp2(z, log10 x, ...)``.
+
+    At a fixed ``z`` the charted value is, in each cell of the ``log10_xp`` axis, a power
+    of ``x``: ``f = f(a) (x/a)**b``, with ``b`` the slope of ``log10 f`` against
+    ``log10 x`` in that cell (the first and the last cell reach ``x → 0`` and ``x → ∞``,
+    since :func:`interp2` extrapolates them). Over the part ``[a, c]`` of
+    ``[x_lo, x_hi]`` inside a cell the integral is ``a f(a) L φ((b + 1) L)``, with
+    ``L = ln(c/a)`` and ``φ(w) = (eʷ − 1)/w``, a form that needs no special case at
+    ``b = −1``. Every term is non-negative, so the sum over the cells has no cancellation.
+
+    Parameters
+    ----------
+    z
+        Chart parameter (the rows), broadcast with ``x_lo`` and ``x_hi``.
+    x_lo, x_hi
+        Limits of the integral, ``0 < x_lo <= x_hi``; the result is 0 where they are
+        equal.
+    zp, log10_xp, log10_table
+        The chart, as :func:`interp2` takes it: rows at ``zp``, columns at
+        ``log10_xp`` (log10 of the abscissa) and ``log10_table``, log10 of the charted
+        value, of shape ``(len(zp), len(log10_xp))``. Any order, distinct values.
+    """
+    za, lo, hi = np.broadcast_arrays(as_array(z), as_array(x_lo), as_array(x_hi))
+    zpa, xpa, tab = as_array(zp), as_array(log10_xp), as_array(log10_table)
+    zo, xo = np.argsort(zpa), np.argsort(xpa)
+    zpa, xpa, tab = zpa[zo], xpa[xo], tab[np.ix_(zo, xo)]
+
+    # log10 f at every column of the chart, at this z (rows as interp2 takes them).
+    i = _segment(zpa, za)
+    tz = (za - zpa[i]) / (zpa[i + 1] - zpa[i])
+    row = tab[i] + (tab[i + 1] - tab[i]) * tz[..., None]
+    slope = np.diff(row, axis=-1) / np.diff(xpa)  # d ln f / d ln x in each cell
+    knots = np.log(10.0) * xpa  # ln x at the columns
+    lower = np.concatenate(([-np.inf], knots[1:-1]))  # cell j: lower[j] <= ln x <= upper[j]
+    upper = np.concatenate((knots[1:-1], [np.inf]))
+    s_lo = np.clip(np.log(lo)[..., None], lower, upper)
+    s_hi = np.clip(np.log(hi)[..., None], lower, upper)
+    span = s_hi - s_lo  # zero in the cells that the interval does not reach
+    ln_f = np.log(10.0) * row[..., :-1] + slope * (s_lo - knots[:-1])  # ln f at s_lo
+    w = (slope + 1.0) * span
+    safe = np.where(w == 0.0, 1.0, w)
+    phi = np.where(w == 0.0, 1.0, np.expm1(safe) / safe)
+    return np.asarray(np.sum(np.exp(ln_f + s_lo) * span * phi, axis=-1), dtype=np.float64)

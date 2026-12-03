@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import tomllib
 from functools import cache
@@ -10,6 +11,9 @@ from typing import Any
 
 import numpy as np
 import numpy.typing as npt
+
+from rodlift._typing import ArrayLike, as_array, to_output
+from rodlift.pvt import BlackOil, FluidProperties, oil
 
 REFERENCE_DIR = Path(__file__).parent / "reference"
 
@@ -49,3 +53,36 @@ def assert_close(
     a = np.asarray(actual, dtype=float)
     e = np.asarray(expected, dtype=float)
     np.testing.assert_allclose(a, e, rtol=rtol, atol=atol, err_msg=label)
+
+
+class ReferenceBlackOil(BlackOil):
+    """:class:`BlackOil` with the volume of the reference's oil above its bubble point.
+
+    rodlift integrates the compressibility from the bubble point,
+    ``Bo = Bob exp(−∫ co dp)``; the reference takes it at the pressure itself,
+    ``Bo = Bob exp[co(p) (pb − p)]`` (Brill & Beggs 1991, p. 2-9b). With this fluid the
+    reference data still check every other property and what is computed from them.
+    The oil keeps its mass: its density follows its volume.
+    """
+
+    def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
+        props = super().properties(pressure, temperature)
+        if self.gor <= 0.0 or self.pvt_table is not None:
+            return props
+        p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))
+        pb = as_array(props.bubble_point)
+        bob = as_array(
+            oil.saturated_oil_fvf(
+                self.gor,
+                t,
+                self.api,
+                self.gas_sg,
+                method=self.correlations.oil_fvf,
+                separator=self.separator,
+            )
+        )
+        co = np.nan_to_num(as_array(props.oil_compressibility))  # NaN where saturated
+        bo = as_array(props.bo)
+        reference = np.where(p >= pb, bob * np.exp(co * (pb - p)), bo)
+        density = as_array(props.oil_density) * bo / reference
+        return dataclasses.replace(props, bo=to_output(reference), oil_density=to_output(density))
