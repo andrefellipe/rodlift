@@ -305,7 +305,7 @@ def test_rod_pump_tagging_at_the_balance_is_not_ok() -> None:
     assert r.status == "pump_tagging"
     assert r.pump.status == "pump_tagging"
     assert r.pump.pump_displacement == 0.0
-    assert -1e-6 < r.pump.min_valve_spacing < 0.0
+    assert -1e-4 < r.pump.min_valve_spacing < 0.0  # a few hundredths of a millimetre
     assert 1.3e6 < r.intake_pressure < 1.6e6
     assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
     # Just above it the pump runs and delivers clearly more than the inflow.

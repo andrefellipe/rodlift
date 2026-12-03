@@ -922,8 +922,9 @@ class _RodModel:
 _MAX_CYCLES: Final = 100
 """Cap on the number of cycles when running to a periodic state."""
 _PERIODIC_TOL: Final = 1e-3
-"""Largest change of the surface loads over a cycle, relative to their range, at which
-the default run stops."""
+"""Tolerance of the default run on what its cycle still has to change before it is
+periodic: the surface loads relative to their range, the effective plunger stroke and the
+smallest valve spacing relative to the polished-rod stroke (see ``_is_periodic``)."""
 _NO_FLOW: Final = 1e-9
 """Plunger travel with a valve open, as a fraction of the polished-rod stroke, at or below
 which the valve counts as closed for the whole cycle."""
@@ -941,6 +942,30 @@ class _CycleRun:
     discharged: float
     min_valve_spacing: float  # smallest in the last cycle, m (negative: past the standing valve)
     cycle: int  # cycles simulated
+    # Largest relative change over the last cycle (see ``_cycle_change``), and whether a
+    # run that was to stop by itself did so before the largest number of cycles.
+    change: float
+    settled: bool
+
+
+def _is_periodic(change: float, before: float) -> bool:
+    """Whether a run whose cycle changed by ``change``, after ``before``, may stop.
+
+    Two conditions, both against ``_PERIODIC_TOL``. The cycle changed by no more than
+    the tolerance; and so will all the cycles to come together, if the changes go on
+    shrinking in the same ratio: ``change · r / (1 − r)`` with ``r = change / before``.
+    The second one keeps a slowly drifting run going: a pump with much free gas close
+    to its tagging limit changes by a part in a thousand per cycle for a hundred
+    cycles, and ends a tenth of its stroke away from where it was. A change a hundred
+    times below the tolerance is accepted without the ratio (rounding, or a cycle that
+    repeats only every other time).
+    """
+    if change <= 1e-2 * _PERIODIC_TOL:
+        return True
+    if not change < before or change > _PERIODIC_TOL:
+        return False
+    ratio = change / before
+    return change * ratio / (1.0 - ratio) <= _PERIODIC_TOL
 
 
 def _run_cycles(
@@ -967,6 +992,12 @@ def _run_cycles(
     # the last cycle is judged. ``lowest`` is the lowest bottom of the chamber in the
     # cycle (see ``_RodModel.floor``): zero unless the plunger passed the valve.
     u_min, u_max, lowest = math.inf, -math.inf, 0.0
+    stroke_length = float(np.ptp(position[1 : n + 1]))
+    # Fluid taken in and lowest point of the plunger in the cycle before, and the
+    # changes of the last two cycles.
+    taken_in, low = math.nan, math.nan
+    change, before = math.inf, math.inf
+    settled = not adaptive
     cycle = 0
     while cycle < n_max:
         cycle += 1
@@ -981,10 +1012,24 @@ def _run_cycles(
             lowest = min(lowest, model.floor)
             model.track_extremes()
             card[:, step - 1] = (position[step], model.surface_load, model.u_pump, model.pump_load)
-        if adaptive and cycle >= n_min:
-            change = float(np.max(np.abs(card[1] - previous)))
-            if change <= _PERIODIC_TOL * float(np.ptp(card[1])):
-                break
+        # How much the cycle differs from the one before: the surface loads relative to
+        # their range, and the fluid taken in and the lowest point of the plunger
+        # relative to the polished-rod stroke. The surface card alone settles long
+        # before the pump chamber of a pump close to gas lock does.
+        bottom = min(u_min, lowest)
+        if cycle > 1:
+            before, change = (
+                change,
+                max(
+                    float(np.max(np.abs(card[1] - previous))) / (float(np.ptp(card[1])) or 1.0),
+                    abs(model.admitted - taken_in) * model.tab_w[0] / stroke_length,
+                    abs(bottom - low) / stroke_length,
+                ),
+            )
+        taken_in, low = model.admitted, bottom
+        if adaptive and cycle >= n_min and _is_periodic(change, before):
+            settled = True
+            break
     tagged = lowest < 0.0
     return _CycleRun(
         card,
@@ -997,6 +1042,8 @@ def _run_cycles(
         # lowest point that the plunger reached.
         min_valve_spacing=lowest if tagged else u_min,
         cycle=cycle,
+        change=change,
+        settled=settled,
     )
 
 
@@ -1053,13 +1100,16 @@ def _warn_about_result(
     *,
     free_gas: float,
     min_valve_spacing: float,
+    drift: float | None,
 ) -> None:
     """Warn about results that are not a normal, periodic pumping cycle.
 
     ``previous`` holds the surface loads of the cycle before the last; ``cycles`` is
     ``(cycles simulated, largest number of cycles)``; ``free_gas`` is the free-gas
-    fraction of the fluid admitted at the intake (used for a pump that does not pump)
-    and ``min_valve_spacing`` the smallest valve spacing of the last cycle, m.
+    fraction of the fluid admitted at the intake (used for a pump that does not pump),
+    ``min_valve_spacing`` the smallest valve spacing of the last cycle, m, and ``drift``
+    the relative change of the last cycle of a run that was to stop by itself and did
+    not (``None`` otherwise).
     """
     cycle, n_cycles = cycles
     if status == "pump_tagging":
@@ -1105,7 +1155,19 @@ def _warn_about_result(
             SimulationWarning,
             stacklevel=3,
         )
-    if n_cycles > 1:
+    if drift is not None:
+        warnings.warn(
+            f"the run did not become periodic in {cycle} cycles: the last one still differs "
+            f"from the one before by {100.0 * drift:.2g} % (the largest of the changes of "
+            "the surface loads, relative to their range, and of the effective plunger "
+            "stroke and the smallest valve spacing, relative to the polished-rod stroke). "
+            "The result is that of the last cycle and may be far from the periodic one, "
+            "as for a pump with much free gas close to its tagging limit; pass cycles to "
+            "run longer",
+            ConvergenceWarning,
+            stacklevel=3,
+        )
+    elif n_cycles > 1:
         change = float(np.max(np.abs(card[1] - previous)))
         if change > 0.01 * float(np.ptp(card[1])):
             warnings.warn(
@@ -1176,8 +1238,12 @@ def simulate(
         inverse, respectively.
     cycles
         Number of cycles to simulate (the last one is returned). Default: run until
-        the surface card is periodic (its loads change by less than 0.1 % of their
-        range over a cycle), at least 15 s plus one cycle and at most 100 cycles.
+        the cycle is periodic, at least 15 s plus one cycle and at most 100 cycles.
+        Periodic means that the cycle differs from the one before by less than 0.1 %,
+        and that the cycles to come would add less than 0.1 % more if the differences
+        went on shrinking as they do: in the surface loads relative to their range,
+        and in the effective plunger stroke and the smallest valve spacing relative to
+        the polished-rod stroke.
     damping_factor
         Gibbs' dimensionless damping factor.
     water_compressibility
@@ -1204,8 +1270,10 @@ def simulate(
     Warns
     -----
     ConvergenceWarning
-        If the surface card still changes by more than 1 % of its load range over the
-        last cycle (increase ``cycles``).
+        If the run does not become periodic in 100 cycles, as can happen for a pump
+        with much free gas close to its tagging limit; or, with ``cycles`` given, if
+        the surface card still changes by more than 1 % of its load range over the
+        last cycle. In both cases, increase ``cycles``.
     UnitsWarning
         If a pressure or temperature looks like psi/bar or °C/°F.
     SimulationWarning
@@ -1353,6 +1421,7 @@ def simulate(
         (run.cycle, n_max),
         free_gas=free_gas,
         min_valve_spacing=float(run.min_valve_spacing),
+        drift=None if run.settled else float(run.change),
     )
     return RodPumpResult(
         surface_position=card[0].copy(),
