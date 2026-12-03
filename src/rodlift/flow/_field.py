@@ -59,6 +59,7 @@ class FieldState:
     z: float
     glr: float  # scf/STB
     liquid_sg: float
+    flow_area: float | None = None  # ft² (None: a circular pipe of diameter d)
 
     # Derived
     @property
@@ -81,6 +82,8 @@ class FieldState:
     @property
     def area(self) -> float:
         """ft²."""
+        if self.flow_area is not None:
+            return self.flow_area
         return math.pi * self.d**2 / 4.0
 
     @property
@@ -166,6 +169,7 @@ def to_field(s: FlowState) -> FieldState:
         z=s.z,
         glr=s.gas_liquid_ratio / units.SCF_PER_STB,
         liquid_sg=s.liquid_sg_standard,
+        flow_area=None if s.flow_area is None else s.flow_area / ft**2,
     )
 
 

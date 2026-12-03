@@ -74,7 +74,7 @@ from rodlift.rodpump.intake import (
 )
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
-from rodlift.traverse import Pipe, pressure_traverse
+from rodlift.traverse import Pipe, PipeSection, pressure_traverse
 
 __all__ = [
     "RodPumpResult",
@@ -216,10 +216,13 @@ def discharge_pressure(
 ) -> float:
     """Pump discharge pressure from a flowing traverse down the tubing-rod annulus, Pa.
 
-    The tubing flow is computed with the hydraulic diameter of the annulus around the
-    bottom rod section and the gas left after downhole separation (see
-    :func:`~rodlift.rodpump.pump_fluid`), which needs the pump ``intake_pressure`` (Pa)
-    when ``gas_separation_efficiency`` is positive.
+    The flow is that in the annulus between the tubing and the rods, one section for each
+    section of the rod string: the velocities are those over the area of the annulus,
+    and the correlation is evaluated with its hydraulic diameter (see
+    :class:`~rodlift.traverse.PipeSection`). The fluid is the produced one less the gas
+    vented downhole (see :func:`~rodlift.rodpump.pump_fluid`), which needs the pump
+    ``intake_pressure`` (Pa) when ``gas_separation_efficiency`` is positive. The traverse
+    chooses its steps (see :func:`~rodlift.traverse.pressure_traverse`).
 
     Parameters
     ----------
@@ -277,7 +280,7 @@ def discharge_pressure(
     ...     pump_temperature=340.0, surface_temperature=300.0,
     ... )
     >>> round(p / 1e6, 2)  # MPa
-    8.5
+    8.47
     """
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
@@ -294,10 +297,21 @@ def discharge_pressure(
         tubing_fluid = fluid
     _check_rods_fit(rods, tubing)
     depth = rods.length
-    hydraulic = tubing.inner_diameter - rods.sections[-1].diameter
-    segments = min(max(int(depth / units.FT / 328.0), 1), 99)
+    # The pipe goes from the pump up; the rod sections are listed from the top down.
+    annulus = Pipe(
+        tuple(
+            PipeSection(
+                length=section.length,
+                inclination=math.pi / 2,
+                diameter=tubing.inner_diameter,
+                roughness=roughness,
+                inner_string_diameter=section.diameter,
+            )
+            for section in reversed(rods.sections)
+        )
+    )
     r = pressure_traverse(
-        Pipe.vertical_well(depth, hydraulic, roughness),
+        annulus,
         tubing_fluid,
         liquid_rate=liquid_rate,
         pressure=wellhead_pressure,
@@ -305,7 +319,6 @@ def discharge_pressure(
         inlet_temperature=pump_temperature,
         outlet_temperature=surface_temperature,
         method=method,
-        segments=segments,
     )
     if not r.complete:
         reached = float(r.distance[0] - r.distance[-1])
@@ -1333,7 +1346,7 @@ def simulate(
     >>> round(result.liquid_rate * 86400, 1)  # m³/d at stock-tank conditions
     26.6
     >>> round(result.peak_polished_rod_load / 1e3, 1)  # kN
-    38.4
+    38.3
     """
     _check_rods_fit(rods, tubing)
     _check_inputs(

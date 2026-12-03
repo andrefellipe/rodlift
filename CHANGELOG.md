@@ -26,8 +26,23 @@ All notable changes to this project are documented here. The format follows
   now stops where that happens, not at the last segment end before it. **Results of
   traverses without `segments`, and of `tubing_outflow`, change**, by tens of kPa where
   the equal segments were wrong; a traverse takes about 2.6 times as long as with 50
-  segments. Pass `segments` for equal segments as before (the reference data use them);
-  `discharge_pressure` of the rod-pump simulator still does.
+  segments. Pass `segments` for equal segments as before (the reference data use them).
+- **The tubing above a rod pump had half its flow area** (#69). `discharge_pressure`,
+  and with it `simulate` and `rod_pump_operating_point` when no discharge pressure is
+  given, described the tubing as a pipe whose diameter was the tubing inner diameter
+  less the diameter of the bottom rod section. That is the hydraulic diameter, right
+  for friction, but the flow area of such a pipe is about half that of the annulus
+  (2⅞ in tubing, ¾ in rods), so the velocities were twice too high; and the bottom rod
+  section stood for the whole string, so that 1 cm of 1½ in sinker bars under ⅞ in and
+  ¾ in rods raised the discharge pressure from 6.7 to 11.0 MPa in a 1,500 m well with
+  gas. The tubing is now an annulus around each rod section, with the velocities of its
+  true area and the hydraulic diameter for the correlation, and the traverse chooses
+  its steps. **Rod-pump results computed without a `discharge_pressure` change.** In a
+  1,500 m well with 2⅞ in tubing and ¾ in rods: without gas, 14.72 to 14.71 MPa at
+  5 m³/d and 15.18 to 14.85 MPa at 100 m³/d; at a gas-oil ratio of 200 m³/m³, 4.15 to
+  5.88 MPa at 5 m³/d (less velocity, more liquid holdup) and 8.21 to 6.47 MPa at
+  100 m³/d (less friction). A string that ends in sinker bars no longer needs a
+  `discharge_pressure` of its own.
 - **Measured viscosities and a pour point were ignored without a word** (#137).
   `BlackOil` takes measured dead-oil viscosities (`viscosity_reference`) and a pour
   point (`pour_point`), but only three dead-oil viscosity methods use them, and the
@@ -83,6 +98,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `PipeSection.inner_string_diameter`: the outside diameter of a string inside the pipe
+  (rods in the tubing, or tubing in the casing). The section is then the annulus around
+  it: `PipeSection.area` and `PipeSection.hydraulic_diameter` give its flow area and
+  hydraulic diameter, and `pressure_traverse` uses them. `FlowState.flow_area` carries
+  the area to the correlations that use mass rates.
 - `error_tolerance`, an argument of `pressure_traverse`: the error allowed in each step,
   as a fraction of the pressure (default 1e-4), when the traverse chooses its steps.
 - `TraverseResult.pressure_error`: the estimate of the error of the end pressure that

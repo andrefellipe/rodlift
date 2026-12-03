@@ -288,7 +288,12 @@ DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
 
 
 def _pumped(
-    tubing_id: float, tubing_od: float, plunger: float, motion: SurfaceMotion, viscosity: float
+    tubing_id: float,
+    tubing_od: float,
+    plunger: float,
+    motion: SurfaceMotion,
+    viscosity: float,
+    discharge_pressure: float | None = None,
 ) -> RodPumpResult:
     r = simulate(
         TWO_TAPERS,
@@ -301,6 +306,7 @@ def _pumped(
         pump_temperature=340.0,
         surface_temperature=300.0,
         damping_viscosity=viscosity,
+        discharge_pressure=discharge_pressure,
         points_per_cycle=400,
     )
     assert r.status == "ok"
@@ -349,7 +355,8 @@ def test_effective_compression_is_reported() -> None:
     its effective load turns negative well above the pump (the pump end itself stays at
     zero), and the design fails although the Goodman loading is evaluated as usual.
     """
-    r = _pumped(2.992, 3.5, 2.25, SurfaceMotion(stroke_length=3.0, strokes_per_minute=12.0), 0.5)
+    fast = SurfaceMotion(stroke_length=3.0, strokes_per_minute=12.0)
+    r = _pumped(2.992, 3.5, 2.25, fast, 0.5, discharge_pressure=15.18e6)
     assert r.min_effective_load is not None
     assert r.min_effective_load[0] == 0.0
     worst = int(np.argmin(r.min_effective_load))

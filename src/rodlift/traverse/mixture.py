@@ -103,10 +103,12 @@ def flow_state(
     FlowState
         In-situ flow conditions in the section, SI units: superficial velocities (m/s),
         phase densities (kg/m³), viscosities (Pa·s), surface tension (N/m), the pipe
-        diameter, roughness (m) and inclination (rad from horizontal) and the stream
+        diameter (the hydraulic diameter of an annulus, with its flow area), roughness
+        (m) and inclination (rad from horizontal) and the stream
         data some correlations need. With no free gas, ``vsg`` is 0.
     """
-    area = section.diameter**2 * 3.141592653589793 / 4.0
+    area = section.area
+    annulus = section.inner_string_diameter > 0.0
     bo, bw, bg = _f(properties.bo), _f(properties.bw), _f(properties.bg)
     rs, rw = _f(properties.rs), _f(properties.rw)
     q_oil = rates.oil * bo
@@ -130,7 +132,7 @@ def flow_state(
         vsl,
         _f(properties.oil_density),
         _f(properties.water_density),
-        diameter=section.diameter,
+        diameter=section.hydraulic_diameter,
         inclination=section.inclination,
         mu_liquid=mu_l,
         method=liquid_density_method,
@@ -143,7 +145,7 @@ def flow_state(
         mu_l=mu_l,
         mu_g=_f(properties.gas_viscosity),
         sigma=sigma,
-        diameter=section.diameter,
+        diameter=section.hydraulic_diameter,
         roughness=section.roughness,
         inclination=section.inclination,
         pressure=pressure,
@@ -155,4 +157,5 @@ def flow_state(
         gas_liquid_ratio=fluid.gor * (1.0 - fluid.water_cut),
         liquid_sg_standard=fluid.oil_sg * (1.0 - fluid.water_cut)
         + fluid.water_sg * fluid.water_cut,
+        flow_area=area if annulus else None,
     )

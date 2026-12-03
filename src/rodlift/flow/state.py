@@ -61,7 +61,8 @@ class FlowState:
     sigma
         Gas-liquid surface tension, N/m.
     diameter
-        Pipe inside diameter, m.
+        Pipe inside diameter, m. For a conduit that is not a circular pipe (an annulus),
+        its hydraulic diameter, with ``flow_area`` given.
     roughness
         Absolute pipe roughness, m.
     inclination
@@ -88,6 +89,10 @@ class FlowState:
         acceleration term from the change in kinetic energy across a segment.
     segment_length
         Length of that segment, m.
+    flow_area
+        Cross-sectional area open to the flow, m², when it is not that of a circular
+        pipe of ``diameter`` (an annulus): the superficial velocities refer to it, and
+        the correlations that use mass rates get them from it. Default: π·diameter²/4.
     """
 
     vsl: float
@@ -111,6 +116,7 @@ class FlowState:
     upstream: FlowState | None = field(default=None, repr=False, compare=False)
     downstream: FlowState | None = field(default=None, repr=False, compare=False)
     segment_length: float = math.nan
+    flow_area: float | None = None
 
     def __post_init__(self) -> None:
         for name in ("vsl", "vsg", "roughness"):
@@ -159,7 +165,9 @@ class FlowState:
     # ------------------------------------------------------------------ #
     @property
     def area(self) -> float:
-        """Pipe cross-sectional area, m²."""
+        """Cross-sectional area open to the flow, m²."""
+        if self.flow_area is not None:
+            return self.flow_area
         return math.pi * self.diameter**2 / 4.0
 
     @property

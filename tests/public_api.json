@@ -118,7 +118,8 @@
     "liquid_sg_standard",
     "upstream",
     "downstream",
-    "segment_length"
+    "segment_length",
+    "flow_area"
    ],
    "init": [
     "vsl:KEYWORD_ONLY",
@@ -141,7 +142,8 @@
     "liquid_sg_standard:KEYWORD_ONLY=nan",
     "upstream:KEYWORD_ONLY=None",
     "downstream:KEYWORD_ONLY=None",
-    "segment_length:KEYWORD_ONLY=nan"
+    "segment_length:KEYWORD_ONLY=nan",
+    "flow_area:KEYWORD_ONLY=None"
    ],
    "members": {
     "area": "property",
@@ -1527,15 +1529,19 @@
     "length",
     "inclination",
     "diameter",
-    "roughness"
+    "roughness",
+    "inner_string_diameter"
    ],
    "init": [
     "length:KEYWORD_ONLY",
     "inclination:KEYWORD_ONLY",
     "diameter:KEYWORD_ONLY",
-    "roughness:KEYWORD_ONLY=4.572e-05"
+    "roughness:KEYWORD_ONLY=4.572e-05",
+    "inner_string_diameter:KEYWORD_ONLY=0.0"
    ],
    "members": {
+    "area": "property",
+    "hydraulic_diameter": "property",
     "rise": "property"
    }
   },

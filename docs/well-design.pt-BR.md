@@ -100,9 +100,9 @@ for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
 que imprime (`spm` são ciclos por minuto, e `intake` é a pressão de sucção)
 
 ```text
-1.5 in,  8.0 spm: 138.7 bbl/d, intake  839 psi
-1.75 in,  8.0 spm: 165.5 bbl/d, intake  666 psi
-2.0 in,  8.0 spm: 183.5 bbl/d, intake  529 psi
+1.5 in,  8.0 spm: 137.7 bbl/d, intake  845 psi
+1.75 in,  8.0 spm: 165.1 bbl/d, intake  669 psi
+2.0 in,  8.0 spm: 183.2 bbl/d, intake  531 psi
 2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
 ```
 
@@ -112,7 +112,7 @@ de influxo vai se achatando em direção ao seu máximo de 225 bbl/d, de modo qu
 maiores acrescentariam pouco.
 
 Quanto menor a pressão de sucção, maior a parcela de gás livre no que entra na bomba:
-45 % do volume a 427 psi, contra 20 % a 839 psi. Esse gás é comprimido antes que a
+45 % do volume a 427 psi, contra 20 % a 845 psi. Esse gás é comprimido antes que a
 válvula de passeio abra, e o que resta entre as válvulas se expande antes que a válvula
 de pé abra; assim, a bomba admite fluido em 92 % do seu curso no último projeto, contra
 99 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo.
@@ -145,7 +145,7 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 67.2)
+fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 67.1)
 fast.speed_loading_percent       # % da velocidade crítica (cerca de 55)
 ```
 
@@ -156,7 +156,7 @@ mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 63 % da sua capacidad
 ```python
 slow = check_unit(2.0, 8.0)
 slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 63)
-slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 48)
+slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 48.6)
 slow.speed_loading_percent       # % da velocidade crítica (cerca de 44)
 ```
 
@@ -170,12 +170,12 @@ compensar):
 ```python
 op = designs[2.0, 8.0]
 op.status                        # "ok": bomba e reservatório em equilíbrio
-op.rate / BPD                    # bbl/d (cerca de 183.5)
-op.intake_pressure / PSI         # psi (cerca de 529)
+op.rate / BPD                    # bbl/d (cerca de 183.2)
+op.intake_pressure / PSI         # psi (cerca de 531)
 op.slippage / BPD                # escorregamento no pistão, bbl/d (cerca de 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10313)
-result.effective_pump_stroke / result.pump_stroke   # parte do curso em que a bomba admite fluido (cerca de 95 %)
+result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10349)
+result.effective_pump_stroke / result.pump_stroke   # parte do curso em que a bomba admite fluido (cerca de 94.5 %)
 ```
 
 ## 5. As hastes suportam?
@@ -225,7 +225,7 @@ survey = pump_intake_pressure(
 survey.intake_pressure / PSI     # psi (cerca de 459)
 ```
 
-Aqui o registro dá cerca de 459 psi, contra os 529 psi do projeto: a bomba rebaixa o
+Aqui o registro dá cerca de 459 psi, contra os 531 psi do projeto: a bomba rebaixa o
 poço mais do que o previsto. Uma pressão de sucção bem acima do valor de
 projeto indicaria que a bomba não está entregando o esperado (bomba gasta, interferência
 de gás, vazamento); uma pressão próxima dele confirma o projeto.
