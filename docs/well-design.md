@@ -96,9 +96,9 @@ for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
 which prints
 
 ```text
-1.5 in,  8.0 spm: 138.7 bbl/d, intake  839 psi
-1.75 in,  8.0 spm: 165.5 bbl/d, intake  666 psi
-2.0 in,  8.0 spm: 183.5 bbl/d, intake  529 psi
+1.5 in,  8.0 spm: 137.7 bbl/d, intake  845 psi
+1.75 in,  8.0 spm: 165.1 bbl/d, intake  669 psi
+2.0 in,  8.0 spm: 183.2 bbl/d, intake  531 psi
 2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
 ```
 
@@ -107,7 +107,7 @@ The 2 in plunger at 10 strokes/min produces the most, about 195 bbl/d; the inflo
 is flattening towards its 225 bbl/d maximum, so larger pumps would add little.
 
 The lower the intake pressure, the more of what enters the pump is free gas: 45 % of the
-volume at 427 psi, against 20 % at 839 psi. That gas is compressed before the travelling
+volume at 427 psi, against 20 % at 845 psi. That gas is compressed before the travelling
 valve opens, and what is left between the valves expands before the standing valve
 opens, so the pump takes in fluid over 92 % of its stroke in the last design, against
 99 % in the first. The rates above are the liquid that comes in over that effective
@@ -140,7 +140,7 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # gearbox, % of its rating (about 67.2)
+fast.torque_loading_percent      # gearbox, % of its rating (about 67.1)
 fast.speed_loading_percent       # % of the critical speed (about 55)
 ```
 
@@ -151,7 +151,7 @@ at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pum
 ```python
 slow = check_unit(2.0, 8.0)
 slow.torque_loading_percent      # gearbox, % of rating (about 63)
-slow.structure_loading_percent   # structure, % of rating (about 48)
+slow.structure_loading_percent   # structure, % of rating (about 48.6)
 slow.speed_loading_percent       # % of the critical speed (about 44)
 ```
 
@@ -164,12 +164,12 @@ remains available, within the ratings, if the extra production is worth it):
 ```python
 op = designs[2.0, 8.0]
 op.status                        # "ok": pump and reservoir balance
-op.rate / BPD                    # bbl/d (about 183.5)
-op.intake_pressure / PSI         # psi (about 529)
+op.rate / BPD                    # bbl/d (about 183.2)
+op.intake_pressure / PSI         # psi (about 531)
 op.slippage / BPD                # plunger slippage, bbl/d (about 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10313)
-result.effective_pump_stroke / result.pump_stroke   # part of the stroke that takes in fluid (about 95 %)
+result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10349)
+result.effective_pump_stroke / result.pump_stroke   # part of the stroke that takes in fluid (about 94.5 %)
 ```
 
 ## 5. Can the rods carry it?
@@ -218,7 +218,7 @@ survey = pump_intake_pressure(
 survey.intake_pressure / PSI     # psi (about 459)
 ```
 
-Here the survey gives about 459 psi against the 529 psi of the design: the pump draws
+Here the survey gives about 459 psi against the 531 psi of the design: the pump draws
 the well down more than predicted. An intake pressure well above the design
 value would mean the pump is not delivering what was expected (worn pump, gas interference, a leak); one near it confirms the design.
 `rodlift.rodpump.diagnose` then turns a measured surface card into a pump card to find

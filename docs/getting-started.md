@@ -131,7 +131,7 @@ result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d delivered (about 21.9)
 result.pump_stroke                             # plunger stroke in the barrel, m (about 2.3)
 result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
-result.min_valve_spacing                       # smallest distance between the valves, m (about 0.384)
+result.min_valve_spacing                       # smallest distance between the valves, m (about 0.38)
 ```
 
 The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
@@ -270,7 +270,7 @@ rods_check.in_compression    # (False, False): no section goes into effective co
 rods_check.ok                # True: within the allowable stress, and no section in compression
 
 unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56)
+unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56.7)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
 

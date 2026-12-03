@@ -1056,7 +1056,11 @@ def test_stop_rule_bounds_what_is_left(change: float, ratio: float) -> None:
 def _near_gas_lock(
     dead_space: float, **kw: Any
 ) -> tuple[RodPumpResult, list[warnings.WarningMessage]]:
-    """A 1,830 m well with 0.5 MPa at the intake of a pump that takes in mostly gas."""
+    """A 1,830 m well with 0.5 MPa at the intake of a pump that takes in mostly gas.
+
+    The discharge pressure is given: how close the pump is to gas lock depends on it to
+    the fourth digit, and these tests are not about the tubing.
+    """
     rods = RodString(
         (RodSection(length=1830.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN
     )
@@ -1074,6 +1078,7 @@ def _near_gas_lock(
             pump_temperature=363.0,
             surface_temperature=305.0,
             damping_viscosity=0.0072,
+            discharge_pressure=16.51326e6,
             **kw,
         )
     return result, [w for w in caught if issubclass(w.category, ConvergenceWarning)]

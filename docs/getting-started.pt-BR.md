@@ -134,7 +134,7 @@ result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d produzidos (cerca de 21.9)
 result.pump_stroke                             # curso do pistão na camisa, m (cerca de 2.3)
 result.effective_pump_stroke                   # a parte dele em que a bomba admite fluido, m (cerca de 2.1)
-result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.384)
+result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.38)
 ```
 
 A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
@@ -277,7 +277,7 @@ rods_check.in_compression    # (False, False): nenhuma seção entra em compress
 rods_check.ok                # True: dentro da tensão admissível, e sem seção em compressão
 
 unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
-unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56)
+unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56.7)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
 ```
 

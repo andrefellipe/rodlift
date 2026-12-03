@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from refdata import load_reference, tolerance
+from rodlift import units
 from rodlift.exceptions import RodliftWarning
 from rodlift.pvt import BlackOil, Correlations, Separator
 from rodlift.rodpump import (
@@ -19,8 +20,11 @@ from rodlift.rodpump import (
     RodString,
     SurfaceMotion,
     Tubing,
+    free_gas_fraction,
+    pump_fluid,
     simulate,
 )
+from rodlift.traverse import Pipe, pressure_traverse
 
 CASES = load_reference("rodpump", "dynamometer")["cases"]
 
@@ -71,6 +75,7 @@ def run_case(x: dict[str, Any]) -> RodPumpResult:
     )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
+        discharge = reference_discharge_pressure(x, rods, tubing, pump, motion, fluid)
         return simulate(
             rods,
             tubing,
@@ -82,9 +87,52 @@ def run_case(x: dict[str, Any]) -> RodPumpResult:
             pump_temperature=x["pump_t"],
             surface_temperature=x["surface_t"],
             damping_viscosity=x["viscosity"],
+            discharge_pressure=discharge,
             points_per_cycle=int(x["points"]),
             cycles=int(15.0 / motion.period + 1.0),  # the reference's fixed cycle count
         )
+
+
+def reference_discharge_pressure(
+    x: dict[str, float],
+    rods: RodString,
+    tubing: Tubing,
+    pump: Pump,
+    motion: SurfaceMotion,
+    fluid: BlackOil,
+) -> float:
+    """Discharge pressure as the reference computes it, Pa.
+
+    The reference takes the tubing as a pipe whose diameter is the hydraulic diameter
+    around the bottom rod section (flow area and all), in equal segments of about 100 m.
+    ``discharge_pressure`` uses the annulus around each rod section and chooses its
+    steps, so the pressure of the reference is computed here and given to ``simulate``;
+    its comparison with the reference data checks the traverse and the fluid model.
+    """
+    separation = pump.gas_separation_efficiency
+    apparent = pump.area * motion.stroke_length * motion.strokes_per_minute / 60.0
+    alpha = free_gas_fraction(
+        fluid, x["intake_p"], x["pump_t"], gas_separation_efficiency=separation
+    )
+    in_tubing = (
+        pump_fluid(fluid, x["intake_p"], x["pump_t"], gas_separation_efficiency=separation)
+        if separation > 0.0
+        else fluid
+    )
+    depth = rods.length
+    traverse = pressure_traverse(
+        Pipe.vertical_well(depth, tubing.inner_diameter - rods.sections[-1].diameter, 1.83e-4),
+        in_tubing,
+        liquid_rate=apparent * (1.0 - float(alpha)),
+        pressure=x["wellhead_p"],
+        start="outlet",
+        inlet_temperature=x["pump_t"],
+        outlet_temperature=x["surface_t"],
+        method="hagedorn_brown_modified",
+        segments=min(max(int(depth / units.FT / 328.0), 1), 99),
+    )
+    assert traverse.complete
+    return traverse.end_pressure
 
 
 def _id(i: int, c: dict[str, Any]) -> str:

@@ -114,6 +114,7 @@ WELLS = {
     GASSY: Well(
         string((600.0, 0.875), (900.0, 0.75)),
         fluid=BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.0),
+        conditions={"discharge_pressure": 9.25e6},
     ),
     # The case that the earlier grid could not resolve below 770 points per cycle.
     SINKER_BARS: Well(

@@ -521,7 +521,7 @@ def test_rod_pump_operating_point_above_the_gas_lock() -> None:
 
     At 1.5 MPa and below (77 % of free gas and more) no fluid goes through the valves.
     A weak reservoir is drawn down towards that pressure, and the search ends just above
-    it, at 2.1 MPa, where the pump takes in fluid over a third of its stroke and
+    it, at 2.15 MPa, where the pump takes in fluid over a third of its stroke and
     delivers what the reservoir supplies.
     """
     gassy = BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.0)
@@ -539,10 +539,10 @@ def test_rod_pump_operating_point_above_the_gas_lock() -> None:
     assert low.status == "not_pumping"
     assert r.status == "ok"
     assert r.pump.status == "ok"
-    assert r.intake_pressure == pytest.approx(2.08e6, rel=0.02)
+    assert r.intake_pressure == pytest.approx(2.15e6, rel=0.02)
     assert r.pump.liquid_rate == pytest.approx(r.rate, rel=2e-3)
     assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
-    assert r.pump.effective_pump_stroke == pytest.approx(0.365 * r.pump.pump_stroke, rel=0.05)
+    assert r.pump.effective_pump_stroke == pytest.approx(0.33 * r.pump.pump_stroke, rel=0.05)
 
 
 def test_rod_pump_warnings_of_the_returned_simulation_only(

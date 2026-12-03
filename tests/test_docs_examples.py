@@ -147,4 +147,4 @@ def test_translation_matches_the_english_page(page: Path) -> None:
 
 def test_translations_are_found() -> None:
     assert len(TRANSLATIONS) >= 7
-    assert "(cerca de 183.5)" in (ROOT / "docs/well-design.pt-BR.md").read_text(encoding="utf-8")
+    assert "(cerca de 183.2)" in (ROOT / "docs/well-design.pt-BR.md").read_text(encoding="utf-8")

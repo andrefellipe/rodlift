@@ -28,6 +28,7 @@ from rodlift.rodpump import (
     simulate,
 )
 from rodlift.rodpump.damping import annulus_k1, annulus_k2
+from rodlift.traverse import Pipe, PipeSection, pressure_traverse
 
 IN = 0.0254
 RODS = RodString(
@@ -231,7 +232,8 @@ def test_free_gas_reduces_liquid_rate() -> None:
     below the liquid fraction of the displacement.
     """
     dead = run()
-    gassy = run(fluid=GASSY, intake_pressure=1.0e6)
+    # Against 4.83 MPa above the pump (a light column: most of the gas goes up the tubing).
+    gassy = run(fluid=GASSY, intake_pressure=1.0e6, discharge_pressure=4.83e6)
     assert free_gas_fraction(GASSY, 1.0e6, 340.0) == pytest.approx(0.93, abs=0.005)
     assert gassy.status == "ok"
     assert gassy.effective_pump_stroke == pytest.approx(0.44 * gassy.pump_stroke, rel=0.05)
@@ -283,8 +285,8 @@ def test_rod_string_too_short_for_any_grid_is_an_error() -> None:
 
 
 def test_discharge_pressure_needs_a_complete_traverse() -> None:
-    # Near-sonic gas flow at a low wellhead pressure is outside the Olujic method: the
-    # traverse stops at the wellhead, whose pressure is not the discharge pressure.
+    # Gas at a low wellhead pressure, faster than the critical flow of the Olujic method:
+    # the traverse stops at the wellhead, whose pressure is not the discharge pressure.
     rods = RodString(
         (RodSection(length=800.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
     )
@@ -297,9 +299,11 @@ def test_discharge_pressure_needs_a_complete_traverse() -> None:
     }
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
-        with pytest.raises(InvalidInputError, match=r"'out_of_correlation_domain', 0 m of 800 m"):
+        with pytest.raises(InvalidInputError, match=r"'critical_flow', 0 m of 800 m"):
             discharge_pressure(rods, TUBING, gassy, method="olujic", **kw)
-        assert discharge_pressure(rods, TUBING, gassy, **kw) > 2.0e5  # the default method
+        # The same stream leaving at 3 MPa is far below critical flow.
+        kw["wellhead_pressure"] = 3.0e6
+        assert discharge_pressure(rods, TUBING, gassy, method="olujic", **kw) > 3.0e6
 
 
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
@@ -546,3 +550,88 @@ def test_discharge_pressure_error_names_the_reason_of_the_stop() -> None:
             )  # fmt: skip
     assert "there is no discharge pressure" in str(error.value)
     assert "fluid properties" not in str(error.value)
+
+
+# --------------------------------------------------------------------------- #
+# The tubing above the pump: an annulus around each rod section
+# --------------------------------------------------------------------------- #
+LIVE_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=100.0, water_cut=0.3)
+TUBING_FLOW: dict[str, Any] = {
+    "liquid_rate": 20.0 / 86400.0, "wellhead_pressure": 1.0e6, "pump_temperature": 340.0,
+    "surface_temperature": 300.0,
+}  # fmt: skip
+
+
+def tapered(*sections: tuple[float, float]) -> RodString:
+    """Rod string from (length m, diameter in) pairs, top first."""
+    return RodString(
+        tuple(RodSection(length=length, diameter=d * IN) for length, d in sections),
+        polished_rod_diameter=1.25 * IN,
+    )
+
+
+def test_discharge_pressure_is_the_traverse_of_the_annulus_around_each_rod_section() -> None:
+    rods = tapered((750.0, 0.875), (750.0, 0.75))
+    # The pipe is listed from the pump up: the bottom rod section comes first.
+    annulus = Pipe(
+        tuple(
+            PipeSection(
+                length=750.0,
+                inclination=math.pi / 2,
+                diameter=TUBING.inner_diameter,
+                roughness=1.83e-4,
+                inner_string_diameter=d * IN,
+            )
+            for d in (0.75, 0.875)
+        )
+    )
+    expected = pressure_traverse(
+        annulus, LIVE_OIL, liquid_rate=TUBING_FLOW["liquid_rate"], pressure=1.0e6, start="outlet",
+        inlet_temperature=340.0, outlet_temperature=300.0, method="hagedorn_brown_modified",
+    )  # fmt: skip
+    assert expected.status == "ok"
+    assert discharge_pressure(rods, TUBING, LIVE_OIL, **TUBING_FLOW) == expected.end_pressure
+    # The order of the sections matters: the wider gap is where the gas takes more room.
+    upside_down = tapered((750.0, 0.75), (750.0, 0.875))
+    other = discharge_pressure(upside_down, TUBING, LIVE_OIL, **TUBING_FLOW)
+    assert other != pytest.approx(expected.end_pressure, rel=1e-4)
+
+
+def test_short_section_of_sinker_bars_hardly_changes_the_discharge_pressure() -> None:
+    """Each rod section counts for its own length (issue #69).
+
+    One centimetre of 1 1/2 in bars under these rods used to give their diameter to the
+    whole tubing: 11.0 MPa in the place of 6.7.
+    """
+    plain = discharge_pressure(
+        tapered((750.0, 0.875), (750.0, 0.75)), TUBING, LIVE_OIL, **TUBING_FLOW
+    )
+    stub = discharge_pressure(
+        tapered((750.0, 0.875), (749.99, 0.75), (0.01, 1.5)), TUBING, LIVE_OIL, **TUBING_FLOW
+    )
+    assert plain == pytest.approx(6.83e6, rel=0.01)
+    assert stub == pytest.approx(plain, rel=1e-4)
+    # A hundred metres of them do count, for a hundred metres.
+    bars = discharge_pressure(
+        tapered((750.0, 0.875), (650.0, 0.75), (100.0, 1.5)), TUBING, LIVE_OIL, **TUBING_FLOW
+    )
+    assert 1e-3 < abs(bars / plain - 1.0) < 0.1
+
+
+def test_dead_oil_at_a_low_rate_is_the_static_column_whatever_the_rods() -> None:
+    thin = discharge_pressure(tapered((1500.0, 0.625)), TUBING, DEAD_OIL, **TUBING_FLOW)
+    thick = discharge_pressure(tapered((1500.0, 1.125)), TUBING, DEAD_OIL, **TUBING_FLOW)
+    assert thick == pytest.approx(thin, rel=2e-3)
+    assert thick > thin  # a little more friction in the narrower gap
+
+
+def test_simulation_takes_its_discharge_pressure_from_that_traverse() -> None:
+    rods = tapered((750.0, 0.875), (745.0, 0.75), (5.0, 1.5))
+    r = run(rods=rods, fluid=LIVE_OIL, intake_pressure=3.0e6)
+    expected = discharge_pressure(
+        rods, TUBING, LIVE_OIL,
+        liquid_rate=PUMP.area * MOTION.stroke_length * MOTION.strokes_per_minute / 60.0
+        * (1.0 - float(free_gas_fraction(LIVE_OIL, 3.0e6, 340.0))),
+        wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
+    )  # fmt: skip
+    assert r.discharge_pressure == expected

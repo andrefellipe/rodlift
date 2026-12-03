@@ -153,13 +153,15 @@ mostra, método por método, como cada um foi conferido.
   solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
   na proporção do passo de tempo.
 - **Pressão de descarga.** Quando não é informada, a pressão de descarga da bomba vem de
-  um perfil de pressão na coluna de produção, descrita como um tubo cujo diâmetro é o
-  diâmetro interno da coluna menos o diâmetro da seção de hastes de fundo, em todo o
-  comprimento. A área de escoamento fica então em cerca da metade da real (para coluna de
-  2⅞ in e hastes de ¾ in), o que pouco importa para óleo morto e importa muito para poços
-  com gás; e uma coluna de hastes que termina em hastes pesadas leva o diâmetro delas
-  para toda a coluna de produção (16,9 contra 15,1 MPa em um exemplo de 1.500 m). Nos
-  dois casos, informe `discharge_pressure`.
+  um perfil de pressão no anular entre a coluna de produção e as hastes, com um trecho
+  para cada seção da coluna de hastes. As velocidades são as da área do anular, e a
+  correlação é avaliada com o diâmetro hidráulico dele (diâmetro interno da coluna menos
+  o diâmetro das hastes) no lugar do diâmetro do tubo. Luvas, guias de hastes e o
+  movimento das hastes ficam de fora, assim como o que distingue um anular de um tubo
+  com o seu diâmetro hidráulico (em escoamento laminar, um fator de atrito até 1,5 vez
+  maior com as hastes centralizadas e menor com as hastes encostadas na coluna). Para um
+  óleo muito viscoso, em que o atrito é grande parte da pressão, informe uma
+  `discharge_pressure` medida ou calculada à parte.
 
 ## Desempenho do influxo e análise nodal
 
