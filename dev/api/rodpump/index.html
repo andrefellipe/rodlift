@@ -10449,6 +10449,14 @@ conditions at the top of Gibbs' damped wave equation [Gibbs1963]_</p>
   (exact for the continuous equation). <code>fourier_terms</code> truncates the series, which
   filters noise but rounds the corners of the card.</li>
 </ul>
+<p>Both methods amplify the short waves of the polished-rod position: a harmonic of the
+position enters the pump load multiplied by its frequency, and by a factor that grows
+with the damping and the depth. In a measured card those short waves are noise, since
+the motion that a pumping unit gives the polished rod is smooth: 10 harmonics describe
+it within a millionth of the stroke for a beam unit. So only the first
+<code>position_harmonics</code> of the position are used, 20 by default; the load keeps all of
+its harmonics, which carry the corners of the pump card and whose noise is not
+amplified.</p>
 <p>Loads are split into a static part in equilibrium with gravity and the fluid pressure and
 a dynamic part that obeys the wave equation. The static part is that of
 :func:<code>~rodlift.rodpump.simulate</code>: the rod weight in air (times the string's weight
@@ -10701,6 +10709,7 @@ cannot buckle it. <code>None</code> for a result built without it.</p>
     <span class="n">method</span><span class="p">:</span> <span class="n">DiagnosticMethod</span> <span class="o">=</span> <span class="s2">"finite_difference"</span><span class="p">,</span>
     <span class="n">fourier_terms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">resample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">position_harmonics</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DiagnosticResult</span>
 </code></pre></div>
 
@@ -10884,7 +10893,9 @@ sets the pressure forces on the pump end and at taper junctions.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Number of harmonics kept by the Fourier method (default: all).</p>
+                <p>Number of harmonics of position and load kept by the Fourier method (default:
+all). Cutting the load rounds the corners of the pump card; to keep noise in
+the position out, <code>position_harmonics</code> is enough.</p>
               </div>
             </td>
             <td>
@@ -10907,6 +10918,29 @@ input times.</p>
             </td>
             <td>
                   <code>1</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>position_harmonics</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of harmonics of the polished-rod position that are used, with either
+method; the rest is taken for measurement noise, which the calculation would
+amplify (2 mm of noise on a 1,500-point card otherwise puts an error of 20 to
+40 % of the fluid load into the pump card). The default of 20 keeps the motion
+of a beam pumping unit within a billionth of the stroke. Raise it for a motion
+with sharp reversals, such as that of a long-stroke unit (which 20 harmonics
+describe within about 0.01 % of the stroke); <code>None</code> uses the position as
+given. The load always keeps all its harmonics.</p>
+              </div>
+            </td>
+            <td>
+                  <code>20</code>
             </td>
           </tr>
       </tbody>
@@ -10977,6 +11011,7 @@ the pump card from a simulated surface card.</p>
     <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">P_ATM</span><span class="p">,</span>
     <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
     <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span>
+    <span class="n">position_harmonics</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
 </code></pre></div>
 
@@ -11152,6 +11187,23 @@ power of the pump card computed without damping.</p>
             </td>
             <td>
                   <code>30</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>position_harmonics</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of harmonics of the polished-rod position that are used, as in
+:func:<code>diagnose</code> (<code>None</code>: all).</p>
+              </div>
+            </td>
+            <td>
+                  <code>20</code>
             </td>
           </tr>
       </tbody>

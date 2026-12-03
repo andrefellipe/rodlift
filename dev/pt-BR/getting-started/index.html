@@ -1595,6 +1595,13 @@ espaçadas no tempo ao longo de um ciclo (aqui, a carta simulada):</p>
 <span class="n">pump_card</span><span class="o">.</span><span class="n">pump_stroke</span> <span class="o">/</span> <span class="n">IN</span>              <span class="c1"># curso bruto do pistão, in</span>
 <span class="n">pump_card</span><span class="o">.</span><span class="n">pump_load</span>                     <span class="c1"># carga na haste de fundo ao longo do ciclo, N</span>
 </code></pre></div>
+<p>Uma posição medida traz ruído, que este cálculo amplificaria: 2 mm de ruído em uma
+carta de 1.500 pontos põem na carta de fundo um erro de 20 a 40 % da carga de
+fluido. Por isso <code>diagnose</code> usa apenas os 20 primeiros harmônicos da posição
+(<code>position_harmonics</code>), que contêm por inteiro o movimento de uma unidade de
+bombeio de viga, e a carga completa, cujo ruído não é amplificado. Aumente esse
+número para um movimento com reversões bruscas, como o de uma unidade de curso
+longo.</p>
 </div>
 <p>Por padrão, a simulação continua até que a carta se repita de um ciclo para o outro; um
 <code>ConvergenceWarning</code> informa quando isso não aconteceu.</p>

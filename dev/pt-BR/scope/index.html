@@ -1431,7 +1431,9 @@ mostra, método por método, como cada um foi conferido.</p>
   Fourier, com um coeficiente de amortecimento informado ou estimado a partir da
   potência hidráulica (<code>estimate_damping</code>). O amortecimento é constante ao longo do
   ciclo e a coluna de hastes tem um único material; a conversão de uma carta de carga
-  versus posição em uma série temporal fica a cargo do usuário.</li>
+  versus posição em uma série temporal fica a cargo do usuário. Por padrão, apenas os 20
+  primeiros harmônicos da posição medida são usados, para que o ruído dela não chegue à
+  carta de fundo; a carga é usada como medida.</li>
 <li><strong>Escorregamento no pistão</strong> (<code>plunger_slippage</code>, <code>plunger_clearance</code>): é um cálculo
   à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
   laminar em folgas; <code>simulate</code> não o subtrai da vazão entregue.

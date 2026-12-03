@@ -1590,6 +1590,12 @@ cycle (here the simulated card):</p>
 <span class="n">pump_card</span><span class="o">.</span><span class="n">pump_stroke</span> <span class="o">/</span> <span class="n">IN</span>              <span class="c1"># gross plunger stroke, in</span>
 <span class="n">pump_card</span><span class="o">.</span><span class="n">pump_load</span>                     <span class="c1"># load on the bottom rod over the cycle, N</span>
 </code></pre></div>
+<p>A measured position carries noise, which this calculation would amplify: 2 mm of
+it on a card of 1,500 points puts an error of 20 to 40 % of the fluid load into the
+pump card. <code>diagnose</code> therefore uses only the first 20 harmonics of the position
+(<code>position_harmonics</code>), which hold the motion of a beam pumping unit completely,
+and all of the load, whose noise is not amplified. Raise the number for a motion
+with sharp reversals, such as that of a long-stroke unit.</p>
 </div>
 <p>The default run continues until the card repeats from one cycle to the next; a
 <code>ConvergenceWarning</code> says when it did not.</p>
