@@ -1516,7 +1516,7 @@ calculado em uma única chamada:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d produzidos (cerca de 21.9)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># curso do pistão na camisa, m (cerca de 2.3)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># a parte dele em que a bomba admite fluido, m (cerca de 2.1)</span>
-<span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># menor distância entre as válvulas, m (cerca de 0.385)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># menor distância entre as válvulas, m (cerca de 0.384)</span>
 </code></pre></div>
 <p>A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
 volume admitido é gás livre, que precisa ser comprimido antes que a válvula de passeio
@@ -1531,10 +1531,10 @@ válvulas. A simulação tem então o <code>status</code> <code>"not_pumping"</c
 um aviso que indica o bloqueio de gás.</p>
 <p><code>dead_space</code> é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
-posição, aqui 11,5 cm, e <code>min_valve_spacing</code> é a distância que resta. Com
+posição, aqui 11,6 cm, e <code>min_valve_spacing</code> é a distância que resta. Com
 <code>dead_space=0.05</code> o pistão alcançaria a válvula de pé: o <code>status</code> é <code>"pump_tagging"</code>
-(batida da bomba), a vazão é nula e <code>min_valve_spacing</code> vale −0,042, o espaçamento entre
-as válvulas que falta à bomba (4,2 cm).</p>
+(batida da bomba), a vazão é nula e <code>min_valve_spacing</code> vale −0,040, o espaçamento entre
+as válvulas que falta à bomba (4,0 cm).</p>
 <p>Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">plunger_slippage</span>

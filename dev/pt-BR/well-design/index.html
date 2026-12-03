@@ -1411,7 +1411,7 @@ vêm da mesma simulação:</p>
 </code></pre></div>
 <p>que imprime (<code>spm</code> são ciclos por minuto, e <code>intake</code> é a pressão de sucção)</p>
 <div class="highlight"><pre><span></span><code>1.5 in,  8.0 spm: 138.7 bbl/d, intake  839 psi
-1.75 in,  8.0 spm: 165.4 bbl/d, intake  667 psi
+1.75 in,  8.0 spm: 165.5 bbl/d, intake  666 psi
 2.0 in,  8.0 spm: 183.5 bbl/d, intake  529 psi
 2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
 </code></pre></div>
@@ -1448,14 +1448,14 @@ manivela é o de 88,3 in calculado acima):</p>
 
 
 <span class="n">fast</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
-<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 67.1)</span>
+<span class="n">fast</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 67.2)</span>
 <span class="n">fast</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % da velocidade crítica (cerca de 55)</span>
 </code></pre></div>
 <p>A 10 ciclos/min o redutor trabalha a cerca de dois terços da sua capacidade nominal e a
 unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a
-mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 62 % da sua capacidade:</p>
+mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 63 % da sua capacidade:</p>
 <div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
-<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 62)</span>
+<span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 63)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># estrutura, % da capacidade nominal (cerca de 48)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % da velocidade crítica (cerca de 44)</span>
 </code></pre></div>
@@ -1471,7 +1471,7 @@ compensar):</p>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="n">PSI</span>         <span class="c1"># psi (cerca de 529)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">slippage</span> <span class="o">/</span> <span class="n">BPD</span>                <span class="c1"># escorregamento no pistão, bbl/d (cerca de 1.1)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span>
-<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># pico de carga na haste polida, lbf (cerca de 10305)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">LBF</span>  <span class="c1"># pico de carga na haste polida, lbf (cerca de 10313)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># parte do curso em que a bomba admite fluido (cerca de 95 %)</span>
 </code></pre></div>
 <h2 id="5-as-hastes-suportam">5. As hastes suportam?<a class="headerlink" href="#5-as-hastes-suportam" title="Permanent link">&para;</a></h2>

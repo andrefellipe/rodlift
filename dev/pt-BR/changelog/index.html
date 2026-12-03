@@ -2201,19 +2201,32 @@
   low, without a warning. The run now also compares the effective plunger stroke and
   the smallest valve spacing from cycle to cycle, and stops only when the cycles still
   to come would add less than the tolerance if the changes went on shrinking as they
-  do. A run that reaches 100 cycles without that gives a <code>ConvergenceWarning</code> (in the
-  well above the rate is then within 1 %). Wells that settle fast are not affected: of
-  160 random runs 10 changed, by less than 0.1 % of the load range, at no cost in time.</li>
+  do. A run that reaches 100 cycles without that gives a <code>ConvergenceWarning</code>. Wells
+  that settle fast are not affected: of 160 random runs 10 changed, by less than 0.1 %
+  of the load range, at no cost in time.</li>
+<li><strong>The rod-fluid damping follows the travelling valve, not the direction of the
+  plunger</strong> (#127). The two sets of damping coefficients describe two flows in the
+  tubing: with the travelling valve closed the plunger carries the fluid column, which
+  moves with it, and with the valve open the rods move through fluid that only they
+  displace. They were chosen by the sign of the plunger velocity. That gave the wrong
+  set while the fluid in the chamber is compressed on the way down (the valve is still
+  closed), and it made the results jump: a plunger held exactly at rest on its chamber
+  while the rods take the fluid load kept the downstroke set, and one that crept up by
+  a micrometre took the other, 0.2 % of the load range apart. <strong>Every rod-pump result
+  changes</strong>: in 160 random runs the peak polished-rod load moves by 0.03 % (median) and
+  by 0.3 % or less in nine of ten; with a viscous fluid (0.1 Pa·s) and free gas it moves
+  by up to 4 %. The rod-pump reference data were regenerated with the same rule in the
+  reference implementation.</li>
 <li><strong>Pump tagging is judged on the periodic cycle</strong> (#64). <code>simulate</code> stopped at the
   first time step in which the plunger reached the standing valve, in any cycle. A run
   starts from rest, and at a high pumping speed its first cycles reach lower than the
   periodic cycle does: on a 1,500 m well at 12 strokes/min the plunger of a pump with
-  15.5 cm between its valves travels 16.8 cm below its position at rest in the second
-  cycle of the run and 14.3 cm in the periodic cycle, and the pump was reported as
+  15.5 cm between its valves travels 16.7 cm below its position at rest in the second
+  cycle of the run and 14.2 cm in the periodic cycle, and the pump was reported as
   tagging because of a transient of the calculation. The run now goes on to the
   periodic cycle, and the status <code>"pump_tagging"</code> says that the plunger reaches the
   valve in the last cycle simulated. In the operating-point example of the tests the
-  tagging limit moves from an intake pressure of 1.64 MPa to 1.43 MPa.</li>
+  tagging limit moves from an intake pressure of 1.64 MPa to 1.44 MPa.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2233,10 +2246,6 @@
   time step with the valves closed. With 7.5 times the time steps of 0.3.1, a default
   run of a 1,300 m well at 8 strokes/min takes 0.04 s against 0.06 to 0.12 s, and the
   search of <code>rod_pump_operating_point</code> 0.4 s against 1.1 s.</li>
-<li><strong>Damping of a plunger at rest.</strong> The rod-fluid damping depends on the direction of
-  the plunger. A plunger that stands still (held by a chamber full of liquid, or before
-  the first stress wave reaches it) now keeps the direction in which it last moved; a
-  velocity of exactly zero used to count as upward.</li>
 <li><strong>What a run with pump tagging returns</strong> (#64). The contact of the plunger and the
   standing valve is not modelled. A plunger that reaches the valve now takes the bottom
   of the pump chamber down with it, so the run is that of the same pump with the
@@ -2249,7 +2258,7 @@
   <code>pump_stroke</code>, <code>pump_displacement</code> and <code>liquid_rate</code> are still 0, and the warning
   gives the distance. A tagging run now takes as long as any other (it used to stop in
   its first or second cycle), so an operating-point search that crosses the tagging
-  limit takes longer: 1.4 s against 0.9 s in the example of the tests.</li>
+  limit takes longer: 1.2 s against 0.9 s in the example of the tests.</li>
 <li><strong><code>rod_pump_operating_point</code> gives its own warning for a pump that tags</strong> where it
   would balance the reservoir (#64). The simulation that it returns is the one at the
   tagging limit, where the plunger just reaches the valve: its <code>min_valve_spacing</code> is
