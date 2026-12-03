@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import math
+import tracemalloc
 from typing import Any
 
+import numpy as np
 import pytest
 
 from rodlift.exceptions import InvalidInputError, UnitsWarning
-from rodlift.pvt import BlackOil, Correlations, oil
+from rodlift.pvt import BlackOil, Correlations, gas, oil
 
 
 @pytest.mark.parametrize(
@@ -174,3 +176,35 @@ def test_function_takes_data_that_its_method_does_not_use() -> None:
     assert with_data == plain
     with pytest.raises(InvalidInputError, match="pour_point must be"):
         _fluid("egbogah_ng_pour_point", pour_point=-5.0)
+
+
+# --------------------------------------------------------------------------- #
+# z-factor of many states
+# --------------------------------------------------------------------------- #
+def test_z_factor_memory_does_not_grow_with_the_number_of_states() -> None:
+    """The scan for the root took 24 kB per state: 1.2 GB for these 50,000."""
+    pressure = np.linspace(1.0e6, 6.0e7, 50_000)
+    tracemalloc.start()
+    try:
+        z = np.asarray(gas.z_factor(pressure, 350.0, gas_sg=0.7))
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert z.shape == pressure.shape
+    assert np.all((z > 0.5) & (z < 1.6))
+    assert peak < 150e6
+
+
+@pytest.mark.parametrize("block", [1, 7, 10**9])
+def test_z_factor_does_not_depend_on_the_size_of_the_blocks(
+    block: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """States are scanned in blocks; each state gets the root it would get alone."""
+    rng = np.random.default_rng(5)
+    ppr = rng.uniform(0.01, 29.0, (4, 60))
+    tpr = rng.uniform(1.05, 3.0, (4, 60))
+    expected = np.asarray(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
+    monkeypatch.setattr(gas, "_SCAN_BLOCK", block)
+    assert np.array_equal(gas.z_factor_dranchuk_abou_kassem(ppr, tpr), expected)
+    alone = gas.z_factor_dranchuk_abou_kassem(float(ppr[2, 17]), float(tpr[2, 17]))
+    assert alone == expected[2, 17]

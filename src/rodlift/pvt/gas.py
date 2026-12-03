@@ -28,6 +28,7 @@ import warnings
 from typing import Final, NamedTuple
 
 import numpy as np
+from numpy.typing import NDArray
 
 from rodlift import units
 from rodlift._deprecate import renamed_arguments
@@ -176,6 +177,40 @@ def _dak_residual(
     return f, df
 
 
+_SCAN_BLOCK: Final = 2048
+"""States scanned at a time for the bracket of the root: the scan evaluates the equation
+at 600 densities for each of them, 10 MB per block and intermediate array."""
+
+
+def _dak_bracket(
+    pr: FloatArray, tr: FloatArray, c: tuple[FloatArray, ...]
+) -> tuple[FloatArray, FloatArray, NDArray[np.bool_]]:
+    """Bracket of the smallest root in reduced density, and whether there is one.
+
+    The equation is scanned on 600 densities in (0, 3]. The states are taken in blocks,
+    so that the memory needed does not grow with their number.
+    """
+    grid = np.linspace(0.0, 3.0, 601)[1:]
+    flat_p, flat_t = pr.ravel(), tr.ravel()
+    flat_c = tuple(ci.ravel() for ci in c)
+    lo, hi = np.empty(flat_p.size), np.empty(flat_p.size)
+    found = np.empty(flat_p.size, dtype=bool)
+    for start in range(0, flat_p.size, _SCAN_BLOCK):
+        block = slice(start, start + _SCAN_BLOCK)
+        f_grid, _ = _dak_residual(
+            grid,
+            flat_t[block, None],
+            flat_p[block, None],
+            tuple(ci[block, None] for ci in flat_c),
+        )
+        sign_change = f_grid >= 0.0
+        found[block] = sign_change.any(axis=-1)
+        k = np.argmax(sign_change, axis=-1)
+        hi[block] = grid[k]
+        lo[block] = np.where(k > 0, grid[np.maximum(k - 1, 0)], 0.0)
+    return lo.reshape(pr.shape), hi.reshape(pr.shape), found.reshape(pr.shape)
+
+
 @renamed_arguments(tol="tolerance", max_iter="max_iterations")
 def z_factor_dranchuk_abou_kassem(
     ppr: ArrayLike, tpr: ArrayLike, *, tolerance: float = 1e-12, max_iterations: int = 100
@@ -229,17 +264,7 @@ def z_factor_dranchuk_abou_kassem(
         )
     c = _dak_terms(tr)
 
-    # Bracket the smallest root: scan reduced density on (0, 3].
-    grid = np.linspace(0.0, 3.0, 601)[1:]
-    shape = (*pr.shape, 1)
-    f_grid, _ = _dak_residual(
-        grid, tr.reshape(shape), pr.reshape(shape), tuple(ci.reshape(shape) for ci in c)
-    )
-    sign_change = f_grid >= 0.0
-    found = sign_change.any(axis=-1)
-    k = np.argmax(sign_change, axis=-1)
-    hi = grid[k]
-    lo = np.where(k > 0, grid[np.maximum(k - 1, 0)], 0.0)
+    lo, hi, found = _dak_bracket(pr, tr, c)
 
     # Safeguarded Newton inside [lo, hi].
     rho = 0.5 * (lo + hi)
