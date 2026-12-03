@@ -112,7 +112,10 @@ def flow_state(
     q_oil = rates.oil * bo
     q_water = rates.water * bw
     q_liq = q_oil + q_water
-    q_gas = max(((fluid.gor - rs) * rates.oil - rw * rates.water) * bg, 0.0)
+    # Free gas at standard conditions; none stays none whatever the gas volume factor is
+    # (far outside the range of the z-factor it is NaN).
+    free_gas = (fluid.gor - rs) * rates.oil - rw * rates.water
+    q_gas = free_gas * bg if free_gas > 0.0 else 0.0
     fw = q_water / q_liq if q_liq > 0 else 0.0
 
     mu_l = _f(

@@ -491,3 +491,58 @@ def test_scalar_results_are_plain_floats() -> None:
     r = run(cycles=2)
     for name in ("liquid_rate", "pump_displacement", "discharge_pressure", "min_valve_spacing"):
         assert type(getattr(r, name)) is float, name
+
+
+def test_discharge_pressure_of_an_oil_that_no_pump_could_lift() -> None:
+    """The example of issue #123: it ended in "vsg must be finite".
+
+    A gas-free 13 °API oil at 20 m³/d up 1,800 m of 2 3/8 in tubing around 3/4 in rods
+    needs 25 MPa for the first 100 m and 185 MPa for 200 m.
+    """
+    rods = RodString(
+        (RodSection(length=1800.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    tubing = Tubing(inner_diameter=1.995 * IN, outer_diameter=2.375 * IN)
+    fluid = BlackOil(
+        api=13.0,
+        gas_sg=0.63,
+        gor=0.0,
+        water_cut=0.0,
+        correlations=Correlations(dead_oil_viscosity="beal", undersaturated_oil_viscosity="beal"),
+    )
+    conditions: dict[str, Any] = {
+        "wellhead_pressure": 4.3e5, "pump_temperature": 325.0, "surface_temperature": 294.0,
+    }  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        with pytest.raises(InvalidInputError, match="out_of_correlation_domain") as error:
+            discharge_pressure(rods, tubing, fluid, liquid_rate=20.0 / 86400.0, **conditions)
+        message = str(error.value)
+        assert "vsg" not in message
+        assert "stopped before the pump" in message
+        assert "more pressure than any pump gives" in message
+        # simulate() computes the same discharge pressure when none is given.
+        with pytest.raises(InvalidInputError, match="out_of_correlation_domain"):
+            simulate(
+                rods, tubing, Pump(plunger_diameter=1.5 * IN, dead_space=0.5),
+                SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0), fluid,
+                intake_pressure=1.5e6, damping_viscosity=0.5, **conditions,
+            )  # fmt: skip
+
+
+def test_discharge_pressure_error_names_the_reason_of_the_stop() -> None:
+    """Critical flow at the wellhead is not a matter of fluid properties: no such hint."""
+    rods = RodString(
+        (RodSection(length=800.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    tubing = Tubing(inner_diameter=1.995 * IN, outer_diameter=2.375 * IN)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        with pytest.raises(InvalidInputError, match="status 'critical_flow'") as error:
+            discharge_pressure(
+                rods, tubing, BlackOil(api=35.0, gas_sg=0.7, gor=5000.0),
+                liquid_rate=500.0 / 86400.0, wellhead_pressure=1.1e5,
+                pump_temperature=330.0, surface_temperature=300.0,
+            )  # fmt: skip
+    assert "there is no discharge pressure" in str(error.value)
+    assert "fluid properties" not in str(error.value)

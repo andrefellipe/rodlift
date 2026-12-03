@@ -51,7 +51,9 @@ mostra, método por método, como cada um foi conferido.
   líquido acima de cerca de 80) ou com vazão de líquido quase nula em trecho descendente, e
   os métodos baseados em uma velocidade de ascensão de bolhas (Aziz, Govier & Fogarasi;
   Hasan & Kabir; Griffith, Lau, Hon & Pearson; o escoamento em golfadas de Orkiszewski)
-  quando o modelo de fluido devolve um gás que não é mais leve que o líquido.
+  quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
+  interrompido com o mesmo status onde o próprio modelo de fluido não fornece
+  propriedades finitas, como o fator z do gás perto de 1 GPa.
 - **As temperaturas** seguem um perfil linear ou o modelo de distância de relaxação de
   Shiu & Beggs; não há balanço de energia acoplado.
 - **Um único tubo.** Um perfil percorre um tubo ou um poço de uma ponta à outra; não há

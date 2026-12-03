@@ -47,7 +47,8 @@ each one has been checked.
   80) or a vanishing liquid rate downhill, and the methods built on a bubble-rise
   velocity (Aziz, Govier & Fogarasi; Hasan & Kabir; Griffith, Lau, Hon & Pearson;
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
-  the liquid.
+  the liquid. A traverse stops with the same status where the fluid model itself gives
+  no finite properties, as for the gas z-factor near 1 GPa.
 - **Temperatures** follow a linear profile or the Shiu & Beggs relaxation-distance
   model; there is no coupled energy balance.
 - **Single pipe.** A traverse follows one pipe or well from end to end; there are no
