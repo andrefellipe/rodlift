@@ -120,10 +120,19 @@ All notable changes to this project are documented here. The format follows
   time step with the valves closed. With 7.5 times the time steps of 0.3.1, a default
   run of a 1,300 m well at 8 strokes/min takes 0.04 s against 0.06 to 0.12 s, and the
   search of `rod_pump_operating_point` 0.4 s against 1.1 s.
-- **Damping of a plunger at rest.** The rod-fluid damping depends on the direction of
-  the plunger. A plunger that stands still (held by a chamber full of liquid, or before
-  the first stress wave reaches it) now keeps the direction in which it last moved; a
-  velocity of exactly zero used to count as upward.
+- **The rod-fluid damping follows the travelling valve, not the direction of the
+  plunger** (#127). The two sets of damping coefficients describe two flows in the
+  tubing: with the travelling valve closed the plunger carries the fluid column, which
+  moves with it, and with the valve open the rods move through fluid that only they
+  displace. They were chosen by the sign of the plunger velocity. That gave the wrong
+  set while the fluid in the chamber is compressed on the way down (the valve is still
+  closed), and it made the results jump: a plunger held exactly at rest on its chamber
+  while the rods take the fluid load kept the downstroke set, and one that crept up by
+  a micrometre took the other, 0.2 % of the load range apart. **Every rod-pump result
+  changes**: in 160 random runs the peak polished-rod load moves by 0.03 % (median) and
+  by 0.3 % or less in nine of ten; with a viscous fluid (0.1 Pa·s) and free gas it moves
+  by up to 4 %. The rod-pump reference data were regenerated with the same rule in the
+  reference implementation.
 - **What a run with pump tagging returns** (#64). The contact of the plunger and the
   standing valve is not modelled. A plunger that reaches the valve now takes the bottom
   of the pump chamber down with it, so the run is that of the same pump with the

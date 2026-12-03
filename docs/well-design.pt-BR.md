@@ -101,7 +101,7 @@ que imprime (`spm` são ciclos por minuto, e `intake` é a pressão de sucção)
 
 ```text
 1.5 in,  8.0 spm: 138.7 bbl/d, intake  839 psi
-1.75 in,  8.0 spm: 165.4 bbl/d, intake  667 psi
+1.75 in,  8.0 spm: 165.5 bbl/d, intake  666 psi
 2.0 in,  8.0 spm: 183.5 bbl/d, intake  529 psi
 2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
 ```
@@ -145,17 +145,17 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 67.1)
+fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 67.2)
 fast.speed_loading_percent       # % da velocidade crítica (cerca de 55)
 ```
 
 A 10 ciclos/min o redutor trabalha a cerca de dois terços da sua capacidade nominal e a
 unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a
-mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 62 % da sua capacidade:
+mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 63 % da sua capacidade:
 
 ```python
 slow = check_unit(2.0, 8.0)
-slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 62)
+slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 63)
 slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 48)
 slow.speed_loading_percent       # % da velocidade crítica (cerca de 44)
 ```
@@ -174,7 +174,7 @@ op.rate / BPD                    # bbl/d (cerca de 183.5)
 op.intake_pressure / PSI         # psi (cerca de 529)
 op.slippage / BPD                # escorregamento no pistão, bbl/d (cerca de 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10305)
+result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10313)
 result.effective_pump_stroke / result.pump_stroke   # parte do curso em que a bomba admite fluido (cerca de 95 %)
 ```
 

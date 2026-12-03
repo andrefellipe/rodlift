@@ -482,9 +482,6 @@ force that holds it; with these weights an error in that force is halved at ever
 step, and growing."""
 
 
-_AT_REST: Final = 1e-9
-"""Plunger speed, m/s, at or below which the plunger counts as at rest when the direction
-of its motion is read (far above rounding, far below any pumping speed)."""
 _CHAMBER_INTERVALS: Final = 256
 """Pressure intervals, of equal ratio, of the table of the chamber fluid's volume between
 the intake and the discharge pressure. The volume is taken as linear in the pressure
@@ -582,8 +579,11 @@ class _RodModel:
         self.dx = self.db / cells
         self.top_mass = float(mass[cells])
         self.load_step = dt / comp  # load change of a cell per unit of velocity difference
-        # Coefficients of the equation of motion of the nodes for each stroke direction
-        # (the rod-fluid damping differs between the upstroke and the downstroke).
+        # Coefficients of the equation of motion of the nodes for the two states of the
+        # travelling valve. The rod-fluid damping differs between them: with the valve
+        # closed the plunger carries the fluid column, which moves with it (the
+        # "upstroke" coefficients); with the valve open the rods move through fluid that
+        # only they displace (the "downstroke" coefficients).
         self._up = self._node_coefficients(mass, d_up)
         self._down = self._node_coefficients(mass, d_down)
 
@@ -602,8 +602,8 @@ class _RodModel:
         self.v = np.zeros(cells + 1)
         self.f = np.zeros(cells)
         self.vp = 0.0  # plunger velocity at the last half time level
-        self.motion = self._up  # coefficients of the direction in which the plunger last moved
         self.pb = float(pressure[-1])  # at rest the travelling valve is open
+        self.valve_open = True  # the travelling valve, after the last step
         self.stv = pump.dead_space - (pd - self.pb) * self.stretch
         self.u_pump = 0.0
         # Fluid in the chamber, measured by the length of chamber that it fills at the
@@ -737,7 +737,9 @@ class _RodModel:
             pb = highest
             floor = min(length, 0.0)
             filled = length - floor
+            self.valve_open = True
         else:
+            self.valve_open = False
             vp = (rhs - w_ahead * (pd - self.psuc) * ap) / ahead
             length = reach + dt * vp - (pd - self.psuc) * self.stretch
             if length - floor >= charge * tab_w[0]:
@@ -769,14 +771,10 @@ class _RodModel:
         top node, which the polished-rod load includes).
         """
         dt, n, v, f = self.dt, self.cells, self.v, self.f
-        # The rod-fluid damping switches with the direction of the plunger; a plunger at
-        # rest (held by a chamber full of liquid, or before the first stress wave
-        # reaches it) keeps the direction in which it last moved.
-        if self.vp > _AT_REST:
-            self.motion = self._up
-        elif self.vp < -_AT_REST:
-            self.motion = self._down
-        keep, gain, ahead, behind, top_damping = self.motion
+        # The rod-fluid damping switches with the travelling valve, not with the
+        # direction of the plunger: while the rods take up the fluid load the plunger is
+        # held by its chamber, at rest or all but, and the valve is closed.
+        keep, gain, ahead, behind, top_damping = self._down if self.valve_open else self._up
         inner = v[1:n]
         inner *= keep
         inner += gain * (f[1:] - f[:-1])

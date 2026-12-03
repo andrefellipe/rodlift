@@ -134,7 +134,7 @@ result.peak_polished_rod_load                  # N
 result.liquid_rate * 86400                     # m³/d produzidos (cerca de 21.9)
 result.pump_stroke                             # curso do pistão na camisa, m (cerca de 2.3)
 result.effective_pump_stroke                   # a parte dele em que a bomba admite fluido, m (cerca de 2.1)
-result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.385)
+result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.384)
 ```
 
 A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
@@ -152,10 +152,10 @@ um aviso que indica o bloqueio de gás.
 
 `dead_space` é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
-posição, aqui 11,5 cm, e `min_valve_spacing` é a distância que resta. Com
+posição, aqui 11,6 cm, e `min_valve_spacing` é a distância que resta. Com
 `dead_space=0.05` o pistão alcançaria a válvula de pé: o `status` é `"pump_tagging"`
-(batida da bomba), a vazão é nula e `min_valve_spacing` vale −0,042, o espaçamento entre
-as válvulas que falta à bomba (4,2 cm).
+(batida da bomba), a vazão é nula e `min_valve_spacing` vale −0,040, o espaçamento entre
+as válvulas que falta à bomba (4,0 cm).
 
 Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:

@@ -426,13 +426,13 @@ def _grid_errors(coarse: RodPumpResult, fine: RodPumpResult) -> dict[str, float]
 # liquid rate, RMS of the surface card over its load range. In the comments, the errors
 # measured at the default grid (and at twice its points) against four times its points.
 GRID_ERRORS = {
-    TWO_TAPERS: (0.2, 0.22, 0.004, 0.11),  # 0.101 (0.005), 0.108 (0.020), 0.0016, 0.052
-    SINKER_BARS: (0.07, 0.14, 0.012, 0.17),  # 0.034 (0.035), 0.036 (0.069), 0.0059, 0.081
-    FOUR_TAPERS: (0.06, 0.07, 0.007, 0.21),  # 0.018 (0.028), 0.034 (0.032), 0.0033, 0.104
-    SINGLE: (0.37, 0.85, 0.001, 0.06),  # 0.183 (0.068), 0.421 (0.130), 0.0003, 0.030
+    TWO_TAPERS: (0.2, 0.22, 0.004, 0.11),  # 0.067 (0.014), 0.149 (0.026), 0.0015, 0.058
+    SINKER_BARS: (0.07, 0.14, 0.012, 0.17),  # 0.039 (0.033), 0.070 (0.082), 0.0061, 0.084
+    FOUR_TAPERS: (0.06, 0.07, 0.007, 0.21),  # 0.015 (0.020), 0.034 (0.049), 0.0035, 0.110
+    SINGLE: (0.37, 0.85, 0.001, 0.06),  # 0.179 (0.066), 0.428 (0.128), 0.0002, 0.030
     EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.907 (0.330), 0.0044, 0.042
-    SOME_GAS: (0.075, 1.3, 0.001, 0.07),  # 0.037 (0.013), 0.665 (0.279), 0.0004, 0.035
-    GASSY: (0.01, 0.2, 0.002, 0.045),  # 0.002 (0.0003), 0.101 (0.062), 0.0006, 0.022
+    SOME_GAS: (0.075, 1.3, 0.0015, 0.07),  # 0.035 (0.014), 0.649 (0.202), 0.0007, 0.037
+    GASSY: (0.01, 0.2, 0.006, 0.045),  # 0.000 (0.0005), 0.102 (0.063), 0.0030, 0.023
 }
 
 
@@ -444,7 +444,7 @@ def test_default_grid_against_finer_grids(name: str) -> None:
     The three runs take the same number of cycles, so that they differ by the grid
     alone. The error of the card as a whole falls in proportion to the time step: a
     third of it is left at twice the points when both are measured against four times
-    the points (0.32 to 0.46 in the wells without free gas; 0.51 and 0.62 in the two
+    the points (0.32 to 0.46 in the wells without free gas; 0.52 and 0.63 in the two
     with it, where the error is already two to five hundredths of a percent at the
     default grid). The peak and the minimum load are single points of the card: their
     errors, a few hundredths of a percent where the card is smooth there, also depend

@@ -97,7 +97,7 @@ which prints
 
 ```text
 1.5 in,  8.0 spm: 138.7 bbl/d, intake  839 psi
-1.75 in,  8.0 spm: 165.4 bbl/d, intake  667 psi
+1.75 in,  8.0 spm: 165.5 bbl/d, intake  666 psi
 2.0 in,  8.0 spm: 183.5 bbl/d, intake  529 psi
 2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
 ```
@@ -140,17 +140,17 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # gearbox, % of its rating (about 67.1)
+fast.torque_loading_percent      # gearbox, % of its rating (about 67.2)
 fast.speed_loading_percent       # % of the critical speed (about 55)
 ```
 
 At 10 strokes/min the gearbox works at about two thirds of its rating and the unit runs
 at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pump gives
-183 bbl/d, 6 % less, with the gearbox at 62 % of its rating:
+183 bbl/d, 6 % less, with the gearbox at 63 % of its rating:
 
 ```python
 slow = check_unit(2.0, 8.0)
-slow.torque_loading_percent      # gearbox, % of rating (about 62)
+slow.torque_loading_percent      # gearbox, % of rating (about 63)
 slow.structure_loading_percent   # structure, % of rating (about 48)
 slow.speed_loading_percent       # % of the critical speed (about 44)
 ```
@@ -168,7 +168,7 @@ op.rate / BPD                    # bbl/d (about 183.5)
 op.intake_pressure / PSI         # psi (about 529)
 op.slippage / BPD                # plunger slippage, bbl/d (about 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10305)
+result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10313)
 result.effective_pump_stroke / result.pump_stroke   # part of the stroke that takes in fluid (about 95 %)
 ```
 
