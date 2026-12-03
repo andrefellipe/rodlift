@@ -1161,6 +1161,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1190,7 +1201,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1356,7 +1367,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1456,7 +1467,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1495,7 +1506,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1573,7 +1584,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_4" class="md-nav__link">
+  <a href="#changed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1695,6 +1706,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1724,7 +1746,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1890,7 +1912,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1990,7 +2012,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2029,7 +2051,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2107,7 +2129,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_4" class="md-nav__link">
+  <a href="#changed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2237,6 +2259,13 @@
 <li><strong>The units warning named the wrong value</strong> (#138). For an array it reported the
   smallest element, not the one outside the range ("pressure = 1e+06 Pa is outside
   5000-1e+09 Pa"); it now reports the first value that is outside.</li>
+</ul>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Memory of <code>z_factor</code></strong> (#139). The search for the root scanned 600 densities for
+  every state at once, 24 kB per state: 2.4 GB for 100,000 pressures. The states are
+  now scanned in blocks, and the same call needs 77 MB and takes 0.4 s instead of
+  0.7 s. The values are the same to the last bit.</li>
 </ul>
 <h2 id="040-2026-12-03"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.1...v0.4.0">0.4.0</a> - 2026-12-03<a class="headerlink" href="#040-2026-12-03" title="Permanent link">&para;</a></h2>
 <p>A new rod-pump simulator under the same functions. The rod string is solved on a grid
@@ -2370,7 +2399,7 @@ wells without a rod pump are unchanged.</p>
   valve in the last cycle simulated. In the operating-point example of the tests the
   tagging limit moves from an intake pressure of 1.64 MPa to 1.44 MPa.</li>
 </ul>
-<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Default resolution of <code>simulate</code> and <code>rod_pump_operating_point</code>.</strong> <code>points_per_cycle</code>
   now defaults to <code>default_points_per_cycle(rods, motion)</code>: a time step of at most 5 ms
@@ -2690,7 +2719,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   (inflow curve, pump size and speed, gearbox and structure ratings, rod stresses, and the
   fluid-level check after start-up). Its examples run in the test suite.</li>
 </ul>
-<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
+<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Results and property records that hold arrays (<code>RodPumpResult</code>, <code>DiagnosticResult</code>,
   <code>TraverseResult</code>, <code>TorqueAnalysis</code>, <code>TorqueComponents</code>, <code>RodStringLoading</code>,
@@ -2888,7 +2917,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
   left a transient at higher pumping speeds: up to 9 % on the minimum polished-rod load
   at 15 strokes/min); a <code>ConvergenceWarning</code> reports a card that is not yet periodic.</li>
 </ul>
-<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
+<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Woelflin emulsion viscosity:</strong> the emulsion inverts at 60 % water (the end of
   Woelflin's data, within the 60–70 % of Brill &amp; Beggs 1991), not at 35 %, which had no
@@ -2911,7 +2940,7 @@ to the published range, and an evidence level for every method on the verificati
 <li>Verification page: the evidence each method has (original publication, a reproduction
   cited <em>apud</em>, or the reference implementation only), method by method.</li>
 </ul>
-<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
+<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The one-point dead-oil viscosity method (<code>singh</code>) is now verified through two
   independent reproductions of Puttagunta, Miadonye &amp; Singh (1992); citations and
@@ -2972,7 +3001,7 @@ Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results chang
   coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
   Brill &amp; Mukherjee (1999), Eqs. 4.80–4.84.</li>
 </ul>
-<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
+<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Trube compressibility follows Trube's (1957) procedure: the pseudo-critical
   temperature comes from the oil gravity <strong>and</strong> its bubble-point pressure at 60 °F
