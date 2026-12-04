@@ -116,6 +116,15 @@ mostra, método por método, como cada um foi conferido.
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.
+- **Rugosidade do tubo e Beggs & Brill.** O método original (`beggs_brill`) usa o fator
+  de atrito de um tubo liso, porque os seus ensaios foram feitos em tubos lisos, e não
+  usa a rugosidade do tubo. Em um tubo de aço o seu gradiente de atrito fica abaixo do
+  gradiente do líquido sozinho quando o gás desaparece, de 4 a 32 % em escoamentos com
+  rugosidade relativa de 0,0001 a 0,0024, e em uma linha de gás com número de Reynolds
+  alto ele é cerca de metade do que a rugosidade dá. O `beggs_brill_palmer` usa o fator
+  de Moody do tubo na sua rugosidade, como Payne et al. (1979) recomendaram depois de
+  ensaios em um tubo de aço, e encontra o atrito do líquido sozinho. Para um tubo de
+  aço, prefira-o.
 - **Onde o escoamento monofásico assume.** Um escoamento com fração de líquido sem
   escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como
   escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. O

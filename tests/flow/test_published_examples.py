@@ -9,10 +9,13 @@ comparison uses friction + elevation and a 1.5 % tolerance.
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from rodlift import units as u
 from rodlift.flow import FlowRegime, FlowState, get_correlation
+from rodlift.flow.friction import moody_friction_factor
 
 PSI_PER_FT = u.PSI / u.FT
 
@@ -55,6 +58,24 @@ def test_brill_mukherjee_example(
     if holdup is not None:
         assert r.holdup == pytest.approx(holdup, abs=0.005)
     assert (r.friction + r.elevation) / PSI_PER_FT == pytest.approx(gradient, rel=0.015)
+
+
+def test_example_4_7_friction_with_the_factor_of_the_pipe() -> None:
+    """Example 4.7 reads the normalising factor at the roughness of the tubing (#167).
+
+    Brill & Mukherjee (1999, p. 44): a Reynolds number of 3.15 × 10⁵, "from Fig. 2.2 for
+    ε/d = 0.00012, f_n = 0.0155", a friction ratio of 1.473, a friction factor of 0.0228
+    and a friction gradient of 1.17 psf/ft, with 28.00 psf/ft of elevation. The
+    smooth-pipe curve of the original method has 0.0143 there, and 1.09 psf/ft.
+    """
+    reynolds = 1488.0 * 27.04 * 7.83 * 0.5 / 0.50
+    assert reynolds == pytest.approx(3.15e5, rel=0.002)
+    f_n = moody_friction_factor(reynolds, 0.00012)
+    assert f_n == pytest.approx(0.0155, abs=0.00005)
+    assert 1.473 * f_n == pytest.approx(0.0228, abs=0.00005)
+    r = get_correlation("beggs_brill_palmer")(EXAMPLE_3_2)
+    assert 144.0 * r.friction / PSI_PER_FT == pytest.approx(1.17, rel=0.01)
+    assert 144.0 * r.elevation / PSI_PER_FT == pytest.approx(28.00, rel=0.002)
 
 
 # --------------------------------------------------------------------------- #
@@ -105,8 +126,6 @@ BB_PUBLISHED = {
     "beggs_brill": (BB_VERTICAL, 0.512, 0.232, 0.015),
     "eaton": (BB_HORIZONTAL, 0.09, 0.0029, 0.04),
     "beggs_brill-horizontal": (BB_HORIZONTAL, 0.13, 0.00236, 0.04),
-    # Palmer's factors apply only uphill/downhill: identical to the book's horizontal case.
-    "beggs_brill_palmer-horizontal": (BB_HORIZONTAL, 0.13, 0.00236, 0.04),
     "dukler": (BB_HORIZONTAL, None, 0.00447, 0.04),
     "guzhov": (BB_HORIZONTAL, 0.216, 0.0106, 0.04),
     "lockhart_martinelli": (BB_HORIZONTAL, None, 0.0077, 0.04),
@@ -125,3 +144,33 @@ def test_brill_beggs_example(
         tol = 0.025 if key == "hagedorn_brown" else 0.012  # see the CN_L note above
         assert r.holdup == pytest.approx(holdup, abs=tol)
     assert (r.friction + r.elevation) / PSI_PER_FT == pytest.approx(gradient, rel=rel)
+
+
+def test_horizontal_example_with_the_modifications_of_payne() -> None:
+    """Example 4.2 of Brill & Beggs (1991) with the modifications of Payne et al. (#167).
+
+    The book works the example with the original method: a holdup of 0.13 and
+    0.00236 psi/ft. The holdup factors apply uphill and downhill only, so the holdup of
+    this horizontal line is the book's. The friction, which is the whole gradient here, is
+    higher by the ratio of the Moody factor of the line (ε/d = 0.00045) to the smooth-pipe
+    factor of the original method, 1.94 at its no-slip Reynolds number of 7.4 × 10⁶.
+    """
+    s = BB_HORIZONTAL
+    vm = s.vsl + s.vsg
+    lam = s.vsl / vm
+    reynolds = (
+        (lam * s.rho_l + (1.0 - lam) * s.rho_g)
+        * vm
+        * s.diameter
+        / (lam * s.mu_l + (1.0 - lam) * s.mu_g)
+    )
+    assert reynolds == pytest.approx(7.4e6, rel=0.01)
+    smooth = 1.0 / (2.0 * math.log10(reynolds / (4.5223 * math.log10(reynolds) - 3.8215))) ** 2
+    ratio = moody_friction_factor(reynolds, s.roughness / s.diameter) / smooth
+    assert ratio == pytest.approx(1.94, abs=0.01)
+    original = get_correlation("beggs_brill")(s)
+    modified = get_correlation("beggs_brill_palmer")(s)
+    assert modified.holdup == pytest.approx(0.13, abs=0.012)
+    assert modified.holdup == pytest.approx(original.holdup, rel=1e-12)
+    assert modified.friction == pytest.approx(original.friction * ratio, rel=1e-9)
+    assert modified.friction / PSI_PER_FT == pytest.approx(0.00236 * ratio, rel=0.04)

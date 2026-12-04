@@ -517,6 +517,28 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **`beggs_brill_palmer` uses the roughness of the pipe** (#167). Brill & Mukherjee
+  (1999, p. 43) report two modifications of Payne et al. (1979) to the method of Beggs &
+  Brill: the holdup factors, 0.924 uphill and 0.685 downhill, and the normalising
+  friction factor "from the Moody diagram ... for an appropriate value of relative
+  roughness", because the method came from tests in smooth pipes and underpredicted the
+  friction of a steel pipe. `beggs_brill_palmer` had the first and not the second: its
+  friction did not depend on the roughness of the pipe. It now takes the Moody factor
+  of the pipe at its roughness, the same as single-phase flow does, and reproduces the
+  friction of the monograph's Example 4.7: a normalising factor of 0.0155 and
+  1.17 psf/ft, where it had 0.0143 and 1.09. `beggs_brill` is the original method and
+  keeps the smooth-pipe factor; its documentation and *Scope* now say that it does not
+  use the roughness. **Results of `beggs_brill_palmer` change in every pipe that has a
+  roughness**: 260 of the 300 reference cases of the method change, with a friction
+  gradient 14 % higher at the median; it is 24 % higher in a level steel line of 100 mm
+  (liquid at 1 m/s, gas at 5 m/s, 5 MPa), and nearly twice as high in the 16 in. gas
+  line of Example 4.2 of Brill & Beggs (1991). The total gradient of a vertical tubing of 62 mm (0.5 and
+  2 m/s) is 1.3 % higher. As the gas vanishes the friction gradient now meets that of
+  the liquid alone, within 2 %, where it was 4 to 32 % below it in steel pipes. In a
+  pipe given without roughness the gradient moves by less than 0.6 % above a Reynolds
+  number of 2100 (the two smooth-pipe curves), and between 2000 and 2100 the flow is
+  now laminar as in single-phase flow. The reference data of the method were
+  regenerated.
 - **Memory of `z_factor`** (#139). The search for the root scanned 600 densities for
   every state at once, 24 kB per state: 2.4 GB for 100,000 pressures. The states are
   now scanned in blocks, and the same call needs 77 MB and takes 0.4 s instead of
