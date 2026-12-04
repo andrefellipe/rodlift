@@ -64,9 +64,10 @@ mostra, método por método, como cada um foi conferido.
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu & Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
   segue a profundidade vertical, com um único gradiente geotérmico entre as duas
-  extremidades. Em um tubo em nível, e em uma linha sobre morros (um tubo cujo desnível
-  líquido é menor que a metade da altura que ele percorre, subindo e descendo), o meio
-  segue a distância ao longo do tubo, e o fluido está à temperatura dele.
+  extremidades. Em um tubo horizontal, e em uma linha em terreno acidentado (um tubo
+  cujo desnível entre as extremidades é menor que a metade da altura que ele percorre,
+  subindo e descendo), o meio segue a distância ao longo do tubo, e o fluido está à
+  temperatura dele.
 - **Tamanho do passo.** O perfil escolhe os seus passos a partir de uma estimativa do
   erro de cada passo, com passos curtos em torno de uma mudança de regime de
   escoamento, onde o gradiente da maioria das correlações dá um salto, e informa a soma
