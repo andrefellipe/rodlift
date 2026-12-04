@@ -1512,6 +1512,22 @@ mostra, método por método, como cada um foi conferido.</p>
   pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
   solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
   na proporção do passo de tempo.</li>
+<li><strong>Ciclo periódico.</strong> Uma simulação parte da coluna de hastes em repouso e, salvo
+  quando <code>cycles</code> é informado, prossegue até o ciclo se repetir: até que ele difira do
+  anterior em menos de 0,1 % (as cargas na superfície em relação à diferença entre a
+  máxima e a mínima; o curso efetivo do pistão e o menor espaçamento entre as válvulas
+  em relação ao curso da haste polida) e que os ciclos seguintes somem menos de 0,1 % a
+  mais, caso as diferenças continuem a diminuir tão lentamente quanto no mais lento dos
+  últimos cinco ciclos. Metade dos poços testados leva 6 ciclos ou menos, e nove em cada
+  dez, 15 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
+  bloqueio de gás, ou do espaçamento (<code>dead_space</code>) em que o pistão passa a alcançar a
+  válvula de pé, e uma simulação que não é periódica depois de 100 ciclos termina com um
+  <code>ConvergenceWarning</code> (7 em cada 1.000 poços aleatórios, a maioria com batida da bomba
+  ou bloqueio de gás). A regra só conhece os ciclos já simulados: a cerca de 0,1 % do
+  espaçamento em que o pistão passa a alcançar a válvula de pé, uma bomba pode
+  permanecer perto de um ciclo por uma centena de ciclos, mudando uma ou duas partes em
+  dez mil a cada um, e depois trocá-lo por outro, e uma simulação padrão pode parar ali
+  sem aviso.</li>
 <li><strong>Pressão de descarga.</strong> Quando não é informada, a pressão de descarga da bomba vem de
   um perfil de pressão no anular entre a coluna de produção e as hastes, com um trecho
   para cada seção da coluna de hastes. As velocidades são as da área do anular, e a

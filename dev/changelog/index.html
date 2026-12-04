@@ -2410,6 +2410,34 @@
   the pressure. <code>discharge_pressure</code> and <code>simulate</code> then raise an <code>InvalidInputError</code>
   that says where the traverse stopped and why.</p>
 </li>
+<li><strong>One irregular cycle could end a run far from its periodic cycle</strong> (#153). Since
+  0.4.0 the default run of <code>simulate</code> stops when its cycle changed by less than 0.1 %
+  and the cycles to come would add less than 0.1 % more, if the changes went on
+  shrinking as they do. "As they do" was the ratio of the last change to the one before
+  it, and the changes of a pump close to gas lock do not shrink evenly: the drift of the
+  run slows down at once in the cycle in which the opening of a valve moves to another
+  time step, and the surface loads can change by twice the trend in the cycle in which
+  a steep part of the card does. One such ratio ended the run. In a 1,830 m well with
+  much free gas and 26.5 cm between the valves the run stopped at cycle 17 with the
+  rate 0.36 % low; with 26.2 cm at cycle 36, with the rate 5.5 % low and the effective
+  stroke short by 4.8 % of the polished-rod stroke, and no warning. The run now takes
+  the slowest ratio of its last five cycles. Of 1,001 dead spaces between 26 and 27 cm
+  in that well, 33 runs stopped more than twice the tolerance from the periodic cycle
+  and 11 more than five times; now none does (the worst is 1.7 times). Of 4,000 random
+  wells, 14 stopped more than 1.1 times the tolerance away, the worst 4.8 times; now 4,
+  the worst 1.3 times. <strong>Results of default runs of pumps close to gas lock change</strong>,
+  and more of them reach 100 cycles and give the <code>ConvergenceWarning</code>: 24 of the 1,001,
+  of which 17 are not periodic by then, where 7 did. Runs that settle fast are not made
+  longer: of the random wells 84 % take the same number of cycles and 9 % one more, 6 %
+  more cycles in all. A pump within about 0.1 % of the dead space at which it starts to
+  tag can still stop near a cycle that it would leave (#160), and a few runs never
+  become periodic because the valves open and close at whole time steps (#159).</li>
+<li><strong>The valve spacing took no part in ending the run of a pump that does not tag</strong>
+  (#158). From one cycle to the next the default run compared the lowest point of the
+  bottom of the pump chamber, which is zero for a plunger that stays clear of the
+  standing valve, where the smallest valve spacing was meant and documented. It now
+  compares the smallest valve spacing. No run of the 7,300 examined stops at another
+  cycle for it.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
