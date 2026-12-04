@@ -279,16 +279,17 @@ DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
 def test_rod_pump_tagging_at_the_balance_is_not_ok() -> None:
     """The reported case: the pump tags wherever it would balance the inflow.
 
-    Above about 1.4 MPa of intake pressure the pump delivers 44 m³/d against an inflow
+    Above about 1.36 MPa of intake pressure the pump delivers 42 m³/d against an inflow
     of 39 m³/d, and below it the plunger reaches the standing valve in the periodic
-    cycle. The search used to end on that jump and call it "ok". (While the start-up of
-    each run was judged too, the limit was at 1.6 MPa.)
+    cycle. The search used to end on that jump and call it "ok". The pump of the report
+    had 50 cm between the valves; since #124, which compresses its gas-free oil as a
+    dead oil, the plunger clears the valve with 50 cm, and tags with 44 cm.
     """
     ipr = VogelIPR(20e6, 40 / 86_400)
     # 600 points per cycle (the default is 1,200 at 10 strokes/min) keep the test short:
     # the runs below the tagging limit go on to the periodic cycle like the others.
     conditions = {**CONDITIONS, "damping_viscosity": 0.001, "points_per_cycle": 600}
-    pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.5)
+    pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.44)
     motion = SurfaceMotion(stroke_length=3.0, strokes_per_minute=10.0)
     with pytest.warns(SimulationWarning, match="the plunger reaches the standing valve") as caught:
         r = rod_pump_operating_point(ipr, DEEP, TUBING, pump, motion, DEAD_OIL, **conditions)
@@ -316,7 +317,7 @@ def test_rod_pump_tagging_at_the_balance_is_not_ok() -> None:
             **conditions,
         )  # fmt: skip
     assert above.status == "ok"
-    assert above.liquid_rate > 1.1 * r.rate
+    assert above.liquid_rate > 1.05 * r.rate
 
 
 def test_rod_pump_that_would_flow_is_not_ok() -> None:

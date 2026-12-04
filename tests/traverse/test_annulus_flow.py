@@ -102,8 +102,10 @@ def test_friction_of_a_liquid_uses_the_hydraulic_diameter() -> None:
     r = pressure_traverse(
         Pipe((ring,)), light, liquid_rate=rate, method="beggs_brill", **FROM_WELLHEAD
     )
-    # The last step ends at the bottom: its mid-point is close to the last node.
-    properties = light.properties(float(r.pressure[-1]), float(r.temperature[-1]))
+    # The state of the last segment, at its mid-point: the oil, compressed and heated on
+    # the way down, has a different volume at each node.
+    middle = float(np.mean(r.pressure[-2:])), float(np.mean(r.temperature[-2:]))
+    properties = light.properties(*middle)
     density = float(properties.oil_density)
     velocity = rate * float(properties.bo) / ring.area
     d_h = ring.hydraulic_diameter
@@ -111,7 +113,7 @@ def test_friction_of_a_liquid_uses_the_hydraulic_diameter() -> None:
     assert reynolds > 1.0e4  # turbulent
     factor = float(moody_friction_factor(reynolds, ring.roughness / d_h))
     assert r.friction[-1] == pytest.approx(factor * density * velocity**2 / (2.0 * d_h), rel=0.01)
-    assert r.vsl[-1] == pytest.approx(velocity, rel=2e-3)
+    assert r.vsl[-1] == pytest.approx(velocity, rel=1e-12)
 
 
 def test_thin_string_changes_nothing() -> None:

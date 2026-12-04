@@ -12,7 +12,7 @@ import dataclasses
 import math
 import warnings
 from collections.abc import Callable
-from typing import Any
+from typing import Any, get_args
 
 import numpy as np
 import pytest
@@ -24,7 +24,8 @@ from rodlift._interp import interp2, loglog_integral
 from rodlift._typing import FloatArray
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, oil
-from rodlift.pvt.oil import OilCompressibilityMethod
+from rodlift.pvt.black_oil import WATER_DENSITY_STANDARD
+from rodlift.pvt.oil import OilCompressibilityMethod, OilFVFMethod, SolutionGORMethod
 
 METHODS: tuple[OilCompressibilityMethod, ...] = ("vazquez_beggs", "trube")
 CHART = (oil._TRUBE_TR, oil._TRUBE_LOGPR, oil._TRUBE_LOGCR)
@@ -49,13 +50,17 @@ def with_own_table(oil_: BlackOil, rows: FloatArray, temperature: float) -> Blac
 
 
 def simpson_in_log(f: Callable[[FloatArray], Any], lo: float, hi: float) -> float:
-    """∫ f dx from ``lo`` to ``hi`` by Simpson's rule in ln x, 200,000 cells."""
+    """∫ f dx from ``lo`` to ``hi`` by Simpson's rule in ln x, 200,000 cells.
+
+    The step comes from ``ln(hi/lo)``: the difference of two grid values of ln x, near
+    15 for pressures in pascals, loses some 1e-9 of a short interval's step.
+    """
     cells = 200_000
-    s = np.linspace(math.log(lo), math.log(hi), cells + 1)
-    x = np.exp(s)
+    step = math.log(hi / lo) / cells
+    x = lo * np.exp(step * np.arange(cells + 1))
     weights = np.ones(cells + 1)
     weights[1:-1:2], weights[2:-1:2] = 4.0, 2.0
-    return float((s[1] - s[0]) / 3.0 * np.sum(weights * np.asarray(f(x)) * x))
+    return float(step / 3.0 * np.sum(weights * np.asarray(f(x)) * x))
 
 
 # --------------------------------------------------------------------------- #
@@ -145,19 +150,191 @@ def test_oil_with_a_table_of_its_own_values_is_the_same_oil(
                                rtol=1e-12)  # fmt: skip
 
 
-def test_nearly_gas_free_oil_is_compressed_from_atmospheric_pressure() -> None:
-    """A known limitation, until #124: Vazquez-Beggs' co = A/p is large near 1 atm.
+def test_nearly_gas_free_oil_is_compressed_as_a_dead_oil() -> None:
+    """#124: an oil with almost no gas is compressed from 1 atm as a dead crude oil.
 
     A 30 °API oil with almost no gas has its bubble point at atmospheric pressure, and is
-    compressed from there: at 380 K its Bo falls by 9.6 % up to 20 MPa, to below one (by
-    1.9 % with co taken at 20 MPa itself). The numbers are those of the published fit.
+    compressed from there. At 380 K Vazquez-Beggs' co = A/p, large near 1 atm, made its Bo
+    fall by 9.6 % up to 20 MPa, to 0.978 (by 1.9 % with co taken at 20 MPa itself). The
+    compressibility of a dead crude oil, 1.13e-9 1/Pa there, compresses it by 2.2 %.
     """
     oil_ = fluid(api=30.0, gas_sg=0.75, gor=1e-9)
     assert float(oil_.bubble_point(380.0)) == u.P_STANDARD
     bob = float(oil_.properties(u.P_STANDARD, 380.0).bo)
     bo = float(oil_.properties(20e6, 380.0).bo)
-    assert bo / bob == pytest.approx(1.0 - 0.0964, abs=5e-4)
-    assert bo == pytest.approx(0.978, abs=5e-4)
+    assert bo / bob == pytest.approx(1.0 - 0.0222, abs=5e-4)
+    assert bo == pytest.approx(1.058, abs=5e-4)
+
+
+# --------------------------------------------------------------------------- #
+# An oil with little or no gas
+# --------------------------------------------------------------------------- #
+@settings(max_examples=60, deadline=None)
+@given(
+    api=st.floats(10.0, 50.0),
+    gas_sg=st.floats(0.6, 1.2),
+    temperature=st.floats(280.0, 420.0),
+    pressure=st.floats(0.05e6, 60e6),
+    solution_gor=st.sampled_from(get_args(SolutionGORMethod)),
+    oil_fvf=st.sampled_from(get_args(OilFVFMethod)),
+    method=st.sampled_from(METHODS),
+)
+def test_gas_free_oil_is_the_limit_of_an_oil_with_a_trace_of_gas(
+    api: float,
+    gas_sg: float,
+    temperature: float,
+    pressure: float,
+    solution_gor: SolutionGORMethod,
+    oil_fvf: OilFVFMethod,
+    method: OilCompressibilityMethod,
+) -> None:
+    """No step at zero gas (#124): a trace of gas made the oil 2.7 % lighter.
+
+    A gas-free oil had a constant volume, ``Bo = 1``; one with a trace of gas the volume
+    of the FVF correlation, compressed from atmospheric pressure (30 °API at 380 K and
+    1.5 MPa: 875.3 and 851.5 kg/m³).
+    """
+    correlations = Correlations(
+        solution_gor=solution_gor, oil_fvf=oil_fvf, oil_compressibility=method
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        free, trace = (
+            BlackOil(api=api, gas_sg=gas_sg, gor=gor, correlations=correlations).properties(
+                pressure, temperature
+            )
+            for gor in (0.0, 1e-9)
+        )
+    assert free.bubble_point == trace.bubble_point == u.P_STANDARD
+    assert trace.rs == pytest.approx(free.rs, abs=1e-9)
+    for name in ("bo", "oil_density", "oil_compressibility"):
+        assert getattr(trace, name) == pytest.approx(getattr(free, name), rel=1e-7, nan_ok=True)
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_gas_free_oil_is_a_dead_oil_compressed_from_atmospheric_pressure(
+    method: OilCompressibilityMethod,
+) -> None:
+    """The volume of the FVF correlation without gas, the compressibility of a dead oil.
+
+    No correlation of an oil with gas is evaluated, so no warning: this one is outside
+    Trube's charts and Vazquez-Beggs' fit is negative for it.
+    """
+    free = fluid(method, api=15.0, gas_sg=0.8, gor=0.0)
+    p = np.array([0.5e5, u.P_STANDARD, 5e6, 20e6])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        props = free.properties(p, 290.0)
+    co = float(oil.dead_oil_compressibility(290.0, 15.0))
+    bo = float(oil.saturated_oil_fvf(0.0, 290.0, 15.0, 0.8))
+    np.testing.assert_allclose(
+        props.bo, bo * np.exp(-co * np.maximum(p - u.P_STANDARD, 0.0)), rtol=1e-14
+    )
+    np.testing.assert_allclose(np.asarray(props.oil_compressibility)[1:], co, rtol=1e-14)
+    assert np.isnan(np.asarray(props.oil_compressibility)[0])  # below its bubble point
+    np.testing.assert_allclose(
+        props.oil_density, WATER_DENSITY_STANDARD * free.oil_sg / np.asarray(props.bo),
+        rtol=1e-14,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("t", "rho", "dp", "fs", "cpl"),
+    [
+        # Appendix G, the example of Sec. 11.1.6.1, Example 6 (customary units): a
+        # generalized refined product, from an equilibrium pressure of 10 psi.
+        (27.298898616759, 657.303689061482, 1234.5, 0.993527440282, 1.012417396817),
+        # C.7, the example of Sec. 11.1.7.2, Example 8 (metric units): its alternate
+        # conditions, from 0 psi.
+        (131.115680255004, 865.759536986708, 943.470524051827, 0.599894402634, 1.005692042841),
+    ],
+)
+def test_dead_oil_compressibility_is_that_of_the_standard(
+    t: float, rho: float, dp: float, fs: float, cpl: float
+) -> None:
+    """API MPMS 11.1-2004, Addendum 2 (2019): its worked examples, to 12 digits.
+
+    The examples give the temperature (°F) and the density at 60 °F (kg/m³) already on
+    the scale of the 2004 standard. The scaled compressibility factor ``F_s`` is the
+    compressibility in 10⁻⁵ per psi, as its pressure correction factor
+    ``C_pl = 1/(1 − F_s 10⁻⁵ Δp)`` shows.
+    """
+    api = 141.5 * oil._WATER_DENSITY_60F / rho - 131.5
+    c = float(u.per_pa_to_per_psi(oil.dead_oil_compressibility(u.degf_to_k(t), api)))
+    assert c * 1e5 == pytest.approx(fs, rel=1e-11)
+    assert 1.0 / (1.0 - c * dp) == pytest.approx(cpl, rel=1e-12)
+
+
+# Largest difference, percent, between the volume of an oil-FVF correlation without gas
+# and the thermal expansion of a dead crude oil (ASTM D1250-80 / API MPMS 11.1), for 15
+# to 45 °API and 300 to 420 K. Measured: 2.58, 3.99 (at 30 °API, where Vazquez and
+# Beggs change coefficients), 5.96 and 3.82.
+GAS_FREE_EXPANSION: dict[OilFVFMethod, float] = {
+    "standing": 2.7, "vazquez_beggs": 4.1, "glaso": 6.1, "kartoatmodjo_schmidt": 3.9,
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("method", list(GAS_FREE_EXPANSION))
+def test_gas_free_oil_expands_about_as_a_dead_crude_oil(method: OilFVFMethod) -> None:
+    """The volume of a gas-free oil at 1 atm is that of its FVF correlation without gas.
+
+    The correlations were fitted to oils with gas; without it they give the thermal
+    expansion of a dead crude oil within a few percent. Until #124 a gas-free oil had a
+    constant volume, ``Bo = 1``: 13 % too small at 45 °API and 420 K.
+    """
+    t = np.linspace(300.0, 420.0, 13)
+    worst = 0.0
+    for api in np.linspace(15.0, 45.0, 13):  # 30 °API included
+        free = BlackOil(
+            api=float(api), gas_sg=0.75, gor=0.0, correlations=Correlations(oil_fvf=method)
+        )
+        bo = np.asarray(free.properties(u.P_STANDARD, t).bo)
+        sg = free.oil_sg
+        expansion = sg / oil._sg_at_temperature(np.asarray(sg), np.asarray(u.k_to_degf(t)))
+        worst = max(worst, float(np.max(np.abs(bo / expansion - 1.0))))
+    assert 100.0 * worst <= GAS_FREE_EXPANSION[method]
+    sg = 141.5 / (131.5 + 45.0)
+    hot = float(u.k_to_degf(420.0))
+    assert sg / float(oil._sg_at_temperature(np.asarray(sg), np.asarray(hot))) > 1.13
+
+
+def _lowest_pressure(method: OilCompressibilityMethod, t: float, api: float, sg: float,
+                     rs: float) -> float:  # fmt: skip
+    """Pa: that of Vazquez and Beggs' data, or Trube's pseudo-critical pressure."""
+    if method == "vazquez_beggs":
+        return float(u.psi_to_pa(oil._VB_LOWEST_PRESSURE))
+    _, ppc = oil._trube_state(
+        np.array(u.k_to_degf(t)), np.array(api), np.array(sg),
+        np.array(u.m3_per_m3_to_scf_per_stb(rs)), stacklevel=2,
+    )  # fmt: skip
+    return float(u.psi_to_pa(ppc))
+
+
+@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("w", [0.0, 0.3, 1.0, 2.0])
+def test_little_gas_joins_the_dead_oil_to_the_correlation(
+    method: OilCompressibilityMethod, w: float
+) -> None:
+    """``co = (1 − w) c_dead + w max(c, 0)``, ``w`` linear in the bubble point up to 1."""
+    t, api, sg, rs = 360.0, 30.0, 0.75, 3.0
+    low = _lowest_pressure(method, t, api, sg, rs)
+    pb = u.P_STANDARD + w * (low - u.P_STANDARD)
+    p = np.array([0.5 * pb, 2e6, 10e6, 30e6])
+    dead = float(oil.dead_oil_compressibility(t, api))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+
+        def joined(x: FloatArray) -> FloatArray:
+            c = np.maximum(oil.oil_compressibility(x, t, api, sg, rs, method=method), 0.0)
+            return np.asarray((1.0 - min(w, 1.0)) * dead + min(w, 1.0) * c)
+
+        co, integral = oil._undersaturated_compression(
+            p, pb, pb, t, api, sg, rs, method=method, separator=Separator()
+        )
+        np.testing.assert_allclose(co, joined(p), rtol=1e-13)
+        for top, got in zip(p, integral, strict=True):
+            expected = simpson_in_log(joined, pb, float(top)) if top > pb else 0.0
+            assert got == pytest.approx(expected, rel=1e-9)
 
 
 # --------------------------------------------------------------------------- #
@@ -209,7 +386,7 @@ def test_integral_is_that_of_the_published_compressibility(
     separator = Separator()
     p = np.array([5e6, 10e6, 25e6, 40e6])
     co, integral = oil._undersaturated_compression(
-        p, 10e6, *args, method=method, separator=separator
+        p, 10e6, 10e6, *args, method=method, separator=separator
     )
     np.testing.assert_array_equal(co, oil.oil_compressibility(p, *args, method=method))
     assert integral[0] == integral[1] == 0.0

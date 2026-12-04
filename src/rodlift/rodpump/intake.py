@@ -112,15 +112,17 @@ def _chamber_volume(
     valves are closed the fluid keeps the composition it has at the intake: in the
     fraction of a second that the compression or the expansion lasts no gas goes into
     or out of solution [Takacs2015]_. Its free gas follows the real-gas law at the pump
-    temperature, the oil the compressibility ``c_o`` of an undersaturated oil whose
-    bubble point is the intake pressure, the water its own compressibility ``c_w``:
+    temperature, the oil the compressibility ``c_o`` with which
+    :class:`~rodlift.pvt.BlackOil` compresses an undersaturated oil of its solution GOR
+    (its bubble point is the intake pressure, or that of the fluid if lower), the water
+    its own compressibility ``c_w``:
 
     ``v(p) = (1 − f_w) B_o exp(−∫ c_o dp) + f_w B_w exp(−c_w (p − p_i)) + G B_g(p)``
 
     with the volume factors ``B_o`` and ``B_w`` and the free gas ``G`` (standard volume
     per unit volume of stock-tank liquid) of the intake, and ``f_w`` the water cut. It
     is the volume of a fixed mass of fluid as a function of pressure alone, so a chamber
-    that follows it conserves mass. A fitted ``c_o`` below zero is taken as zero.
+    that follows it conserves mass.
 
     References
     ----------
@@ -131,25 +133,17 @@ def _chamber_volume(
     props = fluid.properties(intake, temperature)
     fw = fluid.water_cut
     rs = _f(props.rs)
-    co = np.maximum(
-        np.asarray(
-            _oil.oil_compressibility(
-                pressure,
-                temperature,
-                fluid.api,
-                fluid.gas_sg if fluid.gor > 0 else 0.0,
-                rs,
-                method=fluid.correlations.oil_compressibility,
-                separator=fluid.separator,
-            ),
-            dtype=float,
-        ),
-        0.0,
-    )
-    # ∫ c_o dp by the trapezoidal rule in ln p: exact for c_o ∝ 1/p (Vazquez-Beggs).
-    pc = pressure * co
-    integral = np.concatenate(
-        ([0.0], np.cumsum(0.5 * (pc[1:] + pc[:-1]) * np.diff(np.log(pressure))))
+    # The oil admitted is saturated at the intake, or is the fluid's own undersaturated
+    # oil if its bubble point is lower.
+    bubble_point = min(intake, _f(fluid.bubble_point(temperature)))
+    _, integral = fluid._undersaturated_co(
+        pressure,
+        np.asarray(intake),
+        np.asarray(bubble_point),
+        np.asarray(temperature),
+        rs,
+        True,
+        stacklevel=2,
     )
     volume = (1.0 - fw) * _f(props.bo) * np.exp(-integral) + fw * _f(props.bw) * np.exp(
         -water_compressibility * (pressure - intake)

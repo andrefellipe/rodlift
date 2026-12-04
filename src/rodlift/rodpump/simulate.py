@@ -280,7 +280,7 @@ def discharge_pressure(
     ...     pump_temperature=340.0, surface_temperature=300.0,
     ... )
     >>> round(p / 1e6, 2)  # MPa
-    8.47
+    8.39
     """
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
@@ -1344,9 +1344,9 @@ def simulate(
     >>> len(result.surface_load)  # points of each card: 12 s in steps of 5 ms
     2400
     >>> round(result.liquid_rate * 86400, 1)  # m³/d at stock-tank conditions
-    26.6
+    26.0
     >>> round(result.peak_polished_rod_load / 1e3, 1)  # kN
-    38.3
+    38.8
     """
     _check_rods_fit(rods, tubing)
     _check_inputs(

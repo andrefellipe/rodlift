@@ -372,7 +372,14 @@ def _simulate_warning(**kw: Any) -> tuple[RodPumpResult, list[str]]:
 
 @pytest.mark.slow
 def test_unliftable_fluid_load_warns() -> None:
-    r, messages = _simulate_warning(discharge_pressure=4.0e8)
+    """400 MPa at the discharge: the rods stretch by the whole stroke.
+
+    The plunger moves only as much as the liquid between the valves gives, 0.6 % of the
+    stroke with 25 cm of it. (With 50 cm it moves 1.2 % since #124, which compresses a
+    gas-free oil as a dead oil.)
+    """
+    pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.25)
+    r, messages = _simulate_warning(discharge_pressure=4.0e8, pump=pump)
     assert np.ptp(r.pump_position) < 0.01 * MOTION.stroke_length
     assert any("hardly moves" in m for m in messages)
 
@@ -498,10 +505,13 @@ def test_scalar_results_are_plain_floats() -> None:
 
 
 def test_discharge_pressure_of_an_oil_that_no_pump_could_lift() -> None:
-    """The example of issue #123: it ended in "vsg must be finite".
+    """The example of issue #123, which ended in "vsg must be finite", at 30 m³/d.
 
-    A gas-free 13 °API oil at 20 m³/d up 1,800 m of 2 3/8 in tubing around 3/4 in rods
-    needs 25 MPa for the first 100 m and 185 MPa for 200 m.
+    A gas-free 13 °API oil up 1,800 m of 2 3/8 in tubing around 3/4 in rods: its
+    viscosity grows with the pressure, and the pressure with its viscosity. The
+    traverse from the wellhead reaches 850 MPa 630 m down, where the fluid properties
+    can no longer be evaluated. (At the 20 m³/d of the issue it reaches the pump at
+    640 MPa since #124, which compresses a gas-free oil as a dead oil.)
     """
     rods = RodString(
         (RodSection(length=1800.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN
@@ -520,7 +530,7 @@ def test_discharge_pressure_of_an_oil_that_no_pump_could_lift() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
         with pytest.raises(InvalidInputError, match="out_of_correlation_domain") as error:
-            discharge_pressure(rods, tubing, fluid, liquid_rate=20.0 / 86400.0, **conditions)
+            discharge_pressure(rods, tubing, fluid, liquid_rate=30.0 / 86400.0, **conditions)
         message = str(error.value)
         assert "vsg" not in message
         assert "stopped before the pump" in message

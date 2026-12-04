@@ -24,6 +24,11 @@ mostra, método por método, como cada um foi conferido.
   Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
   difere da RGO de produção em mais de 1 % é sinalizada com um `RodliftWarning` quando
   o fluido é criado.
+- **Óleo com pouco ou nenhum gás.** As correlações de compressibilidade do óleo foram
+  ajustadas a óleos com gás, acima de uma pressão mínima. Um óleo cujo ponto de bolha
+  está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
+  cru sem gás (API MPMS, Capítulo 11.2.1); um óleo sem gás é o limite de um cujo gás
+  tende a zero, e é comprimido a partir da pressão atmosférica como um óleo morto.
 - **Arrays.** As funções de propriedades de fluidos e `BlackOil.properties` aceitam
   escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
   simulador de bombeio mecânico trabalham com um estado ou um poço por vez.
@@ -133,10 +138,9 @@ mostra, método por método, como cada um foi conferido.
   válvulas estão fechadas; a coluna de produção é ancorada ou não. Com as válvulas
   fechadas, o fluido mantém a composição que tinha na sucção: o gás livre segue a lei dos
   gases e nada dele se dissolve na fração de segundo que dura a compressão (Takacs
-  2015), e o óleo é comprimido pela integral da correlação de compressibilidade do óleo
-  do fluido, como `BlackOil` comprime um óleo acima do ponto de bolha (as correlações
-  foram ajustadas a esses óleos e são generosas para um óleo com pouco ou nenhum gás a
-  baixa pressão). A vazão de líquido é o líquido admitido ao longo do curso efetivo do pistão;
+  2015), e o óleo é comprimido como `BlackOil` comprime um óleo acima do ponto de
+  bolha, pela integral da correlação de compressibilidade do óleo do fluido (unida, para
+  um óleo com pouco ou nenhum gás, à compressibilidade de um óleo morto). A vazão de líquido é o líquido admitido ao longo do curso efetivo do pistão;
   uma bomba por cujas válvulas não passa fluido, como uma bomba bloqueada por gás, tem o
   status `"not_pumping"`. Não são modelados: a segregação de gás e líquido dentro da
   camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas

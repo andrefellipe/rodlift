@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import tomllib
+import warnings
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,9 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
-from rodlift._typing import ArrayLike, as_array, to_output
+from rodlift import units
+from rodlift._typing import ArrayLike, FloatArray, as_array, to_output
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.pvt import BlackOil, FluidProperties, oil
 
 REFERENCE_DIR = Path(__file__).parent / "reference"
@@ -56,33 +59,70 @@ def assert_close(
 
 
 class ReferenceBlackOil(BlackOil):
-    """:class:`BlackOil` with the volume of the reference's oil above its bubble point.
+    """:class:`BlackOil` with the reference's oil under pressure.
 
     rodlift integrates the compressibility from the bubble point,
     ``Bo = Bob exp(−∫ co dp)``; the reference takes it at the pressure itself,
-    ``Bo = Bob exp[co(p) (pb − p)]`` (Brill & Beggs 1991, p. 2-9b). With this fluid the
+    ``Bo = Bob exp[co(p) (pb − p)]`` (Brill & Beggs 1991, p. 2-9b). The reference also
+    uses the compressibility correlation itself for an oil with little gas, which
+    rodlift joins to the compressibility of a dead oil, and gives an oil without gas a
+    constant volume, ``Bo = 1``, which its pump chamber compresses with Vazquez & Beggs'
+    correlation evaluated with no gas and a gas gravity of zero. With this fluid the
     reference data still check every other property and what is computed from them.
     The oil keeps its mass: its density follows its volume.
     """
 
+    def _undersaturated_co(
+        self,
+        p: FloatArray,
+        reference: FloatArray,
+        bubble_point: FloatArray,
+        t: FloatArray,
+        rs: FloatArray | float,
+        undersaturated: bool,
+        *,
+        stacklevel: int,
+    ) -> tuple[FloatArray, FloatArray]:
+        gas_free = self.gor <= 0.0
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", CorrelationRangeWarning)
+            co, integral, _ = oil._compression_field(
+                as_array(units.pa_to_psi(p)),
+                as_array(units.k_to_degf(t)),
+                as_array(self.api),
+                as_array(0.0 if gas_free else self.gas_sg),
+                as_array(units.m3_per_m3_to_scf_per_stb(rs)),
+                as_array(units.pa_to_psi(reference)),
+                method="vazquez_beggs" if gas_free else self.correlations.oil_compressibility,
+                separator=self.separator,
+                stacklevel=2,
+            )
+        if undersaturated:
+            for w in caught:
+                warnings.warn(w.message, w.category, stacklevel=stacklevel)
+        return np.maximum(as_array(units.per_psi_to_per_pa(co)), 0.0), integral
+
     def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
         props = super().properties(pressure, temperature)
-        if self.gor <= 0.0 or self.pvt_table is not None:
+        if self.pvt_table is not None:
             return props
         p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))
-        pb = as_array(props.bubble_point)
-        bob = as_array(
-            oil.saturated_oil_fvf(
-                self.gor,
-                t,
-                self.api,
-                self.gas_sg,
-                method=self.correlations.oil_fvf,
-                separator=self.separator,
-            )
-        )
-        co = np.nan_to_num(as_array(props.oil_compressibility))  # NaN where saturated
         bo = as_array(props.bo)
-        reference = np.where(p >= pb, bob * np.exp(co * (pb - p)), bo)
+        if self.gor <= 0.0:
+            reference = np.ones(p.shape)
+        else:
+            pb = as_array(props.bubble_point)
+            bob = as_array(
+                oil.saturated_oil_fvf(
+                    self.gor,
+                    t,
+                    self.api,
+                    self.gas_sg,
+                    method=self.correlations.oil_fvf,
+                    separator=self.separator,
+                )
+            )
+            co = np.nan_to_num(as_array(props.oil_compressibility))  # NaN where saturated
+            reference = np.where(p >= pb, bob * np.exp(co * (pb - p)), bo)
         density = as_array(props.oil_density) * bo / reference
         return dataclasses.replace(props, bo=to_output(reference), oil_density=to_output(density))

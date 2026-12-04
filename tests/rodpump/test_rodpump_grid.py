@@ -427,12 +427,12 @@ def _grid_errors(coarse: RodPumpResult, fine: RodPumpResult) -> dict[str, float]
 # liquid rate, RMS of the surface card over its load range. In the comments, the errors
 # measured at the default grid (and at twice its points) against four times its points.
 GRID_ERRORS = {
-    TWO_TAPERS: (0.2, 0.22, 0.004, 0.11),  # 0.067 (0.014), 0.149 (0.026), 0.0015, 0.058
-    SINKER_BARS: (0.07, 0.14, 0.012, 0.17),  # 0.039 (0.033), 0.070 (0.082), 0.0061, 0.084
-    FOUR_TAPERS: (0.06, 0.07, 0.007, 0.21),  # 0.015 (0.020), 0.034 (0.049), 0.0035, 0.110
-    SINGLE: (0.37, 0.85, 0.001, 0.06),  # 0.179 (0.066), 0.428 (0.128), 0.0002, 0.030
-    EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.907 (0.330), 0.0044, 0.042
-    SOME_GAS: (0.075, 1.3, 0.0015, 0.07),  # 0.035 (0.014), 0.649 (0.202), 0.0007, 0.037
+    TWO_TAPERS: (0.6, 0.8, 0.003, 0.12),  # 0.311 (0.111), 0.389 (0.081), 0.0014, 0.060
+    SINKER_BARS: (0.12, 0.17, 0.005, 0.1),  # 0.062 (0.022), 0.087 (0.008), 0.0024, 0.050
+    FOUR_TAPERS: (0.03, 0.2, 0.002, 0.16),  # 0.009 (0.014), 0.099 (0.009), 0.0010, 0.079
+    SINGLE: (0.37, 0.85, 0.001, 0.06),  # 0.185 (0.054), 0.376 (0.130), 0.0004, 0.031
+    EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.913 (0.316), 0.0043, 0.042
+    SOME_GAS: (0.075, 1.3, 0.0015, 0.07),  # 0.047 (0.015), 0.645 (0.247), 0.0006, 0.036
     GASSY: (0.01, 0.2, 0.006, 0.045),  # 0.000 (0.0005), 0.102 (0.063), 0.0030, 0.023
 }
 
@@ -445,8 +445,8 @@ def test_default_grid_against_finer_grids(name: str) -> None:
     The three runs take the same number of cycles, so that they differ by the grid
     alone. The error of the card as a whole falls in proportion to the time step: a
     third of it is left at twice the points when both are measured against four times
-    the points (0.32 to 0.46 in the wells without free gas; 0.52 and 0.63 in the two
-    with it, where the error is already two to five hundredths of a percent at the
+    the points (0.32 to 0.42 in the wells without free gas; 0.53 and 0.63 in the two
+    with it, where the error is already two to four hundredths of a percent at the
     default grid). The peak and the minimum load are single points of the card: their
     errors, a few hundredths of a percent where the card is smooth there, also depend
     on where the changes of diameter fall inside the cells and do not fall steadily, so
@@ -558,14 +558,14 @@ def _against_the_fourier_solution(
 # fluid load, and RMS difference of the position, percent of the stroke. In the comments,
 # the three measured at the default grid, at twice and at four times its points.
 FOURIER = {
-    # load 0.0284, 0.0093, 0.0026; largest 0.364, 0.127, 0.065; position 0.00089, 0.00015, 0.00004
+    # load 0.0280, 0.0096, 0.0032; largest 0.412, 0.166, 0.133; position 0.00056, 0.00014, 0.00004
     TWO_TAPERS: (0.06, 0.75, 0.0018),
-    # load 0.0499, 0.0218, 0.0066; largest 0.601, 0.326, 0.101; position 0.00026, 0.00013, 0.00003
+    # load 0.0389, 0.0196, 0.0060; largest 0.316, 0.241, 0.112; position 0.00031, 0.00010, 0.00003
     SINKER_BARS: (0.1, 1.2, 0.0006),
-    # load 0.0226, 0.0103, 0.0016; largest 0.289, 0.117, 0.062; position 0.00041, 0.00012, 0.00002
+    # load 0.0212, 0.0097, 0.0018; largest 0.203, 0.093, 0.049; position 0.00041, 0.00014, 0.00003
     FOUR_TAPERS: (0.045, 0.6, 0.0008),
-    # load 0.0108, 0.0045, 0.0016; largest 0.249, 0.204, 0.093; position 0.00015, 0.00004, 0.00001
-    SINGLE: (0.022, 0.5, 0.0003),
+    # load 0.0152, 0.0049, 0.0017; largest 0.407, 0.195, 0.093; position 0.00019, 0.00005, 0.00001
+    SINGLE: (0.03, 0.8, 0.0004),
 }
 
 
@@ -589,7 +589,7 @@ def test_pump_card_is_the_fourier_solution_for_the_surface_card(name: str) -> No
         assert difference[0] <= load_rms
         assert difference[1] <= load_max
         assert difference[2] <= position_rms
-    # Doubling the points leaves 0.33 to 0.46 of the load difference and 0.17 to 0.52 of
+    # Doubling the points leaves 0.32 to 0.50 of the load difference and 0.25 to 0.33 of
     # the position difference.
     assert at_twice[0] < 0.7 * at_default[0]
     assert at_twice[2] < 0.7 * at_default[2]
@@ -601,12 +601,12 @@ def test_fourier_comparison_tells_a_wrong_model() -> None:
     well = WELLS[TWO_TAPERS]
     allowed = FOURIER[TWO_TAPERS][2]
     r = periodic_run(TWO_TAPERS, 1)
-    assert _against_the_fourier_solution(well, r)[2] <= allowed  # 0.00089 % of the stroke
+    assert _against_the_fourier_solution(well, r)[2] <= allowed  # 0.00056 % of the stroke
     stiffer = replace(well.rods, elastic_modulus=1.01 * well.rods.elastic_modulus)
     falsified: dict[str, dict[str, Any]] = {
         "damping coefficient 10 % higher": {"damping": 1.1},  # 0.046 % of the stroke
         "elastic modulus 1 % higher": {"rods": stiffer},  # 0.13 %
-        "pump card one time step (5 ms) late": {"shift": 1},  # 0.19 %
+        "pump card one time step (5 ms) late": {"shift": 1},  # 0.18 %
     }
     for what, change in falsified.items():
         assert _against_the_fourier_solution(well, r, **change)[2] > 10.0 * allowed, what
@@ -630,11 +630,11 @@ def test_short_sections_are_resolved(name: str) -> None:
         warnings.simplefilter("error")
         coarse = well.run(points_per_cycle=200)
     assert coarse.status == "ok"
-    # Already close to the default grid. Measured in the two wells: peak load 0.07 % and
-    # 0.87 % away, minimum load 5.1 % and 4.8 %, liquid rate 0.15 % and 0.13 %.
-    assert coarse.peak_polished_rod_load == pytest.approx(r.peak_polished_rod_load, rel=0.017)
-    assert coarse.minimum_polished_rod_load == pytest.approx(r.minimum_polished_rod_load, rel=0.09)
-    assert coarse.liquid_rate == pytest.approx(r.liquid_rate, rel=0.003)
+    # Already close to the default grid. Measured in the two wells: peak load 0.31 % and
+    # 1.2 % away, minimum load 2.3 % and 0.21 %, liquid rate 0.32 % and 0.17 %.
+    assert coarse.peak_polished_rod_load == pytest.approx(r.peak_polished_rod_load, rel=0.025)
+    assert coarse.minimum_polished_rod_load == pytest.approx(r.minimum_polished_rod_load, rel=0.05)
+    assert coarse.liquid_rate == pytest.approx(r.liquid_rate, rel=0.0065)
 
 
 @pytest.mark.slow
@@ -789,15 +789,15 @@ def test_plunger_load_does_not_alternate_with_a_chamber_full_of_liquid(
 
     The fluid load is then the force that holds the plunger. With the symmetric weights
     1/4, 1/2, 1/4 an error in it alternates in sign from one time step to the next: in
-    this well, at 150 points per cycle, the pump load reversed five times in a row with a
-    swing of a quarter of its range. With the weights used the error dies out.
+    this well, at 120 points per cycle, the pump load reversed six times in a row with a
+    swing of 60 % of its range. With the weights used the error dies out.
     """
-    r = WELLS[TWO_TAPERS].run(points_per_cycle=150, cycles=10)
+    r = WELLS[TWO_TAPERS].run(points_per_cycle=120, cycles=10)
     assert r.status == "ok"
     assert _longest_alternation(r.pump_load) <= 2
     # The comparison that shows the test is sharp, with the weights it guards against.
     monkeypatch.setattr(
         sys.modules["rodlift.rodpump.simulate"], "_LOAD_WEIGHTS", (0.25, 0.5, 0.25, 0.0)
     )
-    symmetric = WELLS[TWO_TAPERS].run(points_per_cycle=150, cycles=10)
+    symmetric = WELLS[TWO_TAPERS].run(points_per_cycle=120, cycles=10)
     assert _longest_alternation(symmetric.pump_load) >= 5
