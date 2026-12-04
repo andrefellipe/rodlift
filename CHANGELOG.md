@@ -220,6 +220,30 @@ All notable changes to this project are documented here. The format follows
   undersaturated oil, or no row at the bubble point, where Bo is then interpolated
   across its peak) is now reported with a `RodliftWarning` when it is created; it is
   used as given, with a negative compressibility where Bo rises.
+- **Trube's compressibility chart was read up to 13 % too high** (#152). The table that
+  holds Fig. 1 of Trube (1957), the pseudo-reduced compressibility of an undersaturated
+  oil against its pseudo-reduced pressure, lay above the printed lines: by up to 8 % up
+  to a pseudo-reduced pressure of 7, and by 4 to 13 % from 8 on, where the lines of the
+  chart are straight (a constant product c_r p_r, the paper's Eq. 12) and the table
+  was not. Its first node was at a pseudo-reduced pressure of 1.56, although the chart
+  starts at 1, where the extrapolated table was 4 to 30 % above the lines. The nine
+  lines were traced again on the paper's chart and are read at 15 pressures from 1 to
+  40, within about 2 % of the print. On the straight part of the line of Trube's
+  Example 1 the product is now 0.047 to 0.050, where he reads 0.047 and the table had
+  up to 0.055; his readings in Example 2 are reproduced within 4 %, as before.
+  **Results with `oil_compressibility="trube"` change**: from 1.56 times the
+  pseudo-critical pressure up, the compressibility is lower by up to 11 % (by 7 % in
+  the median of the reference cases), and below that by up to 27 %; only where the
+  lines of the highest temperatures are continued above the top of the chart is it up
+  to 5 % higher. A 40 °API oil with 150 m³/m³ of gas at 370 K has 4 % less at its
+  bubble point (20.6 MPa) and 10 % less at twice that pressure, where its volume factor
+  is 0.4 % higher; a 30 °API oil with 80 m³/m³ at 350 K has 1 and 8 % less, and a volume
+  factor 0.07 % higher. The pressures of the reference traverses that cross
+  undersaturated oil move by up to 0.1 %, and a pump that takes its oil in above the
+  bubble point, at 8 MPa, and discharges at 16 MPa keeps its rate and peak load within
+  0.05 %. The default method (Vazquez & Beggs) is not affected. The *Verification* page
+  now states the accuracy of the method against the compressibilities measured in the
+  paper's two examples: within 20 %.
 
 ### Changed
 

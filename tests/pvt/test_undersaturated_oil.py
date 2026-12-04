@@ -510,7 +510,8 @@ def test_little_gas_joins_the_dead_oil_to_the_correlation(
     ("tr", "lo", "hi"),
     [
         (0.7, 2.0, 30.0),  # across several columns of Trube's chart
-        (0.95, 1.0, 1.5),  # below its first column (pr = 1.56)
+        (0.95, 0.6, 0.9),  # below its first column (pr = 1)
+        (0.95, 1.0, 1.5),  # where that line leaves the top of the chart
         (0.5, 45.0, 90.0),  # beyond its last (pr = 40)
         (0.3, 0.5, 60.0),  # below its lowest line (Tr = 0.4), across every column
         (1.3, 0.05, 1.0),  # above its highest line (Tr = 1.1)
@@ -569,6 +570,92 @@ def test_shared_core_refuses_an_unknown_method() -> None:
     state = (np.array(3000.0), np.array(200.0), np.array(30.0), np.array(0.75), np.array(500.0))
     with pytest.raises(InvalidInputError, match="unknown oil compressibility method"):
         oil._compression_field(*state, None, method=unknown, separator=Separator(), stacklevel=2)
+
+
+# --------------------------------------------------------------------------- #
+# Trube's chart against his paper
+# --------------------------------------------------------------------------- #
+def test_chart_reads_as_trube_reads_it_in_his_second_example() -> None:
+    """Trube (1957), Example 2: Tr = 0.615, on the curved part of Fig. 1.
+
+    He reads cr = 0.0064, 0.0053 and 0.0040 at pr = 2.12, 3.52 and 5.63 (two figures);
+    the table gives 0.00637, 0.00519 and 0.00386. At 2,500 and 4,000 psia, where 6.76
+    and 5.97 (10⁻⁶ 1/psi) were measured, his readings give 7.45 and 5.64, and the
+    table's 7.31 and 5.43: 8 % above and 9 % below the measured values.
+    """
+    pr = np.array([2.12, 3.52, 5.63])
+    cr = 10.0 ** interp2(0.615, np.log10(pr), *CHART)
+    np.testing.assert_allclose(cr, [0.0064, 0.0053, 0.0040], rtol=0.04)
+    np.testing.assert_allclose(cr, [0.00637, 0.00519, 0.00386], rtol=2e-3)
+    co = 1e6 * cr[1:] * pr[1:] / np.array([2500.0, 4000.0])  # co = cr pr / p
+    np.testing.assert_allclose(co / np.array([6.76, 5.97]), [1.08, 0.91], atol=0.005)
+    # His pseudo-critical temperature, 965 °R, from Fig. 2: a liquid of gravity 0.84 at
+    # 60 °F whose bubble point there is 900 psia.
+    tpc = oil._trube_tpc(np.array(0.84), np.array(900.0), stacklevel=1)
+    assert float(tpc) == pytest.approx(965.0, abs=3.0)
+    assert 594.0 / float(tpc) == pytest.approx(0.615, abs=0.002)
+
+
+def test_straight_part_of_the_chart_as_read_in_his_first_example() -> None:
+    """#152. Trube (1957), Example 1: ``cr pr = 0.047`` for ``pr > 4``, Tr = 0.79.
+
+    The table read 0.049 at pr = 4, rising to 0.055 at pr = 10: up to 18 % above his
+    reading, on a part of the chart that he calls straight. The lines traced from the
+    figure give 0.047 to 0.050 between pr = 4 and 40. (The step of the example that
+    reads the chart prints Tr = 0.83, where the step before it finds 626/790 = 0.79;
+    0.047 is what the chart gives near 0.78, and 0.055 to 0.060 at 0.83.)
+    """
+    pr = np.array([4.0, 4.8, 6.76, 8.66, 10.0, 15.0, 20.0, 30.0, 40.0])
+    product = 10.0 ** interp2(0.79, np.log10(pr), *CHART) * pr
+    np.testing.assert_allclose(product, 0.047, rtol=0.07)
+    assert product.min() == pytest.approx(0.0468, abs=3e-4)
+    assert product.max() == pytest.approx(0.0501, abs=3e-4)
+
+
+@pytest.mark.parametrize(
+    ("tr", "knee", "level"), [(0.70, 5.0, 0.0324), (0.60, 8.0, 0.0212), (0.50, 12.0, 0.0157)]
+)
+def test_lines_of_the_chart_are_straight_beyond_their_knee(
+    tr: float, knee: float, level: float
+) -> None:
+    """Trube (1957), Eq. 12: on the straight part of a line, ``cr pr`` is a constant.
+
+    Printed so for the lines of Tr = 0.50, 0.60 and 0.70, up to the end of the chart at
+    pr = 40. (The lines of 0.80 and 0.90 are printed a little steeper: their ``cr pr``
+    falls by 6 and 16 % from pr = 5 to 40.) The table had these three 5 to 12 % higher
+    from pr = 10 on, and the one of 0.70 falling by 7 % from 10 to 40.
+    """
+    pr = np.geomspace(knee, 40.0, 25)
+    product = 10.0 ** interp2(tr, np.log10(pr), *CHART) * pr
+    np.testing.assert_allclose(product, level, rtol=0.015)
+
+
+def test_trube_compressibility_of_his_first_example() -> None:
+    """Trube (1957), Example 1: 43 °API, 900 cu ft/bbl of gas of gravity 1.00, 166 °F.
+
+    He finds Tr = 0.79 and a pseudo-critical pressure of about 520 psia, and calculates
+    18.8, 13.4 and 10.4 (10⁻⁶ 1/psi) at 2,500, 3,515 and 4,505 psia, where 16.8, 13.6 and
+    11.6 were measured. rodlift: Tr = 0.795, 531 psia, and 20.0, 14.6 and 11.3, which is
+    7 to 9 % above his values (it reads the chart at its own Tr, on the line and not at
+    the 0.047 that he rounds to), and 19 % above, 7 % above and 3 % below the measured
+    ones. With the table before #152: 20.4, 15.1 and 12.2.
+    """
+    tr, ppc = oil._trube_state(
+        np.array(166.0), np.array(43.0), np.array(1.0), np.array(900.0), stacklevel=1
+    )
+    assert float(tr) == pytest.approx(0.79, abs=0.01)
+    assert float(ppc) == pytest.approx(520.0, rel=0.03)
+    co = 1e6 * np.asarray(
+        u.per_pa_to_per_psi(
+            oil.oil_compressibility(
+                u.psi_to_pa(np.array([2500.0, 3515.0, 4505.0])), u.degf_to_k(166.0), 43.0, 1.0,
+                u.scf_per_stb_to_m3_per_m3(900.0), method="trube",
+            )
+        )
+    )  # fmt: skip
+    np.testing.assert_allclose(co, [18.8, 13.4, 10.4], rtol=0.10)
+    np.testing.assert_allclose(co, [20.03, 14.59, 11.29], rtol=2e-3)
+    np.testing.assert_allclose(co / np.array([16.8, 13.6, 11.6]), [1.19, 1.07, 0.97], atol=0.01)
 
 
 # --------------------------------------------------------------------------- #

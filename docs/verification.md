@@ -66,7 +66,7 @@ Every method is also checked against the reference implementation
 | Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø (1980) and Kartoatmodjo & Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo & Schmidt separator correction in one |
 | Oil FVF: `standing`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
-| Oil compressibility: `trube` | ✅ | Trube (1957); Brill & Beggs (1991) Example 2.2 |
+| Oil compressibility: `trube` | ✅ | Trube (1957), Figs. 1–3 and Examples 1 and 2; Brill & Beggs (1991) Example 2.2 |
 | Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
@@ -133,7 +133,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Lasater charts, Standing, Vazquez & Beggs, Beal, Chew & Connally (Table 3 of the original, to Rs = 1600 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker & Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert & Aziz, water viscosity and density | Brill & Beggs (1991), ch. 2; Examples 2.1–2.7 |
 | Eaton et al., Dukler (Case II), Guzhov et al., Lockhart & Martinelli, Yocum, Oliemans, Hughmark, Beggs & Brill (horizontal): equations, curve fits and charts; Taitel & Dukler horizontal map; Flanigan's correction (superficial gas velocity) | Brill & Beggs (1991), *Two-Phase Flow in Pipes*, ch. 4–5; Examples 4.1–4.6 |
 | Poettmann & Carpenter, Hagedorn & Brown, Duns & Ros, Orkiszewski, Aziz et al., Beggs & Brill: worked examples; Duns & Ros and Griffith & Wallis charts; Hagedorn & Brown ψ, Poettmann & Carpenter and Baxendell & Thomas charts (re-digitised); Shiu & Beggs relaxation distance | Brill & Beggs (1991), ch. 3 |
-| Trube compressibility: procedure and Figs. 1–3 | Trube (1957); Brill & Beggs (1991), Example 2.2 |
+| Trube compressibility: procedure and Figs. 1–3 (the nine lines of Fig. 1 traced on the paper's chart), and what the paper's two examples read from Fig. 1 | Trube (1957), Examples 1 and 2; Brill & Beggs (1991), Example 2.2 |
 | ASTM D341 viscosity–temperature equation, including the low-viscosity terms C–H | ASTM D341-17, Appendix X1 |
 | Shiu & Beggs relaxation distance, both correlations (Set 1 reproduces the paper's example, A = 2085.7 ft) | Shiu & Beggs (1980), Table 2 |
 | Flowing temperature of a section whose fluid enters at another temperature than its surroundings (Ramey's equation as written for producing wells) | Shiu & Beggs (1980), Eq. 2, and Eq. 4 for a fluid that enters at their temperature |
@@ -256,6 +256,26 @@ documentation. Notable cases:
   (B_o = 1, no thermal expansion: 13 % too small at 45 °API and 420 K), while the pump
   chamber compressed it with Vazquez & Beggs' correlation evaluated with no gas and a
   gas gravity of zero, about ten times a dead oil's compressibility.
+- **Trube's compressibility chart** (Trube 1957, Fig. 1) is held as a table of its nine
+  lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
+  and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and
+  ends: within about 2 % of the printed lines. It is read linearly on the chart's
+  log-log axes, and the chart says nothing beyond its edges, where rodlift continues
+  each line straight: below a pseudo-reduced pressure of 1, beyond 40, beyond the first
+  and the last line, and above the top of the chart (a pseudo-reduced compressibility of
+  0.1), through which the lines of 0.95, 1.00 and 1.10 leave it at pseudo-reduced
+  pressures of 1.5, 2.6 and 3.1. The table reproduces what the paper's examples read:
+  0.00637, 0.00519 and 0.00386 against Trube's 0.0064, 0.0053 and 0.0040 (Example 2),
+  and a product c_r p_r of 0.047 to 0.050 on the straight part of the line of his
+  Example 1, where he reads 0.047; Brill & Beggs (1991, Example 2.2) read 0.01 where
+  the table has 0.0097. The same examples give the accuracy to expect of the method.
+  Against the five compressibilities measured in them, Trube's own values are 12 %
+  above to 10 % below; rodlift's are 19 %, 7 % above and 3 % below in Example 1 (by its
+  own route from the oil and gas gravities and the gas-oil ratio, which finds a
+  pseudo-reduced temperature of 0.795 and a pseudo-critical pressure of 531 psia where
+  he has 0.79 and 520), and 8 % above and 9 % below in Example 2 (at his pseudo-reduced
+  temperature and pressure, since that example starts from a measured gradient of the
+  reservoir liquid).
 - **Dukler friction factor** in laminar flow uses 16/Re; the paper gives only the
   turbulent smooth-pipe equation.
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form

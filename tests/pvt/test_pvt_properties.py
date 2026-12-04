@@ -473,11 +473,20 @@ def test_trube_reduced_compressibility_decreases_with_pressure() -> None:
 
 
 def test_trube_route_brill_beggs_example_2_2() -> None:
-    """Brill & Beggs (1991) Example 2.2: γ_o,60 = 0.79, p_b,60 = 2150 psia -> T_pc = 860 °R;
-    c_o = 2.08e-5 /psi at 2150 psia and 200 °F (the book takes p_b from Lasater; rodlift,
-    like Trube, from Standing, which gives about 6 % less)."""
+    """Brill & Beggs (1991) Example 2.2: γ_o,60 = 0.79, p_b,60 = 2150 psia -> T_pc = 860 °R
+    and p_pc = 480 psia; at Tr = 0.767 and pr = 4.48 the book reads cr = 0.01 from the
+    chart (one figure), so c_o = 2.08e-5 /psi at 2150 psia and 200 °F.
+
+    The table reads 0.0097 there, which is 2.02e-5. By its own route rodlift gives
+    1.92e-5, 8 % below the book: the book takes p_b at 60 °F from Lasater and rodlift,
+    like Trube, from Standing (1,885 psia), so that Tr = 0.756.
+    """
     tpc = oil._trube_tpc(np.array(0.79), np.array(2150.0), stacklevel=2)
     assert float(tpc) == pytest.approx(860.0, abs=3.0)
+    chart = (oil._TRUBE_TR, oil._TRUBE_LOGPR, oil._TRUBE_LOGCR)
+    cr = 10.0 ** float(interp2(0.767, np.log10(4.48), *chart))
+    assert cr == pytest.approx(0.01, abs=5e-4)  # the book's reading, to its one figure
+    assert cr == pytest.approx(0.00971, rel=2e-3)
     co = oil.oil_compressibility(
         u.psi_to_pa(2150.0),
         u.degf_to_k(200.0),
@@ -486,7 +495,8 @@ def test_trube_route_brill_beggs_example_2_2() -> None:
         u.scf_per_stb_to_m3_per_m3(530.0),
         method="trube",
     )
-    assert u.per_pa_to_per_psi(co) == pytest.approx(2.08e-5, rel=0.08)
+    assert u.per_pa_to_per_psi(co) == pytest.approx(2.08e-5, rel=0.09)
+    assert u.per_pa_to_per_psi(co) == pytest.approx(1.92e-5, rel=2e-3)
 
 
 def test_one_point_viscosity_matches_published_form_at_100f() -> None:

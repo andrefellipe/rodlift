@@ -681,20 +681,35 @@ _TRUBE2_PB_MAX: Final = np.array(
         1600,
     ]
 )
-# Trube (1957): log10 of pseudo-reduced compressibility on a (Tr, log10 Pr) grid.
+# Trube (1957) Fig. 1: log10 of the pseudo-reduced compressibility on a (Tr, log10 pr)
+# grid. The nine lines of the figure were traced on the paper's chart and read at 15
+# pseudo-reduced pressures from 1, where the chart starts, to 40, where its lines end:
+# within about 2 % of the printed lines, and within 1 % of them between two nodes. The
+# lines for Tr of 0.95 and more leave the chart through its top (cr = 0.1) at pr = 1.5,
+# 2.6 and 3.1; the nodes above it continue each line straight on the log-log axes. The
+# line for Tr = 0.50 is level from pr = 1 to 1.25 within the reading (-2.455 at both):
+# its first node is one unit higher, so that every line falls with the pressure.
 _TRUBE_TR: Final = np.array([1.1, 1.0, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50, 0.40])
-_TRUBE_LOGPR: Final = np.array([0.193, 0.301, 0.477, 0.602, 0.845, 1.00, 1.161, 1.301, 1.602])
+_TRUBE_LOGPR: Final = np.log10(
+    [1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 40.0]
+)
 _TRUBE_LOGCR: Final = np.array(
     [
-        [-0.398, -0.580, -1.000, -1.376, -1.666, -1.892, -2.157, -2.451, -2.752],
-        [-0.666, -0.795, -1.183, -1.419, -1.709, -1.935, -2.215, -2.473, -2.763],
-        [-0.957, -1.086, -1.376, -1.527, -1.795, -2.021, -2.258, -2.516, -2.806],
-        [-1.226, -1.333, -1.559, -1.656, -1.892, -2.107, -2.333, -2.570, -2.849],
-        [-1.563, -1.706, -1.829, -1.900, -2.106, -2.317, -2.509, -2.701, -2.945],
-        [-1.752, -1.892, -1.989, -2.054, -2.236, -2.441, -2.623, -2.774, -2.989],
-        [-1.935, -2.086, -2.172, -2.236, -2.408, -2.623, -2.795, -2.925, -3.075],
-        [-2.094, -2.236, -2.312, -2.387, -2.559, -2.763, -2.935, -3.064, -3.172],
-        [-2.430, -2.559, -2.634, -2.709, -2.881, -3.075, -3.247, -3.365, -3.473],
+        [-0.064, -0.187, -0.776, -1.344, -1.652, -1.857, -2.169, -2.454, -2.738],  # pr = 1
+        [-0.251, -0.376, -0.904, -1.355, -1.658, -1.870, -2.181, -2.455, -2.745],  # pr = 1.25
+        [-0.403, -0.529, -1.011, -1.374, -1.674, -1.894, -2.197, -2.464, -2.755],  # pr = 1.5
+        [-0.644, -0.772, -1.175, -1.429, -1.717, -1.944, -2.230, -2.489, -2.783],  # pr = 2
+        [-0.830, -0.960, -1.303, -1.488, -1.763, -1.993, -2.262, -2.514, -2.807],  # pr = 2.5
+        [-0.983, -1.115, -1.407, -1.550, -1.811, -2.037, -2.293, -2.538, -2.828],  # pr = 3
+        [-1.222, -1.349, -1.563, -1.667, -1.902, -2.115, -2.344, -2.582, -2.863],  # pr = 4
+        [-1.381, -1.515, -1.678, -1.769, -1.984, -2.191, -2.403, -2.623, -2.893],  # pr = 5
+        [-1.499, -1.640, -1.772, -1.856, -2.056, -2.265, -2.466, -2.663, -2.920],  # pr = 6
+        [-1.655, -1.810, -1.911, -1.993, -2.184, -2.388, -2.572, -2.743, -2.969],  # pr = 8
+        [-1.768, -1.926, -2.020, -2.096, -2.288, -2.488, -2.671, -2.817, -3.012],  # pr = 10
+        [-1.860, -2.015, -2.104, -2.184, -2.370, -2.568, -2.752, -2.886, -3.052],  # pr = 12
+        [-1.975, -2.121, -2.211, -2.291, -2.472, -2.666, -2.850, -2.979, -3.110],  # pr = 15
+        [-2.117, -2.259, -2.346, -2.423, -2.600, -2.791, -2.974, -3.104, -3.204],  # pr = 20
+        [-2.466, -2.590, -2.675, -2.748, -2.915, -3.095, -3.279, -3.408, -3.503],  # pr = 40
     ]
 ).T  # shape (len(_TRUBE_TR), len(_TRUBE_LOGPR))
 
@@ -927,6 +942,19 @@ def oil_compressibility(
     CorrelationRangeWarning
         Vazquez-Beggs when the result is negative; Trube when the inputs fall outside
         the charts.
+
+    Notes
+    -----
+    Trube's Fig. 1 is held as a table of its nine lines (pseudo-reduced temperatures of
+    0.40 to 1.10), traced on the paper's chart and read at 15 pseudo-reduced pressures
+    from 1 to 40, where the chart starts and ends. It is read linearly on the chart's
+    log-log axes, between its lines and beyond them. The lines for a pseudo-reduced
+    temperature of 0.95 and more leave the chart through its top, at a pseudo-reduced
+    compressibility of 0.1, and are continued straight above it.
+
+    The two examples of the paper compare the method with five measured
+    compressibilities: Trube's own values are 12 % above to 10 % below them, and those
+    of this function 19 % above to 9 % below.
     """
     method = resolve("oil compressibility", method, OilCompressibilityMethod)
     p, t = _field_pt(pressure, temperature)
