@@ -142,19 +142,19 @@ All notable changes to this project are documented here. The format follows
 
 - **Inputs that slipped through** (#138). Each of these now raises
   `InvalidInputError` where it gave a wrong number or a raw Python error:
-  - `free_gas_fraction` and `surface_liquid_rate` with a `gas_separation_efficiency`
-    outside 0 to 1 (2.0 gave a free-gas fraction of 1.34 and a negative rate);
-  - a `PVTTable` with NaN, negative or zero values in its columns or bubble point;
-  - `BlackOil.properties` with a negative pressure or temperature (NaN properties);
-  - `optimum_counterbalance` with an unknown `criterion` (taken for `"equal_peaks"`);
-  - rods that do not fit in the tubing (`simulate`, `discharge_pressure`: the message
-    was about a negative section diameter);
-  - a `PipeSection` whose roughness is not smaller than its diameter;
-  - a `FlowState` whose `vso` and `vsw` do not add up to `vsl`;
-  - a polished-rod motion without travel (`ZeroDivisionError` in `simulate`);
-  - counts that are not integers: `points_per_cycle`, `cycles`, `resample`,
-    `fourier_terms`, `position_harmonics`, `points` and `segments` (a `TypeError` for
-    some, silently accepted for others). A whole float such as `200.0` is refused too.
+    - `free_gas_fraction` and `surface_liquid_rate` with a `gas_separation_efficiency`
+      outside 0 to 1 (2.0 gave a free-gas fraction of 1.34 and a negative rate);
+    - a `PVTTable` with NaN, negative or zero values in its columns or bubble point;
+    - `BlackOil.properties` with a negative pressure or temperature (NaN properties);
+    - `optimum_counterbalance` with an unknown `criterion` (taken for `"equal_peaks"`);
+    - rods that do not fit in the tubing (`simulate`, `discharge_pressure`: the message
+      was about a negative section diameter);
+    - a `PipeSection` whose roughness is not smaller than its diameter;
+    - a `FlowState` whose `vso` and `vsw` do not add up to `vsl`;
+    - a polished-rod motion without travel (`ZeroDivisionError` in `simulate`);
+    - counts that are not integers: `points_per_cycle`, `cycles`, `resample`,
+      `fourier_terms`, `position_harmonics`, `points` and `segments` (a `TypeError` for
+      some, silently accepted for others). A whole float such as `200.0` is refused too.
 - **Oil-water holdup of a liquid at rest.** `in_situ_water_holdup` and
   `liquid_mixture_density` with the method `"mukhopadhyay"` raised `ZeroDivisionError`
   for a velocity of zero; they now return the input water fraction.
@@ -246,98 +246,100 @@ All notable changes to this project are documented here. The format follows
   paper's two examples: within 20 %.
 - **Fluid properties: limits that did not hold and a mass that was missing** (#74).
   Smaller corrections of `BlackOil` and of the property functions under it:
-  - **Free gas of a fluid with N₂, CO₂ or H₂S.** The gas that an oil gives off first is
-    its lightest, and its gravity was limited to 0.56, that of methane, whatever the
-    gas contained. The free gas has the non-hydrocarbon fractions of the produced gas,
-    so its hydrocarbons were taken lighter than methane: 0.48 with 2 % N₂, 5 % CO₂ and
-    3 % H₂S, and 0.15 with 30 % CO₂. The limit is now methane with those components,
-    0.56 (1 − Σy) + 0.967 y_N₂ + 1.52 y_CO₂ + 1.18 y_H₂S (0.635 and 0.848 for these two
-    gases). A produced gas that is itself lighter than the limit is not split into a
-    lighter and a heavier part: both have its gravity. Where the water holds all the
-    gas that the oil has given off, none is free, and both gravities are those of the
-    produced gas, as above the bubble point (the free gas, of which there is none, was
-    reported with 0.56).
-  - **A gas that cannot be.** `gas_sg` is the gravity of the whole gas, with its
-    non-hydrocarbon components. A gas of 0.56 with 50 % CO₂, which alone weighs 0.76,
-    was accepted (z = 0.986 at 5 MPa and 350 K); it now raises `InvalidInputError`. A
-    gas whose hydrocarbons would be lighter than methane (0.56 with 30 % CO₂ leaves
-    0.15 for them) is reported with a `CorrelationRangeWarning`: once when a fluid that
-    produces gas is created, and by `z_factor`, `pseudo_critical_properties`,
-    `gas_column_pressure` and `pump_intake_pressure`.
-  - **A state without a pressure or a temperature.** For a NaN pressure
-    `BlackOil.properties` gave NaN in some fields and numbers in others (the producing
-    GOR as Rs, a viscosity of the oil, the gas gravities), with a warning that the
-    z-factor had not converged. Every field of such a state is now NaN, nothing is
-    warned, and the other states of the same call are not affected; a state that is
-    impossible (a negative pressure) is still refused. `z_factor` gives NaN there
-    without the warning, and `live_oil_viscosity` and `undersaturated_oil_viscosity`,
-    which returned the viscosity they were given, give NaN.
-  - **Water carries the gas dissolved in it.** The gas that the water holds was taken
-    from the free gas, but its mass was not added to the water: the fluid in situ
-    weighed up to 0.14 % less than what was produced (40 °API, 300 m³/m³, half water).
-    The water density now includes it, as the oil density does, and the mass is
-    conserved to round-off (at 20 MPa and 350 K: 1,054.3 kg/m³ where it was 1,052.4).
-  - **The water volume factor is not limited to 1.** Gould's equation was cut off at 1,
-    so cold water was not compressed at all: at 80 °F the limit acted from 841 psia up.
-    It is now used as it is written: 0.989 at 80 °F and 4,000 psia, and 0.99995 at
-    standard conditions, where it was 1.
-  - **`water_gas_solubility` is never negative.** Below atmospheric pressure, where
-    its chart starts with no gas, the extrapolation gave a negative solubility
-    (−0.0098 m³/m³ at 50 kPa and 350 K); it is zero there.
-  - **`water_cut = 1` is accepted.** A fluid of water alone had to be written as water
-    with a trace of oil. `BlackOil.properties`, the pump chamber, `simulate` and
-    `pressure_traverse` now take it: the results are those of the trace of oil (within
-    1e-8), no gas is produced (the GOR counts the gas of the oil), and nothing is
-    warned about an oil that is not there.
-  - **Beggs and Robinson's dead-oil viscosity outside its data.** The correlation, the
-    default, was fitted between 70 and 295 °F, and below that it rises steeply: at
-    60 °F a 30 °API oil has 189 mPa·s, nine times what the other correlations give
-    (Beal 21, Glasø 20, Egbogah and Ng 18), and a 15 °API oil at 10 °C has 460 Pa·s.
-    It now warns (`CorrelationRangeWarning`) outside 70 to 295 °F, 294.3 to 419.3 K.
-    The three correlations written in °F (this one, Glasø's and Egbogah and Ng's) have
-    no finite value at 0 °F (−17.8 °C) and below, this one up to about 2 °F: they
-    returned NaN or infinity there, with a NumPy warning, and now raise
-    `CorrelationDomainError`, which stops a traverse with the status
-    `"out_of_correlation_domain"`.
-  - **Gas-oil surface tension at high pressure.** Baker and Swerdloff's chart of the
-    reduction by dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value.
-    Beyond it the percentage was continued along the last segment of the chart, down
-    to 2 % (0.5 to 0.7 mN/m, from 3,550 psia up). The tension is now not taken below
-    1 mN/m, which it reaches at about 3,400 psia (24 MPa): gas and oil approach
-    miscibility there, and the measurements reproduced by Brill and Beggs (1991) show
-    about 1 mN/m at 3,000 psia.
-  - **A traverse says once what the fluid reports.** A warning of the fluid model was
-    repeated for every state that a traverse evaluated (159 times for a line that
-    cools below 70 °F, with the new warning above), and pointed into the package.
-    `pressure_traverse` now issues each distinct one once, at the line that called it.
+    - **Free gas of a fluid with N₂, CO₂ or H₂S.** The gas that an oil gives off first is
+      its lightest, and its gravity was limited to 0.56, that of methane, whatever the
+      gas contained. The free gas has the non-hydrocarbon fractions of the produced gas,
+      so its hydrocarbons were taken lighter than methane: 0.48 with 2 % N₂, 5 % CO₂ and
+      3 % H₂S, and 0.15 with 30 % CO₂. The limit is now methane with those components,
+      0.56 (1 − Σy) + 0.967 y_N₂ + 1.52 y_CO₂ + 1.18 y_H₂S (0.635 and 0.848 for these two
+      gases). A produced gas that is itself lighter than the limit is not split into a
+      lighter and a heavier part: both have its gravity. Where the water holds all the
+      gas that the oil has given off, none is free, and both gravities are those of the
+      produced gas, as above the bubble point (the free gas, of which there is none, was
+      reported with 0.56).
+    - **A gas that cannot be.** `gas_sg` is the gravity of the whole gas, with its
+      non-hydrocarbon components. A gas of 0.56 with 50 % CO₂, which alone weighs 0.76,
+      was accepted (z = 0.986 at 5 MPa and 350 K); it now raises `InvalidInputError`. A
+      gas whose hydrocarbons would be lighter than methane (0.56 with 30 % CO₂ leaves
+      0.15 for them) is reported with a `CorrelationRangeWarning`: once when a fluid that
+      produces gas is created, and by `z_factor`, `pseudo_critical_properties`,
+      `gas_column_pressure` and `pump_intake_pressure`.
+    - **A state without a pressure or a temperature.** For a NaN pressure
+      `BlackOil.properties` gave NaN in some fields and numbers in others (the producing
+      GOR as Rs, a viscosity of the oil, the gas gravities), with a warning that the
+      z-factor had not converged. Every field of such a state is now NaN, nothing is
+      warned, and the other states of the same call are not affected; a state that is
+      impossible (a negative pressure) is still refused. `z_factor` gives NaN there
+      without the warning, and `live_oil_viscosity` and `undersaturated_oil_viscosity`,
+      which returned the viscosity they were given, give NaN.
+    - **Water carries the gas dissolved in it.** The gas that the water holds was taken
+      from the free gas, but its mass was not added to the water: the fluid in situ
+      weighed up to 0.14 % less than what was produced (40 °API, 300 m³/m³, half water).
+      The water density now includes it, as the oil density does, and the mass is
+      conserved to round-off (at 20 MPa and 350 K: 1,054.3 kg/m³ where it was 1,052.4).
+    - **The water volume factor is not limited to 1.** Gould's equation was cut off at 1,
+      so cold water was not compressed at all: at 80 °F the limit acted from 841 psia up.
+      It is now used as it is written: 0.989 at 80 °F and 4,000 psia, and 0.99995 at
+      standard conditions, where it was 1.
+    - **`water_gas_solubility` is never negative.** Below atmospheric pressure, where
+      its chart starts with no gas, the extrapolation gave a negative solubility
+      (−0.0098 m³/m³ at 50 kPa and 350 K); it is zero there.
+    - **`water_cut = 1` is accepted.** A fluid of water alone had to be written as water
+      with a trace of oil. `BlackOil.properties`, the pump chamber, `simulate` and
+      `pressure_traverse` now take it: the results are those of the trace of oil (within
+      1e-8), no gas is produced (the GOR counts the gas of the oil), and nothing is
+      warned about an oil that is not there.
+    - **Beggs and Robinson's dead-oil viscosity outside its data.** The correlation, the
+      default, was fitted between 70 and 295 °F, and below that it rises steeply: at
+      60 °F a 30 °API oil has 189 mPa·s, nine times what the other correlations give
+      (Beal 21, Glasø 20, Egbogah and Ng 18), and a 15 °API oil at 10 °C has 460 Pa·s.
+      It now warns (`CorrelationRangeWarning`) outside 70 to 295 °F, 294.3 to 419.3 K.
+      The three correlations written in °F (this one, Glasø's and Egbogah and Ng's) have
+      no finite value at 0 °F (−17.8 °C) and below, this one up to about 2 °F: they
+      returned NaN or infinity there, with a NumPy warning, and now raise
+      `CorrelationDomainError`, which stops a traverse with the status
+      `"out_of_correlation_domain"`.
+    - **Gas-oil surface tension at high pressure.** Baker and Swerdloff's chart of the
+      reduction by dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value.
+      Beyond it the percentage was continued along the last segment of the chart, down
+      to 2 % (0.5 to 0.7 mN/m, from 3,550 psia up). The tension is now not taken below
+      1 mN/m, which it reaches at about 3,400 psia (24 MPa): gas and oil approach
+      miscibility there, and the measurements reproduced by Brill and Beggs (1991) show
+      about 1 mN/m at 3,000 psia.
+    - **A traverse says once what the fluid reports.** A warning of the fluid model was
+      repeated for every state that a traverse evaluated (159 times for a line that
+      cools below 70 °F, with the new warning above), and pointed into the package.
+      `pressure_traverse` now issues each distinct one once, at the line that called it.
 
-  **Results change** for fluids with inert gases, for fluids with water, for
-  pressures above 24 MPa, and warnings appear where there were none:
-  - *Inert gases.* For a 35 °API oil with 150 m³/m³ of a 0.75 gas with 2 % N₂, 5 % CO₂
-    and 3 % H₂S, at 350 K and 0.8 of its bubble point, the free gas has a gravity of
-    0.635 (0.56 before), a z-factor of 0.893 (0.925) and a density of 125.1 kg/m³
-    (106.5: 17 % more). The bottomhole pressure of a 2,000 m well with that fluid
-    (100 m³/d, 8 MPa at the wellhead) rises by 0.2 to 0.4 % with three correlations.
-    The gas of a fluid without these components, of gravity 0.56 or more, is as before.
-  - *Water.* The pressures of a traverse with water rise by a few hundredths of a
-    percent (14.354 → 14.359 MPa at the bottom of the documented 2,000 m well with
-    30 % water), and by more where cold water is under pressure: 0.5 % for 3,000 m of
-    water at 290 to 310 K. In the reference cases with water the traverse pressures
-    move by 0.01 % in the median and 0.07 % at most; in the pump cases the discharge
-    pressure rises by up to 0.18 %, the liquid rate falls by up to 0.26 %, the peak
-    loads along the rod string move by −0.04 to +0.11 % and the minimum loads by up to
-    44 N.
-  - *Pressures above 24 MPa.* The gas-oil surface tension is 1 mN/m there, up to 88 %
-    more than before. Of seven correlations in a 4,000 m well with 12 MPa at the
-    wellhead, the bottomhole pressure moved with Duns and Ros (−0.26 %) and with Aziz
-    et al. (+0.01 %).
-  - *New warnings and errors.* A fluid with the default dead-oil viscosity that is
-    evaluated below 21.1 °C (standard temperature, a cool wellhead or flowline) or
-    above 146.1 °C now warns; `simulate`, `discharge_pressure` and `pressure_traverse`
-    say it once. If the oil is that cold, choose another correlation
-    (`Correlations(dead_oil_viscosity="beal")`) or give measured viscosities
-    (`"astm_d341"`, `"singh"`). The values are unchanged. Compositions refused or
-    reported are described above.
+    **Results change** for fluids with inert gases, for fluids with water, for
+    pressures above 24 MPa, and warnings appear where there were none:
+
+    - *Inert gases.* For a 35 °API oil with 150 m³/m³ of a 0.75 gas with 2 % N₂, 5 % CO₂
+      and 3 % H₂S, at 350 K and 0.8 of its bubble point, the free gas has a gravity of
+      0.635 (0.56 before), a z-factor of 0.893 (0.925) and a density of 125.1 kg/m³
+      (106.5: 17 % more). The bottomhole pressure of a 2,000 m well with that fluid
+      (100 m³/d, 8 MPa at the wellhead) rises by 0.2 to 0.4 % with three correlations.
+      The gas of a fluid without these components, of gravity 0.56 or more, is as before.
+    - *Water.* The pressures of a traverse with water rise by a few hundredths of a
+      percent (14.354 → 14.359 MPa at the bottom of the documented 2,000 m well with
+      30 % water), and by more where cold water is under pressure: 0.5 % for 3,000 m of
+      water at 290 to 310 K. In the reference cases with water the traverse pressures
+      move by 0.01 % in the median and 0.07 % at most; in the pump cases the discharge
+      pressure rises by up to 0.18 %, the liquid rate falls by up to 0.26 %, the peak
+      loads along the rod string move by −0.04 to +0.11 % and the minimum loads by up to
+      44 N.
+    - *Pressures above 24 MPa.* The gas-oil surface tension is 1 mN/m there, up to 88 %
+      more than before. Of seven correlations in a 4,000 m well with 12 MPa at the
+      wellhead, the bottomhole pressure moved with Duns and Ros (−0.26 %) and with Aziz
+      et al. (+0.01 %).
+    - *New warnings and errors.* A fluid with the default dead-oil viscosity that is
+      evaluated below 21.1 °C (standard temperature, a cool wellhead or flowline) or
+      above 146.1 °C now warns; `simulate`, `discharge_pressure` and `pressure_traverse`
+      say it once. If the oil is that cold, choose another correlation
+      (`Correlations(dead_oil_viscosity="beal")`) or give measured viscosities
+      (`"astm_d341"`, `"singh"`). The values are unchanged. Compositions refused or
+      reported are described above.
+
 - **An oil with gas was less compressible than the same oil without it** (#154).
   Vazquez & Beggs' compressibility, `co = A/p`, has a negative `A` for a cool heavy
   oil with little gas, outside its data. `oil_compressibility` returns that value with
@@ -366,30 +368,30 @@ All notable changes to this project are documented here. The format follows
   40 MPa: a limit that is now documented (`docs/scope.md`; #163). **Results with
   undersaturated oil change** where the correlation's value was below that of the
   gas-free oil:
-  - *Cool heavy oils.* That 15 °API oil with 3.5 m³/m³ of gas loses 1.0 % of its volume
-    from its bubble point to 20 MPa, and none before. A 1,500 m well with it at 290 to
-    300 K ends 0.3 % higher (19.03 → 19.09 MPa with 2 MPa at the wellhead; 22.67 →
-    22.74 MPa with 20 m³/m³ of gas and 8 MPa). In the pump chamber the oil is
-    compressed by 0.5 % between 1.5 and 11 MPa, where the plunger stood still while
-    the load passed between the tubing and the rods: in a 1,500 m well the liquid rate
-    rises by 0.08 %, the peak polished-rod load falls by 0.3 % and the minimum load by
-    1.0 %.
-  - *High pressures.* Vazquez & Beggs' correlation passes the gas-free value at about
-    twice the bubble point (2.1 to 2.5 times for six oils of 22 to 45 °API), Trube's
-    chart at 1.7 to 3.7 times. A 30 °API oil with 500 scf/STB of gas at 180 °F
-    (bubble point 16.9 MPa) is as before up to 37 MPa; its Bo is 0.18 % lower at
-    50 MPa, 0.5 % at 60 MPa and 1.4 % at 80 MPa. A 22 °API oil with 200 scf/STB at
-    150 °F (bubble point 9.8 MPa) changes from 21 MPa on: 0.13 % at 30 MPa and 0.44 %
-    at 40 MPa, and the bottomhole pressure of a 4,000 m well with it and 12 MPa at the
-    wellhead rises by 0.10 % (45.98 → 46.03 MPa). The documented 2,000 m well is
-    unchanged.
-  - *Pump runs with oil taken in above its bubble point.* The chamber of a 30 °API oil
-    with 5 m³/m³ of gas is compressed by 1.64 % between 1.5 and 11 MPa (1.62 % before),
-    and the liquid rate of a 1,500 m well changes by 0.01 %.
-  - *The warning* of a negative fit now ends with "BlackOil does not take it below
-    that of the gas-free oil". The comparisons with the reference implementation,
-    which takes the correlation as zero where it is negative, are made with that law
-    and are unchanged.
+    - *Cool heavy oils.* That 15 °API oil with 3.5 m³/m³ of gas loses 1.0 % of its volume
+      from its bubble point to 20 MPa, and none before. A 1,500 m well with it at 290 to
+      300 K ends 0.3 % higher (19.03 → 19.09 MPa with 2 MPa at the wellhead; 22.67 →
+      22.74 MPa with 20 m³/m³ of gas and 8 MPa). In the pump chamber the oil is
+      compressed by 0.5 % between 1.5 and 11 MPa, where the plunger stood still while
+      the load passed between the tubing and the rods: in a 1,500 m well the liquid rate
+      rises by 0.08 %, the peak polished-rod load falls by 0.3 % and the minimum load by
+      1.0 %.
+    - *High pressures.* Vazquez & Beggs' correlation passes the gas-free value at about
+      twice the bubble point (2.1 to 2.5 times for six oils of 22 to 45 °API), Trube's
+      chart at 1.7 to 3.7 times. A 30 °API oil with 500 scf/STB of gas at 180 °F
+      (bubble point 16.9 MPa) is as before up to 37 MPa; its Bo is 0.18 % lower at
+      50 MPa, 0.5 % at 60 MPa and 1.4 % at 80 MPa. A 22 °API oil with 200 scf/STB at
+      150 °F (bubble point 9.8 MPa) changes from 21 MPa on: 0.13 % at 30 MPa and 0.44 %
+      at 40 MPa, and the bottomhole pressure of a 4,000 m well with it and 12 MPa at the
+      wellhead rises by 0.10 % (45.98 → 46.03 MPa). The documented 2,000 m well is
+      unchanged.
+    - *Pump runs with oil taken in above its bubble point.* The chamber of a 30 °API oil
+      with 5 m³/m³ of gas is compressed by 1.64 % between 1.5 and 11 MPa (1.62 % before),
+      and the liquid rate of a 1,500 m well changes by 0.01 %.
+    - *The warning* of a negative fit now ends with "BlackOil does not take it below
+      that of the gas-free oil". The comparisons with the reference implementation,
+      which takes the correlation as zero where it is negative, are made with that law
+      and are unchanged.
 - **Lockhart & Martinelli: the multiplier for viscous liquid with viscous gas** (#164).
   The liquid multiplier `φ_L(X)` is read from four fits, one for each combination of
   viscous and turbulent phases. One coefficient of the fit for two viscous phases had
@@ -398,59 +400,59 @@ All notable changes to this project are documented here. The format follows
   Fig. 4.7) has about 105 and 1.1. A multiplier cannot rise again as its own phase is
   left alone in the pipe, as that one did. With the coefficient negative, as in the
   other three fits, the fit gives 105 and 1.09.
-  - *Both phases viscous* (superficial Reynolds numbers up to 1,000). The friction
-    gradient, `φ_L²` times that of the liquid alone, was 17 % too high at `X = 0.1` and
-    at `X = 10`, 1.8 times too high at `X = 0.04` and 13 times at `X = 0.01`.
-  - *Range of the fits.* Because of that fit, the three curves other than
-    turbulent-turbulent were evaluated only up to `X = 10` and held there. The chart
-    draws all four curves from 0.01 to 100, and the four fits are now evaluated over
-    that range. For one viscous and one turbulent phase with `X` between 10 and 100
-    the friction gradient is lower than before, by up to 55 % at `X = 100` (`φ_L²` 1.2
-    where 2.6 to 2.8 was held).
-  - The reference data of the method are regenerated with the same fits: 9 of its 300
-    cases change, by 15 to 55 %.
+    - *Both phases viscous* (superficial Reynolds numbers up to 1,000). The friction
+      gradient, `φ_L²` times that of the liquid alone, was 17 % too high at `X = 0.1` and
+      at `X = 10`, 1.8 times too high at `X = 0.04` and 13 times at `X = 0.01`.
+    - *Range of the fits.* Because of that fit, the three curves other than
+      turbulent-turbulent were evaluated only up to `X = 10` and held there. The chart
+      draws all four curves from 0.01 to 100, and the four fits are now evaluated over
+      that range. For one viscous and one turbulent phase with `X` between 10 and 100
+      the friction gradient is lower than before, by up to 55 % at `X = 100` (`φ_L²` 1.2
+      where 2.6 to 2.8 was held).
+    - The reference data of the method are regenerated with the same fits: 9 of its 300
+      cases change, by 15 to 55 %.
 - **Friction charts that end before single-phase flow: Lockhart & Martinelli and
   Eaton** (#73). A flow with a no-slip liquid fraction of at least 0.999 is computed as
   single-phase liquid, whatever the correlation. The charts of these two pipeline
   methods end before that, the end of each chart was held, and a traverse that crossed
   the bubble point saw the friction gradient jump.
-  - *Lockhart & Martinelli.* Beyond the chart (`X` from 0.01 to 100) the liquid
-    multiplier is now continued towards 1 with the form that Chisholm (1967) derived
-    for these curves, `φ_L² = 1 + C/X + 1/X²`, with the constant that meets each fit at
-    the end of the chart. The friction gradient is then
-    `(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g`: that of the liquid alone as
-    the gas vanishes, and that of the gas alone as the liquid vanishes, where it used
-    to vanish with the liquid. Where single-phase flow takes over, the friction
-    gradient was 2.6 to 2.8 times that of the liquid in four example flows (1.2 times
-    after the correction above), and is now 1 to 3 % above it. In a level line of 8 km
-    that crosses the bubble point the friction gradient went from 372 to 1,035 Pa/m at
-    once and now rises smoothly from 372 Pa/m; the friction loss of the line falls from
-    3.95 to 3.79 MPa. The warning outside the chart stays, with a new text.
-  - *Eaton, below its friction chart.* With too little gas for the chart (an abscissa
-    under 4,000) its first point was held: a friction factor of 7, where a Moody factor
-    is 0.02 to 0.03, down to single-phase liquid. The friction factor there is now that
-    of the homogeneous mixture, the Moody factor at the no-slip Reynolds number, which
-    meets that of the liquid. In two of the four example flows the friction gradient
-    where single-phase flow takes over was 5.8 and 338 times that of the liquid, and
-    is now within 0.1 % of it.
-  - *Eaton, on its friction chart: the jump stays, with a warning.* The chart has no
-    limit of liquid alone. On its straight line, up to an abscissa of 7×10⁴, the
-    friction factor falls from 7 to 0.07; Brill & Beggs (1991, pp. 4-35 and 4-37)
-    report that this line is probably incorrect and that the correlation gives an
-    extremely large friction factor as single-phase liquid is approached. rodlift
-    takes the chart as it is drawn, and now says so: a state on the straight line
-    gives a `CorrelationRangeWarning`. A traverse still sees the jump where the chart
-    begins. In a 2,000 m well the friction gradient went from 13 to 3,720 Pa/m at the
-    bubble point; it now stays at 13 Pa/m there and reaches 3,600 Pa/m 5 m further,
-    where the abscissa passes 4,000 (end pressure 4.256 MPa, 4.249 before). In the
-    level line above the chart applies from the bubble point on, and the friction
-    gradient goes from 372 to 9,200 Pa/m as before. With little gas, choose another
-    method.
-  - The reference data are regenerated with the same rules: 18 of the 300 Lockhart &
-    Martinelli cases change, by 0.3 to 18 %, and 2 of the 300 Eaton cases, where the
-    friction gradient is now 1 % of what it was.
-  - The other methods that do not meet the single-phase gradient there are listed in
-    `docs/scope.md`, with what was measured (#165).
+    - *Lockhart & Martinelli.* Beyond the chart (`X` from 0.01 to 100) the liquid
+      multiplier is now continued towards 1 with the form that Chisholm (1967) derived
+      for these curves, `φ_L² = 1 + C/X + 1/X²`, with the constant that meets each fit at
+      the end of the chart. The friction gradient is then
+      `(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g`: that of the liquid alone as
+      the gas vanishes, and that of the gas alone as the liquid vanishes, where it used
+      to vanish with the liquid. Where single-phase flow takes over, the friction
+      gradient was 2.6 to 2.8 times that of the liquid in four example flows (1.2 times
+      after the correction above), and is now 1 to 3 % above it. In a level line of 8 km
+      that crosses the bubble point the friction gradient went from 372 to 1,035 Pa/m at
+      once and now rises smoothly from 372 Pa/m; the friction loss of the line falls from
+      3.95 to 3.79 MPa. The warning outside the chart stays, with a new text.
+    - *Eaton, below its friction chart.* With too little gas for the chart (an abscissa
+      under 4,000) its first point was held: a friction factor of 7, where a Moody factor
+      is 0.02 to 0.03, down to single-phase liquid. The friction factor there is now that
+      of the homogeneous mixture, the Moody factor at the no-slip Reynolds number, which
+      meets that of the liquid. In two of the four example flows the friction gradient
+      where single-phase flow takes over was 5.8 and 338 times that of the liquid, and
+      is now within 0.1 % of it.
+    - *Eaton, on its friction chart: the jump stays, with a warning.* The chart has no
+      limit of liquid alone. On its straight line, up to an abscissa of 7×10⁴, the
+      friction factor falls from 7 to 0.07; Brill & Beggs (1991, pp. 4-35 and 4-37)
+      report that this line is probably incorrect and that the correlation gives an
+      extremely large friction factor as single-phase liquid is approached. rodlift
+      takes the chart as it is drawn, and now says so: a state on the straight line
+      gives a `CorrelationRangeWarning`. A traverse still sees the jump where the chart
+      begins. In a 2,000 m well the friction gradient went from 13 to 3,720 Pa/m at the
+      bubble point; it now stays at 13 Pa/m there and reaches 3,600 Pa/m 5 m further,
+      where the abscissa passes 4,000 (end pressure 4.256 MPa, 4.249 before). In the
+      level line above the chart applies from the bubble point on, and the friction
+      gradient goes from 372 to 9,200 Pa/m as before. With little gas, choose another
+      method.
+    - The reference data are regenerated with the same rules: 18 of the 300 Lockhart &
+      Martinelli cases change, by 0.3 to 18 %, and 2 of the 300 Eaton cases, where the
+      friction gradient is now 1 % of what it was.
+    - The other methods that do not meet the single-phase gradient there are listed in
+      `docs/scope.md`, with what was measured (#165).
 - **Beggs & Brill with the revised flow-pattern map: a slow flow with much liquid is
   segregated** (#76). On the revised map a flow is segregated when its no-slip liquid
   fraction is at least 0.01 and its Froude number is below the limit `L2` (Brill &
@@ -464,40 +466,40 @@ All notable changes to this project are documented here. The format follows
   reported regime is `STRATIFIED` where it was `TRANSITION`. One of the 300 reference
   cases of the method changes (holdup 0.841 to 0.835); the reference traverses do not.
   `beggs_brill`, with the original map, is not affected.
-  - *The gas end of the single-phase rule: measured, not changed.* Below a no-slip
-    liquid fraction of 0.001 the gradient is that of the gas alone. The liquid that is
-    left out is at most 0.1 % of the volume, but 2 % of the mass flux at 5 MPa, 9 % at
-    1 MPa, 34 % at 0.2 MPa and half of it at atmospheric pressure. It is the smaller
-    part of the step there: just above the limit the median of the 25 methods gave 1.2
-    to 1.7 times the gradient of the gas alone in a vertical pipe at 5 MPa and 10 to 31
-    times at 0.2 MPa, mostly for the liquid that the methods hold back. `docs/scope.md`
-    now says so, and the rule itself is the subject of #166.
-  - *Also found.* `beggs_brill_palmer` applies the holdup factors of Payne et al.
-    (1979), not their friction factor for rough pipes: its documentation now says so,
-    and what to do about it is the subject of #167.
+    - *The gas end of the single-phase rule: measured, not changed.* Below a no-slip
+      liquid fraction of 0.001 the gradient is that of the gas alone. The liquid that is
+      left out is at most 0.1 % of the volume, but 2 % of the mass flux at 5 MPa, 9 % at
+      1 MPa, 34 % at 0.2 MPa and half of it at atmospheric pressure. It is the smaller
+      part of the step there: just above the limit the median of the 25 methods gave 1.2
+      to 1.7 times the gradient of the gas alone in a vertical pipe at 5 MPa and 10 to 31
+      times at 0.2 MPa, mostly for the liquid that the methods hold back. `docs/scope.md`
+      now says so, and the rule itself is the subject of #166.
+    - *Also found.* `beggs_brill_palmer` applies the holdup factors of Payne et al.
+      (1979), not their friction factor for rough pipes: its documentation now says so,
+      and what to do about it is the subject of #167.
 - **Inflow curves: the last interval of the composite curve, and a fit to a test below
   Standing's curve** (#75).
-  - *`CompositeIPR.slope`.* Beyond the maximum oil rate the composite curve is a
-    straight line with the slope of the curve where it ends. That slope was taken as
-    Takacs' Eq. 2.59 gives it, as a secant of the curve over the last 0.1 % of the
-    maximum oil rate. The secant is lower than the slope of the curve: by 1 to 2 % in a
-    reservoir at or below its bubble point, and by more the further the reservoir
-    pressure is above it, 8 % in its oil term at three times the bubble point and 21 %
-    at ten times. With a bubble point under 1/556 of the reservoir pressure the secant
-    reaches across the bubble point (with 30 % of water it is a fifth of the slope at
-    1/1,000). The slope is now that of the curve, `(f_w + 9 f_o)/J`, and the slope of
-    the composite curve has no jump at the maximum oil rate. In Takacs' Example 2.15
-    it is 8.40 psi/bpd where the book prints 8.22, and the pressure at 820 bpd is
-    252 psi where it prints 256. The maximum liquid rate is up to 0.33 % lower, and a
-    pressure of the last interval lower by up to 0.65 % of the reservoir pressure.
-  - *`VogelIPR.from_test` with a flow efficiency above 1.* Standing's curve for a flow
-    efficiency `FE` above 1 ends at a flowing pressure of `1 − 1/FE` of the reservoir
-    pressure, and below it the rate is held at its maximum. A test taken there was
-    fitted without a word: the fitted maximum rate is then the test rate, whatever the
-    test pressure. The fit now gives a `CorrelationRangeWarning`. Harrison's extension
-    of the curves to those pressures was considered and is not implemented: it is an
-    unpublished work, which Lekia & Evans (1990) report to underpredict the rates. A
-    curve for a stimulated well below the end of Standing's is the subject of #168.
+    - *`CompositeIPR.slope`.* Beyond the maximum oil rate the composite curve is a
+      straight line with the slope of the curve where it ends. That slope was taken as
+      Takacs' Eq. 2.59 gives it, as a secant of the curve over the last 0.1 % of the
+      maximum oil rate. The secant is lower than the slope of the curve: by 1 to 2 % in a
+      reservoir at or below its bubble point, and by more the further the reservoir
+      pressure is above it, 8 % in its oil term at three times the bubble point and 21 %
+      at ten times. With a bubble point under 1/556 of the reservoir pressure the secant
+      reaches across the bubble point (with 30 % of water it is a fifth of the slope at
+      1/1,000). The slope is now that of the curve, `(f_w + 9 f_o)/J`, and the slope of
+      the composite curve has no jump at the maximum oil rate. In Takacs' Example 2.15
+      it is 8.40 psi/bpd where the book prints 8.22, and the pressure at 820 bpd is
+      252 psi where it prints 256. The maximum liquid rate is up to 0.33 % lower, and a
+      pressure of the last interval lower by up to 0.65 % of the reservoir pressure.
+    - *`VogelIPR.from_test` with a flow efficiency above 1.* Standing's curve for a flow
+      efficiency `FE` above 1 ends at a flowing pressure of `1 − 1/FE` of the reservoir
+      pressure, and below it the rate is held at its maximum. A test taken there was
+      fitted without a word: the fitted maximum rate is then the test rate, whatever the
+      test pressure. The fit now gives a `CorrelationRangeWarning`. Harrison's extension
+      of the curves to those pressures was considered and is not implemented: it is an
+      unpublished work, which Lekia & Evans (1990) report to underpredict the rates. A
+      curve for a stimulated well below the end of Standing's is the subject of #168.
 - **Water viscosity rose with temperature above 463 K** (#162). The water viscosity is
   the fit that Brill & Beggs (1991) made of the average curve of Van Wingen's chart,
   `μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)` cP with T in °F. Its exponent is a
@@ -609,6 +611,14 @@ All notable changes to this project are documented here. The format follows
   is above zero and at most 0.001: a gradient higher by the share of the liquid in the
   mass flux, critical flow reached at a lower gas velocity, and a holdup that is the
   no-slip one.
+- **Documentation site: lists that did not come out as they were written** (#177). The
+  site reads Markdown lists more strictly than GitHub does. The nested lists of the
+  changelog, 45 items, came out as items of the outer list or as text with a dash in
+  front, and in *Scope and limitations* the nine items after "Pipe inclinations of each
+  correlation" were run into its last paragraph. The lists are rewritten in the form
+  that the site takes, which `CONTRIBUTING.md` now gives, and the build of the
+  documentation compares the lists of each page with their source and fails when they
+  differ (`mkdocs_hooks.py`). The package is not changed.
 
 ### Changed
 
@@ -1256,21 +1266,21 @@ Also: correlation and holdup method names are typed (`CorrelationName`,
 ### Fixed
 
 - **Checked against more original papers** (and changed where they differ):
-  - Chierici, Ciucci & Sclocchi (1974): bubble/slug boundary 1.071 − 7.35 v_m²/(g d)
-    with floor 0.18 (the reproduction used Orkiszewski's form), slip 24 cm/s,
-    acceleration in every pattern, the authors' own mist-film constants, and the
-    transition evaluated at the boundary gas rates with a modified gas density.
-  - Yocum (1973): above N_f² = 4 the friction factor is Colebrook at the mixture
-    Reynolds number, as in the paper; chart nodes re-digitised from the original.
-  - Chew & Connally (1959): A and b from the authors' table (to Rs = 1600 scf/STB);
-    the unsourced values above it are replaced by an extrapolation with a warning.
-  - Aziz, Govier & Fogarasi (1972): no kinetic term in the transition, as in the
-    authors' program.
-  - Mukhopadhyay oil–water holdup (published as Mukherjee, Beggs & Brill 1981): the
-    downhill equation's Froude exponent is 0.0965, not 0.2093 (the Reynolds exponent
-    of the authors' alternative equation); downhill water holdup changes by
-    N_Fr^0.11 (±25 % for N_Fr between 0.1 and 10).
-  - Default polished-rod motion traced to Laine, Cole & Jennings (1989).
+    - Chierici, Ciucci & Sclocchi (1974): bubble/slug boundary 1.071 − 7.35 v_m²/(g d)
+      with floor 0.18 (the reproduction used Orkiszewski's form), slip 24 cm/s,
+      acceleration in every pattern, the authors' own mist-film constants, and the
+      transition evaluated at the boundary gas rates with a modified gas density.
+    - Yocum (1973): above N_f² = 4 the friction factor is Colebrook at the mixture
+      Reynolds number, as in the paper; chart nodes re-digitised from the original.
+    - Chew & Connally (1959): A and b from the authors' table (to Rs = 1600 scf/STB);
+      the unsourced values above it are replaced by an extrapolation with a warning.
+    - Aziz, Govier & Fogarasi (1972): no kinetic term in the transition, as in the
+      authors' program.
+    - Mukhopadhyay oil–water holdup (published as Mukherjee, Beggs & Brill 1981): the
+      downhill equation's Froude exponent is 0.0965, not 0.2093 (the Reynolds exponent
+      of the authors' alternative equation); downhill water holdup changes by
+      N_Fr^0.11 (±25 % for N_Fr between 0.1 and 10).
+    - Default polished-rod motion traced to Laine, Cole & Jennings (1989).
 - **Charts settled against two reproductions**: Hagedorn & Brown CN_L (was 3–9 % low
   above N_L = 0.02), the rising limb of Duns & Ros F6, one column and one node of
   Thom's multiplier (Pearson), and the gas-in-water solubility grid (errors up to

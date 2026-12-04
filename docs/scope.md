@@ -131,6 +131,7 @@ each one has been checked.
     the caution of Brill & Beggs that the prediction of descending flow is "somewhat
     questionable". For a pipeline over hills use a level pipe with `flanigan_rise`,
     which counts the rises and no recovery of pressure in the descents.
+
 - **Beggs & Brill in a steep descent.** In a descending pipe the holdup of
   `beggs_brill` and `beggs_brill_palmer` is that of the horizontal pipe times an
   inclination factor below 1, lowest about 50° below the horizontal, and it may be
