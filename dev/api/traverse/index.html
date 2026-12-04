@@ -1165,6 +1165,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile.for_pipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        for_pipe
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.temperature.TemperatureProfile.surrounding" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1776,6 +1787,17 @@
   
     <nav class="md-nav" aria-label="TemperatureProfile">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.temperature.TemperatureProfile.for_pipe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        for_pipe
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#rodlift.traverse.temperature.TemperatureProfile.surrounding" class="md-nav__link">
@@ -2434,7 +2456,10 @@ near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given i
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Surrounding (geothermal) temperatures at the inlet and outlet, K.</p>
+                <p>Surrounding (geothermal) temperatures at the inlet and outlet, K. Between them
+the surroundings of a well follow its vertical depth, and those of a level
+pipe or of a line over hills the distance along it (see
+:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>).</p>
               </div>
             </td>
             <td>
@@ -2450,7 +2475,10 @@ near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given i
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Surrounding (geothermal) temperatures at the inlet and outlet, K.</p>
+                <p>Surrounding (geothermal) temperatures at the inlet and outlet, K. Between them
+the surroundings of a well follow its vertical depth, and those of a level
+pipe or of a line over hills the distance along it (see
+:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>).</p>
               </div>
             </td>
             <td>
@@ -2528,7 +2556,9 @@ the better choice unless the nodes are wanted at fixed places.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"linear"</code> or <code>"shiu_beggs"</code> (see
+                <p><code>"linear"</code>: the fluid is at the surrounding temperature. <code>"shiu_beggs"</code>:
+the fluid of a well follows it with the relaxation distance of Shiu &amp; Beggs,
+one for each section of the pipe, from its diameter (see
 :class:<code>rodlift.traverse.temperature.TemperatureProfile</code>).</p>
               </div>
             </td>
@@ -3466,7 +3496,9 @@ within ±π/2).</p>
   <p>.. [ShiuBeggs1980] Shiu, K.C. and Beggs, H.D. (1980). "Predicting temperatures in
    flowing oil wells." <em>J. Energy Resour. Technol.</em>, 102(1), 2-11.
 .. [Ramey1962] Ramey, H.J. Jr. (1962). "Wellbore heat transmission." <em>J. Pet. Technol.</em>,
-   14(4), 427-435.</p>
+   14(4), 427-435.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph Vol. 17, Richardson, TX.</p>
 </details>
 
 
@@ -3532,7 +3564,11 @@ Ramey-type transient profile with Shiu &amp; Beggs' relaxation distance.</p>
     <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">rise</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-    <span class="n">relaxation_distance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">relaxation_distance</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">sections</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -3540,15 +3576,33 @@ Ramey-type transient profile with Shiu &amp; Beggs' relaxation distance.</p>
 
 
 
-        <p>Flowing temperature as a function of distance from the pipe inlet.</p>
-<p>The surrounding (geothermal) temperature varies linearly with distance along the pipe
-from <code>inlet_temperature</code> at the inlet to <code>outlet_temperature</code> at the outlet.
-With a <code>relaxation_distance</code> <code>A</code> the
-fluid temperature follows Ramey's solution [Ramey1962]_ with the fluid entering at
-the surrounding temperature:</p>
-<p><code>T(z) = T_e(z) + A g (1 − e^{−z/A})</code>,</p>
-<p>where <code>z</code> is the distance from the inlet and <code>g</code> the rate at which the
-surrounding temperature falls per unit distance along the pipe.</p>
+        <p>Surrounding and flowing temperatures as functions of distance from the pipe inlet.</p>
+<p>The surrounding temperature runs from <code>inlet_temperature</code> at the inlet to
+<code>outlet_temperature</code> at the outlet:</p>
+<ul>
+<li>in a <strong>well</strong> it is linear in elevation, a geothermal gradient
+  ([BrillMukherjee1999]_ Eq. 2.104): points at the same depth have the same
+  temperature, whatever the measured length of the well between them;</li>
+<li>in a <strong>level pipe</strong>, and in one that runs <strong>up and down</strong>, it is linear in the
+  distance along the pipe.</li>
+</ul>
+<p>A pipe is taken for a well when its net rise is at least half of the height it
+travels, up and down, over its sections. A pipe that only climbs, or only descends,
+is always one; so are a well whose horizontal part undulates and a well followed by
+a level flowline. A line over hills that ends near the elevation of its start is
+not: a profile in elevation would send its hills far beyond the two temperatures.
+In a well the surroundings stay within half of the temperature difference beyond
+either end.</p>
+<p>Without a <code>relaxation_distance</code> the fluid is at the surrounding temperature. With
+one, <code>A</code>, the fluid of a well enters at the surrounding temperature and follows
+Ramey's solution [Ramey1962]_ section by section ([ShiuBeggs1980]_ Eq. 2):</p>
+<p><code>T(s) = T_e(s) + A g + (T(s_0) − T_e(s_0) − A g) e^{−(s − s_0)/A}</code>,</p>
+<p>where <code>s</code> is the distance from the inlet, <code>s_0</code> the start of the section,
+<code>T_e</code> the surrounding temperature and <code>g</code> the rate at which it falls per unit
+distance along the section: the geothermal gradient times the sine of the
+inclination ([BrillMukherjee1999]_ Eq. 2.113). In the first section that is
+<code>T_e(s) + A g (1 − e^{−s/A})</code> ([ShiuBeggs1980]_ Eq. 4). Each section has its
+own <code>A</code>. The fluid of a pipe that is not a well is at the surrounding temperature.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -3596,17 +3650,48 @@ surrounding temperature falls per unit distance along the pipe.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.traverse.temperature.TemperatureProfile.relaxation_distance">relaxation_distance</span></code></td>
             <td>
-                  <code><span title="float">float</span> | None</code>
+                  <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, ...] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Ramey relaxation distance, m; <code>None</code> means the fluid is always at the
-surrounding temperature (linear profile).</p>
+                <p>Ramey relaxation distance, m: one value, or one for each section. <code>None</code>
+means the fluid is always at the surrounding temperature.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.temperature.TemperatureProfile.sections">sections</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>], ...] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>(length, rise)</code> of each straight section of the pipe, from inlet to outlet,
+m. Default: one straight section, of <code>length</code> and <code>rise</code>. See
+:meth:<code>for_pipe</code>.</p>
               </div>
             </td>
           </tr>
       </tbody>
     </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A well of 1,500 m at 30° from the horizontal and then 1,000 m vertical, from 80 to
+30 °C. The change of inclination is 750 m above the inlet, of the 1,750 m the well
+rises, so the surroundings are there at 80 − 50 × 750/1750 °C:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.traverse</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pipe</span><span class="p">,</span> <span class="n">PipeSection</span><span class="p">,</span> <span class="n">TemperatureProfile</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">well</span> <span class="o">=</span> <span class="n">Pipe</span><span class="p">((</span>
+<span class="gp">... </span>    <span class="n">PipeSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">1500.0</span><span class="p">,</span> <span class="n">inclination</span><span class="o">=</span><span class="n">math</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="mf">30.0</span><span class="p">),</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.062</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">PipeSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">,</span> <span class="n">inclination</span><span class="o">=</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.062</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">profile</span> <span class="o">=</span> <span class="n">TemperatureProfile</span><span class="o">.</span><span class="n">for_pipe</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">well</span><span class="p">,</span> <span class="n">inlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">outlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">k_to_degc</span><span class="p">(</span><span class="n">profile</span><span class="o">.</span><span class="n">surrounding</span><span class="p">(</span><span class="mf">1500.0</span><span class="p">))),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">58.57</span>
+</code></pre></div>
 
 
 
@@ -3628,6 +3713,151 @@ surrounding temperature (linear profile).</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.temperature.TemperatureProfile.for_pipe" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">for_pipe</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#rodlift.traverse.temperature.TemperatureProfile.for_pipe" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">for_pipe</span><span class="p">(</span>
+    <span class="n">pipe</span><span class="p">:</span> <span class="n">Pipe</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">inlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">relaxation_distance</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TemperatureProfile</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The profile along the sections of a pipe.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pipe</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Pipe
+
+
+  
+      dataclass
+   (rodlift.traverse.geometry.Pipe)" href="#rodlift.traverse.geometry.Pipe">Pipe</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The pipe, whose sections give the lengths and rises.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>inlet_temperature</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding temperature at the inlet and outlet, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>outlet_temperature</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding temperature at the inlet and outlet, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>relaxation_distance</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | <span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Ramey relaxation distance, m: one value, or one for each section of the
+pipe. Default: <code>None</code>, the fluid is at the surrounding temperature.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="TemperatureProfile
+
+
+  
+      dataclass
+   (rodlift.traverse.temperature.TemperatureProfile)" href="#rodlift.traverse.temperature.TemperatureProfile">TemperatureProfile</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The profile, with the <code>length</code>, <code>rise</code> and <code>sections</code> of the pipe.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 

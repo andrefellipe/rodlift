@@ -1672,6 +1672,11 @@ of them concerns a default method; they are listed with their possible effect un
 <td>Shiu &amp; Beggs (1980); its worked example</td>
 </tr>
 <tr>
+<td>Temperatures along the sections of a well (surroundings linear in vertical depth; Ramey's solution in each section)</td>
+<td>✅</td>
+<td>Shiu &amp; Beggs (1980), Eqs. 2 and 4; Brill &amp; Mukherjee (1999), Eqs. 2.104 and 2.113; the heat balance of each section checked numerically</td>
+</tr>
+<tr>
 <td>Flanigan hilly-terrain factor</td>
 <td>📗</td>
 <td>Brill &amp; Beggs (1991)</td>
@@ -1844,6 +1849,14 @@ test suite (<code>tests/flow/test_published_examples.py</code>).</p>
 <td>Shiu &amp; Beggs (1980), Table 2</td>
 </tr>
 <tr>
+<td>Flowing temperature of a section whose fluid enters at another temperature than its surroundings (Ramey's equation as written for producing wells)</td>
+<td>Shiu &amp; Beggs (1980), Eq. 2, and Eq. 4 for a fluid that enters at their temperature</td>
+</tr>
+<tr>
+<td>Surrounding temperature linear in vertical depth, and the flowing temperature of an inclined section</td>
+<td>Brill &amp; Mukherjee (1999), Eqs. 2.104 and 2.113</td>
+</tr>
+<tr>
 <td>Griffith, Lau, Hon &amp; Pearson ("Pearson"): slug/annular transition, slug and annular void fractions, friction with Thom's multiplier, drift coefficient and velocity-ratio charts</td>
 <td>Griffith et al. (1973), MIT TR-81, Eqs. 2-5, Figs. 4, 6 (traced point by point) and 7, appendix example</td>
 </tr>
@@ -1938,6 +1951,28 @@ documentation. Notable cases:</p>
   <code>RodString(density=..., elastic_modulus=..., weight_factor=...)</code>.</li>
 <li><strong>Pipeline methods on slopes</strong> (Dukler, Eaton, Lockhart &amp; Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.</li>
+<li><strong>Temperatures of a pipe with several sections</strong>: a traverse is given the
+  temperature of the surroundings at the two ends of the pipe only. In a well it is
+  taken as linear in elevation between them, one geothermal gradient (Brill &amp; Mukherjee
+  1999, Eq. 2.104), so that a horizontal part is at one temperature and a flowline
+  after the wellhead at that of the surface. In a level pipe there is no elevation to
+  follow, and in a line over hills that ends near the elevation of its start a profile
+  in elevation would send the hills far beyond the two temperatures: there it is
+  linear in the distance along the pipe, and the fluid is at that temperature with
+  either temperature model. The line between the two is rodlift's own: a pipe is a well
+  when its net rise is at least half of the height it travels, up and down, over its
+  sections, which keeps the surroundings within half of the temperature difference
+  beyond either end. A well with an undulating horizontal part is one; so is any pipe
+  that only climbs, however gently, so a flowline that climbs at two slopes takes
+  the temperature difference in proportion to the height gained. Two temperatures
+  cannot describe a well followed by a line that climbs or descends far from the
+  wellhead: run the two as separate traverses. With the Shiu &amp; Beggs model the fluid
+  follows Ramey's solution in each section (Shiu &amp; Beggs 1980, Eq. 2; Brill &amp;
+  Mukherjee 1999, Eq. 2.113), entering it at the temperature at which it left the one
+  before, with a relaxation distance from the section's own diameter. Shiu &amp; Beggs
+  fitted one relaxation distance to each well, from its temperature at the surface;
+  one for each section is rodlift's extension to a pipe of several sizes, and to a
+  level line after the wellhead, which their wells did not have.</li>
 <li><strong>Hasan &amp; Kabir in downward flow</strong> is outside the model: slip uses its horizontal limit
   and a warning is issued.</li>
 <li><strong>Hasan &amp; Kabir churn boundary</strong> uses the Hewitt &amp; Roberts curve given in the paper's
