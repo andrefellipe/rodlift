@@ -1478,6 +1478,23 @@ the descent gives back. For a descending pipe use <code>beggs_brill</code>,
 the caution of Brill &amp; Beggs that the prediction of descending flow is "somewhat
 questionable". For a pipeline over hills use a level pipe with <code>flanigan_rise</code>,
 which counts the rises and no recovery of pressure in the descents.
+- <strong>Beggs &amp; Brill in a steep descent.</strong> In a descending pipe the holdup of
+  <code>beggs_brill</code> and <code>beggs_brill_palmer</code> is that of the horizontal pipe times an
+  inclination factor below 1, lowest about 50° below the horizontal, and it may be
+  below the no-slip holdup, as it was in the tests of the method. With little liquid,
+  or a slow flow, far from the horizontal, the factor is zero or negative: the formula
+  leaves no liquid in the pipe. The holdup is then taken as zero, which leaves the
+  hydrostatic term of the gas alone and the friction of the no-slip mixture, with a
+  <code>CorrelationRangeWarning</code>. That was the case in 29 % of 20,000 descending flows drawn
+  at random (0.5 to 90° below the horizontal, pipes of 50 to 400 mm, liquid at 0.01 to
+  5 m/s, gas at 0.03 to 20 m/s). The holdup of such a flow is small, a thin and fast
+  layer of liquid (next to zero in one test of the method, with 1 % of liquid, from 35
+  to 55° below the horizontal), but it is not zero, so the pressure that the descent
+  gives back is underestimated there, the more so the more liquid the flow carries.
+  The methods for descending pipes are far apart in a steep
+  descent: a line of 100 mm that falls 1,500 m at 30°, with 2 MPa at its inlet, ends at
+  3.5 MPa with <code>beggs_brill</code>, 2.5 MPa with <code>beggs_brill_palmer</code> and 0.3 MPa with
+  <code>mukherjee_brill</code>.
 - <strong>No critical-flow model.</strong> In the correlations that include the acceleration term,
   the gradient is divided by <code>1 − E_k</code>, which vanishes at critical (choked) flow; the
   kinetic-energy group <code>E_k</code> is capped at 0.95. A gradient computed at the cap is not a

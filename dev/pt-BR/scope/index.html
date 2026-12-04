@@ -1484,6 +1484,23 @@ cujos ensaios incluíram o escoamento descendente, com a ressalva de Brill &amp;
 que a previsão do escoamento descendente é "um tanto questionável". Para um duto em
 terreno acidentado use um tubo horizontal com <code>flanigan_rise</code>, que conta as subidas
 e nenhuma recuperação de pressão nas descidas.
+- <strong>Beggs &amp; Brill em uma descida íngreme.</strong> Em um tubo descendente, o holdup de
+  <code>beggs_brill</code> e de <code>beggs_brill_palmer</code> é o do tubo horizontal multiplicado por um
+  fator de inclinação menor que 1, mínimo a cerca de 50° abaixo da horizontal, e pode
+  ficar abaixo do holdup sem escorregamento, como ficou nos ensaios do método. Com
+  pouco líquido, ou com um escoamento lento, longe da horizontal, o fator é nulo ou
+  negativo: a fórmula não deixa líquido no tubo. O holdup é então tomado como zero, o
+  que deixa o termo hidrostático do gás sozinho e o atrito da mistura sem
+  escorregamento, com um <code>CorrelationRangeWarning</code>. Esse foi o caso em 29 % de 20.000
+  escoamentos descendentes sorteados (0,5 a 90° abaixo da horizontal, tubos de 50 a
+  400 mm, líquido de 0,01 a 5 m/s, gás de 0,03 a 20 m/s). O holdup de um escoamento
+  assim é pequeno, uma camada fina e rápida de líquido (quase zero em um ensaio do
+  método, com 1 % de líquido, de 35 a 55° abaixo da horizontal), mas não é zero, de modo
+  que a pressão que a descida devolve fica subestimada ali, tanto mais quanto mais
+  líquido o escoamento leva. Os métodos para tubos
+  descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
+  100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
+  <code>beggs_brill</code>, 2,5 MPa com <code>beggs_brill_palmer</code> e 0,3 MPa com <code>mukherjee_brill</code>.
 - <strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por <code>1 − E_k</code>, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética <code>E_k</code> é limitado a 0,95. Um gradiente calculado

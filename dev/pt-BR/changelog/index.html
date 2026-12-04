@@ -2776,7 +2776,32 @@
   9 % at 500 K, 39 % at 550 K and 70 % at 600 K. The friction loss of a level line of
   5 km with water at 550 K falls by 2 %, and the bottomhole pressure of a 2,000 m well
   with water at 480 to 520 K by 0.015 %. <strong>New warnings</strong>: a fluid with water that is
-  evaluated below 272.0 K or above 433.2 K.</p>
+  evaluated below 272.0 K or above 433.2 K.
+- <strong>Beggs &amp; Brill held the holdup of a descending pipe at the no-slip holdup</strong> (#173).
+  The method gives the holdup of an inclined pipe as that of the horizontal pipe times
+  an inclination factor, <code>H_L(θ) = H_L(0) ψ</code>, with two limits: <code>H_L(0)</code> is not below
+  the no-slip holdup, and <code>C ≥ 0</code> in <code>ψ = 1 + C [sin(1.8θ) − 0.333 sin³(1.8θ)]</code> (Brill
+  &amp; Beggs 1991, Eqs. 3.80 to 3.84; Brill &amp; Mukherjee 1999, Eqs. 4.114 to 4.117).
+  rodlift also held <code>H_L(θ)</code> at the no-slip holdup, at every inclination. Uphill that
+  did nothing, as <code>ψ ≥ 1</code> there. Downhill <code>ψ &lt; 1</code>, and the limit raised the holdup of
+  most descending flows: the liquid runs ahead of the gas in a descent, and the holdups
+  that Beggs &amp; Brill measured there are below the no-slip one (about 0.05 at −50° for a
+  no-slip holdup of 0.156, in Fig. 4.18 of the monograph). <code>beggs_brill</code> and
+  <code>beggs_brill_palmer</code> now take the holdup as published. Where the factor is zero or
+  negative (little liquid, or a slow flow, far from the horizontal) the formula leaves
+  no liquid in the pipe: the holdup is then zero, the hydrostatic term is that of the
+  gas, the friction factor is the normalising one, and the method gives a
+  <code>CorrelationRangeWarning</code>. (In the same figure the holdup measured with 1 % of liquid
+  is next to zero from 35 to 55° below the horizontal.) <strong>Results change in descending pipes only</strong>, and there by
+  much: 114 of the 154 descending reference cases of <code>beggs_brill</code> change, with a total
+  gradient that moves by 23 % at the median, and 100 of the 140 of
+  <code>beggs_brill_palmer</code>, by 28 %. Oil and gas at 1 m/s each in a 62 mm pipe at −30°: a
+  holdup of 0.37 where it was 0.50. A line of 100 mm that falls 1,500 m at 30° with
+  2 MPa at its inlet ends at 3.5 MPa, where it ended at 9.7 MPa; 2,000 m of tubing
+  with flow downward at 18.6 MPa, where it was 19.3. A line that descends at 5° with
+  the same stream is not changed. Level and rising pipes are not changed. The
+  reference data of the two methods were regenerated. <strong>New warning</strong>: a descending
+  flow that the inclination factor leaves with no holdup.</p>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>beggs_brill_palmer</code> uses the roughness of the pipe</strong> (#167). Brill &amp; Mukherjee

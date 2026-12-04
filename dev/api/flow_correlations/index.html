@@ -3064,6 +3064,35 @@ liquid alone as the gas vanishes. :func:<code>beggs_brill_palmer</code> takes th
 pipe as it is.</p>
 <p>The reported regime is the <em>horizontal</em> flow pattern used to select the holdup
 equation: stratified (segregated), slug (intermittent) or bubble (distributed).</p>
+<p>In a descending pipe the holdup is below that of a horizontal pipe, and it may be
+below the no-slip holdup: the liquid runs ahead of the gas. The method limits the
+horizontal holdup at the no-slip one, not that of the inclined pipe.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In a descending pipe, when the inclination factor of the method is zero or
+negative (little liquid at a low Froude number, far from the horizontal): the
+formula leaves no liquid holdup. The holdup is then zero, the hydrostatic term
+is that of the gas, and the friction factor is the normalising one.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -3099,6 +3128,30 @@ Example 4.7):</p>
 <p>Otherwise identical to :func:<code>beggs_brill</code>. In a pipe without roughness the two
 normalising factors are two forms of the smooth-pipe curve, within 0.6 % of each
 other above a Reynolds number of 2100.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In a descending pipe, when the inclination factor of the method leaves no
+liquid holdup, as in :func:<code>beggs_brill</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
