@@ -2731,6 +2731,11 @@ components (Pa/m), liquid holdup and flow regime at the local flow conditions.</
 original 1973 map) corrected for inclination; two-phase friction factor from the
 no-slip smooth-pipe factor times Beggs &amp; Brill's ratio; acceleration from the
 kinetic-energy group.</p>
+<p>The pipe roughness is not used: the tests of the method were made in smooth pipes,
+and its normalising friction factor is the smooth-pipe curve ([BrillBeggs1991]_,
+Eq. 3.87). In a rough pipe the friction gradient is therefore below that of the
+liquid alone as the gas vanishes. :func:<code>beggs_brill_palmer</code> takes the factor of the
+pipe as it is.</p>
 <p>The reported regime is the <em>horizontal</em> flow pattern used to select the holdup
 equation: stratified (segregated), slug (intermittent) or bubble (distributed).</p>
 
@@ -2752,14 +2757,22 @@ equation: stratified (segregated), slug (intermittent) or bubble (distributed).<
 
     <div class="doc doc-contents ">
 
-        <p>Beggs &amp; Brill with the revised flow-pattern map and Palmer's holdup factors.</p>
-<p>Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and
-multiplies the holdup by 0.924 for uphill and 0.685 for downhill flow [Palmer1975]<em>,
-[Payne1979]</em>; horizontal holdup is not corrected. Otherwise identical to
-:func:<code>beggs_brill</code>: the friction factor is normalised with the smooth-pipe one of
-the original method, and the pipe roughness is not used. (Payne et al., as
-[BrillMukherjee1999]_ report them, also recommend the Moody factor at the pipe's
-relative roughness there; that modification is not applied.)</p>
+        <p>Beggs &amp; Brill with the revised flow-pattern map and the modifications of Payne et al.</p>
+<p>Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and the
+two modifications of [Payne1979]<em>, as [BrillMukherjee1999]</em> give them (p. 43, with
+Example 4.7):</p>
+<ul>
+<li>the holdup is multiplied by 0.924 in uphill and by 0.685 in downhill flow
+  [Palmer1975]_, and uphill it is not below the no-slip holdup; the horizontal holdup
+  is not corrected;</li>
+<li>the normalising friction factor is that of the pipe as it is, the Moody factor at
+  its relative roughness (:func:<code>~rodlift.flow.friction.moody_friction_factor</code>).
+  The tests of the original method were made in smooth pipes, and Payne et al. found
+  that it underpredicted the friction of a steel pipe.</li>
+</ul>
+<p>Otherwise identical to :func:<code>beggs_brill</code>. In a pipe without roughness the two
+normalising factors are two forms of the smooth-pipe curve, within 0.6 % of each
+other above a Reynolds number of 2100.</p>
 
 
     </div>
