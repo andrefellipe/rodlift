@@ -2654,7 +2654,11 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
 
 <details class="note" open>
   <summary>Notes</summary>
-  <p>Above the bubble point <code>pb</code> the oil is undersaturated: Rs is the producing GOR,
+  <p>One state given as two plain numbers is evaluated without arrays, as a traverse
+needs it, and has the same values, to the last bit, as the same state in an
+array. Many states cost less in one call than one at a time: in an array of a
+thousand, each takes about a tenth of the time of a state alone.</p>
+<p>Above the bubble point <code>pb</code> the oil is undersaturated: Rs is the producing GOR,
 and the oil is compressed from its volume factor at the bubble point, <code>Bob</code>, by
 its isothermal compressibility <code>co = −(1/Bo) dBo/dp</code> ([Trube1957]_, Eq. 1),</p>
 <p><code>Bo = Bob exp(−∫ co dp)</code>, integrated from <code>pb</code> to the pressure,</p>

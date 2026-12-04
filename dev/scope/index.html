@@ -1431,7 +1431,10 @@ each one has been checked.</p>
   negative values raise <code>InvalidInputError</code>.</li>
 <li><strong>Arrays.</strong> The fluid-property functions and <code>BlackOil.properties</code> accept scalars or
   NumPy arrays. The flow correlations, traverses and the rod-pump simulator work on one
-  state or one well at a time.</li>
+  state or one well at a time. A pressure and a temperature given to
+  <code>BlackOil.properties</code> as two plain numbers have the values of the same state in an
+  array, to the last bit. Many states cost less in one call than one at a time: in an
+  array of a thousand, each takes about a tenth of the time of a state alone.</li>
 </ul>
 <h2 id="multiphase-flow-and-traverses">Multiphase flow and traverses<a class="headerlink" href="#multiphase-flow-and-traverses" title="Permanent link">&para;</a></h2>
 <ul>
