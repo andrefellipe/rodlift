@@ -16,11 +16,12 @@ goes on as that of the same pump with the valves further apart by the distance p
 from __future__ import annotations
 
 import cmath
+import itertools
 import math
 import sys
 import warnings
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -1059,6 +1060,7 @@ def test_tagging_run_in_anchored_tubing_is_that_pump_too(
 # When the default run stops
 # --------------------------------------------------------------------------- #
 TOL = simulator._PERIODIC_TOL
+WINDOW = simulator._PERIODIC_CYCLES + 1  # changes that the run keeps: one more than their ratios
 
 
 def test_stop_rule_on_changes_that_shrink_by_a_constant_ratio() -> None:
@@ -1068,32 +1070,141 @@ def test_stop_rule_on_changes_that_shrink_by_a_constant_ratio() -> None:
     """
     is_periodic = simulator._is_periodic
     # Fast settling (each change a quarter of the one before): the change itself decides.
-    assert not is_periodic(1.01 * TOL, 4.04 * TOL)
-    assert is_periodic(0.99 * TOL, 3.96 * TOL)
+    assert not is_periodic([4.04 * TOL, 1.01 * TOL])
+    assert is_periodic([3.96 * TOL, 0.99 * TOL])
     # Slow settling (1 % less each cycle): 99 times the change is still to come.
-    assert not is_periodic(0.5 * TOL, 0.5 * TOL / 0.99)
-    assert not is_periodic(0.0102 * TOL, 0.0102 * TOL / 0.99)
+    assert not is_periodic([0.5 * TOL / 0.99, 0.5 * TOL])
+    assert not is_periodic([0.0102 * TOL / 0.99, 0.0102 * TOL])
     # A change that does not shrink says nothing about what is to come ...
-    assert not is_periodic(0.5 * TOL, 0.5 * TOL)
-    assert not is_periodic(0.5 * TOL, 0.4 * TOL)
+    assert not is_periodic([0.5 * TOL, 0.5 * TOL])
+    assert not is_periodic([0.4 * TOL, 0.5 * TOL])
     # ... unless it is a hundred times below the tolerance.
-    assert is_periodic(0.01 * TOL, 0.005 * TOL)
-    assert is_periodic(0.0, 0.0)
-    # The first cycle has nothing to compare with.
-    assert not is_periodic(math.inf, math.inf)
-    assert is_periodic(0.5 * TOL, math.inf)  # a small first difference is enough
+    assert is_periodic([0.005 * TOL, 0.01 * TOL])
+    assert is_periodic([0.0, 0.0])
+    # The second cycle has one change and no ratio: a small first difference is enough.
+    assert is_periodic([0.5 * TOL])
+    assert not is_periodic([1.5 * TOL])
 
 
-@given(change=st.floats(0.0, 1.0), ratio=st.floats(0.0, 2.0))
-def test_stop_rule_bounds_what_is_left(change: float, ratio: float) -> None:
-    """Where the rule lets a run stop, a geometric tail adds no more than the tolerance."""
-    before = change / ratio if ratio > 0.0 else math.inf
-    if not simulator._is_periodic(change, before):
+def test_stop_rule_takes_the_slowest_ratio_of_the_last_cycles() -> None:
+    """One change far below the trend does not end a run (issue #153).
+
+    These are the changes of cycles 12 to 23 of the pump of ``_near_gas_lock`` with
+    26.5 cm between the valves. Each is 0.76 to 0.82 of the one before it, but that of
+    cycle 17, which is 0.57 of it. That ratio alone leaves 0.09 % to come, where 0.27 %
+    of the stroke were still to come.
+    """
+    changes = [
+        3.522e-3, 2.687e-3, 2.048e-3, 1.573e-3, 1.215e-3, 6.918e-4,
+        5.678e-4, 4.461e-4, 3.540e-4, 2.810e-4, 2.227e-4, 1.762e-4,
+    ]  # fmt: skip
+    is_periodic = simulator._is_periodic
+    assert is_periodic(changes[4:6])  # cycle 17 on the ratio of its change alone
+    stops = [
+        cycle
+        for cycle, last in enumerate(range(len(changes)), start=12)
+        if is_periodic(changes[max(last + 1 - WINDOW, 0) : last + 1])
+    ]
+    assert stops == [23]
+    # With its last ratio, 0.79, cycle 23 has 0.07 % to come.
+    assert changes[-1] * 0.79 / 0.21 == pytest.approx(6.6e-4, rel=0.01)
+
+    # A change above the trend is followed by one that seems to shrink fast: the surface
+    # loads of a cycle differ by twice the trend where a steep part of the card moves
+    # by a time step. The changes here shrink by 10 % a cycle, so that nine times the
+    # last one is still to come.
+    even = [2.0 * 0.9**cycle * TOL for cycle in range(14)]
+    spiked = [*even[:8], 2.0 * even[8], *even[9:]]
+    assert is_periodic(spiked[8:10])  # on the ratio after the spike alone: 0.45
+    for last in range(len(spiked)):
+        window = slice(max(last + 1 - WINDOW, 0), last + 1)
+        assert not is_periodic(spiked[window])
+        assert not is_periodic(even[window])
+
+
+_changes = st.lists(st.floats(0.0, 3.0 * TOL), min_size=1, max_size=WINDOW + 2)
+
+
+@given(changes=_changes)
+def test_stop_rule_bounds_what_is_left(changes: list[float]) -> None:
+    """Where the rule lets a run stop, the slowest of its ratios adds no more than the tolerance."""
+    if not simulator._is_periodic(changes):
         return
-    assert change <= TOL
-    if change > 1e-2 * TOL:
-        assert ratio < 1.0
-        assert change * ratio / (1.0 - ratio) <= TOL * (1.0 + 1e-12)
+    last = changes[-1]
+    assert last <= TOL
+    if last > 1e-2 * TOL:
+        ratios = [after / before for before, after in itertools.pairwise(changes)]
+        slowest = max(ratios, default=0.0)
+        assert slowest < 1.0
+        assert last * slowest / (1.0 - slowest) <= TOL * (1.0 + 1e-12)
+
+
+@given(changes=_changes)
+def test_more_cycles_to_look_back_on_never_end_a_run_sooner(changes: list[float]) -> None:
+    """A run that may stop on the changes of its last cycles may stop on fewer of them."""
+    if simulator._is_periodic(changes):
+        assert all(simulator._is_periodic(changes[first:]) for first in range(len(changes)))
+
+
+@given(
+    first=st.floats(1e-6, 1.0),
+    ratio=st.floats(0.01, 0.99),
+    count=st.integers(1, WINDOW),
+)
+def test_run_that_settles_evenly_stops_where_two_changes_tell(
+    first: float, ratio: float, count: int
+) -> None:
+    """Changes in a constant ratio: looking back on more of them changes nothing."""
+    changes = [first * ratio**cycle for cycle in range(count)]
+    last = changes[-1]
+    left = last * ratio / (1.0 - ratio) if count > 1 else 0.0
+    assume(abs(last / TOL - 1.0) > 1e-9 and abs(left / TOL - 1.0) > 1e-9)
+    assume(abs(last / (1e-2 * TOL) - 1.0) > 1e-9)
+    expected = last <= 1e-2 * TOL or (last <= TOL and left <= TOL)
+    assert simulator._is_periodic(changes) == expected
+
+
+class _DriftingSpacing:
+    """A stand-in for the rod model: every cycle is the same but for the valve spacing."""
+
+    tab_w = (1.0,)
+    floor = u_pump = pump_load = 0.0
+
+    def __init__(self, drift: float) -> None:
+        self.drift = drift  # of the valve spacing, m per cycle
+        self.spacing = 1.0
+        self.admitted = self.discharged = 0.0
+        self.stv = self.surface_load = 0.0
+
+    def reset_extremes(self) -> None:
+        self.spacing -= self.drift  # called at the start of each cycle
+
+    def step(self, _before: float, position: float, _after: float) -> None:
+        self.stv = self.spacing + position
+        self.surface_load = 1.0e4 * position
+
+    def track_extremes(self) -> None:
+        pass
+
+
+def test_run_goes_on_while_the_valve_spacing_still_changes() -> None:
+    """The smallest valve spacing is compared for a plunger that stays clear of the valve.
+
+    It was compared only below the standing valve, where it is the lowest point that the
+    plunger reached: for a plunger above the valve the run compared zero with zero.
+    """
+    points = 60  # the run measures the stroke on the positions of its time steps
+    positions = [MOTION.position(2.0 * math.pi * k / points) for k in range(points)]
+    drifting = _DriftingSpacing(0.5 * TOL * float(np.ptp(positions)))
+    run = simulator._run_cycles(cast(Any, drifting), MOTION, points, 3, 12, adaptive=True)
+    assert (run.cycle, run.settled) == (12, False)
+    assert run.change == pytest.approx(0.5 * TOL, rel=1e-9)
+    lowest = 1.0 - 12 * drifting.drift + min(positions)
+    assert run.min_valve_spacing == pytest.approx(lowest, rel=1e-12)
+    # Without the drift the cycles are all the same: the run stops as soon as it may.
+    still = cast(Any, _DriftingSpacing(0.0))
+    run = simulator._run_cycles(still, MOTION, points, 3, 12, adaptive=True)
+    assert (run.cycle, run.settled, run.change) == (3, True, 0.0)
 
 
 def _near_gas_lock(
@@ -1143,6 +1254,42 @@ def test_run_goes_on_while_the_pump_chamber_still_drifts() -> None:
     assert result.effective_pump_stroke == pytest.approx(periodic.effective_pump_stroke, rel=2e-3)
     assert result.min_valve_spacing == pytest.approx(periodic.min_valve_spacing, abs=5e-4)
     assert result.peak_polished_rod_load == pytest.approx(periodic.peak_polished_rod_load, rel=1e-3)
+
+
+def test_one_change_below_the_trend_does_not_end_the_run() -> None:
+    """With 26.5 cm between the valves each change is 0.8 of the one before, but for one.
+
+    The change of cycle 17 is 0.57 of the one before it. The run ended there, with the
+    rate 0.36 % low and the effective stroke 0.27 % of the polished-rod stroke short
+    (issue #153).
+    """
+    result, caught = _near_gas_lock(0.265)
+    periodic, _ = _near_gas_lock(0.265, cycles=400)
+    assert caught == []
+    assert result.status == periodic.status == "ok"
+    stroke = float(np.ptp(result.surface_position))
+    short = periodic.effective_pump_stroke - result.effective_pump_stroke
+    assert 0.0 < short < TOL * stroke
+    assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=1.5e-3)
+
+
+def test_run_that_creeps_towards_its_periodic_cycle_says_so() -> None:
+    """With 26.2 cm between the valves the pump takes some 120 cycles.
+
+    Its changes shrink by 5 % a cycle, stop shrinking after 50 cycles, and grow for
+    another 50 before the run settles. In cycle 36 the travelling valve opens one time
+    step earlier than in the cycles before, and the change is two thirds of the one
+    before it: the run ended there with no warning, 4.8 % of the polished-rod stroke
+    short of the effective stroke of the periodic cycle (issue #153). After 100 cycles
+    it is 1.6 % short.
+    """
+    result, caught = _near_gas_lock(0.262)
+    periodic, _ = _near_gas_lock(0.262, cycles=300)
+    assert len(caught) == 1
+    assert "did not become periodic in 100 cycles" in str(caught[0].message)
+    stroke = float(np.ptp(result.surface_position))
+    short = periodic.effective_pump_stroke - result.effective_pump_stroke
+    assert 0.01 * stroke < short < 0.02 * stroke
 
 
 def test_run_that_settles_fast_is_not_made_longer() -> None:

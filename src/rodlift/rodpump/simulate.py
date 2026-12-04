@@ -53,7 +53,10 @@ from __future__ import annotations
 
 import math
 import warnings
+from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
@@ -956,6 +959,9 @@ _PERIODIC_TOL: Final = 1e-3
 """Tolerance of the default run on what its cycle still has to change before it is
 periodic: the surface loads relative to their range, the effective plunger stroke and the
 smallest valve spacing relative to the polished-rod stroke (see ``_is_periodic``)."""
+_PERIODIC_CYCLES: Final = 5
+"""Cycles over which the default run looks at how fast its changes shrink: the slowest of
+them is what it expects of the cycles to come (see ``_is_periodic``)."""
 _NO_FLOW: Final = 1e-9
 """Plunger travel with a valve open, as a fraction of the polished-rod stroke, at or below
 which the valve counts as closed for the whole cycle."""
@@ -979,24 +985,39 @@ class _CycleRun:
     settled: bool
 
 
-def _is_periodic(change: float, before: float) -> bool:
-    """Whether a run whose cycle changed by ``change``, after ``before``, may stop.
+def _is_periodic(changes: Sequence[float]) -> bool:
+    """Whether a run may stop, given the changes of its last cycles (the latest one last).
 
-    Two conditions, both against ``_PERIODIC_TOL``. The cycle changed by no more than
-    the tolerance; and so will all the cycles to come together, if the changes go on
-    shrinking in the same ratio: ``change · r / (1 − r)`` with ``r = change / before``.
-    The second one keeps a slowly drifting run going: a pump with much free gas close
-    to its tagging limit changes by a part in a thousand per cycle for a hundred
-    cycles, and ends a tenth of its stroke away from where it was. A change a hundred
-    times below the tolerance is accepted without the ratio (rounding, or a cycle that
-    repeats only every other time).
+    Two conditions, both against ``_PERIODIC_TOL``. The last cycle changed by no more
+    than the tolerance; and so will all the cycles to come together, if the changes go
+    on shrinking as slowly as they did at their slowest in the cycles given:
+    ``change · r / (1 − r)``, with ``r`` the largest ratio of a change to the one
+    before it.
+
+    The second condition keeps a slowly drifting run going: a pump with much free gas
+    close to its tagging limit changes by a part in a thousand per cycle for a hundred
+    cycles, and ends a tenth of its stroke away from where it was. The changes of such
+    a run do not shrink evenly. Its drift slows down at once in the cycle in which the
+    opening of a valve moves to another time step, and its surface loads can change by
+    twice the trend in the cycle in which a steep part of the card does. The ratio of
+    one change to the one before is then far below that of the run, for up to four
+    cycles in the runs examined, and taken alone it ended runs up to 5 % of the stroke
+    short of the periodic cycle (issue #153). Hence the slowest ratio of several cycles.
+
+    A change a hundred times below the tolerance is accepted without the ratios
+    (rounding, or a cycle that repeats only every other time).
     """
+    change = changes[-1]
     if change <= 1e-2 * _PERIODIC_TOL:
         return True
-    if not change < before or change > _PERIODIC_TOL:
+    if change > _PERIODIC_TOL:
         return False
-    ratio = change / before
-    return change * ratio / (1.0 - ratio) <= _PERIODIC_TOL
+    slowest = 0.0
+    for before, after in pairwise(changes):
+        if not after < before:
+            return False  # a change that does not shrink says nothing about what is to come
+        slowest = max(slowest, after / before)
+    return change * slowest / (1.0 - slowest) <= _PERIODIC_TOL
 
 
 def _run_cycles(
@@ -1027,10 +1048,10 @@ def _run_cycles(
     if not stroke_length > 0.0:
         msg = "the polished rod does not move: the motion has the same position at every angle"
         raise InvalidInputError(msg)
-    # Fluid taken in and lowest point of the plunger in the cycle before, and the
-    # changes of the last two cycles.
-    taken_in, low = math.nan, math.nan
-    change, before = math.inf, math.inf
+    # Fluid taken in and smallest valve spacing in the cycle before, and the changes of
+    # the last cycles (one more than the ratios that ``_is_periodic`` looks at).
+    taken_in, spacing = math.nan, math.nan
+    changes: deque[float] = deque(maxlen=_PERIODIC_CYCLES + 1)
     settled = not adaptive
     cycle = 0
     while cycle < n_max:
@@ -1047,21 +1068,21 @@ def _run_cycles(
             model.track_extremes()
             card[:, step - 1] = (position[step], model.surface_load, model.u_pump, model.pump_load)
         # How much the cycle differs from the one before: the surface loads relative to
-        # their range, and the fluid taken in and the lowest point of the plunger
-        # relative to the polished-rod stroke. The surface card alone settles long
-        # before the pump chamber of a pump close to gas lock does.
-        bottom = min(u_min, lowest)
+        # their range, and the fluid taken in and the smallest valve spacing relative
+        # to the polished-rod stroke (below the standing valve, the lowest point that
+        # the plunger reached). The surface card alone settles long before the pump
+        # chamber of a pump close to gas lock does.
+        closest = lowest if lowest < 0.0 else u_min
         if cycle > 1:
-            before, change = (
-                change,
+            changes.append(
                 max(
                     float(np.max(np.abs(card[1] - previous))) / (float(np.ptp(card[1])) or 1.0),
                     abs(model.admitted - taken_in) * model.tab_w[0] / stroke_length,
-                    abs(bottom - low) / stroke_length,
-                ),
+                    abs(closest - spacing) / stroke_length,
+                )
             )
-        taken_in, low = model.admitted, bottom
-        if adaptive and cycle >= n_min and _is_periodic(change, before):
+        taken_in, spacing = model.admitted, closest
+        if adaptive and cycle >= n_min and changes and _is_periodic(changes):
             settled = True
             break
     tagged = lowest < 0.0
@@ -1076,7 +1097,7 @@ def _run_cycles(
         # lowest point that the plunger reached.
         min_valve_spacing=lowest if tagged else u_min,
         cycle=cycle,
-        change=change,
+        change=changes[-1] if changes else math.inf,
         settled=settled,
     )
 
@@ -1275,9 +1296,10 @@ def simulate(
         the cycle is periodic, at least 15 s plus one cycle and at most 100 cycles.
         Periodic means that the cycle differs from the one before by less than 0.1 %,
         and that the cycles to come would add less than 0.1 % more if the differences
-        went on shrinking as they do: in the surface loads relative to their range,
-        and in the effective plunger stroke and the smallest valve spacing relative to
-        the polished-rod stroke.
+        went on shrinking as slowly as they did at their slowest in the last five
+        cycles: in the surface loads relative to their range, and in the effective
+        plunger stroke and the smallest valve spacing relative to the polished-rod
+        stroke.
     damping_factor
         Gibbs' dimensionless damping factor.
     water_compressibility
