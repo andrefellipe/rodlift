@@ -122,7 +122,12 @@ def test_round_trip_down_and_up() -> None:
 
 @pytest.mark.parametrize("method", ["beggs_brill", "hagedorn_brown_modified", "duns_ros", "eaton"])
 def test_pressure_monotonic_in_vertical_well(method: str) -> None:
-    r = _traverse(start="outlet", method=method)
+    if method == "eaton":
+        # With the gas of this well Eaton's friction chart is on its straight line.
+        with pytest.warns(CorrelationRangeWarning, match="on its straight line"):
+            r = _traverse(start="outlet", method=method)
+    else:
+        r = _traverse(start="outlet", method=method)
     p = np.asarray(r.pressure)
     assert np.all(np.diff(p) > 0)  # pressure rises going down the well
     assert len(r.holdup) == len(p) - 1

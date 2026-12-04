@@ -103,6 +103,32 @@ each one has been checked.
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
   no finite properties, as for the gas z-factor near 1 GPa.
+- **Where single-phase flow takes over.** A flow with a no-slip liquid fraction of at
+  least 0.999, or of at most 0.001, is computed as single-phase flow of the liquid or
+  of the gas, whatever the correlation. The gradient of a correlation need not meet
+  the single-phase one there. At the liquid end, in four flows in level pipes, the
+  friction gradient of 15 of the 25 methods was within about 3 % of that of the liquid.
+  Lockhart & Martinelli's is one of them: beyond its chart (a Martinelli parameter of
+  0.01 to 100) the multiplier is continued towards 1 with the form of Chisholm (1967),
+  so that the friction gradient becomes that of the phase that is left. The methods
+  with a friction factor of their own do not meet it: the energy-loss factors of
+  Poettmann & Carpenter, Baxendell & Thomas and Fancher & Brown, and the factors of
+  Yocum, of Olujić and of Griffith, Lau, Hon & Pearson, gave 0.01 to 28 times the
+  friction gradient of the liquid. In a vertical pipe the holdup charts of Eaton and of
+  Minami & Brill, which end at 0.968 and 0.965, leave the total gradient 3 % low
+  there, and the original Hagedorn & Brown holdup up to 17 % low.
+- **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
+  On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
+  falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)
+  report that this line is probably incorrect and that the correlation gives an
+  extremely large friction factor as single-phase liquid is approached. rodlift takes
+  the chart as it is drawn, with a `CorrelationRangeWarning` on the straight line, and
+  below the chart, where there is too little gas for it to have a line, uses the
+  friction factor of the homogeneous mixture, which meets that of the liquid. A
+  traverse that crosses the bubble point therefore sees the friction gradient jump
+  where the chart begins: from 13 to 3,600 Pa/m in a 2,000 m well, a few metres above
+  the bubble point, and from 372 to 9,200 Pa/m in a level line. With little gas,
+  choose another method.
 - **Temperatures** come from the temperatures of the surroundings at the two ends of
   the pipe. The fluid is at the temperature of the surroundings, or follows it with
   the Shiu & Beggs relaxation distance of each section; there is no coupled energy

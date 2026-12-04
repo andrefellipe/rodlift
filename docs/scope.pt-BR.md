@@ -108,6 +108,33 @@ mostra, método por método, como cada um foi conferido.
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.
+- **Onde o escoamento monofásico assume.** Um escoamento com fração de líquido sem
+  escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como
+  escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. O
+  gradiente de uma correlação não precisa coincidir com o monofásico nesse ponto. Do
+  lado do líquido, em quatro escoamentos em tubos horizontais, o gradiente de atrito de
+  15 dos 25 métodos ficou a cerca de 3 % ou menos do gradiente do líquido. O de
+  Lockhart & Martinelli é um deles: além da sua carta (parâmetro de Martinelli de 0,01
+  a 100) o multiplicador é prolongado em direção a 1 com a forma de Chisholm (1967), de
+  modo que o gradiente de atrito se torna o da fase que resta. Os métodos com um fator
+  de atrito próprio não coincidem: os fatores de perda de energia de Poettmann &
+  Carpenter, Baxendell & Thomas e Fancher & Brown, e os fatores de Yocum, de Olujić e
+  de Griffith, Lau, Hon & Pearson, deram de 0,01 a 28 vezes o gradiente de atrito do
+  líquido. Em um tubo vertical, as cartas de holdup de Eaton e de Minami & Brill, que
+  terminam em 0,968 e 0,965, deixam o gradiente total 3 % abaixo nesse ponto, e o
+  holdup original de Hagedorn & Brown até 17 % abaixo.
+- **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
+  escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
+  fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &
+  Beggs (1991) relatam que essa reta provavelmente está incorreta e que a correlação
+  fornece um fator de atrito extremamente alto quando o escoamento se aproxima do
+  líquido monofásico. O rodlift usa a carta como ela foi traçada, com um
+  `CorrelationRangeWarning` na reta, e abaixo da carta, onde o gás é pouco demais para
+  que ela tenha uma linha, usa o fator de atrito da mistura homogênea, que coincide com
+  o do líquido. Um perfil de pressão que cruza o ponto de bolha vê, portanto, o
+  gradiente de atrito saltar onde a carta começa: de 13 para 3.600 Pa/m em um poço de
+  2.000 m, poucos metros acima do ponto de bolha, e de 372 para 9.200 Pa/m em uma linha
+  horizontal. Com pouco gás, escolha outro método.
 - **As temperaturas** vêm das temperaturas do meio nas duas extremidades do tubo. O
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu & Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio

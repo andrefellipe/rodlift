@@ -409,6 +409,48 @@ All notable changes to this project are documented here. The format follows
     where 2.6 to 2.8 was held).
   - The reference data of the method are regenerated with the same fits: 9 of its 300
     cases change, by 15 to 55 %.
+- **Friction charts that end before single-phase flow: Lockhart & Martinelli and
+  Eaton** (#73). A flow with a no-slip liquid fraction of at least 0.999 is computed as
+  single-phase liquid, whatever the correlation. The charts of these two pipeline
+  methods end before that, the end of each chart was held, and a traverse that crossed
+  the bubble point saw the friction gradient jump.
+  - *Lockhart & Martinelli.* Beyond the chart (`X` from 0.01 to 100) the liquid
+    multiplier is now continued towards 1 with the form that Chisholm (1967) derived
+    for these curves, `φ_L² = 1 + C/X + 1/X²`, with the constant that meets each fit at
+    the end of the chart. The friction gradient is then
+    `(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g`: that of the liquid alone as
+    the gas vanishes, and that of the gas alone as the liquid vanishes, where it used
+    to vanish with the liquid. Where single-phase flow takes over, the friction
+    gradient was 2.6 to 2.8 times that of the liquid in four example flows (1.2 times
+    after the correction above), and is now 1 to 3 % above it. In a level line of 8 km
+    that crosses the bubble point the friction gradient went from 372 to 1,035 Pa/m at
+    once and now rises smoothly from 372 Pa/m; the friction loss of the line falls from
+    3.95 to 3.79 MPa. The warning outside the chart stays, with a new text.
+  - *Eaton, below its friction chart.* With too little gas for the chart (an abscissa
+    under 4,000) its first point was held: a friction factor of 7, where a Moody factor
+    is 0.02 to 0.03, down to single-phase liquid. The friction factor there is now that
+    of the homogeneous mixture, the Moody factor at the no-slip Reynolds number, which
+    meets that of the liquid. In two of the four example flows the friction gradient
+    where single-phase flow takes over was 5.8 and 338 times that of the liquid, and
+    is now within 0.1 % of it.
+  - *Eaton, on its friction chart: the jump stays, with a warning.* The chart has no
+    limit of liquid alone. On its straight line, up to an abscissa of 7×10⁴, the
+    friction factor falls from 7 to 0.07; Brill & Beggs (1991, pp. 4-35 and 4-37)
+    report that this line is probably incorrect and that the correlation gives an
+    extremely large friction factor as single-phase liquid is approached. rodlift
+    takes the chart as it is drawn, and now says so: a state on the straight line
+    gives a `CorrelationRangeWarning`. A traverse still sees the jump where the chart
+    begins. In a 2,000 m well the friction gradient went from 13 to 3,720 Pa/m at the
+    bubble point; it now stays at 13 Pa/m there and reaches 3,600 Pa/m 5 m further,
+    where the abscissa passes 4,000 (end pressure 4.256 MPa, 4.249 before). In the
+    level line above the chart applies from the bubble point on, and the friction
+    gradient goes from 372 to 9,200 Pa/m as before. With little gas, choose another
+    method.
+  - The reference data are regenerated with the same rules: 18 of the 300 Lockhart &
+    Martinelli cases change, by 0.3 to 18 %, and 2 of the 300 Eaton cases, where the
+    friction gradient is now 1 % of what it was.
+  - The other methods that do not meet the single-phase gradient there are listed in
+    `docs/scope.md`, with what was measured (#165).
 
 ### Changed
 

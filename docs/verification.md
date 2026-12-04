@@ -45,9 +45,9 @@ Every method is also checked against the reference implementation
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
 | `dukler_minami` | 📗 | Dukler part as above; Minami & Brill (1987) general holdup apud García et al. (2005) and Mathure (2010) |
 | `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
-| `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
+| `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples. Eaton's friction chart against Fig. 4.1: its first point, the straight line to 7×10⁴ and the end of a curve |
 | `guzhov` | 📗 | Brill & Beggs (1991), worked example; holdup equation also apud Carraretto et al. (2020), *Fluids* 5(3), 101 |
-| `lockhart_martinelli` | 📗 | Brill & Beggs (1991): the four fits of the liquid multiplier against the chart (Fig. 4.7) at its two ends, X = 0.01 and 100, and falling to 1 with their own phase over its whole range; worked example |
+| `lockhart_martinelli` | 📗 | Brill & Beggs (1991): the four fits of the liquid multiplier against the chart (Fig. 4.7) at its two ends, X = 0.01 and 100, and falling to 1 with their own phase over its whole range; worked example. Beyond the chart: the form of Chisholm (1967), continuous with each fit at both ends, and the limits of each phase alone |
 | `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005), which differ in three constants (rodlift follows Awad); region boundary, holdup, roughness correction and Mach limit from the reference implementation only |
 
 ### Holdup methods (`liquid_holdup`)
@@ -181,6 +181,17 @@ documentation. Notable cases:
   `RodString(density=..., elastic_modulus=..., weight_factor=...)`.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers
+  a Martinelli parameter `X` of 0.01 to 100. Beyond it the liquid multiplier is
+  continued with the form that Chisholm (1967) derived for these curves,
+  `φ_L² = 1 + C/X + 1/X²`, with the `C` that meets each fit at the end of the chart: 18
+  to 30 at `X = 100` and 10 to 66 at `X = 0.01`. (The four fits have 5 to 16 at
+  `X = 1`; Chisholm's constants for the whole curves are 5 to 20.) The friction
+  gradient is then `(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g`: that of the
+  liquid alone as the gas vanishes, that of the gas alone as the liquid vanishes. Below
+  Eaton's friction chart, which starts at an abscissa of about 4,000, the friction
+  factor is the Moody factor of the homogeneous mixture. The chart itself is taken as
+  it is drawn, straight line included (see [Scope](scope.md)).
 - **Temperatures of a pipe with several sections**: a traverse is given the
   temperature of the surroundings at the two ends of the pipe only. In a well it is
   taken as linear in elevation between them, one geothermal gradient (Brill & Mukherjee
