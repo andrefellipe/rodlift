@@ -2763,6 +2763,18 @@ tolerance at the smallest step size (<code>status</code> is <code>"not_converged
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationRangeWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the fluid model reports of the pressures and temperatures of the traverse
+(a temperature outside the data of a viscosity correlation, for example): each
+distinct warning once, however many of the states it concerns.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -2783,7 +2795,7 @@ against a wellhead pressure of 1.5 MPa:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">r</span><span class="o">.</span><span class="n">status</span>
 <span class="go">'ok'</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">end_pressure</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa, at the bottom of the well</span>
-<span class="go">14.35</span>
+<span class="go">14.36</span>
 </code></pre></div>
 
 

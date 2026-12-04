@@ -1348,7 +1348,11 @@
    temperature and solubility relations for natural-gas-water mixtures." <em>Drilling and
    Production Practice</em>, API.
 .. [Frick1962] Frick, T.C. (ed.) (1962). <em>Petroleum Production Handbook</em>, Vol. II.
-   McGraw-Hill / SPE.</p>
+   McGraw-Hill / SPE.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph Vol. 17, Richardson, TX.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.</p>
 </details>
 
 
@@ -1467,7 +1471,9 @@ Brill &amp; Beggs (1991), Fig. 2.19 (k = 0.65-0.67 for S = 6-25 %).</p>
         <p>Solubility of natural gas in water or brine, m³/m³.</p>
 <p>Pure-water solubility from Culberson &amp; McKetta [CulbersonMcKetta1951]<em>, corrected for
 salinity with the chart of Dodson &amp; Standing [DodsonStanding1944]</em>. Chart values are
-interpolated bilinearly (linear extrapolation outside the chart).</p>
+interpolated bilinearly (linear extrapolation outside the chart). The chart starts
+at atmospheric pressure, where the water holds no gas: the solubility is zero there
+and below, and wherever the extrapolation would take it below zero.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1548,12 +1554,22 @@ interpolated bilinearly (linear extrapolation outside the chart).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Gas in solution in the water, standard m³ of gas per standard m³ of water.</p>
+                <p>Gas in solution in the water, standard m³ of gas per standard m³ of water; never
+negative.</p>
               </div>
             </td>
           </tr>
       </tbody>
     </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">water</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">water</span><span class="o">.</span><span class="n">water_gas_solubility</span><span class="p">(</span><span class="mf">10e6</span><span class="p">,</span> <span class="mf">350.0</span><span class="p">,</span> <span class="mf">1.05</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">1.209</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">water</span><span class="o">.</span><span class="n">water_gas_solubility</span><span class="p">(</span><span class="mf">50e3</span><span class="p">,</span> <span class="mf">350.0</span><span class="p">,</span> <span class="mf">1.05</span><span class="p">)</span>
+<span class="go">0.0</span>
+</code></pre></div>
 
 
     </div>
@@ -1577,7 +1593,12 @@ interpolated bilinearly (linear extrapolation outside the chart).</p>
 
         <p>Water formation volume factor, m³/m³, from Gould [Gould1974]_.</p>
 <p><code>Bw = 1 + 1.2·10⁻⁴ ΔT + 10⁻⁶ ΔT² − 3.33·10⁻⁶ p</code> with ΔT = T − 60 °F and p in psia,
-floored at 1.0.</p>
+as given by Brill &amp; Mukherjee [BrillMukherjee1999]_, Eq. B-48 (whose first term is
+printed as 2.0: a volume factor is 1 at standard conditions).</p>
+<p>The factor is not limited to 1 or more. Water expands as the pressure drops, at
+every pressure (Brill &amp; Beggs [BrillBeggs1991]_, p. 2-22): the last term is its
+compressibility, 3.33·10⁻⁶ per psi. Cold water under pressure therefore takes less
+volume than at the surface: 0.989 at 80 °F and 4,000 psia.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1648,6 +1669,15 @@ floored at 1.0.</p>
           </tr>
       </tbody>
     </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">water</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">p</span><span class="p">,</span> <span class="n">t</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">psi_to_pa</span><span class="p">(</span><span class="mf">4000.0</span><span class="p">),</span> <span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">80.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">water</span><span class="o">.</span><span class="n">water_fvf</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">t</span><span class="p">)),</span> <span class="mi">4</span><span class="p">)</span>
+<span class="go">0.9895</span>
+</code></pre></div>
 
 
     </div>

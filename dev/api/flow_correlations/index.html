@@ -2683,6 +2683,8 @@ components (Pa/m), liquid holdup and flow regime at the local flow conditions.</
    inclined pipes." <em>J. Pet. Technol.</em>, 25(5), 607-617.
 .. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
    6th ed. University of Tulsa.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17.
 .. [Palmer1975] Palmer, C.M. (1975). <em>Evaluation of Inclined Pipe Two-Phase Liquid
    Holdup Correlations Using Experimental Data</em>. M.S. thesis, University of Tulsa.
 .. [Payne1979] Payne, G.A., Palmer, C.M., Brill, J.P. and Beggs, H.D. (1979).
@@ -2752,7 +2754,10 @@ equation: stratified (segregated), slug (intermittent) or bubble (distributed).<
 <p>Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and
 multiplies the holdup by 0.924 for uphill and 0.685 for downhill flow [Palmer1975]<em>,
 [Payne1979]</em>; horizontal holdup is not corrected. Otherwise identical to
-:func:<code>beggs_brill</code>.</p>
+:func:<code>beggs_brill</code>: the friction factor is normalised with the smooth-pipe one of
+the original method, and the pipe roughness is not used. (Payne et al., as
+[BrillMukherjee1999]_ report them, also recommend the Moody factor at the pipe's
+relative roughness there; that modification is not applied.)</p>
 
 
     </div>
@@ -4276,6 +4281,25 @@ density), where <code>f (W_L/W_m)^0.1</code> is read from Eaton's chart against
 <code>0.057 (W_g W_m)^0.5 / (μ_g d^2.25)</code> (mass rates in lbm/s, gas viscosity in
 lbm/(ft·s), diameter in ft) for the tested diameters of 2, 4 and 17 in, interpolated
 linearly in diameter [BrillBeggs1991]_.</p>
+<p>The chart ([BrillBeggs1991]<em>, Fig. 4.1) has one straight line for the three diameters
+from an abscissa of about 4,000 to 7×10⁴, and a curve for each diameter from there to
+2×10⁶. The abscissa falls with the gas rate, and the chart has no limit of liquid
+alone: on the straight line <code>f (W_L/W_m)^0.1</code> rises from 0.07 to 7 as the gas
+vanishes, where a Moody friction factor is 0.02 to 0.03. [BrillBeggs1991]</em> report
+that the straight line "is probably incorrect" (p. 4-35, after Hernandez and Brill)
+and that the correlation "predicts an extremely large friction factor as single-phase
+liquid flow is approached" (p. 4-37). What rodlift does, with a
+<code>CorrelationRangeWarning</code> in each of the three cases:</p>
+<ul>
+<li>on the straight line the chart is taken as it is drawn;</li>
+<li>below the chart, where it has no line, the friction factor is that of the
+  homogeneous mixture, the Moody factor at the no-slip Reynolds number and the pipe's
+  relative roughness, which becomes that of the liquid alone as the gas vanishes;</li>
+<li>above the chart the end of the curve is used.</li>
+</ul>
+<p>So the friction gradient meets that of single-phase liquid when the gas is too little
+for the chart, and jumps where the chart begins to apply: its first point has a
+friction factor of 7, some hundreds of times a Moody factor.</p>
 <p>Acceleration: <code>[W_L Δ(v_L²) + W_g Δ(v_g²)] / (2 g_c q_m ΔL)</code> between
 <code>state.upstream</code> and <code>state.downstream</code> over <code>state.segment_length</code>, with the
 in-situ velocities <code>v_L = v_sL/H_L</code> and <code>v_g = v_sg/(1-H_L)</code> from Eaton's holdup
@@ -4332,6 +4356,32 @@ for small inclinations. No flow regime is identified.</p>
 <p>See the module description for the friction, holdup and acceleration terms.</p>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the abscissa of the friction chart is below the chart (under 4,000: the
+friction factor of the homogeneous mixture is used), on its straight line
+(under 7×10⁴: the chart is used, and its friction factors there are reported
+to be too high), or above the chart (over 2×10⁶: the end of the curve is used).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -4363,7 +4413,24 @@ parameter. The superficial single-phase gradients use the Moody friction factor 
 pipe's relative roughness. Each phase is classified as viscous (<code>Re &lt;= 1000</code>) or
 turbulent [BrillBeggs1991]_, and <code>φ_L</code> is taken from the curve-fits of DeGance &amp;
 Atherton to the four Lockhart-Martinelli curves (viscous-viscous, viscous-turbulent,
-turbulent-viscous, turbulent-turbulent).</p>
+turbulent-viscous, turbulent-turbulent), over the range of the chart, <code>X</code> from 0.01
+to 100.</p>
+<p>The fourth-order coefficient of the viscous-viscous fit is −0.00142, negative as in
+the other three fits. With +0.00142, which rodlift had up to version 0.4.0, the fit
+agrees with the chart near <code>X = 1</code> only: it gives 377 at <code>X = 0.01</code> and 3.9 at
+<code>X = 100</code>, where the chart ([BrillBeggs1991]_, Fig. 4.7) has about 105 and 1.1 and
+the negative sign gives 105 and 1.09. A multiplier cannot rise again as its own phase
+is left alone in the pipe, as that one did. (DeGance &amp; Atherton's article was not
+available to see which sign it prints.)</p>
+<p>Beyond the chart the multiplier is continued with the form that Chisholm
+[Chisholm1967]_ derived for these curves, <code>φ_L² = 1 + C/X + 1/X²</code>, with the constant
+<code>C</code> that makes it meet the fit at the end of the chart (18 to 30 at <code>X = 100</code>, 10
+to 66 at <code>X = 0.01</code>; Chisholm's own constants for the whole curves are 5 to 20). The
+friction gradient is then <code>(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g</code>,
+which is that of the liquid alone as the gas vanishes and that of the gas alone as the
+liquid vanishes. Held at its value at the end of the chart, the multiplier would leave
+the friction gradient 1.2 to 1.3 times that of the liquid alone at the bubble point,
+and would let it vanish with the liquid at the other end, where it is that of the gas.</p>
 <p>Holdup from the Lockhart &amp; Martinelli curve (:func:<code>rodlift.flow.holdup.lockhart_martinelli</code>).
 The method has no acceleration term. It was developed for horizontal pipes; the
 elevation term is added from the slip mixture density, which is only meaningful for
@@ -4378,6 +4445,10 @@ small inclinations. No flow regime is identified.</p>
 .. [DeGanceAtherton1970] DeGance, A.E. and Atherton, R.W. (1970). "Chemical
    engineering aspects of two-phase flow. Part 4: Horizontal flow correlations."
    <em>Chem. Eng.</em>, 77 (July 13, 1970), 95-103.
+.. [Chisholm1967] Chisholm, D. (1967). "A theoretical basis for the Lockhart-Martinelli
+   correlation for two-phase flow." <em>Int. J. Heat Mass Transfer</em>, 10(12), 1767-1778.
+   Not available to us; the form and its constants (5, 10, 12 and 20 for the four
+   curves) as reproduced in the open literature.
 .. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
    6th ed. University of Tulsa.</p>
 </details>
@@ -4433,9 +4504,10 @@ small inclinations. No flow regime is identified.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If X lies outside the range of the published curve (0.01-100 for
-turbulent-turbulent flow, 0.01-10 otherwise); φ_L is then held at its value at
-the end of the curve.</p>
+                <p>If X lies outside the range of the published curves, 0.01 to 100. The
+multiplier is then continued from the end of the curve towards 1 (see the
+module description), so that the friction gradient tends to that of the phase
+that is left.</p>
               </div>
             </td>
           </tr>

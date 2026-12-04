@@ -1462,7 +1462,8 @@ phase property at given pressures and temperatures and returns a
 Mukherjee [BrillMukherjee1999]<em>, Secs. B.3.3-B.3.4 (Eqs. B-30 to B-35), also given by
 Brill and Beggs [BrillBeggs1991]</em>, Secs. 2.9-2.10, pp. 2-28 to 2-30. Above the bubble
 point the oil is compressed by the integral of its compressibility ([Trube1957]<em>,
-[SpiveyValkoMcCain2007]</em>; see :meth:<code>BlackOil.properties</code>).</p>
+[SpiveyValkoMcCain2007]</em>), which is not taken below that of the gas-free oil
+([McCain1991]<em>, [Burgess2018]</em>, [Sharma1990]_; see :meth:<code>BlackOil.properties</code>).</p>
 
 
 <details class="references" open>
@@ -1476,7 +1477,18 @@ point the oil is compressed by the integral of its compressibility ([Trube1957]<
 .. [SpiveyValkoMcCain2007] Spivey, J.P., Valkó, P.P. and McCain, W.D. (2007).
    "Applications of the coefficient of isothermal compressibility to various reservoir
    situations with new correlations for each situation." <em>SPE Reservoir Evaluation &amp;
-   Engineering</em>, 10(1), 43-49. https://doi.org/10.2118/96415-PA</p>
+   Engineering</em>, 10(1), 43-49. https://doi.org/10.2118/96415-PA
+.. [McCain1991] McCain, W.D. Jr. (1991). "Reservoir-fluid property correlations: state
+   of the art." <em>SPE Reservoir Engineering</em>, 6(2), 266-272.
+   https://doi.org/10.2118/18571-PA
+.. [Burgess2018] Burgess, W.A., Bamgbade, B.A. and Gamwo, I.K. (2018). "Experimental and
+   predictive PC-SAFT modeling results for density and isothermal compressibility for
+   two crude oil samples at elevated temperatures and pressures." <em>Fuel</em>, 218, 385-395.
+   Accepted manuscript: https://www.osti.gov/biblio/1419429
+.. [Sharma1990] Sharma, G.D. (1990). <em>Development of Effective Gas Solvents Including
+   Carbon Dioxide for the Improved Recovery of West Sak Oil</em>. Final report
+   DOE/FE/61114-2, University of Alaska Fairbanks (Tables 2 and 3).
+   https://www.osti.gov/biblio/6934663</p>
 </details>
 
 
@@ -1757,6 +1769,17 @@ measured undersaturated volumes), beyond which the oil is compressed by the inte
 of the oil-compressibility correlation from the last row (see
 :meth:<code>BlackOil.properties</code>). Rs is never taken below zero nor above the producing
 GOR of the fluid.</p>
+<p>Between the bubble point and the last row the compressibility of the oil is the
+slope of the table, <code>−(1/Bo) dBo/dp</code> of the interpolated Bo: constant but for the
+change of Bo between two rows, and with a step at each row. The pump chamber of
+:func:<code>rodlift.rodpump.simulate</code> compresses an oil taken in above the bubble point
+along the same volumes.</p>
+<p>The rows above the bubble point should be those of the undersaturated oil, whose
+volume factor falls with pressure, and the table should have a row at the bubble
+point: Bo is interpolated across it otherwise, and its peak is cut off. A table whose
+Bo rises above its bubble point is reported with a
+:class:<code>~rodlift.exceptions.RodliftWarning</code> when it is created; it is used as given,
+with a negative compressibility where Bo rises.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -1884,6 +1907,7 @@ GOR of the fluid.</p>
 
 
         <p>Phase properties at one or more (pressure, temperature) states. SI units.</p>
+<p>A state whose pressure or temperature is NaN or infinite has NaN in every field.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -1937,10 +1961,11 @@ GOR of the fluid.</p>
             <td>
               <div class="doc-md-description">
                 <p>Isothermal compressibility of the undersaturated oil, <code>−(1/Bo) dBo/dp</code>, 1/Pa:
-the correlation's value at the pressure, taken as zero where the fit is
-negative, joined to the compressibility of a dead oil for an oil with little or
-no gas (see :meth:<code>BlackOil.properties</code>). It is the slope of <code>bo</code> above the
-bubble point (with a :class:<code>PVTTable</code>, beyond its last row). NaN where the oil
+the correlation's value at the pressure, not taken below the compressibility of
+the gas-free (dead) oil, and joined to it for an oil with little or no gas (see
+:meth:<code>BlackOil.properties</code>). With a :class:<code>PVTTable</code> it is the slope of the
+table between the bubble point and the last row, and that value beyond. It is
+the slope of <code>bo</code> at every pressure above the bubble point. NaN where the oil
 is saturated.</p>
               </div>
             </td>
@@ -2006,7 +2031,7 @@ is saturated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>In-situ water density, kg/m³.</p>
+                <p>In-situ water density, kg/m³, with the gas in solution in the water.</p>
               </div>
             </td>
           </tr>
@@ -2016,7 +2041,9 @@ is saturated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific gravities (air = 1) of the free gas and of the gas dissolved in oil.</p>
+                <p>Specific gravities (air = 1) of the free gas and of the gas in solution in the
+oil and in the water. Both are that of the produced gas where there is no free
+gas.</p>
               </div>
             </td>
           </tr>
@@ -2163,7 +2190,8 @@ is saturated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific gravity (air = 1) of the total gas liberated from the oil.</p>
+                <p>Specific gravity (air = 1) of the total gas liberated from the oil, with its
+non-hydrocarbon components.</p>
               </div>
             </td>
           </tr>
@@ -2185,7 +2213,10 @@ is saturated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Water fraction of the produced liquid at standard conditions (0-1).</p>
+                <p>Water fraction of the produced liquid at standard conditions, from 0 to 1. With
+1 the fluid is water alone: it produces no gas (<code>gor</code> is per volume of oil),
+and the properties of the oil and of the gas are reported for completeness
+only, without their range warnings.</p>
               </div>
             </td>
           </tr>
@@ -2206,7 +2237,8 @@ is saturated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Mole fractions of non-hydrocarbon gases.</p>
+                <p>Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas. The
+free gas has the same fractions at every pressure.</p>
               </div>
             </td>
           </tr>
@@ -2318,9 +2350,51 @@ created (Rs is limited to <code>gor</code> in any case).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a value is outside its range; or if <code>viscosity_reference</code> or <code>pour_point</code>
-does not match the dead-oil viscosity method of <code>correlations</code> (missing where
-the method needs it, or given where the method would not use it).</p>
+                <p>If a value is outside its range; if the fluid produces gas and its
+non-hydrocarbon components alone weigh as much as the gas or more
+(<code>0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s &gt;= gas_sg</code>); or if
+<code>viscosity_reference</code> or <code>pour_point</code> does not match the dead-oil viscosity
+method of <code>correlations</code> (missing where the method needs it, or given where
+the method would not use it).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the fluid produces gas and the hydrocarbon part of that gas is lighter than
+methane: <code>gas_sg</code> is the gravity of the whole gas, and the gravity of the
+hydrocarbons alone given with the fractions of the other components has their
+weight taken off twice (see
+:func:<code>rodlift.pvt.gas.pseudo_critical_properties</code>). It is said once, here, and
+not at each evaluation.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodliftWarning (rodlift.exceptions.RodliftWarning)" href="../exceptions/#rodlift.exceptions.RodliftWarning">RodliftWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the Rs of <code>pvt_table</code> at its bubble point and <code>gor</code> differ by more than
+1 %.</p>
               </div>
             </td>
           </tr>
@@ -2584,15 +2658,17 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
 and the oil is compressed from its volume factor at the bubble point, <code>Bob</code>, by
 its isothermal compressibility <code>co = −(1/Bo) dBo/dp</code> ([Trube1957]_, Eq. 1),</p>
 <p><code>Bo = Bob exp(−∫ co dp)</code>, integrated from <code>pb</code> to the pressure,</p>
-<p>or from the last row of a :class:<code>PVTTable</code>. <code>oil_compressibility</code> is then the
-slope of <code>bo</code>. With Vazquez and Beggs' <code>co = A/p</code> this is <code>Bob (pb/p)**A</code>;
-Trube's chart is integrated exactly, cell by cell. Brill and Beggs
-[BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee [BrillMukherjee1999]_
-(Eqs. B-16 and B-19) approximate it by <code>Bob exp[co (pb − p)]</code>, with <code>co</code> at
-the pressure itself, for a compressibility that can be considered constant; for
-<code>co = A/p</code> that exponent is <code>(1 − pb/p)/ln(p/pb)</code> of the integral (0.82 at
-1.5 <code>pb</code>), and the exponential form needs a compressibility averaged over the
-pressures [SpiveyValkoMcCain2007]_.</p>
+<p>or from the last row of a :class:<code>PVTTable</code>, up to which Bo is the table's and
+<code>co</code> its slope. <code>oil_compressibility</code> is then the slope of <code>bo</code> at every
+pressure above the bubble point. With Vazquez and Beggs' <code>co = A/p</code> this is
+<code>Bob (pb/p)**A</code>; Trube's chart is integrated exactly, cell by cell. Brill and
+Beggs [BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee
+[BrillMukherjee1999]_ (Eqs. B-16 and B-19) approximate it by
+<code>Bob exp[co (pb − p)]</code>, with <code>co</code> at the pressure itself, for a
+compressibility that can be considered constant; for <code>co = A/p</code> that exponent
+is <code>(1 − pb/p)/ln(p/pb)</code> of the integral (0.82 at 1.5 <code>pb</code>), and the
+exponential form needs a compressibility averaged over the pressures
+[SpiveyValkoMcCain2007]_.</p>
 <p>The correlations were fitted to oils with gas, at pressures above their lowest
 one, <code>p_low</code>: 126 psig (0.97 MPa) for Vazquez and Beggs, and the
 pseudo-critical pressure for Trube, whose chart starts at a pseudo-reduced
@@ -2601,12 +2677,31 @@ pressure <code>p_atm</code>, where <code>co = A/p</code> would compress it sever
 a dead oil. Its compressibility is therefore joined to that of a gas-free crude
 oil, <code>c_dead</code> (:func:<code>rodlift.pvt.oil.dead_oil_compressibility</code>), linearly in
 the bubble point:</p>
-<p><code>co = (1 − w) c_dead + w max(c, 0)</code>, with <code>w = (pb − p_atm)/(p_low − p_atm)</code></p>
+<p><code>co = (1 − w) c_dead + w max(c, c_dead)</code>, with
+<code>w = (pb − p_atm)/(p_low − p_atm)</code></p>
 <p>between 0 and 1, and <code>c</code> the correlation's value. An oil without gas
 (<code>gor = 0</code>) is the limit of one whose gas goes to zero: its bubble point is
 atmospheric pressure, its volume factor there that of the oil-FVF correlation
 without gas (the dead oil that any fluid leaves at atmospheric pressure), and it
 is compressed above it with <code>c_dead</code>.</p>
+<p>The correlation's value is not taken below <code>c_dead</code>: gas in solution makes an
+oil more compressible, not less, and both correlations fall below the gas-free
+oil outside their data. Vazquez and Beggs' <code>A</code> is negative for a cool heavy oil
+with little gas (a :class:<code>~rodlift.exceptions.CorrelationRangeWarning</code> says
+so), and their <code>A/p</code> keeps falling with pressure, as Trube's chart does:
+McCain [McCain1991]_ finds their values "generally low, by as much as 50% at
+high pressures". A 30 °API oil with 89 m³/m³ of gas at 355 K has the
+correlation's value up to about 37 MPa, where it has fallen to <code>c_dead</code>, and
+<code>c_dead</code> from there on. The integral is exact across that pressure for both
+correlations.</p>
+<p><code>c_dead</code> is taken as independent of pressure, as in the standard it comes
+from, whose data end at 4.9 MPa. For a dead crude oil at 323 K, the equation
+that Burgess et al. [Burgess2018]_ fitted to their measured densities gives a
+compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa: at
+such pressures <code>c_dead</code> is too large by about that much for an oil with little
+gas. An oil with more gas is more compressible than its gas-free oil: a
+19 °API oil with 17 to 37 m³/m³ of methane at 300 K, whose density Sharma
+[Sharma1990]_ measured up to 35 MPa, by 24 to 36 % of <code>c_dead</code>.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>

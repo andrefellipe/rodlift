@@ -1745,6 +1745,66 @@ result is corrected for acid gases with Wichert and Aziz [WichertAziz1972]</em>.
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a mole fraction is negative or they sum to 1 or more; or if the
+non-hydrocarbon components alone weigh as much as the gas or more
+(<code>0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s &gt;= gas_sg</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the hydrocarbon part of the gas,
+<code>(gas_sg − 0.967 y_n2 − 1.52 y_co2 − 1.18 y_h2s)/(1 − y_n2 − y_co2 − y_h2s)</code>,
+has a specific gravity below 0.55: no hydrocarbon gas is lighter than methane
+(0.554), and Standing's correlation is extrapolated. It is what comes of giving
+the gravity of the hydrocarbons alone as <code>gas_sg</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">gas</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">pc</span> <span class="o">=</span> <span class="n">gas</span><span class="o">.</span><span class="n">pseudo_critical_properties</span><span class="p">(</span><span class="mf">0.7</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">pc</span><span class="o">.</span><span class="n">pressure</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">pc</span><span class="o">.</span><span class="n">temperature</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="go">(4.613, 216.3)</span>
+</code></pre></div>
+
+
     </div>
 
 </div>
@@ -1869,7 +1929,7 @@ for pseudo-reduced temperatures at or below 1.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Compressibility factor z.</p>
+                <p>Compressibility factor z. NaN where <code>ppr</code> or <code>tpr</code> is NaN.</p>
               </div>
             </td>
           </tr>
@@ -2069,7 +2129,55 @@ ideal gas (z → 1) as the pressure tends to zero, so it stays accurate there.</
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Compressibility factor z, dimensionless.</p>
+                <p>Compressibility factor z, dimensionless. NaN where the pressure or the
+temperature is NaN.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As :func:<code>pseudo_critical_properties</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As :func:<code>pseudo_critical_properties</code> (a gas whose hydrocarbon part is lighter
+than methane) and :func:<code>z_factor_dranchuk_abou_kassem</code>.</p>
               </div>
             </td>
           </tr>

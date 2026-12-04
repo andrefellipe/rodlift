@@ -2128,7 +2128,8 @@ indifferent to the units).</p>
   <code>q = C (p_r² − p_wf²)^n</code>, fitted to multi-rate tests.</li>
 <li>:class:<code>CompositeIPR</code> — Brown's composite curve for oil and water (constant
   productivity index above the bubble point, Vogel below it, weighted by the water cut)
-  as given by Takacs [Takacs2015]_ Eqs. 2.53-2.62; with no water it is the usual
+  as given by Takacs [Takacs2015]_ Eqs. 2.53-2.62, with the slope of its last interval
+  taken as the derivative of the curve where it begins; with no water it is the usual
   combination of a constant productivity index and Vogel's curve for undersaturated
   reservoirs.</li>
 <li>:class:<code>WigginsIPR</code> — Wiggins' [Wiggins1994]_ separate generalized curves for oil and
@@ -2144,6 +2145,10 @@ from the reservoir properties (Darcy's law).</p>
    drive wells." <em>J. Pet. Technol.</em>, 20(1), 83-92.
 .. [Standing1970] Standing, M.B. (1970). "Inflow performance relationships for damaged
    wells producing by solution-gas drive." <em>J. Pet. Technol.</em>, 22(11), 1399-1400.
+.. [LekiaEvans1990] Lekia, S.D.L. and Evans, R.D. (1990). "Generalized inflow
+   performance relationship for stimulated wells." <em>J. Can. Pet. Technol.</em>, 29(6).
+   doi:10.2118/90-06-07. Not available to us but for the introduction that its public
+   record gives.
 .. [Fetkovich1973] Fetkovich, M.J. (1973). "The isochronal testing of oil wells." Paper
    SPE 4529, 48th SPE Annual Fall Meeting, Las Vegas.
 .. [Wiggins1994] Wiggins, M.L. (1994). "Generalized inflow performance relationships for
@@ -2838,9 +2843,12 @@ reservoir pressure.</p>
 <code>x' = 1 − FE (1 − p_wf/p_r)</code>: a well with flow efficiency <code>FE</code> (ratio of the
 ideal to the actual drawdown; below 1 for a damaged well, above 1 for a stimulated
 one) flows like an undamaged well at the pressure <code>p_r − FE (p_r − p_wf)</code>
-[Standing1970]_. <code>FE = 1</code> is Vogel's curve. For <code>FE &gt; 1</code> and pressures where
-<code>x'</code> would be negative, Standing's curves give no values; the rate is then held at
-<code>q_max</code>.</p>
+[Standing1970]<em>. <code>FE = 1</code> is Vogel's curve. For <code>FE &gt; 1</code> and pressures where
+<code>x'</code> would be negative, below <code>p_r (1 − 1/FE)</code>, Standing's curves give no values;
+the rate is then held at <code>q_max</code>. A well test in that zone cannot place the curve:
+:meth:<code>from_test</code> warns of it. (Harrison's extension of the curves to those
+pressures is an unpublished work, reported to underpredict the rates
+[LekiaEvans1990]</em>, and is not implemented.)</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -3077,6 +3085,33 @@ pressure.</p>
               <div class="doc-md-description">
                 <p>Relationship whose curve passes through the test point (<code>max_rate_undamaged</code> in
 m³/s).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>flow_efficiency</code> is above 1 and the test pressure is below
+<code>reservoir_pressure (1 − 1/flow_efficiency)</code>, where Standing's curve has
+no values and the rate is held at its maximum. The fitted maximum rate is
+then the test rate, whatever the test pressure: the well gives more than
+that at a lower pressure, and less than the curve says at a higher one.</p>
               </div>
             </td>
           </tr>
@@ -3792,7 +3827,7 @@ reservoir pressure.</p>
   the water cut <code>f_w</code> weighting the straight line and Vogel's curve below the
   bubble point.</li>
 <li>Above <code>q_o,max</code> a straight line continues with the slope of the curve at
-  <code>q_o,max</code> down to <code>p_wf = 0</code>.</li>
+  <code>q_o,max</code>, <code>(f_w + 9 f_o)/J</code>, down to <code>p_wf = 0</code> (see :attr:<code>slope</code>).</li>
 </ul>
 <p>With no water it is the usual combination of a constant productivity index above the
 bubble point and Vogel's curve below it. If the reservoir pressure is below the bubble
@@ -3940,7 +3975,14 @@ point, <code>p_b</code> is replaced by the reservoir pressure (<code>q_b = 0</co
 
     <div class="doc doc-contents ">
 
-        <p>Pressure drop per unit rate beyond <code>q_o,max</code> (Takacs Eq. 2.59), Pa/(m³/s).</p>
+        <p>Pressure drop per unit rate beyond <code>q_o,max</code>, Pa/(m³/s).</p>
+<p>The slope of the curve of Eq. 2.54 where it ends, at <code>q_o,max</code>:
+<code>(f_w + 9 f_o)/J</code>, so that the slope of the composite curve has no jump there.
+Takacs' Eq. 2.59 takes the same slope numerically, as the secant of that curve
+over the last 0.1 % of <code>q_o,max</code>. The secant is 2 % lower in his Example 2.15
+(8.22 against 8.40 psi/bpd), and lower the further the reservoir pressure is
+above the bubble point: 8 % in its oil term at three times the bubble point and
+21 % at ten times, and beyond 556 times it reaches across the bubble point.</p>
 
     </div>
 

@@ -1368,7 +1368,9 @@
    hydrocarbon liquids." <em>Oil &amp; Gas J.</em>, 54, 125.
 .. [HoughRzasa1951] Hough, E.W., Rzasa, M.J. and Wood, B.B. (1951). "Interfacial tensions
    at reservoir pressures and temperatures; apparatus and the water-methane system."
-   <em>Trans. AIME</em>, 192, 57-60.</p>
+   <em>Trans. AIME</em>, 192, 57-60.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.</p>
 </details>
 
 
@@ -1584,8 +1586,17 @@
 
         <p>Gas-oil surface tension from Baker &amp; Swerdloff [BakerSwerdloff1956]_, N/m.</p>
 <p>The dead-oil value is interpolated between 68 °F and 100 °F (held constant outside
-that range) and reduced for dissolved gas with the pressure-correction chart, never
-below 2 % of the dead-oil value.</p>
+that range) and reduced for dissolved gas with the pressure-correction chart, a
+percentage of the dead-oil value that falls with the pressure.</p>
+<p>The chart ends at 2,800 psia (19.3 MPa), with 12 %. Beyond it the percentage is
+continued along its last segment, which Brill &amp; Beggs [BrillBeggs1991]_ (p. 2-65)
+allow as long as it stays positive, and the tension is not taken below 1 mN/m
+(1 dyn/cm): that is reached at about 3,400 psia (24 MPa). Gas and oil approach
+miscibility at high pressure, where the tension between them vanishes: the
+measurements that the same book shows (Fig. 2.39, after Katz et al.) give about
+1 mN/m at 3,000 psia and nothing above about 5,000 psia, and it quotes those authors
+for 2 mN/m or less from 3,000 psia up (p. 2-66). The flow correlations divide by the
+surface tension, so it is kept at this small value and not taken to zero.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1666,12 +1677,22 @@ below 2 % of the dead-oil value.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Gas-oil surface tension, N/m.</p>
+                <p>Gas-oil surface tension, N/m; never below 0.001 (1 mN/m).</p>
               </div>
             </td>
           </tr>
       </tbody>
     </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">liquid</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">180.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sigma</span> <span class="o">=</span> <span class="n">liquid</span><span class="o">.</span><span class="n">gas_oil_surface_tension</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">psi_to_pa</span><span class="p">([</span><span class="mf">1700.0</span><span class="p">,</span> <span class="mf">5000.0</span><span class="p">]),</span> <span class="n">t</span><span class="p">,</span> <span class="mf">33.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span> <span class="o">*</span> <span class="mf">1e3</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">sigma</span><span class="o">.</span><span class="n">tolist</span><span class="p">()]</span>
+<span class="go">[8.89, 1.0]</span>
+</code></pre></div>
 
 
     </div>
