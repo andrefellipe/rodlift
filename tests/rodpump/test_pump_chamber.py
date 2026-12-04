@@ -31,7 +31,12 @@ from rodlift import units
 from rodlift.exceptions import ConvergenceWarning, RodliftWarning, SimulationWarning
 from rodlift.pvt import BlackOil, Correlations
 from rodlift.pvt.gas import z_factor
-from rodlift.pvt.oil import OilCompressibilityMethod, oil_compressibility
+from rodlift.pvt.oil import _VB_LOWEST_PRESSURE as VB_LOWEST_PRESSURE
+from rodlift.pvt.oil import (
+    OilCompressibilityMethod,
+    dead_oil_compressibility,
+    oil_compressibility,
+)
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -167,18 +172,23 @@ def test_volume_at_the_intake_is_that_of_the_fluid_admitted(name: str) -> None:
 
 
 def _liquids(fluid: BlackOil, pressure: np.ndarray) -> np.ndarray:
-    """Oil and water of the law, from the public correlations (Vazquez-Beggs: c_o = A/p)."""
+    """Oil and water of the law, from the public correlations.
+
+    A gas-free oil has the constant compressibility of a dead oil. The oil of the other
+    two fluids is saturated at the intake, above the lowest pressure of Vazquez and
+    Beggs' data, and has their ``c_o = A/p``.
+    """
     props = fluid.properties(INTAKE, TEMPERATURE)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RodliftWarning)
-        co = float(
-            oil_compressibility(
-                INTAKE, TEMPERATURE, fluid.api, fluid.gas_sg if fluid.gor > 0 else 0.0,
-                float(props.rs),
+    if fluid.gor > 0.0:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RodliftWarning)
+            co = float(
+                oil_compressibility(INTAKE, TEMPERATURE, fluid.api, fluid.gas_sg, float(props.rs))
             )
-        )  # fmt: skip
-    exponent = co * INTAKE  # c_o p is the same at every pressure
-    oil = float(props.bo) * (INTAKE / pressure) ** exponent
+        oil = float(props.bo) * (INTAKE / pressure) ** (co * INTAKE)  # c_o p is constant
+    else:
+        co = float(dead_oil_compressibility(TEMPERATURE, fluid.api))
+        oil = float(props.bo) * np.exp(-co * (pressure - INTAKE))
     water = float(props.bw) * np.exp(-WATER_COMPRESSIBILITY * (pressure - INTAKE))
     return np.asarray((1.0 - fluid.water_cut) * oil + fluid.water_cut * water)
 
@@ -186,28 +196,34 @@ def _liquids(fluid: BlackOil, pressure: np.ndarray) -> np.ndarray:
 def test_liquid_follows_its_compressibility() -> None:
     pressure, volume = _law(DEAD_OIL)
     np.testing.assert_allclose(volume, _liquids(DEAD_OIL, pressure), rtol=1e-12)
-    # Compressed by 2 % from 1.5 to 11 MPa: the oil by the Vazquez-Beggs compressibility
-    # of a gas-free oil, the water by the default 4.9e-10 1/Pa.
-    assert volume[0] / volume[-1] == pytest.approx(1.0204, abs=2e-4)
+    # Compressed by 0.7 % from 1.5 to 11 MPa: the oil by the 9.0e-10 1/Pa of a dead oil
+    # at 340 K, the water by the default 4.9e-10 1/Pa. (By 2 % until #124, with the
+    # Vazquez-Beggs compressibility evaluated without gas: 1.0e-8 1/Pa at the intake.)
+    assert volume[0] / volume[-1] == pytest.approx(1.0070, abs=1e-4)
 
 
-@pytest.mark.parametrize(("method", "rtol"), [("vazquez_beggs", 1e-14), ("trube", 2e-8)])
+@pytest.mark.parametrize("gor", [0.0, 2.0, 5.0])
+@pytest.mark.parametrize("method", ["vazquez_beggs", "trube"])
 def test_undersaturated_oil_is_compressed_as_the_fluid_model_compresses_it(
-    method: OilCompressibilityMethod, rtol: float
+    method: OilCompressibilityMethod, gor: float
 ) -> None:
     """Above the bubble point the chamber holds the oil of :class:`BlackOil`: no free gas.
 
-    Both integrate the compressibility; Trube's chart is integrated exactly by the fluid
-    model and by the trapezoidal rule in ln p over the pressures of the chamber.
+    The chamber compresses its oil with the integral of the fluid model, exact for
+    Trube's chart too (until #124 the chamber took it by the trapezoidal rule in ln p, to
+    2e-8), and so also an oil with little or no gas: its compressibility is joined to
+    that of a dead oil (bubble points 1 atm, 0.6 and 1.3 MPa).
     """
     fluid = BlackOil(
-        api=30.0, gas_sg=0.75, gor=5.0, water_cut=0.0,
+        api=30.0, gas_sg=0.75, gor=gor, water_cut=0.0,
         correlations=Correlations(oil_compressibility=method),
     )  # fmt: skip
     assert float(fluid.bubble_point(TEMPERATURE)) < INTAKE
     pressure, volume = _law(fluid, points=513)
-    bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
-    np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=rtol)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
 
 
 @pytest.mark.parametrize("name", ["some gas", "gassy"])
@@ -367,11 +383,11 @@ def test_rate_is_the_liquid_that_comes_in_through_the_standing_valve(
 
 
 def test_free_gas_shortens_the_effective_stroke() -> None:
-    """Gross stroke about the same; effective stroke 99.7, 91 and 62 % of it."""
+    """Gross stroke about the same; effective stroke 99.9, 91 and 62 % of it."""
     results = {name: run(fluid=fluid) for name, fluid in FLUIDS.items()}
     fractions = {name: r.effective_pump_stroke / r.pump_stroke for name, r in results.items()}
     assert all(r.status == "ok" for r in results.values())
-    assert fractions["dead oil"] == pytest.approx(0.9965, abs=1e-3)
+    assert fractions["dead oil"] == pytest.approx(0.9988, abs=1e-3)
     assert fractions["some gas"] == pytest.approx(0.910, abs=5e-3)
     assert fractions["gassy"] == pytest.approx(0.618, abs=5e-3)
     strokes = [r.pump_stroke for r in results.values()]
@@ -542,21 +558,29 @@ def test_intake_above_discharge_pressure_delivers_the_gross_displacement() -> No
 # --------------------------------------------------------------------------- #
 # A chamber of incompressible liquid; the state of rest
 # --------------------------------------------------------------------------- #
-COLD_HEAVY_OIL = BlackOil(api=15.0, gas_sg=0.7, gor=0.0, water_cut=0.0)
+# All of its gas is dissolved at the intake: its bubble point, 1.3 MPa, is above the
+# lowest pressure of Vazquez and Beggs' data.
+COLD_HEAVY_OIL = BlackOil(api=15.0, gas_sg=0.7, gor=3.5, water_cut=0.0)
 
 
 def test_chamber_of_incompressible_liquid() -> None:
-    """Cold heavy oil: the fitted compressibility is negative and taken as zero.
+    """Cold heavy oil with a little gas: the fitted compressibility is negative, taken as 0.
 
     With anchored tubing nothing gives in the chamber: the plunger stands still while
     the load passes between the tubing and the rods, and the pump card has vertical
-    sides. (rodlift 0.3 divided by the chamber's zero compliance here.)
+    sides. (rodlift 0.3 divided by the chamber's zero compliance here.) Until #124 the
+    oil was gas-free; such an oil is now compressed as a dead oil.
     """
+    lowest = float(units.psi_to_pa(VB_LOWEST_PRESSURE))  # of Vazquez and Beggs' data
+    assert lowest < float(COLD_HEAVY_OIL.bubble_point(290.0)) < INTAKE
     with pytest.warns(RodliftWarning, match="oil compressibility is negative"):
         _law_at = _chamber_volume(
             COLD_HEAVY_OIL, np.array([INTAKE, DISCHARGE]), 290.0, WATER_COMPRESSIBILITY
         )
-    assert _law_at[0] == _law_at[1] == 1.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        bo = float(COLD_HEAVY_OIL.properties(INTAKE, 290.0).bo)
+    assert _law_at[0] == _law_at[1] == bo
     result = run(fluid=COLD_HEAVY_OIL, pump_temperature=290.0)
     assert result.status == "ok"
     assert result.effective_pump_stroke == pytest.approx(result.pump_stroke, rel=1e-12)
@@ -791,31 +815,31 @@ def _fast(
 
 
 def test_smallest_valve_spacing_is_that_of_the_last_cycle(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A run starts from rest, and at 12 strokes/min its second cycle reaches 2 cm lower.
+    """A run starts from rest, and at 12 strokes/min its second cycle reaches 3 cm lower.
 
-    The plunger travels 14.4 cm below its position at rest in the periodic cycle.
+    The plunger travels 15.0 cm below its position at rest in the periodic cycle.
     """
     result, smallest, caught = _fast(monkeypatch, 0.5)
     assert result.status == "ok"
     assert caught == []
     assert result.min_valve_spacing == smallest[-1]
-    assert 0.5 - result.min_valve_spacing == pytest.approx(0.144, abs=0.002)
+    assert 0.5 - result.min_valve_spacing == pytest.approx(0.1505, abs=0.002)
     assert int(np.argmin(smallest)) == 1
-    assert smallest[-1] - smallest.min() == pytest.approx(0.023, abs=0.003)
+    assert smallest[-1] - smallest.min() == pytest.approx(0.027, abs=0.003)
 
 
 def test_start_up_of_the_run_does_not_decide_the_tagging(monkeypatch: pytest.MonkeyPatch) -> None:
-    """15.5 cm between the valves: the periodic cycle clears the standing valve by 1 cm.
+    """16.5 cm between the valves: the periodic cycle clears the standing valve by 1.5 cm.
 
-    The second cycle of the run passes the valve by 1 cm; until 0.4.0 the run stopped
+    The second cycle of the run passes the valve by 1.3 cm; until 0.4.0 the run stopped
     there with the status "pump_tagging".
     """
-    result, smallest, caught = _fast(monkeypatch, 0.155)
-    assert smallest.min() == pytest.approx(-0.012, abs=0.003)
+    result, smallest, caught = _fast(monkeypatch, 0.165)
+    assert smallest.min() == pytest.approx(-0.013, abs=0.003)
     assert int(np.argmin(smallest)) == 1
     assert result.status == "ok"
     assert caught == []
-    assert result.min_valve_spacing == smallest[-1] == pytest.approx(0.012, abs=0.003)
+    assert result.min_valve_spacing == smallest[-1] == pytest.approx(0.015, abs=0.003)
     assert result.liquid_rate > 0.0
     # The same cycle as with the valves far apart, but for the liquid between them.
     apart, _, _ = _fast(monkeypatch, 0.5)
@@ -828,14 +852,14 @@ def test_tagging_is_judged_on_the_last_cycle_simulated(monkeypatch: pytest.Monke
 
     The run says so twice: the plunger reaches the valve, and the cycle is not periodic.
     """
-    result, smallest, caught = _fast(monkeypatch, 0.155, cycles=2)
+    result, smallest, caught = _fast(monkeypatch, 0.165, cycles=2)
     assert result.status == "pump_tagging"
-    assert result.min_valve_spacing == smallest[1] == pytest.approx(-0.012, abs=0.003)
+    assert result.min_valve_spacing == smallest[1] == pytest.approx(-0.013, abs=0.003)
     assert [w.category for w in caught] == [SimulationWarning, ConvergenceWarning]
     assert "in cycle 2, the last one simulated" in str(caught[0].message)
     assert "not yet periodic" in str(caught[1].message)
     # One cycle more, and the plunger clears the valve (still not periodic).
-    result, smallest, caught = _fast(monkeypatch, 0.155, cycles=3)
+    result, smallest, caught = _fast(monkeypatch, 0.165, cycles=3)
     assert result.status == "ok"
     assert result.min_valve_spacing == smallest[2] > 0.0
     assert [w.category for w in caught] == [ConvergenceWarning]
@@ -844,12 +868,12 @@ def test_tagging_is_judged_on_the_last_cycle_simulated(monkeypatch: pytest.Monke
 def test_plunger_that_reaches_the_standing_valve_in_the_periodic_cycle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """13 cm between the valves under a plunger that travels 14.2 cm below its rest position."""
+    """13 cm between the valves under a plunger that travels 15.0 cm below its rest position."""
     result, smallest, caught = _fast(monkeypatch, 0.13)
     assert result.status == "pump_tagging"
     assert np.all(smallest < 0.0)  # in every cycle, the last one included
-    # By how much the plunger would pass the valve: 1.2 cm.
-    assert result.min_valve_spacing == smallest[-1] == pytest.approx(-0.0124, abs=0.0005)
+    # By how much the plunger would pass the valve: 2.0 cm.
+    assert result.min_valve_spacing == smallest[-1] == pytest.approx(-0.0199, abs=0.0005)
     assert [w.category for w in caught] == [SimulationWarning]
     message = str(caught[0].message)
     assert "the plunger reaches the standing valve" in message
@@ -870,14 +894,14 @@ def test_distance_passed_does_not_depend_on_the_spacing(monkeypatch: pytest.Monk
     """Below the tagging limit the plunger reaches the same depth, whatever the spacing.
 
     A pump that tags is simulated as the pump that just clears the standing valve, so
-    the lowest point of the plunger (14.24 cm below its position at rest) and the cards
+    the lowest point of the plunger (14.99 cm below its position at rest) and the cards
     are the same for 2 cm and for 13 cm between the valves, once the start-up of the
     runs has died out.
     """
     close, _, _ = _fast(monkeypatch, 0.02, cycles=40)
     wider, _, _ = _fast(monkeypatch, 0.13, cycles=40)
     assert close.status == wider.status == "pump_tagging"
-    assert 0.02 - close.min_valve_spacing == pytest.approx(0.1424, abs=2e-4)
+    assert 0.02 - close.min_valve_spacing == pytest.approx(0.1499, abs=2e-4)
     assert 0.02 - close.min_valve_spacing == pytest.approx(0.13 - wider.min_valve_spacing, abs=1e-8)
     scale = float(np.ptp(close.surface_load))
     assert np.max(np.abs(close.surface_load - wider.surface_load)) < 1e-8 * scale
@@ -1106,15 +1130,15 @@ def _near_gas_lock(
 def test_run_goes_on_while_the_pump_chamber_still_drifts() -> None:
     """Close to gas lock the surface card settles long before the fluid taken in does.
 
-    With 26.2 cm between the valves this pump is periodic after some 40 cycles. A run
+    With 26.26 cm between the valves this pump is periodic after some 40 cycles. A run
     that stops when its surface loads change by less than 0.1 % in a cycle (the rule
-    before 0.4.0) ends with the rate about 1 % low and the valve spacing 2 mm off.
+    before 0.4.0) ends with the rate 1 % low and the valve spacing 2.1 mm off.
     """
-    result, caught = _near_gas_lock(0.262)
-    periodic, _ = _near_gas_lock(0.262, cycles=400)
+    result, caught = _near_gas_lock(0.2626)
+    periodic, _ = _near_gas_lock(0.2626, cycles=400)
     assert caught == []
     assert result.status == periodic.status == "ok"
-    assert periodic.liquid_rate * 86400 == pytest.approx(3.157, abs=0.002)
+    assert periodic.liquid_rate * 86400 == pytest.approx(3.173, abs=0.002)
     assert result.liquid_rate == pytest.approx(periodic.liquid_rate, rel=2e-3)
     assert result.effective_pump_stroke == pytest.approx(periodic.effective_pump_stroke, rel=2e-3)
     assert result.min_valve_spacing == pytest.approx(periodic.min_valve_spacing, abs=5e-4)
@@ -1144,15 +1168,15 @@ def test_run_that_settles_fast_is_not_made_longer() -> None:
 
 
 def test_run_that_does_not_settle_in_time_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
-    """With 26.1 cm between the valves the same pump needs some 70 cycles.
+    """With 26.12 cm between the valves the same pump needs some 50 cycles.
 
-    Stopped at 20, the run warns, and its rate is still 1 to 10 % off. (The well of issue
-    #128 needed more than the 100 cycles that a run may take.)
+    Stopped at 20, the run warns, and its rate is still 1 to 10 % off (6 %). (The well
+    of issue #128 needed more than the 100 cycles that a run may take.)
     """
-    result, caught = _near_gas_lock(0.261)
+    result, caught = _near_gas_lock(0.2612)
     assert caught == []
     monkeypatch.setattr(simulator, "_MAX_CYCLES", 20)
-    stopped, caught = _near_gas_lock(0.261)
+    stopped, caught = _near_gas_lock(0.2612)
     assert len(caught) == 1
     message = str(caught[0].message)
     assert "did not become periodic in 20 cycles" in message

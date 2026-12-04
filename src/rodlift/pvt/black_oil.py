@@ -182,9 +182,10 @@ class FluidProperties:
     oil_compressibility
         Isothermal compressibility of the undersaturated oil, ``−(1/Bo) dBo/dp``, 1/Pa:
         the correlation's value at the pressure, taken as zero where the fit is
-        negative. It is the slope of ``bo`` above the bubble point (with a
-        :class:`PVTTable`, beyond its last row). NaN where the oil is saturated, and for
-        an oil without gas.
+        negative, joined to the compressibility of a dead oil for an oil with little or
+        no gas (see :meth:`BlackOil.properties`). It is the slope of ``bo`` above the
+        bubble point (with a :class:`PVTTable`, beyond its last row). NaN where the oil
+        is saturated.
     dead_oil_viscosity, oil_viscosity
         Dead-oil and in-situ oil viscosity, Pa·s.
     oil_density
@@ -438,28 +439,32 @@ class BlackOil:
         self,
         p: FloatArray,
         reference: FloatArray,
+        bubble_point: FloatArray,
         t: FloatArray,
         rs: FloatArray | float,
         undersaturated: bool,
         *,
         stacklevel: int,
     ) -> tuple[FloatArray, FloatArray]:
-        """Oil compressibility above ``reference`` and its integral from there.
+        """Compressibility of an undersaturated oil and its integral from ``reference``.
 
-        Returns the compressibility at ``p``, floored at zero, and its integral from
-        ``reference`` (the bubble point, or the last row of a PVT table) to ``p``
-        (dimensionless, 0 at and below ``reference``): the volume factor at ``p`` is that
-        at ``reference`` times ``exp(−integral)``. The correlation is evaluated
-        everywhere, but it only matters above the bubble point: its range warnings are
-        re-issued only if ``undersaturated`` (some state is), and a negative fitted value
-        is never allowed to make Bo grow with pressure. ``stacklevel`` is the one that
-        points at the caller of :meth:`properties`.
+        The oil has the solution GOR ``rs`` and the bubble point ``bubble_point``. Returns
+        its compressibility at ``p`` and the integral of it from ``reference`` (the bubble
+        point, or the last row of a PVT table) to ``p`` (dimensionless, 0 at and below
+        ``reference``): the volume factor at ``p`` is that at ``reference`` times
+        ``exp(−integral)``. The law is that of
+        :func:`rodlift.pvt.oil._undersaturated_compression`. It is evaluated everywhere,
+        but it only matters above the bubble point: the range warnings of the correlation
+        are re-issued only if ``undersaturated`` (some state is). ``stacklevel`` is the
+        one that points at the caller of :meth:`properties`. The pump chamber compresses
+        its oil with this method too.
         """
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always", CorrelationRangeWarning)
             co, integral = _oil._undersaturated_compression(
                 p,
                 reference,
+                bubble_point,
                 t,
                 self.api,
                 self.gas_sg,
@@ -470,7 +475,7 @@ class BlackOil:
         if undersaturated:
             for w in caught:
                 warnings.warn(w.message, w.category, stacklevel=stacklevel)
-        return np.maximum(co, 0.0), integral
+        return co, integral
 
     def _rs_bo_table(
         self, tab: PVTTable, p: FloatArray, t: FloatArray, pb: FloatArray
@@ -485,7 +490,7 @@ class BlackOil:
         bo_top = interp1(np.minimum(p, p_top), tab.pressure, tab.bo)
         rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
         co, compression = self._undersaturated_co(
-            p, p_top, t, rs_b, bool(np.any(~saturated)), stacklevel=5
+            p, p_top, pb, t, rs_b, bool(np.any(~saturated)), stacklevel=5
         )
         bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
         return rs, bo, np.where(saturated, np.nan, co)
@@ -493,33 +498,35 @@ class BlackOil:
     def _rs_bo(self, p: FloatArray, t: FloatArray, pb: FloatArray) -> tuple[FloatArray, ...]:
         """Rs, Bo and co for saturated and undersaturated states."""
         c = self.correlations
-        nan = np.full(np.broadcast(p, t).shape, np.nan)
         if self.pvt_table is not None:
             return self._rs_bo_table(self.pvt_table, p, t, pb)
-        if self.gor <= 0.0:
-            return np.zeros_like(nan), np.ones_like(nan), nan
 
         saturated = p < pb
-        # Evaluated at min(p, pb): only the saturated values are used, and correlations
-        # should not warn about pressures above the bubble point.
-        rs_sat = as_array(
-            _oil.solution_gor(
-                np.minimum(p, pb),
-                t,
-                self.api,
-                self.gas_sg,
-                method=c.solution_gor,
-                separator=self.separator,
+        if self.gor <= 0.0:
+            # No gas: the oil is the dead oil that any fluid leaves at atmospheric
+            # pressure, its bubble point, and is compressed above it.
+            rs_sat = np.zeros(p.shape)
+        else:
+            # Evaluated at min(p, pb): only the saturated values are used, and
+            # correlations should not warn about pressures above the bubble point.
+            rs_sat = as_array(
+                _oil.solution_gor(
+                    np.minimum(p, pb),
+                    t,
+                    self.api,
+                    self.gas_sg,
+                    method=c.solution_gor,
+                    separator=self.separator,
+                )
             )
-        )
-        rs_sat = np.clip(rs_sat, 0.0, self.gor)
+            rs_sat = np.clip(rs_sat, 0.0, self.gor)
         bo_sat = as_array(
             _oil.saturated_oil_fvf(
                 rs_sat, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
             )
         )
         co, compression = self._undersaturated_co(
-            p, pb, t, self.gor, bool(np.any(~saturated)), stacklevel=4
+            p, pb, pb, t, self.gor, bool(np.any(~saturated)), stacklevel=4
         )
         bob = as_array(
             _oil.saturated_oil_fvf(
@@ -629,8 +636,24 @@ class BlackOil:
         the pressure itself, for a compressibility that can be considered constant; for
         ``co = A/p`` that exponent is ``(1 − pb/p)/ln(p/pb)`` of the integral (0.82 at
         1.5 ``pb``), and the exponential form needs a compressibility averaged over the
-        pressures [SpiveyValkoMcCain2007]_. For an oil with little gas the integral starts
-        near atmospheric pressure, where ``A/p`` is large.
+        pressures [SpiveyValkoMcCain2007]_.
+
+        The correlations were fitted to oils with gas, at pressures above their lowest
+        one, ``p_low``: 126 psig (0.97 MPa) for Vazquez and Beggs, and the
+        pseudo-critical pressure for Trube, whose chart starts at a pseudo-reduced
+        pressure of 1. An oil with little gas has its bubble point near atmospheric
+        pressure ``p_atm``, where ``co = A/p`` would compress it several times as much as
+        a dead oil. Its compressibility is therefore joined to that of a gas-free crude
+        oil, ``c_dead`` (:func:`rodlift.pvt.oil.dead_oil_compressibility`), linearly in
+        the bubble point:
+
+        ``co = (1 − w) c_dead + w max(c, 0)``, with ``w = (pb − p_atm)/(p_low − p_atm)``
+
+        between 0 and 1, and ``c`` the correlation's value. An oil without gas
+        (``gor = 0``) is the limit of one whose gas goes to zero: its bubble point is
+        atmospheric pressure, its volume factor there that of the oil-FVF correlation
+        without gas (the dead oil that any fluid leaves at atmospheric pressure), and it
+        is compressed above it with ``c_dead``.
 
         Examples
         --------

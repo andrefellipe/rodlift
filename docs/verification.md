@@ -68,6 +68,7 @@ Every method is also checked against the reference implementation
 | Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
 | Oil compressibility: `trube` | ✅ | Trube (1957); Brill & Beggs (1991) Example 2.2 |
 | Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
 | Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
 | Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
@@ -206,10 +207,29 @@ documentation. Notable cases:
   is (1 − p_b/p)/ln(p/p_b) of the integral, 0.82 at 1.5 p_b), and its slope is not the
   compressibility reported; Spivey, Valkó & McCain (2007) explain that the exponential
   form needs a compressibility averaged over the pressures. The pump chamber compresses
-  its oil the same way. For an oil with little gas the integral starts near atmospheric
-  pressure, where c_o = A/p is large: a 30 °API oil with almost no gas is compressed at
-  380 K by 9.6 % from atmospheric pressure to 20 MPa (by 1.9 % with c_o taken at
-  20 MPa), and its B_o falls below 1.
+  its oil the same way.
+- **Oil with little or no gas**: the compressibility correlations were fitted to oils
+  with gas, at pressures above their lowest one, p_low: 126 psig (0.97 MPa) for Vazquez &
+  Beggs (the lowest pressure of their compressibility data as two secondary sources
+  reproduce it; the paper's own table was not obtained), the pseudo-critical pressure for
+  Trube, whose chart starts at a pseudo-reduced pressure of 1. An oil with little gas has
+  its bubble point near atmospheric pressure, where c_o = A/p is large: integrated from
+  there, it compressed a 30 °API oil with almost no gas by 9.6 % from atmospheric
+  pressure to 20 MPa at 380 K. Its compressibility is therefore joined to that of a
+  gas-free crude oil, the compressibility factor of API MPMS Chapter 11.2.1, linearly in
+  the bubble point (weight 0 at atmospheric pressure, 1 at p_low), and the same oil is
+  now compressed by 2.2 %. No published rule for such a join was found; this one is
+  continuous in the gas content and leaves the correlations unchanged within their
+  data. An oil without gas (`gor=0`) is the limit of one whose gas goes to zero: its
+  bubble point is atmospheric pressure, its volume factor there that of the oil-FVF
+  correlation without gas (the dead oil that any fluid leaves at atmospheric pressure),
+  and it is compressed above it as a dead crude oil. That volume factor is the thermal
+  expansion of a dead crude oil of ASTM D1250-80 / API MPMS 11.1 within 2.6 % (Standing),
+  3.8 % (Kartoatmodjo & Schmidt), 4.0 % (Vazquez & Beggs) and 6.0 % (Glasø) for 15 to
+  45 °API and 300 to 420 K. Until 0.5.0 a gas-free oil had a constant volume
+  (B_o = 1, no thermal expansion: 13 % too small at 45 °API and 420 K), while the pump
+  chamber compressed it with Vazquez & Beggs' correlation evaluated with no gas and a
+  gas gravity of zero, about ten times a dead oil's compressibility.
 - **Dukler friction factor** in laminar flow uses 16/Re; the paper gives only the
   turbulent smooth-pipe equation.
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form

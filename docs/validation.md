@@ -53,6 +53,8 @@ Property-based tests (Hypothesis) check, among others, that
 - above the bubble point the oil FVF falls at exactly the reported compressibility,
   −d ln B_o/dp = c_o, and is the same whether the oil is compressed from its bubble
   point or from the last row of a PVT table of its own values;
+- an oil without gas is the limit of one whose gas goes to zero: the same bubble point,
+  formation volume factor, density and compressibility;
 - the Dranchuk–Abou-Kassem root satisfies the equation of state to machine precision
   and z → 1 as pressure → 0;
 - the black-oil model is continuous at the bubble point and never dissolves more gas

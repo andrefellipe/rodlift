@@ -55,6 +55,8 @@ Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
   compressibilidade informada, −d ln B_o/dp = c_o, e é o mesmo quer o óleo seja
   comprimido a partir do ponto de bolha, quer a partir da última linha de uma tabela PVT
   com os seus próprios valores;
+- um óleo sem gás é o limite de um cujo gás tende a zero: o mesmo ponto de bolha, fator
+  volume-formação, massa específica e compressibilidade;
 - a raiz de Dranchuk–Abou-Kassem satisfaz a equação de estado até a precisão da máquina,
   e z → 1 quando a pressão → 0;
 - o modelo black-oil é contínuo no ponto de bolha e nunca dissolve mais gás do que o

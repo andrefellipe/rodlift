@@ -754,6 +754,10 @@
    "method:KEYWORD_ONLY='standing'",
    "separator:KEYWORD_ONLY=Separator"
   ],
+  "dead_oil_compressibility": [
+   "temperature:POSITIONAL_OR_KEYWORD",
+   "api:POSITIONAL_OR_KEYWORD"
+  ],
   "dead_oil_viscosity": [
    "temperature:POSITIONAL_OR_KEYWORD",
    "api:POSITIONAL_OR_KEYWORD",

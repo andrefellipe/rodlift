@@ -68,6 +68,11 @@ References
 .. [ASTMD1250] ASTM D1250-80 / API MPMS Chapter 11.1 (1980). *Petroleum Measurement
    Tables*, Volume X (Background, Development and Program Documentation), generalized
    crude oils (Tables 5A/6A). ASTM International / American Petroleum Institute.
+.. [API1121] API MPMS Chapter 11.2.1 (1984). *Compressibility Factors for Hydrocarbons:
+   0-90° API Gravity Range*, and its metric version 11.2.1M, reprinted in ISO 9770:1989,
+   Annex A. The same factor is the scaled compressibility factor of API MPMS Chapter
+   11.1-2004, Addendum 1 (2007, Eq. 17) and Addendum 2 (2019, worked examples in C.7
+   and Appendix G). American Petroleum Institute, Washington, DC.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
@@ -97,6 +102,7 @@ __all__ = [
     "SolutionGORMethod",
     "UndersaturatedViscosityMethod",
     "bubble_point_pressure",
+    "dead_oil_compressibility",
     "dead_oil_viscosity",
     "dissolved_gas_sg_katz",
     "live_oil_viscosity",
@@ -154,6 +160,8 @@ class Separator:
 _DEFAULT_SEPARATOR: Final = Separator()
 _WATER_DENSITY_60F: Final = 999.016
 """Density of pure water at 60 °F, kg/m³."""
+_P_ATM_PSI: Final = float(units.pa_to_psi(units.P_STANDARD))
+"""Standard (atmospheric) pressure, psia: the bubble point of an oil without gas."""
 
 
 # --------------------------------------------------------------------------- #
@@ -489,6 +497,12 @@ def saturated_oil_fvf(
 # --------------------------------------------------------------------------- #
 # Undersaturated oil compressibility
 # --------------------------------------------------------------------------- #
+_VB_LOWEST_PRESSURE: Final = 126.0 + 14.696
+"""Lowest pressure of the data of Vazquez and Beggs' compressibility, psia (126 psig).
+
+As reproduced in two secondary sources, 141 to 9,515 psia; the paper's own table was
+not obtained.
+"""
 # Trube (1957) Fig. 3: pseudo-critical temperature [°R] and pressure [psia] of
 # undersaturated oil vs its specific gravity at 60 °F (digitised from the paper).
 _TRUBE_SG: Final = np.array(
@@ -759,32 +773,36 @@ def _compression_field(
     method: OilCompressibilityMethod,
     separator: Separator,
     stacklevel: int,
-) -> tuple[FloatArray, FloatArray]:
+) -> tuple[FloatArray, FloatArray, FloatArray]:
     """Oil compressibility at ``p`` (1/psi, as fitted) and its integral from ``p_ref``.
 
     Field units: ``p`` and ``p_ref`` in psia, ``t`` in °F, ``rs`` in scf/STB. The
     integral of the compressibility floored at zero runs from ``p_ref`` to
     ``max(p, p_ref)`` (dimensionless; zero without ``p_ref``). Both methods give it
     exactly: Vazquez-Beggs' ``co = A/p`` integrates to ``max(A, 0) ln(p/p_ref)``, and
-    Trube's chart, linear on log-log axes between its lines, cell by cell.
-    ``stacklevel`` is that of the warnings, counted from here.
+    Trube's chart, linear on log-log axes between its lines, cell by cell. The third
+    value is the lowest pressure of the correlation, psia: that of Vazquez and Beggs'
+    data, and the pseudo-critical pressure for Trube, whose chart starts at a
+    pseudo-reduced pressure of 1. ``stacklevel`` is that of the warnings, counted from
+    here.
     """
     if method == "trube":
         tr, ppc = _trube_state(t, api, sg, rs, stacklevel=stacklevel + 1)
         cr = 10.0 ** interp2(tr, np.log10(p / ppc), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
         co = np.asarray(cr / ppc)
         if p_ref is None:
-            return co, np.zeros(co.shape)
+            return co, np.zeros(co.shape), ppc
         # co dp = cr dpr along the isotherm: ppc and tr do not depend on the pressure.
         top = np.maximum(p, p_ref)
         integral = loglog_integral(
             tr, p_ref / ppc, top / ppc, _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR
         )
-        return co, integral
+        return co, integral, ppc
     if method == "vazquez_beggs":
         sg100 = _gas_sg_100_vazquez(sg, api, separator)
         a = -1433.0 + 5.0 * rs + 17.2 * t - 1180.0 * sg100 + 12.61 * api  # 1e5 co p
         co = np.asarray(a / (p * 1.0e5))
+        lowest = np.full(co.shape, _VB_LOWEST_PRESSURE)
         # The fit turns negative for heavy, cool, gas-poor oils (outside its data). The
         # published value is returned; BlackOil and the pump model floor it at zero.
         if np.any(co < 0.0):
@@ -795,15 +813,16 @@ def _compression_field(
                 stacklevel=stacklevel,
             )
         if p_ref is None:
-            return co, np.zeros(co.shape)
+            return co, np.zeros(co.shape), lowest
         integral = np.maximum(a, 0.0) / 1.0e5 * np.log(np.maximum(p, p_ref) / p_ref)
-        return co, np.asarray(integral)
+        return co, np.asarray(integral), lowest
     raise _unknown("oil compressibility", method)
 
 
 def _undersaturated_compression(
     pressure: ArrayLike,
     reference: ArrayLike,
+    bubble_point: ArrayLike,
     temperature: ArrayLike,
     api: ArrayLike,
     gas_sg: ArrayLike,
@@ -812,33 +831,53 @@ def _undersaturated_compression(
     method: OilCompressibilityMethod,
     separator: Separator,
 ) -> tuple[FloatArray, FloatArray]:
-    """Oil compressibility at ``pressure`` and its integral from ``reference``.
+    """Compressibility of an undersaturated oil and its integral from ``reference``.
 
     The volume of an undersaturated oil follows from its compressibility, the tangent
     value ``co = −(1/V) dV/dp`` at constant temperature ([Trube1957]_, Eq. 1): from a
     ``reference`` pressure (the bubble point) to ``pressure``,
     ``Bo = Bo(reference) · exp(−∫ co dp)``.
 
+    The compressibility is that of the correlation (:func:`oil_compressibility`),
+    floored at zero, for an oil whose ``bubble_point`` is at or above the lowest
+    pressure ``p_low`` of the correlation (see :func:`_compression_field`), and that of
+    the gas-free oil (:func:`dead_oil_compressibility`) for an oil whose bubble point is
+    atmospheric pressure. In between, the two are joined linearly in the bubble point,
+    ``co = (1 − w) c_dead + w max(c, 0)`` with ``w = (p_b − p_atm)/(p_low − p_atm)``: the
+    correlations were fitted to oils with gas, at pressures above ``p_low``, and their
+    ``A/p``-like rise at low pressure would compress an oil with little gas several
+    times as much as a dead oil. ``w`` does not depend on the pressure, so the
+    integral is that of each law, weighted.
+
     Returns
     -------
     tuple of ndarray
-        The compressibility at ``pressure`` as fitted, 1/Pa (see
-        :func:`oil_compressibility`), and the integral of the compressibility floored at
-        zero from ``reference`` to ``max(pressure, reference)``, dimensionless (0 at and
-        below ``reference``).
+        The compressibility at ``pressure``, 1/Pa, and its integral from ``reference``
+        to ``max(pressure, reference)``, dimensionless (0 at and below ``reference``).
     """
     p, t = _field_pt(pressure, temperature)
-    co, integral = _compression_field(
-        p,
-        t,
-        as_array(api),
-        as_array(gas_sg),
-        as_array(units.m3_per_m3_to_scf_per_stb(rs)),
-        as_array(units.pa_to_psi(reference)),
-        method=method,
-        separator=separator,
-        stacklevel=3,
-    )
+    p_ref = as_array(units.pa_to_psi(reference))
+    pb = as_array(units.pa_to_psi(bubble_point))
+    api_a = as_array(api)
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    dead = as_array(_dead_oil_compressibility_field(t, api_a))
+    shape = np.broadcast_shapes(p.shape, t.shape, p_ref.shape, pb.shape, api_a.shape, rs_f.shape)
+    co = np.broadcast_to(dead, shape).copy()
+    integral = np.broadcast_to(dead * (np.maximum(p, p_ref) - p_ref), shape).copy()
+    # The correlation only where it counts: a gas-free oil is not evaluated with it.
+    live = np.broadcast_to(pb > _P_ATM_PSI, shape)
+    if np.any(live):
+        args = (p, t, api_a, as_array(gas_sg), rs_f, p_ref, pb)
+        p_l, t_l, api_l, sg_l, rs_l, ref_l, pb_l = (np.broadcast_to(a, shape)[live] for a in args)
+        c_l, i_l, low_l = _compression_field(
+            p_l, t_l, api_l, sg_l, rs_l, ref_l, method=method, separator=separator,
+            stacklevel=3,
+        )  # fmt: skip
+        # low_l is well above atmospheric pressure (Trube's pseudo-critical pressures are
+        # above 200 psia).
+        w_l = np.clip((pb_l - _P_ATM_PSI) / (low_l - _P_ATM_PSI), 0.0, 1.0)
+        co[live] = (1.0 - w_l) * co[live] + w_l * np.maximum(c_l, 0.0)
+        integral[live] = (1.0 - w_l) * integral[live] + w_l * i_l
     return as_array(units.per_psi_to_per_pa(co)), integral
 
 
@@ -878,8 +917,10 @@ def oil_compressibility(
     float or ndarray
         Oil compressibility at the given pressure, 1/Pa: the tangent value
         ``−(1/V) dV/dp`` at constant temperature, which :class:`~rodlift.pvt.BlackOil`
-        integrates above the bubble point. The Vazquez-Beggs value can be negative
-        outside the range of its data (a warning is issued).
+        integrates above the bubble point (joined to :func:`dead_oil_compressibility`
+        for an oil with little gas, see :meth:`~rodlift.pvt.BlackOil.properties`). The
+        Vazquez-Beggs value can be negative outside the range of its data (a warning is
+        issued).
 
     Warns
     -----
@@ -889,7 +930,7 @@ def oil_compressibility(
     """
     method = resolve("oil compressibility", method, OilCompressibilityMethod)
     p, t = _field_pt(pressure, temperature)
-    co, _ = _compression_field(
+    co, _, _ = _compression_field(
         p,
         t,
         as_array(api),
@@ -901,6 +942,59 @@ def oil_compressibility(
         stacklevel=3,  # the caller of this function
     )
     return units.per_psi_to_per_pa(co)
+
+
+def _dead_oil_compressibility_field(t: FloatArray, api: FloatArray) -> FloatArray:
+    """Compressibility of gas-free crude oil, 1/psi, at ``t`` in °F (see the public one)."""
+    rho60 = 141.5 / (131.5 + api) * _WATER_DENSITY_60F
+    f = np.exp(-1.9947 + 0.00013427 * t + (793920.0 + 2326.0 * t) / rho60**2)
+    return np.asarray(f * 1.0e-5)
+
+
+def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrArray:
+    """Isothermal compressibility of gas-free (dead) crude oil, 1/Pa.
+
+    The compressibility factor of hydrocarbon liquids of API MPMS Chapter 11.2.1
+    [API1121]_,
+
+    ``F = exp[−1.9947 + 0.00013427 t + (793920 + 2326 t)/ρ₆₀²]``,
+
+    with ``t`` in °F and ``ρ₆₀`` the density of the oil at 60 °F in kg/m³; the
+    compressibility is ``F`` 10⁻⁵ per psi. Its data are seven stabilized crude oils
+    (825 to 891 kg/m³ at 15 °C, 4 to 77 °C, up to 3.5 MPa), five gasolines and seven
+    gas oils: 681 to 934 kg/m³, 0 to 150 °C and up to 4.9 MPa in all. The standard
+    covers 638 to 1,074 kg/m³, −30 to 90 °C and up to 10.3 MPa, with an uncertainty of
+    ±6.5 % (95 %) within its data. The standard corrects a volume from the equilibrium
+    pressure ``p_e`` (the bubble point, or atmospheric pressure) to ``p`` by
+    ``1 − F 10⁻⁵ (p − p_e)``. rodlift takes ``F`` 10⁻⁵ as the compressibility at every
+    pressure and integrates it, ``exp[−F 10⁻⁵ (p − p_e)]``: the two differ by about
+    ``(F 10⁻⁵ (p − p_e))²/2``, less than 0.1 % of the volume up to 20 MPa for 15 to
+    45 °API below 420 K. :class:`~rodlift.pvt.BlackOil` compresses an oil without gas
+    with it, and joins it to the correlation of an oil with little gas (see
+    :meth:`~rodlift.pvt.BlackOil.properties`).
+
+    Parameters
+    ----------
+    temperature
+        Temperature, K.
+    api
+        Stock-tank oil gravity, °API.
+
+    Returns
+    -------
+    float or ndarray
+        Compressibility of the oil, ``−(1/V) dV/dp`` at constant temperature, 1/Pa.
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import oil
+    >>> c = oil.dead_oil_compressibility(units.degf_to_k(224.0), 30.0)
+    >>> print(f"{float(units.per_pa_to_per_psi(c)) * 1e6:.2f}")  # 10⁻⁶ per psi
+    7.80
+    """
+    t = as_array(units.k_to_degf(temperature))
+    return units.per_psi_to_per_pa(to_output(_dead_oil_compressibility_field(t, as_array(api))))
 
 
 # --------------------------------------------------------------------------- #

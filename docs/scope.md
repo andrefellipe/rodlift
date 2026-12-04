@@ -22,6 +22,11 @@ each one has been checked.
   between zero and the producing GOR; a table whose Rs at the bubble point differs from
   the producing GOR by more than 1 % is reported with a `RodliftWarning` when the fluid
   is created.
+- **Oil with little or no gas.** The oil-compressibility correlations were fitted to
+  oils with gas, above a lowest pressure. An oil whose bubble point is near atmospheric
+  pressure has its compressibility joined to that of a gas-free crude oil (API MPMS
+  Chapter 11.2.1); an oil without gas is the limit of one whose gas goes to zero, and
+  is compressed from atmospheric pressure as a dead crude oil.
 - **Arrays.** The fluid-property functions and `BlackOil.properties` accept scalars or
   NumPy arrays. The flow correlations, traverses and the rod-pump simulator work on one
   state or one well at a time.
@@ -119,10 +124,9 @@ each one has been checked.
   closed; the tubing is anchored or not. With the valves closed the fluid keeps the
   composition it had at the intake: its free gas follows the gas law and none of it
   dissolves in the fraction of a second that the compression lasts (Takacs 2015), and
-  the oil is compressed by the integral of the fluid's oil-compressibility correlation,
-  as `BlackOil` compresses an oil above its bubble point (the correlations were fitted to
-  such oils, and are generous for an oil with little or no gas at low pressure). The
-  liquid rate is the liquid taken in over the effective plunger stroke; a pump through
+  the oil is compressed as `BlackOil` compresses an oil above its bubble point, by the
+  integral of the fluid's oil-compressibility correlation (joined, for an oil with
+  little or no gas, to the compressibility of a dead crude oil). The liquid rate is the liquid taken in over the effective plunger stroke; a pump through
   whose valves no fluid goes, such as a gas-locked pump, has the status
   `"not_pumping"`. Not modelled: gas and liquid separating inside the barrel, the
   plunger slippage that feeds a gas-locked pump, pressure drops and leaks at the

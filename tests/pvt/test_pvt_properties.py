@@ -260,8 +260,13 @@ def test_black_oil_dead_oil_and_validation() -> None:
     dead = BlackOil(api=20.0, gas_sg=0.7, gor=0.0, water_cut=0.5)
     props = dead.properties(5e6, 330.0)
     assert props.rs == 0.0
-    assert props.bo == 1.0
     assert props.bubble_point == u.P_STANDARD
+    # The oil of the FVF correlation without gas, compressed from atmospheric pressure as
+    # a dead oil (test_undersaturated_oil.py has the rest).
+    co = float(oil.dead_oil_compressibility(330.0, 20.0))
+    bo = float(oil.saturated_oil_fvf(0.0, 330.0, 20.0, 0.7)) * math.exp(-co * (5e6 - u.P_STANDARD))
+    assert props.oil_compressibility == pytest.approx(co, rel=1e-14)
+    assert props.bo == pytest.approx(bo, rel=1e-14)
     with pytest.raises(ValueError, match="water_cut"):
         BlackOil(api=20.0, gas_sg=0.7, gor=10.0, water_cut=1.0)
 

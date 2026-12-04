@@ -356,7 +356,7 @@ def test_effective_compression_is_reported() -> None:
     zero), and the design fails although the Goodman loading is evaluated as usual.
     """
     fast = SurfaceMotion(stroke_length=3.0, strokes_per_minute=12.0)
-    r = _pumped(2.992, 3.5, 2.25, fast, 0.5, discharge_pressure=15.18e6)
+    r = _pumped(2.992, 3.5, 2.25, fast, 0.4, discharge_pressure=15.18e6)
     assert r.min_effective_load is not None
     assert r.min_effective_load[0] == 0.0
     worst = int(np.argmin(r.min_effective_load))
