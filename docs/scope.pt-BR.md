@@ -135,6 +135,7 @@ mostra, método por método, como cada um foi conferido.
     que a previsão do escoamento descendente é "um tanto questionável". Para um duto em
     terreno acidentado use um tubo horizontal com `flanigan_rise`, que conta as subidas
     e nenhuma recuperação de pressão nas descidas.
+
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
   fator de inclinação menor que 1, mínimo a cerca de 50° abaixo da horizontal, e pode

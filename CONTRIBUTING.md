@@ -68,6 +68,7 @@ edit it.
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
+| `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 
 ## Making a change
 
@@ -163,6 +164,39 @@ explain why; otherwise make the change cheaper.
 - Frozen dataclasses that hold NumPy arrays use `eq=False` (`==` on arrays is
   ambiguous).
 
+### Lists in the documentation
+
+The site is rendered by Python-Markdown, which is stricter about lists than GitHub is,
+and the changelog is a page of the site. A nested list is indented by four spaces. It
+follows the text of its item with no blank line, and the next item follows it with none:
+
+```markdown
+- **An item.** Its text
+  goes on:
+    - a nested item,
+      which goes on;
+    - another.
+- **The next item.**
+```
+
+A paragraph or a second list of the same item, after the first list, is indented by four
+spaces as well, with a blank line before and after each of them, the next item included:
+
+```markdown
+- **An item.** Its text:
+    - a nested item;
+    - another.
+
+    A paragraph of the same item.
+
+- **The next item.**
+```
+
+Do not let a wrapped line begin with a list marker, such as `1. ` after a sentence that
+ends in "from 0 to". Other forms are rendered too, as something else: the nested items
+one level up, or the following items inside the nested list. `mkdocs build --strict`
+fails when the lists of a page do not come out as they are written (`mkdocs_hooks.py`).
+
 ### Changing the public API
 
 `tests/test_public_api.py` compares every public name and argument with
@@ -184,7 +218,7 @@ Every pull request runs:
 | `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each |
 | `test-macos` | The test suite on macOS with Python 3.11–3.15, one after another in a single job |
 | `lowest-deps` | The tests with the oldest supported dependency versions |
-| `docs` | `mkdocs build --strict` |
+| `docs` | `mkdocs build --strict`, with the lists of each page compared with their source |
 | `build` | Building the sdist and the wheel |
 | `codecov/patch` | Coverage of the changed lines |
 | `all-green` | Passes only when all the jobs above passed; required to merge |
