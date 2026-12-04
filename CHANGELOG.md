@@ -539,6 +539,14 @@ All notable changes to this project are documented here. The format follows
 - `TraverseResult.pressure_error`: the estimate of the error of the end pressure that
   the step size leaves, Pa (NaN with equal segments).
 
+### Internal
+
+- **A test that failed on some CI machines** (#171). A test of the integral of Trube's
+  chart with a floor compared two numbers that are equal up to rounding, `475` and the
+  same sum taken cell by cell, without an allowance: it failed by one unit in the last
+  place where NumPy's vector routines round the other way, and with it the `lowest-deps`
+  job of `main`. The comparison now allows a relative 1e-12. The function is unchanged.
+
 ## [0.4.0] - 2026-12-03
 
 A new rod-pump simulator under the same functions. The rod string is solved on a grid
