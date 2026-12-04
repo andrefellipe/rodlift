@@ -6,6 +6,62 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+Traverses, flow correlations and fluid properties, after a review of each against its
+sources. A traverse now chooses its own steps, the tubing above a rod pump is the
+annulus around its rods, and the oil above its bubble point is compressed by the
+integral of its compressibility. **Most results change**, many by less than 1 % and
+some by much, and code written for 0.4.0 should expect the following:
+
+- **Traverses.** `pressure_traverse` and `tubing_outflow` take steps from an estimate
+  of their error and return it as `pressure_error`. A result no longer has 51 points,
+  and they are not evenly spaced. End pressures move by tens of kPa where a change of
+  flow regime fell inside one of the 50 equal segments; pass `segments` for equal
+  segments as before. In a pipe with more than one inclination or diameter the
+  temperatures change: the surroundings of a well follow its vertical depth, and the
+  Shiu & Beggs relaxation distance the diameter of each section.
+- **Rod pump.** Results computed without a `discharge_pressure` change, by much with
+  free gas in the tubing (5.9 against 4.2 MPa above the pump in one example): the flow
+  area above the pump was half that of the annulus. The chamber of a pump that takes in
+  oil with little or no gas is stiffer, and its plunger travels further (15.0 against
+  14.4 cm below its position at rest in one example), so a pump spaced for the old
+  figure can tag. A default run of a pump close to gas lock can end at another cycle.
+- **Fluid properties.** Undersaturated oil has another volume factor (1.2421 against
+  1.2451 in the example of its entry), and an oil with little or no gas is compressed
+  as a dead crude oil. With `oil_compressibility="trube"` the compressibility is lower
+  by up to 11 % over most of the chart, which was traced again, and by up to 27 % at
+  its start. Water carries the gas dissolved in it and is compressed below a volume
+  factor of 1; the free gas of a fluid with N₂, CO₂ or H₂S is heavier; the gas-oil
+  surface tension is not taken below 1 mN/m; the water viscosity no longer rises above
+  463 K. A fluid of water alone (`water_cut=1`) is accepted.
+- **Flow correlations.** `beggs_brill_palmer` takes the friction factor of the pipe at
+  its roughness (14 % more friction at the median of its reference cases), and a slow
+  flow with much liquid is segregated on its map. `beggs_brill` and
+  `beggs_brill_palmer` take the holdup of a descending pipe as published, which
+  changes descending flows by much. `lockhart_martinelli` (also where both phases are
+  viscous), `eaton`, `pearson` and `dukler_minami` change, mostly near the liquid end
+  of two-phase flow. With every method, gas with traces of liquid keeps the mass of
+  its liquid.
+- **Errors.** `BlackOil` refuses measured viscosities or a pour point that the chosen
+  dead-oil viscosity method does not use, where it ignored them, and a gas lighter
+  than the N₂, CO₂ and H₂S that it is said to contain. Several inputs that gave a wrong
+  number or a raw Python error raise `InvalidInputError` (the list is under *Inputs
+  that slipped through*), and three dead-oil viscosity correlations raise
+  `CorrelationDomainError` at 0 °F and below, where they have no value.
+- **Warnings.** There are new `CorrelationRangeWarning`s, and code that turns warnings
+  into errors will meet them: a correlation used outside its pipe inclinations, the
+  default dead-oil viscosity outside 294 to 419 K (a cool wellhead is enough), the
+  water viscosity outside 272 to 433 K, and others that the entries name. A traverse
+  gives each distinct warning once, at the line that called it.
+- **Speed.** One state of the fluid takes a sixth of the time, so a traverse that
+  chooses its steps is quicker than one of 50 segments was: 9 to 26 ms against 31 to
+  36 ms for a 2,000 m well with three methods, and 0.5 s against 1.8 s for
+  `operating_point` with such a well.
+
+Inflow curves change in the last interval of the composite curve only. The rod-string
+solver, the diagnostic model and the design checks give the numbers that they gave.
+
 ### Fixed
 
 - **Pressure traverses chose no steps of their own** (#68). A traverse used equal
@@ -1538,7 +1594,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/andrefellipe/rodlift/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/andrefellipe/rodlift/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/andrefellipe/rodlift/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/andrefellipe/rodlift/compare/v0.2.0...v0.3.0
