@@ -213,6 +213,25 @@ documentation. Notable cases:
   1.17 psf/ft; rodlift has 0.01550 and 1.176, and had 1.088 with the smooth-pipe curve.
   The paper of Payne et al. itself was not obtained: its public record has the
   introduction only.
+- **Beggs & Brill, holdup of a descending pipe.** The holdup of the inclined pipe is
+  `H_L(θ) = H_L(0) ψ`, and the two books give two limits: `H_L(0) ≥ λ_L`, and `C ≥ 0`
+  in `ψ = 1 + C [sin(1.8θ) − 0.333 sin³(1.8θ)]` (Brill & Beggs 1991, Eqs. 3.80 to 3.84;
+  Brill & Mukherjee 1999, Eqs. 4.114 to 4.117). Brill & Mukherjee add one for the
+  factor of Payne et al. in uphill flow, which is not to take the holdup below `λ_L`
+  (after Eq. 4.127). Neither limits the holdup of a descending pipe at `λ_L`, and
+  rodlift does not: there `ψ < 1`, lowest about 50° below the horizontal, and the
+  holdup may be below the no-slip one, as it is in the tests of the method (Brill &
+  Mukherjee 1999, Fig. 4.18: about 0.05 and 0.09 at −50° for no-slip holdups of 0.156
+  and 0.164) and as Brill & Beggs say of downward flow ("in most cases the liquid
+  holdup is less than the no-slip holdup", section 3.10). Where `ψ ≤ 0` the formula
+  gives a holdup of zero or less. The books say nothing of that case. rodlift takes
+  the holdup as zero there, since a holdup is a fraction (in the same figure the
+  holdup measured with a no-slip holdup of 0.010 is next to zero from 35 to 55° below
+  the horizontal), and the friction-factor ratio at its
+  limit of 1 (the ratio is a function of `λ_L/H_L²`, and tends to 1 as that grows
+  without bound), so that the gradient has no jump where the holdup vanishes; and it
+  warns. In the transition region the segregated and the intermittent holdups are each
+  taken as a fraction before the interpolation.
 - **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers
   a Martinelli parameter `X` of 0.01 to 100. Beyond it the liquid multiplier is
   continued with the form that Chisholm (1967) derived for these curves,

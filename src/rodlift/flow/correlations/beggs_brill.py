@@ -18,8 +18,10 @@ References
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Final
 
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
     FieldGradient,
@@ -51,6 +53,11 @@ _E: Final = (-3.768, 0.305, 0.0, -0.3692)
 _F: Final = (3.539, -0.4473, 0.0, 0.1244)
 _G: Final = (-1.614, 0.0978, 0.0, -0.5056)
 _DOWNHILL: Final = 3
+# The same text for every state, so that a traverse says it once.
+_NO_HOLDUP: Final = (
+    "Beggs & Brill: the inclination factor of the method leaves no liquid holdup in this "
+    "descending flow (little liquid at a low Froude number); the holdup is taken as zero"
+)
 
 
 def _pattern_1973(lam: float, fr: float) -> tuple[int, float, float]:
@@ -95,7 +102,22 @@ def _pattern_revised(lam: float, fr: float) -> tuple[int, float, float]:
 
 
 def _holdup_pattern(s: FieldState, pattern: int, fr: float) -> float:
-    """Inclined holdup for a single (non-transition) pattern, ≥ no-slip holdup."""
+    """Holdup of the inclined pipe for a single (non-transition) pattern, ``H_L(0) ψ``.
+
+    With the two limits of the method ([BrillBeggs1991]_, Eqs. 3.80 to 3.84;
+    [BrillMukherjee1999]_, Eqs. 4.114 to 4.117): the horizontal holdup ``H_L(0)`` is not
+    below the no-slip holdup, and ``C ≥ 0`` in the inclination factor
+    ``ψ = 1 + C [sin(1.8θ) − 0.333 sin³(1.8θ)]``.
+
+    Uphill the bracket is positive and ``ψ ≥ 1``: the holdup is not below the no-slip
+    one. Downhill it is negative and ``ψ < 1``: the holdup is below the horizontal one,
+    lowest about 50° below the horizontal, and it may be below the no-slip holdup, as
+    it was in the tests of the method ([BrillMukherjee1999]_, Fig. 4.18). With little
+    liquid at a low Froude number ``C`` is large and ``ψ`` is zero or negative: the
+    formula leaves no liquid in the pipe, and the holdup returned is zero (in the same
+    figure the holdup measured with 1 % of liquid is next to zero from 35 to 55° below
+    the horizontal).
+    """
     lam = s.lam
     hl0 = _A[pattern] * lam ** _B[pattern] / fr ** _C[pattern]
     hl0 = min(max(hl0, lam), 1.0)
@@ -106,7 +128,7 @@ def _holdup_pattern(s: FieldState, pattern: int, fr: float) -> float:
     else:
         c = (1.0 - lam) * math.log(_D[k] * lam ** _E[k] * s.n_lv ** _F[k] * fr ** _G[k])
         psi = 1.0 + max(c, 0.0) * (x - 0.333 * x**3)
-    return float(max(hl0 * psi, lam))
+    return float(max(hl0 * psi, 0.0))
 
 
 def _smooth_pipe_factor(re: float) -> float:
@@ -143,13 +165,17 @@ def _beggs_brill(s: FieldState, *, revised: bool, payne: bool) -> FieldGradient:
 
     rho_s = hl * s.rho_l + (1.0 - hl) * s.rho_g
 
-    # Two-phase friction factor ratio f_tp / f_ns
-    y = lam / hl**2
-    ln_y = math.log(y)
-    if 1.0 < y < 1.2:
-        exp_s = math.log(2.2 * y - 1.2)
+    # Two-phase friction factor ratio f_tp / f_n = e^s, a function of y = λ/H_L². As the
+    # holdup vanishes y grows without bound and s falls to zero: f_tp = f_n.
+    if hl <= 0.0:
+        exp_s = 0.0
     else:
-        exp_s = ln_y / (-0.0523 + 3.182 * ln_y - 0.8725 * ln_y**2 + 0.01853 * ln_y**4)
+        y = lam / hl**2
+        ln_y = math.log(y)
+        if 1.0 < y < 1.2:
+            exp_s = math.log(2.2 * y - 1.2)
+        else:
+            exp_s = ln_y / (-0.0523 + 3.182 * ln_y - 0.8725 * ln_y**2 + 0.01853 * ln_y**4)
     # Normalising factor: of a smooth pipe in the original method, whose tests were
     # made in smooth pipes; of the pipe as it is, from the Moody diagram, with the
     # modifications of Payne et al. ([BrillMukherjee1999]_, p. 43).
@@ -161,6 +187,14 @@ def _beggs_brill(s: FieldState, *, revised: bool, payne: bool) -> FieldGradient:
     ek = rho_s * s.vm * s.vsg / (GC * s.p * 144.0)
     _, accel, capped = kinetic_acceleration(elevation, friction, ek)
     return FieldGradient(friction, elevation, accel, hl, _REGIME[pattern], capped)
+
+
+def _result(state: FlowState, *, revised: bool, payne: bool) -> GradientResult:
+    """Gradient of one of the two variants, with the warning of a holdup held at zero."""
+    gradient = _beggs_brill(to_field(state), revised=revised, payne=payne)
+    if gradient.holdup <= 0.0:
+        warnings.warn(_NO_HOLDUP, CorrelationRangeWarning, stacklevel=4)
+    return to_result(gradient)
 
 
 @two_phase
@@ -180,8 +214,20 @@ def beggs_brill(state: FlowState) -> GradientResult:
 
     The reported regime is the *horizontal* flow pattern used to select the holdup
     equation: stratified (segregated), slug (intermittent) or bubble (distributed).
+
+    In a descending pipe the holdup is below that of a horizontal pipe, and it may be
+    below the no-slip holdup: the liquid runs ahead of the gas. The method limits the
+    horizontal holdup at the no-slip one, not that of the inclined pipe.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        In a descending pipe, when the inclination factor of the method is zero or
+        negative (little liquid at a low Froude number, far from the horizontal): the
+        formula leaves no liquid holdup. The holdup is then zero, the hydrostatic term
+        is that of the gas, and the friction factor is the normalising one.
     """
-    return to_result(_beggs_brill(to_field(state), revised=False, payne=False))
+    return _result(state, revised=False, payne=False)
 
 
 @two_phase
@@ -203,5 +249,11 @@ def beggs_brill_palmer(state: FlowState) -> GradientResult:
     Otherwise identical to :func:`beggs_brill`. In a pipe without roughness the two
     normalising factors are two forms of the smooth-pipe curve, within 0.6 % of each
     other above a Reynolds number of 2100.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        In a descending pipe, when the inclination factor of the method leaves no
+        liquid holdup, as in :func:`beggs_brill`.
     """
-    return to_result(_beggs_brill(to_field(state), revised=True, payne=True))
+    return _result(state, revised=True, payne=True)
