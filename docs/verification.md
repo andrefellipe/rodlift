@@ -119,7 +119,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84) | Brill & Mukherjee (1999); Example 4.4 |
 | Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
 | Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
-| Beggs & Brill coefficients, revised flow-pattern map, friction ratio, Palmer/Payne holdup factors | Brill & Mukherjee (1999); Example 4.7 |
+| Beggs & Brill coefficients, friction ratio, Palmer/Payne holdup factors; the revised flow-pattern map: its four limits, the inequalities of each pattern and the weights of the transition region | Brill & Mukherjee (1999), the map in Eqs. 4.110–4.113 and 4.118–4.119; Brill & Beggs (1991), pp. 3-58 and 3-59; Example 4.7 |
 | Mukherjee & Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table | Brill & Mukherjee (1999) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
 | Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10° | Barnea, Shoham & Taitel (1982), *Chem. Eng. Sci.* 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21) |

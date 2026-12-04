@@ -123,6 +123,19 @@ mostra, método por método, como cada um foi conferido.
   líquido. Em um tubo vertical, as cartas de holdup de Eaton e de Minami & Brill, que
   terminam em 0,968 e 0,965, deixam o gradiente total 3 % abaixo nesse ponto, e o
   holdup original de Hagedorn & Brown até 17 % abaixo.
+- **Gás com traços de líquido.** Abaixo de uma fração de líquido sem escorregamento de
+  0,001 o líquido é deixado de fora do gradiente. Ele é no máximo 0,1 % do volume, mas
+  uma parcela maior da massa quanto menor a pressão: com um gás de densidade relativa
+  0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão mássica a 5 MPa, 9 % a 1 MPa,
+  34 % a 0,2 MPa e metade dela à pressão atmosférica. Os métodos também não coincidem
+  com o gás sozinho nesse ponto, principalmente por causa do líquido que eles retêm no
+  tubo. Logo acima do limite, em três escoamentos de gás a velocidades de 3 a 10 m/s, a
+  mediana dos 25 métodos deu um gradiente total em tubo vertical de 1,2 a 1,7 vez o do
+  gás sozinho a 5 MPa, de 2,2 a 5,9 vezes a 1 MPa e de 10 a 31 vezes a 0,2 MPa, e um
+  gradiente de atrito em tubo horizontal de 1,1 a 1,5, de 1,6 a 2,1 e de 2,1 a 2,9
+  vezes. Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa
+  pressão vê, portanto, o gradiente cair de uma vez. O pacote não foi feito para poços
+  de gás que carregam traços de líquido.
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &

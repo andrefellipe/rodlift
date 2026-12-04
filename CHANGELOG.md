@@ -451,6 +451,30 @@ All notable changes to this project are documented here. The format follows
     friction gradient is now 1 % of what it was.
   - The other methods that do not meet the single-phase gradient there are listed in
     `docs/scope.md`, with what was measured (#165).
+- **Beggs & Brill with the revised flow-pattern map: a slow flow with much liquid is
+  segregated** (#76). On the revised map a flow is segregated when its no-slip liquid
+  fraction is at least 0.01 and its Froude number is below the limit `L2` (Brill &
+  Beggs 1991, p. 3-58; Brill & Mukherjee 1999, p. 42). `beggs_brill_palmer` also
+  required a liquid fraction of at most 0.15, which neither book has: `L2` is 0.1
+  there, the lowest Froude number of the drawn map, and slower flows with more liquid
+  lie below its frame. Such a flow, slower than 0.27 m/s in a 75.9 mm tubing, fell to
+  the rule of the transition region with a weight of the segregated holdup above 1,
+  up to 1.07. It is now segregated. Over a grid of such flows the holdup is up to
+  3.9 % lower and the total gradient in upward flow up to 3.8 % lower, and the
+  reported regime is `STRATIFIED` where it was `TRANSITION`. One of the 300 reference
+  cases of the method changes (holdup 0.841 to 0.835); the reference traverses do not.
+  `beggs_brill`, with the original map, is not affected.
+  - *The gas end of the single-phase rule: measured, not changed.* Below a no-slip
+    liquid fraction of 0.001 the gradient is that of the gas alone. The liquid that is
+    left out is at most 0.1 % of the volume, but 2 % of the mass flux at 5 MPa, 9 % at
+    1 MPa, 34 % at 0.2 MPa and half of it at atmospheric pressure. It is the smaller
+    part of the step there: just above the limit the median of the 25 methods gave 1.2
+    to 1.7 times the gradient of the gas alone in a vertical pipe at 5 MPa and 10 to 31
+    times at 0.2 MPa, mostly for the liquid that the methods hold back. `docs/scope.md`
+    now says so, and the rule itself is the subject of #166.
+  - *Also found.* `beggs_brill_palmer` applies the holdup factors of Payne et al.
+    (1979), not their friction factor for rough pipes: its documentation now says so,
+    and what to do about it is the subject of #167.
 
 ### Changed
 

@@ -8320,11 +8320,11 @@
    },
    "outputs": {
     "regime": 0,
-    "friction": 3.416470281e-05,
-    "elevation": 0.3297093213,
-    "acceleration": 1.030036003e-07,
-    "total": 0.3297435641,
-    "holdup": 0.8407380581
+    "friction": 3.418765482e-05,
+    "elevation": 0.3274126351,
+    "acceleration": 1.015736828e-07,
+    "total": 0.3274469078,
+    "holdup": 0.8346511722
    }
   },
   {

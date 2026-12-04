@@ -117,6 +117,18 @@ each one has been checked.
   friction gradient of the liquid. In a vertical pipe the holdup charts of Eaton and of
   Minami & Brill, which end at 0.968 and 0.965, leave the total gradient 3 % low
   there, and the original Hagedorn & Brown holdup up to 17 % low.
+- **Gas with traces of liquid.** Below a no-slip liquid fraction of 0.001 the liquid
+  is left out of the gradient. It is at most 0.1 % of the volume, but more of the mass
+  the lower the pressure: with a gas of gravity 0.75 at 320 K and a liquid of
+  850 kg/m³, 2 % of the mass flux at 5 MPa, 9 % at 1 MPa, 34 % at 0.2 MPa and half of
+  it at atmospheric pressure. The methods do not meet the gas alone there either,
+  mostly for the liquid that they hold back in the pipe. Just above the limit, in
+  three flows of gas at 3 to 10 m/s, the median of the 25 methods gave a total gradient
+  in a vertical pipe of 1.2 to 1.7 times that of the gas alone at 5 MPa, 2.2 to 5.9
+  times at 1 MPa and 10 to 31 times at 0.2 MPa, and a friction gradient in a level pipe
+  of 1.1 to 1.5, 1.6 to 2.1 and 2.1 to 2.9 times. A traverse whose liquid fraction
+  falls through 0.001 at low pressure therefore sees the gradient fall at once. The
+  package is not made for gas wells that carry traces of liquid.
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)
