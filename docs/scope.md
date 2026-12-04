@@ -96,6 +96,41 @@ each one has been checked.
   pipelines, pipe sizes, fluids). Pipeline methods used on slopes add a hydrostatic term
   from their holdup, which their authors did not test. The mechanistic flow-pattern maps
   give a flow-pattern label only; they do not change the gradient of any correlation.
+- **Pipe inclinations of each correlation.** Each method was made from tests at some
+  inclinations. `correlation_limits` gives the range in which a method is used without
+  a warning, as angles from the horizontal in the direction of flow:
+
+    - 45° to 90°, upward flow within 45° of the vertical, for the methods made for
+      wells: Poettmann & Carpenter, Baxendell & Thomas, Fancher & Brown, Hagedorn &
+      Brown (both), Duns & Ros, Orkiszewski (both), Chierici, Aziz, Govier & Fogarasi,
+      and Hasan & Kabir;
+    - 0° to 90° for Griffith, Lau, Hon & Pearson, a method for upward flow in inclined
+      and vertical pipes;
+    - 0° to 45°, level and rising pipes, for the methods made for pipelines: Dukler
+      with each of its four holdups, Eaton, Lockhart & Martinelli, Olujić, Yocum and
+      Oliemans; and 0° to 9° for Guzhov, the inclinations of its tests;
+    - any inclination, upward or downward, for Beggs & Brill (both variants) and
+      Mukherjee & Brill, made from tests at every angle.
+
+    Outside its range a method still gives a gradient, with a `CorrelationRangeWarning`,
+    once in a traverse. Flow of one phase alone is single-phase flow whatever the
+    method, and says nothing. The 45° between the methods for wells and those for
+    pipelines is a convention of this package, not a limit of any paper, and a method
+    is not exact on one side of it and wrong on the other. A method for vertical wells
+    is taken to a deviated well with the vertical distance in the hydrostatic term, as
+    if the holdup did not depend on the inclination; Brill & Beggs (1991) report that
+    15 to 20° from the vertical the holdup can already be considerably greater than in
+    a vertical pipe, and that for a well 64° from the vertical on average the methods
+    for horizontal flow are the more reasonable choice. No method made for upward flow
+    applies to downward flow, where the liquid tends to run ahead of the gas and the
+    holdup is in most cases below the no-slip one. In an injection well or a descending
+    line the methods for wells and for pipelines take the holdup of upward or of
+    horizontal flow, usually too high for a descent, and overestimate the pressure that
+    the descent gives back. For a descending pipe use `beggs_brill`,
+    `beggs_brill_palmer` or `mukherjee_brill`, whose tests included downward flow, with
+    the caution of Brill & Beggs that the prediction of descending flow is "somewhat
+    questionable". For a pipeline over hills use a level pipe with `flanigan_rise`,
+    which counts the rises and no recovery of pressure in the descents.
 - **No critical-flow model.** In the correlations that include the acceleration term,
   the gradient is divided by `1 − E_k`, which vanishes at critical (choked) flow; the
   kinetic-energy group `E_k` is capped at 0.95. A gradient computed at the cap is not a

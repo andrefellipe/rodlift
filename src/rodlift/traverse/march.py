@@ -39,6 +39,7 @@ from rodlift._validate import check_pressure, check_temperature, require_count, 
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
+    CorrelationRangeWarning,
     InvalidInputError,
     RodliftWarning,
 )
@@ -47,8 +48,8 @@ from rodlift.flow import (
     FlowRegime,
     FlowState,
     GradientResult,
+    _gradient,
     get_correlation,
-    pressure_gradient,
 )
 from rodlift.flow._field import is_two_phase
 from rodlift.flow.oil_water import LiquidDensityMethod
@@ -318,7 +319,8 @@ class _Marcher:
     tolerance: float
     max_iterations: int
     said: dict[tuple[type[Warning], str], None] = field(default_factory=dict, compare=False)
-    """What the fluid model reported of the states of the march, in the order it did."""
+    """What the fluid model reported of the states of the march, in the order it did, and
+    the correlation of an inclination outside its range."""
 
     def properties(self, p: float, t: float) -> FluidProperties:
         """Properties of the fluid at a pressure and temperature of the march.
@@ -381,7 +383,9 @@ class _Marcher:
             end0, end1 = self.state(p0, t0, sec), self.state(p1, t1, sec)
             up, down = (end0, end1) if self.with_flow else (end1, end0)
             state = replace(state, upstream=up, downstream=down, segment_length=dl)
-        result = pressure_gradient(state, method=self.method)
+        result, outside = _gradient(state, self.method)
+        if outside is not None:  # the method is outside its inclinations: said once
+            self.said.setdefault((CorrelationRangeWarning, outside))
         two_phase = is_two_phase(state.no_slip_holdup)
         if self.flanigan_rise > 0.0 and sec.inclination == 0.0 and two_phase:
             extra = (
@@ -856,7 +860,11 @@ def pressure_traverse(
     CorrelationRangeWarning
         What the fluid model reports of the pressures and temperatures of the traverse
         (a temperature outside the data of a viscosity correlation, for example): each
-        distinct warning once, however many of the states it concerns.
+        distinct warning once, however many of the states it concerns. Also, once, when
+        a section with two-phase flow is at an inclination outside the range of the
+        correlation (:func:`rodlift.flow.correlation_limits`): a method made for upward
+        flow in wells in a descending or nearly level pipe, or a method made for
+        horizontal pipelines in a descending or steep one.
 
     Examples
     --------

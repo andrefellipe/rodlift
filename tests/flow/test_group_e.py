@@ -231,9 +231,12 @@ def test_hasan_kabir_vertical_unchanged_and_elevation_uses_inclination() -> None
 
 
 def test_hasan_kabir_downward_flow_warns() -> None:
-    with pytest.warns(CorrelationRangeWarning, match="upward"):
-        r = hasan_kabir(oil_gas(0.5, 0.5, deg=-10.0))
+    """The warning of downward flow is that of every method outside its inclinations (#72)."""
+    state = oil_gas(0.5, 0.5, deg=-10.0)
+    with pytest.warns(CorrelationRangeWarning, match="upward flow in vertical and deviated"):
+        r = pressure_gradient(state, method="hasan_kabir")
     assert r.elevation < 0.0
+    assert hasan_kabir(state) == r  # the function itself computes, and says nothing
 
 
 def test_hasan_kabir_via_pressure_gradient() -> None:

@@ -14,18 +14,30 @@ Examples
 4622
 """
 
+import warnings
+
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import friction, holdup, oil_water, patterns
 from rodlift.flow._field import is_two_phase
-from rodlift.flow.correlations import CorrelationName, available_correlations, get_correlation
+from rodlift.flow.correlations import (
+    CorrelationLimits,
+    CorrelationName,
+    _inclination_message,
+    available_correlations,
+    correlation_limits,
+    get_correlation,
+)
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = [
+    "CorrelationLimits",
     "CorrelationName",
     "FlowRegime",
     "FlowState",
     "GradientResult",
     "available_correlations",
+    "correlation_limits",
     "friction",
     "get_correlation",
     "holdup",
@@ -43,6 +55,10 @@ def pressure_gradient(
 
     When the no-slip liquid holdup is at most 0.001 or at least 0.999, the flow is
     treated as single phase (:func:`single_phase_gradient`) regardless of ``method``.
+
+    Each correlation was developed for some pipe inclinations
+    (:func:`correlation_limits`): vertical wells, horizontal pipelines, or any angle.
+    Outside them the gradient is still computed, with a warning.
 
     Parameters
     ----------
@@ -69,6 +85,15 @@ def pressure_gradient(
         If the correlation cannot be evaluated at these conditions (see the
         correlation's own documentation).
 
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the pipe inclination of a two-phase flow is outside the range that the
+        correlation is used in (:func:`correlation_limits`): a method made for upward
+        flow in wells in a descending or nearly level pipe, or a method made for
+        horizontal pipelines in a descending or steep one. The text is the same for
+        every such inclination.
+
     Examples
     --------
     Upward vertical flow of oil and gas in a 76.2 mm pipe at 8 MPa:
@@ -84,8 +109,19 @@ def pressure_gradient(
     >>> g.regime.name
     'SLUG'
     """
+    result, outside = _gradient(state, method)
+    if outside is not None:
+        warnings.warn(outside, CorrelationRangeWarning, stacklevel=2)
+    return result
+
+
+def _gradient(state: FlowState, method: CorrelationName) -> tuple[GradientResult, str | None]:
+    """Gradient, and what to say when the pipe inclination is outside the method's range.
+
+    For :func:`pressure_gradient`, which warns, and for the march of a traverse, which
+    says it once for the whole pipe.
+    """
     correlation = get_correlation(method)  # validates the name even for one phase
-    lam = state.no_slip_holdup
-    if not is_two_phase(lam):
-        return single_phase_gradient(state)
-    return correlation(state)
+    if not is_two_phase(state.no_slip_holdup):
+        return single_phase_gradient(state), None
+    return correlation(state), _inclination_message(method, state.inclination)
