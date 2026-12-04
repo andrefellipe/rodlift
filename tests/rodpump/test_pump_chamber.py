@@ -182,19 +182,23 @@ def _liquids(fluid: BlackOil, pressure: np.ndarray) -> np.ndarray:
 
     A gas-free oil has the constant compressibility of a dead oil. The oil of the other
     two fluids is saturated at the intake, above the lowest pressure of Vazquez and
-    Beggs' data, and has their ``c_o = A/p``.
+    Beggs' data, and has their ``c_o = A/p`` up to the pressure at which that has
+    fallen to the compressibility of the gas-free oil, which it keeps from there on
+    (#154).
     """
     props = fluid.properties(INTAKE, TEMPERATURE)
+    dead = float(dead_oil_compressibility(TEMPERATURE, fluid.api))
     if fluid.gor > 0.0:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RodliftWarning)
             co = float(
                 oil_compressibility(INTAKE, TEMPERATURE, fluid.api, fluid.gas_sg, float(props.rs))
             )
-        oil = float(props.bo) * (INTAKE / pressure) ** (co * INTAKE)  # c_o p is constant
+        a = co * INTAKE  # c_o p is constant
+        meets = np.clip(a / dead, INTAKE, pressure)
+        oil = float(props.bo) * (INTAKE / meets) ** a * np.exp(-dead * (pressure - meets))
     else:
-        co = float(dead_oil_compressibility(TEMPERATURE, fluid.api))
-        oil = float(props.bo) * np.exp(-co * (pressure - INTAKE))
+        oil = float(props.bo) * np.exp(-dead * (pressure - INTAKE))
     water = float(props.bw) * np.exp(-WATER_COMPRESSIBILITY * (pressure - INTAKE))
     return np.asarray((1.0 - fluid.water_cut) * oil + fluid.water_cut * water)
 
@@ -642,7 +646,7 @@ def test_intake_above_discharge_pressure_delivers_the_gross_displacement() -> No
 
 
 # --------------------------------------------------------------------------- #
-# A chamber of incompressible liquid; the state of rest
+# A cold heavy oil; a chamber of incompressible liquid; the state of rest
 # --------------------------------------------------------------------------- #
 # All of its gas is dissolved at the intake: its bubble point, 1.3 MPa, is above the
 # lowest pressure of Vazquez and Beggs' data.
@@ -656,25 +660,63 @@ COLD_HEAVY_OIL = BlackOil(
 )
 
 
-def test_chamber_of_incompressible_liquid() -> None:
-    """Cold heavy oil with a little gas: the fitted compressibility is negative, taken as 0.
+def test_chamber_compresses_a_cold_heavy_oil_as_its_gas_free_oil() -> None:
+    """#154: the fitted compressibility is negative, and that of the gas-free oil is used.
 
-    With anchored tubing nothing gives in the chamber: the plunger stands still while
-    the load passes between the tubing and the rods, and the pump card has vertical
-    sides. (rodlift 0.3 divided by the chamber's zero compliance here.) Until #124 the
-    oil was gas-free; such an oil is now compressed as a dead oil.
+    Until then it was taken as zero: with its 3.5 m³/m³ of gas this oil did not give at
+    all in the chamber, while the same oil without gas was compressed as a dead oil.
     """
     lowest = float(units.psi_to_pa(VB_LOWEST_PRESSURE))  # of Vazquez and Beggs' data
     assert lowest < float(COLD_HEAVY_OIL.bubble_point(290.0)) < INTAKE
-    with pytest.warns(RodliftWarning, match="oil compressibility is negative"):
-        _law_at = _chamber_volume(
-            COLD_HEAVY_OIL, np.array([INTAKE, DISCHARGE]), 290.0, WATER_COMPRESSIBILITY
-        )
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RodliftWarning)
-        bo = float(COLD_HEAVY_OIL.properties(INTAKE, 290.0).bo)
-    assert _law_at[0] == _law_at[1] == bo
+    ends = np.array([INTAKE, DISCHARGE])
+    with pytest.warns(CorrelationRangeWarning, match="oil compressibility is negative"):
+        volume = _chamber_volume(COLD_HEAVY_OIL, ends, 290.0, WATER_COMPRESSIBILITY)
+    dead = float(dead_oil_compressibility(290.0, 15.0))
+    assert dead == pytest.approx(5.455e-10, rel=1e-3)
+    assert volume[1] / volume[0] == pytest.approx(math.exp(-dead * (DISCHARGE - INTAKE)), rel=1e-13)
+    without_gas = BlackOil(
+        api=15.0, gas_sg=0.7, gor=0.0, correlations=Correlations(dead_oil_viscosity="beal")
+    )
+    gas_free = _chamber_volume(without_gas, ends, 290.0, WATER_COMPRESSIBILITY)
+    assert volume[1] / volume[0] == pytest.approx(gas_free[1] / gas_free[0], rel=1e-13)
+    # The oil is compressed by 0.5 % up to the discharge pressure, so the valves no
+    # longer open at the very ends of the stroke: 0.09 % of it is lost.
+    assert 1.0 - volume[1] / volume[0] == pytest.approx(0.0052, abs=1e-4)
     result = run(fluid=COLD_HEAVY_OIL, pump_temperature=290.0)
+    assert result.status == "ok"
+    assert 1.0 - result.effective_pump_stroke / result.pump_stroke == pytest.approx(
+        0.00087, rel=0.1
+    )
+
+
+# An oil whose table has the same volume factor in every row from its bubble point up:
+# the liquid of the chamber does not give at all.
+RIGID_OIL = BlackOil(
+    api=30.0, gas_sg=0.7, gor=2.0, water_cut=0.0,
+    pvt_table=PVTTable(
+        pressure=(0.5e6, 1.0e6, 20.0e6), rs=(1.0, 2.0, 2.0), bo=(1.02, 1.03, 1.03),
+        bubble_point=1.0e6,
+    ),
+)  # fmt: skip
+
+
+def test_chamber_of_incompressible_liquid() -> None:
+    """An oil that its table gives one volume above the bubble point, taken in above it.
+
+    With anchored tubing nothing gives in the chamber: the plunger stands still while
+    the load passes between the tubing and the rods, and the pump card has vertical
+    sides. (rodlift 0.3 divided by the chamber's zero compliance here.) Until #154 a
+    cold heavy oil with a little gas was such a liquid without a table: its fitted
+    compressibility is negative, and was taken as zero.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _law_at = _chamber_volume(
+            RIGID_OIL, np.array([INTAKE, DISCHARGE]), TEMPERATURE, WATER_COMPRESSIBILITY
+        )
+        bo = float(RIGID_OIL.properties(INTAKE, TEMPERATURE).bo)
+    assert _law_at[0] == _law_at[1] == bo == 1.03
+    result = run(fluid=RIGID_OIL)
     assert result.status == "ok"
     assert result.effective_pump_stroke == pytest.approx(result.pump_stroke, rel=1e-12)
     fluid_load = (DISCHARGE - INTAKE) * PUMP.area

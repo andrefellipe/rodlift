@@ -73,6 +73,12 @@ References
    Annex A. The same factor is the scaled compressibility factor of API MPMS Chapter
    11.1-2004, Addendum 1 (2007, Eq. 17) and Addendum 2 (2019, worked examples in C.7
    and Appendix G). American Petroleum Institute, Washington, DC.
+.. [Saryazdi2012] Saryazdi, F. (2012). *Density Prediction for Mixtures of Heavy Oil and
+   Solvents*. MSc thesis, University of Calgary (Table B-1).
+.. [Burgess2018] Burgess, W.A., Bamgbade, B.A. and Gamwo, I.K. (2018). "Experimental and
+   predictive PC-SAFT modeling results for density and isothermal compressibility for
+   two crude oil samples at elevated temperatures and pressures." *Fuel*, 218, 385-395.
+   Accepted manuscript: https://www.osti.gov/biblio/1419429
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
@@ -790,6 +796,7 @@ def _compression_field(
     rs: FloatArray,
     p_ref: FloatArray | None,
     *,
+    floor: FloatArray | float = 0.0,
     method: OilCompressibilityMethod,
     separator: Separator,
     stacklevel: int,
@@ -797,12 +804,15 @@ def _compression_field(
     """Oil compressibility at ``p`` (1/psi, as fitted) and its integral from ``p_ref``.
 
     Field units: ``p`` and ``p_ref`` in psia, ``t`` in °F, ``rs`` in scf/STB. The
-    integral of the compressibility floored at zero runs from ``p_ref`` to
-    ``max(p, p_ref)`` (dimensionless; zero without ``p_ref``). Both methods give it
-    exactly: Vazquez-Beggs' ``co = A/p`` integrates to ``max(A, 0) ln(p/p_ref)``, and
-    Trube's chart, linear on log-log axes between its lines, cell by cell. The third
-    value is the lowest pressure of the correlation, psia: that of Vazquez and Beggs'
-    data, and the pseudo-critical pressure for Trube, whose chart starts at a
+    integral is that of the compressibility not taken below ``floor`` (1/psi, not
+    negative), ``max(co, floor)``, and runs from ``p_ref`` to ``max(p, p_ref)``
+    (dimensionless; zero without ``p_ref``). Both methods give it exactly.
+    Vazquez-Beggs' ``co = A/p`` meets the floor at the pressure ``A/floor``: it
+    integrates to ``max(A, 0) ln(u/p_ref) + floor (p − u)``, with ``u`` that pressure
+    kept between ``p_ref`` and ``p``. Trube's chart, linear on log-log axes between its
+    lines, is integrated cell by cell (:func:`rodlift._interp.loglog_integral`). The
+    third value is the lowest pressure of the correlation, psia: that of Vazquez and
+    Beggs' data, and the pseudo-critical pressure for Trube, whose chart starts at a
     pseudo-reduced pressure of 1. ``stacklevel`` is that of the warnings, counted from
     here.
     """
@@ -815,8 +825,9 @@ def _compression_field(
         # co dp = cr dpr along the isotherm: ppc and tr do not depend on the pressure.
         top = np.maximum(p, p_ref)
         integral = loglog_integral(
-            tr, p_ref / ppc, top / ppc, _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR
-        )
+            tr, p_ref / ppc, top / ppc, _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR,
+            floor=floor * ppc,
+        )  # fmt: skip
         return co, integral, ppc
     if method == "vazquez_beggs":
         sg100 = _gas_sg_100_vazquez(sg, api, separator)
@@ -824,17 +835,25 @@ def _compression_field(
         co = np.asarray(a / (p * 1.0e5))
         lowest = np.full(co.shape, _VB_LOWEST_PRESSURE)
         # The fit turns negative for heavy, cool, gas-poor oils (outside its data). The
-        # published value is returned; BlackOil and the pump model floor it at zero.
+        # published value is returned; BlackOil and the pump model do not take it below
+        # the compressibility of the gas-free oil.
         if np.any(co < 0.0):
             warnings.warn(
                 "Vazquez-Beggs oil compressibility is negative here (heavy, cool, gas-poor "
-                "oil outside the correlation's data)",
+                "oil outside the correlation's data); BlackOil does not take it below that "
+                "of the gas-free oil",
                 CorrelationRangeWarning,
                 stacklevel=stacklevel,
             )
         if p_ref is None:
             return co, np.zeros(co.shape), lowest
-        integral = np.maximum(a, 0.0) / 1.0e5 * np.log(np.maximum(p, p_ref) / p_ref)
+        top = np.maximum(p, p_ref)
+        a_pos = np.maximum(a, 0.0) / 1.0e5
+        low = as_array(floor)
+        # Pressure at which A/p has fallen to the floor (never, without a floor).
+        meets = np.where(low > 0.0, a_pos / np.where(low > 0.0, low, 1.0), np.inf)
+        u = np.clip(meets, p_ref, top)
+        integral = a_pos * np.log(u / p_ref) + low * (top - u)
         return co, np.asarray(integral), lowest
     raise _unknown("oil compressibility", method)
 
@@ -858,16 +877,22 @@ def _undersaturated_compression(
     ``reference`` pressure (the bubble point) to ``pressure``,
     ``Bo = Bo(reference) · exp(−∫ co dp)``.
 
-    The compressibility is that of the correlation (:func:`oil_compressibility`),
-    floored at zero, for an oil whose ``bubble_point`` is at or above the lowest
-    pressure ``p_low`` of the correlation (see :func:`_compression_field`), and that of
-    the gas-free oil (:func:`dead_oil_compressibility`) for an oil whose bubble point is
-    atmospheric pressure. In between, the two are joined linearly in the bubble point,
-    ``co = (1 − w) c_dead + w max(c, 0)`` with ``w = (p_b − p_atm)/(p_low − p_atm)``: the
-    correlations were fitted to oils with gas, at pressures above ``p_low``, and their
-    ``A/p``-like rise at low pressure would compress an oil with little gas several
-    times as much as a dead oil. ``w`` does not depend on the pressure, so the
-    integral is that of each law, weighted.
+    The compressibility is that of the correlation (:func:`oil_compressibility`), not
+    taken below that of the gas-free oil ``c_dead``
+    (:func:`dead_oil_compressibility`), for an oil whose ``bubble_point`` is at or above
+    the lowest pressure ``p_low`` of the correlation (see :func:`_compression_field`),
+    and ``c_dead`` for an oil whose bubble point is atmospheric pressure. In between,
+    the two are joined linearly in the bubble point,
+    ``co = (1 − w) c_dead + w max(c, c_dead)`` with
+    ``w = (p_b − p_atm)/(p_low − p_atm)``: the correlations were fitted to oils with gas,
+    at pressures above ``p_low``, and their ``A/p``-like rise at low pressure would
+    compress an oil with little gas several times as much as a dead oil. ``w`` does not
+    depend on the pressure, so the integral is that of each law, weighted.
+
+    The floor is there because gas in solution makes an oil more compressible, not
+    less, while the correlations fall below the gas-free oil outside their data:
+    Vazquez and Beggs' turns negative for a cool heavy oil with little gas, and both
+    fall about as ``1/p`` with pressure (see :meth:`rodlift.pvt.BlackOil.properties`).
 
     Returns
     -------
@@ -889,14 +914,15 @@ def _undersaturated_compression(
     if np.any(live):
         args = (p, t, api_a, as_array(gas_sg), rs_f, p_ref, pb)
         p_l, t_l, api_l, sg_l, rs_l, ref_l, pb_l = (np.broadcast_to(a, shape)[live] for a in args)
+        dead_l = co[live]
         c_l, i_l, low_l = _compression_field(
-            p_l, t_l, api_l, sg_l, rs_l, ref_l, method=method, separator=separator,
-            stacklevel=3,
+            p_l, t_l, api_l, sg_l, rs_l, ref_l, floor=dead_l, method=method,
+            separator=separator, stacklevel=3,
         )  # fmt: skip
         # low_l is well above atmospheric pressure (Trube's pseudo-critical pressures are
         # above 200 psia).
         w_l = np.clip((pb_l - _P_ATM_PSI) / (low_l - _P_ATM_PSI), 0.0, 1.0)
-        co[live] = (1.0 - w_l) * co[live] + w_l * np.maximum(c_l, 0.0)
+        co[live] = (1.0 - w_l) * dead_l + w_l * np.maximum(c_l, dead_l)
         integral[live] = (1.0 - w_l) * integral[live] + w_l * i_l
     return as_array(units.per_psi_to_per_pa(co)), integral
 
@@ -936,9 +962,10 @@ def oil_compressibility(
     -------
     float or ndarray
         Oil compressibility at the given pressure, 1/Pa: the tangent value
-        ``−(1/V) dV/dp`` at constant temperature, which :class:`~rodlift.pvt.BlackOil`
-        integrates above the bubble point (joined to :func:`dead_oil_compressibility`
-        for an oil with little gas, see :meth:`~rodlift.pvt.BlackOil.properties`). The
+        ``−(1/V) dV/dp`` at constant temperature, as the correlation gives it.
+        :class:`~rodlift.pvt.BlackOil` integrates it above the bubble point, does not
+        take it below :func:`dead_oil_compressibility` and joins it to that value for an
+        oil with little gas (see :meth:`~rodlift.pvt.BlackOil.properties`). The
         Vazquez-Beggs value can be negative outside the range of its data (a warning is
         issued).
 
@@ -1003,8 +1030,19 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
     pressure and integrates it, ``exp[−F 10⁻⁵ (p − p_e)]``: the two differ by about
     ``(F 10⁻⁵ (p − p_e))²/2``, less than 0.1 % of the volume up to 20 MPa for 15 to
     45 °API below 420 K. :class:`~rodlift.pvt.BlackOil` compresses an oil without gas
-    with it, and joins it to the correlation of an oil with little gas (see
+    with it, joins it to the correlation of an oil with little gas, and does not take
+    the compressibility of an oil with gas below it (see
     :meth:`~rodlift.pvt.BlackOil.properties`).
+
+    Beyond the densities of its data the equation still holds for a bitumen: the
+    densities that Saryazdi [Saryazdi2012]_ measured on a gas-free bitumen of
+    1,018 kg/m³ at 60 °F (7.4 °API) from 0.1 to 10 MPa give mean compressibilities of
+    5.0 to 7.9 (10⁻¹⁰ 1/Pa) between 19 and 125 °C, and the equation is 1.1 % below to
+    5.5 % above them. Its value does not depend on the pressure, while the
+    compressibility of a dead crude oil falls as the pressure rises: by 12 % up to
+    20 MPa and by 21 % up to 40 MPa at 323 K, with the equation that Burgess et al.
+    [Burgess2018]_ fitted to their measured densities. The standard itself notes that
+    the mean compressibility could fall by about 0.00073 % per kPa.
 
     Parameters
     ----------

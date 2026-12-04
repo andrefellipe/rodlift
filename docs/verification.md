@@ -67,8 +67,8 @@ Every method is also checked against the reference implementation
 | Oil FVF: `standing`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
 | Oil compressibility: `trube` | ✅ | Trube (1957), Figs. 1–3 and Examples 1 and 2; Brill & Beggs (1991) Example 2.2 |
-| Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
-| Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %) |
+| Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991); McCain (1991, Eq. 11), who finds its values low at high pressure (see "Oil compressibility not below that of the gas-free oil" under Modelling choices) |
+| Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %). Beyond the densities of its data (681 to 934 kg/m³): 1.1 % below to 5.5 % above the mean compressibility of a gas-free bitumen of 1,018 kg/m³ between 0.1 and 10 MPa, from its densities measured at 19 to 125 °C (Saryazdi 2012, Table B-1) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
 | Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); the temperatures of Beggs & Robinson's data, 70 to 295 °F, outside which it warns (Brill & Mukherjee, p. 110) |
 | Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
@@ -272,6 +272,37 @@ documentation. Notable cases:
   (B_o = 1, no thermal expansion: 13 % too small at 45 °API and 420 K), while the pump
   chamber compressed it with Vazquez & Beggs' correlation evaluated with no gas and a
   gas gravity of zero, about ten times a dead oil's compressibility.
+- **Oil compressibility not below that of the gas-free oil**: gas in solution makes an
+  oil more compressible, not less, and both correlations go below the gas-free oil
+  outside their data. Vazquez & Beggs' A is negative for a cool heavy oil with little
+  gas, and their A/p falls with pressure, as Trube's chart does: McCain (1991, p. 267)
+  finds their values "generally low, by as much as 50% at high pressures", and notes
+  that the paper gives no temperature range for its data. Until 0.5.0 a negative value
+  was taken as zero, and a cool heavy oil got stiffer as gas was added: at 15 °API, a
+  gas gravity of 0.7, 290 K and 20 MPa, 5.5·10⁻¹⁰ 1/Pa without gas, nothing from 3.5 to
+  35 m³/m³ of gas (an incompressible oil), and 3.4·10⁻¹⁰ 1/Pa with 60 m³/m³. The
+  compressibility is now c_o = (1 − w) c_dead + w max(c, c_dead), with c the
+  correlation's value, c_dead the compressibility factor of API MPMS Chapter 11.2.1
+  and w the weight of the item above. The integral is exact across the pressure at
+  which the correlation meets c_dead: A/c_dead for Vazquez & Beggs, and cell by cell
+  for Trube's chart. Two sets of measured densities support it. A 19 °API oil
+  recombined with 96 to 207 scf/STB of methane, measured at 80 °F from four bubble
+  points up to 5,015 psia (Sharma 1990, Table 3), has mean compressibilities of 5.2 to
+  5.7 (10⁻⁶ 1/psi), larger with more gas: Vazquez & Beggs' correlation gives 0 to 31 %
+  of that compression, and c_dead, 4.16, gives 73 to 81 %. A gas-free bitumen of
+  1,018 kg/m³, far beyond the 934 kg/m³ at which the data of the standard end, has
+  the compressibility of its equation within −1.1 to +5.5 % (Saryazdi 2012, Table B-1;
+  0.1 to 10 MPa, 19 to 125 °C). No warning is issued where the correlation is positive
+  and below c_dead, which a typical oil reaches inside the pressures of the
+  correlations' data: at 37 MPa for a 30 °API oil with 500 scf/STB at 180 °F, whose
+  volume factor at 60 MPa is 0.5 % smaller than the correlation alone gives. The limit
+  of this choice is that c_dead does not depend on the pressure, as in the standard,
+  whose data end at 4.9 MPa and which notes that the mean compressibility "could
+  possibly decrease by about 0.00073 percent per kilopascal". The equation fitted by
+  Burgess, Bamgbade & Gamwo (2018) to the measured densities of a dead crude oil gives
+  a compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa at 323 K:
+  at such pressures c_dead is that much too large for an oil with little gas. The pump
+  chamber compresses its oil the same way.
 - **Trube's compressibility chart** (Trube 1957, Fig. 1) is held as a table of its nine
   lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
   and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and

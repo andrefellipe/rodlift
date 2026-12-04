@@ -330,10 +330,19 @@ def test_black_oil(cases: list[dict[str, Any]]) -> None:
         assert_close(got, ref, rtol, atol, name)
     if f["gor"] > 0.0 and f["correlations"]["oil_compressibility"] == "vazquez_beggs":
         # With co = A/p the reference's Bo = Bob exp[co (pb - p)] gives Bob, and rodlift
-        # compresses it by the integral of co from the bubble point: Bo = Bob (pb/p)^A.
+        # compresses it by the integral of co from the bubble point, where co is not
+        # taken below the compressibility of the gas-free oil: Bo = Bob (pb/p)^A up to
+        # the pressure at which A/p has fallen to it, and Bob (pb/u)^A exp[-c (p - u)]
+        # beyond that pressure u.
         above = ~saturated
         x = _col(cases, "inputs", "p")[above]  # psia
         pb, co, bo = (_col(cases, "outputs", name)[above] for name in ("pb", "co", "bo"))
-        integrated = bo * np.exp(np.maximum(co * x, 0.0) * np.log(pb / x) - co * (pb - x))
+        assert np.all(pb >= 126.0 + 14.696)  # no oil joined to the gas-free one here
+        a = np.maximum(co * x, 0.0)
+        gas_free = oil.dead_oil_compressibility(np.asarray(t)[above], f["api"])
+        dead = np.asarray(u.per_pa_to_per_psi(gas_free))
+        meets = np.clip(a / dead, pb, x)
+        compression = a * np.log(meets / pb) + dead * (x - meets)
+        integrated = bo * np.exp(-compression - co * (pb - x))
         own = np.asarray(BlackOil(**kwargs).properties(p, t).bo, dtype=float)[above]
         assert_close(own, integrated, rtol, atol, "bo of rodlift")

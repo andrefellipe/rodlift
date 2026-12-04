@@ -64,8 +64,9 @@ class ReferenceBlackOil(BlackOil):
     rodlift integrates the compressibility from the bubble point,
     ``Bo = Bob exp(−∫ co dp)``; the reference takes it at the pressure itself,
     ``Bo = Bob exp[co(p) (pb − p)]`` (Brill & Beggs 1991, p. 2-9b). The reference also
-    uses the compressibility correlation itself for an oil with little gas, which
-    rodlift joins to the compressibility of a dead oil, and gives an oil without gas a
+    uses the compressibility correlation itself, not taken below zero, where rodlift
+    does not take it below the compressibility of a dead oil and joins it to that for
+    an oil with little gas. It gives an oil without gas a
     constant volume, ``Bo = 1``, which its pump chamber compresses with Vazquez & Beggs'
     correlation evaluated with no gas and a gas gravity of zero. With this fluid the
     reference data still check every other property and what is computed from them.
@@ -93,6 +94,7 @@ class ReferenceBlackOil(BlackOil):
                 as_array(0.0 if gas_free else self.gas_sg),
                 as_array(units.m3_per_m3_to_scf_per_stb(rs)),
                 as_array(units.pa_to_psi(reference)),
+                floor=0.0,  # rodlift's own: the compressibility of the gas-free oil
                 method="vazquez_beggs" if gas_free else self.correlations.oil_compressibility,
                 separator=self.separator,
                 stacklevel=2,

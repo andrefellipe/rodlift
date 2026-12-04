@@ -33,6 +33,18 @@ each one has been checked.
   pressure has its compressibility joined to that of a gas-free crude oil (API MPMS
   Chapter 11.2.1); an oil without gas is the limit of one whose gas goes to zero, and
   is compressed from atmospheric pressure as a dead crude oil.
+- **Oil compressibility below that of the gas-free oil.** Gas in solution makes an oil
+  more compressible, so above the bubble point the compressibility of the oil is not
+  taken below that of its gas-free oil (API MPMS Chapter 11.2.1). The correlations go
+  below it outside their data. Vazquez and Beggs' is negative for a cool heavy oil
+  with little gas, and emits a `CorrelationRangeWarning`. Both fall with pressure and
+  pass the gas-free value, without a warning: Vazquez and Beggs' at about twice the
+  bubble point (37 MPa for a 30 °API oil with 89 m³/m³ of gas at 355 K), Trube's
+  chart at 1.7 to 3.7 times it for the oils tried. The gas-free value does not depend
+  on the pressure, while the compressibility of a dead crude oil falls by about 12 %
+  up to 20 MPa and 21 % up to 40 MPa: at such pressures it is that much too large for
+  an oil with little gas. A measured compressibility can be given as rows of a
+  `PVTTable` above its bubble point.
 - **Dead-oil viscosity of a cold oil.** The default correlation, Beggs and Robinson's,
   was fitted between 70 and 295 °F (21 to 146 °C). Below that it rises steeply: at
   60 °F a 30 °API oil has nine times the viscosity that Beal's or Glasø's correlation

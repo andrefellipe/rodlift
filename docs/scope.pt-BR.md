@@ -35,6 +35,19 @@ mostra, método por método, como cada um foi conferido.
   está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
   cru sem gás (API MPMS, Capítulo 11.2.1); um óleo sem gás é o limite de um cujo gás
   tende a zero, e é comprimido a partir da pressão atmosférica como um óleo morto.
+- **Compressibilidade do óleo abaixo da do óleo sem gás.** O gás em solução torna o
+  óleo mais compressível; por isso, acima do ponto de bolha, a compressibilidade do
+  óleo não fica abaixo da do seu óleo sem gás (API MPMS, Capítulo 11.2.1). As
+  correlações ficam abaixo dela fora dos seus dados. A de Vazquez e Beggs é negativa
+  para um óleo pesado e frio com pouco gás, e emite um `CorrelationRangeWarning`. As
+  duas caem com a pressão e passam pelo valor do óleo sem gás, sem aviso: a de Vazquez
+  e Beggs em cerca de duas vezes o ponto de bolha (37 MPa para um óleo de 30 °API com
+  89 m³/m³ de gás a 355 K), a carta de Trube em 1,7 a 3,7 vezes o ponto de bolha dos
+  óleos testados. O valor do óleo sem gás não depende da pressão, enquanto a
+  compressibilidade de um óleo morto cai cerca de 12 % até 20 MPa e 21 % até 40 MPa:
+  nessas pressões ele é grande demais, nessa proporção, para um óleo com pouco gás.
+  Uma compressibilidade medida pode ser dada como linhas de uma `PVTTable` acima do
+  ponto de bolha.
 - **Viscosidade do óleo morto de um óleo frio.** A correlação padrão, a de Beggs e
   Robinson, foi ajustada entre 70 e 295 °F (21 a 146 °C). Abaixo disso ela cresce muito
   depressa: a 60 °F, um óleo de 30 °API tem nove vezes a viscosidade dada pela

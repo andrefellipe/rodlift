@@ -9,7 +9,8 @@ Oil density and the split of the gas into free and dissolved gas follow Brill an
 Mukherjee [BrillMukherjee1999]_, Secs. B.3.3-B.3.4 (Eqs. B-30 to B-35), also given by
 Brill and Beggs [BrillBeggs1991]_, Secs. 2.9-2.10, pp. 2-28 to 2-30. Above the bubble
 point the oil is compressed by the integral of its compressibility ([Trube1957]_,
-[SpiveyValkoMcCain2007]_; see :meth:`BlackOil.properties`).
+[SpiveyValkoMcCain2007]_), which is not taken below that of the gas-free oil
+([McCain1991]_, [Burgess2018]_, [Sharma1990]_; see :meth:`BlackOil.properties`).
 
 References
 ----------
@@ -23,6 +24,17 @@ References
    "Applications of the coefficient of isothermal compressibility to various reservoir
    situations with new correlations for each situation." *SPE Reservoir Evaluation &
    Engineering*, 10(1), 43-49. https://doi.org/10.2118/96415-PA
+.. [McCain1991] McCain, W.D. Jr. (1991). "Reservoir-fluid property correlations: state
+   of the art." *SPE Reservoir Engineering*, 6(2), 266-272.
+   https://doi.org/10.2118/18571-PA
+.. [Burgess2018] Burgess, W.A., Bamgbade, B.A. and Gamwo, I.K. (2018). "Experimental and
+   predictive PC-SAFT modeling results for density and isothermal compressibility for
+   two crude oil samples at elevated temperatures and pressures." *Fuel*, 218, 385-395.
+   Accepted manuscript: https://www.osti.gov/biblio/1419429
+.. [Sharma1990] Sharma, G.D. (1990). *Development of Effective Gas Solvents Including
+   Carbon Dioxide for the Improved Recovery of West Sak Oil*. Final report
+   DOE/FE/61114-2, University of Alaska Fairbanks (Tables 2 and 3).
+   https://www.osti.gov/biblio/6934663
 """
 
 from __future__ import annotations
@@ -227,12 +239,12 @@ class FluidProperties:
         Oil formation volume factor, m³/m³.
     oil_compressibility
         Isothermal compressibility of the undersaturated oil, ``−(1/Bo) dBo/dp``, 1/Pa:
-        the correlation's value at the pressure, taken as zero where the fit is
-        negative, joined to the compressibility of a dead oil for an oil with little or
-        no gas (see :meth:`BlackOil.properties`). With a :class:`PVTTable` it is the
-        slope of the table between the bubble point and the last row, and the
-        correlation's value beyond. It is the slope of ``bo`` at every pressure above the
-        bubble point. NaN where the oil is saturated.
+        the correlation's value at the pressure, not taken below the compressibility of
+        the gas-free (dead) oil, and joined to it for an oil with little or no gas (see
+        :meth:`BlackOil.properties`). With a :class:`PVTTable` it is the slope of the
+        table between the bubble point and the last row, and that value beyond. It is
+        the slope of ``bo`` at every pressure above the bubble point. NaN where the oil
+        is saturated.
     dead_oil_viscosity, oil_viscosity
         Dead-oil and in-situ oil viscosity, Pa·s.
     oil_density
@@ -772,13 +784,34 @@ class BlackOil:
         oil, ``c_dead`` (:func:`rodlift.pvt.oil.dead_oil_compressibility`), linearly in
         the bubble point:
 
-        ``co = (1 − w) c_dead + w max(c, 0)``, with ``w = (pb − p_atm)/(p_low − p_atm)``
+        ``co = (1 − w) c_dead + w max(c, c_dead)``, with
+        ``w = (pb − p_atm)/(p_low − p_atm)``
 
         between 0 and 1, and ``c`` the correlation's value. An oil without gas
         (``gor = 0``) is the limit of one whose gas goes to zero: its bubble point is
         atmospheric pressure, its volume factor there that of the oil-FVF correlation
         without gas (the dead oil that any fluid leaves at atmospheric pressure), and it
         is compressed above it with ``c_dead``.
+
+        The correlation's value is not taken below ``c_dead``: gas in solution makes an
+        oil more compressible, not less, and both correlations fall below the gas-free
+        oil outside their data. Vazquez and Beggs' ``A`` is negative for a cool heavy oil
+        with little gas (a :class:`~rodlift.exceptions.CorrelationRangeWarning` says
+        so), and their ``A/p`` keeps falling with pressure, as Trube's chart does:
+        McCain [McCain1991]_ finds their values "generally low, by as much as 50% at
+        high pressures". A 30 °API oil with 89 m³/m³ of gas at 355 K has the
+        correlation's value up to about 37 MPa, where it has fallen to ``c_dead``, and
+        ``c_dead`` from there on. The integral is exact across that pressure for both
+        correlations.
+
+        ``c_dead`` is taken as independent of pressure, as in the standard it comes
+        from, whose data end at 4.9 MPa. For a dead crude oil at 323 K, the equation
+        that Burgess et al. [Burgess2018]_ fitted to their measured densities gives a
+        compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa: at
+        such pressures ``c_dead`` is too large by about that much for an oil with little
+        gas. An oil with more gas is more compressible than its gas-free oil: a
+        19 °API oil with 17 to 37 m³/m³ of methane at 300 K, whose density Sharma
+        [Sharma1990]_ measured up to 35 MPa, by 24 to 36 % of ``c_dead``.
 
         Examples
         --------

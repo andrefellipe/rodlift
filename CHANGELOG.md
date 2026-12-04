@@ -338,6 +338,58 @@ All notable changes to this project are documented here. The format follows
     (`Correlations(dead_oil_viscosity="beal")`) or give measured viscosities
     (`"astm_d341"`, `"singh"`). The values are unchanged. Compositions refused or
     reported are described above.
+- **An oil with gas was less compressible than the same oil without it** (#154).
+  Vazquez & Beggs' compressibility, `co = A/p`, has a negative `A` for a cool heavy
+  oil with little gas, outside its data. `oil_compressibility` returns that value with
+  a warning; `BlackOil` and the pump chamber took it as zero. An oil without gas has
+  the compressibility of a dead crude oil (#124), so such an oil got stiffer as gas
+  was added: at 15 °API, a gas gravity of 0.7, 290 K and 20 MPa it had 5.5e-10 1/Pa
+  without gas, 1.4e-10 with 2 m³/m³, nothing at all from 3.5 to 35 m³/m³ (an
+  incompressible oil) and 3.4e-10 with 60 m³/m³, where the fit is positive again. Gas
+  in solution makes an oil more compressible, not less. Both correlations also fall
+  with pressure, about as 1/p, and pass below the gas-free oil inside the pressures of
+  their data; McCain (1991) finds Vazquez & Beggs' values "generally low, by as much
+  as 50% at high pressures". The compressibility of an undersaturated oil is now not
+  taken below that of its gas-free oil, `dead_oil_compressibility` (API MPMS Chapter
+  11.2.1): `co = (1 − w) c_dead + w max(c, c_dead)`, with the weight `w` of #124. The
+  integral that gives Bo is exact across the pressure at which the correlation meets
+  the gas-free value, for `A/p` and for Trube's chart, and the compressibility
+  reported is still the slope of `bo`. `oil_compressibility` returns the correlation's
+  own value, as before, and the pump chamber follows the fluid model. Two published
+  sets of measured densities support the choice (`docs/verification.md`): a 19 °API
+  oil with 96 to 207 scf/STB of methane at 80 °F (Sharma 1990) is 24 to 36 % more
+  compressible than the gas-free value, and the correlation alone gave 0 to 31 % of
+  its measured compression; a gas-free bitumen of 1,018 kg/m³ (Saryazdi 2012), far
+  beyond the densities of the standard's data, has the compressibility of its
+  equation within −1.1 to +5.5 %. The gas-free value does not depend on the pressure,
+  although that of a dead crude oil falls by about 12 % up to 20 MPa and 21 % up to
+  40 MPa: a limit that is now documented (`docs/scope.md`; #163). **Results with
+  undersaturated oil change** where the correlation's value was below that of the
+  gas-free oil:
+  - *Cool heavy oils.* That 15 °API oil with 3.5 m³/m³ of gas loses 1.0 % of its volume
+    from its bubble point to 20 MPa, and none before. A 1,500 m well with it at 290 to
+    300 K ends 0.3 % higher (19.03 → 19.09 MPa with 2 MPa at the wellhead; 22.67 →
+    22.74 MPa with 20 m³/m³ of gas and 8 MPa). In the pump chamber the oil is
+    compressed by 0.5 % between 1.5 and 11 MPa, where the plunger stood still while
+    the load passed between the tubing and the rods: in a 1,500 m well the liquid rate
+    rises by 0.08 %, the peak polished-rod load falls by 0.3 % and the minimum load by
+    1.0 %.
+  - *High pressures.* Vazquez & Beggs' correlation passes the gas-free value at about
+    twice the bubble point (2.1 to 2.5 times for six oils of 22 to 45 °API), Trube's
+    chart at 1.7 to 3.7 times. A 30 °API oil with 500 scf/STB of gas at 180 °F
+    (bubble point 16.9 MPa) is as before up to 37 MPa; its Bo is 0.18 % lower at
+    50 MPa, 0.5 % at 60 MPa and 1.4 % at 80 MPa. A 22 °API oil with 200 scf/STB at
+    150 °F (bubble point 9.8 MPa) changes from 21 MPa on: 0.13 % at 30 MPa and 0.44 %
+    at 40 MPa, and the bottomhole pressure of a 4,000 m well with it and 12 MPa at the
+    wellhead rises by 0.10 % (45.98 → 46.03 MPa). The documented 2,000 m well is
+    unchanged.
+  - *Pump runs with oil taken in above its bubble point.* The chamber of a 30 °API oil
+    with 5 m³/m³ of gas is compressed by 1.64 % between 1.5 and 11 MPa (1.62 % before),
+    and the liquid rate of a 1,500 m well changes by 0.01 %.
+  - *The warning* of a negative fit now ends with "BlackOil does not take it below
+    that of the gas-free oil". The comparisons with the reference implementation,
+    which takes the correlation as zero where it is negative, are made with that law
+    and are unchanged.
 
 ### Changed
 

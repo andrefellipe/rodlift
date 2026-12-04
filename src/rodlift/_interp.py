@@ -96,6 +96,8 @@ def loglog_integral(
     zp: ArrayLike,
     log10_xp: ArrayLike,
     log10_table: ArrayLike,
+    *,
+    floor: ArrayLike = 0.0,
 ) -> FloatArray:
     """Exact integral over ``x`` of a log-log chart, ``10**interp2(z, log10 x, ...)``.
 
@@ -106,6 +108,11 @@ def loglog_integral(
     ``[x_lo, x_hi]`` inside a cell the integral is ``a f(a) L φ((b + 1) L)``, with
     ``L = ln(c/a)`` and ``φ(w) = (eʷ − 1)/w``, a form that needs no special case at
     ``b = −1``. Every term is non-negative, so the sum over the cells has no cancellation.
+
+    With a ``floor`` the integrand is ``max(f, floor)``. A power of ``x`` crosses the
+    floor at most once in a cell, so each cell is split there: the power is integrated
+    on the side where it is above the floor, and the floor times the width of the other
+    side is added. Both terms are non-negative too.
 
     Parameters
     ----------
@@ -118,8 +125,13 @@ def loglog_integral(
         The chart, as :func:`interp2` takes it: rows at ``zp``, columns at
         ``log10_xp`` (log10 of the abscissa) and ``log10_table``, log10 of the charted
         value, of shape ``(len(zp), len(log10_xp))``. Any order, distinct values.
+    floor
+        Lowest value of the integrand, not negative, broadcast with ``z``. Default: 0,
+        the chart as it is.
     """
-    za, lo, hi = np.broadcast_arrays(as_array(z), as_array(x_lo), as_array(x_hi))
+    za, lo, hi, low = np.broadcast_arrays(
+        as_array(z), as_array(x_lo), as_array(x_hi), as_array(floor)
+    )
     zpa, xpa, tab = as_array(zp), as_array(log10_xp), as_array(log10_table)
     zo, xo = np.argsort(zpa), np.argsort(xpa)
     zpa, xpa, tab = zpa[zo], xpa[xo], tab[np.ix_(zo, xo)]
@@ -134,9 +146,24 @@ def loglog_integral(
     upper = np.concatenate((knots[1:-1], [np.inf]))
     s_lo = np.clip(np.log(lo)[..., None], lower, upper)
     s_hi = np.clip(np.log(hi)[..., None], lower, upper)
-    span = s_hi - s_lo  # zero in the cells that the interval does not reach
     ln_f = np.log(10.0) * row[..., :-1] + slope * (s_lo - knots[:-1])  # ln f at s_lo
+    # Where the power meets the floor in each cell: beyond the cell if it does not.
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ln_low = np.log(low)[..., None]  # -inf without a floor
+        cross = s_lo + (ln_low - ln_f) / slope
+    above = ln_f >= ln_low  # at s_lo, which decides for a flat cell
+    cross = np.where(slope == 0.0, np.where(above, np.inf, -np.inf), cross)
+    cross = np.clip(cross, s_lo, s_hi)
+    falling = slope <= 0.0  # the power is above the floor before the crossing
+    a_lo = np.where(falling, s_lo, cross)
+    a_hi = np.where(falling, cross, s_hi)
+    span = a_hi - a_lo  # zero in the cells that the interval does not reach
     w = (slope + 1.0) * span
     safe = np.where(w == 0.0, 1.0, w)
     phi = np.where(w == 0.0, 1.0, np.expm1(safe) / safe)
-    return np.asarray(np.sum(np.exp(ln_f + s_lo) * span * phi, axis=-1), dtype=np.float64)
+    power = np.exp(ln_f + slope * (a_lo - s_lo) + a_lo) * span * phi
+    # The rest of the cell, at the floor: its width in x.
+    b_lo = np.where(falling, cross, s_lo)
+    b_hi = np.where(falling, s_hi, cross)
+    flat = low[..., None] * np.exp(b_lo) * np.expm1(b_hi - b_lo)
+    return np.asarray(np.sum(power + flat, axis=-1), dtype=np.float64)
