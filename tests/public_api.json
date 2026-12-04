@@ -53,6 +53,21 @@
   }
  },
  "rodlift.flow": {
+  "CorrelationLimits": {
+   "fields": [
+    "inclination",
+    "developed_for"
+   ],
+   "init": [
+    "inclination:POSITIONAL_OR_KEYWORD",
+    "developed_for:POSITIONAL_OR_KEYWORD"
+   ],
+   "members": {
+    "covers_inclination": [
+     "inclination:POSITIONAL_OR_KEYWORD"
+    ]
+   }
+  },
   "CorrelationName": {
    "literal": [
     "poettmann_carpenter",
@@ -178,6 +193,9 @@
    }
   },
   "available_correlations": [],
+  "correlation_limits": [
+   "name:POSITIONAL_OR_KEYWORD"
+  ],
   "friction": "module",
   "get_correlation": [
    "name:POSITIONAL_OR_KEYWORD"

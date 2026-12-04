@@ -19,7 +19,7 @@ from rodlift.exceptions import (
     RodliftWarning,
     UnitsWarning,
 )
-from rodlift.flow import CorrelationName
+from rodlift.flow import CorrelationName, correlation_limits
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
 from rodlift.pvt import BlackOil, Correlations
 from rodlift.traverse import (
@@ -52,6 +52,18 @@ def _traverse(**kw: Any) -> TraverseResult:
     rate = args.pop("rate", RATE)
     p = args.pop("p", 1.5e6)
     return pressure_traverse(pipe, fluid, liquid_rate=rate, pressure=p, **args)
+
+
+OUTSIDE = "outside its range of pipe inclinations"
+
+
+def _outside_its_inclinations(
+    method: str, inclination: float = math.pi / 2
+) -> contextlib.AbstractContextManager[Any]:
+    """Expect the warning of a method used outside its inclinations, and only there."""
+    if correlation_limits(method).covers_inclination(inclination):
+        return contextlib.nullcontext()
+    return pytest.warns(CorrelationRangeWarning, match=OUTSIDE)
 
 
 # --------------------------------------------------------------------------- #
@@ -123,9 +135,13 @@ def test_round_trip_down_and_up() -> None:
 @pytest.mark.parametrize("method", ["beggs_brill", "hagedorn_brown_modified", "duns_ros", "eaton"])
 def test_pressure_monotonic_in_vertical_well(method: str) -> None:
     if method == "eaton":
-        # With the gas of this well Eaton's friction chart is on its straight line.
-        with pytest.warns(CorrelationRangeWarning, match="on its straight line"):
+        # With the gas of this well Eaton's friction chart is on its straight line, and
+        # a method for pipelines says that a vertical well is outside its inclinations.
+        with pytest.warns(CorrelationRangeWarning) as record:
             r = _traverse(start="outlet", method=method)
+        said = [str(w.message) for w in record]
+        assert sum(OUTSIDE in text for text in said) == 1
+        assert all(OUTSIDE in text or "on its straight line" in text for text in said)
     else:
         r = _traverse(start="outlet", method=method)
     p = np.asarray(r.pressure)
@@ -259,16 +275,16 @@ def test_correlation_domain_error_stops_traverse(monkeypatch: pytest.MonkeyPatch
     import rodlift.traverse.march as march  # noqa: PLC0415
 
     calls = {"n": 0}
-    real = march.pressure_gradient  # type: ignore[attr-defined]
+    real = march._gradient  # type: ignore[attr-defined]
 
-    def failing(state: Any, *, method: Any) -> Any:
+    def failing(state: Any, method: Any) -> Any:
         calls["n"] += 1
         if calls["n"] > 40:
             msg = "outside the method's domain"
             raise CorrelationDomainError(msg)
-        return real(state, method=method)
+        return real(state, method)
 
-    monkeypatch.setattr(march, "pressure_gradient", failing)
+    monkeypatch.setattr(march, "_gradient", failing)
     with pytest.warns(RodliftWarning, match="domain"):
         r = _traverse(start="outlet")
     assert r.status == "out_of_correlation_domain"
@@ -282,11 +298,18 @@ FLOWLINE = Pipe.straight(300.0, 0.0, 0.05)
 
 
 def _gassy(**kw: Any) -> TraverseResult:
+    """A gassy stream in a level line, with a method that has the kinetic-energy term.
+
+    Hagedorn & Brown is a method for wells, and says that a level line is outside its
+    inclinations. That is not the subject of these tests and is left out of them.
+    """
     args: dict[str, Any] = {"method": "hagedorn_brown", **kw}
-    return pressure_traverse(
-        FLOWLINE, GASSY, liquid_rate=150.0 / 86400.0, inlet_temperature=300.0,
-        outlet_temperature=300.0, **args,
-    )  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", f".*{OUTSIDE}", CorrelationRangeWarning)
+        return pressure_traverse(
+            FLOWLINE, GASSY, liquid_rate=150.0 / 86400.0, inlet_temperature=300.0,
+            outlet_temperature=300.0, **args,
+        )  # fmt: skip
 
 
 def test_flow_beyond_critical_stops_the_traverse() -> None:
@@ -353,14 +376,15 @@ def test_flagged_gradient_stops_the_traverse_before_its_segment(
 ) -> None:
     import rodlift.traverse.march as march  # noqa: PLC0415
 
-    real = march.pressure_gradient  # type: ignore[attr-defined]
+    real = march._gradient  # type: ignore[attr-defined]
     calls = {"n": 0}
 
-    def flagged(state: Any, *, method: Any) -> Any:
+    def flagged(state: Any, method: Any) -> Any:
         calls["n"] += 1
-        return dataclasses.replace(real(state, method=method), critical_flow=calls["n"] > 60)
+        result, outside = real(state, method)
+        return dataclasses.replace(result, critical_flow=calls["n"] > 60), outside
 
-    monkeypatch.setattr(march, "pressure_gradient", flagged)
+    monkeypatch.setattr(march, "_gradient", flagged)
     with pytest.warns(RodliftWarning, match="critical"):
         r = _traverse(start="outlet")
     assert r.status == "critical_flow"
@@ -543,8 +567,10 @@ def test_mukhopadhyay_equations_as_published() -> None:
 def test_segment_solver_converges_in_few_iterations(method: CorrelationName, start: str) -> None:
     p = 15e6 if start == "inlet" else 1.0e6
     fluid = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.3)
-    r = _traverse(start=start, p=p, method=method, fluid=fluid)
-    tight = _traverse(start=start, p=p, method=method, fluid=fluid, tolerance=1e-12)
+    with _outside_its_inclinations(method):  # Dukler's method in a vertical well
+        r = _traverse(start=start, p=p, method=method, fluid=fluid)
+    with _outside_its_inclinations(method):
+        tight = _traverse(start=start, p=p, method=method, fluid=fluid, tolerance=1e-12)
     assert r.status == tight.status == "ok"
     # Plain substitution followed by secant steps (a damped iteration needs ~15-20).
     assert max(r.iterations) <= 5
@@ -823,3 +849,70 @@ def test_step_control_stops_where_the_pipe_does_not_allow_the_flow() -> None:
     assert chosen.end_pressure == pytest.approx(101_325.0, rel=0.02)
     assert equal.end_pressure > 2.0 * 101_325.0
     assert equal.distance[-1] <= chosen.distance[-1] <= equal.distance[-1] + 40.0
+
+
+# --------------------------------------------------------------------------- #
+# Methods outside their pipe inclinations (#72)
+# --------------------------------------------------------------------------- #
+DOWNWARD = Pipe.straight(2000.0, -math.pi / 2, 0.062)
+
+
+@pytest.mark.parametrize("segments", [30, None])
+@pytest.mark.parametrize("method", ["hagedorn_brown_modified", "duns_ros", "orkiszewski"])
+def test_downward_traverse_with_a_method_for_wells_says_so_once(
+    method: CorrelationName, segments: int | None
+) -> None:
+    """Oil, water and gas flowing 2,000 m down a tubing, with a method for upward flow.
+
+    The traverse computes, with the status ``"ok"`` as before, and now says once, at the
+    line that called it, that the method is outside its inclinations.
+    """
+    with pytest.warns(CorrelationRangeWarning) as record:
+        r = _traverse(pipe=DOWNWARD, start="inlet", p=5.0e6, method=method, segments=segments)
+    assert r.status == "ok"
+    assert len(record) == 1
+    assert str(record[0].message) == (
+        f"{method} was developed for upward flow in vertical wells and is used here "
+        f"{OUTSIDE}, 45° to 90° from the horizontal in the direction of flow"
+    )
+    assert record[0].filename == __file__
+
+
+@pytest.mark.parametrize("method", ["beggs_brill", "beggs_brill_palmer", "mukherjee_brill"])
+def test_downward_traverse_with_a_method_for_any_inclination_says_nothing(
+    method: CorrelationName,
+) -> None:
+    r = _traverse(pipe=DOWNWARD, start="inlet", p=5.0e6, method=method)
+    assert r.status == "ok"
+    assert r.end_pressure > 5.0e6
+
+
+def test_one_section_outside_the_inclinations_is_enough() -> None:
+    """A well and its flowline with a method for pipelines: the well is outside."""
+    pipe = Pipe(
+        (
+            PipeSection(length=1500.0, inclination=math.pi / 2, diameter=0.062),
+            PipeSection(length=800.0, inclination=0.0, diameter=0.062),
+        )
+    )
+    with pytest.warns(CorrelationRangeWarning) as record:
+        r = _traverse(pipe=pipe, start="outlet", method="dukler")
+    assert r.status == "ok"
+    assert [OUTSIDE in str(w.message) for w in record] == [True]
+    # The flowline alone is inside them, level or rising, and outside as it descends.
+    line: dict[str, Any] = {"start": "outlet", "method": "dukler"}
+    assert _traverse(pipe=Pipe.straight(800.0, 0.0, 0.062), **line).status == "ok"
+    rising = Pipe.straight(800.0, math.radians(5.0), 0.062)
+    assert _traverse(pipe=rising, **line).status == "ok"
+    with pytest.warns(CorrelationRangeWarning, match=OUTSIDE) as record:
+        r = _traverse(pipe=Pipe.straight(800.0, math.radians(-5.0), 0.062), **line)
+    assert r.status == "ok"
+    assert len(record) == 1
+
+
+def test_traverse_of_liquid_alone_says_nothing_of_the_inclinations() -> None:
+    """Without gas the gradient is that of single-phase flow, whatever the method."""
+    dead = BlackOil(api=32.0, gas_sg=0.75, gor=0.0, water_cut=0.3)
+    r = _traverse(pipe=DOWNWARD, start="inlet", p=5.0e6, method="hagedorn_brown", fluid=dead)
+    assert r.status == "ok"
+    assert np.all(r.holdup == 1.0)

@@ -181,6 +181,26 @@ documentation. Notable cases:
   `RodString(density=..., elastic_modulus=..., weight_factor=...)`.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Pipe inclinations of each correlation** (`correlation_limits`). The ranges are a
+  convention of rodlift: no paper gives a limit in degrees, except the 9° from the
+  horizontal of the tests of Guzhov et al. (Brill & Beggs 1991, p. 5-19). They follow
+  what Brill & Beggs report. The methods for vertical wells are taken to directional
+  wells with the vertical distance in the hydrostatic term, which "assumes ... that
+  liquid holdup is independent of pipe inclination angle", an assumption that Beggs &
+  Brill found invalid, and for a well 64° from the vertical on average "it would be
+  more reasonable to assume that horizontal correlations would apply" (p. 5-3). "None
+  of the vertical flow correlations developed specifically for upward flow can be used
+  for downward flow" (p. 3-80). The horizontal methods "can be used for pipelines with
+  small deviations from horizontal", but "pressure recovery in the downhill sections
+  must be ignored" (p. 5-12), since "the holdup correlations developed for horizontal
+  flow do not apply" there (p. 5-32). rodlift therefore takes 45° to 90° upward for
+  the methods for wells and 0° to 45° upward for those for pipelines, and warns
+  outside; it still computes there, with the hydrostatic term of the method's holdup,
+  where the books would ignore the recovery of a descent. Griffith, Lau, Hon & Pearson
+  give their drift coefficient for pipes from horizontal to vertical, and are taken
+  from 0° to 90°. Guzhov's holdup for descending sections (Eqs. 5.22 and 5.23 of the
+  same book) is not implemented, so the method is taken from 0° to 9°. The single-phase
+  handover and the correlation functions themselves (`get_correlation`) do not warn.
 - **Beggs & Brill, normalising friction factor.** The original method takes the
   smooth-pipe curve, `f_n = 1/[2 log(Re/(4.5223 log Re − 3.8215))]²`, and `64/Re` below
   a Reynolds number of 2000 (Brill & Beggs 1991, Eq. 3.87): `beggs_brill` does not use
@@ -235,7 +255,7 @@ documentation. Notable cases:
   one for each section is rodlift's extension to a pipe of several sizes, and to a
   level line after the wellhead, which their wells did not have.
 - **Hasan & Kabir in downward flow** is outside the model: slip uses its horizontal limit
-  and a warning is issued.
+  and the warning of a method outside its inclinations is issued.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
   Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
 - **Chew & Connally above Rs = 1600 scf/STB** (the end of the authors' table): A and b

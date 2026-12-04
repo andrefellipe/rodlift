@@ -99,6 +99,42 @@ mostra, método por método, como cada um foi conferido.
   inclinados, somam um termo hidrostático calculado com o seu holdup, o que os seus
   autores não testaram. Os mapas mecanicistas de padrões de escoamento fornecem apenas o
   nome do padrão; eles não alteram o gradiente de nenhuma correlação.
+- **Inclinações do tubo em cada correlação.** Cada método foi feito a partir de ensaios
+  em certas inclinações. `correlation_limits` fornece a faixa em que um método é usado
+  sem aviso, em ângulos a partir da horizontal no sentido do escoamento:
+
+    - 45° a 90°, escoamento ascendente a até 45° da vertical, para os métodos feitos
+      para poços: Poettmann & Carpenter, Baxendell & Thomas, Fancher & Brown, Hagedorn &
+      Brown (os dois), Duns & Ros, Orkiszewski (os dois), Chierici, Aziz, Govier &
+      Fogarasi, e Hasan & Kabir;
+    - 0° a 90° para Griffith, Lau, Hon & Pearson, um método para escoamento ascendente
+      em tubos inclinados e verticais;
+    - 0° a 45°, tubos horizontais e ascendentes, para os métodos feitos para dutos:
+      Dukler com cada um dos seus quatro holdups, Eaton, Lockhart & Martinelli, Olujić,
+      Yocum e Oliemans; e 0° a 9° para Guzhov, as inclinações dos seus ensaios;
+    - qualquer inclinação, ascendente ou descendente, para Beggs & Brill (as duas
+      variantes) e Mukherjee & Brill, feitos a partir de ensaios em todos os ângulos.
+
+    Fora da sua faixa, um método ainda fornece um gradiente, com um
+    `CorrelationRangeWarning`, uma só vez em um perfil de pressão. O escoamento de uma
+    fase sozinha é escoamento monofásico, qualquer que seja o método, e não gera aviso.
+    Os 45° entre os métodos para poços e os métodos para dutos são uma convenção deste
+    pacote, não um limite de algum artigo, e um método não é exato de um lado e errado
+    do outro. Um método para poços verticais é levado a um poço desviado com a distância
+    vertical no termo hidrostático, como se o holdup não dependesse da inclinação; Brill
+    & Beggs (1991) relatam que a 15 ou 20° da vertical o holdup já pode ser bem maior do
+    que em um tubo vertical, e que, para um poço a 64° da vertical em média, os métodos
+    para escoamento horizontal são a escolha mais razoável. Nenhum método feito para
+    escoamento ascendente se aplica ao escoamento descendente, em que o líquido tende a
+    andar à frente do gás e o holdup fica, na maioria dos casos, abaixo do holdup sem
+    escorregamento. Em um poço de injeção ou em uma linha descendente, os métodos para
+    poços e para dutos usam o holdup do escoamento ascendente ou do horizontal, em geral
+    alto demais para uma descida, e superestimam a pressão que a descida devolve. Para
+    um tubo descendente use `beggs_brill`, `beggs_brill_palmer` ou `mukherjee_brill`,
+    cujos ensaios incluíram o escoamento descendente, com a ressalva de Brill & Beggs de
+    que a previsão do escoamento descendente é "um tanto questionável". Para um duto em
+    terreno acidentado use um tubo horizontal com `flanigan_rise`, que conta as subidas
+    e nenhuma recuperação de pressão nas descidas.
 - **Não há modelo de escoamento crítico.** Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por `1 − E_k`, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética `E_k` é limitado a 0,95. Um gradiente calculado

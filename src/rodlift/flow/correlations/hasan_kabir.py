@@ -14,11 +14,9 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Final
 
 from rodlift import units
-from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     G_FT,
     GC,
@@ -170,22 +168,13 @@ def hasan_kabir(state: FlowState) -> GradientResult:
         If the gas is not lighter than the liquid (the rise velocities and the
         flow-pattern transitions take roots of ``ρ_L − ρ_g``).
 
-    Warns
-    -----
-    CorrelationRangeWarning
-        For downward flow, which is outside the model: the slip relations then use their
-        horizontal limit (no bubble flow, no Taylor-bubble rise), and the hydrostatic term
-        the actual inclination.
+    Downward flow is outside the model: the slip relations then use their horizontal
+    limit (no bubble flow, no Taylor-bubble rise), and the hydrostatic term the actual
+    inclination. :func:`rodlift.flow.pressure_gradient` and a traverse warn of it, as of
+    any pipe more than 45° from the vertical (:func:`rodlift.flow.correlation_limits`).
     """
     s = to_field(state)
     require_lighter_gas(s, "Hasan & Kabir")
-    if s.theta < 0.0:
-        warnings.warn(
-            "Hasan & Kabir is a model for upward flow; downward flow uses its horizontal "
-            "limit for slip",
-            CorrelationRangeWarning,
-            stacklevel=2,
-        )
     regime = _regime(s)
     g = _annular(s) if regime == FlowRegime.ANNULAR else _drift_flux(s, regime)
     return to_result(g)

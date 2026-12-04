@@ -12,7 +12,13 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift.exceptions import InvalidInputError, RodliftWarning
-from rodlift.flow import CorrelationName, FlowState, available_correlations, pressure_gradient
+from rodlift.flow import (
+    CorrelationName,
+    FlowState,
+    available_correlations,
+    correlation_limits,
+    pressure_gradient,
+)
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.pvt import BlackOil
 from rodlift.traverse import Pipe, PipeSection, pressure_traverse
@@ -184,10 +190,15 @@ def test_mass_rates_follow_the_flow_area() -> None:
 
 
 def test_flow_area_of_the_pipe_changes_nothing() -> None:
-    """Every correlation: the area of the circular pipe, given in so many words."""
-    explicit = state(flow_area=math.pi * 0.04**2 / 4.0)
+    """Every correlation: the area of the circular pipe, given in so many words.
+
+    Each method in the steepest pipe of its range of inclinations: a vertical well, or
+    a line that rises at 45° or at 9°.
+    """
     for method in available_correlations():
-        a = pressure_gradient(state(), method=method)
+        steepest = correlation_limits(method).inclination[1]
+        a = pressure_gradient(state(inclination=steepest), method=method)
+        explicit = state(inclination=steepest, flow_area=math.pi * 0.04**2 / 4.0)
         b = pressure_gradient(explicit, method=method)
         assert b.total == pytest.approx(a.total, rel=1e-12), method
         assert b.holdup == pytest.approx(a.holdup, rel=1e-12), method
@@ -195,8 +206,9 @@ def test_flow_area_of_the_pipe_changes_nothing() -> None:
 
 def test_correlations_based_on_the_mass_rate_see_the_flow_area() -> None:
     """Eaton's friction factor is correlated with the mass rates: more area, more of them."""
-    a = pressure_gradient(state(), method="eaton")
-    b = pressure_gradient(state(flow_area=2.0 * math.pi * 0.04**2 / 4.0), method="eaton")
+    level = {"inclination": 0.0}
+    a = pressure_gradient(state(**level), method="eaton")
+    b = pressure_gradient(state(flow_area=2.0 * math.pi * 0.04**2 / 4.0, **level), method="eaton")
     assert b.friction != pytest.approx(a.friction, rel=1e-3)
 
 

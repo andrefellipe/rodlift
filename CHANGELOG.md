@@ -539,6 +539,26 @@ All notable changes to this project are documented here. The format follows
   number of 2100 (the two smooth-pipe curves), and between 2000 and 2100 the flow is
   now laminar as in single-phase flow. The reference data of the method were
   regenerated.
+- **A correlation used outside its pipe inclinations says so** (#72). Each method was
+  made from tests at some inclinations, and until now only Hasan & Kabir said anything
+  when used elsewhere: Hagedorn & Brown in an injection well, or Dukler's method in a
+  vertical well, returned a gradient like any other. `pressure_gradient` and
+  `pressure_traverse` now issue a `CorrelationRangeWarning` when a two-phase flow is at
+  an inclination outside the range of the method (`correlation_limits`): 45° to 90°
+  from the horizontal, in the direction of flow, for the methods made for wells; 0° to
+  45° for those made for pipelines, and 0° to 9° for Guzhov; 0° to 90° for Griffith,
+  Lau, Hon & Pearson; any inclination for Beggs & Brill (both variants) and Mukherjee &
+  Brill. The text is one for each method and a traverse gives it once, at the line that
+  called it. **No number changes**; the gradient is computed as before. The ranges are
+  a convention of the package built on what Brill & Beggs (1991) report of the methods,
+  and *Scope* gives the reasons and what to use in a descending pipe. Why it matters:
+  in 2,000 m of tubing with flow downward (300 m³/d of liquid, 5 MPa at the top) nine
+  of the eleven methods for upward flow in wells give 19.4 to 20.0 MPa at the bottom,
+  where Mukherjee & Brill, whose tests included downward flow, give 17.6 MPa. Flow of
+  one phase alone is single-phase flow and does not warn. Hasan & Kabir's own warning of downward flow is replaced by this one:
+  the function `hasan_kabir` no longer warns when called directly, and through
+  `pressure_gradient` the method now also warns in a pipe more than 45° from the
+  vertical.
 - **Memory of `z_factor`** (#139). The search for the root scanned 600 densities for
   every state at once, 24 kB per state: 2.4 GB for 100,000 pressures. The states are
   now scanned in blocks, and the same call needs 77 MB and takes 0.4 s instead of
@@ -546,6 +566,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `correlation_limits(name)` in `rodlift.flow`: the pipe inclinations in which a
+  pressure-gradient correlation is used without a warning, as a `CorrelationLimits`
+  with `inclination` (lowest and highest angle, rad from the horizontal in the
+  direction of flow), `developed_for` and `covers_inclination(angle)` (#72). The same
+  record can later hold the other limits of a method.
 - `PipeSection.inner_string_diameter`: the outside diameter of a string inside the pipe
   (rods in the tubing, or tubing in the casing). The section is then the annulus around
   it: `PipeSection.area` and `PipeSection.hydraulic_diameter` give its flow area and
