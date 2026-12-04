@@ -2298,8 +2298,38 @@
   gas changes most, because its compressibility is integrated from near atmospheric
   pressure, where Vazquez &amp; Beggs' <code>A/p</code> is large: a 1,500 m tubing traverse of a
   30 °API oil with almost no gas ends 2.5 % higher at 380 K (0.6 % at 340 K, and at
-  most 0.2 % with 20 m³/m³ of gas). #124 is to give such oils a compressibility of
-  their own at low pressure.</li>
+  most 0.2 % with 20 m³/m³ of gas). Such oils now have a compressibility of their own
+  at low pressure (#124, below).</li>
+<li><strong>An oil with little or no gas was compressed as no oil is</strong> (#124). The
+  oil-compressibility correlations were fitted to oils with gas, above a lowest
+  pressure: 126 psig for Vazquez &amp; Beggs, a pseudo-reduced pressure of 1 for Trube. An
+  oil with little gas has its bubble point near atmospheric pressure, where Vazquez &amp;
+  Beggs' <code>co = A/p</code> is far above the compressibility of a dead crude oil (1.9e-7
+  against 1.1e-9 1/Pa for a 30 °API oil at 380 K): from there to 20 MPa that oil lost
+  9.6 % of its volume, to a Bo of 0.978. An oil without gas (<code>gor=0</code>) had a constant
+  volume instead, <code>Bo = 1</code>, without thermal expansion, while the pump chamber
+  compressed it with Vazquez &amp; Beggs' fit evaluated with no gas and a gas gravity of
+  zero (1.0e-8 1/Pa at 1.5 MPa and 340 K). A trace of gas changed the results: at
+  380 K and 1.5 MPa the oil density went from 875.3 to 851.5 kg/m³, and the rate of
+  the example of <code>simulate</code> from 26.25 to 25.89 m³/d. The compressibility of a
+  gas-free crude oil from API MPMS Chapter 11.2.1, new as
+  <code>rodlift.pvt.oil.dead_oil_compressibility</code>, is now joined to the correlation,
+  linearly in the bubble point from atmospheric pressure (all dead oil) to the
+  correlation's lowest pressure (all correlation). An oil without gas is the limit of
+  one whose gas goes to zero: its bubble point is atmospheric pressure, its volume there
+  that of the oil-FVF correlation without gas (the thermal expansion of a dead crude
+  oil, within 2.6 % of API MPMS Chapter 11.1 with the default correlation), and above
+  it the oil is compressed as a dead crude oil. The pump chamber compresses its oil
+  with the integral of the fluid model, Trube's chart included, which it took by the
+  trapezoidal rule. <strong>Results with gas-free and gas-poor oil change</strong>; those with oils
+  whose bubble point is above the correlation's lowest pressure do not. The 30 °API
+  oil with almost no gas loses 2.2 % of its volume up to 20 MPa at 380 K; with or
+  without its trace of gas, its density at 1.5 MPa is 809.8 kg/m³, and the rate of the
+  <code>simulate</code> example 25.21 m³/d (26.04 at 340 K, against 26.60 for the gas-free oil).
+  The liquid of a gas-free oil with 40 % water is compressed in the pump chamber by
+  0.7 % between 1.5 and 11 MPa at 340 K, no longer by 2 %. The chamber is stiffer, and
+  the plunger travels further: 15.0 cm below its position at rest in a 1,500 m well
+  at 12 strokes/min, against 14.4 cm, so a pump spaced for the old figure can now tag.</li>
 <li><strong>A Trube warning pointed one call too far up</strong> (#149). <code>oil_compressibility</code> with
   <code>method="trube"</code> attributed its warning about a pseudo-critical pressure clamped to
   the end of the chart to the caller of the code that called it. It now points at the

@@ -710,6 +710,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dead_oil_compressibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dead_oil_compressibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.pvt.oil.dissolved_gas_sg_katz" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1490,6 +1501,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dead_oil_compressibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dead_oil_compressibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.pvt.oil.dissolved_gas_sg_katz" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1643,6 +1665,11 @@ scalars or arrays (broadcast together).</p>
 .. [ASTMD1250] ASTM D1250-80 / API MPMS Chapter 11.1 (1980). <em>Petroleum Measurement
    Tables</em>, Volume X (Background, Development and Program Documentation), generalized
    crude oils (Tables 5A/6A). ASTM International / American Petroleum Institute.
+.. [API1121] API MPMS Chapter 11.2.1 (1984). <em>Compressibility Factors for Hydrocarbons:
+   0-90° API Gravity Range</em>, and its metric version 11.2.1M, reprinted in ISO 9770:1989,
+   Annex A. The same factor is the scaled compressibility factor of API MPMS Chapter
+   11.1-2004, Addendum 1 (2007, Eq. 17) and Addendum 2 (2019, worked examples in C.7
+   and Appendix G). American Petroleum Institute, Washington, DC.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
    Wells</em>. SPE Monograph Vol. 17, Richardson, TX.</p>
 </details>
@@ -2662,8 +2689,10 @@ bubble point), m³/m³.</p>
               <div class="doc-md-description">
                 <p>Oil compressibility at the given pressure, 1/Pa: the tangent value
 <code>−(1/V) dV/dp</code> at constant temperature, which :class:<code>~rodlift.pvt.BlackOil</code>
-integrates above the bubble point. The Vazquez-Beggs value can be negative
-outside the range of its data (a warning is issued).</p>
+integrates above the bubble point (joined to :func:<code>dead_oil_compressibility</code>
+for an oil with little gas, see :meth:<code>~rodlift.pvt.BlackOil.properties</code>). The
+Vazquez-Beggs value can be negative outside the range of its data (a warning is
+issued).</p>
               </div>
             </td>
           </tr>
@@ -2693,6 +2722,123 @@ the charts.</p>
           </tr>
       </tbody>
     </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.dead_oil_compressibility" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dead_oil_compressibility</span>
+
+
+<a href="#rodlift.pvt.oil.dead_oil_compressibility" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_compressibility</span><span class="p">(</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Isothermal compressibility of gas-free (dead) crude oil, 1/Pa.</p>
+<p>The compressibility factor of hydrocarbon liquids of API MPMS Chapter 11.2.1
+[API1121]_,</p>
+<p><code>F = exp[−1.9947 + 0.00013427 t + (793920 + 2326 t)/ρ₆₀²]</code>,</p>
+<p>with <code>t</code> in °F and <code>ρ₆₀</code> the density of the oil at 60 °F in kg/m³; the
+compressibility is <code>F</code> 10⁻⁵ per psi. Its data are seven stabilized crude oils
+(825 to 891 kg/m³ at 15 °C, 4 to 77 °C, up to 3.5 MPa), five gasolines and seven
+gas oils: 681 to 934 kg/m³, 0 to 150 °C and up to 4.9 MPa in all. The standard
+covers 638 to 1,074 kg/m³, −30 to 90 °C and up to 10.3 MPa, with an uncertainty of
+±6.5 % (95 %) within its data. The standard corrects a volume from the equilibrium
+pressure <code>p_e</code> (the bubble point, or atmospheric pressure) to <code>p</code> by
+<code>1 − F 10⁻⁵ (p − p_e)</code>. rodlift takes <code>F</code> 10⁻⁵ as the compressibility at every
+pressure and integrates it, <code>exp[−F 10⁻⁵ (p − p_e)]</code>: the two differ by about
+<code>(F 10⁻⁵ (p − p_e))²/2</code>, less than 0.1 % of the volume up to 20 MPa for 15 to
+45 °API below 420 K. :class:<code>~rodlift.pvt.BlackOil</code> compresses an oil without gas
+with it, and joins it to the correlation of an oil with little gas (see
+:meth:<code>~rodlift.pvt.BlackOil.properties</code>).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Compressibility of the oil, <code>−(1/V) dV/dp</code> at constant temperature, 1/Pa.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">oil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">c</span> <span class="o">=</span> <span class="n">oil</span><span class="o">.</span><span class="n">dead_oil_compressibility</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">224.0</span><span class="p">),</span> <span class="mf">30.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">per_pa_to_per_psi</span><span class="p">(</span><span class="n">c</span><span class="p">))</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># 10⁻⁶ per psi</span>
+<span class="go">7.80</span>
+</code></pre></div>
 
 
     </div>

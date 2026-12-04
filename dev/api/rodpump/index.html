@@ -4380,7 +4380,7 @@ the discharge pressure.</p>
 <span class="gp">... </span>    <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">p</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa</span>
-<span class="go">8.47</span>
+<span class="go">8.39</span>
 </code></pre></div>
 
 
@@ -5094,9 +5094,9 @@ strokes/min, pumping a dead oil with 40 % water:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="p">)</span>  <span class="c1"># points of each card: 12 s in steps of 5 ms</span>
 <span class="go">2400</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># m³/d at stock-tank conditions</span>
-<span class="go">26.6</span>
+<span class="go">26.0</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span> <span class="o">/</span> <span class="mf">1e3</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># kN</span>
-<span class="go">38.3</span>
+<span class="go">38.8</span>
 </code></pre></div>
 
 

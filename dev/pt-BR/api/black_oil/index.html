@@ -1940,9 +1940,10 @@ GOR of the fluid.</p>
               <div class="doc-md-description">
                 <p>Isothermal compressibility of the undersaturated oil, <code>−(1/Bo) dBo/dp</code>, 1/Pa:
 the correlation's value at the pressure, taken as zero where the fit is
-negative. It is the slope of <code>bo</code> above the bubble point (with a
-:class:<code>PVTTable</code>, beyond its last row). NaN where the oil is saturated, and for
-an oil without gas.</p>
+negative, joined to the compressibility of a dead oil for an oil with little or
+no gas (see :meth:<code>BlackOil.properties</code>). It is the slope of <code>bo</code> above the
+bubble point (with a :class:<code>PVTTable</code>, beyond its last row). NaN where the oil
+is saturated.</p>
               </div>
             </td>
           </tr>
@@ -2593,8 +2594,21 @@ Trube's chart is integrated exactly, cell by cell. Brill and Beggs
 the pressure itself, for a compressibility that can be considered constant; for
 <code>co = A/p</code> that exponent is <code>(1 − pb/p)/ln(p/pb)</code> of the integral (0.82 at
 1.5 <code>pb</code>), and the exponential form needs a compressibility averaged over the
-pressures [SpiveyValkoMcCain2007]_. For an oil with little gas the integral starts
-near atmospheric pressure, where <code>A/p</code> is large.</p>
+pressures [SpiveyValkoMcCain2007]_.</p>
+<p>The correlations were fitted to oils with gas, at pressures above their lowest
+one, <code>p_low</code>: 126 psig (0.97 MPa) for Vazquez and Beggs, and the
+pseudo-critical pressure for Trube, whose chart starts at a pseudo-reduced
+pressure of 1. An oil with little gas has its bubble point near atmospheric
+pressure <code>p_atm</code>, where <code>co = A/p</code> would compress it several times as much as
+a dead oil. Its compressibility is therefore joined to that of a gas-free crude
+oil, <code>c_dead</code> (:func:<code>rodlift.pvt.oil.dead_oil_compressibility</code>), linearly in
+the bubble point:</p>
+<p><code>co = (1 − w) c_dead + w max(c, 0)</code>, with <code>w = (pb − p_atm)/(p_low − p_atm)</code></p>
+<p>between 0 and 1, and <code>c</code> the correlation's value. An oil without gas
+(<code>gor = 0</code>) is the limit of one whose gas goes to zero: its bubble point is
+atmospheric pressure, its volume factor there that of the oil-FVF correlation
+without gas (the dead oil that any fluid leaves at atmospheric pressure), and it
+is compressed above it with <code>c_dead</code>.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>
