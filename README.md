@@ -31,8 +31,8 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
   Mukherjee–Brill, Hasan–Kabir, Dukler, Eaton, Lockhart–Martinelli and more), seven
   liquid-holdup correlations and mechanistic flow-pattern maps.
 - **Pressure traverses** – pressure and temperature along wells and pipelines with any
-  correlation, from either end, with Shiu–Beggs/Ramey temperatures and Flanigan's
-  hilly-terrain correction.
+  correlation, from either end, with steps chosen from an estimate of their error,
+  Shiu–Beggs/Ramey temperatures and Flanigan's hilly-terrain correction.
 - **Sucker-rod pumping** – predictive dynamometer cards (surface and downhole) from
   the damped wave equation, with pump-chamber gas and liquid compressibility, tubing
   stretch, rod–fluid damping, rod load and stress envelopes, and delivered liquid rate.
