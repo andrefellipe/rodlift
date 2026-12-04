@@ -4364,14 +4364,18 @@ sizes may give erroneous results.</p>
 <li><strong>Annular-flow holdup</strong> from a slip ratio <code>v_G/v_L</code> that depends on the density
   ratio: <code>H_L = S_v v_sl/(v_sg + S_v v_sl)</code>.</li>
 <li><strong>Friction</strong> <code>4f G² r_f / (2 ρ_L d)</code>: liquid flowing alone at the mixture mass
-  flux <code>G = ρ_n v_m</code> with the Fanning factor <code>f = 0.046 Re^-0.2</code>, <code>Re = G d/μ_L</code>,
+  flux <code>G = ρ_n v_m</code> with the Fanning factor <code>f = 0.046 Re^-0.2</code>, <code>Re = G d/μ_L</code>
+  (Eqs. 5.10 and 5.11 of [BrillBeggs1991]_, as the Moody factor <code>0.184 Re^-0.2</code>),
   times Thom's two-phase multiplier <code>r_f</code> read from a chart against the gas mass
-  fraction and the density ratio (Eq. 4 and Fig. 6 of the report). Acceleration
-  neglected.</li>
+  fraction and the density ratio (Eq. 4 and Fig. 6 of the report). The lowest curve
+  of the chart is that of 1 % of gas by mass: with less gas the multiplier goes
+  from that curve to 1, its value for the liquid alone, in proportion to the gas
+  mass fraction. Acceleration neglected.</li>
 </ul>
 <p>The chart values are digitised from a low-quality figure, so results carry the
 corresponding uncertainty. Developed for upward flow; for downward flow the drift
-velocity is taken against the flow direction.</p>
+velocity is taken against the flow direction. The method leaves out the roughness of
+the pipe, and its friction factor is for turbulent flow.</p>
 
 
 <p><span class="doc-section-title">Raises:</span></p>
@@ -4391,6 +4395,32 @@ velocity is taken against the flow direction.</p>
               <div class="doc-md-description">
                 <p>If the gas is not lighter than the liquid (the dimensionless velocities take
 the root of <code>ρ_L − ρ_G</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In slug flow, if the liquid would be laminar at the mixture velocity
+(<code>ρ_L v_m d/μ_L</code> up to 2,100, the criterion of the report): the friction factor
+of the method does not follow the laminar law, and its authors expect a
+considerable error there.</p>
               </div>
             </td>
           </tr>
@@ -4630,7 +4660,7 @@ not single phase (the slip density divides by <code>H_L</code> and <code>1 − H
 
     <div class="doc doc-contents ">
 
-        <p>Dukler et al. friction with the Minami &amp; Brill wet-gas holdup [Dukler1964b]_.</p>
+        <p>Dukler et al. friction with the Minami &amp; Brill holdup [Dukler1964b]_.</p>
 <p>See the module description for the friction and acceleration terms. Holdup:
 :func:<code>rodlift.flow.holdup.minami_brill</code>.</p>
 
@@ -4691,7 +4721,11 @@ energy of each phase between the segment ends (energy balance).</p>
 density), where <code>f (W_L/W_m)^0.1</code> is read from Eaton's chart against
 <code>0.057 (W_g W_m)^0.5 / (μ_g d^2.25)</code> (mass rates in lbm/s, gas viscosity in
 lbm/(ft·s), diameter in ft) for the tested diameters of 2, 4 and 17 in, interpolated
-linearly in diameter [BrillBeggs1991]_.</p>
+linearly in diameter [BrillBeggs1991]<em>. A smaller pipe takes the curve of 2 in. and a
+larger one that of 17 in., with a <code>CorrelationRangeWarning</code>: [BrillBeggs1991]</em>
+report that the correlation "should not be used for pipe diameters less than 2 inches"
+(p. 4-35, after Hernandez and Brill) and that a chart extended to 32 in. gave less
+pressure loss than the gas alone (p. 4-37).</p>
 <p>The chart ([BrillBeggs1991]<em>, Fig. 4.1) has one straight line for the three diameters
 from an abscissa of about 4,000 to 7×10⁴, and a curve for each diameter from there to
 2×10⁶. The abscissa falls with the gas rate, and the chart has no limit of liquid
@@ -4785,7 +4819,9 @@ for small inclinations. No flow regime is identified.</p>
                 <p>If the abscissa of the friction chart is below the chart (under 4,000: the
 friction factor of the homogeneous mixture is used), on its straight line
 (under 7×10⁴: the chart is used, and its friction factors there are reported
-to be too high), or above the chart (over 2×10⁶: the end of the curve is used).</p>
+to be too high), or above the chart (over 2×10⁶: the end of the curve is used).
+If the pipe is smaller than 2 in. or larger than 17 in., the diameters of the
+tests (with a margin of 5 %): the chart is read on the curve of the nearest.</p>
               </div>
             </td>
           </tr>

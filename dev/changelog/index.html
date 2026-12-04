@@ -2799,7 +2799,78 @@
   with flow downward at 18.6 MPa, where it was 19.3. A line that descends at 5° with
   the same stream is not changed. Level and rising pipes are not changed. The
   reference data of the two methods were regenerated. <strong>New warning</strong>: a descending
-  flow that the inclination factor leaves with no holdup.</p>
+  flow that the inclination factor leaves with no holdup.
+- <strong>Liquid end of two-phase flow: three methods were read beyond what was published</strong>
+  (#165). Just before single-phase flow takes over (a no-slip liquid fraction of 0.999),
+  ten of the 25 methods did not meet the gradient of the liquid alone. Each cause was
+  sorted into the method as published, which stays and is now listed in <em>Scope and
+  limitations</em>, or a reading of ours, which is changed. No method is blended with the
+  single-phase gradient. The three that change:
+    - <code>pearson</code> (Griffith, Lau, Hon &amp; Pearson). The lowest curve of its chart of Thom's
+      friction multiplier is that of 1 % of gas by mass, and that curve was used down to
+      no gas, where the multiplier is 1 by its definition: 1.2 at a density ratio of 20,
+      2.2 at 100 and 6.8 at 800. Below 1 % the multiplier now goes from the curve to 1 in
+      proportion to the gas mass fraction. Where single-phase flow takes over, the
+      friction was 21 to 28 % above that of the liquid in three turbulent flows and is
+      now within 4 %. 45 of the 300 reference cases change, those with less than 1 % of
+      gas by mass: the friction gradient by −17 % at the median (−62 to +1 %), the total
+      gradient by −0.5 % (−19 to +0.1 %).
+    - <code>dukler_minami</code>, and <code>liquid_holdup(method="minami_brill")</code>. Minami &amp; Brill (1987)
+      give their general equation "for any horizontal pipeline", with holdups from 0
+      to 1. It was held at the end of Eaton's holdup chart, whose abscissa it uses, and
+      gave 0.965 however little gas flowed. It now goes on to a full pipe. 25 of the 300
+      reference cases change: a holdup of up to 0.999 where it was 0.965, and a friction
+      gradient lower by up to 2.4 % (by 42 % in one case, where the Reynolds number of
+      Dukler's friction factor crosses its laminar limit).
+    - <code>eaton</code>. The friction chart has curves for pipes of 2, 4 and 17 in., and they were
+      extended linearly to any diameter, without a word. Brill &amp; Beggs (1991) advise
+      against the method under 2 in. and report that a chart extended to 32 in. gave
+      less pressure loss than the gas alone. A pipe outside those diameters now takes
+      the curve of the nearest. In a line of 32 in. with gas at 10 m/s and 0.3 % of
+      liquid the friction gradient was 18 Pa/m, two thirds of that of the gas alone; it
+      is 35 Pa/m. 22 of the 300 reference cases change, those in pipes under 2 in.: a
+      friction gradient lower by up to 5.3 %.</p>
+<div class="highlight"><pre><span></span><code>What stays as published: the energy-loss factors of `poettmann_carpenter`,
+`baxendell_thomas` and `fancher_brown`, which are not Moody factors; Yocum's
+Froude-controlled friction chart; Olujić's region of separated flow at low liquid
+velocities; the friction factor of `pearson`, which is for turbulent flow; Eaton's
+holdup chart, which ends at 0.968, and the straight line of his friction chart; the
+original holdup of `hagedorn_brown`. The reference data of the three methods were
+regenerated; two of the 150 reference traverses move, by 0.005 % of the end pressure
+or less. **Results change** for `pearson` with less than 1 % of gas by mass, for the
+Minami &amp; Brill holdup above 0.965 and for `eaton` in pipes under 2 in. or over 17 in.
+**New warnings** (`CorrelationRangeWarning`): `pearson` in slug flow with a laminar
+liquid (a Reynolds number of the mixture velocity with the liquid up to 2,100), where
+its authors expected a considerable error, and `eaton` in a pipe outside 2 to 17 in.
+(with a margin of 5 %).
+</code></pre></div>
+<ul>
+<li><strong>Gas with traces of liquid: the liquid was left out of the gradient</strong> (#166). At a
+  no-slip liquid fraction of 0.001 or less every method hands over to single-phase gas,
+  and that was the gas alone: its density, its velocity and its viscosity. The liquid
+  is at most 0.1 % of the volume there, but 2 % of the mass flux at 5 MPa, 9 % at 1 MPa,
+  34 % at 0.2 MPa and half of it at atmospheric pressure (a gas of gravity 0.75 at
+  320 K, a liquid of 850 kg/m³). The gas now carries its liquid without slip:
+  <code>single_phase_gradient</code> takes the density and the velocity of the mixture in the
+  weight, the friction and the acceleration (<code>E_k = ρ_n v_m v_sg/p</code>), with the
+  viscosity of the gas, which is the continuous phase, and reports the no-slip holdup
+  where it reported zero. It is the mist flow of Duns &amp; Ros as Brill &amp; Mukherjee (1999,
+  p. 34) give it, with the mass of the liquid in the friction too. Gas with no liquid
+  is not changed, and neither is the liquid end. A gas well of 2,000 m and 62 mm with
+  28,000 m³/d of gas, 2 m³/d of condensate and 1 MPa at the wellhead has 1.489 MPa at
+  the bottom, where it had 1.460: the liquid is 6 % of its mass. The step at the
+  hand-over is smaller and still there, as the methods hold back liquid that the gas
+  does not carry; <em>Scope and limitations</em> has the measurements, and says that liquid
+  loading is not checked. The reference implementation was changed in the same way,
+  and 48 reference traverses of wet gas were added
+  (<code>tests/reference/traverse/gas_end_traverse.json</code>), 36 of them below the limit in
+  all or part of the pipe; rodlift agrees with all of them, and without the liquid
+  those 36 are 0.3 to 9 % short in their pressure change. None of the 150 earlier
+  traverses reaches the limit. <strong>Results change</strong> wherever the no-slip liquid fraction
+  is above zero and at most 0.001: a gradient higher by the share of the liquid in the
+  mass flux, critical flow reached at a lower gas velocity, and a holdup that is the
+  no-slip one.</li>
+</ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>beggs_brill_palmer</code> uses the roughness of the pipe</strong> (#167). Brill &amp; Mukherjee

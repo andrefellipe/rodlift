@@ -1751,9 +1751,12 @@ the chart is applied by successive substitution. Limited to [0.001, 1].</p>
 
     <div class="doc doc-contents ">
 
-        <p>Liquid holdup after Minami &amp; Brill, wet-gas equation [MinamiBrill1987]_.</p>
+        <p>Liquid holdup after Minami &amp; Brill, general equation [MinamiBrill1987]_.</p>
 <p><code>H_L = 1 - exp(-((ln Z + 9.21) / 8.7115)^4.3374)</code> where <code>Z</code> is Eaton's holdup
-group (see :func:<code>eaton</code>), limited to [0.001, 10].</p>
+group (see :func:<code>eaton</code>), not taken below 0.001, the start of Eaton's chart. The
+authors give the equation "for any horizontal pipeline", with holdups from 0 to 1:
+it is not held at the end of Eaton's chart (a group of 10, where it gives 0.965), and
+tends to 1 as the gas vanishes.</p>
 
 
     </div>

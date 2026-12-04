@@ -1528,33 +1528,81 @@ e nenhuma recuperação de pressão nas descidas.
   ensaios em um tubo de aço, e encontra o atrito do líquido sozinho. Para um tubo de
   aço, prefira-o.
 - <strong>Onde o escoamento monofásico assume.</strong> Um escoamento com fração de líquido sem
-  escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como
-  escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. O
-  gradiente de uma correlação não precisa coincidir com o monofásico nesse ponto. Do
-  lado do líquido, em quatro escoamentos em tubos horizontais, o gradiente de atrito de
-  15 dos 25 métodos ficou a cerca de 3 % ou menos do gradiente do líquido. O de
-  Lockhart &amp; Martinelli é um deles: além da sua carta (parâmetro de Martinelli de 0,01
-  a 100) o multiplicador é prolongado em direção a 1 com a forma de Chisholm (1967), de
-  modo que o gradiente de atrito se torna o da fase que resta. Os métodos com um fator
-  de atrito próprio não coincidem: os fatores de perda de energia de Poettmann &amp;
-  Carpenter, Baxendell &amp; Thomas e Fancher &amp; Brown, e os fatores de Yocum, de Olujić e
-  de Griffith, Lau, Hon &amp; Pearson, deram de 0,01 a 28 vezes o gradiente de atrito do
-  líquido. Em um tubo vertical, as cartas de holdup de Eaton e de Minami &amp; Brill, que
-  terminam em 0,968 e 0,965, deixam o gradiente total 3 % abaixo nesse ponto, e o
-  holdup original de Hagedorn &amp; Brown até 17 % abaixo.
-- <strong>Gás com traços de líquido.</strong> Abaixo de uma fração de líquido sem escorregamento de
-  0,001 o líquido é deixado de fora do gradiente. Ele é no máximo 0,1 % do volume, mas
-  uma parcela maior da massa quanto menor a pressão: com um gás de densidade relativa
-  0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão mássica a 5 MPa, 9 % a 1 MPa,
-  34 % a 0,2 MPa e metade dela à pressão atmosférica. Os métodos também não coincidem
-  com o gás sozinho nesse ponto, principalmente por causa do líquido que eles retêm no
-  tubo. Logo acima do limite, em três escoamentos de gás a velocidades de 3 a 10 m/s, a
-  mediana dos 25 métodos deu um gradiente total em tubo vertical de 1,2 a 1,7 vez o do
-  gás sozinho a 5 MPa, de 2,2 a 5,9 vezes a 1 MPa e de 10 a 31 vezes a 0,2 MPa, e um
-  gradiente de atrito em tubo horizontal de 1,1 a 1,5, de 1,6 a 2,1 e de 2,1 a 2,9
-  vezes. Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa
-  pressão vê, portanto, o gradiente cair de uma vez. O pacote não foi feito para poços
-  de gás que carregam traços de líquido.
+  escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como o
+  escoamento do líquido sozinho, ou do gás com o líquido que ele carrega (<em>Gás com
+  traços de líquido</em>, abaixo), qualquer que seja a correlação. Um método publicado não
+  é alterado perto desse limite, e os dois não são combinados em uma faixa de fração de
+  líquido: o gradiente de uma correlação não precisa coincidir com o monofásico nesse
+  ponto, e um perfil de pressão que cruza o ponto de bolha pode ver um degrau.
+- <strong>O lado do líquido, método a método.</strong> Logo antes de o escoamento monofásico assumir
+  (fração de líquido sem escorregamento de 0,9989), em quatro escoamentos em tubos lisos
+  (um líquido a velocidades de 0,05 a 1,5 m/s em tubos de 62 a 400 mm, um deles
+  laminar), 17 dos 25 métodos coincidem com o líquido sozinho: o gradiente de atrito de
+  um tubo horizontal a 6 % ou menos (13 deles a 3 % ou menos), o gradiente total de um
+  tubo vertical a 0,2 % ou menos. O de Lockhart &amp; Martinelli é um deles: além da sua
+  carta (parâmetro de Martinelli de 0,01 a 100) o multiplicador é prolongado em direção
+  a 1 com a forma de Chisholm (1967), de modo que o gradiente de atrito se torna o da
+  fase que resta. Também o são o método de Griffith, Lau, Hon &amp; Pearson em escoamento
+  turbulento, cujo multiplicador vai a 1 abaixo da curva mais baixa da sua carta (1 %
+  de gás em massa), e o atrito de Dukler com o holdup de Minami &amp; Brill, cuja equação
+  segue até o tubo cheio. Em um tubo rugoso o <code>beggs_brill</code> não coincide (<em>Rugosidade
+  do tubo e Beggs &amp; Brill</em>, acima). Os demais são como seus autores os publicaram:
+- <em>Fatores de perda de energia</em> (<code>poettmann_carpenter</code>, <code>baxendell_thomas</code>,
+  <code>fancher_brown</code>). O fator é lido em uma carta em função do produto de diâmetro,
+  velocidade e massa específica. Não é um fator de Moody, e a viscosidade do
+  líquido não entra nele: de 10 a 22 vezes o atrito do líquido no escoamento
+  laminar, e de um terço dele a 3 vezes nos outros. Em um poço o atrito é uma
+  parcela pequena, e o gradiente total fica a 5 % ou menos.
+- <em><code>yocum</code>.</em> Abaixo de um número de Froude ao quadrado, <code>v_m²/(g d)</code>, de 4 o fator
+  de atrito vem da carta do autor para linhas de 6 e 8 pol., qualquer que seja o
+  número de Reynolds: 4,7, 11 e 28 vezes o atrito do líquido em três dos
+  escoamentos, e o mesmo no quarto, onde a carta por acaso dá um fator de Moody.
+- <em><code>olujic</code>.</em> Com o líquido mais lento que <code>sqrt(ρ_L g d/ρ_g)/12</code> (de 0,3 a
+  0,8 m/s nesses tubos) o método fica na sua região de escoamento ondulado, em
+  golfadas e anular por menos gás que escoe, e o atrito dessa região não tende ao
+  do líquido: 1 % e 31 % dele nos dois escoamentos lentos. A fronteira entre as
+  duas regiões é uma das partes ainda não conferidas com o artigo original
+  (<a href="../verification/">Verificação</a>).
+- <em><code>pearson</code> em escoamento laminar.</em> O fator de atrito do método, <code>0,184 Re^-0,2</code>,
+  é para escoamento turbulento: 7 % do atrito do líquido no escoamento laminar. Em
+  golfadas, com número de Reynolds da velocidade da mistura com o líquido de até
+  2.100, o método avisa (<code>CorrelationRangeWarning</code>); seus autores esperavam um
+  erro considerável nessa condição.
+- <em>Carta de holdup de Eaton</em> (<code>eaton</code>, <code>dukler_eaton</code>): termina em um holdup de
+  0,968. O tubo nunca fica cheio, de modo que o termo hidrostático de um tubo
+  ascendente fica 3 % abaixo nesse ponto, e o atrito de Dukler de 4 a 6 % acima.
+- <em><code>eaton</code>, atrito.</em> Na reta da sua carta, 41 e 180 vezes o atrito do líquido nos
+  dois escoamentos que chegam a ela nesse ponto (<em>A carta de atrito de Eaton com
+  pouco gás</em>, abaixo).
+- <em><code>hagedorn_brown</code>.</em> As cartas de holdup originais dão de 0,82 a 0,97 nesse
+  ponto, e um gradiente total até 17 % abaixo. O <code>hagedorn_brown_modified</code>, que
+  não deixa o holdup abaixo do valor sem escorregamento, coincide com o líquido.
+- <strong>Gás com traços de líquido.</strong> Com fração de líquido sem escorregamento de 0,001 ou
+  menos, o gás e o líquido que ele carrega são calculados como um só fluido, sem
+  escorregamento, qualquer que seja a correlação: a massa específica e a velocidade da
+  mistura no peso, no atrito e na aceleração, com a viscosidade do gás. É o escoamento
+  em névoa de Duns &amp; Ros (1963), em que o líquido é transportado principalmente como
+  pequenas gotas (Brill &amp; Mukherjee 1999), com a massa do líquido também no atrito. O
+  holdup informado é o sem escorregamento, e o regime de escoamento é <code>GAS</code>. O líquido
+  é no máximo 0,1 % do volume, mas uma parcela maior da massa quanto menor a pressão:
+  com um gás de densidade relativa 0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão
+  mássica a 5 MPa, 9 % a 1 MPa, 34 % a 0,2 MPa e metade dela à pressão atmosférica, o
+  que deixa o peso em 1,02, 1,1, 1,5 e 2 vezes o do gás sozinho. Duas coisas ficam de
+  fora:
+- <em>O líquido que o gás não carrega.</em> Sem escorregamento, o tubo ascendente tem o
+  mínimo de líquido que pode ter. Os métodos retêm mais líquido, e não coincidem
+  com esse limite. Logo acima dele, em três escoamentos de gás a velocidades de 3 a
+  10 m/s, a mediana dos 25 métodos deu um gradiente total em tubo vertical de 1,2 a
+  1,7 vez o de logo abaixo a 5 MPa, de 2,0 a 5,5 vezes a 1 MPa e de 7 a 22 vezes a
+  0,2 MPa, e um gradiente de atrito em tubo horizontal de 1,2 a 1,5, de 1,6 a 1,9 e
+  de 1,6 a 2,1 vezes. Um gás mais rápido os aproxima: de 1,3 a 1,7 vez no tubo
+  vertical com cinco vezes a velocidade que sustenta uma gota (Turner et al. 1969).
+  Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa pressão
+  vê, portanto, o gradiente cair de uma vez.
+- <em>Acúmulo de líquido.</em> Não se verifica se o gás é rápido o bastante para carregar
+  o líquido. Um poço de gás lento o bastante para acumular líquido é calculado como
+  se elevasse todo ele, e a pressão de fundo calculada fica baixa demais. O rodlift
+  não foi feito para poços de gás.
 - <strong>A carta de atrito de Eaton com pouco gás.</strong> A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &amp;
@@ -1567,6 +1615,17 @@ e nenhuma recuperação de pressão nas descidas.
   gradiente de atrito saltar onde a carta começa: de 13 para 3.600 Pa/m em um poço de
   2.000 m, poucos metros acima do ponto de bolha, e de 372 para 9.200 Pa/m em uma linha
   horizontal. Com pouco gás, escolha outro método.
+- <strong>O método de Eaton fora dos tubos dos seus ensaios.</strong> A carta de atrito tem uma curva
+  para cada um dos três diâmetros dos ensaios, 2, 4 e 17 pol. (51, 102 e 432 mm), e o
+  rodlift interpola entre elas. Um tubo menor usa a curva de 2 pol. e um maior a de
+  17 pol., com um <code>CorrelationRangeWarning</code> (os diâmetros têm uma margem de 5 %, de
+  modo que uma coluna de 2⅜ pol., com 1,995 pol. de diâmetro interno, é tomada como um
+  tubo de 2 pol.). Brill &amp; Beggs (1991) desaconselham o método em tubos com menos de
+  2 pol. e pedem cuidado acima de 17 pol.: uma carta prolongada até 32 pol. deu menos
+  perda de carga que o gás sozinho. Por isso as curvas não são prolongadas.
+  Prolongadas linearmente no diâmetro, elas dão 18 Pa/m em uma linha de 32 pol. com
+  gás a 10 m/s e 40 kg/m³ e 0,3 % de líquido, dois terços do atrito do gás sozinho; a
+  curva de 17 pol. dá 35 Pa/m.
 - <strong>As temperaturas</strong> vêm das temperaturas do meio nas duas extremidades do tubo. O
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu &amp; Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio

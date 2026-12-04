@@ -1897,7 +1897,7 @@ obtained. They affect only the methods named, none of which is a default.</p>
 <td><code>olujic</code></td>
 <td>Boundary between the two flow regions, holdup, roughness correction and Mach limit; three constants on which the two reproductions disagree</td>
 <td>Olujić (1985), <em>Chemical Engineering</em> 92(13), 45–50</td>
-<td>Unknown near the region boundary (the other region's equation may be used); the region equations themselves are verified</td>
+<td>Unknown near the region boundary (the other region's equation may be used); the region equations themselves are verified. With little gas the boundary becomes a liquid velocity, <code>sqrt(ρ_L g d/ρ_g)/12</code>: slower flows are in the region of separated flow, whose friction is 1 % and 31 % of that of the liquid alone in two flows at the liquid end (<a href="../scope/">Scope</a>)</td>
 </tr>
 <tr>
 <td><code>liquid_density_method="mukhopadhyay"</code></td>
@@ -2015,6 +2015,55 @@ documentation. Notable cases:</p>
   Eaton's friction chart, which starts at an abscissa of about 4,000, the friction
   factor is the Moody factor of the homogeneous mixture. The chart itself is taken as
   it is drawn, straight line included (see <a href="../scope/">Scope</a>).</li>
+<li><strong>The liquid end of each method.</strong> Where a method does not meet single-phase liquid
+  flow (<a href="../scope/">Scope</a> lists them), the cause was sorted into the method as published,
+  which is kept and documented, or a reading of ours beyond what was published, which
+  was changed. No method is blended with the single-phase gradient. Three readings were
+  changed:<ul>
+<li><em>Thom's multiplier in the Griffith, Lau, Hon &amp; Pearson method.</em> The chart of the
+  report (Fig. 6) has curves from 1 to 100 % of gas by mass. The multiplier is the
+  friction of the mixture over that of the liquid alone at the same mass flux, so it
+  is 1 with no gas. Below the curve of 1 % it is taken from that curve to 1 in
+  proportion to the gas mass fraction, as the multiplier of a homogeneous flow,
+  <code>1 + x (ρ_L/ρ_g − 1)</code>, goes. The curve of 1 % has 1.0 to 6.8 at density ratios of
+  5 to 800, where a homogeneous flow has 1.04 to 8.9; held down to no gas, it left
+  that much of a step. The friction factor is <code>0.184 Re^-0.2</code>, as Brill &amp; Beggs
+  (1991, Eqs. 5.10 and 5.11) give it. The report asks only for the factor of "pure
+  liquid ... flowing in the pipe at the mixture mass velocity", leaves out
+  roughness, and says of laminar flow that "the error under these conditions would
+  be considerable": rodlift warns there, by the criterion of the report (a Reynolds
+  number of the mixture velocity with the density and viscosity of the liquid) at
+  the laminar limit of its Moody factor, 2,100, and in slug flow only, as "in
+  annular flow the film is almost always effectively turbulent".</li>
+<li><em>Minami &amp; Brill's holdup.</em> The authors give their general equation "for any
+  horizontal pipeline (0 &lt; y_L &lt; 1.0)". It was held at the end of Eaton's chart,
+  whose abscissa it uses (a group of 10), where it gives 0.965. It is now evaluated
+  at the group itself and tends to 1 as the gas vanishes. The start of the chart,
+  0.001, still bounds the group: the equation has no value below 0.0001.</li>
+<li><em>Diameters of Eaton's friction chart.</em> The chart has curves for 2, 4 and 17 in.
+  Outside them the curve of the nearest diameter is used, with a warning, in place
+  of a linear extension, which gives the anomaly that Brill &amp; Beggs (1991, p. 4-37)
+  report for 32 in. The margin of 5 % on the two diameters is a choice of rodlift.</li>
+</ul>
+</li>
+<li><strong>Gas with traces of liquid.</strong> At a no-slip liquid fraction of 0.001 or less the flow
+  is not that of a published two-phase method, and the rule is rodlift's own: one fluid
+  with the density <code>ρ_n</code> and the velocity <code>v_m</code> of the mixture and the viscosity of the
+  gas, a Moody friction factor at <code>ρ_n v_m d/μ_g</code>, and the kinetic-energy group
+  <code>E_k = ρ_n v_m v_sg/p</code>, in which the gas expands and the liquid does not. It follows
+  the mist flow of Duns &amp; Ros as Brill &amp; Mukherjee (1999, p. 34, Eqs. 4.45 and 4.46)
+  give it, "nearly a no-slip condition between the phases", with the no-slip density
+  in the elevation term and the Reynolds number of the gas, and departs from it in
+  the friction: Duns &amp; Ros take the density and the velocity of the gas with the
+  roughness of the liquid film, and here it is the mass flux of the mixture on the
+  wall of the pipe as it is. The viscosity is that of the gas because the gas is the
+  continuous phase: a suspension as dilute as 0.1 % has the viscosity of its carrier
+  within 0.3 % (Einstein's <code>1 + 2.5 φ</code>), where a volume-weighted mean would give 80
+  times that of the gas with 0.1 % of an oil of 1 Pa·s. Before 0.5.0 the liquid was
+  left out there. The two implementations of the rule are compared in 48 traverses of
+  wet gas (<a href="../validation/">Validation</a>), of which 33 are wholly below the limit and 3
+  cross it; without the liquid, those 36 are 0.3 to 9 % short of the reference in
+  their pressure change.</li>
 <li><strong>Last interval of the composite inflow curve.</strong> Beyond the maximum oil rate the
   curve is a straight line with the slope of the curve where it ends, <code>(f_w + 9 f_o)/J</code>
   for a water cut <code>f_w</code>, an oil fraction <code>f_o</code> and a productivity index <code>J</code>. Takacs

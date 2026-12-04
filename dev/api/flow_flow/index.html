@@ -2376,7 +2376,7 @@ flow (<code>+π/2</code> is vertical upward flow, <code>−π/2</code> vertical 
 
     <div class="doc doc-contents ">
 
-        <p>Single-phase gas.</p>
+        <p>Gas, alone or carrying traces of liquid without slip.</p>
 
     </div>
 
@@ -3345,10 +3345,21 @@ components (Pa/m), liquid holdup and flow regime at the local flow conditions.</
 
     <div class="doc doc-contents ">
 
-        <p>Pressure gradient when only one phase flows.</p>
-<p>The phase is liquid when the no-slip holdup is at least 0.9, gas otherwise. Friction
-uses :func:<code>rodlift.flow.friction.moody_friction_factor</code>. For gas, the acceleration
-term is included through the kinetic-energy group <code>E_k = ρ v² / (g_c p)</code>.</p>
+        <p>Pressure gradient when one phase flows, or a gas that carries traces of liquid.</p>
+<p>Made for the two ends of gas-liquid flow, where :func:<code>rodlift.flow.pressure_gradient</code>
+uses it: a no-slip liquid holdup of at least 0.999 or of at most 0.001. The flow is
+taken as liquid when that holdup is at least 0.9, and as gas otherwise.</p>
+<ul>
+<li><strong>Liquid</strong>: the density, velocity and viscosity of the liquid alone.</li>
+<li><strong>Gas</strong>: the gas and the liquid that it carries are one fluid, without slip
+  between them, as in the mist flow of Duns &amp; Ros ("the liquid is transported mainly
+  as small droplets", [BrillMukherjee1999]_, p. 34): the density <code>ρ_n</code> and the
+  velocity <code>v_m</code> of the mixture in the three terms, so that the mass of the liquid
+  is not lost, and the viscosity of the gas, the continuous phase. The acceleration
+  term comes from the kinetic-energy group <code>E_k = ρ_n v_m v_sg / p</code> (the gas
+  expands, the liquid does not). Without liquid this is the gas alone.</li>
+</ul>
+<p>Friction uses :func:<code>rodlift.flow.friction.moody_friction_factor</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3376,9 +3387,10 @@ term is included through the kinetic-energy group <code>E_k = ρ v² / (g_c p)</
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Local flow conditions (SI units). Only the density, viscosity and superficial
-velocity of the flowing phase, the pipe diameter, roughness and inclination and
-(for gas) the pressure are used.</p>
+                <p>Local flow conditions (SI units). For liquid, only the density, viscosity and
+superficial velocity of the liquid, the pipe diameter, roughness and
+inclination are used; for gas, also the density and superficial velocity of the
+liquid and the pressure.</p>
               </div>
             </td>
             <td>
@@ -3411,8 +3423,8 @@ velocity of the flowing phase, the pipe diameter, roughness and inclination and
               <div class="doc-md-description">
                 <p>Friction, elevation and acceleration components of the pressure loss per unit
 length in the flow direction, Pa/m (the acceleration term is 0 for liquid);
-holdup 1 and regime <code>LIQUID</code>, or holdup 0 and regime <code>GAS</code>. For gas,
-<code>critical_flow</code> is True when <code>E_k</code> reached its cap of 0.95 (flow at or
+holdup 1 and regime <code>LIQUID</code>, or the no-slip holdup and regime <code>GAS</code>. For
+gas, <code>critical_flow</code> is True when <code>E_k</code> reached its cap of 0.95 (flow at or
 beyond critical).</p>
               </div>
             </td>
@@ -3443,8 +3455,9 @@ beyond critical).</p>
     <div class="doc doc-contents ">
 
         <p>Pressure gradient with the named correlation.</p>
-<p>When the no-slip liquid holdup is at most 0.001 or at least 0.999, the flow is
-treated as single phase (:func:<code>single_phase_gradient</code>) regardless of <code>method</code>.</p>
+<p>When the no-slip liquid holdup is at least 0.999 or at most 0.001, the flow is
+that of the liquid alone, or of the gas with the liquid that it carries without
+slip (:func:<code>single_phase_gradient</code>), regardless of <code>method</code>.</p>
 <p>Each correlation was developed for some pipe inclinations
 (:func:<code>correlation_limits</code>): vertical wells, horizontal pipelines, or any angle.
 Outside them the gradient is still computed, with a warning.</p>
