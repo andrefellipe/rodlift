@@ -272,6 +272,24 @@ documentation. Notable cases:
       Outside them the curve of the nearest diameter is used, with a warning, in place
       of a linear extension, which gives the anomaly that Brill & Beggs (1991, p. 4-37)
       report for 32 in. The margin of 5 % on the two diameters is a choice of rodlift.
+- **Gas with traces of liquid.** At a no-slip liquid fraction of 0.001 or less the flow
+  is not that of a published two-phase method, and the rule is rodlift's own: one fluid
+  with the density `ρ_n` and the velocity `v_m` of the mixture and the viscosity of the
+  gas, a Moody friction factor at `ρ_n v_m d/μ_g`, and the kinetic-energy group
+  `E_k = ρ_n v_m v_sg/p`, in which the gas expands and the liquid does not. It follows
+  the mist flow of Duns & Ros as Brill & Mukherjee (1999, p. 34, Eqs. 4.45 and 4.46)
+  give it, "nearly a no-slip condition between the phases", with the no-slip density
+  in the elevation term and the Reynolds number of the gas, and departs from it in
+  the friction: Duns & Ros take the density and the velocity of the gas with the
+  roughness of the liquid film, and here it is the mass flux of the mixture on the
+  wall of the pipe as it is. The viscosity is that of the gas because the gas is the
+  continuous phase: a suspension as dilute as 0.1 % has the viscosity of its carrier
+  within 0.3 % (Einstein's `1 + 2.5 φ`), where a volume-weighted mean would give 80
+  times that of the gas with 0.1 % of an oil of 1 Pa·s. Before 0.5.0 the liquid was
+  left out there. The two implementations of the rule are compared in 48 traverses of
+  wet gas ([Validation](validation.md)), of which 33 are wholly below the limit and 3
+  cross it; without the liquid, those 36 are 0.3 to 9 % short of the reference in
+  their pressure change.
 - **Last interval of the composite inflow curve.** Beyond the maximum oil rate the
   curve is a straight line with the slope of the curve where it ends, `(f_w + 9 f_o)/J`
   for a water cut `f_w`, an oil fraction `f_o` and a productivity index `J`. Takacs

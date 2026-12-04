@@ -584,6 +584,32 @@ All notable changes to this project are documented here. The format follows
     its authors expected a considerable error, and `eaton` in a pipe outside 2 to 17 in.
     (with a margin of 5 %).
 
+- **Gas with traces of liquid: the liquid was left out of the gradient** (#166). At a
+  no-slip liquid fraction of 0.001 or less every method hands over to single-phase gas,
+  and that was the gas alone: its density, its velocity and its viscosity. The liquid
+  is at most 0.1 % of the volume there, but 2 % of the mass flux at 5 MPa, 9 % at 1 MPa,
+  34 % at 0.2 MPa and half of it at atmospheric pressure (a gas of gravity 0.75 at
+  320 K, a liquid of 850 kg/m³). The gas now carries its liquid without slip:
+  `single_phase_gradient` takes the density and the velocity of the mixture in the
+  weight, the friction and the acceleration (`E_k = ρ_n v_m v_sg/p`), with the
+  viscosity of the gas, which is the continuous phase, and reports the no-slip holdup
+  where it reported zero. It is the mist flow of Duns & Ros as Brill & Mukherjee (1999,
+  p. 34) give it, with the mass of the liquid in the friction too. Gas with no liquid
+  is not changed, and neither is the liquid end. A gas well of 2,000 m and 62 mm with
+  28,000 m³/d of gas, 2 m³/d of condensate and 1 MPa at the wellhead has 1.489 MPa at
+  the bottom, where it had 1.460: the liquid is 6 % of its mass. The step at the
+  hand-over is smaller and still there, as the methods hold back liquid that the gas
+  does not carry; *Scope and limitations* has the measurements, and says that liquid
+  loading is not checked. The reference implementation was changed in the same way,
+  and 48 reference traverses of wet gas were added
+  (`tests/reference/traverse/gas_end_traverse.json`), 36 of them below the limit in
+  all or part of the pipe; rodlift agrees with all of them, and without the liquid
+  those 36 are 0.3 to 9 % short in their pressure change. None of the 150 earlier
+  traverses reaches the limit. **Results change** wherever the no-slip liquid fraction
+  is above zero and at most 0.001: a gradient higher by the share of the liquid in the
+  mass flux, critical flow reached at a lower gas velocity, and a holdup that is the
+  no-slip one.
+
 ### Changed
 
 - **`beggs_brill_palmer` uses the roughness of the pipe** (#167). Brill & Mukherjee

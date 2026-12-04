@@ -179,12 +179,12 @@ mostra, método por método, como cada um foi conferido.
   ensaios em um tubo de aço, e encontra o atrito do líquido sozinho. Para um tubo de
   aço, prefira-o.
 - **Onde o escoamento monofásico assume.** Um escoamento com fração de líquido sem
-  escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como
-  escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. Um método
-  publicado não é alterado perto desse limite, e os dois não são combinados em uma
-  faixa de fração de líquido: o gradiente de uma correlação não precisa coincidir com o
-  monofásico nesse ponto, e um perfil de pressão que cruza o ponto de bolha pode ver um
-  degrau.
+  escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como o
+  escoamento do líquido sozinho, ou do gás com o líquido que ele carrega (*Gás com
+  traços de líquido*, abaixo), qualquer que seja a correlação. Um método publicado não
+  é alterado perto desse limite, e os dois não são combinados em uma faixa de fração de
+  líquido: o gradiente de uma correlação não precisa coincidir com o monofásico nesse
+  ponto, e um perfil de pressão que cruza o ponto de bolha pode ver um degrau.
 - **O lado do líquido, método a método.** Logo antes de o escoamento monofásico assumir
   (fração de líquido sem escorregamento de 0,9989), em quatro escoamentos em tubos lisos
   (um líquido a velocidades de 0,05 a 1,5 m/s em tubos de 62 a 400 mm, um deles
@@ -228,19 +228,32 @@ mostra, método por método, como cada um foi conferido.
     - *`hagedorn_brown`.* As cartas de holdup originais dão de 0,82 a 0,97 nesse
       ponto, e um gradiente total até 17 % abaixo. O `hagedorn_brown_modified`, que
       não deixa o holdup abaixo do valor sem escorregamento, coincide com o líquido.
-- **Gás com traços de líquido.** Abaixo de uma fração de líquido sem escorregamento de
-  0,001 o líquido é deixado de fora do gradiente. Ele é no máximo 0,1 % do volume, mas
-  uma parcela maior da massa quanto menor a pressão: com um gás de densidade relativa
-  0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão mássica a 5 MPa, 9 % a 1 MPa,
-  34 % a 0,2 MPa e metade dela à pressão atmosférica. Os métodos também não coincidem
-  com o gás sozinho nesse ponto, principalmente por causa do líquido que eles retêm no
-  tubo. Logo acima do limite, em três escoamentos de gás a velocidades de 3 a 10 m/s, a
-  mediana dos 25 métodos deu um gradiente total em tubo vertical de 1,2 a 1,7 vez o do
-  gás sozinho a 5 MPa, de 2,2 a 5,9 vezes a 1 MPa e de 10 a 31 vezes a 0,2 MPa, e um
-  gradiente de atrito em tubo horizontal de 1,1 a 1,5, de 1,6 a 2,1 e de 2,1 a 2,9
-  vezes. Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa
-  pressão vê, portanto, o gradiente cair de uma vez. O pacote não foi feito para poços
-  de gás que carregam traços de líquido.
+- **Gás com traços de líquido.** Com fração de líquido sem escorregamento de 0,001 ou
+  menos, o gás e o líquido que ele carrega são calculados como um só fluido, sem
+  escorregamento, qualquer que seja a correlação: a massa específica e a velocidade da
+  mistura no peso, no atrito e na aceleração, com a viscosidade do gás. É o escoamento
+  em névoa de Duns & Ros (1963), em que o líquido é transportado principalmente como
+  pequenas gotas (Brill & Mukherjee 1999), com a massa do líquido também no atrito. O
+  holdup informado é o sem escorregamento, e o regime de escoamento é `GAS`. O líquido
+  é no máximo 0,1 % do volume, mas uma parcela maior da massa quanto menor a pressão:
+  com um gás de densidade relativa 0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão
+  mássica a 5 MPa, 9 % a 1 MPa, 34 % a 0,2 MPa e metade dela à pressão atmosférica, o
+  que deixa o peso em 1,02, 1,1, 1,5 e 2 vezes o do gás sozinho. Duas coisas ficam de
+  fora:
+    - *O líquido que o gás não carrega.* Sem escorregamento, o tubo ascendente tem o
+      mínimo de líquido que pode ter. Os métodos retêm mais líquido, e não coincidem
+      com esse limite. Logo acima dele, em três escoamentos de gás a velocidades de 3 a
+      10 m/s, a mediana dos 25 métodos deu um gradiente total em tubo vertical de 1,2 a
+      1,7 vez o de logo abaixo a 5 MPa, de 2,0 a 5,5 vezes a 1 MPa e de 7 a 22 vezes a
+      0,2 MPa, e um gradiente de atrito em tubo horizontal de 1,2 a 1,5, de 1,6 a 1,9 e
+      de 1,6 a 2,1 vezes. Um gás mais rápido os aproxima: de 1,3 a 1,7 vez no tubo
+      vertical com cinco vezes a velocidade que sustenta uma gota (Turner et al. 1969).
+      Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa pressão
+      vê, portanto, o gradiente cair de uma vez.
+    - *Acúmulo de líquido.* Não se verifica se o gás é rápido o bastante para carregar
+      o líquido. Um poço de gás lento o bastante para acumular líquido é calculado como
+      se elevasse todo ele, e a pressão de fundo calculada fica baixa demais. O rodlift
+      não foi feito para poços de gás.
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &

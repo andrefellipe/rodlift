@@ -172,11 +172,12 @@ each one has been checked.
   its roughness, as Payne et al. (1979) recommended after tests in a steel pipe, and
   meets the friction of the liquid alone. For a steel pipe, prefer it.
 - **Where single-phase flow takes over.** A flow with a no-slip liquid fraction of at
-  least 0.999, or of at most 0.001, is computed as single-phase flow of the liquid or
-  of the gas, whatever the correlation. A published method is not altered near that
-  limit, and the two are not blended over a band of liquid fraction: the gradient of a
-  correlation need not meet the single-phase one there, and a traverse that crosses the
-  bubble point may see a step.
+  least 0.999, or of at most 0.001, is computed as the flow of the liquid alone, or of
+  the gas with the liquid that it carries (*Gas with traces of liquid*, below),
+  whatever the correlation. A published method is not altered near that limit, and the
+  two are not blended over a band of liquid fraction: the gradient of a correlation
+  need not meet the single-phase one there, and a traverse that crosses the bubble
+  point may see a step.
 - **The liquid end, method by method.** Just before single-phase flow takes over (a
   no-slip liquid fraction of 0.9989), in four flows in smooth pipes (a liquid at 0.05 to
   1.5 m/s in pipes of 62 to 400 mm, one of them laminar), 17 of the 25 methods meet the
@@ -220,18 +221,31 @@ each one has been checked.
     - *`hagedorn_brown`.* The original holdup charts give 0.82 to 0.97 there, and a
       total gradient up to 17 % low. `hagedorn_brown_modified`, which does not let the
       holdup below the no-slip one, meets the liquid.
-- **Gas with traces of liquid.** Below a no-slip liquid fraction of 0.001 the liquid
-  is left out of the gradient. It is at most 0.1 % of the volume, but more of the mass
-  the lower the pressure: with a gas of gravity 0.75 at 320 K and a liquid of
-  850 kg/m³, 2 % of the mass flux at 5 MPa, 9 % at 1 MPa, 34 % at 0.2 MPa and half of
-  it at atmospheric pressure. The methods do not meet the gas alone there either,
-  mostly for the liquid that they hold back in the pipe. Just above the limit, in
-  three flows of gas at 3 to 10 m/s, the median of the 25 methods gave a total gradient
-  in a vertical pipe of 1.2 to 1.7 times that of the gas alone at 5 MPa, 2.2 to 5.9
-  times at 1 MPa and 10 to 31 times at 0.2 MPa, and a friction gradient in a level pipe
-  of 1.1 to 1.5, 1.6 to 2.1 and 2.1 to 2.9 times. A traverse whose liquid fraction
-  falls through 0.001 at low pressure therefore sees the gradient fall at once. The
-  package is not made for gas wells that carry traces of liquid.
+- **Gas with traces of liquid.** At a no-slip liquid fraction of 0.001 or less the
+  gas and the liquid that it carries are computed as one fluid without slip, whatever
+  the correlation: the density and the velocity of the mixture in the weight, the
+  friction and the acceleration, with the viscosity of the gas. It is the mist flow of
+  Duns & Ros (1963), in which "the liquid is transported mainly as small droplets"
+  (Brill & Mukherjee 1999), with the mass of the liquid in the friction too. The
+  holdup reported is the no-slip one, and the flow regime is `GAS`. The liquid is at
+  most 0.1 % of the volume, but more of the mass the lower the pressure: with a gas of
+  gravity 0.75 at 320 K and a liquid of 850 kg/m³, 2 % of the mass flux at 5 MPa, 9 %
+  at 1 MPa, 34 % at 0.2 MPa and half of it at atmospheric pressure, which makes the
+  weight 1.02, 1.1, 1.5 and 2 times that of the gas alone. Two things are not in it:
+    - *The liquid that the gas does not carry.* No slip is the least liquid that a
+      rising pipe can hold. The methods hold more of it back, and do not meet this
+      limit. Just above it, in three flows of gas at 3 to 10 m/s, the median of the 25
+      methods gave a total gradient in a vertical pipe of 1.2 to 1.7 times that just
+      below it at 5 MPa, 2.0 to 5.5 times at 1 MPa and 7 to 22 times at 0.2 MPa, and a
+      friction gradient in a level pipe of 1.2 to 1.5, 1.6 to 1.9 and 1.6 to 2.1 times.
+      A faster gas brings them closer: 1.3 to 1.7 times in the vertical pipe at five
+      times the velocity that lifts a droplet (Turner et al. 1969). A traverse whose
+      liquid fraction falls through 0.001 at low pressure therefore sees the gradient
+      fall at once.
+    - *Liquid loading.* It is not checked that the gas is fast enough to carry the
+      liquid. A gas well that is slow enough to load up with liquid is computed as if
+      it lifted all of it, and its bottomhole pressure comes out too low. rodlift is
+      not made for gas wells.
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)
