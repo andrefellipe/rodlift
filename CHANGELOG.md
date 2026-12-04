@@ -475,6 +475,29 @@ All notable changes to this project are documented here. The format follows
   - *Also found.* `beggs_brill_palmer` applies the holdup factors of Payne et al.
     (1979), not their friction factor for rough pipes: its documentation now says so,
     and what to do about it is the subject of #167.
+- **Inflow curves: the last interval of the composite curve, and a fit to a test below
+  Standing's curve** (#75).
+  - *`CompositeIPR.slope`.* Beyond the maximum oil rate the composite curve is a
+    straight line with the slope of the curve where it ends. That slope was taken as
+    Takacs' Eq. 2.59 gives it, as a secant of the curve over the last 0.1 % of the
+    maximum oil rate. The secant is lower than the slope of the curve: by 1 to 2 % in a
+    reservoir at or below its bubble point, and by more the further the reservoir
+    pressure is above it, 8 % in its oil term at three times the bubble point and 21 %
+    at ten times. With a bubble point under 1/556 of the reservoir pressure the secant
+    reaches across the bubble point (with 30 % of water it is a fifth of the slope at
+    1/1,000). The slope is now that of the curve, `(f_w + 9 f_o)/J`, and the slope of
+    the composite curve has no jump at the maximum oil rate. In Takacs' Example 2.15
+    it is 8.40 psi/bpd where the book prints 8.22, and the pressure at 820 bpd is
+    252 psi where it prints 256. The maximum liquid rate is up to 0.33 % lower, and a
+    pressure of the last interval lower by up to 0.65 % of the reservoir pressure.
+  - *`VogelIPR.from_test` with a flow efficiency above 1.* Standing's curve for a flow
+    efficiency `FE` above 1 ends at a flowing pressure of `1 − 1/FE` of the reservoir
+    pressure, and below it the rate is held at its maximum. A test taken there was
+    fitted without a word: the fitted maximum rate is then the test rate, whatever the
+    test pressure. The fit now gives a `CorrelationRangeWarning`. Harrison's extension
+    of the curves to those pressures was considered and is not implemented: it is an
+    unpublished work, which Lekia & Evans (1990) report to underpredict the rates. A
+    curve for a stimulated well below the end of Standing's is the subject of #168.
 
 ### Changed
 

@@ -264,7 +264,12 @@ each one has been checked.
   Vogel with Standing's flow efficiency, Fetkovich, Brown's composite curve and Wiggins'
   three-phase curves. They describe the present stage of depletion of a vertical well
   in boundary-dominated flow; transient flow, future performance, horizontal wells and
-  gas wells are not covered.
+  gas wells are not covered. Standing's curves for a flow efficiency `FE` above 1 end
+  at a flowing pressure of `1 − 1/FE` of the reservoir pressure, a third of it for a
+  flow efficiency of 1.5: below it the rate is held at its maximum, and a fit to a well
+  test taken there says so with a `CorrelationRangeWarning`. Harrison's extension of
+  the curves to those pressures is an unpublished work, which Lekia & Evans (1990)
+  report to underpredict the rates; it is not implemented.
 - **Nodal analysis** (`rodlift.nodal`) finds a single operating point: for a flowing
   well at the bottom of the tubing (no chokes, flowline or separator), for a rod-pumped
   well at the pump intake, with the pump at the perforations or a fixed pressure

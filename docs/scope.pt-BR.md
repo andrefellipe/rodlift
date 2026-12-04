@@ -285,7 +285,14 @@ mostra, método por método, como cada um foi conferido.
   constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta
   de Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção
   de um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
-  desempenho futuro, os poços horizontais e os poços de gás não são cobertos.
+  desempenho futuro, os poços horizontais e os poços de gás não são cobertos. As curvas
+  de Standing para uma eficiência de fluxo `FE` acima de 1 terminam em uma pressão de
+  fluxo no fundo do poço de `1 − 1/FE` da pressão do reservatório, um terço dela para
+  uma eficiência de fluxo de 1,5: abaixo disso a vazão é mantida no seu máximo, e um
+  ajuste a um teste de produção feito nessa zona avisa disso com um
+  `CorrelationRangeWarning`. A extensão de Harrison das curvas para essas pressões é um
+  trabalho não publicado, que segundo Lekia & Evans (1990) subestima as vazões; ela
+  não está implementada.
 - **Análise nodal** (`rodlift.nodal`): encontra um único ponto de operação. Em um poço
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
