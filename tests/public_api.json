@@ -1577,16 +1577,24 @@
     "outlet_temperature",
     "length",
     "rise",
-    "relaxation_distance"
+    "relaxation_distance",
+    "sections"
    ],
    "init": [
     "inlet_temperature:POSITIONAL_OR_KEYWORD",
     "outlet_temperature:POSITIONAL_OR_KEYWORD",
     "length:POSITIONAL_OR_KEYWORD",
     "rise:POSITIONAL_OR_KEYWORD=0.0",
-    "relaxation_distance:POSITIONAL_OR_KEYWORD=None"
+    "relaxation_distance:POSITIONAL_OR_KEYWORD=None",
+    "sections:KEYWORD_ONLY=None"
    ],
    "members": {
+    "for_pipe": [
+     "pipe:POSITIONAL_OR_KEYWORD",
+     "inlet_temperature:KEYWORD_ONLY",
+     "outlet_temperature:KEYWORD_ONLY",
+     "relaxation_distance:KEYWORD_ONLY=None"
+    ],
     "surrounding": [
      "distance:POSITIONAL_OR_KEYWORD"
     ]

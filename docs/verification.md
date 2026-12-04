@@ -89,6 +89,7 @@ Every method is also checked against the reference implementation
 | Item | Evidence | Checked against |
 |---|---|---|
 | Shiu & Beggs relaxation distance | ✅ | Shiu & Beggs (1980); its worked example |
+| Temperatures along the sections of a well (surroundings linear in vertical depth; Ramey's solution in each section) | ✅ | Shiu & Beggs (1980), Eqs. 2 and 4; Brill & Mukherjee (1999), Eqs. 2.104 and 2.113; the heat balance of each section checked numerically |
 | Flanigan hilly-terrain factor | 📗 | Brill & Beggs (1991) |
 | Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below). The numerical scheme is checked separately (`tests/rodpump/test_rodpump_grid.py`): by grid convergence on seven wells, with rod sections as short as 20 m and with up to 77 % of free gas at the pump intake (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs & Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke. The pump chamber has its own tests (`tests/rodpump/test_pump_chamber.py`): the volume of its fluid against Takacs (2015), Eq. 6.44 (the free gas admitted follows the gas law, and none of it dissolves while the valves are closed) and against the fluid's own properties at the intake; the mass in the chamber is constant while both valves are closed; the liquid rate is the liquid that comes in through the standing valve; and a pump whose chamber cannot be compressed to the discharge pressure delivers nothing (the comparison of Takacs' Sec. 3.2.6.3.1, there for gas alone). The travel of the plunger below its position at rest is checked on an unloaded string in harmonic motion, against the analytical solution of the damped wave equation, (S/2)(1/\|cos kL\| − 1) at each end of the stroke (within 0.006 %; Coberly's formula, Takacs' Eq. 4.14, is its leading term), and a run whose plunger passes the standing valve has the cards of the same pump with the valves further apart by the distance passed |
 | Gibbs wave-equation damping; rod–fluid damping | 📗 | Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature |
@@ -135,6 +136,8 @@ test suite (`tests/flow/test_published_examples.py`).
 | Trube compressibility: procedure and Figs. 1–3 | Trube (1957); Brill & Beggs (1991), Example 2.2 |
 | ASTM D341 viscosity–temperature equation, including the low-viscosity terms C–H | ASTM D341-17, Appendix X1 |
 | Shiu & Beggs relaxation distance, both correlations (Set 1 reproduces the paper's example, A = 2085.7 ft) | Shiu & Beggs (1980), Table 2 |
+| Flowing temperature of a section whose fluid enters at another temperature than its surroundings (Ramey's equation as written for producing wells) | Shiu & Beggs (1980), Eq. 2, and Eq. 4 for a fluid that enters at their temperature |
+| Surrounding temperature linear in vertical depth, and the flowing temperature of an inclined section | Brill & Mukherjee (1999), Eqs. 2.104 and 2.113 |
 | Griffith, Lau, Hon & Pearson ("Pearson"): slug/annular transition, slug and annular void fractions, friction with Thom's multiplier, drift coefficient and velocity-ratio charts | Griffith et al. (1973), MIT TR-81, Eqs. 2-5, Figs. 4, 6 (traced point by point) and 7, appendix example |
 | Chawla method: two-phase parameter and its definitions, ε chart (re-digitised), holdup chart, validity limits | Chawla (1968), *Forsch. Ing.-Wes.* 34, Bild 12; Chawla (1969), *Chem.-Ing.-Tech.* 41, Abb. 1 |
 | Griffith & Wallis Taylor-bubble coefficient C₁ (chart scale) and bubble slip velocity | Griffith & Wallis (1961) |
@@ -178,6 +181,28 @@ documentation. Notable cases:
   `RodString(density=..., elastic_modulus=..., weight_factor=...)`.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Temperatures of a pipe with several sections**: a traverse is given the
+  temperature of the surroundings at the two ends of the pipe only. In a well it is
+  taken as linear in elevation between them, one geothermal gradient (Brill & Mukherjee
+  1999, Eq. 2.104), so that a horizontal part is at one temperature and a flowline
+  after the wellhead at that of the surface. In a level pipe there is no elevation to
+  follow, and in a line over hills that ends near the elevation of its start a profile
+  in elevation would send the hills far beyond the two temperatures: there it is
+  linear in the distance along the pipe, and the fluid is at that temperature with
+  either temperature model. The line between the two is rodlift's own: a pipe is a well
+  when its net rise is at least half of the height it travels, up and down, over its
+  sections, which keeps the surroundings within half of the temperature difference
+  beyond either end. A well with an undulating horizontal part is one; so is any pipe
+  that only climbs, however gently, so a flowline that climbs at two slopes takes
+  the temperature difference in proportion to the height gained. Two temperatures
+  cannot describe a well followed by a line that climbs or descends far from the
+  wellhead: run the two as separate traverses. With the Shiu & Beggs model the fluid
+  follows Ramey's solution in each section (Shiu & Beggs 1980, Eq. 2; Brill &
+  Mukherjee 1999, Eq. 2.113), entering it at the temperature at which it left the one
+  before, with a relaxation distance from the section's own diameter. Shiu & Beggs
+  fitted one relaxation distance to each well, from its temperature at the surface;
+  one for each section is rodlift's extension to a pipe of several sizes, and to a
+  level line after the wellhead, which their wells did not have.
 - **Hasan & Kabir in downward flow** is outside the model: slip uses its horizontal limit
   and a warning is issued.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's

@@ -55,8 +55,13 @@ each one has been checked.
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
   no finite properties, as for the gas z-factor near 1 GPa.
-- **Temperatures** follow a linear profile or the Shiu & Beggs relaxation-distance
-  model; there is no coupled energy balance.
+- **Temperatures** come from the temperatures of the surroundings at the two ends of
+  the pipe. The fluid is at the temperature of the surroundings, or follows it with
+  the Shiu & Beggs relaxation distance of each section; there is no coupled energy
+  balance. In a well the surroundings follow the vertical depth, with one geothermal
+  gradient between the two ends. In a level pipe, and in a line over hills (a pipe
+  whose net rise is less than half of the height it travels, up and down), they
+  follow the distance along the pipe, and the fluid is at their temperature.
 - **Step size.** A traverse chooses its steps from an estimate of the error of each
   step, short ones around a change of flow regime, where the gradient of most
   correlations jumps, and reports the sum of the estimates (`pressure_error`). That

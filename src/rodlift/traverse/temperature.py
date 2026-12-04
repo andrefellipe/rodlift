@@ -6,18 +6,22 @@ References
    flowing oil wells." *J. Energy Resour. Technol.*, 102(1), 2-11.
 .. [Ramey1962] Ramey, H.J. Jr. (1962). "Wellbore heat transmission." *J. Pet. Technol.*,
    14(4), 427-435.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 from typing import Literal, TypeAlias
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_after
 from rodlift._validate import require_finite
 from rodlift.exceptions import InvalidInputError
+from rodlift.traverse.geometry import Pipe
 
 __all__ = ["TemperatureModel", "TemperatureProfile", "shiu_beggs_relaxation_distance"]
 
@@ -112,18 +116,37 @@ def shiu_beggs_relaxation_distance(
 
 @dataclass(frozen=True, slots=True)
 class TemperatureProfile:
-    """Flowing temperature as a function of distance from the pipe inlet.
+    """Surrounding and flowing temperatures as functions of distance from the pipe inlet.
 
-    The surrounding (geothermal) temperature varies linearly with distance along the pipe
-    from ``inlet_temperature`` at the inlet to ``outlet_temperature`` at the outlet.
-    With a ``relaxation_distance`` ``A`` the
-    fluid temperature follows Ramey's solution [Ramey1962]_ with the fluid entering at
-    the surrounding temperature:
+    The surrounding temperature runs from ``inlet_temperature`` at the inlet to
+    ``outlet_temperature`` at the outlet:
 
-    ``T(z) = T_e(z) + A g (1 − e^{−z/A})``,
+    - in a **well** it is linear in elevation, a geothermal gradient
+      ([BrillMukherjee1999]_ Eq. 2.104): points at the same depth have the same
+      temperature, whatever the measured length of the well between them;
+    - in a **level pipe**, and in one that runs **up and down**, it is linear in the
+      distance along the pipe.
 
-    where ``z`` is the distance from the inlet and ``g`` the rate at which the
-    surrounding temperature falls per unit distance along the pipe.
+    A pipe is taken for a well when its net rise is at least half of the height it
+    travels, up and down, over its sections. A pipe that only climbs, or only descends,
+    is always one; so are a well whose horizontal part undulates and a well followed by
+    a level flowline. A line over hills that ends near the elevation of its start is
+    not: a profile in elevation would send its hills far beyond the two temperatures.
+    In a well the surroundings stay within half of the temperature difference beyond
+    either end.
+
+    Without a ``relaxation_distance`` the fluid is at the surrounding temperature. With
+    one, ``A``, the fluid of a well enters at the surrounding temperature and follows
+    Ramey's solution [Ramey1962]_ section by section ([ShiuBeggs1980]_ Eq. 2):
+
+    ``T(s) = T_e(s) + A g + (T(s_0) − T_e(s_0) − A g) e^{−(s − s_0)/A}``,
+
+    where ``s`` is the distance from the inlet, ``s_0`` the start of the section,
+    ``T_e`` the surrounding temperature and ``g`` the rate at which it falls per unit
+    distance along the section: the geothermal gradient times the sine of the
+    inclination ([BrillMukherjee1999]_ Eq. 2.113). In the first section that is
+    ``T_e(s) + A g (1 − e^{−s/A})`` ([ShiuBeggs1980]_ Eq. 4). Each section has its
+    own ``A``. The fluid of a pipe that is not a well is at the surrounding temperature.
 
     Attributes
     ----------
@@ -134,23 +157,159 @@ class TemperatureProfile:
     rise
         Net elevation gain from inlet to outlet, m (0 for horizontal pipes).
     relaxation_distance
-        Ramey relaxation distance, m; ``None`` means the fluid is always at the
-        surrounding temperature (linear profile).
+        Ramey relaxation distance, m: one value, or one for each section. ``None``
+        means the fluid is always at the surrounding temperature.
+    sections
+        ``(length, rise)`` of each straight section of the pipe, from inlet to outlet,
+        m. Default: one straight section, of ``length`` and ``rise``. See
+        :meth:`for_pipe`.
+
+    Examples
+    --------
+    A well of 1,500 m at 30° from the horizontal and then 1,000 m vertical, from 80 to
+    30 °C. The change of inclination is 750 m above the inlet, of the 1,750 m the well
+    rises, so the surroundings are there at 80 − 50 × 750/1750 °C:
+
+    >>> import math
+    >>> from rodlift import units
+    >>> from rodlift.traverse import Pipe, PipeSection, TemperatureProfile
+    >>> well = Pipe((
+    ...     PipeSection(length=1500.0, inclination=math.radians(30.0), diameter=0.062),
+    ...     PipeSection(length=1000.0, inclination=math.pi / 2, diameter=0.062),
+    ... ))
+    >>> profile = TemperatureProfile.for_pipe(
+    ...     well, inlet_temperature=units.degc_to_k(80), outlet_temperature=units.degc_to_k(30))
+    >>> round(float(units.k_to_degc(profile.surrounding(1500.0))), 2)
+    58.57
     """
 
     inlet_temperature: float
     outlet_temperature: float
     length: float
     rise: float = 0.0
-    relaxation_distance: float | None = None
+    relaxation_distance: float | tuple[float, ...] | None = None
+    sections: tuple[tuple[float, float], ...] | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         require_finite("inlet_temperature", self.inlet_temperature, positive=True)
         require_finite("outlet_temperature", self.outlet_temperature, positive=True)
         require_finite("length", self.length, positive=True)
         require_finite("rise", self.rise)
-        if self.relaxation_distance is not None:
-            require_finite("relaxation_distance", self.relaxation_distance, positive=True)
+        count = 1
+        if self.sections is not None:
+            sections = tuple((float(length), float(rise)) for length, rise in self.sections)
+            object.__setattr__(self, "sections", sections)
+            self._check_sections(sections)
+            count = len(sections)
+        relaxation = self.relaxation_distance
+        if relaxation is None:
+            return
+        if not isinstance(relaxation, Iterable):
+            require_finite("relaxation_distance", relaxation, positive=True)
+            return
+        distances = tuple(float(a) for a in relaxation)
+        object.__setattr__(self, "relaxation_distance", distances)
+        if len(distances) != count:
+            msg = (
+                "relaxation_distance takes one value, or one relaxation distance for each "
+                f"section: got {len(distances)} for {count}"
+            )
+            raise InvalidInputError(msg)
+        require_finite("relaxation_distance", distances, positive=True)
+
+    def _check_sections(self, sections: tuple[tuple[float, float], ...]) -> None:
+        if not sections:
+            msg = "sections needs at least one (length, rise)"
+            raise InvalidInputError(msg)
+        for length, rise in sections:
+            require_finite("section length", length, positive=True)
+            require_finite("section rise", rise)
+            if abs(rise) > length * (1.0 + 1e-9):
+                msg = f"a section cannot rise more than its length: {rise!r} m in {length!r} m"
+                raise InvalidInputError(msg)
+        total = sum(length for length, _ in sections)
+        if not math.isclose(total, self.length, rel_tol=1e-9):
+            msg = f"the sections must add up to length: {total!r} m against {self.length!r} m"
+            raise InvalidInputError(msg)
+        net = sum(rise for _, rise in sections)
+        if not math.isclose(net, self.rise, rel_tol=1e-9, abs_tol=1e-9 * self.length):
+            msg = f"the sections must add up to rise: {net!r} m against {self.rise!r} m"
+            raise InvalidInputError(msg)
+
+    @classmethod
+    def for_pipe(
+        cls,
+        pipe: Pipe,
+        *,
+        inlet_temperature: float,
+        outlet_temperature: float,
+        relaxation_distance: float | Sequence[float] | None = None,
+    ) -> TemperatureProfile:
+        """The profile along the sections of a pipe.
+
+        Parameters
+        ----------
+        pipe
+            The pipe, whose sections give the lengths and rises.
+        inlet_temperature, outlet_temperature
+            Surrounding temperature at the inlet and outlet, K.
+        relaxation_distance
+            Ramey relaxation distance, m: one value, or one for each section of the
+            pipe. Default: ``None``, the fluid is at the surrounding temperature.
+
+        Returns
+        -------
+        TemperatureProfile
+            The profile, with the ``length``, ``rise`` and ``sections`` of the pipe.
+        """
+        return cls(
+            inlet_temperature,
+            outlet_temperature,
+            pipe.length,
+            pipe.rise,
+            tuple(relaxation_distance)
+            if isinstance(relaxation_distance, Iterable)
+            else relaxation_distance,
+            sections=tuple((s.length, s.rise) for s in pipe.sections),
+        )
+
+    def _temperatures(self, distance: float) -> tuple[float, float]:
+        """Surrounding and fluid temperatures at ``distance`` m from the inlet, K."""
+        sections = self.sections or ((self.length, self.rise),)
+        net = sum(rise for _, rise in sections)
+        travelled = sum(abs(rise) for _, rise in sections)
+        # A well: the surroundings follow the elevation. Otherwise, the distance.
+        well = travelled > 0.0 and 2.0 * abs(net) >= travelled
+        span = net if well else sum(length for length, _ in sections)
+        relaxation = self.relaxation_distance if well else None
+        t_in, t_out = self.inlet_temperature, self.outlet_temperature
+        last = len(sections) - 1
+        start = 0.0  # distance of the start of the section
+        covered = 0.0  # elevation (or distance) of the end of the section
+        t_e0 = t_in  # surrounding temperature at the start of the section
+        ahead = 0.0  # fluid minus surrounding temperature at the start of the section
+        i = 0
+        while True:
+            length, rise = sections[i]
+            covered += rise if well else length
+            t_e1 = t_out if i == last else t_in + (t_out - t_in) * (covered / span)
+            # The section of the point, or one on the way to it, crossed to its end.
+            here = i == last or distance <= start + length
+            along = distance - start if here else length
+            t_e = t_e0 + (t_e1 - t_e0) * (along / length)
+            t = t_e
+            if relaxation is not None:
+                a = relaxation[i] if isinstance(relaxation, tuple) else relaxation
+                decay = math.exp(-along / a)
+                t += a * ((t_e0 - t_e1) / length) * (1.0 - decay)
+                if ahead != 0.0:
+                    t += ahead * decay
+            if here:
+                return t_e, t
+            start += length
+            t_e0 = t_e1
+            ahead = t - t_e
+            i += 1
 
     def surrounding(self, distance: float) -> float:
         """Surrounding temperature at ``distance`` m from the inlet, K.
@@ -165,15 +324,8 @@ class TemperatureProfile:
         float
             Surrounding (geothermal) temperature at that distance, K.
         """
-        return self.inlet_temperature + (self.outlet_temperature - self.inlet_temperature) * (
-            distance / self.length
-        )
+        return self._temperatures(distance)[0]
 
     def __call__(self, distance: float) -> float:
         """Fluid temperature at ``distance`` m from the inlet, K."""
-        t_e = self.surrounding(distance)
-        a = self.relaxation_distance
-        if a is None or a <= 0.0 or self.rise == 0.0:
-            return t_e
-        g = (self.inlet_temperature - self.outlet_temperature) / self.length
-        return t_e + a * g * (1.0 - math.exp(-distance / a))
+        return self._temperatures(distance)[1]
