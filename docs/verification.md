@@ -151,7 +151,7 @@ obtained. They affect only the methods named, none of which is a default.
 
 | Method | Not yet checked | Missing source | Possible effect |
 |---|---|---|---|
-| `olujic` | Boundary between the two flow regions, holdup, roughness correction and Mach limit; three constants on which the two reproductions disagree | Olujić (1985), *Chemical Engineering* 92(13), 45–50 | Unknown near the region boundary (the other region's equation may be used); the region equations themselves are verified |
+| `olujic` | Boundary between the two flow regions, holdup, roughness correction and Mach limit; three constants on which the two reproductions disagree | Olujić (1985), *Chemical Engineering* 92(13), 45–50 | Unknown near the region boundary (the other region's equation may be used); the region equations themselves are verified. With little gas the boundary becomes a liquid velocity, `sqrt(ρ_L g d/ρ_g)/12`: slower flows are in the region of separated flow, whose friction is 1 % and 31 % of that of the liquid alone in two flows at the liquid end ([Scope](scope.md)) |
 | `liquid_density_method="mukhopadhyay"` | Mixture viscosity in the Reynolds number | A page (Eqs. 7–10) missing from the available copy of Mukherjee, Beggs & Brill (1981) | Small: about 5 % uphill and 15 % downhill in water holdup for a factor-2 difference in viscosity |
 | `liquid_density_method="guzhov_litvinov"` | The constants 18.9 and 0.16 | Guzhov & Litvinov (1979), in Russian | Unknown |
 | `duns_ros` | F5 and F7 at high N_L, where the two reproductions differ by 4–8 % (rodlift follows Brill & Mukherjee, consistent with a third reproduction) | Duns & Ros (1963) | Up to 4–8 % in one slip factor in slug flow, much less in the gradient |
@@ -243,6 +243,35 @@ documentation. Notable cases:
   Eaton's friction chart, which starts at an abscissa of about 4,000, the friction
   factor is the Moody factor of the homogeneous mixture. The chart itself is taken as
   it is drawn, straight line included (see [Scope](scope.md)).
+- **The liquid end of each method.** Where a method does not meet single-phase liquid
+  flow ([Scope](scope.md) lists them), the cause was sorted into the method as published,
+  which is kept and documented, or a reading of ours beyond what was published, which
+  was changed. No method is blended with the single-phase gradient. Three readings were
+  changed:
+    - *Thom's multiplier in the Griffith, Lau, Hon & Pearson method.* The chart of the
+      report (Fig. 6) has curves from 1 to 100 % of gas by mass. The multiplier is the
+      friction of the mixture over that of the liquid alone at the same mass flux, so it
+      is 1 with no gas. Below the curve of 1 % it is taken from that curve to 1 in
+      proportion to the gas mass fraction, as the multiplier of a homogeneous flow,
+      `1 + x (ρ_L/ρ_g − 1)`, goes. The curve of 1 % has 1.0 to 6.8 at density ratios of
+      5 to 800, where a homogeneous flow has 1.04 to 8.9; held down to no gas, it left
+      that much of a step. The friction factor is `0.184 Re^-0.2`, as Brill & Beggs
+      (1991, Eqs. 5.10 and 5.11) give it. The report asks only for the factor of "pure
+      liquid ... flowing in the pipe at the mixture mass velocity", leaves out
+      roughness, and says of laminar flow that "the error under these conditions would
+      be considerable": rodlift warns there, by the criterion of the report (a Reynolds
+      number of the mixture velocity with the density and viscosity of the liquid) at
+      the laminar limit of its Moody factor, 2,100, and in slug flow only, as "in
+      annular flow the film is almost always effectively turbulent".
+    - *Minami & Brill's holdup.* The authors give their general equation "for any
+      horizontal pipeline (0 < y_L < 1.0)". It was held at the end of Eaton's chart,
+      whose abscissa it uses (a group of 10), where it gives 0.965. It is now evaluated
+      at the group itself and tends to 1 as the gas vanishes. The start of the chart,
+      0.001, still bounds the group: the equation has no value below 0.0001.
+    - *Diameters of Eaton's friction chart.* The chart has curves for 2, 4 and 17 in.
+      Outside them the curve of the nearest diameter is used, with a warning, in place
+      of a linear extension, which gives the anomaly that Brill & Beggs (1991, p. 4-37)
+      report for 32 in. The margin of 5 % on the two diameters is a choice of rodlift.
 - **Last interval of the composite inflow curve.** Beyond the maximum oil rate the
   curve is a straight line with the slope of the curve where it ends, `(f_w + 9 f_o)/J`
   for a water cut `f_w`, an oil fraction `f_o` and a productivity index `J`. Takacs

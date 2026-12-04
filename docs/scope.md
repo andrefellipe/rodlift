@@ -173,18 +173,53 @@ each one has been checked.
   meets the friction of the liquid alone. For a steel pipe, prefer it.
 - **Where single-phase flow takes over.** A flow with a no-slip liquid fraction of at
   least 0.999, or of at most 0.001, is computed as single-phase flow of the liquid or
-  of the gas, whatever the correlation. The gradient of a correlation need not meet
-  the single-phase one there. At the liquid end, in four flows in level pipes, the
-  friction gradient of 15 of the 25 methods was within about 3 % of that of the liquid.
-  Lockhart & Martinelli's is one of them: beyond its chart (a Martinelli parameter of
-  0.01 to 100) the multiplier is continued towards 1 with the form of Chisholm (1967),
-  so that the friction gradient becomes that of the phase that is left. The methods
-  with a friction factor of their own do not meet it: the energy-loss factors of
-  Poettmann & Carpenter, Baxendell & Thomas and Fancher & Brown, and the factors of
-  Yocum, of Olujić and of Griffith, Lau, Hon & Pearson, gave 0.01 to 28 times the
-  friction gradient of the liquid. In a vertical pipe the holdup charts of Eaton and of
-  Minami & Brill, which end at 0.968 and 0.965, leave the total gradient 3 % low
-  there, and the original Hagedorn & Brown holdup up to 17 % low.
+  of the gas, whatever the correlation. A published method is not altered near that
+  limit, and the two are not blended over a band of liquid fraction: the gradient of a
+  correlation need not meet the single-phase one there, and a traverse that crosses the
+  bubble point may see a step.
+- **The liquid end, method by method.** Just before single-phase flow takes over (a
+  no-slip liquid fraction of 0.9989), in four flows in smooth pipes (a liquid at 0.05 to
+  1.5 m/s in pipes of 62 to 400 mm, one of them laminar), 17 of the 25 methods meet the
+  liquid alone: the friction gradient of a level pipe within 6 % (13 of them within
+  3 %), the total gradient of a vertical pipe within 0.2 %. Lockhart & Martinelli's is
+  one of them: beyond its chart (a Martinelli parameter of 0.01 to 100) the multiplier
+  is continued towards 1 with the form of Chisholm (1967), so that the friction
+  gradient becomes that of the phase that is left. So are the Griffith, Lau, Hon &
+  Pearson method in turbulent flow, whose multiplier goes to 1 below the lowest curve
+  of its chart (1 % of gas by mass), and Dukler's friction with the holdup of Minami &
+  Brill, whose equation goes on to a full pipe. In a rough pipe `beggs_brill` does not
+  meet it (*Pipe roughness and Beggs & Brill*, above). The others are as their authors
+  published them:
+    - *Energy-loss factors* (`poettmann_carpenter`, `baxendell_thomas`,
+      `fancher_brown`). The factor is read from a chart against the product of
+      diameter, velocity and density. It is not a Moody factor, and the viscosity of
+      the liquid is not in it: 10 to 22 times the friction of the liquid in the laminar
+      flow, and from a third of it to 3 times in the others. In a well the friction is
+      a small part, and the total gradient is within 5 %.
+    - *`yocum`.* Below a Froude number squared, `v_m²/(g d)`, of 4 the friction factor
+      comes from the author's chart for lines of 6 and 8 in., whatever the Reynolds
+      number: 4.7, 11 and 28 times the friction of the liquid in three of the flows,
+      and the same in the fourth, where the chart happens to give a Moody factor.
+    - *`olujic`.* With a liquid slower than `sqrt(ρ_L g d/ρ_g)/12` (0.3 to 0.8 m/s in
+      these pipes) the method is in its region of wavy, slug and annular flow however
+      little gas flows, and the friction of that region does not tend to that of the
+      liquid: 1 % and 31 % of it in the two slow flows. The boundary between the two
+      regions is one of the parts not yet checked against the original article
+      ([Verification](verification.md)).
+    - *`pearson` in laminar flow.* The friction factor of the method, `0.184 Re^-0.2`,
+      is for turbulent flow: 7 % of the friction of the liquid in the laminar flow. In
+      slug flow with a Reynolds number of the mixture velocity with the liquid up to
+      2,100 the method warns (`CorrelationRangeWarning`); its authors expected a
+      considerable error there.
+    - *Eaton's holdup chart* (`eaton`, `dukler_eaton`) ends at a holdup of 0.968: the
+      pipe is never full, so the hydrostatic term of a rising pipe is 3 % low there,
+      and Dukler's friction 4 to 6 % high.
+    - *`eaton`, friction.* On the straight line of its chart, 41 and 180 times the
+      friction of the liquid in the two flows that reach it there (*Eaton's friction
+      chart with little gas*, below).
+    - *`hagedorn_brown`.* The original holdup charts give 0.82 to 0.97 there, and a
+      total gradient up to 17 % low. `hagedorn_brown_modified`, which does not let the
+      holdup below the no-slip one, meets the liquid.
 - **Gas with traces of liquid.** Below a no-slip liquid fraction of 0.001 the liquid
   is left out of the gradient. It is at most 0.1 % of the volume, but more of the mass
   the lower the pressure: with a gas of gravity 0.75 at 320 K and a liquid of
@@ -209,6 +244,17 @@ each one has been checked.
   where the chart begins: from 13 to 3,600 Pa/m in a 2,000 m well, a few metres above
   the bubble point, and from 372 to 9,200 Pa/m in a level line. With little gas,
   choose another method.
+- **Eaton's method outside the pipes of its tests.** The friction chart has a curve for
+  each of the three diameters of the tests, 2, 4 and 17 in. (51, 102 and 432 mm), and
+  rodlift interpolates between them. A smaller pipe takes the curve of 2 in. and a
+  larger one that of 17 in., with a `CorrelationRangeWarning` (the diameters have a
+  margin of 5 %, so that tubing of 2⅜ in., 1.995 in. inside, is taken as a pipe of
+  2 in.). Brill & Beggs (1991) advise against the method in pipes under 2 in. and ask
+  for care above 17 in.: a chart extended to 32 in. gave less pressure loss than the
+  gas alone. The curves are not extended for that reason. Extended linearly in
+  diameter, they give 18 Pa/m in a line of 32 in. with gas at 10 m/s and 40 kg/m³ and
+  0.3 % of liquid, two thirds of the friction of the gas alone; the curve of 17 in.
+  gives 35 Pa/m.
 - **Temperatures** come from the temperatures of the surroundings at the two ends of
   the pipe. The fluid is at the temperature of the surroundings, or follows it with
   the Shiu & Beggs relaxation distance of each section; there is no coupled energy

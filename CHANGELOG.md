@@ -539,6 +539,50 @@ All notable changes to this project are documented here. The format follows
   the same stream is not changed. Level and rising pipes are not changed. The
   reference data of the two methods were regenerated. **New warning**: a descending
   flow that the inclination factor leaves with no holdup.
+- **Liquid end of two-phase flow: three methods were read beyond what was published**
+  (#165). Just before single-phase flow takes over (a no-slip liquid fraction of 0.999),
+  ten of the 25 methods did not meet the gradient of the liquid alone. Each cause was
+  sorted into the method as published, which stays and is now listed in *Scope and
+  limitations*, or a reading of ours, which is changed. No method is blended with the
+  single-phase gradient. The three that change:
+    - `pearson` (Griffith, Lau, Hon & Pearson). The lowest curve of its chart of Thom's
+      friction multiplier is that of 1 % of gas by mass, and that curve was used down to
+      no gas, where the multiplier is 1 by its definition: 1.2 at a density ratio of 20,
+      2.2 at 100 and 6.8 at 800. Below 1 % the multiplier now goes from the curve to 1 in
+      proportion to the gas mass fraction. Where single-phase flow takes over, the
+      friction was 21 to 28 % above that of the liquid in three turbulent flows and is
+      now within 4 %. 45 of the 300 reference cases change, those with less than 1 % of
+      gas by mass: the friction gradient by −17 % at the median (−62 to +1 %), the total
+      gradient by −0.5 % (−19 to +0.1 %).
+    - `dukler_minami`, and `liquid_holdup(method="minami_brill")`. Minami & Brill (1987)
+      give their general equation "for any horizontal pipeline", with holdups from 0
+      to 1. It was held at the end of Eaton's holdup chart, whose abscissa it uses, and
+      gave 0.965 however little gas flowed. It now goes on to a full pipe. 25 of the 300
+      reference cases change: a holdup of up to 0.999 where it was 0.965, and a friction
+      gradient lower by up to 2.4 % (by 42 % in one case, where the Reynolds number of
+      Dukler's friction factor crosses its laminar limit).
+    - `eaton`. The friction chart has curves for pipes of 2, 4 and 17 in., and they were
+      extended linearly to any diameter, without a word. Brill & Beggs (1991) advise
+      against the method under 2 in. and report that a chart extended to 32 in. gave
+      less pressure loss than the gas alone. A pipe outside those diameters now takes
+      the curve of the nearest. In a line of 32 in. with gas at 10 m/s and 0.3 % of
+      liquid the friction gradient was 18 Pa/m, two thirds of that of the gas alone; it
+      is 35 Pa/m. 22 of the 300 reference cases change, those in pipes under 2 in.: a
+      friction gradient lower by up to 5.3 %.
+
+    What stays as published: the energy-loss factors of `poettmann_carpenter`,
+    `baxendell_thomas` and `fancher_brown`, which are not Moody factors; Yocum's
+    Froude-controlled friction chart; Olujić's region of separated flow at low liquid
+    velocities; the friction factor of `pearson`, which is for turbulent flow; Eaton's
+    holdup chart, which ends at 0.968, and the straight line of his friction chart; the
+    original holdup of `hagedorn_brown`. The reference data of the three methods were
+    regenerated; two of the 150 reference traverses move, by 0.005 % of the end pressure
+    or less. **Results change** for `pearson` with less than 1 % of gas by mass, for the
+    Minami & Brill holdup above 0.965 and for `eaton` in pipes under 2 in. or over 17 in.
+    **New warnings** (`CorrelationRangeWarning`): `pearson` in slug flow with a laminar
+    liquid (a Reynolds number of the mixture velocity with the liquid up to 2,100), where
+    its authors expected a considerable error, and `eaton` in a pipe outside 2 to 17 in.
+    (with a margin of 5 %).
 
 ### Changed
 

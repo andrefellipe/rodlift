@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Any
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from rodlift import units as u
-from rodlift.flow import FlowState, get_correlation
+from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.flow import FlowState, GradientResult, get_correlation, pressure_gradient
 from rodlift.flow.correlations.guzhov import guzhov
 from rodlift.flow.correlations.mukherjee_brill import _wetted_angle, mukherjee_brill
 from rodlift.flow.correlations.olujic import olujic
@@ -171,6 +175,96 @@ def test_pearson_report_worked_example() -> None:
     r = pearson(s)
     assert r.regime == FlowRegime.SLUG
     assert 1.0 - r.holdup == pytest.approx(0.0852, rel=0.05)
+
+
+LAMINAR_SLUG = "liquid of this slug flow is laminar"
+
+
+def _pearson_quiet(s: FlowState) -> GradientResult:
+    """The method without its word on laminar slug flow."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", f".*{LAMINAR_SLUG}", CorrelationRangeWarning)
+        return pearson(s)
+
+
+def _with_gas_fraction(x: float, flux: float, deng: float, **kw: float) -> FlowState:
+    """A flow of ``flux`` lbm/(ft² s) of which the mass fraction ``x`` is gas."""
+    return field_state((1.0 - x) * flux / 55.0, x * flux / deng, deng=deng, **kw)
+
+
+def _pearson_multiplier(s: FlowState) -> float:
+    """Thom's multiplier as the method applied it: its friction over that of the liquid alone."""
+    g = s.rho_l * s.vsl + s.rho_g * s.vsg
+    f = 0.184 * (g * s.diameter / s.mu_l) ** -0.2
+    return float(_pearson_quiet(s).friction / (f * g**2 / (2.0 * s.rho_l * s.diameter)))
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    part=st.floats(1e-6, 1.0),
+    flux=st.floats(5.0, 500.0),
+    deng=st.floats(0.07, 10.0),
+)
+def test_pearson_multiplier_goes_to_one_with_the_gas(part: float, flux: float, deng: float) -> None:
+    """Below the lowest curve of the chart, 1 % of gas by mass (TR-81, Fig. 6; #165).
+
+    The multiplier is 1 for the liquid alone, by its definition. Held on the curve of
+    1 %, it left 1.2 to 6.8 times the friction of the liquid where single-phase flow
+    takes over (density ratios of 20 to 800).
+    """
+    on_curve = _pearson_multiplier(_with_gas_fraction(0.01, flux, deng))
+    got = _pearson_multiplier(_with_gas_fraction(0.01 * part, flux, deng))
+    assert got == pytest.approx(1.0 + (on_curve - 1.0) * part, rel=1e-9)
+
+
+@pytest.mark.parametrize("deng", [0.07, 2.75, 10.0])
+def test_pearson_multiplier_is_continuous_at_the_lowest_curve(deng: float) -> None:
+    below = _pearson_multiplier(_with_gas_fraction(0.01 * (1.0 - 1e-9), 100.0, deng))
+    above = _pearson_multiplier(_with_gas_fraction(0.01 * (1.0 + 1e-9), 100.0, deng))
+    assert below == pytest.approx(above, rel=1e-7)
+    assert above > 1.0
+
+
+def test_pearson_laminar_slug_flow_warns() -> None:
+    """TR-81, Discussion: laminar flow by "a Reynolds Number based on mixture velocity,
+    liquid density and viscosity"; "the error under these conditions would be
+    considerable" (#165)."""
+    viscous = field_state(2.0, 2.0, visl=400.0)
+    reynolds = viscous.rho_l * (viscous.vsl + viscous.vsg) * viscous.diameter / viscous.mu_l
+    assert reynolds < 2100.0
+    with pytest.warns(CorrelationRangeWarning, match=LAMINAR_SLUG) as caught:
+        r = pearson(viscous)
+    assert r.regime == FlowRegime.SLUG
+    assert len(caught) == 1
+    assert caught[0].filename == __file__  # reported at the caller's line
+    with pytest.warns(CorrelationRangeWarning, match=LAMINAR_SLUG) as caught:
+        assert pressure_gradient(viscous, method="pearson") == r
+    assert len(caught) == 1
+    # The friction is that of the method as published, 0.184 Re^-0.2: a quarter of the
+    # laminar law in this flow.
+    assert r == _pearson_quiet(viscous)
+    g = viscous.rho_l * viscous.vsl + viscous.rho_g * viscous.vsg
+    assert 0.184 * (g * viscous.diameter / viscous.mu_l) ** -0.2 < 0.3 * 64.0 / reynolds
+
+
+@pytest.mark.parametrize("factor", [0.999, 1.001])
+def test_pearson_laminar_limit_is_that_of_the_moody_factor(factor: float) -> None:
+    """A Reynolds number of 2,100, with the density of the liquid and the mixture velocity."""
+    base = field_state(2.0, 2.0)
+    visl = base.rho_l * (base.vsl + base.vsg) * base.diameter / 2100.0 / u.CP
+    s = field_state(2.0, 2.0, visl=visl / factor)  # Reynolds number of 2,100 × factor
+    if factor < 1.0:
+        with pytest.warns(CorrelationRangeWarning, match=LAMINAR_SLUG):
+            pearson(s)
+    else:
+        pearson(s)  # warnings are errors in the test suite
+
+
+def test_pearson_says_nothing_of_laminar_flow_in_annular_flow() -> None:
+    """ "In annular flow the film is almost always effectively turbulent" (TR-81)."""
+    s = field_state(0.2, 80.0, visl=5000.0)
+    assert s.rho_l * (s.vsl + s.vsg) * s.diameter / s.mu_l < 2100.0
+    assert pearson(s).regime == FlowRegime.ANNULAR  # warnings are errors in the test suite
 
 
 # ----------------------------------------------------------------------- Yocum

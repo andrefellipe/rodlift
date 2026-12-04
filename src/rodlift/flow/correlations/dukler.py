@@ -193,7 +193,7 @@ def dukler_hughmark(state: FlowState) -> GradientResult:
 
 @two_phase
 def dukler_minami(state: FlowState) -> GradientResult:
-    """Dukler et al. friction with the Minami & Brill wet-gas holdup [Dukler1964b]_.
+    """Dukler et al. friction with the Minami & Brill holdup [Dukler1964b]_.
 
     See the module description for the friction and acceleration terms. Holdup:
     :func:`rodlift.flow.holdup.minami_brill`.

@@ -171,6 +171,9 @@ def test_sections_of_different_strings_are_marched_in_turn() -> None:
 # --------------------------------------------------------------------------- #
 # The correlations
 # --------------------------------------------------------------------------- #
+EATON_DIAMETERS = "developed in pipes of 2, 4 and 17 in"
+
+
 def state(**kw: Any) -> FlowState:
     args: dict[str, Any] = {
         "vsl": 0.5, "vsg": 1.5, "rho_l": 850.0, "rho_g": 40.0, "mu_l": 3.0e-3, "mu_g": 1.5e-5,
@@ -197,18 +200,21 @@ def test_flow_area_of_the_pipe_changes_nothing() -> None:
     """
     for method in available_correlations():
         steepest = correlation_limits(method).inclination[1]
-        a = pressure_gradient(state(inclination=steepest), method=method)
-        explicit = state(inclination=steepest, flow_area=math.pi * 0.04**2 / 4.0)
-        b = pressure_gradient(explicit, method=method)
+        with warnings.catch_warnings():
+            # A pipe of 40 mm is smaller than those of Eaton's tests.
+            warnings.filterwarnings("ignore", f".*{EATON_DIAMETERS}", RodliftWarning)
+            a = pressure_gradient(state(inclination=steepest), method=method)
+            explicit = state(inclination=steepest, flow_area=math.pi * 0.04**2 / 4.0)
+            b = pressure_gradient(explicit, method=method)
         assert b.total == pytest.approx(a.total, rel=1e-12), method
         assert b.holdup == pytest.approx(a.holdup, rel=1e-12), method
 
 
 def test_correlations_based_on_the_mass_rate_see_the_flow_area() -> None:
     """Eaton's friction factor is correlated with the mass rates: more area, more of them."""
-    level = {"inclination": 0.0}
+    level = {"inclination": 0.0, "diameter": 0.062}  # a pipe inside those of Eaton's tests
     a = pressure_gradient(state(**level), method="eaton")
-    b = pressure_gradient(state(flow_area=2.0 * math.pi * 0.04**2 / 4.0, **level), method="eaton")
+    b = pressure_gradient(state(flow_area=2.0 * math.pi * 0.062**2 / 4.0, **level), method="eaton")
     assert b.friction != pytest.approx(a.friction, rel=1e-3)
 
 

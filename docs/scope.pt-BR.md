@@ -180,19 +180,54 @@ mostra, método por método, como cada um foi conferido.
   aço, prefira-o.
 - **Onde o escoamento monofásico assume.** Um escoamento com fração de líquido sem
   escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como
-  escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. O
-  gradiente de uma correlação não precisa coincidir com o monofásico nesse ponto. Do
-  lado do líquido, em quatro escoamentos em tubos horizontais, o gradiente de atrito de
-  15 dos 25 métodos ficou a cerca de 3 % ou menos do gradiente do líquido. O de
-  Lockhart & Martinelli é um deles: além da sua carta (parâmetro de Martinelli de 0,01
-  a 100) o multiplicador é prolongado em direção a 1 com a forma de Chisholm (1967), de
-  modo que o gradiente de atrito se torna o da fase que resta. Os métodos com um fator
-  de atrito próprio não coincidem: os fatores de perda de energia de Poettmann &
-  Carpenter, Baxendell & Thomas e Fancher & Brown, e os fatores de Yocum, de Olujić e
-  de Griffith, Lau, Hon & Pearson, deram de 0,01 a 28 vezes o gradiente de atrito do
-  líquido. Em um tubo vertical, as cartas de holdup de Eaton e de Minami & Brill, que
-  terminam em 0,968 e 0,965, deixam o gradiente total 3 % abaixo nesse ponto, e o
-  holdup original de Hagedorn & Brown até 17 % abaixo.
+  escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. Um método
+  publicado não é alterado perto desse limite, e os dois não são combinados em uma
+  faixa de fração de líquido: o gradiente de uma correlação não precisa coincidir com o
+  monofásico nesse ponto, e um perfil de pressão que cruza o ponto de bolha pode ver um
+  degrau.
+- **O lado do líquido, método a método.** Logo antes de o escoamento monofásico assumir
+  (fração de líquido sem escorregamento de 0,9989), em quatro escoamentos em tubos lisos
+  (um líquido a velocidades de 0,05 a 1,5 m/s em tubos de 62 a 400 mm, um deles
+  laminar), 17 dos 25 métodos coincidem com o líquido sozinho: o gradiente de atrito de
+  um tubo horizontal a 6 % ou menos (13 deles a 3 % ou menos), o gradiente total de um
+  tubo vertical a 0,2 % ou menos. O de Lockhart & Martinelli é um deles: além da sua
+  carta (parâmetro de Martinelli de 0,01 a 100) o multiplicador é prolongado em direção
+  a 1 com a forma de Chisholm (1967), de modo que o gradiente de atrito se torna o da
+  fase que resta. Também o são o método de Griffith, Lau, Hon & Pearson em escoamento
+  turbulento, cujo multiplicador vai a 1 abaixo da curva mais baixa da sua carta (1 %
+  de gás em massa), e o atrito de Dukler com o holdup de Minami & Brill, cuja equação
+  segue até o tubo cheio. Em um tubo rugoso o `beggs_brill` não coincide (*Rugosidade
+  do tubo e Beggs & Brill*, acima). Os demais são como seus autores os publicaram:
+    - *Fatores de perda de energia* (`poettmann_carpenter`, `baxendell_thomas`,
+      `fancher_brown`). O fator é lido em uma carta em função do produto de diâmetro,
+      velocidade e massa específica. Não é um fator de Moody, e a viscosidade do
+      líquido não entra nele: de 10 a 22 vezes o atrito do líquido no escoamento
+      laminar, e de um terço dele a 3 vezes nos outros. Em um poço o atrito é uma
+      parcela pequena, e o gradiente total fica a 5 % ou menos.
+    - *`yocum`.* Abaixo de um número de Froude ao quadrado, `v_m²/(g d)`, de 4 o fator
+      de atrito vem da carta do autor para linhas de 6 e 8 pol., qualquer que seja o
+      número de Reynolds: 4,7, 11 e 28 vezes o atrito do líquido em três dos
+      escoamentos, e o mesmo no quarto, onde a carta por acaso dá um fator de Moody.
+    - *`olujic`.* Com o líquido mais lento que `sqrt(ρ_L g d/ρ_g)/12` (de 0,3 a
+      0,8 m/s nesses tubos) o método fica na sua região de escoamento ondulado, em
+      golfadas e anular por menos gás que escoe, e o atrito dessa região não tende ao
+      do líquido: 1 % e 31 % dele nos dois escoamentos lentos. A fronteira entre as
+      duas regiões é uma das partes ainda não conferidas com o artigo original
+      ([Verificação](verification.md)).
+    - *`pearson` em escoamento laminar.* O fator de atrito do método, `0,184 Re^-0,2`,
+      é para escoamento turbulento: 7 % do atrito do líquido no escoamento laminar. Em
+      golfadas, com número de Reynolds da velocidade da mistura com o líquido de até
+      2.100, o método avisa (`CorrelationRangeWarning`); seus autores esperavam um
+      erro considerável nessa condição.
+    - *Carta de holdup de Eaton* (`eaton`, `dukler_eaton`): termina em um holdup de
+      0,968. O tubo nunca fica cheio, de modo que o termo hidrostático de um tubo
+      ascendente fica 3 % abaixo nesse ponto, e o atrito de Dukler de 4 a 6 % acima.
+    - *`eaton`, atrito.* Na reta da sua carta, 41 e 180 vezes o atrito do líquido nos
+      dois escoamentos que chegam a ela nesse ponto (*A carta de atrito de Eaton com
+      pouco gás*, abaixo).
+    - *`hagedorn_brown`.* As cartas de holdup originais dão de 0,82 a 0,97 nesse
+      ponto, e um gradiente total até 17 % abaixo. O `hagedorn_brown_modified`, que
+      não deixa o holdup abaixo do valor sem escorregamento, coincide com o líquido.
 - **Gás com traços de líquido.** Abaixo de uma fração de líquido sem escorregamento de
   0,001 o líquido é deixado de fora do gradiente. Ele é no máximo 0,1 % do volume, mas
   uma parcela maior da massa quanto menor a pressão: com um gás de densidade relativa
@@ -218,6 +253,17 @@ mostra, método por método, como cada um foi conferido.
   gradiente de atrito saltar onde a carta começa: de 13 para 3.600 Pa/m em um poço de
   2.000 m, poucos metros acima do ponto de bolha, e de 372 para 9.200 Pa/m em uma linha
   horizontal. Com pouco gás, escolha outro método.
+- **O método de Eaton fora dos tubos dos seus ensaios.** A carta de atrito tem uma curva
+  para cada um dos três diâmetros dos ensaios, 2, 4 e 17 pol. (51, 102 e 432 mm), e o
+  rodlift interpola entre elas. Um tubo menor usa a curva de 2 pol. e um maior a de
+  17 pol., com um `CorrelationRangeWarning` (os diâmetros têm uma margem de 5 %, de
+  modo que uma coluna de 2⅜ pol., com 1,995 pol. de diâmetro interno, é tomada como um
+  tubo de 2 pol.). Brill & Beggs (1991) desaconselham o método em tubos com menos de
+  2 pol. e pedem cuidado acima de 17 pol.: uma carta prolongada até 32 pol. deu menos
+  perda de carga que o gás sozinho. Por isso as curvas não são prolongadas.
+  Prolongadas linearmente no diâmetro, elas dão 18 Pa/m em uma linha de 32 pol. com
+  gás a 10 m/s e 40 kg/m³ e 0,3 % de líquido, dois terços do atrito do gás sozinho; a
+  curva de 17 pol. dá 35 Pa/m.
 - **As temperaturas** vêm das temperaturas do meio nas duas extremidades do tubo. O
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu & Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
