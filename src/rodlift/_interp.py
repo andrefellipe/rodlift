@@ -8,6 +8,9 @@ integrates a chart read on log-log axes exactly, cell by cell.
 
 from __future__ import annotations
 
+from bisect import bisect_right
+from collections.abc import Sequence
+
 import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, as_array
@@ -40,6 +43,17 @@ def interp1(x: ArrayLike, xp: ArrayLike, fp: ArrayLike) -> FloatArray:
     x0, x1 = xpa[i], xpa[i + 1]
     f0, f1 = fpa[i], fpa[i + 1]
     return np.asarray(f0 + (f1 - f0) / (x1 - x0) * (xa - x0), dtype=np.float64)
+
+
+def interp1_point(x: float, xp: Sequence[float], fp: Sequence[float]) -> float:
+    """:func:`interp1` at one point: the same arithmetic on floats, so the same bits.
+
+    The abscissae ``xp`` must be in ascending order.
+    """
+    i = min(max(bisect_right(xp, x) - 1, 0), len(xp) - 2)
+    x0, x1 = xp[i], xp[i + 1]
+    f0, f1 = fp[i], fp[i + 1]
+    return f0 + (f1 - f0) / (x1 - x0) * (x - x0)
 
 
 def interp1_slope(x: ArrayLike, xp: ArrayLike, fp: ArrayLike) -> FloatArray:
@@ -87,6 +101,31 @@ def interp2(
     a = f00 + (f01 - f00) * tx
     b = f10 + (f11 - f10) * tx
     return np.asarray(a + (b - a) * tz, dtype=np.float64)
+
+
+def interp2_point(
+    z: float,
+    x: float,
+    zp: Sequence[float],
+    xp: Sequence[float],
+    table: Sequence[Sequence[float]],
+) -> float:
+    """:func:`interp2` at one point: the same arithmetic on floats, so the same bits.
+
+    The axes ``zp`` and ``xp`` must be in ascending order, and ``table[i][j]`` is the
+    value at ``(zp[i], xp[j])``.
+    """
+    i = min(max(bisect_right(zp, z) - 1, 0), len(zp) - 2)
+    j = min(max(bisect_right(xp, x) - 1, 0), len(xp) - 2)
+    tz = (z - zp[i]) / (zp[i + 1] - zp[i])
+    tx = (x - xp[j]) / (xp[j + 1] - xp[j])
+    f00 = table[i][j]
+    f01 = table[i][j + 1]
+    f10 = table[i + 1][j]
+    f11 = table[i + 1][j + 1]
+    a = f00 + (f01 - f00) * tx
+    b = f10 + (f11 - f10) * tx
+    return a + (b - a) * tz
 
 
 def loglog_integral(

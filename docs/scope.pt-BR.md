@@ -87,7 +87,11 @@ mostra, método por método, como cada um foi conferido.
   negativos levantam `InvalidInputError`.
 - **Arrays.** As funções de propriedades de fluidos e `BlackOil.properties` aceitam
   escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
-  simulador de bombeio mecânico trabalham com um estado ou um poço por vez.
+  simulador de bombeio mecânico trabalham com um estado ou um poço por vez. Uma pressão
+  e uma temperatura passadas a `BlackOil.properties` como dois números simples têm os
+  valores do mesmo estado em um array, até o último bit. Muitos estados custam menos em
+  uma só chamada do que um por vez: em um array de mil, cada um leva cerca de um décimo
+  do tempo de um estado sozinho.
 
 ## Escoamento multifásico e perfis de pressão
 

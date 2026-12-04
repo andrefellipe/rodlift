@@ -29,7 +29,7 @@ from typing import Final
 import numpy as np
 
 from rodlift import units
-from rodlift._interp import interp2
+from rodlift._interp import interp2, interp2_point
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift.exceptions import CorrelationRangeWarning
 
@@ -72,6 +72,15 @@ _SAL_LOGR: Final = np.array(
 )
 
 
+_CM_P_POINTS: Final = tuple(_CM_P.tolist())
+_CM_T_POINTS: Final = tuple(_CM_T.tolist())
+_CM_RW_POINTS: Final = tuple(tuple(row) for row in _CM_RW.tolist())
+_SAL_T_POINTS: Final = tuple(_SAL_T.tolist())
+_SAL_PPM_POINTS: Final = tuple(_SAL_PPM.tolist())
+_SAL_LOGR_POINTS: Final = tuple(tuple(row) for row in _SAL_LOGR.tolist())
+"""The two charts as :func:`rodlift._interp.interp2_point` takes them."""
+
+
 def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     """Approximate dissolved-solids content (ppm by weight) from water specific gravity.
 
@@ -92,7 +101,7 @@ def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     return to_output(1.0e4 * _salt_percent(as_array(water_sg)))
 
 
-def _salt_percent(sg: FloatArray) -> FloatArray:
+def _salt_percent(sg: FloatOrArray) -> FloatArray:
     """Total dissolved solids, weight percent, from the water specific gravity."""
     return np.asarray(100.0 * (sg - 1.0) / (0.66 * sg), dtype=np.float64)
 
@@ -135,8 +144,22 @@ def water_gas_solubility(
     t = as_array(units.k_to_degf(temperature))
     rw_pure = interp2(p, t, _CM_P, _CM_T, _CM_RW)
     log_ratio = interp2(t, as_array(salinity_ppm(water_sg)), _SAL_T, _SAL_PPM, _SAL_LOGR)
-    rw = np.maximum(rw_pure * 10.0**log_ratio, 0.0)
-    return units.scf_per_stb_to_m3_per_m3(rw)
+    return units.scf_per_stb_to_m3_per_m3(_brine_solubility_field(rw_pure, log_ratio))
+
+
+def _brine_solubility_field(rw_pure: FloatOrArray, log_ratio: FloatOrArray) -> FloatOrArray:
+    """Gas solubility in brine, scf/STB, from that in pure water and the chart's ratio.
+
+    For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
+    """
+    return np.maximum(rw_pure * 10.0 ** as_array(log_ratio), 0.0)
+
+
+def _solubility_point(p: float, t: float, ppm: float) -> float:
+    """:func:`water_gas_solubility` at one state, scf/STB: ``p`` in psia, ``t`` in °F."""
+    rw_pure = interp2_point(p, t, _CM_P_POINTS, _CM_T_POINTS, _CM_RW_POINTS)
+    log_ratio = interp2_point(t, ppm, _SAL_T_POINTS, _SAL_PPM_POINTS, _SAL_LOGR_POINTS)
+    return float(_brine_solubility_field(rw_pure, log_ratio))
 
 
 def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
@@ -172,8 +195,13 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     0.9895
     """
     p = as_array(units.pa_to_psi(pressure))
-    dt = as_array(units.k_to_degf(temperature)) - 60.0
-    return to_output(1.0 + 1.2e-4 * dt + 1.0e-6 * dt**2 - 3.33e-6 * p)
+    return to_output(as_array(_fvf_field(p, as_array(units.k_to_degf(temperature)))))
+
+
+def _fvf_field(p: FloatOrArray, t: FloatOrArray) -> FloatOrArray:
+    """Water formation volume factor at ``p`` in psia and ``t`` in °F."""
+    dt = t - 60.0
+    return 1.0 + 1.2e-4 * dt + 1.0e-6 * dt**2 - 3.33e-6 * p
 
 
 # Fit of the average curve of Van Wingen's chart (Brill & Beggs 1991, p. 2-54):
@@ -230,6 +258,17 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     0.471
     """
     t = as_array(units.k_to_degf(temperature))
+    salt_pct = _salt_percent(as_array(water_sg))
+    # stacklevel: the caller of this function
+    return units.cp_to_pa_s(_viscosity_field(t, salt_pct, stacklevel=3))
+
+
+def _viscosity_field(t: FloatOrArray, salt_pct: FloatOrArray, *, stacklevel: int) -> FloatOrArray:
+    """Water viscosity, cP, at ``t`` in °F with ``salt_pct`` weight percent of solids.
+
+    For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
+    ``stacklevel`` is that of the warning, counted from here.
+    """
     if np.any((t < _VW_T_MIN) | (t > _VW_T_MAX)):
         # The same text for every state, so that a traverse says it once.
         warnings.warn(
@@ -237,9 +276,8 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
             "the temperatures of its data; above 373.1 °F (462.7 K) it is held at the "
             "minimum of the fit, 0.173 mPa·s for pure water, and hot water is thinner",
             CorrelationRangeWarning,
-            stacklevel=2,
+            stacklevel=stacklevel,
         )
     held = np.minimum(t, _VW_T_FLAT)
     mu_pure = np.exp(_VW_A - _VW_B * held + _VW_C * held**2)
-    salt_pct = _salt_percent(as_array(water_sg))
-    return units.cp_to_pa_s(mu_pure * (0.5 / 24.0 * salt_pct + 1.0))
+    return mu_pure * (0.5 / 24.0 * salt_pct + 1.0)

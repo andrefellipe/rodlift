@@ -64,8 +64,12 @@ def require_count(name: str, value: object, *, minimum: int = 1, maximum: int | 
 
 def require_fraction(name: str, value: ArrayLike) -> None:
     """Raise InvalidInputError unless every element of ``value`` is finite and within [0, 1]."""
-    v = np.asarray(value, dtype=float)
-    if not np.all(np.isfinite(v) & (v >= 0.0) & (v <= 1.0)):
+    if isinstance(value, (float, int)):  # one number, as at each point of a traverse
+        valid = 0.0 <= value <= 1.0  # False for NaN
+    else:
+        v = np.asarray(value, dtype=float)
+        valid = bool(np.all(np.isfinite(v) & (v >= 0.0) & (v <= 1.0)))
+    if not valid:
         msg = f"{name} must be within [0, 1]"
         raise InvalidInputError(msg)
 

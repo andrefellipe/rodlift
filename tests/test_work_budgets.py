@@ -21,6 +21,7 @@ import pytest
 
 import rodlift.nodal
 from rodlift import units
+from rodlift._typing import to_output
 from rodlift.exceptions import RodliftWarning
 from rodlift.flow import CorrelationName
 from rodlift.inflow import LinearIPR, VogelIPR
@@ -106,6 +107,40 @@ def test_traverse_iterations(method: CorrelationName) -> None:
     assert total <= BUDGETS[f"traverse_{method}"]
 
 
+@pytest.mark.parametrize("method", ["hagedorn_brown_modified", "beggs_brill", "duns_ros"])
+def test_traverse_states_on_arrays(
+    monkeypatch: pytest.MonkeyPatch, method: CorrelationName
+) -> None:
+    # A traverse evaluates its fluid at one pressure and temperature at a time. Each of
+    # those states takes the path for one state, of the fluid and of its liquid, which
+    # gives the same numbers as the arrays in about a sixth of the time.
+    oil = _Counter(BlackOil._rs_bo)
+
+    def rs_bo(self: BlackOil, *args: Any, **kwargs: Any) -> Any:  # a bound method
+        return oil(self, *args, **kwargs)
+
+    liquid = _Counter(to_output)  # the last step of its functions on arrays
+    monkeypatch.setattr(BlackOil, "_rs_bo", rs_bo)
+    monkeypatch.setattr("rodlift.pvt.liquid.to_output", liquid)
+    states = _count_properties(monkeypatch)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = pressure_traverse(
+            Pipe.vertical_well(2000.0, 0.062),
+            GASSY,
+            liquid_rate=150 / 86_400,
+            pressure=1.0e6,
+            inlet_temperature=360.0,
+            outlet_temperature=300.0,
+            method=method,
+            start="outlet",
+        )
+    assert r.status == "ok"
+    assert states.calls > 100
+    print(f"traverse {method}: {oil.calls} + {liquid.calls} of {states.calls} states on arrays")
+    assert oil.calls + liquid.calls <= BUDGETS["traverse_states_on_arrays"]
+
+
 def test_operating_point_outflow_evaluations() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
@@ -147,6 +182,7 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     "traverse_hagedorn_brown_modified": 190,  # 150
     "traverse_beggs_brill": 190,  # 150
     "traverse_duns_ros": 190,  # 151
+    "traverse_states_on_arrays": 0,  # 0 of the 178 to 329 states
     "operating_point": 70,  # 56: 40 scanned rates and 16 bisection steps
     # 12 on the default grid, about 0.04 s each.
     "rod_pump_operating_point": 15,

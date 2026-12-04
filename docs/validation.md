@@ -59,4 +59,7 @@ Property-based tests (Hypothesis) check, among others, that
 - the Dranchuk–Abou-Kassem root satisfies the equation of state to machine precision
   and z → 1 as pressure → 0;
 - the black-oil model is continuous at the bubble point and never dissolves more gas
-  than is produced.
+  than is produced;
+- one pressure and temperature given as plain numbers, which are evaluated without
+  arrays, have the values of the same state in an array, to the last bit, with the same
+  warnings and the same errors, for every correlation of the black-oil model.

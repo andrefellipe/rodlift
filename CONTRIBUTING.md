@@ -115,6 +115,35 @@ edit it.
       make the same change in its translation (the tests compare them); if you do not
       write Portuguese, copy the new English text there and say so in the pull request.
 
+### Fluid properties at one state
+
+A traverse asks for the fluid at one pressure and temperature at a time, thousands of
+times in a nodal analysis. For such a state, given as plain numbers,
+`BlackOil.properties`, `liquid_viscosity` and `liquid_surface_tension` take a second
+path, which builds no arrays and takes about a sixth of the time. It must return the
+numbers of the path on arrays to the last bit, with the same warnings and the same
+errors: `tests/pvt/test_single_state.py` compares the two. When you add or change a
+fluid-property correlation in `rodlift.pvt`:
+
+- Write its equation once, in a private kernel (a function named `_..._field`) that
+  both paths call, with arithmetic that works on a number and on an array alike. The
+  branches (`np.where`, `np.clip`) stay outside the kernel, in each path.
+- Keep the logarithms, exponentials and roots as calls of NumPy (`np.log`, `np.exp`,
+  `np.sqrt`), which round alike for a number and for an array.
+- Raise an argument of the kernel to a power as `as_array(argument) ** exponent`. The
+  power of a number is the C library's and that of an array is NumPy's own, and the two
+  need not round alike on every machine. A value computed inside the kernel is a number
+  on both paths and is raised to a power as it is.
+- Leave to the path on arrays what it reports from its own lines (a chart read beyond
+  its end, a state outside the range of a method): the path for one state returns
+  `None` there and `properties` goes on as before.
+
+A new method of an existing property is compared without more ado (the tests take the
+methods from their `Literal` types), and a test of the same module puts a probe in the
+place of each argument and fails if a kernel raises one to a power as a number. The
+budget `traverse_states_on_arrays` of `tests/test_work_budgets.py` fails if a traverse
+goes back to the arrays.
+
 ## Tests
 
 Every change needs tests, and a new method needs three kinds:
