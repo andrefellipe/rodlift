@@ -17,6 +17,13 @@ htmlcov/
 # --- Docs -------------------------------------------------------------------
 site/
 
+# --- AI agents --------------------------------------------------------------
+# One's own settings and notes, and the worktrees of an agent. The shared files
+# (.claude/settings.json, .claude/hooks/) are tracked.
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
 # --- OS / editors -----------------------------------------------------------
 .DS_Store
 .idea/

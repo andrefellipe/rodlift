@@ -123,7 +123,7 @@ convention = "numpy"
 python_version = "3.11"
 strict = true
 warn_unreachable = true
-files = ["src", "tests"]
+files = ["src", "tests", ".claude/hooks"]
 plugins = []
 
 [[tool.mypy.overrides]]
