@@ -111,6 +111,14 @@ each one has been checked.
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
   no finite properties, as for the gas z-factor near 1 GPa.
+- **Pipe roughness and Beggs & Brill.** The original method (`beggs_brill`) takes the
+  friction factor of a smooth pipe, as its tests were made in smooth pipes, and does not
+  use the roughness of the pipe. In a steel pipe its friction gradient is below that of
+  the liquid alone as the gas vanishes, by 4 to 32 % in flows at a relative roughness
+  of 0.0001 to 0.0024, and in a gas line at a high Reynolds number it is about half of
+  what the roughness gives. `beggs_brill_palmer` takes the Moody factor of the pipe at
+  its roughness, as Payne et al. (1979) recommended after tests in a steel pipe, and
+  meets the friction of the liquid alone. For a steel pipe, prefer it.
 - **Where single-phase flow takes over.** A flow with a no-slip liquid fraction of at
   least 0.999, or of at most 0.001, is computed as single-phase flow of the liquid or
   of the gas, whatever the correlation. The gradient of a correlation need not meet

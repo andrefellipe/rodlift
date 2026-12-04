@@ -119,7 +119,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84) | Brill & Mukherjee (1999); Example 4.4 |
 | Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
 | Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
-| Beggs & Brill coefficients, friction ratio, Palmer/Payne holdup factors; the revised flow-pattern map: its four limits, the inequalities of each pattern and the weights of the transition region | Brill & Mukherjee (1999), the map in Eqs. 4.110–4.113 and 4.118–4.119; Brill & Beggs (1991), pp. 3-58 and 3-59; Example 4.7 |
+| Beggs & Brill coefficients, friction ratio, the two modifications of Payne et al. (holdup factors, and the normalising friction factor at the roughness of the pipe); the revised flow-pattern map: its four limits, the inequalities of each pattern and the weights of the transition region | Brill & Mukherjee (1999), the map in Eqs. 4.110–4.113 and 4.118–4.119, the modifications on p. 43; Brill & Beggs (1991), pp. 3-58 to 3-61; Example 4.7 (holdup, friction factor and the two gradients) |
 | Mukherjee & Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table | Brill & Mukherjee (1999) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
 | Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10° | Barnea, Shoham & Taitel (1982), *Chem. Eng. Sci.* 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21) |
@@ -181,6 +181,18 @@ documentation. Notable cases:
   `RodString(density=..., elastic_modulus=..., weight_factor=...)`.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Beggs & Brill, normalising friction factor.** The original method takes the
+  smooth-pipe curve, `f_n = 1/[2 log(Re/(4.5223 log Re − 3.8215))]²`, and `64/Re` below
+  a Reynolds number of 2000 (Brill & Beggs 1991, Eq. 3.87): `beggs_brill` does not use
+  the roughness of the pipe. Brill & Mukherjee (1999, p. 43) report two modifications
+  of Payne et al. (1979), and `beggs_brill_palmer` has both: the holdup factors, and
+  the normalising factor "from the Moody diagram ... for an appropriate value of
+  relative roughness", which is the Moody factor of single-phase flow in this package
+  (Colebrook's equation, laminar up to a Reynolds number of 2100). Their Example 4.7
+  reads 0.0155 at a relative roughness of 0.00012 and has a friction gradient of
+  1.17 psf/ft; rodlift has 0.01550 and 1.176, and had 1.088 with the smooth-pipe curve.
+  The paper of Payne et al. itself was not obtained: its public record has the
+  introduction only.
 - **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers
   a Martinelli parameter `X` of 0.01 to 100. Beyond it the liquid multiplier is
   continued with the form that Chisholm (1967) derived for these curves,

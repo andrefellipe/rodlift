@@ -29,6 +29,7 @@ from rodlift.flow._field import (
     to_result,
 )
 from rodlift.flow.correlations._common import two_phase
+from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["beggs_brill", "beggs_brill_palmer"]
@@ -108,7 +109,18 @@ def _holdup_pattern(s: FieldState, pattern: int, fr: float) -> float:
     return float(max(hl0 * psi, lam))
 
 
-def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient:
+def _smooth_pipe_factor(re: float) -> float:
+    """Normalising friction factor of the original method: the smooth-pipe curve.
+
+    ``f_n = 1/[2 log₁₀(Re/(4.5223 log₁₀ Re − 3.8215))]²`` ([BrillBeggs1991]_, Eq. 3.87),
+    and ``64/Re`` below a Reynolds number of 2000.
+    """
+    if re < 2000.0:
+        return 64.0 / re
+    return 1.0 / (2.0 * math.log10(re / (4.5223 * math.log10(re) - 3.8215))) ** 2
+
+
+def _beggs_brill(s: FieldState, *, revised: bool, payne: bool) -> FieldGradient:
     lam = s.lam
     fr = s.froude
     pattern, l2, l3 = _pattern_revised(lam, fr) if revised else _pattern_1973(lam, fr)
@@ -121,7 +133,7 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
     else:
         hl = _holdup_pattern(s, pattern, fr)
 
-    if palmer:
+    if payne:
         # Uphill and downhill only; horizontal holdup needs no correction [BrillBeggs1991]_.
         if s.theta > 0.0:
             hl = max(hl * 0.924, lam)  # uphill holdup never below the no-slip holdup
@@ -138,13 +150,11 @@ def _beggs_brill(s: FieldState, *, revised: bool, palmer: bool) -> FieldGradient
         exp_s = math.log(2.2 * y - 1.2)
     else:
         exp_s = ln_y / (-0.0523 + 3.182 * ln_y - 0.8725 * ln_y**2 + 0.01853 * ln_y**4)
-    re = s.re_ns
-    f_ns = (
-        64.0 / re
-        if re < 2000.0
-        else 1.0 / (2.0 * math.log10(re / (4.5223 * math.log10(re) - 3.8215))) ** 2
-    )
-    f_tp = f_ns * math.exp(exp_s)
+    # Normalising factor: of a smooth pipe in the original method, whose tests were
+    # made in smooth pipes; of the pipe as it is, from the Moody diagram, with the
+    # modifications of Payne et al. ([BrillMukherjee1999]_, p. 43).
+    f_n = moody_friction_factor(s.re_ns, s.ed) if payne else _smooth_pipe_factor(s.re_ns)
+    f_tp = f_n * math.exp(exp_s)
 
     friction = f_tp * s.rho_ns * s.vm**2 / (2.0 * GC * s.d * 144.0)
     elevation = rho_s * math.sin(s.theta) / 144.0
@@ -162,22 +172,36 @@ def beggs_brill(state: FlowState) -> GradientResult:
     no-slip smooth-pipe factor times Beggs & Brill's ratio; acceleration from the
     kinetic-energy group.
 
+    The pipe roughness is not used: the tests of the method were made in smooth pipes,
+    and its normalising friction factor is the smooth-pipe curve ([BrillBeggs1991]_,
+    Eq. 3.87). In a rough pipe the friction gradient is therefore below that of the
+    liquid alone as the gas vanishes. :func:`beggs_brill_palmer` takes the factor of the
+    pipe as it is.
+
     The reported regime is the *horizontal* flow pattern used to select the holdup
     equation: stratified (segregated), slug (intermittent) or bubble (distributed).
     """
-    return to_result(_beggs_brill(to_field(state), revised=False, palmer=False))
+    return to_result(_beggs_brill(to_field(state), revised=False, payne=False))
 
 
 @two_phase
 def beggs_brill_palmer(state: FlowState) -> GradientResult:
-    """Beggs & Brill with the revised flow-pattern map and Palmer's holdup factors.
+    """Beggs & Brill with the revised flow-pattern map and the modifications of Payne et al.
 
-    Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and
-    multiplies the holdup by 0.924 for uphill and 0.685 for downhill flow [Palmer1975]_,
-    [Payne1979]_; horizontal holdup is not corrected. Otherwise identical to
-    :func:`beggs_brill`: the friction factor is normalised with the smooth-pipe one of
-    the original method, and the pipe roughness is not used. (Payne et al., as
-    [BrillMukherjee1999]_ report them, also recommend the Moody factor at the pipe's
-    relative roughness there; that modification is not applied.)
+    Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and the
+    two modifications of [Payne1979]_, as [BrillMukherjee1999]_ give them (p. 43, with
+    Example 4.7):
+
+    * the holdup is multiplied by 0.924 in uphill and by 0.685 in downhill flow
+      [Palmer1975]_, and uphill it is not below the no-slip holdup; the horizontal holdup
+      is not corrected;
+    * the normalising friction factor is that of the pipe as it is, the Moody factor at
+      its relative roughness (:func:`~rodlift.flow.friction.moody_friction_factor`).
+      The tests of the original method were made in smooth pipes, and Payne et al. found
+      that it underpredicted the friction of a steel pipe.
+
+    Otherwise identical to :func:`beggs_brill`. In a pipe without roughness the two
+    normalising factors are two forms of the smooth-pipe curve, within 0.6 % of each
+    other above a Reynolds number of 2100.
     """
-    return to_result(_beggs_brill(to_field(state), revised=True, palmer=True))
+    return to_result(_beggs_brill(to_field(state), revised=True, payne=True))
