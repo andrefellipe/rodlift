@@ -227,9 +227,12 @@ def test_water_solubility_and_fvf() -> None:
 
 def test_water_viscosity() -> None:
     cases = load_reference("pvt", "water_viscosity")["cases"]
-    mu = water.water_viscosity(
-        u.degf_to_k(_col(cases, "inputs", "t")), _col(cases, "inputs", "water_sg")
-    )
+    t = _col(cases, "inputs", "t")
+    # Eight of the cases are above the 320 °F of the chart, and all of them below the
+    # minimum of the fit, up to which the fit is used as it is printed.
+    assert 320.0 < float(np.max(t)) < 373.0
+    with pytest.warns(CorrelationRangeWarning, match="Van Wingen water viscosity"):
+        mu = water.water_viscosity(u.degf_to_k(t), _col(cases, "inputs", "water_sg"))
     assert_close(u.pa_s_to_cp(mu), _col(cases, "outputs", "mu"), *tolerance("water_viscosity"))
 
 

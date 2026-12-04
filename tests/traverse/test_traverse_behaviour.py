@@ -459,7 +459,7 @@ def test_traverse_says_what_the_fluid_reported_before_it_stopped() -> None:
 
     A line that cools to 250 K, at a low pressure: the gas expands, the pressure would
     fall below atmospheric 606 m along it, and the oil had left the data of its
-    viscosity correlation long before.
+    viscosity correlation long before; the water, the chart of its own (#162).
     """
     fluid = BlackOil(api=30.0, gas_sg=0.75, gor=90.0, water_cut=0.2)
     with pytest.warns(RodliftWarning) as record:
@@ -473,6 +473,7 @@ def test_traverse_says_what_the_fluid_reported_before_it_stopped() -> None:
     assert said == [
         (RodliftWarning, "traverse stopped 605.5"),
         (CorrelationRangeWarning, "Beggs-Robinson dead-oi"),
+        (CorrelationRangeWarning, "Van Wingen water visco"),
     ]
 
 

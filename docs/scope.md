@@ -67,6 +67,14 @@ each one has been checked.
   water, which is taken from the free gas. A fluid can be water alone
   (`water_cut = 1`): it then produces no gas, because the gas-oil ratio counts the gas
   of the oil.
+- **Hot water.** The water viscosity is the fit of Van Wingen's chart by Brill & Beggs
+  (1991), whose points run from about 30 to 320 °F (272 to 433 K); a temperature
+  outside them is reported with a `CorrelationRangeWarning`. The fit has its minimum at
+  373 °F (463 K, 190 °C), and the viscosity is held there from that temperature up, at
+  0.173 mPa·s for pure water: the fit itself would rise again. Hot water is thinner
+  than that, about 0.12 mPa·s at 373 °F and 0.11 mPa·s at 390 °F on the chart of
+  Matthews & Russell (Brill & Mukherjee 1999, Fig. B-20). The fluid model is not made
+  for thermal wells.
 - **Gas-oil surface tension at high pressure.** Baker and Swerdloff's chart ends at
   2,800 psia (19 MPa). Beyond it the tension is continued along the last segment of
   the chart and held at 1 mN/m from about 24 MPa up. Gas and oil approach miscibility

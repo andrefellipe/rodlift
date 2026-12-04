@@ -498,6 +498,22 @@ All notable changes to this project are documented here. The format follows
     of the curves to those pressures was considered and is not implemented: it is an
     unpublished work, which Lekia & Evans (1990) report to underpredict the rates. A
     curve for a stimulated well below the end of Standing's is the subject of #168.
+- **Water viscosity rose with temperature above 463 K** (#162). The water viscosity is
+  the fit that Brill & Beggs (1991) made of the average curve of Van Wingen's chart,
+  `μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)` cP with T in °F. Its exponent is a
+  parabola with its minimum at 373.1 °F (462.7 K, 189.5 °C), so above that temperature
+  the viscosity of water rose as it got hotter, to 0.28 mPa·s at 550 K and 0.58 mPa·s
+  at 600 K, without a warning. It is now held at the minimum of the fit, 0.173 mPa·s
+  for pure water, from that temperature up, and a temperature outside the points of
+  the chart, about 30 to 320 °F (272.0 to 433.2 K), gives a `CorrelationRangeWarning`.
+  A fluid without water says nothing, and a traverse says it once. Hot water is
+  thinner than the held value (about 0.12 mPa·s at 373 °F on the chart of Matthews &
+  Russell), and *Scope* now says that the fluid model is not made for thermal wells.
+  **Results change above 462.7 K only**: the water viscosity is 2 % lower at 480 K,
+  9 % at 500 K, 39 % at 550 K and 70 % at 600 K. The friction loss of a level line of
+  5 km with water at 550 K falls by 2 %, and the bottomhole pressure of a 2,000 m well
+  with water at 480 to 520 K by 0.015 %. **New warnings**: a fluid with water that is
+  evaluated below 272.0 K or above 433.2 K.
 
 ### Changed
 
