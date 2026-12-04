@@ -12,9 +12,11 @@ References
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Final
 
 from rodlift._interp import interp1, interp2
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import require_lighter_gas, two_phase
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -56,12 +58,19 @@ _K: Final = (0.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.68, 0.75, 0.78, 0.78, 0.75, 0.66, 0
 _SLIP_X: Final = (0.0, 1.3, 1.7, 2.3, 2.6, 2.845, 3.0)
 _SLIP_Y: Final = (0.0, 0.23, 0.3, 0.447, 0.556, 0.653, 0.716)
 
+_LAMINAR: Final = 2100.0
+"""Reynolds number up to which the liquid is laminar (that of the Moody factor here)."""
+_LAMINAR_SLUG: Final = (
+    "Griffith, Lau, Hon & Pearson: the friction factor of the method is for turbulent flow, "
+    "and the liquid of this slug flow is laminar (Reynolds number of the mixture velocity "
+    "with the liquid up to 2,100); its authors expect a considerable error there"
+)
+
 
 def _pearson(s: FieldState) -> FieldGradient:
     require_lighter_gas(s, "Griffith, Lau, Hon & Pearson")
     theta_deg = math.degrees(s.theta)
-    quality = 100.0 * s.wg / (s.wl + s.wg)
-    quality = min(max(quality, 1.0), 100.0)
+    quality = 100.0 * s.wg / (s.wl + s.wg)  # gas mass fraction, %
     log_ratio = math.log10(s.rho_l / s.rho_g)
 
     # Flow pattern (dimensionless velocities v sqrt(ρ / (g d Δρ)))
@@ -85,7 +94,13 @@ def _pearson(s: FieldState) -> FieldGradient:
         hl = slip * s.vsl / (s.vsg + slip * s.vsl)
     hl = min(max(hl, 0.0), 1.0)  # downward drift can push the slug holdup out of [0, 1]
 
-    s_factor = 10.0 ** float(interp2(quality, log_ratio, _S_QUALITY, _S_LOG_RATIO, _S_TABLE))
+    # The lowest curve of the chart is that of 1 % of gas by mass. With less gas the
+    # multiplier goes to 1, its value for the liquid alone, in proportion to the gas, as
+    # the multiplier of a homogeneous flow does.
+    on_chart = min(max(quality, _S_QUALITY[0]), _S_QUALITY[-1])
+    s_factor = 10.0 ** float(interp2(on_chart, log_ratio, _S_QUALITY, _S_LOG_RATIO, _S_TABLE))
+    if quality < _S_QUALITY[0]:
+        s_factor = 1.0 + (s_factor - 1.0) * quality / _S_QUALITY[0]
     rho_n = s.rho_ns
     rho_s = s.rho_l * hl + s.rho_g * (1.0 - hl)
     re = RE_FIELD * rho_n * s.vm * s.d / s.mu_l
@@ -109,19 +124,36 @@ def pearson(state: FlowState) -> GradientResult:
     * **Annular-flow holdup** from a slip ratio ``v_G/v_L`` that depends on the density
       ratio: ``H_L = S_v v_sl/(v_sg + S_v v_sl)``.
     * **Friction** ``4f G² r_f / (2 ρ_L d)``: liquid flowing alone at the mixture mass
-      flux ``G = ρ_n v_m`` with the Fanning factor ``f = 0.046 Re^-0.2``, ``Re = G d/μ_L``,
+      flux ``G = ρ_n v_m`` with the Fanning factor ``f = 0.046 Re^-0.2``, ``Re = G d/μ_L``
+      (Eqs. 5.10 and 5.11 of [BrillBeggs1991]_, as the Moody factor ``0.184 Re^-0.2``),
       times Thom's two-phase multiplier ``r_f`` read from a chart against the gas mass
-      fraction and the density ratio (Eq. 4 and Fig. 6 of the report). Acceleration
-      neglected.
+      fraction and the density ratio (Eq. 4 and Fig. 6 of the report). The lowest curve
+      of the chart is that of 1 % of gas by mass: with less gas the multiplier goes
+      from that curve to 1, its value for the liquid alone, in proportion to the gas
+      mass fraction. Acceleration neglected.
 
     The chart values are digitised from a low-quality figure, so results carry the
     corresponding uncertainty. Developed for upward flow; for downward flow the drift
-    velocity is taken against the flow direction.
+    velocity is taken against the flow direction. The method leaves out the roughness of
+    the pipe, and its friction factor is for turbulent flow.
 
     Raises
     ------
     CorrelationDomainError
         If the gas is not lighter than the liquid (the dimensionless velocities take
         the root of ``ρ_L − ρ_G``).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        In slug flow, if the liquid would be laminar at the mixture velocity
+        (``ρ_L v_m d/μ_L`` up to 2,100, the criterion of the report): the friction factor
+        of the method does not follow the laminar law, and its authors expect a
+        considerable error there.
     """
-    return to_result(_pearson(to_field(state)))
+    s = to_field(state)
+    gradient = _pearson(s)
+    if gradient.regime == FlowRegime.SLUG and RE_FIELD * s.rho_l * s.vm * s.d / s.mu_l <= _LAMINAR:
+        # The same text for every state, so that a traverse says it once.
+        warnings.warn(_LAMINAR_SLUG, CorrelationRangeWarning, stacklevel=3)
+    return to_result(gradient)

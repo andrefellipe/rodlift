@@ -16,6 +16,8 @@ from rodlift.pvt import Correlations, Separator
 from rodlift.traverse import Pipe, TraverseResult, pressure_traverse
 
 CASES = load_reference("traverse", "gradient_traverse")["cases"]
+GAS_END = load_reference("traverse", "gas_end_traverse")["cases"]
+"""Wet gas: a no-slip liquid fraction at or below 0.001 in all or part of the pipe."""
 P_ATM = u.pa_to_psi(u.P_STANDARD)
 
 
@@ -73,7 +75,8 @@ def _id(case: dict[str, Any]) -> str:
         # Dukler's chart holdup is iterated in every segment: the slowest method.
         pytest.param(c, id=_id(c), marks=[pytest.mark.slow] * (c["inputs"]["method"] == "dukler"))
         for c in CASES
-    ],
+    ]
+    + [pytest.param(c, id=f"gas-end-{_id(c)}-{i % 2}") for i, c in enumerate(GAS_END)],
 )
 def test_traverse_matches_reference(case: dict[str, Any]) -> None:
     x, out = case["inputs"], case["outputs"]

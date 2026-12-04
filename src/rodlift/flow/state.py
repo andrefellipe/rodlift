@@ -39,7 +39,7 @@ class FlowRegime(IntEnum):
     STRATIFIED = 6
     """Stratified flow."""
     GAS = 7
-    """Single-phase gas."""
+    """Gas, alone or carrying traces of liquid without slip."""
     DISPERSED = 8
     """Dispersed bubble flow."""
     CHURN = 9

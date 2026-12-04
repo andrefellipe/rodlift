@@ -25,6 +25,7 @@ from rodlift.flow import (
 )
 from rodlift.flow import holdup as hu
 from rodlift.flow._field import RE_FIELD, to_field
+from rodlift.flow.correlations import eaton as ea
 from rodlift.flow.correlations import lockhart_martinelli as lm
 from rodlift.flow.friction import moody_friction_factor
 
@@ -148,6 +149,44 @@ def test_minami_brill_equation_and_eaton_group() -> None:
     assert hu.eaton_abscissa(to_field(_state(vsl=20.0, vsg=1e-3))) == 10.0
     # Eaton chart end points
     assert hu.eaton(_state(vsl=1e-4, vsg=50.0)) == pytest.approx(0.0091)
+    assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
+
+
+def test_minami_brill_goes_on_to_a_full_pipe() -> None:
+    """The equation "for any horizontal pipeline (0 < yL < 1.0)" (Minami & Brill 1987; #165).
+
+    It was held at the end of Eaton's chart, a group of 10, where it gives 0.965
+    however little gas flows.
+    """
+    s = _state(vsl=2.0, vsg=0.002)
+    z = hu.eaton_group(to_field(s))
+    assert z > 100.0
+    assert hu.eaton_abscissa(to_field(s)) == 10.0
+    expected = 1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
+    assert hu.minami_brill(s) == pytest.approx(expected, rel=1e-14)
+    assert 0.9999 < hu.minami_brill(s) < 1.0
+    at_the_end_of_the_chart = 1.0 - math.exp(-(((math.log(10.0) + 9.21) / 8.7115) ** 4.3374))
+    assert at_the_end_of_the_chart == pytest.approx(0.965, abs=5e-4)
+    # The start of the chart still bounds the group: the equation needs ln Z > -9.21.
+    assert hu.eaton_group(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    vsl=st.floats(math.log(1e-3), math.log(10.0)).map(math.exp),
+    vsg=st.floats(math.log(1e-4), math.log(50.0)).map(math.exp),
+    less=st.floats(0.05, 0.95),
+    p=st.floats(math.log(2e5), math.log(2e7)).map(math.exp),
+)
+def test_minami_brill_holdup_rises_as_the_gas_falls(
+    vsl: float, vsg: float, less: float, p: float
+) -> None:
+    """From the start of Eaton's chart to a full pipe, without a step at its end."""
+    more_gas, less_gas = (
+        hu.minami_brill(_state(vsl, vsg, p)),
+        hu.minami_brill(_state(vsl, vsg * less, p)),
+    )
+    assert 0.0 < more_gas <= less_gas <= 1.0
     assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
 
 
@@ -619,6 +658,69 @@ def test_eaton_friction_jumps_where_its_chart_begins() -> None:
     lr = s.mass_flow_liquid / (s.mass_flow_liquid + s.mass_flow_gas)
     assert above.friction / below.friction == pytest.approx(10.0**0.848 / lr**0.1 / moody, rel=1e-4)
     assert 200.0 < above.friction / below.friction < 300.0
+
+
+OUTSIDE_DIAMETERS = "developed in pipes of 2, 4 and 17 in"
+
+
+def _on_the_curves(d: float, x: float = 3.0e5) -> FlowState:
+    """A flow in a pipe of diameter ``d`` at the abscissa ``x`` of Eaton's friction chart."""
+    vsl = 0.3
+    s = _state(vsl, _vsg_where(x, _eaton_abscissa, vsl, diameter=d), diameter=d)
+    assert _eaton_abscissa(s) == pytest.approx(x, rel=1e-9)
+    return s
+
+
+def _eaton_group(r_friction: float, s: FlowState) -> float:
+    """``f (W_L/W_m)^0.1``, the ordinate of the chart, from a friction gradient."""
+    f = r_friction * 2.0 * s.diameter / (s.rho_ns * s.vm**2)
+    return float(f * (s.mass_flow_liquid / (s.mass_flow_liquid + s.mass_flow_gas)) ** 0.1)
+
+
+@pytest.mark.parametrize(
+    ("d_in", "curve"), [(1.0, 0), (1.5, 0), (1.89, 0), (17.9, 2), (24.0, 2), (32.0, 2)]
+)
+def test_eaton_outside_its_diameters_reads_the_nearest_curve(d_in: float, curve: int) -> None:
+    """Pipes of 2, 4 and 17 in. in the tests of the method (#165).
+
+    Brill & Beggs (1991): "should not be used for pipe diameters less than 2 inches"
+    (p. 4-35), and a chart extended to 32 in. "predicted ... less than that predicted
+    for single-phase gas flow" (p. 4-37). The curves were extended linearly in diameter
+    before, without a word.
+    """
+    s = _on_the_curves(d_in * u.INCH)
+    with pytest.warns(CorrelationRangeWarning, match=OUTSIDE_DIAMETERS) as caught:
+        r = get_correlation("eaton")(s)
+    assert len(caught) == 1
+    assert caught[0].filename == __file__  # reported at the caller's line
+    on_the_curve = 10.0 ** float(np.interp(math.log10(3.0e5), ea._LOG_X, ea._LOG_F[curve]))
+    assert _eaton_group(r.friction, s) == pytest.approx(on_the_curve, rel=1e-6)
+
+
+@pytest.mark.parametrize("d_in", [1.91, 1.995, 2.0, 3.0, 4.0, 10.0, 17.0, 17.8])
+def test_eaton_inside_its_diameters_says_nothing_of_them(d_in: float) -> None:
+    """With a margin of 5 %: tubing of 2⅜ in. has 1.995 in. inside."""
+    s = _on_the_curves(d_in * u.INCH)
+    r = get_correlation("eaton")(s)  # warnings are errors in the test suite
+    d = min(max(s.diameter / u.FT, float(ea._D_FT[0])), float(ea._D_FT[-1]))
+    between = float(interp2(d, math.log10(3.0e5), ea._D_FT, ea._LOG_X, ea._LOG_F))
+    assert _eaton_group(r.friction, s) == pytest.approx(10.0**between, rel=1e-6)
+
+
+def test_eaton_in_a_large_line_is_not_below_the_gas_alone() -> None:
+    """The anomaly that Brill & Beggs (1991, p. 4-37) report, in a line of 32 in.
+
+    Gas at 10 m/s and 40 kg/m³ with 0.3 % of liquid: 18 Pa/m with the curves extended
+    to 32 in., two thirds of the friction of the gas alone.
+    """
+    lam = 0.003
+    kw = {"p": 5.0e6, "rho_g": 40.0, "mu_l": 2e-3, "mu_g": 1.3e-5, "diameter": 32.0 * u.INCH}
+    s = _state(10.0 * lam / (1.0 - lam), 10.0, **kw)
+    with pytest.warns(CorrelationRangeWarning, match=OUTSIDE_DIAMETERS):
+        r = get_correlation("eaton")(s)
+    gas = single_phase_gradient(_state(0.0, 10.0, **kw))
+    assert gas.friction == pytest.approx(26.8, rel=5e-3)
+    assert r.friction == pytest.approx(35.2, rel=5e-3)
 
 
 def test_eaton_on_the_curves_of_its_chart_does_not_warn() -> None:

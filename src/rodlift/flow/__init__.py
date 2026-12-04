@@ -53,8 +53,9 @@ def pressure_gradient(
 ) -> GradientResult:
     """Pressure gradient with the named correlation.
 
-    When the no-slip liquid holdup is at most 0.001 or at least 0.999, the flow is
-    treated as single phase (:func:`single_phase_gradient`) regardless of ``method``.
+    When the no-slip liquid holdup is at least 0.999 or at most 0.001, the flow is
+    that of the liquid alone, or of the gas with the liquid that it carries without
+    slip (:func:`single_phase_gradient`), regardless of ``method``.
 
     Each correlation was developed for some pipe inclinations
     (:func:`correlation_limits`): vertical wells, horizontal pipelines, or any angle.

@@ -266,15 +266,24 @@ _EATON_HL: Final = np.array(
 )  # fmt: skip
 
 
-def eaton_abscissa(s: FieldState) -> float:
-    """Eaton's holdup group, limited to the charted range [0.001, 10] (internal)."""
+_EATON_RANGE: Final = (0.001, 10.0)
+"""Ends of the abscissa of Eaton's holdup chart."""
+
+
+def eaton_group(s: FieldState) -> float:
+    """Eaton's holdup group, not below the start of his chart, 0.001 (internal)."""
     z = (
         float(s.n_lv**0.575)
         / (s.n_gv * float(s.n_d**0.0277))
         * float((s.p / _P_BASE) ** 0.05)
         * float((s.n_l / _N_LB) ** 0.10)
     )
-    return min(max(z, 0.001), 10.0)
+    return max(z, _EATON_RANGE[0])
+
+
+def eaton_abscissa(s: FieldState) -> float:
+    """Eaton's holdup group, limited to the charted range [0.001, 10] (internal)."""
+    return min(eaton_group(s), _EATON_RANGE[1])
 
 
 def _eaton(s: FieldState) -> float:
@@ -282,7 +291,9 @@ def _eaton(s: FieldState) -> float:
 
 
 def _minami_brill(s: FieldState) -> float:
-    z = eaton_abscissa(s)
+    # An equation, not a chart: it is not held at the end of Eaton's chart, and goes on
+    # to a full pipe as the gas vanishes.
+    z = eaton_group(s)
     return 1.0 - math.exp(-float(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
 
 
@@ -441,10 +452,13 @@ def dukler(state: FlowState) -> float:
 
 
 def minami_brill(state: FlowState) -> float:
-    """Liquid holdup after Minami & Brill, wet-gas equation [MinamiBrill1987]_.
+    """Liquid holdup after Minami & Brill, general equation [MinamiBrill1987]_.
 
     ``H_L = 1 - exp(-((ln Z + 9.21) / 8.7115)^4.3374)`` where ``Z`` is Eaton's holdup
-    group (see :func:`eaton`), limited to [0.001, 10].
+    group (see :func:`eaton`), not taken below 0.001, the start of Eaton's chart. The
+    authors give the equation "for any horizontal pipeline", with holdups from 0 to 1:
+    it is not held at the end of Eaton's chart (a group of 10, where it gives 0.965), and
+    tends to 1 as the gas vanishes.
     """
     return _evaluate(state, "minami_brill")
 

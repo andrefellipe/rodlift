@@ -8,7 +8,11 @@ Friction: ``dp/dL = f W_m v_m² / (2 g_c d q_m)`` (``W_m/q_m`` is the no-slip mi
 density), where ``f (W_L/W_m)^0.1`` is read from Eaton's chart against
 ``0.057 (W_g W_m)^0.5 / (μ_g d^2.25)`` (mass rates in lbm/s, gas viscosity in
 lbm/(ft·s), diameter in ft) for the tested diameters of 2, 4 and 17 in, interpolated
-linearly in diameter [BrillBeggs1991]_.
+linearly in diameter [BrillBeggs1991]_. A smaller pipe takes the curve of 2 in. and a
+larger one that of 17 in., with a ``CorrelationRangeWarning``: [BrillBeggs1991]_
+report that the correlation "should not be used for pipe diameters less than 2 inches"
+(p. 4-35, after Hernandez and Brill) and that a chart extended to 32 in. gave less
+pressure loss than the gas alone (p. 4-37).
 
 The chart ([BrillBeggs1991]_, Fig. 4.1) has one straight line for the three diameters
 from an abscissa of about 4,000 to 7×10⁴, and a curve for each diameter from there to
@@ -112,6 +116,14 @@ _LOG_F: Final = np.array(
 _ABSCISSA_COEF: Final = 0.057 * RE_FIELD  # with μ_g in cP
 _X_CURVES: Final = 7.0e4
 """Abscissa at which the straight line ends and the curves of the three diameters begin."""
+_D_SLACK: Final = 0.05
+"""Margin on the tested diameters: a pipe of 2 in. nominal may be a little under 2 in."""
+_OUTSIDE_DIAMETERS: Final = (
+    "Eaton's method was developed in pipes of 2, 4 and 17 in. (51 to 432 mm), and this pipe "
+    "is outside them: its friction chart is read on the curve of the nearest of those "
+    "diameters (Brill & Beggs 1991 advise against the method under 2 in. and report too "
+    "little friction from a chart extended to 32 in.)"
+)
 
 
 def _velocities(s: FieldState) -> tuple[float, float]:
@@ -149,8 +161,13 @@ def eaton(state: FlowState) -> GradientResult:
         friction factor of the homogeneous mixture is used), on its straight line
         (under 7×10⁴: the chart is used, and its friction factors there are reported
         to be too high), or above the chart (over 2×10⁶: the end of the curve is used).
+        If the pipe is smaller than 2 in. or larger than 17 in., the diameters of the
+        tests (with a margin of 5 %): the chart is read on the curve of the nearest.
     """
     s = to_field(state)
+    if not _D_FT[0] * (1.0 - _D_SLACK) <= s.d <= _D_FT[-1] * (1.0 + _D_SLACK):
+        # The same text for every state, so that a traverse says it once.
+        warnings.warn(_OUTSIDE_DIAMETERS, CorrelationRangeWarning, stacklevel=3)
     hl = _holdup(s)
     wm = s.wl + s.wg
     q_m = s.wg / s.rho_g + s.wl / s.rho_l  # ft³/s
@@ -182,7 +199,8 @@ def eaton(state: FlowState) -> GradientResult:
                 CorrelationRangeWarning,
                 stacklevel=3,
             )
-        log_f = float(interp2(s.d, log_x, _D_FT, _LOG_X, _LOG_F))
+        d_chart = min(max(s.d, float(_D_FT[0])), float(_D_FT[-1]))
+        log_f = float(interp2(d_chart, log_x, _D_FT, _LOG_X, _LOG_F))
         f = float(10.0**log_f) / float((s.wl / wm) ** 0.1)
     friction = f * wm * s.vm**2 / (2.0 * GC * s.d * 144.0 * q_m)
 

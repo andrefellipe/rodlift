@@ -19,9 +19,10 @@ from rodlift.exceptions import (
     RodliftWarning,
     UnitsWarning,
 )
-from rodlift.flow import CorrelationName, correlation_limits
+from rodlift.flow import CorrelationName, FlowRegime, correlation_limits
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
 from rodlift.pvt import BlackOil, Correlations
+from rodlift.pvt.black_oil import AIR_DENSITY_STANDARD, WATER_DENSITY_STANDARD
 from rodlift.traverse import (
     Pipe,
     PipeSection,
@@ -943,3 +944,69 @@ def test_descending_traverse_where_beggs_brill_leaves_no_holdup(method: Correlat
     assert np.all(r.friction > 0.0)
     # 250 m of gas at about 30 kg/m³ is 0.07 MPa, less the friction.
     assert 0.03e6 < r.end_pressure - 3.0e6 < 0.07e6
+
+
+# --------------------------------------------------------------------------- #
+# Gas that carries traces of liquid (#166)
+# --------------------------------------------------------------------------- #
+def _wet_gas_well(gor: float, method: CorrelationName = "beggs_brill") -> TraverseResult:
+    """2 m³/d of condensate up 2,000 m of 62 mm tubing, 1 MPa at the wellhead."""
+    fluid = BlackOil(api=50.0, gas_sg=0.7, gor=gor, water_cut=0.0)
+    pipe = Pipe.straight(2000.0, math.pi / 2, 0.062, roughness=4.572e-5)
+    return pressure_traverse(
+        pipe, fluid, liquid_rate=2.0 / 86400.0, pressure=1.0e6, start="outlet",
+        inlet_temperature=350.0, outlet_temperature=300.0, method=method, segments=40,
+    )  # fmt: skip
+
+
+def test_wet_gas_well_keeps_the_mass_of_its_liquid() -> None:
+    """Below a liquid fraction of 0.001 the gas carries the liquid: none of the mass is lost.
+
+    The liquid is under 0.1 % of the volume here and 6 % of the mass. The weight of the
+    column times the mixture velocity is the mass flux of the well, all along it.
+    """
+    r = _wet_gas_well(14000.0)
+    assert r.status == "ok"
+    assert set(r.regime) == {FlowRegime.GAS}
+    fraction = r.vsl / (r.vsl + r.vsg)
+    assert 0.0007 < float(np.min(fraction)) < float(np.max(fraction)) < 0.001
+    np.testing.assert_allclose(r.holdup, fraction, rtol=1e-12)
+    oil = 141.5 / (131.5 + 50.0) * WATER_DENSITY_STANDARD  # kg/m³ at standard conditions
+    gas = 14000.0 * 0.7 * AIR_DENSITY_STANDARD  # kg of gas per m³ of oil
+    assert oil / (oil + gas) == pytest.approx(0.061, abs=1e-3)
+    mass_flux = 2.0 / 86400.0 * (oil + gas) / (math.pi / 4.0 * 0.062**2)
+    np.testing.assert_allclose(
+        r.elevation_gradient / 9.80665 * (r.vsl + r.vsg), mass_flux, rtol=1e-9
+    )
+    # 0.460 MPa with the gas alone, as it was computed before.
+    assert r.end_pressure - 1.0e6 == pytest.approx(0.489e6, abs=1e3)
+
+
+@pytest.mark.parametrize("method", ["hagedorn_brown_modified", "duns_ros", "eaton"])
+def test_wet_gas_well_is_the_same_with_every_method(method: CorrelationName) -> None:
+    with warnings.catch_warnings():  # methods for wells in a well, a method for lines in a well
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        r = _wet_gas_well(14000.0, method)
+    assert r.end_pressure == _wet_gas_well(14000.0).end_pressure
+
+
+@pytest.mark.parametrize("method", ["beggs_brill", "hagedorn_brown_modified", "duns_ros"])
+def test_wet_gas_well_that_crosses_the_limit_sees_a_step(method: CorrelationName) -> None:
+    """Down the well the pressure rises and the liquid fraction with it, through 0.001.
+
+    Below it the gas carries the liquid without slip. Above it the method holds liquid
+    back, 50 times what flows in or more, and the gradient is 2 to 4 times as large from
+    one segment to the next (*Scope and limitations*, "Gas with traces of liquid").
+    """
+    r = _wet_gas_well(11000.0, method)
+    assert r.status == "ok"
+    gas_end = [regime is FlowRegime.GAS for regime in r.regime]
+    last = gas_end.index(False) - 1  # the last segment below the limit, from the wellhead
+    assert last == 15
+    assert not any(gas_end[last + 1 :])
+    fraction = r.vsl / (r.vsl + r.vsg)
+    assert fraction[last] < 0.001 < fraction[last + 1]
+    assert r.holdup[last] == pytest.approx(fraction[last], rel=1e-12)
+    assert r.holdup[last + 1] > 40.0 * fraction[last + 1]
+    total = r.friction + r.elevation_gradient + r.acceleration
+    assert 2.0 < total[last + 1] / total[last] < 4.5
