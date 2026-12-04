@@ -147,6 +147,20 @@ each one has been checked.
   and the plunger stroke within a hundredth of a percent. The scheme is second-order
   accurate where the solution is smooth; at the sharp corners that the valves put on the
   loads, the error falls in proportion to the time step.
+- **Periodic cycle.** A run starts with the rod string at rest and, unless `cycles` is
+  given, goes on until the cycle repeats: until it differs from the one before by less
+  than 0.1 % (the surface loads relative to their range; the effective plunger stroke
+  and the smallest valve spacing relative to the polished-rod stroke), and the cycles to
+  come would add less than 0.1 % more if the differences went on shrinking as slowly as
+  at their slowest in the last five cycles. Half of the wells tested take 6 cycles or
+  fewer and nine in ten 15 or fewer. A pump with much free gas takes tens of cycles
+  close to gas lock, or to the dead space at which its plunger starts to tag, and a run
+  that is not periodic after 100 cycles ends with a `ConvergenceWarning` (7 in 1,000
+  random wells, most of them tagging or gas-locked). The rule knows only the cycles of
+  the run: within about 0.1 % of the dead space at which the plunger starts to tag, a
+  pump can stay close to one cycle for a hundred cycles, changing by a part or two in
+  ten thousand in each, and then leave it for another, and a default run can stop
+  there with no warning.
 - **Discharge pressure.** When it is not given, the pump discharge pressure comes from a
   pressure traverse of the annulus between the tubing and the rods, one section for each
   section of the rod string. The velocities are those over the area of the annulus, and
