@@ -18,7 +18,13 @@ each one has been checked.
   table's bubble point; they are not extrapolated above it. There the oil is
   undersaturated: Rs is held at its bubble-point value, and Bo follows the table's own
   rows up to the last one; beyond it the oil is compressed by the integral of the
-  oil-compressibility correlation from the last row. Rs is kept
+  oil-compressibility correlation from the last row. Between the bubble point and the
+  last row the compressibility reported is the slope of the table, −(1/Bo) dBo/dp of
+  the interpolated Bo, and the pump chamber compresses an oil taken in above the bubble
+  point along the same rows. Those rows should be the ones of the undersaturated oil,
+  and the table should have a row at the bubble point: a table whose Bo rises with
+  pressure above its bubble point is reported with a `RodliftWarning` when it is
+  created, and used as given. Rs is kept
   between zero and the producing GOR; a table whose Rs at the bubble point differs from
   the producing GOR by more than 1 % is reported with a `RodliftWarning` when the fluid
   is created.

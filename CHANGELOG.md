@@ -199,6 +199,27 @@ All notable changes to this project are documented here. The format follows
   standing valve, where the smallest valve spacing was meant and documented. It now
   compares the smallest valve spacing. No run of the 7,300 examined stops at another
   cycle for it.
+- **A PVT table with rows above its bubble point: the compressibility reported, and the
+  pump chamber, did not follow those rows** (#150). Between the bubble point and the
+  last row Bo is the table's, but `FluidProperties.oil_compressibility` was the
+  correlation's value, and the pump chamber compressed the oil with the correlation
+  from the intake. A table with 1.30 at its bubble point (10 MPa) and 1.29 at 15 MPa
+  has 1.296 at 12 MPa and falls there at 1.54e-9 1/Pa, where 2.65e-9 1/Pa was
+  reported. The compressibility there is now the slope of the table, −(1/Bo) dBo/dp of
+  the interpolated Bo, so it is the slope of `bo` at every pressure above the bubble
+  point; the range warnings of the compressibility correlation are given only for
+  pressures beyond the last row, where it is used. The chamber of a pump whose intake
+  is between the bubble point and the last row follows the volume factor of the fluid
+  model. **Results of `simulate` change for a fluid with such a table and such an
+  intake**: with rows that fall by 1.0e-9 of the bubble-point Bo per pascal, an intake
+  of 8 MPa and a discharge pressure of 16 MPa, the oil is compressed by 0.80 % where
+  it was by 1.26 %; in a 1,500 m well the rate is 0.09 % higher and the peak
+  polished-rod load 0.4 % higher. Fluids without a table, tables that end at their
+  bubble point and intakes below the bubble point give the same results. A table whose
+  Bo rises with pressure above its bubble point (rows that are not those of an
+  undersaturated oil, or no row at the bubble point, where Bo is then interpolated
+  across its peak) is now reported with a `RodliftWarning` when it is created; it is
+  used as given, with a negative compressibility where Bo rises.
 
 ### Changed
 

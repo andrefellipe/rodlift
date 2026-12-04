@@ -20,7 +20,13 @@ mostra, método por método, como cada um foi conferido.
   o ponto de bolha da tabela e não são extrapoladas acima dele. Acima do ponto de bolha
   o óleo é subsaturado: Rs é mantido no valor do ponto de bolha, e Bo segue as linhas da
   própria tabela até a última; além dela, o óleo é comprimido pela integral da
-  correlação de compressibilidade do óleo a partir da última linha.
+  correlação de compressibilidade do óleo a partir da última linha. Entre o ponto de
+  bolha e a última linha, a compressibilidade informada é a inclinação da tabela,
+  −(1/Bo) dBo/dp do Bo interpolado, e a câmara da bomba comprime pelas mesmas linhas o
+  óleo admitido acima do ponto de bolha. Essas linhas devem ser as do óleo subsaturado,
+  e a tabela deve ter uma linha no ponto de bolha: uma tabela cujo Bo cresce com a
+  pressão acima do ponto de bolha é sinalizada com um `RodliftWarning` quando é criada,
+  e usada como foi dada.
   Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
   difere da RGO de produção em mais de 1 % é sinalizada com um `RodliftWarning` quando
   o fluido é criado.

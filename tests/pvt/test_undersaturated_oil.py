@@ -3,13 +3,15 @@
 The correlations give the isothermal compressibility ``co = −(1/Bo) dBo/dp`` at a pressure
 (Trube 1957, Eq. 1), so above the bubble point ``Bo = Bob exp(−∫ co dp)``, integrated from
 the bubble point, or from the last row of a PVT table. With Vazquez-Beggs' ``co = A/p``
-that is ``Bob (pb/p)^A``; Trube's chart is integrated exactly, cell by cell.
+that is ``Bob (pb/p)^A``; Trube's chart is integrated exactly, cell by cell. Up to the last
+row of a table Bo is the table's, and the compressibility its slope.
 """
 
 from __future__ import annotations
 
 import dataclasses
 import math
+import re
 import warnings
 from collections.abc import Callable
 from typing import Any, get_args
@@ -164,6 +166,170 @@ def test_nearly_gas_free_oil_is_compressed_as_a_dead_oil() -> None:
     bo = float(oil_.properties(20e6, 380.0).bo)
     assert bo / bob == pytest.approx(1.0 - 0.0222, abs=5e-4)
     assert bo == pytest.approx(1.058, abs=5e-4)
+
+
+# --------------------------------------------------------------------------- #
+# Rows of a PVT table above its bubble point
+# --------------------------------------------------------------------------- #
+# Measured at 10 MPa (the bubble point), 15 and 20 MPa: Bo falls by 2.0e-9 per pascal up
+# to 15 MPa and by 1.6e-9 per pascal from there to the last row.
+ROWS = PVTTable(
+    pressure=(1e6, 10e6, 15e6, 20e6), rs=(10.0, 80.0, 80.0, 80.0),
+    bo=(1.05, 1.30, 1.29, 1.282), bubble_point=10e6,
+)  # fmt: skip
+
+
+def test_compressibility_inside_a_table_is_the_slope_of_its_rows() -> None:
+    """#150: between the bubble point and the last row Bo was measured, and co was not.
+
+    Bo followed the rows, 1.296 at 12 MPa, where it falls by 2.0e-9/1.296 = 1.543e-9
+    1/Pa, and the compressibility reported there was Vazquez and Beggs' 2.647e-9 1/Pa.
+    From the last row on the oil is compressed with the correlation, whose value is the
+    one reported, as before.
+    """
+    oil_ = BlackOil(api=30.0, gas_sg=0.8, gor=80.0, pvt_table=ROWS)
+    inside = oil_.properties(np.array([10e6, 12e6, 15e6, 17e6]), 350.0)
+    np.testing.assert_allclose(inside.bo, [1.30, 1.296, 1.29, 1.2868], rtol=1e-14)
+    np.testing.assert_allclose(
+        inside.oil_compressibility,
+        [2.0e-9 / 1.30, 2.0e-9 / 1.296, 1.6e-9 / 1.29, 1.6e-9 / 1.2868],
+        rtol=1e-12,
+    )
+    assert float(np.asarray(inside.oil_compressibility)[1]) == pytest.approx(1.5432e-9, rel=1e-4)
+    fitted = np.asarray(
+        oil.oil_compressibility(np.array([12e6, 20e6, 30e6]), 350.0, 30.0, 0.8, 80.0)
+    )
+    assert float(fitted[0]) == pytest.approx(2.6473e-9, rel=1e-4)
+    beyond = oil_.properties(np.array([20e6, 30e6]), 350.0)
+    np.testing.assert_allclose(beyond.oil_compressibility, fitted[1:], rtol=1e-14)
+    assert math.isnan(float(oil_.properties(9e6, 350.0).oil_compressibility))
+
+
+@settings(max_examples=80, deadline=None)
+@given(
+    api=st.floats(15.0, 45.0),
+    gas_sg=st.floats(0.6, 1.0),
+    gor=st.floats(5.0, 300.0),
+    temperature=st.floats(290.0, 420.0),
+    steps=st.lists(st.floats(0.05, 1.0), min_size=1, max_size=4),
+    row=st.integers(0, 3),
+    where=st.floats(0.1, 0.9),
+    method=st.sampled_from(METHODS),
+)
+# A cold heavy oil: Vazquez-Beggs' fit is negative, the rows are equal, and co is zero.
+@example(
+    api=12.0, gas_sg=0.9, gor=1.0, temperature=289.0, steps=[0.5], row=0, where=0.5,
+    method=METHODS[0],
+)  # fmt: skip
+def test_volume_factor_falls_at_the_reported_compressibility_inside_a_table(
+    api: float,
+    gas_sg: float,
+    gor: float,
+    temperature: float,
+    steps: list[float],
+    row: int,
+    where: float,
+    method: OilCompressibilityMethod,
+) -> None:
+    """−(1/Bo) dBo/dp = co between the bubble point and the last row of a PVT table too.
+
+    The rows are those of the oil itself, at its bubble point and above it. Between two
+    rows Bo is a straight line, whose slope is not that of the curve the rows come from.
+    """
+    oil_ = fluid(method, api=api, gas_sg=gas_sg, gor=gor)
+    with warnings.catch_warnings():
+        # Only the ranges of the correlations: a table that rises would be reported.
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        pb = float(oil_.bubble_point(temperature))
+        rows = pb * np.concatenate(([0.5], 1.0 + np.cumsum([0.0, *steps])))
+        tabled = with_own_table(oil_, rows, temperature)
+        table = tabled.pvt_table
+        assert table is not None
+        k = 1 + min(row, len(steps) - 1)
+        lo, hi = float(rows[k]), float(rows[k + 1])
+        p = lo + where * (hi - lo)
+        h = 0.5 * min(where, 1.0 - where) * (hi - lo)
+        props = tabled.properties(np.array([lo, p - h, p, p + h]), temperature)
+    bo = np.asarray(props.bo)
+    co = np.asarray(props.oil_compressibility)
+    # A straight line: its central difference is its slope, whatever the step.
+    assert -(bo[3] - bo[1]) / (2.0 * h) / bo[2] == pytest.approx(co[2], rel=1e-8, abs=1e-15)
+    np.testing.assert_allclose(co * bo, co[2] * bo[2], rtol=1e-12, atol=1e-30)
+    assert np.all(co >= 0.0)
+    assert bo[0] == pytest.approx(table.bo[k], rel=1e-14)
+    assert np.all(np.diff(bo) <= 0.0)
+
+
+def test_correlation_is_not_reported_where_the_rows_of_a_table_are_used() -> None:
+    """A cold heavy oil again: its fitted compressibility is negative, and not used there."""
+    oil_ = fluid(api=12.0, gas_sg=0.9, gor=10.0)
+    pb = float(oil_.bubble_point(289.0))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        tabled = with_own_table(oil_, np.array([0.5, 1.0, 2.0]) * pb, 289.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        inside = tabled.properties(np.array([1.0, 1.5, 1.99]) * pb, 289.0)
+    np.testing.assert_array_equal(inside.oil_compressibility, 0.0)  # the rows are equal
+    with pytest.warns(CorrelationRangeWarning, match="negative") as record:
+        tabled.properties(np.array([1.5, 2.0]) * pb, 289.0)  # from the last row on
+    assert {w.filename for w in record} == {__file__}
+
+
+@pytest.mark.parametrize(
+    ("pressure", "rs", "bo", "found"),
+    [
+        # A row above the bubble point with a larger Bo than the oil has there.
+        ((1e6, 10e6, 20e6), (10.0, 80.0, 80.0), (1.05, 1.30, 1.31),
+         "from 1.3 at 1e+07 Pa to 1.31 at 2e+07 Pa"),
+        # Two rows above the bubble point, the higher one with the larger Bo; any order.
+        ((20e6, 1e6, 15e6, 10e6), (80.0, 10.0, 80.0, 80.0), (1.29, 1.05, 1.28, 1.30),
+         "from 1.28 at 1.5e+07 Pa to 1.29 at 2e+07 Pa"),
+        # No row at the bubble point: Bo is interpolated across it, 1.21429 at 10 MPa,
+        # below the row at 12 MPa.
+        ((5e6, 12e6), (40.0, 96.0), (1.15, 1.24),
+         "from 1.21429 at 1e+07 Pa to 1.24 at 1.2e+07 Pa"),
+        # Saturated rows that go on above the bubble point given.
+        ((1e6, 10e6, 20e6), (10.0, 80.0, 150.0), (1.05, 1.30, 1.55),
+         "from 1.3 at 1e+07 Pa to 1.55 at 2e+07 Pa"),
+    ],
+)  # fmt: skip
+def test_table_whose_volume_factor_rises_above_its_bubble_point_is_reported(
+    pressure: tuple[float, ...], rs: tuple[float, ...], bo: tuple[float, ...], found: str
+) -> None:
+    """An undersaturated oil is only compressed: such rows are not those of one."""
+    with pytest.warns(RodliftWarning, match=re.escape(found)) as record:
+        table = PVTTable(pressure=pressure, rs=rs, bo=bo, bubble_point=10e6)
+    assert [w.filename for w in record] == [__file__]
+    assert "a row at the bubble point" in str(record[0].message)
+    # It is used as given: where Bo rises, the compressibility reported is negative.
+    oil_ = BlackOil(api=30.0, gas_sg=0.8, gor=80.0, pvt_table=table)
+    highest = max(pressure)
+    p = np.array([highest - 2e6, highest - 1e6, highest - 0.5e6])
+    props = oil_.properties(p, 350.0)
+    bo_, co = np.asarray(props.bo), np.asarray(props.oil_compressibility)
+    assert bo_[2] > bo_[0]
+    assert co[1] == pytest.approx(-(bo_[2] - bo_[0]) / 1.5e6 / bo_[1], rel=1e-9)
+    assert co[1] < 0.0
+
+
+@pytest.mark.parametrize(
+    ("pressure", "bo", "bubble_point"),
+    [
+        ((1e6, 10e6, 15e6, 20e6), (1.05, 1.30, 1.29, 1.282), 10e6),  # compressed above it
+        ((1e6, 5e6, 10e6), (1.05, 1.15, 1.25), 10e6),  # saturated rows only
+        ((1e6, 5e6, 10e6), (1.05, 1.15, 1.25), 15e6),  # bubble point beyond the last row
+        ((1e6, 3e6), (1.05, 1.05), 1e6),  # the same Bo at every pressure
+        ((5e6, 12e6), (1.25, 1.24), 10e6),  # no row at the bubble point, but no rise
+        ((1e6, 10e6, 20e6), (1.05, 1.30, 1.30 * (1.0 + 5e-10)), 10e6),  # rounding
+    ],
+)
+def test_table_of_an_oil_that_is_compressed_above_its_bubble_point_is_not_reported(
+    pressure: tuple[float, ...], bo: tuple[float, ...], bubble_point: float
+) -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        PVTTable(pressure=pressure, rs=(0.0,) * len(bo), bo=bo, bubble_point=bubble_point)
 
 
 # --------------------------------------------------------------------------- #

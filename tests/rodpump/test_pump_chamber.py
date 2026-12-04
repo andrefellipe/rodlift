@@ -30,7 +30,7 @@ from hypothesis import strategies as st
 
 from rodlift import units
 from rodlift.exceptions import ConvergenceWarning, RodliftWarning, SimulationWarning
-from rodlift.pvt import BlackOil, Correlations
+from rodlift.pvt import BlackOil, Correlations, PVTTable
 from rodlift.pvt.gas import z_factor
 from rodlift.pvt.oil import _VB_LOWEST_PRESSURE as VB_LOWEST_PRESSURE
 from rodlift.pvt.oil import (
@@ -225,6 +225,86 @@ def test_undersaturated_oil_is_compressed_as_the_fluid_model_compresses_it(
         warnings.simplefilter("ignore", RodliftWarning)
         bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
     np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
+
+
+# A 32 °API oil with 40 m³/m³ of gas and a bubble point of 6 MPa, with rows measured up
+# to 20 MPa: above the bubble point its volume factor falls by 1.0e-9 of its
+# bubble-point value per pascal.
+TABLED = BlackOil(
+    api=32.0, gas_sg=0.75, gor=40.0, water_cut=0.0,
+    pvt_table=PVTTable(
+        pressure=(1.0e6, 3.0e6, 6.0e6, 10.0e6, 15.0e6, 20.0e6),
+        rs=(6.0, 20.0, 40.0, 40.0, 40.0, 40.0),
+        bo=(1.05, 1.095, 1.15, 1.15 * 0.996, 1.15 * 0.991, 1.15 * 0.986),
+        bubble_point=6.0e6,
+    ),
+)  # fmt: skip
+
+
+def test_oil_taken_in_above_the_bubble_point_of_a_table_follows_its_rows() -> None:
+    """#150: an intake of 8 MPa, between the bubble point and the last row of the table.
+
+    The chamber compressed this oil with Vazquez and Beggs' compressibility, by 1.26 %
+    up to 16 MPa. The rows of the table, which the fluid model follows, give 0.80 %.
+    """
+    pressure = np.geomspace(8.0e6, 16.0e6, 65)
+    volume = _chamber_volume(TABLED, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+    bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_array_equal(volume, bo)  # no water and no free gas: the oil alone
+    assert volume[-1] / volume[0] == pytest.approx(0.990 / 0.998, rel=1e-12)
+    assert 1.0 - volume[-1] / volume[0] == pytest.approx(0.0080, abs=5e-5)
+
+
+@pytest.mark.parametrize(
+    ("intake", "discharge"),
+    [
+        (6.0e6, 9.0e6),  # from the bubble point, short of the next row
+        (8.0e6, 30.0e6),  # across two rows and beyond the last one
+        (20.0e6, 30.0e6),  # from the last row
+        (25.0e6, 40.0e6),  # beyond the table
+    ],
+)
+def test_chamber_and_fluid_model_compress_the_oil_of_a_table_alike(
+    intake: float, discharge: float
+) -> None:
+    """Taken in at or above its bubble point, it is the oil of the fluid model."""
+    pressure = np.geomspace(intake, discharge, 129)
+    pressure[0], pressure[-1] = intake, discharge
+    volume = _chamber_volume(TABLED, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+    bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
+    assert volume[0] == bo[0]
+
+
+def test_oil_taken_in_below_the_bubble_point_of_a_table_keeps_the_correlation() -> None:
+    """At 1.5 MPa the oil holds 9.5 of its 40 m³/m³ of gas, and the rest is free.
+
+    It is not the oil of the rows above 6 MPa, which holds all of the gas: the chamber
+    compresses it as an oil saturated at the intake, with ``c_o = A/p``, as it does
+    without a table.
+    """
+    pressure, volume = _law(TABLED)
+    props = TABLED.properties(INTAKE, TEMPERATURE)
+    assert float(props.rs) == pytest.approx(9.5)
+    gas = volume - _liquids(TABLED, pressure)
+    assert gas[0] == pytest.approx((40.0 - 9.5) * float(props.bg), rel=1e-12)
+    z = np.asarray(z_factor(pressure, TEMPERATURE, float(props.free_gas_sg)))
+    np.testing.assert_allclose(gas * pressure / z, gas[0] * INTAKE / z[0], rtol=1e-10)
+
+
+def test_simulated_chamber_of_an_oil_with_a_table_follows_its_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The table of the simulator's chamber, from 8 to 16 MPa, is the fluid model's Bo."""
+    _, trace = traced(
+        monkeypatch, fluid=TABLED, intake_pressure=8.0e6, discharge_pressure=16.0e6,
+        cycles=1, points_per_cycle=200,
+    )  # fmt: skip
+    model = trace.model
+    pressure = np.asarray(model.tab_p)
+    bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_allclose(np.asarray(model.tab_w) / model.liquid, bo, rtol=1e-13)
+    assert bo[0] / bo[-1] == pytest.approx(0.998 / 0.990, rel=1e-12)
 
 
 @pytest.mark.parametrize("name", ["some gas", "gassy"])

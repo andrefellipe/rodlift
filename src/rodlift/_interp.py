@@ -42,6 +42,21 @@ def interp1(x: ArrayLike, xp: ArrayLike, fp: ArrayLike) -> FloatArray:
     return np.asarray(f0 + (f1 - f0) / (x1 - x0) * (xa - x0), dtype=np.float64)
 
 
+def interp1_slope(x: ArrayLike, xp: ArrayLike, fp: ArrayLike) -> FloatArray:
+    """Slope of :func:`interp1` at ``x``: that of the segment it uses there.
+
+    At a node this is the segment to its right (the last segment at the last node), so
+    the slope is continuous from the right, as the value is.
+    """
+    xa = as_array(x)
+    xpa = as_array(xp)
+    fpa = as_array(fp)
+    order = np.argsort(xpa)
+    xpa, fpa = xpa[order], fpa[order]
+    i = _segment(xpa, xa)
+    return np.asarray((fpa[i + 1] - fpa[i]) / (xpa[i + 1] - xpa[i]), dtype=np.float64)
+
+
 def interp2(
     z: ArrayLike, x: ArrayLike, zp: ArrayLike, xp: ArrayLike, table: ArrayLike
 ) -> FloatArray:

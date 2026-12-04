@@ -35,7 +35,7 @@ from typing import Final
 import numpy as np
 
 from rodlift import units
-from rodlift._interp import interp1
+from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
@@ -65,6 +65,10 @@ _MIN_GAS_SG: Final = 0.56
 _TABLE_GOR_TOLERANCE: Final = 0.01
 """Relative difference between a PVT table's Rs at its bubble point and the producing
 GOR above which the two are reported as inconsistent."""
+_TABLE_BO_RISE: Final = 1e-9
+"""Relative rise of a PVT table's Bo between two pressures above its bubble point from
+which the table is reported: an undersaturated oil is compressed, and anything above
+rounding is a rise."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +137,19 @@ class PVTTable:
     :meth:`BlackOil.properties`). Rs is never taken below zero nor above the producing
     GOR of the fluid.
 
+    Between the bubble point and the last row the compressibility of the oil is the
+    slope of the table, ``−(1/Bo) dBo/dp`` of the interpolated Bo: constant but for the
+    change of Bo between two rows, and with a step at each row. The pump chamber of
+    :func:`rodlift.rodpump.simulate` compresses an oil taken in above the bubble point
+    along the same volumes.
+
+    The rows above the bubble point should be those of the undersaturated oil, whose
+    volume factor falls with pressure, and the table should have a row at the bubble
+    point: Bo is interpolated across it otherwise, and its peak is cut off. A table whose
+    Bo rises above its bubble point is reported with a
+    :class:`~rodlift.exceptions.RodliftWarning` when it is created; it is used as given,
+    with a negative compressibility where Bo rises.
+
     Attributes
     ----------
     pressure
@@ -165,6 +182,29 @@ class PVTTable:
             msg = f"PVTTable.rs must not be negative, got {min(self.rs)!r}"
             raise InvalidInputError(msg)
         require_finite("PVTTable.bubble_point", self.bubble_point, positive=True)
+        # Above the bubble point the rows are those of an oil that is only compressed.
+        order = np.argsort(self.pressure)
+        rows = np.asarray(self.pressure, dtype=float)[order]
+        above = rows > self.bubble_point
+        pressure = np.concatenate(([self.bubble_point], rows[above]))
+        bo = np.concatenate(
+            (
+                [float(interp1(self.bubble_point, self.pressure, self.bo))],
+                np.asarray(self.bo, dtype=float)[order][above],
+            )
+        )
+        rising = np.flatnonzero(np.diff(bo) > _TABLE_BO_RISE * bo[:-1])
+        if rising.size:
+            k = int(rising[0])
+            warnings.warn(
+                f"PVTTable.bo rises with pressure above the bubble point, from {bo[k]:.6g} "
+                f"at {pressure[k]:.6g} Pa to {bo[k + 1]:.6g} at {pressure[k + 1]:.6g} Pa. "
+                "Rows above the bubble point are taken as those of the undersaturated oil, "
+                "whose volume factor falls with pressure: check the bubble point and the "
+                "rows, and give the table a row at the bubble point",
+                RodliftWarning,
+                stacklevel=3,
+            )
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -183,9 +223,10 @@ class FluidProperties:
         Isothermal compressibility of the undersaturated oil, ``−(1/Bo) dBo/dp``, 1/Pa:
         the correlation's value at the pressure, taken as zero where the fit is
         negative, joined to the compressibility of a dead oil for an oil with little or
-        no gas (see :meth:`BlackOil.properties`). It is the slope of ``bo`` above the
-        bubble point (with a :class:`PVTTable`, beyond its last row). NaN where the oil
-        is saturated.
+        no gas (see :meth:`BlackOil.properties`). With a :class:`PVTTable` it is the
+        slope of the table between the bubble point and the last row, and the
+        correlation's value beyond. It is the slope of ``bo`` at every pressure above the
+        bubble point. NaN where the oil is saturated.
     dead_oil_viscosity, oil_viscosity
         Dead-oil and in-situ oil viscosity, Pa·s.
     oil_density
@@ -478,21 +519,30 @@ class BlackOil:
         return co, integral
 
     def _rs_bo_table(
-        self, tab: PVTTable, p: FloatArray, t: FloatArray, pb: FloatArray
+        self, tab: PVTTable, p: FloatArray, t: FloatArray, pb: FloatArray, *, stacklevel: int = 5
     ) -> tuple[FloatArray, ...]:
-        """Rs, Bo and co from laboratory data (see :class:`PVTTable`)."""
+        """Rs, Bo and co from laboratory data (see :class:`PVTTable`).
+
+        ``stacklevel`` is the one that points at the caller of :meth:`properties`. The
+        pump chamber takes the Bo of an oil admitted above the bubble point from here.
+        """
         saturated = p < pb
         # Rs is held at its bubble-point value, within what the fluid produces.
         rs = np.clip(interp1(np.minimum(p, pb), tab.pressure, tab.rs), 0.0, self.gor)
         # Bo: the table up to its last row or the bubble point, whichever is higher;
         # beyond that the oil is compressed from there, as on the correlation path.
         p_top = np.maximum(pb, max(tab.pressure))
-        bo_top = interp1(np.minimum(p, p_top), tab.pressure, tab.bo)
+        beyond = p >= p_top
+        measured = np.minimum(p, p_top)
+        bo_top = interp1(measured, tab.pressure, tab.bo)
         rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
         co, compression = self._undersaturated_co(
-            p, p_top, pb, t, rs_b, bool(np.any(~saturated)), stacklevel=5
+            p, p_top, pb, t, rs_b, bool(np.any(beyond)), stacklevel=stacklevel
         )
         bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
+        # Up to the last row the oil follows the measured volumes, and its
+        # compressibility is their slope; the correlation's is that of ``bo`` beyond.
+        co = np.where(beyond, co, -interp1_slope(measured, tab.pressure, tab.bo) / bo_top)
         return rs, bo, np.where(saturated, np.nan, co)
 
     def _rs_bo(self, p: FloatArray, t: FloatArray, pb: FloatArray) -> tuple[FloatArray, ...]:
@@ -628,15 +678,17 @@ class BlackOil:
 
         ``Bo = Bob exp(−∫ co dp)``, integrated from ``pb`` to the pressure,
 
-        or from the last row of a :class:`PVTTable`. ``oil_compressibility`` is then the
-        slope of ``bo``. With Vazquez and Beggs' ``co = A/p`` this is ``Bob (pb/p)**A``;
-        Trube's chart is integrated exactly, cell by cell. Brill and Beggs
-        [BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee [BrillMukherjee1999]_
-        (Eqs. B-16 and B-19) approximate it by ``Bob exp[co (pb − p)]``, with ``co`` at
-        the pressure itself, for a compressibility that can be considered constant; for
-        ``co = A/p`` that exponent is ``(1 − pb/p)/ln(p/pb)`` of the integral (0.82 at
-        1.5 ``pb``), and the exponential form needs a compressibility averaged over the
-        pressures [SpiveyValkoMcCain2007]_.
+        or from the last row of a :class:`PVTTable`, up to which Bo is the table's and
+        ``co`` its slope. ``oil_compressibility`` is then the slope of ``bo`` at every
+        pressure above the bubble point. With Vazquez and Beggs' ``co = A/p`` this is
+        ``Bob (pb/p)**A``; Trube's chart is integrated exactly, cell by cell. Brill and
+        Beggs [BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee
+        [BrillMukherjee1999]_ (Eqs. B-16 and B-19) approximate it by
+        ``Bob exp[co (pb − p)]``, with ``co`` at the pressure itself, for a
+        compressibility that can be considered constant; for ``co = A/p`` that exponent
+        is ``(1 − pb/p)/ln(p/pb)`` of the integral (0.82 at 1.5 ``pb``), and the
+        exponential form needs a compressibility averaged over the pressures
+        [SpiveyValkoMcCain2007]_.
 
         The correlations were fitted to oils with gas, at pressures above their lowest
         one, ``p_low``: 126 psig (0.97 MPa) for Vazquez and Beggs, and the

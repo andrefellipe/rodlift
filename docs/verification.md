@@ -224,7 +224,8 @@ documentation. Notable cases:
 - **Oil above the bubble point**: the compressibility correlations give the isothermal
   compressibility at a pressure, c_o = −(1/B_o) dB_o/dp (Trube 1957, Eq. 1), so the oil
   formation volume factor is B_o = B_ob exp(−∫ c_o dp), integrated from the bubble point
-  (from the last row of a `PVTTable`), and its slope is the compressibility reported.
+  (from the last row of a `PVTTable`, up to which B_o is the table's and c_o the slope
+  of its rows), and its slope is the compressibility reported.
   With Vazquez & Beggs' c_o = A/p it is B_ob (p_b/p)^A; Trube's chart is integrated
   exactly. Brill & Beggs (1991, pp. 2-9 to 2-9b) and Brill & Mukherjee (1999, Eqs. B-16
   and B-19) approximate it by B_ob exp[c_o(p) (p_b − p)], for a compressibility that "can
