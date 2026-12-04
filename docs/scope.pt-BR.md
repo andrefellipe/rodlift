@@ -35,6 +35,35 @@ mostra, método por método, como cada um foi conferido.
   está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
   cru sem gás (API MPMS, Capítulo 11.2.1); um óleo sem gás é o limite de um cujo gás
   tende a zero, e é comprimido a partir da pressão atmosférica como um óleo morto.
+- **Viscosidade do óleo morto de um óleo frio.** A correlação padrão, a de Beggs e
+  Robinson, foi ajustada entre 70 e 295 °F (21 a 146 °C). Abaixo disso ela cresce muito
+  depressa: a 60 °F, um óleo de 30 °API tem nove vezes a viscosidade dada pela
+  correlação de Beal ou pela de Glasø, e um óleo de 15 °API a 10 °C tem 460 Pa·s. Por
+  isso ela emite um `CorrelationRangeWarning` fora dessas temperaturas, que incluem a
+  temperatura padrão e uma cabeça de poço ou uma linha de produção frias. Para um óleo
+  frio, escolha outra correlação (`Correlations(dead_oil_viscosity="beal")`) ou informe
+  viscosidades medidas. As três correlações escritas em °F (Beggs e Robinson, Glasø,
+  Egbogah e Ng) não têm valor finito a 0 °F (−17,8 °C) e abaixo disso, e a de Beggs e
+  Robinson até cerca de 2 °F; nesses casos elas levantam `CorrelationDomainError`.
+- **Gás com N₂, CO₂ ou H₂S.** `gas_sg` é a densidade relativa de todo o gás produzido,
+  com esses componentes. O modelo não acompanha a composição do gás: o gás livre tem as
+  frações deles do gás produzido em qualquer pressão, e nunca é mais leve que o metano
+  com eles. Um gás cujos hidrocarbonetos seriam mais leves que o metano é sinalizado
+  com um `CorrelationRangeWarning`, e um gás cujos componentes não hidrocarbonetos
+  pesam, sozinhos, tanto quanto o gás é recusado.
+- **Água.** O fator volume-formação da água é a equação de Gould, função apenas da
+  pressão e da temperatura (não da salinidade nem do gás em solução); a água fria sob
+  pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
+  nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`):
+  nesse caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo.
+- **Tensão superficial gás-óleo em alta pressão.** O gráfico de Baker e Swerdloff
+  termina em 2.800 psia (19 MPa). Além dele, a tensão segue o último segmento do
+  gráfico e é mantida em 1 mN/m de cerca de 24 MPa em diante. Ali o gás e o óleo se
+  aproximam da miscibilidade, que um modelo black-oil não descreve, e as correlações de
+  escoamento dividem pela tensão superficial.
+- **Estados sem pressão ou sem temperatura.** Uma pressão ou uma temperatura NaN ou
+  infinita dá NaN em todas as propriedades daquele estado, sem aviso; valores nulos e
+  negativos levantam `InvalidInputError`.
 - **Arrays.** As funções de propriedades de fluidos e `BlackOil.properties` aceitam
   escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
   simulador de bombeio mecânico trabalham com um estado ou um poço por vez.
@@ -222,6 +251,10 @@ mostra, método por método, como cada um foi conferido.
 - Os métodos iterativos sinalizam a falta de convergência com `ConvergenceWarning`; os
   perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
   um aviso e um campo `status`.
+- O que o modelo de fluido informa sobre um estado de um perfil de pressão (uma
+  temperatura fora dos dados de uma correlação, por exemplo) ele informa sobre a maioria
+  deles: `pressure_traverse` emite cada aviso distinto do fluido uma só vez, na linha
+  que o chamou.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem

@@ -244,6 +244,100 @@ All notable changes to this project are documented here. The format follows
   0.05 %. The default method (Vazquez & Beggs) is not affected. The *Verification* page
   now states the accuracy of the method against the compressibilities measured in the
   paper's two examples: within 20 %.
+- **Fluid properties: limits that did not hold and a mass that was missing** (#74).
+  Smaller corrections of `BlackOil` and of the property functions under it:
+  - **Free gas of a fluid with N₂, CO₂ or H₂S.** The gas that an oil gives off first is
+    its lightest, and its gravity was limited to 0.56, that of methane, whatever the
+    gas contained. The free gas has the non-hydrocarbon fractions of the produced gas,
+    so its hydrocarbons were taken lighter than methane: 0.48 with 2 % N₂, 5 % CO₂ and
+    3 % H₂S, and 0.15 with 30 % CO₂. The limit is now methane with those components,
+    0.56 (1 − Σy) + 0.967 y_N₂ + 1.52 y_CO₂ + 1.18 y_H₂S (0.635 and 0.848 for these two
+    gases). A produced gas that is itself lighter than the limit is not split into a
+    lighter and a heavier part: both have its gravity. Where the water holds all the
+    gas that the oil has given off, none is free, and both gravities are those of the
+    produced gas, as above the bubble point (the free gas, of which there is none, was
+    reported with 0.56).
+  - **A gas that cannot be.** `gas_sg` is the gravity of the whole gas, with its
+    non-hydrocarbon components. A gas of 0.56 with 50 % CO₂, which alone weighs 0.76,
+    was accepted (z = 0.986 at 5 MPa and 350 K); it now raises `InvalidInputError`. A
+    gas whose hydrocarbons would be lighter than methane (0.56 with 30 % CO₂ leaves
+    0.15 for them) is reported with a `CorrelationRangeWarning`: once when a fluid that
+    produces gas is created, and by `z_factor`, `pseudo_critical_properties`,
+    `gas_column_pressure` and `pump_intake_pressure`.
+  - **A state without a pressure or a temperature.** For a NaN pressure
+    `BlackOil.properties` gave NaN in some fields and numbers in others (the producing
+    GOR as Rs, a viscosity of the oil, the gas gravities), with a warning that the
+    z-factor had not converged. Every field of such a state is now NaN, nothing is
+    warned, and the other states of the same call are not affected; a state that is
+    impossible (a negative pressure) is still refused. `z_factor` gives NaN there
+    without the warning, and `live_oil_viscosity` and `undersaturated_oil_viscosity`,
+    which returned the viscosity they were given, give NaN.
+  - **Water carries the gas dissolved in it.** The gas that the water holds was taken
+    from the free gas, but its mass was not added to the water: the fluid in situ
+    weighed up to 0.14 % less than what was produced (40 °API, 300 m³/m³, half water).
+    The water density now includes it, as the oil density does, and the mass is
+    conserved to round-off (at 20 MPa and 350 K: 1,054.3 kg/m³ where it was 1,052.4).
+  - **The water volume factor is not limited to 1.** Gould's equation was cut off at 1,
+    so cold water was not compressed at all: at 80 °F the limit acted from 841 psia up.
+    It is now used as it is written: 0.989 at 80 °F and 4,000 psia, and 0.99995 at
+    standard conditions, where it was 1.
+  - **`water_gas_solubility` is never negative.** Below atmospheric pressure, where
+    its chart starts with no gas, the extrapolation gave a negative solubility
+    (−0.0098 m³/m³ at 50 kPa and 350 K); it is zero there.
+  - **`water_cut = 1` is accepted.** A fluid of water alone had to be written as water
+    with a trace of oil. `BlackOil.properties`, the pump chamber, `simulate` and
+    `pressure_traverse` now take it: the results are those of the trace of oil (within
+    1e-8), no gas is produced (the GOR counts the gas of the oil), and nothing is
+    warned about an oil that is not there.
+  - **Beggs and Robinson's dead-oil viscosity outside its data.** The correlation, the
+    default, was fitted between 70 and 295 °F, and below that it rises steeply: at
+    60 °F a 30 °API oil has 189 mPa·s, nine times what the other correlations give
+    (Beal 21, Glasø 20, Egbogah and Ng 18), and a 15 °API oil at 10 °C has 460 Pa·s.
+    It now warns (`CorrelationRangeWarning`) outside 70 to 295 °F, 294.3 to 419.3 K.
+    The three correlations written in °F (this one, Glasø's and Egbogah and Ng's) have
+    no finite value at 0 °F (−17.8 °C) and below, this one up to about 2 °F: they
+    returned NaN or infinity there, with a NumPy warning, and now raise
+    `CorrelationDomainError`, which stops a traverse with the status
+    `"out_of_correlation_domain"`.
+  - **Gas-oil surface tension at high pressure.** Baker and Swerdloff's chart of the
+    reduction by dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value.
+    Beyond it the percentage was continued along the last segment of the chart, down
+    to 2 % (0.5 to 0.7 mN/m, from 3,550 psia up). The tension is now not taken below
+    1 mN/m, which it reaches at about 3,400 psia (24 MPa): gas and oil approach
+    miscibility there, and the measurements reproduced by Brill and Beggs (1991) show
+    about 1 mN/m at 3,000 psia.
+  - **A traverse says once what the fluid reports.** A warning of the fluid model was
+    repeated for every state that a traverse evaluated (159 times for a line that
+    cools below 70 °F, with the new warning above), and pointed into the package.
+    `pressure_traverse` now issues each distinct one once, at the line that called it.
+
+  **Results change** for fluids with inert gases, for fluids with water, for
+  pressures above 24 MPa, and warnings appear where there were none:
+  - *Inert gases.* For a 35 °API oil with 150 m³/m³ of a 0.75 gas with 2 % N₂, 5 % CO₂
+    and 3 % H₂S, at 350 K and 0.8 of its bubble point, the free gas has a gravity of
+    0.635 (0.56 before), a z-factor of 0.893 (0.925) and a density of 125.1 kg/m³
+    (106.5: 17 % more). The bottomhole pressure of a 2,000 m well with that fluid
+    (100 m³/d, 8 MPa at the wellhead) rises by 0.2 to 0.4 % with three correlations.
+    The gas of a fluid without these components, of gravity 0.56 or more, is as before.
+  - *Water.* The pressures of a traverse with water rise by a few hundredths of a
+    percent (14.354 → 14.359 MPa at the bottom of the documented 2,000 m well with
+    30 % water), and by more where cold water is under pressure: 0.5 % for 3,000 m of
+    water at 290 to 310 K. In the reference cases with water the traverse pressures
+    move by 0.01 % in the median and 0.07 % at most; in the pump cases the discharge
+    pressure rises by up to 0.18 %, the liquid rate falls by up to 0.26 %, the peak
+    loads along the rod string move by −0.04 to +0.11 % and the minimum loads by up to
+    44 N.
+  - *Pressures above 24 MPa.* The gas-oil surface tension is 1 mN/m there, up to 88 %
+    more than before. Of seven correlations in a 4,000 m well with 12 MPa at the
+    wellhead, the bottomhole pressure moved with Duns and Ros (−0.26 %) and with Aziz
+    et al. (+0.01 %).
+  - *New warnings and errors.* A fluid with the default dead-oil viscosity that is
+    evaluated below 21.1 °C (standard temperature, a cool wellhead or flowline) or
+    above 146.1 °C now warns; `simulate`, `discharge_pressure` and `pressure_traverse`
+    say it once. If the oil is that cold, choose another correlation
+    (`Correlations(dead_oil_viscosity="beal")`) or give measured viscosities
+    (`"astm_d341"`, `"singh"`). The values are unchanged. Compositions refused or
+    reported are described above.
 
 ### Changed
 

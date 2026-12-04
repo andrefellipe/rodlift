@@ -240,6 +240,36 @@ def test_free_gas_reduces_liquid_rate() -> None:
     assert 0.0 < gassy.liquid_rate < 0.6 * (1.0 - 0.93) * dead.liquid_rate
 
 
+def test_water_alone_is_pumped() -> None:
+    """A water cut of 1 (#74): no oil and no gas, in the tubing and in the pump.
+
+    The run is that of the same water with a trace of dead oil, which is how such a
+    fluid had to be written before. Nothing is warned about: the oil of the fluid's
+    description, which here has gas and is colder at the wellhead than the data of its
+    viscosity correlation, does not exist.
+    """
+    well: dict[str, Any] = {"pump_temperature": 320.0, "surface_temperature": 285.0}
+    water = BlackOil(api=30.0, gas_sg=0.7, gor=150.0, water_cut=1.0, water_sg=1.05)
+    trace = BlackOil(
+        api=30.0, gas_sg=0.7, gor=0.0, water_cut=1.0 - 1e-9, water_sg=1.05,
+        correlations=Correlations(dead_oil_viscosity="beal"),
+    )  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        r = simulate(
+            RODS, TUBING, PUMP, MOTION, water, intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+            damping_viscosity=0.01, points_per_cycle=400, **well,
+        )  # fmt: skip
+        assert free_gas_fraction(water, 1.5e6, 320.0) == 0.0
+        assert pump_fluid(water, 1.5e6, 320.0, gas_separation_efficiency=0.5) is water
+    ref = run(fluid=trace, **well)
+    assert r.status == ref.status == "ok"
+    assert r.discharge_pressure == pytest.approx(ref.discharge_pressure, rel=1e-8)
+    assert r.liquid_rate == pytest.approx(ref.liquid_rate, rel=1e-8)
+    assert r.liquid_rate * 86400.0 == pytest.approx(39.6, abs=0.05)  # m³/d
+    np.testing.assert_allclose(r.surface_load, ref.surface_load, rtol=0.0, atol=1e-3)
+
+
 @pytest.mark.slow
 def test_explicit_discharge_pressure_is_used() -> None:
     r = run(discharge_pressure=9.0e6)

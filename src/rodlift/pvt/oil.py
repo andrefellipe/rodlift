@@ -90,7 +90,12 @@ from rodlift import units
 from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationDomainError,
+    CorrelationRangeWarning,
+    InvalidInputError,
+)
 
 __all__ = [
     "BubblePointMethod",
@@ -1159,6 +1164,48 @@ def _clamp_api(api: FloatArray, name: str) -> FloatArray:
     return np.asarray(np.where(api < 10.0, 11.0, api))
 
 
+_FAHRENHEIT_METHODS: Final = {
+    "beggs_robinson": "Beggs-Robinson",
+    "egbogah_ng": "Egbogah-Ng",
+    "glaso": "Glasø",
+}
+"""Dead-oil viscosity correlations written in the temperature in °F, and their names."""
+
+
+def _fahrenheit_viscosity(method: str, t: FloatArray, api: FloatArray) -> FloatArray:
+    """Dead-oil viscosity, cP, of a correlation written in the temperature ``t`` in °F.
+
+    Beggs-Robinson, Egbogah-Ng and Glasø are a power or a logarithm of that temperature,
+    which has no value at or below 0 °F (255.37 K), and the first two overflow just
+    above it: :class:`~rodlift.exceptions.CorrelationDomainError` there. A temperature
+    or a gravity that is NaN gives NaN instead.
+    """
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        if method == "beggs_robinson":
+            x = 10.0 ** (3.0324 - 0.02023 * api) * t**-1.163
+            mu_cp = 10.0**x - 1.0
+        elif method == "egbogah_ng":
+            mu_cp = 10.0 ** (10.0 ** (1.8653 - 0.025086 * api - 0.5644 * np.log10(t))) - 1.0
+        else:
+            mu_cp = 3.141e10 * t**-3.444 * np.log10(api) ** (10.313 * np.log10(t) - 36.447)
+    undefined = ~np.isfinite(mu_cp) & ~np.isnan(t) & ~np.isnan(api)
+    if np.any(undefined):
+        worst = float(units.degf_to_k(np.max(np.broadcast_to(t, undefined.shape)[undefined])))
+        msg = (
+            f"{_FAHRENHEIT_METHODS[method]} dead-oil viscosity has no finite value at "
+            f"{worst:.5g} K: it is written in the temperature in °F, which must be above "
+            "0 °F (255.37 K), and is meant for the temperatures of its data, far above that"
+        )
+        raise CorrelationDomainError(msg)
+    return np.asarray(mu_cp)
+
+
+_BR_T_MIN: Final = 70.0 - 1e-9
+_BR_T_MAX: Final = 295.0 + 1e-9
+"""Lowest and highest temperature of the dead-oil viscosities that Beggs and Robinson
+fitted, °F (Brill & Mukherjee 1999, p. 110), with room for the rounding of a temperature
+that was converted to kelvin and back."""
+
 _REFERENCE_POINTS: Final = {"astm_d341": 2, "singh": 1}
 """Measured viscosity points that each dead-oil viscosity method uses."""
 
@@ -1212,7 +1259,10 @@ def dead_oil_viscosity(
           with the ASTM D341 viscosity-temperature equation [ASTMD341]_. Requires
           ``reference`` with two points.
         * ``"beal"`` – Beal's chart [Beal1946]_ as fitted by Standing [Standing1977]_.
-        * ``"beggs_robinson"`` – [BeggsRobinson1975]_.
+        * ``"beggs_robinson"`` – [BeggsRobinson1975]_, fitted to 460 dead-oil
+          viscosities measured between 70 and 295 °F (294.3 to 419.3 K) on oils of 16 to
+          58 °API ([BrillMukherjee1999]_, p. 110). Below those temperatures it rises
+          steeply: thousands of Pa·s for a heavy oil at 10 °C.
         * ``"egbogah_ng_pour_point"`` – Egbogah & Ng [EgbogahNg1990]_ correlation using
           the pour point; requires ``pour_point``.
         * ``"egbogah_ng"`` – Egbogah & Ng's refit of Beggs-Robinson [EgbogahNg1990]_.
@@ -1239,12 +1289,17 @@ def dead_oil_viscosity(
     -----
     CorrelationRangeWarning
         For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
-        API < 10; the value 11 °API is used instead.
+        API < 10; the value 11 °API is used instead. For Beggs-Robinson also outside
+        the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K).
 
     Raises
     ------
     InvalidInputError
         If required inputs are missing, or the temperature is not above the pour point.
+    CorrelationDomainError
+        For Beggs-Robinson, Egbogah-Ng and Glasø where they have no finite value: at
+        and below 0 °F (255.37 K), and for the first two just above it. They are
+        written in the temperature in °F.
 
     Examples
     --------
@@ -1283,10 +1338,17 @@ def dead_oil_viscosity(
         a_api = _clamp_api(api_a, "Beal")
         a = 10.0 ** (0.43 + 8.33 / a_api)
         mu_cp = (0.32 + 1.8e7 / a_api**4.53) * (360.0 / (t + 200.0)) ** a
-    elif method == "beggs_robinson":
-        a_api = _clamp_api(api_a, "Beggs-Robinson")
-        x = 10.0 ** (3.0324 - 0.02023 * a_api) * t**-1.163
-        mu_cp = 10.0**x - 1.0
+    elif method in _FAHRENHEIT_METHODS:
+        a_api = _clamp_api(api_a, _FAHRENHEIT_METHODS[method])
+        mu_cp = _fahrenheit_viscosity(method, t, a_api)
+        if method == "beggs_robinson" and np.any((t < _BR_T_MIN) | (t > _BR_T_MAX)):
+            warnings.warn(
+                "Beggs-Robinson dead-oil viscosity evaluated outside 70 to 295 °F (294.3 "
+                "to 419.3 K), the temperatures of its data; below them it rises steeply "
+                "(thousands of Pa·s for a heavy oil at 10 °C)",
+                CorrelationRangeWarning,
+                stacklevel=2,
+            )
     elif method == "egbogah_ng_pour_point":
         if pour_point is None:
             msg = "method 'egbogah_ng_pour_point' needs pour_point"
@@ -1300,12 +1362,6 @@ def dead_oil_viscosity(
         a = -1.7095 - 0.0087917 * tp + 2.7523 * sgo
         b = -1.2943 + 0.0033214 * tp + 0.9581957 * sgo
         mu_cp = 10.0 ** (10.0 ** (a + b * np.log10(tc - tp))) - 1.0
-    elif method == "egbogah_ng":
-        a_api = _clamp_api(api_a, "Egbogah-Ng")
-        mu_cp = 10.0 ** (10.0 ** (1.8653 - 0.025086 * a_api - 0.5644 * np.log10(t))) - 1.0
-    elif method == "glaso":
-        a_api = _clamp_api(api_a, "Glasø")
-        mu_cp = 3.141e10 * t**-3.444 * np.log10(a_api) ** (10.313 * np.log10(t) - 36.447)
     else:
         raise _unknown("dead-oil viscosity", method)
     return units.cp_to_pa_s(mu_cp)
@@ -1353,7 +1409,8 @@ def live_oil_viscosity(
     Returns
     -------
     float or ndarray
-        Gas-saturated oil viscosity, Pa·s (the dead-oil viscosity where ``rs`` is zero).
+        Gas-saturated oil viscosity, Pa·s (the dead-oil viscosity where ``rs`` is zero;
+        NaN where ``rs`` is NaN).
 
     Warns
     -----
@@ -1379,7 +1436,7 @@ def live_oil_viscosity(
         b = 5.44 * (rs_f + 150.0) ** -0.338
     else:
         raise _unknown("live-oil viscosity", method)
-    mu = np.where(rs_f > 0.0, a * mu_od**b, mu_od)
+    mu = np.where(rs_f > 0.0, a * mu_od**b, np.where(np.isnan(rs_f), np.nan, mu_od))
     return units.cp_to_pa_s(mu)
 
 
@@ -1393,6 +1450,7 @@ def undersaturated_oil_viscosity(
     """Viscosity of oil above its bubble point, Pa·s.
 
     For ``pressure <= bubble_point`` the saturated viscosity is returned unchanged.
+    Where the pressure or the bubble point is NaN the viscosity is NaN.
 
     Parameters
     ----------
@@ -1422,4 +1480,6 @@ def undersaturated_oil_viscosity(
         mu = mu_ob * (p / pb) ** m
     else:
         raise _unknown("undersaturated viscosity", method)
-    return units.cp_to_pa_s(np.where(p > pb, mu, mu_ob))
+    mu = np.where(p > pb, mu, mu_ob)
+    # Without a pressure or a bubble point the oil is neither above it nor below.
+    return units.cp_to_pa_s(np.where(np.isnan(p) | np.isnan(pb), np.nan, mu))

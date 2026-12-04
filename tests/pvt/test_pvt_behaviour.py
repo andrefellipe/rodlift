@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from rodlift.exceptions import InvalidInputError, UnitsWarning
+from rodlift.exceptions import CorrelationDomainError, InvalidInputError, UnitsWarning
 from rodlift.pvt import BlackOil, Correlations, gas, oil
 
 
@@ -35,7 +35,12 @@ def test_black_oil_rejects_bad_inputs(kw: dict[str, Any]) -> None:
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
 def test_black_oil_units_warning() -> None:
     fluid = BlackOil(api=30.0, gas_sg=0.7, gor=100.0, water_cut=0.2)
-    with pytest.warns(UnitsWarning, match="kelvin"):
+    # 60 °F given as kelvin: the warning, and then the dead-oil viscosity correlation has
+    # no value there (it was NaN with a NumPy warning before #74).
+    with (
+        pytest.warns(UnitsWarning, match="kelvin"),
+        pytest.raises(CorrelationDomainError, match=r"no finite value at 60 K"),
+    ):
         fluid.properties(5e6, 60.0)
     with pytest.warns(UnitsWarning, match="pascal"):
         fluid.properties(1500.0, 330.0)

@@ -237,7 +237,8 @@ def test_gas_density_ideal_limit() -> None:
 def test_water_properties_reasonable() -> None:
     mu = water.water_viscosity(u.degf_to_k(68.0), 1.0)
     assert u.pa_s_to_cp(mu) == pytest.approx(1.0, rel=0.1)  # correlation accuracy
-    assert water.water_fvf(u.P_STANDARD, u.T_STANDARD) == pytest.approx(1.0)
+    # Gould's fit at standard conditions: 1 less its pressure term at 14.7 psia.
+    assert water.water_fvf(u.P_STANDARD, u.T_STANDARD) == pytest.approx(1.0, abs=5e-5)
     fresh = water.water_gas_solubility(20e6, 350.0, 1.0)
     brine = water.water_gas_solubility(20e6, 350.0, 1.15)
     assert brine < fresh
@@ -285,8 +286,9 @@ def test_black_oil_dead_oil_and_validation() -> None:
     bo = float(oil.saturated_oil_fvf(0.0, 330.0, 20.0, 0.7)) * math.exp(-co * (5e6 - u.P_STANDARD))
     assert props.oil_compressibility == pytest.approx(co, rel=1e-14)
     assert props.bo == pytest.approx(bo, rel=1e-14)
-    with pytest.raises(ValueError, match="water_cut"):
-        BlackOil(api=20.0, gas_sg=0.7, gor=10.0, water_cut=1.0)
+    for water_cut in (-0.01, 1.01, math.nan):
+        with pytest.raises(ValueError, match="water_cut"):
+            BlackOil(api=20.0, gas_sg=0.7, gor=10.0, water_cut=water_cut)
 
 
 def test_black_oil_with_pvt_table() -> None:

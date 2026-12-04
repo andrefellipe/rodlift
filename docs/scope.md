@@ -33,6 +33,36 @@ each one has been checked.
   pressure has its compressibility joined to that of a gas-free crude oil (API MPMS
   Chapter 11.2.1); an oil without gas is the limit of one whose gas goes to zero, and
   is compressed from atmospheric pressure as a dead crude oil.
+- **Dead-oil viscosity of a cold oil.** The default correlation, Beggs and Robinson's,
+  was fitted between 70 and 295 °F (21 to 146 °C). Below that it rises steeply: at
+  60 °F a 30 °API oil has nine times the viscosity that Beal's or Glasø's correlation
+  gives, and a 15 °API oil at 10 °C has 460 Pa·s. It therefore emits a
+  `CorrelationRangeWarning` outside those temperatures, which include the standard
+  temperature and a cool wellhead or flowline. For a cold oil, choose another
+  correlation (`Correlations(dead_oil_viscosity="beal")`) or give measured viscosities.
+  The three correlations written in °F (Beggs and Robinson, Glasø, Egbogah and Ng) have
+  no finite value at 0 °F (−17.8 °C) and below, Beggs and Robinson's up to about 2 °F,
+  and raise `CorrelationDomainError` there.
+- **Gas with N₂, CO₂ or H₂S.** `gas_sg` is the gravity of the whole produced gas, with
+  these components. The model does not follow the composition of the gas: the free gas
+  has the produced gas's fractions of them at every pressure, and is never lighter than
+  methane with them. A gas whose hydrocarbons would be lighter than methane is reported
+  with a `CorrelationRangeWarning`, and one whose non-hydrocarbon components alone
+  weigh as much as the gas is refused.
+- **Water.** The water volume factor is Gould's equation, a function of pressure and
+  temperature only (not of the salinity or of the gas in solution); cold water under
+  pressure has a factor below 1. The water density includes the gas dissolved in the
+  water, which is taken from the free gas. A fluid can be water alone
+  (`water_cut = 1`): it then produces no gas, because the gas-oil ratio counts the gas
+  of the oil.
+- **Gas-oil surface tension at high pressure.** Baker and Swerdloff's chart ends at
+  2,800 psia (19 MPa). Beyond it the tension is continued along the last segment of
+  the chart and held at 1 mN/m from about 24 MPa up. Gas and oil approach miscibility
+  there, which a black-oil model does not describe, and the flow correlations divide
+  by the surface tension.
+- **States without a pressure or a temperature.** A NaN or infinite pressure or
+  temperature gives NaN in every property of that state, without a warning; zero and
+  negative values raise `InvalidInputError`.
 - **Arrays.** The fluid-property functions and `BlackOil.properties` accept scalars or
   NumPy arrays. The flow correlations, traverses and the rod-pump simulator work on one
   state or one well at a time.
@@ -200,6 +230,9 @@ each one has been checked.
   single-precision reference implementation; agreement is a few parts in 10⁵.
 - Iterative solvers report non-convergence with `ConvergenceWarning`; traverses and
   rod-pump runs that stop early report it with a warning and a `status` field.
+- What the fluid model reports of one state of a traverse (a temperature outside the
+  data of a correlation, for example) it reports of most of them: `pressure_traverse`
+  issues each distinct warning of the fluid once, at the line that called it.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.

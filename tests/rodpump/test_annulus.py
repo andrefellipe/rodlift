@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import warnings
 from typing import Any
 
 import numpy as np
@@ -11,7 +12,7 @@ from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.rodpump import annulus_void_fraction, gas_column_pressure, pump_intake_pressure
 
 PSI, FT, IN = units.PSI, units.FT, units.INCH
@@ -348,3 +349,37 @@ def test_gas_column_outside_the_quiet_z_factor_range() -> None:
             2e7, 300.0, 1.2, surface_temperature=250.0, bottom_temperature=255.0
         )
     assert float(p) > 2e7
+
+
+def test_annulus_gas_is_checked_once_at_the_line_of_the_caller() -> None:
+    """The gravity of the gas is that of the whole gas, with its inert gases (#74).
+
+    A gravity of 0.56 with 30 % of carbon dioxide leaves hydrocarbons of 0.149, lighter
+    than methane: said once for the column, however many steps it has, and not at all
+    for a sour gas whose hydrocarbons are a natural gas. With 40 % the carbon dioxide
+    alone weighs more than the gas.
+    """
+    column: dict[str, Any] = {"surface_temperature": 300.0, "bottom_temperature": 340.0}
+    well: dict[str, Any] = {
+        "liquid_density": 850.0, "surface_temperature": 300.0, "pump_temperature": 340.0,
+        "annular_gas_rate": 0.05, "tubing_outer_diameter": 0.073, "casing_inner_diameter": 0.15,
+    }  # fmt: skip
+    with pytest.warns(CorrelationRangeWarning, match=r"gravity of 0\.149, below that of") as record:
+        p = gas_column_pressure(2e6, 1000.0, 0.56, y_co2=0.3, steps=20, **column)
+    assert [w.filename for w in record] == [__file__]
+    assert float(p) == pytest.approx(2.1254e6, rel=1e-4)  # the value is as before
+    with pytest.warns(CorrelationRangeWarning, match="hydrocarbon part of the gas") as record:
+        pump_intake_pressure(2e6, 500.0, 1500.0, gas_sg=0.56, y_co2=0.3, **well)
+    assert [w.filename for w in record] == [__file__]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        gas_column_pressure(2e6, 1000.0, 0.7, y_co2=0.05, **column)
+        pump_intake_pressure(2e6, 500.0, 1500.0, gas_sg=0.7, y_co2=0.05, **well)
+    with pytest.raises(InvalidInputError, match="alone weigh as much as the gas or more"):
+        gas_column_pressure(2e6, 1000.0, 0.56, y_co2=0.4, **column)
+    with pytest.raises(InvalidInputError, match="alone weigh as much as the gas or more"):
+        pump_intake_pressure(2e6, 500.0, 1500.0, gas_sg=0.56, y_co2=0.4, **well)
+    with pytest.raises(InvalidInputError, match="mole fractions"):
+        gas_column_pressure(2e6, 1000.0, 0.7, y_n2=-0.1, **column)
+    with pytest.raises(InvalidInputError, match="mole fractions"):
+        pump_intake_pressure(2e6, 500.0, 1500.0, gas_sg=0.7, y_co2=1.2, **well)

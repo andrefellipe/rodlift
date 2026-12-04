@@ -56,6 +56,11 @@ AIR_MOLAR_MASS: Final = 28.97e-3
 _TC_N2, _PC_N2 = 227.3, 493.1
 _TC_CO2, _PC_CO2 = 547.6, 1071.0
 _TC_H2S, _PC_H2S = 672.4, 1306.0
+# Their specific gravities (air = 1): molar mass over that of air.
+_SG_N2, _SG_CO2, _SG_H2S = 0.967, 1.52, 1.18
+_MIN_HYDROCARBON_SG: Final = 0.55
+"""Gravity of the hydrocarbon part of a gas below which the gas is reported: methane,
+the lightest hydrocarbon, has 0.554."""
 
 
 class PseudoCritical(NamedTuple):
@@ -87,13 +92,67 @@ def _standing_pc_field(sg: FloatArray) -> tuple[FloatArray, FloatArray]:
     return ppc, tpc
 
 
+def _inert_sg(y_n2: FloatOrArray, y_co2: FloatOrArray, y_h2s: FloatOrArray) -> FloatOrArray:
+    """What the non-hydrocarbon components add to the specific gravity of a gas."""
+    return _SG_N2 * y_n2 + _SG_CO2 * y_co2 + _SG_H2S * y_h2s
+
+
+def _hydrocarbon_sg(
+    sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray
+) -> FloatArray:
+    """Specific gravity of the hydrocarbon part of a gas of gravity ``sg``."""
+    y_nhc = y_n2 + y_co2 + y_h2s
+    return (sg - _SG_N2 * y_n2 - _SG_CO2 * y_co2 - _SG_H2S * y_h2s) / (1.0 - y_nhc)
+
+
+def _check_hydrocarbon_sg(sg_hc: FloatArray, *, stacklevel: int) -> None:
+    """Refuse or report a gas whose hydrocarbon part is lighter than a hydrocarbon.
+
+    ``gas_sg`` is the gravity of the whole gas. One who gives the gravity of the
+    hydrocarbons alone together with the fractions of the other components has their
+    weight taken off twice: the hydrocarbon part comes out lighter than methane, the
+    lightest hydrocarbon, or with no weight at all.
+    """
+    if np.any(sg_hc <= 0.0):
+        msg = (
+            "the non-hydrocarbon components (y_n2, y_co2, y_h2s) alone weigh as much as "
+            "the gas or more: gas_sg is the specific gravity of the whole gas, with them"
+        )
+        raise InvalidInputError(msg)
+    light = sg_hc < _MIN_HYDROCARBON_SG
+    if np.any(light):
+        warnings.warn(
+            f"the hydrocarbon part of the gas has a specific gravity of "
+            f"{float(np.min(sg_hc[light])):.3g}, below that of methane (0.554), the "
+            "lightest hydrocarbon: its pseudo-critical properties are extrapolated. "
+            "gas_sg is the specific gravity of the whole gas, with its non-hydrocarbon "
+            "components",
+            CorrelationRangeWarning,
+            stacklevel=stacklevel,
+        )
+
+
+def _check_composition(
+    sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray, *, stacklevel: int
+) -> None:
+    """Check the fractions of the non-hydrocarbon gases and the hydrocarbons they leave.
+
+    ``stacklevel`` counts from this function, as that of :func:`warnings.warn` does: 2
+    is the line that called it, 3 the line that called its caller. A function of the
+    package that evaluates a gas many times checks it once, here, and then uses
+    :func:`_pseudo_critical` or :func:`_z_factor`.
+    """
+    _check_fractions(y_n2, y_co2, y_h2s)
+    _check_hydrocarbon_sg(_hydrocarbon_sg(sg, y_n2, y_co2, y_h2s), stacklevel=stacklevel + 1)
+
+
 def _pseudo_critical_field(
     sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray
 ) -> tuple[FloatArray, FloatArray]:
     """Pseudo-criticals in field units (psia, °R), with sour/inert corrections."""
     y_nhc = y_n2 + y_co2 + y_h2s
     # Gravity of the hydrocarbon fraction only.
-    sg_hc = (sg - 0.967 * y_n2 - 1.52 * y_co2 - 1.18 * y_h2s) / (1.0 - y_nhc)
+    sg_hc = _hydrocarbon_sg(sg, y_n2, y_co2, y_h2s)
     ppc_hc, tpc_hc = _standing_pc_field(sg_hc)
     # Kay's mixing rule with the non-hydrocarbon components.
     ppc = (1.0 - y_nhc) * ppc_hc + y_n2 * _PC_N2 + y_co2 * _PC_CO2 + y_h2s * _PC_H2S
@@ -131,11 +190,41 @@ def pseudo_critical_properties(
     -------
     PseudoCritical
         ``(pressure [Pa], temperature [K])``.
+
+    Raises
+    ------
+    InvalidInputError
+        If a mole fraction is negative or they sum to 1 or more; or if the
+        non-hydrocarbon components alone weigh as much as the gas or more
+        (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the hydrocarbon part of the gas,
+        ``(gas_sg − 0.967 y_n2 − 1.52 y_co2 − 1.18 y_h2s)/(1 − y_n2 − y_co2 − y_h2s)``,
+        has a specific gravity below 0.55: no hydrocarbon gas is lighter than methane
+        (0.554), and Standing's correlation is extrapolated. It is what comes of giving
+        the gravity of the hydrocarbons alone as ``gas_sg``.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import gas
+    >>> pc = gas.pseudo_critical_properties(0.7)
+    >>> round(pc.pressure / 1e6, 3), round(pc.temperature, 1)
+    (4.613, 216.3)
     """
     sg = as_array(gas_sg)
     n2, co2, h2s = as_array(y_n2), as_array(y_co2), as_array(y_h2s)
-    _check_fractions(n2, co2, h2s)
-    ppc, tpc = _pseudo_critical_field(sg, n2, co2, h2s)
+    _check_composition(sg, n2, co2, h2s, stacklevel=3)
+    return _pseudo_critical(sg, n2, co2, h2s)
+
+
+def _pseudo_critical(
+    sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray
+) -> PseudoCritical:
+    """Pseudo-critical pressure (Pa) and temperature (K), composition not checked."""
+    ppc, tpc = _pseudo_critical_field(sg, y_n2, y_co2, y_h2s)
     return PseudoCritical(units.psi_to_pa(ppc), units.degr_to_k(tpc))
 
 
@@ -236,7 +325,7 @@ def z_factor_dranchuk_abou_kassem(
     Returns
     -------
     float or ndarray
-        Compressibility factor z.
+        Compressibility factor z. NaN where ``ppr`` or ``tpr`` is NaN.
 
     Warns
     -----
@@ -283,7 +372,8 @@ def z_factor_dranchuk_abou_kassem(
         if np.all(converged | ~found):
             break
 
-    if not np.all(found & converged):
+    # A state without a pressure or a temperature has no root to converge to: z is NaN.
+    if not np.all((found & converged) | np.isnan(pr) | np.isnan(tr)):
         warnings.warn(
             "Dranchuk-Abou-Kassem z-factor did not converge for some inputs",
             ConvergenceWarning,
@@ -321,7 +411,19 @@ def z_factor(
     Returns
     -------
     float or ndarray
-        Compressibility factor z, dimensionless.
+        Compressibility factor z, dimensionless. NaN where the pressure or the
+        temperature is NaN.
+
+    Raises
+    ------
+    InvalidInputError
+        As :func:`pseudo_critical_properties`.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        As :func:`pseudo_critical_properties` (a gas whose hydrocarbon part is lighter
+        than methane) and :func:`z_factor_dranchuk_abou_kassem`.
 
     Examples
     --------
@@ -331,8 +433,23 @@ def z_factor(
     >>> round(gas.z_factor(10e6, 350.0, 0.7, y_co2=0.05), 3)
     0.877
     """
-    ppc, tpc = pseudo_critical_properties(gas_sg, y_n2, y_co2, y_h2s)
-    return z_factor_dranchuk_abou_kassem(as_array(pressure) / ppc, as_array(temperature) / tpc)
+    sg = as_array(gas_sg)
+    n2, co2, h2s = as_array(y_n2), as_array(y_co2), as_array(y_h2s)
+    _check_composition(sg, n2, co2, h2s, stacklevel=3)
+    return _z_factor(as_array(pressure), as_array(temperature), sg, n2, co2, h2s)
+
+
+def _z_factor(
+    p: FloatArray,
+    t: FloatArray,
+    sg: FloatArray,
+    y_n2: FloatArray,
+    y_co2: FloatArray,
+    y_h2s: FloatArray,
+) -> FloatOrArray:
+    """:func:`z_factor` of a gas whose composition has been checked."""
+    ppc, tpc = _pseudo_critical(sg, y_n2, y_co2, y_h2s)
+    return z_factor_dranchuk_abou_kassem(p / ppc, t / tpc)
 
 
 def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatOrArray:

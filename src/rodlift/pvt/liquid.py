@@ -13,6 +13,8 @@ References
 .. [HoughRzasa1951] Hough, E.W., Rzasa, M.J. and Wood, B.B. (1951). "Interfacial tensions
    at reservoir pressures and temperatures; apparatus and the water-methane system."
    *Trans. AIME*, 192, 57-60.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
+   6th ed. University of Tulsa.
 """
 
 from __future__ import annotations
@@ -104,6 +106,8 @@ def liquid_viscosity(
 # Baker & Swerdloff pressure correction (% of the atmospheric value) vs pressure [psia].
 _BS_P: Final = np.array([0.0, 200.0, 400.0, 600.0, 1000.0, 1400.0, 2200.0, 2800.0])
 _BS_PCT: Final = np.array([100.0, 86.0, 73.0, 63.0, 48.0, 37.0, 20.0, 12.0])
+_MIN_GAS_OIL_TENSION: Final = 1.0
+"""Lowest gas-oil surface tension, dyn/cm (see :func:`gas_oil_surface_tension`)."""
 # Hough et al. water-gas surface tension [dyn/cm] at 74 °F and 280 °F vs pressure [psia].
 _HR_P: Final = np.array(
     [0.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 6000.0, 7000.0, 8000.0, 9000.0]
@@ -118,8 +122,18 @@ def gas_oil_surface_tension(
     """Gas-oil surface tension from Baker & Swerdloff [BakerSwerdloff1956]_, N/m.
 
     The dead-oil value is interpolated between 68 °F and 100 °F (held constant outside
-    that range) and reduced for dissolved gas with the pressure-correction chart, never
-    below 2 % of the dead-oil value.
+    that range) and reduced for dissolved gas with the pressure-correction chart, a
+    percentage of the dead-oil value that falls with the pressure.
+
+    The chart ends at 2,800 psia (19.3 MPa), with 12 %. Beyond it the percentage is
+    continued along its last segment, which Brill & Beggs [BrillBeggs1991]_ (p. 2-65)
+    allow as long as it stays positive, and the tension is not taken below 1 mN/m
+    (1 dyn/cm): that is reached at about 3,400 psia (24 MPa). Gas and oil approach
+    miscibility at high pressure, where the tension between them vanishes: the
+    measurements that the same book shows (Fig. 2.39, after Katz et al.) give about
+    1 mN/m at 3,000 psia and nothing above about 5,000 psia, and it quotes those authors
+    for 2 mN/m or less from 3,000 psia up (p. 2-66). The flow correlations divide by the
+    surface tension, so it is kept at this small value and not taken to zero.
 
     Parameters
     ----------
@@ -133,7 +147,16 @@ def gas_oil_surface_tension(
     Returns
     -------
     float or ndarray
-        Gas-oil surface tension, N/m.
+        Gas-oil surface tension, N/m; never below 0.001 (1 mN/m).
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import liquid
+    >>> t = units.degf_to_k(180.0)
+    >>> sigma = liquid.gas_oil_surface_tension(units.psi_to_pa([1700.0, 5000.0]), t, 33.0)
+    >>> [round(v * 1e3, 2) for v in sigma.tolist()]
+    [8.89, 1.0]
     """
     p = as_array(units.pa_to_psi(pressure))
     t = as_array(units.k_to_degf(temperature))
@@ -142,8 +165,9 @@ def gas_oil_surface_tension(
     s100 = 37.5 - 0.2571 * api_a
     tc = np.clip(t, 68.0, 100.0)
     s_dead = s68 - (tc - 68.0) * (s68 - s100) / 32.0
-    pct = np.maximum(interp1(p, _BS_P, _BS_PCT), 2.0)
-    return units.dyn_per_cm_to_n_per_m(s_dead * pct / 100.0)
+    pct = interp1(p, _BS_P, _BS_PCT)  # continued along its last segment
+    sigma = np.maximum(s_dead * pct / 100.0, _MIN_GAS_OIL_TENSION)
+    return units.dyn_per_cm_to_n_per_m(sigma)
 
 
 def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:

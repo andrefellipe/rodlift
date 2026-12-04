@@ -34,9 +34,14 @@ CHART = (oil._TRUBE_TR, oil._TRUBE_LOGPR, oil._TRUBE_LOGCR)
 
 
 def fluid(method: OilCompressibilityMethod = "vazquez_beggs", **kw: Any) -> BlackOil:
-    """The oil of the issue (gas gravity 0.75, which the issue leaves out), unless told."""
+    """The oil of the issue (gas gravity 0.75, which the issue leaves out), unless told.
+
+    Its dead-oil viscosity is Beal's: these tests go below 70 °F and above 295 °F, where
+    Beggs and Robinson's reports that it is outside its data, and they count warnings.
+    """
     args: dict[str, Any] = {"api": 32.0, "gas_sg": 0.75, "gor": 80.0, **kw}
-    return BlackOil(correlations=Correlations(oil_compressibility=method), **args)
+    choice = Correlations(oil_compressibility=method, dead_oil_viscosity="beal")
+    return BlackOil(correlations=choice, **args)
 
 
 def with_own_table(oil_: BlackOil, rows: FloatArray, temperature: float) -> BlackOil:
@@ -451,9 +456,8 @@ def test_gas_free_oil_expands_about_as_a_dead_crude_oil(method: OilFVFMethod) ->
     t = np.linspace(300.0, 420.0, 13)
     worst = 0.0
     for api in np.linspace(15.0, 45.0, 13):  # 30 °API included
-        free = BlackOil(
-            api=float(api), gas_sg=0.75, gor=0.0, correlations=Correlations(oil_fvf=method)
-        )
+        choice = Correlations(oil_fvf=method, dead_oil_viscosity="beal")  # to 420 K
+        free = BlackOil(api=float(api), gas_sg=0.75, gor=0.0, correlations=choice)
         bo = np.asarray(free.properties(u.P_STANDARD, t).bo)
         sg = free.oil_sg
         expansion = sg / oil._sg_at_temperature(np.asarray(sg), np.asarray(u.k_to_degf(t)))

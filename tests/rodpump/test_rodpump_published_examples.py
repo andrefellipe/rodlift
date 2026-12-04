@@ -166,13 +166,16 @@ def test_example_4_14_volumetric_efficiency_with_pump_leakage() -> None:
     its volumetric efficiency is 88 %; the same displacement without the leak would
     deliver 655.7 STB/d, 96 %.
     """
-    # An oil whose volume factor is 1.05 with all its gas in solution, and water at
-    # 60 °F, where its volume factor is 1.00.
+    # An oil whose volume factor is 1.05 with all its gas in solution, and water where
+    # its volume factor is 1.00: at 71 °F and the pressure at which Gould's equation,
+    # 1 + 1.2e-4 (T - 60) + 1e-6 (T - 60)² - 3.33e-6 p, gives 1 (433 psia).
     table = PVTTable(pressure=(1.0e6, 3.0e6), rs=(40.0, 40.0), bo=(1.05, 1.05), bubble_point=1.0e6)
     fluid = BlackOil(api=30.0, gas_sg=0.7, gor=40.0, water_cut=100 / 600, pvt_table=table)
-    pressure, temperature = 2.0e6, float(units.degf_to_k(60.0))
+    temperature = float(units.degf_to_k(71.0))
+    pressure = float(units.psi_to_pa((1.2e-4 * 11.0 + 1.0e-6 * 11.0**2) / 3.33e-6))
     props = fluid.properties(pressure, temperature)
-    assert (float(props.bo), float(props.bw)) == (1.05, 1.0)
+    assert float(props.bo) == 1.05
+    assert float(props.bw) == pytest.approx(1.0, abs=1e-12)
     assert free_gas_fraction(fluid, pressure, temperature) == 0.0
     displacement = (500 * 1.05 + 100 * 1.00 + 58) * BPD
     assert displacement / BPD == pytest.approx(683.0)

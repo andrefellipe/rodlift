@@ -29,9 +29,14 @@ from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
-from rodlift.exceptions import ConvergenceWarning, RodliftWarning, SimulationWarning
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationRangeWarning,
+    RodliftWarning,
+    SimulationWarning,
+)
 from rodlift.pvt import BlackOil, Correlations, PVTTable
-from rodlift.pvt.gas import z_factor
+from rodlift.pvt.gas import gas_fvf, z_factor
 from rodlift.pvt.oil import _VB_LOWEST_PRESSURE as VB_LOWEST_PRESSURE
 from rodlift.pvt.oil import (
     OilCompressibilityMethod,
@@ -641,7 +646,14 @@ def test_intake_above_discharge_pressure_delivers_the_gross_displacement() -> No
 # --------------------------------------------------------------------------- #
 # All of its gas is dissolved at the intake: its bubble point, 1.3 MPa, is above the
 # lowest pressure of Vazquez and Beggs' data.
-COLD_HEAVY_OIL = BlackOil(api=15.0, gas_sg=0.7, gor=3.5, water_cut=0.0)
+# Beal's dead-oil viscosity: Beggs and Robinson's reports itself below 70 °F.
+COLD_HEAVY_OIL = BlackOil(
+    api=15.0,
+    gas_sg=0.7,
+    gor=3.5,
+    water_cut=0.0,
+    correlations=Correlations(dead_oil_viscosity="beal"),
+)
 
 
 def test_chamber_of_incompressible_liquid() -> None:
@@ -672,6 +684,56 @@ def test_chamber_of_incompressible_liquid() -> None:
     travel = np.abs(np.diff(result.pump_position))
     assert np.max(travel[between[:-1] & between[1:]]) < 1e-12
     assert np.ptp(result.pump_position) == pytest.approx(result.pump_stroke)
+
+
+def test_chamber_of_water_alone_has_no_oil_to_warn_about() -> None:
+    """A water cut of 1 (#74): the water, compressed with its own compressibility.
+
+    The oil of this fluid is the cold heavy oil above, with the default dead-oil
+    viscosity: colder than the data of that correlation, and with a fitted
+    compressibility below zero. There is none of it, and nothing is said of it.
+    """
+    water = BlackOil(api=15.0, gas_sg=0.7, gor=3.5, water_cut=1.0)
+    pressure = np.array([INTAKE, 5.0e6, DISCHARGE])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        volume = _chamber_volume(water, pressure, 290.0, WATER_COMPRESSIBILITY)
+        bw = float(water.properties(INTAKE, 290.0).bw)
+    compressed = bw * np.exp(-WATER_COMPRESSIBILITY * (pressure - INTAKE))
+    np.testing.assert_allclose(volume, compressed, rtol=1e-15)
+
+
+@pytest.mark.parametrize(
+    "gas",
+    [
+        {"gas_sg": 0.75, "y_n2": 0.02, "y_co2": 0.05, "y_h2s": 0.03},  # a sour gas
+        {"gas_sg": 0.6, "y_co2": 0.1},  # hydrocarbons of 0.498, lighter than methane
+    ],
+)
+def test_chamber_gas_has_the_composition_of_the_fluid(gas: dict[str, Any]) -> None:
+    """The free gas of the intake, with the inert gases of the fluid (#74).
+
+    A gas whose hydrocarbons are lighter than methane is reported when the fluid is
+    created, and not again by the chamber.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        fluid = BlackOil(api=30.0, gor=50.0, **gas)
+    pressure = np.geomspace(INTAKE, DISCHARGE, 5)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        volume = _chamber_volume(fluid, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+        props = fluid.properties(INTAKE, TEMPERATURE)
+    inert = {name: value for name, value in gas.items() if name != "gas_sg"}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        z = z_factor(pressure, TEMPERATURE, float(props.free_gas_sg), **inert)
+    free = (fluid.gor - float(props.rs)) * np.asarray(gas_fvf(pressure, TEMPERATURE, z))
+    assert volume[0] == pytest.approx(float(props.bo) + free[0], rel=1e-14)
+    assert 0.25 < free[-1] / volume[-1] < free[0] / volume[0] < 0.8
+    oil = volume - free  # the oil of the intake, compressed
+    assert np.all(np.diff(oil) < 0.0)
+    assert oil[-1] > 0.98 * oil[0]
 
 
 def _model(tubing: Tubing, fluid: BlackOil = DEAD_OIL) -> Any:

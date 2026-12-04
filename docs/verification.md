@@ -70,7 +70,7 @@ Every method is also checked against the reference implementation
 | Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
-| Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
+| Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); the temperatures of Beggs & Robinson's data, 70 to 295 °F, outside which it warns (Brill & Mukherjee, p. 110) |
 | Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
 | Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
 | Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
@@ -79,7 +79,7 @@ Every method is also checked against the reference implementation
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
 | Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991); worked examples |
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
-| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed |
+| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; the gas-oil surface tension of Example B.1 of Brill & Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there) |
 | Emulsion viscosity (`woelflin`) | 📗 | Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill & Beggs (1991) |
 | Oil–water slip `mukhopadhyay` | ✅ | Mukherjee, Beggs & Brill (1981), the journal version of the thesis: Eqs. 18 and 20 (one exponent corrected to it) and the Froude number; the viscosity used in its Reynolds number is not yet confirmed (a page of the available copy is missing) |
 | Oil–water slip `guzhov_litvinov` | ⚙️ | Original not obtained (a Russian journal article, whose bibliographic record and abstract were checked); constants from the reference implementation only. The default `no_slip` needs no source |
@@ -128,7 +128,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
 | Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
 | Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement | Takacs (2015), Examples 4.5, 4.6 and 4.12 (`tests/rodpump/test_rodpump_published_examples.py`). Against the API RP 11L examples the minimum polished-rod load is 11–13 % lower: the wave equation gives a wider load range than the RP 11L chart correlation |
-| Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
+| Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
 | Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
 | Lasater charts, Standing, Vazquez & Beggs, Beal, Chew & Connally (Table 3 of the original, to Rs = 1600 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker & Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert & Aziz, water viscosity and density | Brill & Beggs (1991), ch. 2; Examples 2.1–2.7 |
 | Eaton et al., Dukler (Case II), Guzhov et al., Lockhart & Martinelli, Yocum, Oliemans, Hughmark, Beggs & Brill (horizontal): equations, curve fits and charts; Taitel & Dukler horizontal map; Flanigan's correction (superficial gas velocity) | Brill & Beggs (1991), *Two-Phase Flow in Pipes*, ch. 4–5; Examples 4.1–4.6 |
@@ -220,7 +220,23 @@ documentation. Notable cases:
   limited so that the free-gas material balance (Eq. B-35) gives γ_gf ≥ 0.56 (Eq. B-34);
   the books give no upper limit. The limit tends to the total-gas gravity at the bubble
   point, so the oil density no longer jumps there (by about 4 % for a 35 °API oil with
-  150 m³/m³ of gas) and gas mass is conserved.
+  150 m³/m³ of gas) and gas mass is conserved. The 0.56 of those equations is the
+  gravity of methane, the lightest component of a natural gas. The free gas keeps the
+  N₂, CO₂ and H₂S fractions of the produced gas, so rodlift applies the limit to its
+  hydrocarbons: 0.56 (1 − Σy) + 0.967 y_N₂ + 1.52 y_CO₂ + 1.18 y_H₂S, and never above
+  the gravity of the produced gas. The gas dissolved in the water, which the balance
+  of the books does not include, is counted with the gas dissolved in the oil, at the
+  same gravity, and its mass is part of the water density: the fluid in situ weighs
+  what was produced, at every pressure.
+- **Gas-oil surface tension beyond the chart**: Baker & Swerdloff's reduction for
+  dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value. Brill & Beggs
+  (1991, p. 2-65) allow the chart to be continued while it stays positive; its last
+  segment reaches zero at 3,700 psia. The measurements that they reproduce (Fig. 2.39,
+  after Katz et al.) show about 1 mN/m at 3,000 psia and no tension above about
+  5,000 psia, where gas and oil are miscible. rodlift continues the last segment and
+  keeps 1 mN/m from where that is reached (about 3,400 psia, 24 MPa): the flow
+  correlations divide by the surface tension, and a black-oil model has no miscible
+  state.
 - **Oil above the bubble point**: the compressibility correlations give the isothermal
   compressibility at a pressure, c_o = −(1/B_o) dB_o/dp (Trube 1957, Eq. 1), so the oil
   formation volume factor is B_o = B_ob exp(−∫ c_o dp), integrated from the bubble point
