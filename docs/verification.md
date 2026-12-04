@@ -128,7 +128,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
 | Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
 | Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement | Takacs (2015), Examples 4.5, 4.6 and 4.12 (`tests/rodpump/test_rodpump_published_examples.py`). Against the API RP 11L examples the minimum polished-rod load is 11–13 % lower: the wave equation gives a wider load range than the RP 11L chart correlation |
-| Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
+| Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen's chart as fitted by Brill & Beggs 1991, p. 2-54 and Fig. 2.32; Eq. B-53), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
 | Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
 | Lasater charts, Standing, Vazquez & Beggs, Beal, Chew & Connally (Table 3 of the original, to Rs = 1600 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker & Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert & Aziz, water viscosity and density | Brill & Beggs (1991), ch. 2; Examples 2.1–2.7 |
 | Eaton et al., Dukler (Case II), Guzhov et al., Lockhart & Martinelli, Yocum, Oliemans, Hughmark, Beggs & Brill (horizontal): equations, curve fits and charts; Taitel & Dukler horizontal map; Flanigan's correction (superficial gas velocity) | Brill & Beggs (1991), *Two-Phase Flow in Pipes*, ch. 4–5; Examples 4.1–4.6 |
@@ -247,6 +247,15 @@ documentation. Notable cases:
   of the books does not include, is counted with the gas dissolved in the oil, at the
   same gravity, and its mass is part of the water density: the fluid in situ weighs
   what was produced, at every pressure.
+- **Water viscosity beyond its chart**: the fit of Van Wingen's chart (Brill & Beggs
+  1991, p. 2-54) is an exponential of a parabola in the temperature, with its minimum
+  at 373.1 °F (462.7 K), and the points of the chart end at 320 °F. Up to the minimum
+  the fit is used as it is printed; from there up the viscosity is held at the minimum,
+  0.173 mPa·s for pure water, where the fit would rise to 0.28 mPa·s at 550 K and
+  0.58 mPa·s at 600 K. Outside 30 to 320 °F the function gives a
+  `CorrelationRangeWarning`. The chart of Matthews & Russell (Brill & Mukherjee 1999,
+  Fig. B-20) reads 0.15 mPa·s at 320 °F, 0.12 at 373 °F and 0.11 at 390 °F for fresh
+  water, where the fit has 0.18, 0.17 and the held 0.17.
 - **Gas-oil surface tension beyond the chart**: Baker & Swerdloff's reduction for
   dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value. Brill & Beggs
   (1991, p. 2-65) allow the chart to be continued while it stays positive; its last

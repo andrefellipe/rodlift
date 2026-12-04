@@ -23,6 +23,7 @@ References
 
 from __future__ import annotations
 
+import warnings
 from typing import Final
 
 import numpy as np
@@ -30,6 +31,7 @@ import numpy as np
 from rodlift import units
 from rodlift._interp import interp2
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift.exceptions import CorrelationRangeWarning
 
 __all__ = ["salinity_ppm", "water_fvf", "water_gas_solubility", "water_viscosity"]
 
@@ -174,14 +176,34 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     return to_output(1.0 + 1.2e-4 * dt + 1.0e-6 * dt**2 - 3.33e-6 * p)
 
 
+# Fit of the average curve of Van Wingen's chart (Brill & Beggs 1991, p. 2-54):
+# ln μ [cP] = A − B T + C T², T in °F. The points of the chart run from about 30 to
+# 320 °F. The parabola has its minimum at B/(2C) = 373.1 °F, 0.173 cP.
+_VW_A: Final = 1.003
+_VW_B: Final = 1.479e-2
+_VW_C: Final = 1.982e-5
+_VW_T_MIN: Final = 30.0 - 1e-9
+_VW_T_MAX: Final = 320.0 + 1e-9
+_VW_T_FLAT: Final = _VW_B / (2.0 * _VW_C)
+
+
 def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatOrArray:
     """Viscosity of produced water at low pressure, Pa·s.
 
-    Pure-water viscosity from Van Wingen [VanWingen1950]_,
-    ``μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)`` cP with T in °F, multiplied by the
-    salinity factor ``1 + (0.5/24) S`` for Frick's brine-viscosity chart [Frick1962]_ as
-    printed by Brill & Beggs (1991) for about 220 °F, where S is the total dissolved
+    Pure-water viscosity from the chart of Van Wingen [VanWingen1950]_, as [BrillBeggs1991]_
+    (p. 2-54) fit its average curve and [BrillMukherjee1999]_ (Eq. B-53) repeat it:
+    ``μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)`` cP with T in °F. It is multiplied by
+    the salinity factor ``1 + (0.5/24) S`` for Frick's brine-viscosity chart [Frick1962]_
+    as printed by Brill & Beggs (1991) for about 220 °F, where S is the total dissolved
     solids in weight percent (see :func:`salinity_ppm`).
+
+    The points of the chart run from about 30 to 320 °F (272.0 to 433.2 K). The exponent
+    of the fit is a parabola with its minimum at 373.1 °F (462.7 K, 189.5 °C), beyond
+    which the fit would rise with temperature, as the viscosity of water does not. The
+    viscosity is held at that minimum, 0.173 mPa·s for pure water, from there up. Hot
+    water is thinner than that: the chart of Matthews and Russell ([BrillMukherjee1999]_,
+    Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa·s at
+    390 °F.
 
     Parameters
     ----------
@@ -195,6 +217,12 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     float or ndarray
         Water viscosity, Pa·s.
 
+    Warns
+    -----
+    CorrelationRangeWarning
+        If a temperature is outside 30 to 320 °F (272.0 to 433.2 K), the temperatures of
+        the chart.
+
     Examples
     --------
     >>> from rodlift.pvt import water
@@ -202,6 +230,16 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     0.471
     """
     t = as_array(units.k_to_degf(temperature))
-    mu_pure = np.exp(1.003 - 1.479e-2 * t + 1.982e-5 * t**2)
+    if np.any((t < _VW_T_MIN) | (t > _VW_T_MAX)):
+        # The same text for every state, so that a traverse says it once.
+        warnings.warn(
+            "Van Wingen water viscosity evaluated outside 30 to 320 °F (272.0 to 433.2 K), "
+            "the temperatures of its data; above 373.1 °F (462.7 K) it is held at the "
+            "minimum of the fit, 0.173 mPa·s for pure water, and hot water is thinner",
+            CorrelationRangeWarning,
+            stacklevel=2,
+        )
+    held = np.minimum(t, _VW_T_FLAT)
+    mu_pure = np.exp(_VW_A - _VW_B * held + _VW_C * held**2)
     salt_pct = _salt_percent(as_array(water_sg))
     return units.cp_to_pa_s(mu_pure * (0.5 / 24.0 * salt_pct + 1.0))

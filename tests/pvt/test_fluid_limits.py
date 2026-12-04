@@ -394,6 +394,90 @@ def test_water_alone_is_a_fluid() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Water viscosity outside the temperatures of its chart (#162)
+# --------------------------------------------------------------------------- #
+def _van_wingen_fit(t_degf: Any) -> Any:
+    """The fit as printed (Brill & Beggs 1991, p. 2-54), cP."""
+    t = np.asarray(t_degf, dtype=float)
+    return np.exp(1.003 - 1.479e-2 * t + 1.982e-5 * t**2)
+
+
+def test_water_viscosity_reports_a_temperature_outside_its_chart() -> None:
+    """Van Wingen's chart has points from about 30 to 320 °F; the two limits are inside."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        inside = water.water_viscosity(u.degf_to_k(np.array([30.0, 60.0, 212.0, 320.0])))
+    assert np.all(np.diff(inside) < 0.0)
+    np.testing.assert_allclose(
+        u.pa_s_to_cp(inside), _van_wingen_fit([30.0, 60.0, 212.0, 320.0]), rtol=1e-12
+    )
+    for outside in (29.9, 320.1, 500.0):
+        with pytest.warns(CorrelationRangeWarning, match=r"outside 30 to 320 °F") as record:
+            water.water_viscosity(u.degf_to_k(outside))
+        assert [w.filename for w in record] == [__file__]
+
+
+def test_water_viscosity_is_held_at_the_minimum_of_its_fit() -> None:
+    """#162. The exponent of the fit is a parabola in the temperature.
+
+    Its minimum is at 373.1 °F (462.7 K), 0.1727 cP. Beyond it the fit rises again, to
+    0.58 cP at 600 K, while water keeps thinning as it gets hotter.
+    """
+    assert float(water._VW_T_FLAT) == pytest.approx(373.108, abs=5e-4)
+    assert float(u.degf_to_k(water._VW_T_FLAT)) == pytest.approx(462.65, abs=0.01)
+    assert float(_van_wingen_fit(u.k_to_degf(600.0))) == pytest.approx(0.58, abs=0.005)
+    with pytest.warns(CorrelationRangeWarning, match="held at the minimum of the fit"):
+        hot = np.asarray(water.water_viscosity(u.degf_to_k(np.array([373.2, 400.0, 500.0, 600.0]))))
+    np.testing.assert_allclose(u.pa_s_to_cp(hot), 0.17271, rtol=3e-5)
+    np.testing.assert_array_equal(hot, hot[0])
+    # Up to the minimum the fit is used as it is printed, beyond its chart too.
+    with pytest.warns(CorrelationRangeWarning):
+        falling = water.water_viscosity(u.degf_to_k(np.array([0.0, 20.0, 330.0, 350.0, 373.0])))
+    np.testing.assert_allclose(
+        u.pa_s_to_cp(falling), _van_wingen_fit([0.0, 20.0, 330.0, 350.0, 373.0]), rtol=1e-12
+    )
+    # The salinity factor multiplies the held value as any other.
+    with pytest.warns(CorrelationRangeWarning):
+        brine = float(water.water_viscosity(500.0, 1.1))
+    salt = 100.0 * (1.1 - 1.0) / (0.66 * 1.1)
+    assert brine == pytest.approx(float(hot[0]) * (1.0 + 0.5 / 24.0 * salt), rel=1e-12)
+
+
+@settings(max_examples=300, deadline=None)
+@given(t1=st.floats(240.0, 700.0), t2=st.floats(240.0, 700.0), sg=st.floats(1.0, 1.2))
+def test_water_viscosity_never_rises_with_temperature(t1: float, t2: float, sg: float) -> None:
+    cold, hot = sorted((t1, t2))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        mu = np.asarray(water.water_viscosity(np.array([cold, hot]), sg))
+    assert mu[1] <= mu[0] * (1.0 + 1e-12)
+    assert np.all(mu > 0.0)
+
+
+def test_fluid_reports_its_hot_water_at_the_line_of_the_caller() -> None:
+    """The warning of the chart, issued again where ``properties`` was called."""
+    kw: dict[str, Any] = {
+        "api": 30.0,
+        "gas_sg": 0.75,
+        "gor": 90.0,
+        "correlations": Correlations(dead_oil_viscosity="beal"),
+    }
+    wet = BlackOil(water_cut=0.3, **kw)
+    with pytest.warns(CorrelationRangeWarning, match="Van Wingen water viscosity") as record:
+        props = wet.properties(5e6, 440.0)
+    assert [w.filename for w in record] == [__file__]
+    salt = 100.0 * (wet.water_sg - 1.0) / (0.66 * wet.water_sg)
+    fit = float(u.cp_to_pa_s(_van_wingen_fit(u.k_to_degf(440.0)))) * (1.0 + 0.5 / 24.0 * salt)
+    assert props.water_viscosity == pytest.approx(fit, rel=1e-12)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        wet.properties(5e6, 430.0)  # 314.3 °F, on the chart
+        # A fluid without water: its water is reported for completeness only.
+        dry = BlackOil(**kw)
+        assert dry.properties(5e6, 440.0).water_viscosity == props.water_viscosity
+
+
+# --------------------------------------------------------------------------- #
 # Dead-oil viscosity outside the temperatures of its correlation
 # --------------------------------------------------------------------------- #
 def test_beggs_robinson_reports_a_temperature_outside_its_data() -> None:

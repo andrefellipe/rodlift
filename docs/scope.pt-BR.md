@@ -69,6 +69,14 @@ mostra, método por método, como cada um foi conferido.
   pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
   nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`):
   nesse caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo.
+- **Água quente.** A viscosidade da água é o ajuste do gráfico de Van Wingen feito por
+  Brill & Beggs (1991), cujos pontos vão de cerca de 30 a 320 °F (272 a 433 K); uma
+  temperatura fora deles é informada com um `CorrelationRangeWarning`. O ajuste tem o
+  seu mínimo em 373 °F (463 K, 190 °C), e a viscosidade é mantida nele dessa
+  temperatura em diante, 0,173 mPa·s para a água pura: o próprio ajuste voltaria a
+  subir. A água quente é menos viscosa do que isso, cerca de 0,12 mPa·s a 373 °F e
+  0,11 mPa·s a 390 °F no gráfico de Matthews & Russell (Brill & Mukherjee 1999,
+  Fig. B-20). O modelo de fluido não foi feito para poços térmicos.
 - **Tensão superficial gás-óleo em alta pressão.** O gráfico de Baker e Swerdloff
   termina em 2.800 psia (19 MPa). Além dele, a tensão segue o último segmento do
   gráfico e é mantida em 1 mN/m de cerca de 24 MPa em diante. Ali o gás e o óleo se

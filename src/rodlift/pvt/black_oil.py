@@ -739,6 +739,21 @@ class BlackOil:
             warnings.warn(w.message, w.category, stacklevel=3)
         return mu_od, mu
 
+    def _water_viscosity(self, t: FloatArray) -> FloatArray:
+        """Water viscosity.
+
+        Its range warning is issued again from here, so that it points at the caller of
+        :meth:`properties`. A fluid without water says nothing: its water is reported
+        for completeness only.
+        """
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", CorrelationRangeWarning)
+            mu_w = as_array(_water.water_viscosity(t, self.water_sg))
+        if self.water_cut > 0.0:
+            for w in caught:
+                warnings.warn(w.message, w.category, stacklevel=3)
+        return mu_w
+
     def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
         """Evaluate all phase properties.
 
@@ -866,7 +881,7 @@ class BlackOil:
         else:
             rw = np.zeros(p.shape)
             bw = np.ones(p.shape)
-        mu_w = as_array(_water.water_viscosity(t, self.water_sg))
+        mu_w = self._water_viscosity(t)
 
         if self._produces_gas:
             sggf, sggd = self._gas_gravities(rs, rw)

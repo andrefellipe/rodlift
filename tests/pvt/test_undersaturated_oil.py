@@ -886,7 +886,10 @@ def test_chart_integral_with_a_floor_is_exact(
 
     exact = float(loglog_integral(tr, lo, hi, *CHART, floor=floor))
     assert exact == pytest.approx(simpson_in_log(cr, lo, hi), rel=1e-9)
-    assert exact >= max(float(loglog_integral(tr, lo, hi, *CHART)), floor * (hi - lo))
+    # Not below the chart alone, nor below the floor alone. A floor above the chart
+    # everywhere gives the floor times the width, up to the rounding of the sum (#171).
+    bound = max(float(loglog_integral(tr, lo, hi, *CHART)), floor * (hi - lo))
+    assert exact >= bound * (1.0 - 1e-12)
 
 
 @pytest.mark.parametrize("method", METHODS)
