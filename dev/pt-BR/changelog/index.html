@@ -2801,6 +2801,26 @@
   number of 2100 (the two smooth-pipe curves), and between 2000 and 2100 the flow is
   now laminar as in single-phase flow. The reference data of the method were
   regenerated.</li>
+<li><strong>A correlation used outside its pipe inclinations says so</strong> (#72). Each method was
+  made from tests at some inclinations, and until now only Hasan &amp; Kabir said anything
+  when used elsewhere: Hagedorn &amp; Brown in an injection well, or Dukler's method in a
+  vertical well, returned a gradient like any other. <code>pressure_gradient</code> and
+  <code>pressure_traverse</code> now issue a <code>CorrelationRangeWarning</code> when a two-phase flow is at
+  an inclination outside the range of the method (<code>correlation_limits</code>): 45° to 90°
+  from the horizontal, in the direction of flow, for the methods made for wells; 0° to
+  45° for those made for pipelines, and 0° to 9° for Guzhov; 0° to 90° for Griffith,
+  Lau, Hon &amp; Pearson; any inclination for Beggs &amp; Brill (both variants) and Mukherjee &amp;
+  Brill. The text is one for each method and a traverse gives it once, at the line that
+  called it. <strong>No number changes</strong>; the gradient is computed as before. The ranges are
+  a convention of the package built on what Brill &amp; Beggs (1991) report of the methods,
+  and <em>Scope</em> gives the reasons and what to use in a descending pipe. Why it matters:
+  in 2,000 m of tubing with flow downward (300 m³/d of liquid, 5 MPa at the top) nine
+  of the eleven methods for upward flow in wells give 19.4 to 20.0 MPa at the bottom,
+  where Mukherjee &amp; Brill, whose tests included downward flow, give 17.6 MPa. Flow of
+  one phase alone is single-phase flow and does not warn. Hasan &amp; Kabir's own warning of downward flow is replaced by this one:
+  the function <code>hasan_kabir</code> no longer warns when called directly, and through
+  <code>pressure_gradient</code> the method now also warns in a pipe more than 45° from the
+  vertical.</li>
 <li><strong>Memory of <code>z_factor</code></strong> (#139). The search for the root scanned 600 densities for
   every state at once, 24 kB per state: 2.4 GB for 100,000 pressures. The states are
   now scanned in blocks, and the same call needs 77 MB and takes 0.4 s instead of
@@ -2808,6 +2828,11 @@
 </ul>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
+<li><code>correlation_limits(name)</code> in <code>rodlift.flow</code>: the pipe inclinations in which a
+  pressure-gradient correlation is used without a warning, as a <code>CorrelationLimits</code>
+  with <code>inclination</code> (lowest and highest angle, rad from the horizontal in the
+  direction of flow), <code>developed_for</code> and <code>covers_inclination(angle)</code> (#72). The same
+  record can later hold the other limits of a method.</li>
 <li><code>PipeSection.inner_string_diameter</code>: the outside diameter of a string inside the pipe
   (rods in the tubing, or tubing in the casing). The section is then the annulus around
   it: <code>PipeSection.area</code> and <code>PipeSection.hydraulic_diameter</code> give its flow area and

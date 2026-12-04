@@ -1442,13 +1442,49 @@ each one has been checked.</p>
   pipelines, pipe sizes, fluids). Pipeline methods used on slopes add a hydrostatic term
   from their holdup, which their authors did not test. The mechanistic flow-pattern maps
   give a flow-pattern label only; they do not change the gradient of any correlation.</li>
-<li><strong>No critical-flow model.</strong> In the correlations that include the acceleration term,
+<li>
+<p><strong>Pipe inclinations of each correlation.</strong> Each method was made from tests at some
+  inclinations. <code>correlation_limits</code> gives the range in which a method is used without
+  a warning, as angles from the horizontal in the direction of flow:</p>
+<ul>
+<li>45° to 90°, upward flow within 45° of the vertical, for the methods made for
+  wells: Poettmann &amp; Carpenter, Baxendell &amp; Thomas, Fancher &amp; Brown, Hagedorn &amp;
+  Brown (both), Duns &amp; Ros, Orkiszewski (both), Chierici, Aziz, Govier &amp; Fogarasi,
+  and Hasan &amp; Kabir;</li>
+<li>0° to 90° for Griffith, Lau, Hon &amp; Pearson, a method for upward flow in inclined
+  and vertical pipes;</li>
+<li>0° to 45°, level and rising pipes, for the methods made for pipelines: Dukler
+  with each of its four holdups, Eaton, Lockhart &amp; Martinelli, Olujić, Yocum and
+  Oliemans; and 0° to 9° for Guzhov, the inclinations of its tests;</li>
+<li>any inclination, upward or downward, for Beggs &amp; Brill (both variants) and
+  Mukherjee &amp; Brill, made from tests at every angle.</li>
+</ul>
+<p>Outside its range a method still gives a gradient, with a <code>CorrelationRangeWarning</code>,
+once in a traverse. Flow of one phase alone is single-phase flow whatever the
+method, and says nothing. The 45° between the methods for wells and those for
+pipelines is a convention of this package, not a limit of any paper, and a method
+is not exact on one side of it and wrong on the other. A method for vertical wells
+is taken to a deviated well with the vertical distance in the hydrostatic term, as
+if the holdup did not depend on the inclination; Brill &amp; Beggs (1991) report that
+15 to 20° from the vertical the holdup can already be considerably greater than in
+a vertical pipe, and that for a well 64° from the vertical on average the methods
+for horizontal flow are the more reasonable choice. No method made for upward flow
+applies to downward flow, where the liquid tends to run ahead of the gas and the
+holdup is in most cases below the no-slip one. In an injection well or a descending
+line the methods for wells and for pipelines take the holdup of upward or of
+horizontal flow, usually too high for a descent, and overestimate the pressure that
+the descent gives back. For a descending pipe use <code>beggs_brill</code>,
+<code>beggs_brill_palmer</code> or <code>mukherjee_brill</code>, whose tests included downward flow, with
+the caution of Brill &amp; Beggs that the prediction of descending flow is "somewhat
+questionable". For a pipeline over hills use a level pipe with <code>flanigan_rise</code>,
+which counts the rises and no recovery of pressure in the descents.
+- <strong>No critical-flow model.</strong> In the correlations that include the acceleration term,
   the gradient is divided by <code>1 − E_k</code>, which vanishes at critical (choked) flow; the
   kinetic-energy group <code>E_k</code> is capped at 0.95. A gradient computed at the cap is not a
   prediction of the correlation: the result carries <code>critical_flow = True</code>, and a
   traverse stops there with status <code>"critical_flow"</code> and a <code>RodliftWarning</code>. Chokes and
-  flow through restrictions are not modelled.</li>
-<li><strong>Outside a correlation's domain</strong> the correlation raises <code>CorrelationDomainError</code>
+  flow through restrictions are not modelled.
+- <strong>Outside a correlation's domain</strong> the correlation raises <code>CorrelationDomainError</code>
   instead of returning a number, and a traverse stops there with status
   <code>"out_of_correlation_domain"</code>: the Guzhov friction chart, accelerated flow for Olujić,
   Mukherjee &amp; Brill for very viscous liquids (a liquid viscosity number above about
@@ -1456,16 +1492,16 @@ each one has been checked.</p>
   velocity (Aziz, Govier &amp; Fogarasi; Hasan &amp; Kabir; Griffith, Lau, Hon &amp; Pearson;
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
-  no finite properties, as for the gas z-factor near 1 GPa.</li>
-<li><strong>Pipe roughness and Beggs &amp; Brill.</strong> The original method (<code>beggs_brill</code>) takes the
+  no finite properties, as for the gas z-factor near 1 GPa.
+- <strong>Pipe roughness and Beggs &amp; Brill.</strong> The original method (<code>beggs_brill</code>) takes the
   friction factor of a smooth pipe, as its tests were made in smooth pipes, and does not
   use the roughness of the pipe. In a steel pipe its friction gradient is below that of
   the liquid alone as the gas vanishes, by 4 to 32 % in flows at a relative roughness
   of 0.0001 to 0.0024, and in a gas line at a high Reynolds number it is about half of
   what the roughness gives. <code>beggs_brill_palmer</code> takes the Moody factor of the pipe at
   its roughness, as Payne et al. (1979) recommended after tests in a steel pipe, and
-  meets the friction of the liquid alone. For a steel pipe, prefer it.</li>
-<li><strong>Where single-phase flow takes over.</strong> A flow with a no-slip liquid fraction of at
+  meets the friction of the liquid alone. For a steel pipe, prefer it.
+- <strong>Where single-phase flow takes over.</strong> A flow with a no-slip liquid fraction of at
   least 0.999, or of at most 0.001, is computed as single-phase flow of the liquid or
   of the gas, whatever the correlation. The gradient of a correlation need not meet
   the single-phase one there. At the liquid end, in four flows in level pipes, the
@@ -1478,8 +1514,8 @@ each one has been checked.</p>
   Yocum, of Olujić and of Griffith, Lau, Hon &amp; Pearson, gave 0.01 to 28 times the
   friction gradient of the liquid. In a vertical pipe the holdup charts of Eaton and of
   Minami &amp; Brill, which end at 0.968 and 0.965, leave the total gradient 3 % low
-  there, and the original Hagedorn &amp; Brown holdup up to 17 % low.</li>
-<li><strong>Gas with traces of liquid.</strong> Below a no-slip liquid fraction of 0.001 the liquid
+  there, and the original Hagedorn &amp; Brown holdup up to 17 % low.
+- <strong>Gas with traces of liquid.</strong> Below a no-slip liquid fraction of 0.001 the liquid
   is left out of the gradient. It is at most 0.1 % of the volume, but more of the mass
   the lower the pressure: with a gas of gravity 0.75 at 320 K and a liquid of
   850 kg/m³, 2 % of the mass flux at 5 MPa, 9 % at 1 MPa, 34 % at 0.2 MPa and half of
@@ -1490,8 +1526,8 @@ each one has been checked.</p>
   times at 1 MPa and 10 to 31 times at 0.2 MPa, and a friction gradient in a level pipe
   of 1.1 to 1.5, 1.6 to 2.1 and 2.1 to 2.9 times. A traverse whose liquid fraction
   falls through 0.001 at low pressure therefore sees the gradient fall at once. The
-  package is not made for gas wells that carry traces of liquid.</li>
-<li><strong>Eaton's friction chart with little gas.</strong> The chart has no limit of liquid alone.
+  package is not made for gas wells that carry traces of liquid.
+- <strong>Eaton's friction chart with little gas.</strong> The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill &amp; Beggs (1991)
   report that this line is probably incorrect and that the correlation gives an
@@ -1502,23 +1538,24 @@ each one has been checked.</p>
   traverse that crosses the bubble point therefore sees the friction gradient jump
   where the chart begins: from 13 to 3,600 Pa/m in a 2,000 m well, a few metres above
   the bubble point, and from 372 to 9,200 Pa/m in a level line. With little gas,
-  choose another method.</li>
-<li><strong>Temperatures</strong> come from the temperatures of the surroundings at the two ends of
+  choose another method.
+- <strong>Temperatures</strong> come from the temperatures of the surroundings at the two ends of
   the pipe. The fluid is at the temperature of the surroundings, or follows it with
   the Shiu &amp; Beggs relaxation distance of each section; there is no coupled energy
   balance. In a well the surroundings follow the vertical depth, with one geothermal
   gradient between the two ends. In a level pipe, and in a line over hills (a pipe
   whose net rise is less than half of the height it travels, up and down), they
-  follow the distance along the pipe, and the fluid is at their temperature.</li>
-<li><strong>Step size.</strong> A traverse chooses its steps from an estimate of the error of each
+  follow the distance along the pipe, and the fluid is at their temperature.
+- <strong>Step size.</strong> A traverse chooses its steps from an estimate of the error of each
   step, short ones around a change of flow regime, where the gradient of most
   correlations jumps, and reports the sum of the estimates (<code>pressure_error</code>). That
   is the error left by the step size, not the error of the correlation. With equal
   segments (<code>segments=...</code>) a jump inside a segment costs accuracy, and the end
   pressure moves in steps as the rate changes: by up to 400 kPa between neighbouring
-  rates in one example with 50 segments, against 2 kPa with the default.</li>
-<li><strong>Single pipe.</strong> A traverse follows one pipe or well from end to end; there are no
-  networks, chokes or artificial-lift devices inside it.</li>
+  rates in one example with 50 segments, against 2 kPa with the default.
+- <strong>Single pipe.</strong> A traverse follows one pipe or well from end to end; there are no
+  networks, chokes or artificial-lift devices inside it.</p>
+</li>
 </ul>
 <h2 id="sucker-rod-pumping">Sucker-rod pumping<a class="headerlink" href="#sucker-rod-pumping" title="Permanent link">&para;</a></h2>
 <ul>

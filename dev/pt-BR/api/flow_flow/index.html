@@ -742,6 +742,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.CorrelationLimits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationLimits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CorrelationLimits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.CorrelationLimits.covers_inclination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        covers_inclination
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.FlowRegime" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1006,6 +1034,17 @@
     <span class="md-ellipsis">
       
         available_correlations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlation_limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        correlation_limits
       
     </span>
   </a>
@@ -1532,6 +1571,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.CorrelationLimits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationLimits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CorrelationLimits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.CorrelationLimits.covers_inclination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        covers_inclination
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.FlowRegime" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1803,6 +1870,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.correlation_limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        correlation_limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.get_correlation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1958,6 +2036,116 @@ pressure loss per unit length, plus liquid holdup and flow regime).</p>
 </div>
 
 
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.flow.CorrelationLimits" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">CorrelationLimits</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.flow.CorrelationLimits" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">CorrelationLimits</span><span class="p">(</span>
+    <span class="n">inclination</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">developed_for</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Conditions in which a correlation is used without a warning.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.flow.CorrelationLimits.inclination">inclination</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Lowest and highest pipe inclination, rad from the horizontal in the direction of
+flow (<code>+π/2</code> is vertical upward flow, <code>−π/2</code> vertical downward flow).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.flow.CorrelationLimits.developed_for">developed_for</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The flow that the method was developed for, in a few words.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.flow.CorrelationLimits.covers_inclination" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">covers_inclination</span>
+
+
+<a href="#rodlift.flow.CorrelationLimits.covers_inclination" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">covers_inclination</span><span class="p">(</span><span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether a pipe inclination, rad in the direction of flow, is inside the range.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-class">
 
@@ -2919,6 +3107,138 @@ the segment ends.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="rodlift.flow.correlation_limits" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">correlation_limits</span>
+
+
+<a href="#rodlift.flow.correlation_limits" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">correlation_limits</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CorrelationLimits</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Pipe inclinations in which the correlation <code>name</code> is used without a warning.</p>
+<p>Each method was developed from tests at some inclinations: vertical pipes and wells,
+horizontal pipes, or pipes at many angles. Outside the range given here
+:func:<code>rodlift.flow.pressure_gradient</code> and
+:func:<code>rodlift.traverse.pressure_traverse</code> still compute the gradient, with a
+:class:<code>~rodlift.exceptions.CorrelationRangeWarning</code>.</p>
+<p>The ranges are a convention of this package, built on what [BrillBeggs1991]_ report:</p>
+<ul>
+<li>the methods made for vertical wells are used in upward flow within 45° of the
+  vertical. In a deviated well their holdup is that of a vertical pipe;</li>
+<li>the methods made for horizontal pipelines are used in level and rising pipes
+  within 45° of the horizontal, with a hydrostatic term from their holdup. In a
+  descending pipe that holdup does not apply, and the pressure that the descent
+  gives back is overestimated;</li>
+<li>Beggs &amp; Brill (both variants) and Mukherjee &amp; Brill were made from tests at every
+  inclination, upward and downward.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Correlation name, one of :func:<code>available_correlations</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationLimits
+
+
+  
+      dataclass
+   (rodlift.flow.correlations.CorrelationLimits)" href="../flow_correlations/#rodlift.flow.correlations.CorrelationLimits">CorrelationLimits</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The range of inclinations, rad from the horizontal in the direction of flow,
+and what the method was developed for.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the name is unknown (the message lists the valid names).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.flow</span><span class="w"> </span><span class="kn">import</span> <span class="n">correlation_limits</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">limits</span> <span class="o">=</span> <span class="n">correlation_limits</span><span class="p">(</span><span class="s2">"hagedorn_brown"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">angle</span><span class="p">))</span> <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">limits</span><span class="o">.</span><span class="n">inclination</span><span class="p">]</span>
+<span class="go">[45, 90]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">limits</span><span class="o">.</span><span class="n">developed_for</span>
+<span class="go">'upward flow in vertical wells'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">limits</span><span class="o">.</span><span class="n">covers_inclination</span><span class="p">(</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># an injection well</span>
+<span class="go">False</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="rodlift.flow.get_correlation" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">get_correlation</span>
 
@@ -3127,6 +3447,9 @@ beyond critical).</p>
         <p>Pressure gradient with the named correlation.</p>
 <p>When the no-slip liquid holdup is at most 0.001 or at least 0.999, the flow is
 treated as single phase (:func:<code>single_phase_gradient</code>) regardless of <code>method</code>.</p>
+<p>Each correlation was developed for some pipe inclinations
+(:func:<code>correlation_limits</code>): vertical wells, horizontal pipelines, or any angle.
+Outside them the gradient is still computed, with a warning.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3246,6 +3569,33 @@ is then not a prediction of the correlation, and
               <div class="doc-md-description">
                 <p>If the correlation cannot be evaluated at these conditions (see the
 correlation's own documentation).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the pipe inclination of a two-phase flow is outside the range that the
+correlation is used in (:func:<code>correlation_limits</code>): a method made for upward
+flow in wells in a descending or nearly level pipe, or a method made for
+horizontal pipelines in a descending or steep one. The text is the same for
+every such inclination.</p>
               </div>
             </td>
           </tr>

@@ -2765,13 +2765,17 @@ tolerance at the smallest step size (<code>status</code> is <code>"not_converged
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code>CorrelationRangeWarning</code>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>What the fluid model reports of the pressures and temperatures of the traverse
 (a temperature outside the data of a viscosity correlation, for example): each
-distinct warning once, however many of the states it concerns.</p>
+distinct warning once, however many of the states it concerns. Also, once, when
+a section with two-phase flow is at an inclination outside the range of the
+correlation (:func:<code>rodlift.flow.correlation_limits</code>): a method made for upward
+flow in wells in a descending or nearly level pipe, or a method made for
+horizontal pipelines in a descending or steep one.</p>
               </div>
             </td>
           </tr>

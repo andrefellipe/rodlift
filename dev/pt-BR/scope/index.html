@@ -1447,14 +1447,51 @@ mostra, método por método, como cada um foi conferido.</p>
   inclinados, somam um termo hidrostático calculado com o seu holdup, o que os seus
   autores não testaram. Os mapas mecanicistas de padrões de escoamento fornecem apenas o
   nome do padrão; eles não alteram o gradiente de nenhuma correlação.</li>
-<li><strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
+<li>
+<p><strong>Inclinações do tubo em cada correlação.</strong> Cada método foi feito a partir de ensaios
+  em certas inclinações. <code>correlation_limits</code> fornece a faixa em que um método é usado
+  sem aviso, em ângulos a partir da horizontal no sentido do escoamento:</p>
+<ul>
+<li>45° a 90°, escoamento ascendente a até 45° da vertical, para os métodos feitos
+  para poços: Poettmann &amp; Carpenter, Baxendell &amp; Thomas, Fancher &amp; Brown, Hagedorn &amp;
+  Brown (os dois), Duns &amp; Ros, Orkiszewski (os dois), Chierici, Aziz, Govier &amp;
+  Fogarasi, e Hasan &amp; Kabir;</li>
+<li>0° a 90° para Griffith, Lau, Hon &amp; Pearson, um método para escoamento ascendente
+  em tubos inclinados e verticais;</li>
+<li>0° a 45°, tubos horizontais e ascendentes, para os métodos feitos para dutos:
+  Dukler com cada um dos seus quatro holdups, Eaton, Lockhart &amp; Martinelli, Olujić,
+  Yocum e Oliemans; e 0° a 9° para Guzhov, as inclinações dos seus ensaios;</li>
+<li>qualquer inclinação, ascendente ou descendente, para Beggs &amp; Brill (as duas
+  variantes) e Mukherjee &amp; Brill, feitos a partir de ensaios em todos os ângulos.</li>
+</ul>
+<p>Fora da sua faixa, um método ainda fornece um gradiente, com um
+<code>CorrelationRangeWarning</code>, uma só vez em um perfil de pressão. O escoamento de uma
+fase sozinha é escoamento monofásico, qualquer que seja o método, e não gera aviso.
+Os 45° entre os métodos para poços e os métodos para dutos são uma convenção deste
+pacote, não um limite de algum artigo, e um método não é exato de um lado e errado
+do outro. Um método para poços verticais é levado a um poço desviado com a distância
+vertical no termo hidrostático, como se o holdup não dependesse da inclinação; Brill
+&amp; Beggs (1991) relatam que a 15 ou 20° da vertical o holdup já pode ser bem maior do
+que em um tubo vertical, e que, para um poço a 64° da vertical em média, os métodos
+para escoamento horizontal são a escolha mais razoável. Nenhum método feito para
+escoamento ascendente se aplica ao escoamento descendente, em que o líquido tende a
+andar à frente do gás e o holdup fica, na maioria dos casos, abaixo do holdup sem
+escorregamento. Em um poço de injeção ou em uma linha descendente, os métodos para
+poços e para dutos usam o holdup do escoamento ascendente ou do horizontal, em geral
+alto demais para uma descida, e superestimam a pressão que a descida devolve. Para
+um tubo descendente use <code>beggs_brill</code>, <code>beggs_brill_palmer</code> ou <code>mukherjee_brill</code>,
+cujos ensaios incluíram o escoamento descendente, com a ressalva de Brill &amp; Beggs de
+que a previsão do escoamento descendente é "um tanto questionável". Para um duto em
+terreno acidentado use um tubo horizontal com <code>flanigan_rise</code>, que conta as subidas
+e nenhuma recuperação de pressão nas descidas.
+- <strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por <code>1 − E_k</code>, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética <code>E_k</code> é limitado a 0,95. Um gradiente calculado
   nesse limite não é uma previsão da correlação: o resultado traz
   <code>critical_flow = True</code>, e o perfil de pressão é interrompido ali com o status
   <code>"critical_flow"</code> e um <code>RodliftWarning</code>. Chokes e escoamento através de restrições não
-  são modelados.</li>
-<li><strong>Fora do domínio de uma correlação</strong>, ela levanta <code>CorrelationDomainError</code> em vez de
+  são modelados.
+- <strong>Fora do domínio de uma correlação</strong>, ela levanta <code>CorrelationDomainError</code> em vez de
   devolver um número, e o perfil de pressão é interrompido ali com o status
   <code>"out_of_correlation_domain"</code>: a carta de atrito de Guzhov, o escoamento acelerado em
   Olujić, Mukherjee &amp; Brill com líquidos muito viscosos (número de viscosidade do
@@ -1463,8 +1500,8 @@ mostra, método por método, como cada um foi conferido.</p>
   Hasan &amp; Kabir; Griffith, Lau, Hon &amp; Pearson; o escoamento em golfadas de Orkiszewski)
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
-  propriedades finitas, como o fator z do gás perto de 1 GPa.</li>
-<li><strong>Rugosidade do tubo e Beggs &amp; Brill.</strong> O método original (<code>beggs_brill</code>) usa o fator
+  propriedades finitas, como o fator z do gás perto de 1 GPa.
+- <strong>Rugosidade do tubo e Beggs &amp; Brill.</strong> O método original (<code>beggs_brill</code>) usa o fator
   de atrito de um tubo liso, porque os seus ensaios foram feitos em tubos lisos, e não
   usa a rugosidade do tubo. Em um tubo de aço o seu gradiente de atrito fica abaixo do
   gradiente do líquido sozinho quando o gás desaparece, de 4 a 32 % em escoamentos com
@@ -1472,8 +1509,8 @@ mostra, método por método, como cada um foi conferido.</p>
   alto ele é cerca de metade do que a rugosidade dá. O <code>beggs_brill_palmer</code> usa o fator
   de Moody do tubo na sua rugosidade, como Payne et al. (1979) recomendaram depois de
   ensaios em um tubo de aço, e encontra o atrito do líquido sozinho. Para um tubo de
-  aço, prefira-o.</li>
-<li><strong>Onde o escoamento monofásico assume.</strong> Um escoamento com fração de líquido sem
+  aço, prefira-o.
+- <strong>Onde o escoamento monofásico assume.</strong> Um escoamento com fração de líquido sem
   escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como
   escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. O
   gradiente de uma correlação não precisa coincidir com o monofásico nesse ponto. Do
@@ -1487,8 +1524,8 @@ mostra, método por método, como cada um foi conferido.</p>
   de Griffith, Lau, Hon &amp; Pearson, deram de 0,01 a 28 vezes o gradiente de atrito do
   líquido. Em um tubo vertical, as cartas de holdup de Eaton e de Minami &amp; Brill, que
   terminam em 0,968 e 0,965, deixam o gradiente total 3 % abaixo nesse ponto, e o
-  holdup original de Hagedorn &amp; Brown até 17 % abaixo.</li>
-<li><strong>Gás com traços de líquido.</strong> Abaixo de uma fração de líquido sem escorregamento de
+  holdup original de Hagedorn &amp; Brown até 17 % abaixo.
+- <strong>Gás com traços de líquido.</strong> Abaixo de uma fração de líquido sem escorregamento de
   0,001 o líquido é deixado de fora do gradiente. Ele é no máximo 0,1 % do volume, mas
   uma parcela maior da massa quanto menor a pressão: com um gás de densidade relativa
   0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão mássica a 5 MPa, 9 % a 1 MPa,
@@ -1500,8 +1537,8 @@ mostra, método por método, como cada um foi conferido.</p>
   gradiente de atrito em tubo horizontal de 1,1 a 1,5, de 1,6 a 2,1 e de 2,1 a 2,9
   vezes. Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa
   pressão vê, portanto, o gradiente cair de uma vez. O pacote não foi feito para poços
-  de gás que carregam traços de líquido.</li>
-<li><strong>A carta de atrito de Eaton com pouco gás.</strong> A carta não tem um limite para o
+  de gás que carregam traços de líquido.
+- <strong>A carta de atrito de Eaton com pouco gás.</strong> A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &amp;
   Beggs (1991) relatam que essa reta provavelmente está incorreta e que a correlação
@@ -1512,25 +1549,26 @@ mostra, método por método, como cada um foi conferido.</p>
   o do líquido. Um perfil de pressão que cruza o ponto de bolha vê, portanto, o
   gradiente de atrito saltar onde a carta começa: de 13 para 3.600 Pa/m em um poço de
   2.000 m, poucos metros acima do ponto de bolha, e de 372 para 9.200 Pa/m em uma linha
-  horizontal. Com pouco gás, escolha outro método.</li>
-<li><strong>As temperaturas</strong> vêm das temperaturas do meio nas duas extremidades do tubo. O
+  horizontal. Com pouco gás, escolha outro método.
+- <strong>As temperaturas</strong> vêm das temperaturas do meio nas duas extremidades do tubo. O
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu &amp; Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
   segue a profundidade vertical, com um único gradiente geotérmico entre as duas
   extremidades. Em um tubo horizontal, e em uma linha em terreno acidentado (um tubo
   cujo desnível entre as extremidades é menor que a metade da altura que ele percorre,
   subindo e descendo), o meio segue a distância ao longo do tubo, e o fluido está à
-  temperatura dele.</li>
-<li><strong>Tamanho do passo.</strong> O perfil escolhe os seus passos a partir de uma estimativa do
+  temperatura dele.
+- <strong>Tamanho do passo.</strong> O perfil escolhe os seus passos a partir de uma estimativa do
   erro de cada passo, com passos curtos em torno de uma mudança de regime de
   escoamento, onde o gradiente da maioria das correlações dá um salto, e informa a soma
   das estimativas (<code>pressure_error</code>). Esse é o erro devido ao tamanho do passo, não o
   erro da correlação. Com segmentos iguais (<code>segments=...</code>), um salto dentro de um
   segmento custa precisão, e a pressão final varia em degraus quando a vazão muda: até
   400 kPa entre vazões vizinhas em um exemplo com 50 segmentos, contra 2 kPa com o
-  padrão.</li>
-<li><strong>Um único tubo.</strong> Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
-  redes, chokes nem equipamentos de elevação artificial dentro dele.</li>
+  padrão.
+- <strong>Um único tubo.</strong> Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
+  redes, chokes nem equipamentos de elevação artificial dentro dele.</p>
+</li>
 </ul>
 <h2 id="bombeio-mecanico">Bombeio mecânico<a class="headerlink" href="#bombeio-mecanico" title="Permanent link">&para;</a></h2>
 <ul>
