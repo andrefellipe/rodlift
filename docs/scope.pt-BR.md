@@ -60,8 +60,14 @@ mostra, método por método, como cada um foi conferido.
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.
-- **As temperaturas** seguem um perfil linear ou o modelo de distância de relaxação de
-  Shiu & Beggs; não há balanço de energia acoplado.
+- **As temperaturas** vêm das temperaturas do meio nas duas extremidades do tubo. O
+  fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
+  Shiu & Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
+  segue a profundidade vertical, com um único gradiente geotérmico entre as duas
+  extremidades. Em um tubo horizontal, e em uma linha em terreno acidentado (um tubo
+  cujo desnível entre as extremidades é menor que a metade da altura que ele percorre,
+  subindo e descendo), o meio segue a distância ao longo do tubo, e o fluido está à
+  temperatura dele.
 - **Tamanho do passo.** O perfil escolhe os seus passos a partir de uma estimativa do
   erro de cada passo, com passos curtos em torno de uma mudança de regime de
   escoamento, onde o gradiente da maioria das correlações dá um salto, e informa a soma

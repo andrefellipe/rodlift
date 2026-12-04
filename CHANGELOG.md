@@ -97,6 +97,31 @@ All notable changes to this project are documented here. The format follows
   0.7 % between 1.5 and 11 MPa at 340 K, no longer by 2 %. The chamber is stiffer, and
   the plunger travels further: 15.0 cm below its position at rest in a 1,500 m well
   at 12 strokes/min, against 14.4 cm, so a pump spaced for the old figure can now tag.
+- **The surroundings of a deviated well cooled along its measured length** (#71).
+  `pressure_traverse` interpolated the temperature of the surroundings along the pipe,
+  between the temperatures given for its two ends. A geothermal profile is linear in
+  vertical depth (Brill & Mukherjee 1999, Eq. 2.104): in a well of 1,500 m at 30° from
+  the horizontal and then 1,000 m vertical, from 80 to 30 °C, the surroundings at the
+  change of inclination are at 58.6 °C, and were taken at 50.0 °C. The horizontal part
+  of a well cooled along its length (by 16 K over a 1,000 m lateral at the bottom of a
+  well 3,100 m long), and a flowline after the wellhead shared the gradient of the
+  well (51 °C at the wellhead of a 2,000 m well with 1,500 m of line, for a surface at
+  30 °C). The Shiu & Beggs relaxation distance, in turn, took its diameter from the
+  first section of the pipe alone: 2 m of 0.1 m pipe under 1,998 m of 0.062 m tubing
+  lowered the wellhead temperature by 2.0 K at 300 m³/d. The surroundings of a well now
+  follow its elevation, and with `temperature_model="shiu_beggs"` the fluid follows
+  Ramey's solution in each section (Shiu & Beggs 1980, Eq. 2), with the relaxation
+  distance of that section's diameter. A pipe counts as a well when its net rise is at
+  least half of the height it travels, up and down. A level pipe, and a line over
+  hills, keep the profile along their length, and their fluid is at the temperature of
+  the surroundings with either model; before, a line over hills got the well's
+  relaxation for any net rise, however small, and none without one. **Results change
+  for pipes with more than one inclination or diameter.** With the fluid, rate and
+  method of the `pressure_traverse` example (300 m³/d, 1.5 MPa at the wellhead), the
+  bottomhole pressure of the deviated well above goes from 12.63 to 12.42 MPa, and
+  with the Shiu & Beggs model its wellhead temperature from 48.6 to 52.4 °C. A pipe of
+  one straight section is unchanged to the last bit, and the tubing above a rod pump,
+  vertical and of one size, to 1e-11.
 - **A Trube warning pointed one call too far up** (#149). `oil_compressibility` with
   `method="trube"` attributed its warning about a pseudo-critical pressure clamped to
   the end of the chart to the caller of the code that called it. It now points at the
@@ -161,6 +186,11 @@ All notable changes to this project are documented here. The format follows
   it: `PipeSection.area` and `PipeSection.hydraulic_diameter` give its flow area and
   hydraulic diameter, and `pressure_traverse` uses them. `FlowState.flow_area` carries
   the area to the correlations that use mass rates.
+- `TemperatureProfile.for_pipe(pipe, inlet_temperature=..., outlet_temperature=...,
+  relaxation_distance=...)`: the temperatures along the sections of a pipe, as
+  `pressure_traverse` takes them (#71). `TemperatureProfile` has a new field,
+  `sections`, the `(length, rise)` of each straight section, and its
+  `relaxation_distance` can be one value for each section.
 - `error_tolerance`, an argument of `pressure_traverse`: the error allowed in each step,
   as a fraction of the pressure (default 1e-4), when the traverse chooses its steps.
 - `TraverseResult.pressure_error`: the estimate of the error of the end pressure that

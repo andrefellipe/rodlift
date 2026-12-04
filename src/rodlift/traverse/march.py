@@ -232,17 +232,27 @@ def _temperature_profile(
         mass = (
             rho_liq_std * liquid_rate + AIR_DENSITY_STANDARD * fluid.gas_sg * fluid.gor * oil_rate
         )
-        relax = shiu_beggs_relaxation_distance(
-            mass,
-            diameter=pipe.sections[0].diameter,
-            api=fluid.api,
-            gas_sg=fluid.gas_sg,
-            liquid_density=rho_liq_std,
+        # One relaxation distance for each section, from the pipe's own inside diameter
+        # there (with a string inside, the fluid still loses its heat through the pipe).
+        relax = tuple(
+            shiu_beggs_relaxation_distance(
+                mass,
+                diameter=section.diameter,
+                api=fluid.api,
+                gas_sg=fluid.gas_sg,
+                liquid_density=rho_liq_std,
+            )
+            for section in pipe.sections
         )
     elif model != "linear":
         msg = f"unknown temperature model: {model!r}"
         raise InvalidInputError(msg)
-    return TemperatureProfile(inlet_temperature, outlet_temperature, pipe.length, pipe.rise, relax)
+    return TemperatureProfile.for_pipe(
+        pipe,
+        inlet_temperature=inlet_temperature,
+        outlet_temperature=outlet_temperature,
+        relaxation_distance=relax,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -762,7 +772,10 @@ def pressure_traverse(
     pressure
         Known absolute pressure at the ``start`` end, Pa.
     inlet_temperature, outlet_temperature
-        Surrounding (geothermal) temperatures at the inlet and outlet, K.
+        Surrounding (geothermal) temperatures at the inlet and outlet, K. Between them
+        the surroundings of a well follow its vertical depth, and those of a level
+        pipe or of a line over hills the distance along it (see
+        :class:`rodlift.traverse.temperature.TemperatureProfile`).
     start
         ``"inlet"`` to march with the flow (e.g. from flowing bottomhole pressure to
         the wellhead), ``"outlet"`` to march against it (e.g. from wellhead pressure
@@ -774,7 +787,9 @@ def pressure_traverse(
         ``None``, the traverse chooses its steps from ``error_tolerance``, which is
         the better choice unless the nodes are wanted at fixed places.
     temperature_model
-        ``"linear"`` or ``"shiu_beggs"`` (see
+        ``"linear"``: the fluid is at the surrounding temperature. ``"shiu_beggs"``:
+        the fluid of a well follows it with the relaxation distance of Shiu & Beggs,
+        one for each section of the pipe, from its diameter (see
         :class:`rodlift.traverse.temperature.TemperatureProfile`).
     liquid_viscosity_method, liquid_density_method
         Oil-water mixing options.
