@@ -13,6 +13,7 @@ import ast
 import importlib.util
 import io
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -71,6 +72,11 @@ class Repository:
             return self.upstream
         assert arguments[0] == "show-ref", arguments
         return "" if arguments[-1] in self.references else None
+
+
+def native(*directories: str) -> set[str]:
+    """Directories as the operating system of the test run writes them."""
+    return {os.path.normpath(directory) for directory in directories}
 
 
 def refusal(text: str, repository: Repository | None = None, cwd: str = "/work") -> str | None:
@@ -606,7 +612,7 @@ def test_a_push_follows_the_branch_that_git_would_push_to() -> None:
 
 def test_a_push_needs_a_repository_that_is_there() -> None:
     cloned = "git clone https://example.com/o/r.git copy && cd copy && git commit -m x && git push"
-    assert refusal(cloned, Repository(missing=frozenset({"/work/copy"}))) is not None
+    assert refusal(cloned, Repository(missing=frozenset(native("/work/copy")))) is not None
     assert refusal(cloned) is None  # the folder is a repository on a branch of its own
     assert refusal("git push", Repository(missing=frozenset({"/work"}))) is not None
     assert refusal("git push origin feat/topic", Repository(missing=frozenset({"/work"}))) is None
@@ -616,19 +622,16 @@ def test_a_subshell_keeps_its_directory_to_itself() -> None:
     def asked(command: str) -> set[str]:
         repository = Repository()
         assert refusal(command, repository, cwd="/work") is None
-        return set(repository.asked)
+        return native(*repository.asked)
 
-    assert asked("(cd /elsewhere && git status) && git push") == {"/work"}
-    assert asked("(cd /elsewhere && git push)") == {"/elsewhere"}
-    assert asked("(cd a; (cd b; git push); git push); git push origin HEAD") == {
-        "/work/a/b",
-        "/work/a",
-        "/work",
-    }
-    assert asked("{ cd /elsewhere; } && git push") == {"/elsewhere"}
-    assert asked("x=$(cd /elsewhere && pwd); git push") == {"/work"}
-    assert asked("bash -c 'cd /elsewhere'; git push") == {"/work"}
-    assert asked('eval "cd /elsewhere"; git push') == {"/elsewhere"}
+    assert asked("(cd /elsewhere && git status) && git push") == native("/work")
+    assert asked("(cd /elsewhere && git push)") == native("/elsewhere")
+    nested = "(cd a; (cd b; git push); git push); git push origin HEAD"
+    assert asked(nested) == native("/work/a/b", "/work/a", "/work")
+    assert asked("{ cd /elsewhere; } && git push") == native("/elsewhere")
+    assert asked("x=$(cd /elsewhere && pwd); git push") == native("/work")
+    assert asked("bash -c 'cd /elsewhere'; git push") == native("/work")
+    assert asked('eval "cd /elsewhere"; git push') == native("/elsewhere")
 
 
 def test_a_tag_is_a_tag_whatever_its_name() -> None:
@@ -641,17 +644,17 @@ def test_a_tag_is_a_tag_whatever_its_name() -> None:
 
 
 def test_git_is_asked_where_the_command_runs() -> None:
-    def asked(command: str) -> list[str]:
+    def asked(command: str) -> set[str]:
         repository = Repository()
         assert refusal(command, repository, cwd="/work") is None
-        return repository.asked
+        return native(*repository.asked)
 
-    assert set(asked("git push")) == {"/work"}
-    assert set(asked("cd sub/dir && git push")) == {"/work/sub/dir"}
-    assert set(asked("cd /other && cd .. && git push")) == {"/"}
-    assert set(asked("git -C ../side push")) == {"/side"}
-    assert set(asked("git -C a -C b push origin HEAD")) == {"/work/a/b"}
-    assert asked("git push origin feat/a:refs/heads/feat/b") == []  # nothing left to ask
+    assert asked("git push") == native("/work")
+    assert asked("cd sub/dir && git push") == native("/work/sub/dir")
+    assert asked("cd /other && cd .. && git push") == native("/")
+    assert asked("git -C ../side push") == native("/side")
+    assert asked("git -C a -C b push origin HEAD") == native("/work/a/b")
+    assert asked("git push origin feat/a:refs/heads/feat/b") == set()  # nothing left to ask
 
 
 def test_a_checkout_is_followed_only_to_a_branch() -> None:
