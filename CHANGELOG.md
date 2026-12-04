@@ -390,6 +390,25 @@ All notable changes to this project are documented here. The format follows
     that of the gas-free oil". The comparisons with the reference implementation,
     which takes the correlation as zero where it is negative, are made with that law
     and are unchanged.
+- **Lockhart & Martinelli: the multiplier for viscous liquid with viscous gas** (#164).
+  The liquid multiplier `φ_L(X)` is read from four fits, one for each combination of
+  viscous and turbulent phases. One coefficient of the fit for two viscous phases had
+  the wrong sign, so that this fit agreed with the chart near `X = 1` only: it gave
+  377 at `X = 0.01` and 3.9 at `X = 100`, where the chart (Brill & Beggs 1991,
+  Fig. 4.7) has about 105 and 1.1. A multiplier cannot rise again as its own phase is
+  left alone in the pipe, as that one did. With the coefficient negative, as in the
+  other three fits, the fit gives 105 and 1.09.
+  - *Both phases viscous* (superficial Reynolds numbers up to 1,000). The friction
+    gradient, `φ_L²` times that of the liquid alone, was 17 % too high at `X = 0.1` and
+    at `X = 10`, 1.8 times too high at `X = 0.04` and 13 times at `X = 0.01`.
+  - *Range of the fits.* Because of that fit, the three curves other than
+    turbulent-turbulent were evaluated only up to `X = 10` and held there. The chart
+    draws all four curves from 0.01 to 100, and the four fits are now evaluated over
+    that range. For one viscous and one turbulent phase with `X` between 10 and 100
+    the friction gradient is lower than before, by up to 55 % at `X = 100` (`φ_L²` 1.2
+    where 2.6 to 2.8 was held).
+  - The reference data of the method are regenerated with the same fits: 9 of its 300
+    cases change, by 15 to 55 %.
 
 ### Changed
 

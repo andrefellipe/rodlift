@@ -339,12 +339,65 @@ def test_chawla_eps_low_branch_is_proportional() -> None:
         assert 10.0**le / 10.0**lp == pytest.approx(8.6, rel=0.05)
 
 
+LM_CURVES = [(False, False), (False, True), (True, False), (True, True)]
+"""The four curves: (liquid turbulent, gas turbulent)."""
+
+
+def _lm_phi_l(curve: tuple[bool, bool], x: float) -> float:
+    y = math.log(x)
+    return math.exp(sum(c * y**k for k, c in enumerate(lm._PHI_COEF[curve])))
+
+
+@pytest.mark.parametrize("curve", LM_CURVES)
+def test_lockhart_martinelli_fits_follow_the_chart_to_its_ends(curve: tuple[bool, bool]) -> None:
+    """Brill & Beggs (1991), Fig. 4.7: the liquid curves from X = 0.01 to 100.
+
+    The four curves start between about 105 (viscous-viscous) and 135
+    (turbulent-turbulent) at X = 0.01, and end run together, a little above 1.1, at
+    X = 100. With a positive fourth-order coefficient (#164) the viscous-viscous fit
+    gave 377 and 3.9.
+    """
+    assert (lm._X_MIN, lm._X_MAX) == (0.01, 100.0)
+    assert 100.0 < _lm_phi_l(curve, 0.01) < 135.0
+    assert 1.05 < _lm_phi_l(curve, 100.0) < 1.2
+    if curve == (False, False):
+        assert _lm_phi_l(curve, 0.01) == pytest.approx(105.0, rel=0.01)
+        assert _lm_phi_l(curve, 100.0) == pytest.approx(1.09, rel=0.01)
+
+
+@pytest.mark.parametrize("curve", LM_CURVES)
+def test_lockhart_martinelli_multipliers_fall_to_one_with_their_own_phase(
+    curve: tuple[bool, bool],
+) -> None:
+    """φ_L falls towards 1 as X grows, and φ_g = X φ_L as X shrinks, over the whole chart."""
+    x = np.geomspace(0.01, 100.0, 801)
+    phi_l = np.array([_lm_phi_l(curve, v) for v in x])
+    phi_g = x * phi_l
+    assert np.all(np.diff(phi_l) < 0.0)
+    assert np.all(np.diff(phi_g) > 0.0)
+    assert 1.0 < phi_l[-1] < 1.2
+    assert 1.0 < phi_g[0] < 1.3
+
+
+def test_lockhart_martinelli_with_both_phases_viscous() -> None:
+    """A slow flow of oil and gas near atmospheric pressure: the viscous-viscous curve at X = 10."""
+    s = _state(0.018, 0.12, mu_l=0.01, rho_g=1.2)
+    x, dp_l, re_l, re_g = hu.martinelli_parameter(to_field(s))
+    assert re_l < lm._RE_VISCOUS
+    assert re_g < lm._RE_VISCOUS
+    assert x == pytest.approx(10.0, rel=1e-6)  # laminar: X² = μ_L v_sL / (μ_g v_sg)
+    r = get_correlation("lockhart_martinelli")(s)
+    single = dp_l * u.PSI / u.FT / 144.0  # superficial-liquid gradient, Pa/m
+    assert r.friction == pytest.approx(_lm_phi_l((False, False), x) ** 2 * single, rel=1e-12)
+    # About 1.5 on the chart at X = 10; 1.61 with the sign of #164.
+    assert math.sqrt(r.friction / single) == pytest.approx(1.49, abs=0.02)
+
+
 def test_lockhart_martinelli_fits_held_at_end_of_published_curve() -> None:
     """Beyond the printed curve (Brill & Beggs 1991, Fig. 4.7) φ_L is held at the end value."""
     s = _state(2.0, 0.02)  # liquid-dominated: large X
-    x, _, re_l, re_g = hu.martinelli_parameter(to_field(s))
-    x_max = lm._X_MAX[(re_l > lm._RE_VISCOUS, re_g > lm._RE_VISCOUS)]
-    assert x > x_max
+    x, *_ = hu.martinelli_parameter(to_field(s))
+    assert x > lm._X_MAX
     with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
         far = get_correlation("lockhart_martinelli")(s)
     with pytest.warns(CorrelationRangeWarning):

@@ -47,7 +47,7 @@ Every method is also checked against the reference implementation
 | `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
 | `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
 | `guzhov` | 📗 | Brill & Beggs (1991), worked example; holdup equation also apud Carraretto et al. (2020), *Fluids* 5(3), 101 |
-| `lockhart_martinelli` | 📗 | Brill & Beggs (1991): curves, range of the fits, worked example |
+| `lockhart_martinelli` | 📗 | Brill & Beggs (1991): the four fits of the liquid multiplier against the chart (Fig. 4.7) at its two ends, X = 0.01 and 100, and falling to 1 with their own phase over its whole range; worked example |
 | `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005), which differ in three constants (rodlift follows Awad); region boundary, holdup, roughness correction and Mach limit from the reference implementation only |
 
 ### Holdup methods (`liquid_holdup`)
