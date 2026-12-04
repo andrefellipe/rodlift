@@ -1145,7 +1145,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#050-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.5.0 - 2026-12-04
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.5.0 - 2026-12-04">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1712,7 +1723,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#050-2026-12-04" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.5.0 - 2026-12-04
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0.5.0 - 2026-12-04">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2260,7 +2282,61 @@
 <p>All notable changes to this project are documented here. The format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
-<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.4.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="050-2026-12-04"><a href="https://github.com/andrefellipe/rodlift/compare/v0.4.0...v0.5.0">0.5.0</a> - 2026-12-04<a class="headerlink" href="#050-2026-12-04" title="Permanent link">&para;</a></h2>
+<p>Traverses, flow correlations and fluid properties, after a review of each against its
+sources. A traverse now chooses its own steps, the tubing above a rod pump is the
+annulus around its rods, and the oil above its bubble point is compressed by the
+integral of its compressibility. <strong>Most results change</strong>, many by less than 1 % and
+some by much, and code written for 0.4.0 should expect the following:</p>
+<ul>
+<li><strong>Traverses.</strong> <code>pressure_traverse</code> and <code>tubing_outflow</code> take steps from an estimate
+  of their error and return it as <code>pressure_error</code>. A result no longer has 51 points,
+  and they are not evenly spaced. End pressures move by tens of kPa where a change of
+  flow regime fell inside one of the 50 equal segments; pass <code>segments</code> for equal
+  segments as before. In a pipe with more than one inclination or diameter the
+  temperatures change: the surroundings of a well follow its vertical depth, and the
+  Shiu &amp; Beggs relaxation distance the diameter of each section.</li>
+<li><strong>Rod pump.</strong> Results computed without a <code>discharge_pressure</code> change, by much with
+  free gas in the tubing (5.9 against 4.2 MPa above the pump in one example): the flow
+  area above the pump was half that of the annulus. The chamber of a pump that takes in
+  oil with little or no gas is stiffer, and its plunger travels further (15.0 against
+  14.4 cm below its position at rest in one example), so a pump spaced for the old
+  figure can tag. A default run of a pump close to gas lock can end at another cycle.</li>
+<li><strong>Fluid properties.</strong> Undersaturated oil has another volume factor (1.2421 against
+  1.2451 in the example of its entry), and an oil with little or no gas is compressed
+  as a dead crude oil. With <code>oil_compressibility="trube"</code> the compressibility is lower
+  by up to 11 % over most of the chart, which was traced again, and by up to 27 % at
+  its start. Water carries the gas dissolved in it and is compressed below a volume
+  factor of 1; the free gas of a fluid with N₂, CO₂ or H₂S is heavier; the gas-oil
+  surface tension is not taken below 1 mN/m; the water viscosity no longer rises above
+  463 K. A fluid of water alone (<code>water_cut=1</code>) is accepted.</li>
+<li><strong>Flow correlations.</strong> <code>beggs_brill_palmer</code> takes the friction factor of the pipe at
+  its roughness (14 % more friction at the median of its reference cases), and a slow
+  flow with much liquid is segregated on its map. <code>beggs_brill</code> and
+  <code>beggs_brill_palmer</code> take the holdup of a descending pipe as published, which
+  changes descending flows by much. <code>lockhart_martinelli</code> (also where both phases are
+  viscous), <code>eaton</code>, <code>pearson</code> and <code>dukler_minami</code> change, mostly near the liquid end
+  of two-phase flow. With every method, gas with traces of liquid keeps the mass of
+  its liquid.</li>
+<li><strong>Errors.</strong> <code>BlackOil</code> refuses measured viscosities or a pour point that the chosen
+  dead-oil viscosity method does not use, where it ignored them, and a gas lighter
+  than the N₂, CO₂ and H₂S that it is said to contain. Several inputs that gave a wrong
+  number or a raw Python error raise <code>InvalidInputError</code> (the list is under <em>Inputs
+  that slipped through</em>), and three dead-oil viscosity correlations raise
+  <code>CorrelationDomainError</code> at 0 °F and below, where they have no value.</li>
+<li><strong>Warnings.</strong> There are new <code>CorrelationRangeWarning</code>s, and code that turns warnings
+  into errors will meet them: a correlation used outside its pipe inclinations, the
+  default dead-oil viscosity outside 294 to 419 K (a cool wellhead is enough), the
+  water viscosity outside 272 to 433 K, and others that the entries name. A traverse
+  gives each distinct warning once, at the line that called it.</li>
+<li><strong>Speed.</strong> One state of the fluid takes a sixth of the time, so a traverse that
+  chooses its steps is quicker than one of 50 segments was: 9 to 26 ms against 31 to
+  36 ms for a 2,000 m well with three methods, and 0.5 s against 1.8 s for
+  <code>operating_point</code> with such a well.</li>
+</ul>
+<p>Inflow curves change in the last interval of the composite curve only. The rod-string
+solver, the diagnostic model and the design checks give the numbers that they gave.</p>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Pressure traverses chose no steps of their own</strong> (#68). A traverse used equal
