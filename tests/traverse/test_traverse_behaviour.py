@@ -916,3 +916,30 @@ def test_traverse_of_liquid_alone_says_nothing_of_the_inclinations() -> None:
     r = _traverse(pipe=DOWNWARD, start="inlet", p=5.0e6, method="hagedorn_brown", fluid=dead)
     assert r.status == "ok"
     assert np.all(r.holdup == 1.0)
+
+
+# --------------------------------------------------------------------------- #
+# Beggs & Brill in a steep descent with little liquid (#173)
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("method", ["beggs_brill", "beggs_brill_palmer"])
+def test_descending_traverse_where_beggs_brill_leaves_no_holdup(method: CorrelationName) -> None:
+    """Gas with little liquid down a line at 30°: the inclination factor is negative.
+
+    The method then has no liquid holdup to give. The traverse goes on with a holdup of
+    zero, which leaves the head of the gas and the friction of the no-slip mixture, and
+    the method says so.
+    """
+    fluid = BlackOil(api=45.0, gas_sg=0.7, gor=3000.0, water_cut=0.0)
+    pipe = Pipe.straight(500.0, math.radians(-30.0), 0.1)
+    with pytest.warns(CorrelationRangeWarning, match="leaves no liquid holdup"):
+        r = pressure_traverse(
+            pipe, fluid, liquid_rate=20.0 / 86400.0, pressure=3.0e6, start="inlet",
+            inlet_temperature=310.0, outlet_temperature=300.0, method=method,
+        )  # fmt: skip
+    assert r.status == "ok"
+    assert r.complete
+    assert np.all(r.holdup == 0.0)
+    assert np.all(r.elevation_gradient < 0.0)
+    assert np.all(r.friction > 0.0)
+    # 250 m of gas at about 30 kg/m³ is 0.07 MPa, less the friction.
+    assert 0.03e6 < r.end_pressure - 3.0e6 < 0.07e6

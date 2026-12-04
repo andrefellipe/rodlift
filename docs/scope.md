@@ -131,6 +131,23 @@ each one has been checked.
     the caution of Brill & Beggs that the prediction of descending flow is "somewhat
     questionable". For a pipeline over hills use a level pipe with `flanigan_rise`,
     which counts the rises and no recovery of pressure in the descents.
+- **Beggs & Brill in a steep descent.** In a descending pipe the holdup of
+  `beggs_brill` and `beggs_brill_palmer` is that of the horizontal pipe times an
+  inclination factor below 1, lowest about 50° below the horizontal, and it may be
+  below the no-slip holdup, as it was in the tests of the method. With little liquid,
+  or a slow flow, far from the horizontal, the factor is zero or negative: the formula
+  leaves no liquid in the pipe. The holdup is then taken as zero, which leaves the
+  hydrostatic term of the gas alone and the friction of the no-slip mixture, with a
+  `CorrelationRangeWarning`. That was the case in 29 % of 20,000 descending flows drawn
+  at random (0.5 to 90° below the horizontal, pipes of 50 to 400 mm, liquid at 0.01 to
+  5 m/s, gas at 0.03 to 20 m/s). The holdup of such a flow is small, a thin and fast
+  layer of liquid (next to zero in one test of the method, with 1 % of liquid, from 35
+  to 55° below the horizontal), but it is not zero, so the pressure that the descent
+  gives back is underestimated there, the more so the more liquid the flow carries.
+  The methods for descending pipes are far apart in a steep
+  descent: a line of 100 mm that falls 1,500 m at 30°, with 2 MPa at its inlet, ends at
+  3.5 MPa with `beggs_brill`, 2.5 MPa with `beggs_brill_palmer` and 0.3 MPa with
+  `mukherjee_brill`.
 - **No critical-flow model.** In the correlations that include the acceleration term,
   the gradient is divided by `1 − E_k`, which vanishes at critical (choked) flow; the
   kinetic-energy group `E_k` is capped at 0.95. A gradient computed at the cap is not a

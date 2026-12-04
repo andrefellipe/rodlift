@@ -135,6 +135,23 @@ mostra, método por método, como cada um foi conferido.
     que a previsão do escoamento descendente é "um tanto questionável". Para um duto em
     terreno acidentado use um tubo horizontal com `flanigan_rise`, que conta as subidas
     e nenhuma recuperação de pressão nas descidas.
+- **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
+  `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
+  fator de inclinação menor que 1, mínimo a cerca de 50° abaixo da horizontal, e pode
+  ficar abaixo do holdup sem escorregamento, como ficou nos ensaios do método. Com
+  pouco líquido, ou com um escoamento lento, longe da horizontal, o fator é nulo ou
+  negativo: a fórmula não deixa líquido no tubo. O holdup é então tomado como zero, o
+  que deixa o termo hidrostático do gás sozinho e o atrito da mistura sem
+  escorregamento, com um `CorrelationRangeWarning`. Esse foi o caso em 29 % de 20.000
+  escoamentos descendentes sorteados (0,5 a 90° abaixo da horizontal, tubos de 50 a
+  400 mm, líquido de 0,01 a 5 m/s, gás de 0,03 a 20 m/s). O holdup de um escoamento
+  assim é pequeno, uma camada fina e rápida de líquido (quase zero em um ensaio do
+  método, com 1 % de líquido, de 35 a 55° abaixo da horizontal), mas não é zero, de modo
+  que a pressão que a descida devolve fica subestimada ali, tanto mais quanto mais
+  líquido o escoamento leva. Os métodos para tubos
+  descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
+  100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
+  `beggs_brill`, 2,5 MPa com `beggs_brill_palmer` e 0,3 MPa com `mukherjee_brill`.
 - **Não há modelo de escoamento crítico.** Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por `1 − E_k`, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética `E_k` é limitado a 0,95. Um gradiente calculado
