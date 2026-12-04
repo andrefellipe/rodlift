@@ -19,12 +19,13 @@ References
 
 from __future__ import annotations
 
+import math
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift import units
-from rodlift._interp import interp1
+from rodlift._interp import interp1, interp1_point
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
 from rodlift._validate import require_fraction
@@ -49,6 +50,44 @@ _WOELFLIN_VR: Final = np.array([1.0, 1.2, 2.0, 3.0, 4.2, 8.0, 15.0, 46.0])
 # Inversion to water-continuous: end of Woelflin's data (60 % brine), within the 60-70 %
 # given by Brill & Beggs (1991).
 _WOELFLIN_INVERSION: Final = 0.60
+_WOELFLIN_FW_POINTS: Final[tuple[float, ...]] = tuple(_WOELFLIN_FW.tolist())
+_WOELFLIN_VR_POINTS: Final[tuple[float, ...]] = tuple(_WOELFLIN_VR.tolist())
+"""The same curve as floats, for one state (:func:`rodlift._interp.interp1_point`)."""
+
+
+def _volumetric_field(mu_o: FloatOrArray, mu_w: FloatOrArray, fw: FloatOrArray) -> FloatOrArray:
+    """Volume-fraction weighted viscosity of oil and water."""
+    return mu_o * (1.0 - fw) + mu_w * fw
+
+
+def _woelflin_field(
+    mu_o: FloatOrArray, mu_w: FloatOrArray, fw: FloatOrArray, vr: FloatOrArray
+) -> tuple[FloatOrArray, FloatOrArray]:
+    """Viscosity of the emulsion, and of the liquid beyond the inversion.
+
+    ``vr`` is the relative viscosity of the emulsion, read at the water fraction ``fw``
+    or at the inversion, whichever is lower. The first value holds up to the inversion
+    and the second beyond it.
+    """
+    mu_em = vr * mu_o
+    per = (1.0 - fw) / (1.0 - _WOELFLIN_INVERSION)
+    return mu_em, mu_em * per + mu_w * (1.0 - per)
+
+
+def _viscosity_point(method: str, mu_o: float, mu_w: float, fw: float) -> float:
+    """:func:`liquid_viscosity` for one state, Pa·s, with the same bits.
+
+    Not finite where the arrays have something to say that floats do not (NumPy warns
+    of an overflow and of an undefined operation), which is left to them.
+    """
+    if method == "volumetric":
+        return float(_volumetric_field(mu_o, mu_w, fw))
+    below = _WOELFLIN_INVERSION if fw > _WOELFLIN_INVERSION else fw
+    vr = interp1_point(below, _WOELFLIN_FW_POINTS, _WOELFLIN_VR_POINTS)
+    emulsion, beyond = _woelflin_field(mu_o, mu_w, fw, vr)
+    if not (math.isfinite(emulsion) and math.isfinite(beyond)):
+        return math.nan
+    return float(beyond if fw > _WOELFLIN_INVERSION else emulsion)
 
 
 def liquid_viscosity(
@@ -89,15 +128,23 @@ def liquid_viscosity(
     """
     method = resolve("liquid viscosity", method, LiquidViscosityMethod)
     require_fraction("water_fraction", water_fraction)
-    mu_o, mu_w, fw = as_array(oil_viscosity), as_array(water_viscosity), as_array(water_fraction)
     name: str = method
+    if (
+        isinstance(oil_viscosity, (float, int))
+        and isinstance(water_viscosity, (float, int))
+        and isinstance(water_fraction, (float, int))
+    ):  # one state: the same arithmetic without the arrays, so the same bits
+        single = _viscosity_point(
+            name, float(oil_viscosity), float(water_viscosity), float(water_fraction)
+        )
+        if math.isfinite(single):
+            return single
+    mu_o, mu_w, fw = as_array(oil_viscosity), as_array(water_viscosity), as_array(water_fraction)
     if name == "volumetric":
-        return to_output(mu_o * (1.0 - fw) + mu_w * fw)
+        return to_output(as_array(_volumetric_field(mu_o, mu_w, fw)))
     if name == "woelflin":
         vr = interp1(np.minimum(fw, _WOELFLIN_INVERSION), _WOELFLIN_FW, _WOELFLIN_VR)
-        mu_em = vr * mu_o
-        per = (1.0 - fw) / (1.0 - _WOELFLIN_INVERSION)
-        blended = mu_em * per + mu_w * (1.0 - per)
+        mu_em, blended = _woelflin_field(mu_o, mu_w, fw, vr)
         return to_output(np.where(fw > _WOELFLIN_INVERSION, blended, mu_em))
     msg = f"unknown liquid viscosity method: {method!r}"  # pragma: no cover - checked on entry
     raise InvalidInputError(msg)  # pragma: no cover
@@ -114,6 +161,64 @@ _HR_P: Final = np.array(
 )
 _HR_74: Final = np.array([75.0, 63.0, 59.0, 57.0, 54.0, 52.0, 52.0, 51.0, 50.0, 49.0])
 _HR_280: Final = np.array([53.0, 46.0, 40.0, 33.0, 26.0, 21.0, 21.0, 22.0, 23.0, 24.0])
+_BS_P_POINTS: Final[tuple[float, ...]] = tuple(_BS_P.tolist())
+_BS_PCT_POINTS: Final[tuple[float, ...]] = tuple(_BS_PCT.tolist())
+_HR_P_POINTS: Final[tuple[float, ...]] = tuple(_HR_P.tolist())
+_HR_74_POINTS: Final[tuple[float, ...]] = tuple(_HR_74.tolist())
+_HR_280_POINTS: Final[tuple[float, ...]] = tuple(_HR_280.tolist())
+"""The same charts as floats, for one state (:func:`rodlift._interp.interp1_point`)."""
+
+
+def _gas_oil_field(tc: FloatOrArray, api: FloatOrArray, pct: FloatOrArray) -> FloatOrArray:
+    """Gas-oil surface tension of Baker & Swerdloff, dyn/cm, before its lower limit.
+
+    ``tc`` is the temperature in °F, held within 68 to 100, and ``pct`` the percentage
+    of the dead-oil value that the pressure leaves.
+    """
+    s68 = 39.0 - 0.2571 * api
+    s100 = 37.5 - 0.2571 * api
+    s_dead = s68 - (tc - 68.0) * (s68 - s100) / 32.0
+    return s_dead * pct / 100.0
+
+
+def _gas_water_field(tc: FloatOrArray, s74: FloatOrArray, s280: FloatOrArray) -> FloatOrArray:
+    """Gas-water surface tension of Hough et al., dyn/cm.
+
+    ``tc`` is the temperature in °F, held within 74 to 280, and ``s74`` and ``s280`` the
+    values of the two curves at the pressure.
+    """
+    return s74 + (tc - 74.0) * (s280 - s74) / 206.0
+
+
+def _mixed_tension_field(fw: FloatOrArray, s_o: FloatOrArray, s_w: FloatOrArray) -> FloatOrArray:
+    """Volume-fraction weighted surface tension of oil and water against the gas."""
+    return (1.0 - fw) * s_o + fw * s_w
+
+
+def _surface_tension_point(pressure: float, temperature: float, api: float, fw: float) -> float:
+    """:func:`liquid_surface_tension` for one state, N/m, with the same bits.
+
+    The equations are those of the functions above, with floats; the charts are read
+    with :func:`rodlift._interp.interp1_point` and the limits are comparisons. Not finite
+    where the arrays have something to say that floats do not (NumPy warns of an
+    overflow and of an undefined operation), which is left to them.
+    """
+    p = pressure / units.PSI
+    t = temperature * 1.8 - 459.67
+    if not math.isfinite(p + t + api + fw):
+        return math.nan
+    tc = 68.0 if t < 68.0 else 100.0 if t > 100.0 else t
+    s_o = _gas_oil_field(tc, api, interp1_point(p, _BS_P_POINTS, _BS_PCT_POINTS))
+    if not math.isfinite(s_o):
+        return math.nan
+    s_o = _MIN_GAS_OIL_TENSION if s_o < _MIN_GAS_OIL_TENSION else s_o
+    tc = 74.0 if t < 74.0 else 280.0 if t > 280.0 else t
+    s_w = _gas_water_field(
+        tc,
+        interp1_point(p, _HR_P_POINTS, _HR_74_POINTS),
+        interp1_point(p, _HR_P_POINTS, _HR_280_POINTS),
+    )
+    return float(_mixed_tension_field(fw, s_o * 1.0e-3, s_w * 1.0e-3))
 
 
 def gas_oil_surface_tension(
@@ -160,13 +265,9 @@ def gas_oil_surface_tension(
     """
     p = as_array(units.pa_to_psi(pressure))
     t = as_array(units.k_to_degf(temperature))
-    api_a = as_array(api)
-    s68 = 39.0 - 0.2571 * api_a
-    s100 = 37.5 - 0.2571 * api_a
     tc = np.clip(t, 68.0, 100.0)
-    s_dead = s68 - (tc - 68.0) * (s68 - s100) / 32.0
     pct = interp1(p, _BS_P, _BS_PCT)  # continued along its last segment
-    sigma = np.maximum(s_dead * pct / 100.0, _MIN_GAS_OIL_TENSION)
+    sigma = np.maximum(_gas_oil_field(tc, as_array(api), pct), _MIN_GAS_OIL_TENSION)
     return units.dyn_per_cm_to_n_per_m(sigma)
 
 
@@ -192,7 +293,7 @@ def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> Fl
     s74 = interp1(p, _HR_P, _HR_74)
     s280 = interp1(p, _HR_P, _HR_280)
     tc = np.clip(t, 74.0, 280.0)
-    return units.dyn_per_cm_to_n_per_m(s74 + (tc - 74.0) * (s280 - s74) / 206.0)
+    return units.dyn_per_cm_to_n_per_m(_gas_water_field(tc, s74, s280))
 
 
 def liquid_surface_tension(
@@ -219,7 +320,18 @@ def liquid_surface_tension(
     float or ndarray
         Gas-liquid surface tension, N/m.
     """
+    if (
+        isinstance(pressure, (float, int))
+        and isinstance(temperature, (float, int))
+        and isinstance(api, (float, int))
+        and isinstance(water_fraction, (float, int))
+    ):  # one state, as at each point of a traverse
+        single = _surface_tension_point(
+            float(pressure), float(temperature), float(api), float(water_fraction)
+        )
+        if math.isfinite(single):
+            return single
     fw = as_array(water_fraction)
     s_o = as_array(gas_oil_surface_tension(pressure, temperature, api))
     s_w = as_array(gas_water_surface_tension(pressure, temperature))
-    return to_output((1.0 - fw) * s_o + fw * s_w)
+    return to_output(as_array(_mixed_tension_field(fw, s_o, s_w)))

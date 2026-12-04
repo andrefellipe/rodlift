@@ -61,4 +61,7 @@ Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
 - a raiz de Dranchuk–Abou-Kassem satisfaz a equação de estado até a precisão da máquina,
   e z → 1 quando a pressão → 0;
 - o modelo black-oil é contínuo no ponto de bolha e nunca dissolve mais gás do que o
-  produzido.
+  produzido;
+- uma pressão e uma temperatura dadas como números simples, que são calculadas sem
+  arrays, têm os valores do mesmo estado em um array, até o último bit, com os mesmos
+  avisos e os mesmos erros, em todas as correlações do modelo black-oil.

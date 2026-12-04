@@ -24,8 +24,9 @@ References
 
 from __future__ import annotations
 
+import math
 import warnings
-from typing import Final, NamedTuple
+from typing import Final, NamedTuple, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -85,7 +86,7 @@ def _check_fractions(y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray) -> 
         raise InvalidInputError(msg)
 
 
-def _standing_pc_field(sg: FloatArray) -> tuple[FloatArray, FloatArray]:
+def _standing_pc_field(sg: FloatOrArray) -> tuple[FloatOrArray, FloatOrArray]:
     """Standing (1977) natural-gas pseudo-criticals; returns (psia, °R)."""
     ppc = 677.0 + 15.0 * sg - 37.5 * sg**2
     tpc = 168.0 + 325.0 * sg - 12.5 * sg**2
@@ -98,8 +99,8 @@ def _inert_sg(y_n2: FloatOrArray, y_co2: FloatOrArray, y_h2s: FloatOrArray) -> F
 
 
 def _hydrocarbon_sg(
-    sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray
-) -> FloatArray:
+    sg: FloatOrArray, y_n2: FloatOrArray, y_co2: FloatOrArray, y_h2s: FloatOrArray
+) -> FloatOrArray:
     """Specific gravity of the hydrocarbon part of a gas of gravity ``sg``."""
     y_nhc = y_n2 + y_co2 + y_h2s
     return (sg - _SG_N2 * y_n2 - _SG_CO2 * y_co2 - _SG_H2S * y_h2s) / (1.0 - y_nhc)
@@ -143,13 +144,17 @@ def _check_composition(
     :func:`_pseudo_critical` or :func:`_z_factor`.
     """
     _check_fractions(y_n2, y_co2, y_h2s)
-    _check_hydrocarbon_sg(_hydrocarbon_sg(sg, y_n2, y_co2, y_h2s), stacklevel=stacklevel + 1)
+    sg_hc = as_array(_hydrocarbon_sg(sg, y_n2, y_co2, y_h2s))
+    _check_hydrocarbon_sg(sg_hc, stacklevel=stacklevel + 1)
 
 
 def _pseudo_critical_field(
-    sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray
-) -> tuple[FloatArray, FloatArray]:
-    """Pseudo-criticals in field units (psia, °R), with sour/inert corrections."""
+    sg: FloatOrArray, y_n2: FloatOrArray, y_co2: FloatOrArray, y_h2s: FloatOrArray
+) -> tuple[FloatOrArray, FloatOrArray]:
+    """Pseudo-criticals in field units (psia, °R), with sour/inert corrections.
+
+    For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
+    """
     y_nhc = y_n2 + y_co2 + y_h2s
     # Gravity of the hydrocarbon fraction only.
     sg_hc = _hydrocarbon_sg(sg, y_n2, y_co2, y_h2s)
@@ -160,7 +165,7 @@ def _pseudo_critical_field(
     # Wichert-Aziz correction for acid gases.
     a = y_co2 + y_h2s
     b = y_h2s
-    eps = 120.0 * (a**0.9 - a**1.6) + 15.0 * (b**0.5 - b**4.0)
+    eps = 120.0 * (a**0.9 - a**1.6) + 15.0 * (as_array(b) ** 0.5 - as_array(b) ** 4.0)
     tpc_c = tpc - eps
     ppc_c = ppc * tpc_c / (tpc + b * (1.0 - b) * eps)
     return ppc_c, tpc_c
@@ -237,24 +242,42 @@ _DAK: Final = (
 )  # fmt: skip
 
 
-def _dak_terms(tr: FloatArray) -> tuple[FloatArray, ...]:
+def _dak_terms(tr: FloatOrArray) -> tuple[FloatOrArray, ...]:
+    """Coefficients of the equation at a pseudo-reduced temperature, a float or an array."""
     a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, _ = _DAK
-    c1 = a1 + a2 / tr + a3 / tr**3 + a4 / tr**4 + a5 / tr**5
-    c2 = a6 + a7 / tr + a8 / tr**2
-    c3 = a9 * (a7 / tr + a8 / tr**2)
-    c4 = a10 / tr**3
+    t = as_array(tr)  # the powers are NumPy's, for a float as for an array
+    c1 = a1 + a2 / tr + a3 / t**3 + a4 / t**4 + a5 / t**5
+    c2 = a6 + a7 / tr + a8 / t**2
+    c3 = a9 * (a7 / tr + a8 / t**2)
+    c4 = a10 / t**3
     return c1, c2, c3, c4
 
 
+def _dak_z(
+    rho: FloatOrArray,
+    r2: FloatOrArray,
+    k: FloatOrArray,
+    e: FloatOrArray,
+    c: tuple[FloatOrArray, ...],
+) -> FloatOrArray:
+    """Compressibility factor of the equation at the reduced density ``rho``.
+
+    ``r2`` is ``rho**2``, ``k`` is ``1 + A11 rho**2`` and ``e`` is ``exp(−A11 rho**2)``:
+    the scan of the root has them ready for its densities.
+    """
+    c1, c2, c3, c4 = c
+    return 1.0 + c1 * rho + c2 * r2 - c3 * r2 * r2 * rho + c4 * r2 * k * e
+
+
 def _dak_residual(
-    rho: FloatArray, tr: FloatArray, pr: FloatArray, c: tuple[FloatArray, ...]
-) -> tuple[FloatArray, FloatArray]:
+    rho: FloatOrArray, tr: FloatOrArray, pr: FloatOrArray, c: tuple[FloatOrArray, ...]
+) -> tuple[FloatOrArray, FloatOrArray]:
     """Residual ``f(rho) = rho*Tr*z(rho) - 0.27*Pr`` and its derivative."""
     c1, c2, c3, c4 = c
     a11 = _DAK[10]
     r2 = rho * rho
     e = np.exp(-a11 * r2)
-    z = 1.0 + c1 * rho + c2 * r2 - c3 * r2 * r2 * rho + c4 * r2 * (1.0 + a11 * r2) * e
+    z = _dak_z(rho, r2, 1.0 + a11 * r2, e, c)
     f = rho * tr * z - 0.27 * pr
     dz = (
         c1
@@ -269,6 +292,20 @@ def _dak_residual(
 _SCAN_BLOCK: Final = 2048
 """States scanned at a time for the bracket of the root: the scan evaluates the equation
 at 600 densities for each of them, 10 MB per block and intermediate array."""
+_SCAN_RHO: Final = np.linspace(0.0, 3.0, 601)[1:]
+"""Reduced densities at which the equation is scanned."""
+_SCAN_RHO2: Final = _SCAN_RHO * _SCAN_RHO
+_SCAN_K: Final = 1.0 + _DAK[10] * _SCAN_RHO2
+_SCAN_E: Final = np.exp(-_DAK[10] * _SCAN_RHO2)
+"""What :func:`_dak_z` takes besides the densities of the scan."""
+for _scan in (_SCAN_RHO, _SCAN_RHO2, _SCAN_K, _SCAN_E):
+    _scan.setflags(write=False)
+
+
+def _dak_scan(pr: FloatOrArray, tr: FloatOrArray, c: tuple[FloatOrArray, ...]) -> NDArray[np.bool_]:
+    """Whether the residual is not negative at each density of the scan (last axis)."""
+    z = _dak_z(_SCAN_RHO, _SCAN_RHO2, _SCAN_K, _SCAN_E, c)
+    return np.asarray(_SCAN_RHO * tr * z - 0.27 * pr >= 0.0)
 
 
 def _dak_bracket(
@@ -279,20 +316,16 @@ def _dak_bracket(
     The equation is scanned on 600 densities in (0, 3]. The states are taken in blocks,
     so that the memory needed does not grow with their number.
     """
-    grid = np.linspace(0.0, 3.0, 601)[1:]
+    grid = _SCAN_RHO
     flat_p, flat_t = pr.ravel(), tr.ravel()
     flat_c = tuple(ci.ravel() for ci in c)
     lo, hi = np.empty(flat_p.size), np.empty(flat_p.size)
     found = np.empty(flat_p.size, dtype=bool)
     for start in range(0, flat_p.size, _SCAN_BLOCK):
         block = slice(start, start + _SCAN_BLOCK)
-        f_grid, _ = _dak_residual(
-            grid,
-            flat_t[block, None],
-            flat_p[block, None],
-            tuple(ci[block, None] for ci in flat_c),
+        sign_change = _dak_scan(
+            flat_p[block, None], flat_t[block, None], tuple(ci[block, None] for ci in flat_c)
         )
-        sign_change = f_grid >= 0.0
         found[block] = sign_change.any(axis=-1)
         k = np.argmax(sign_change, axis=-1)
         hi[block] = grid[k]
@@ -351,7 +384,7 @@ def z_factor_dranchuk_abou_kassem(
             CorrelationRangeWarning,
             stacklevel=2,
         )
-    c = _dak_terms(tr)
+    c = cast("tuple[FloatArray, ...]", _dak_terms(tr))
 
     lo, hi, found = _dak_bracket(pr, tr, c)
 
@@ -381,6 +414,44 @@ def z_factor_dranchuk_abou_kassem(
         )
     z = np.where(found, 0.27 * pr / (rho * tr), np.nan)
     return to_output(z)
+
+
+def _dak_single(
+    pr: float, tr: float, *, tolerance: float = 1e-12, max_iterations: int = 100
+) -> tuple[float, bool] | None:
+    """:func:`z_factor_dranchuk_abou_kassem` at one state, without its arrays.
+
+    The same scan, the same Newton steps and the same arithmetic, so the same bits.
+    Returns z and whether the state is outside the published range, for which that
+    function warns. None where it has something else to say: a pseudo-reduced pressure
+    or temperature that is not positive, no root, or no convergence.
+    """
+    if not (pr > 0.0 and tr > 0.0):
+        return None
+    outside = tr <= 1.0 or tr > 3.0 or pr >= 30.0
+    c = _dak_terms(tr)
+    sign_change = _dak_scan(pr, tr, c)
+    if not sign_change.any():
+        return None
+    k = int(np.argmax(sign_change))
+    hi = float(_SCAN_RHO[k])
+    lo = float(_SCAN_RHO[k - 1]) if k > 0 else 0.0
+    rho = 0.5 * (lo + hi)
+    for _ in range(max_iterations):
+        residual, slope = _dak_residual(rho, tr, pr, c)
+        f, df = float(residual), float(slope)
+        if f < 0.0:
+            lo = rho
+        if f >= 0.0:
+            hi = rho
+        new = rho - (f / df if df > 0.0 else math.inf)
+        if not math.isfinite(new) or new <= lo or new >= hi:
+            new = 0.5 * (lo + hi)
+        converged = abs(new - rho) <= tolerance
+        rho = float(new)
+        if converged:
+            return float(0.27 * pr / (rho * tr)), outside
+    return None
 
 
 def z_factor(
@@ -479,7 +550,12 @@ def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatO
     0.01106
     """
     p, t, za = as_array(pressure), as_array(temperature), as_array(z)
-    return to_output(units.P_STANDARD / units.T_STANDARD * za * t / p)
+    return to_output(as_array(_fvf_field(p, t, za)))
+
+
+def _fvf_field(p: FloatOrArray, t: FloatOrArray, z: FloatOrArray) -> FloatOrArray:
+    """Gas formation volume factor at ``p`` in Pa and ``t`` in K."""
+    return units.P_STANDARD / units.T_STANDARD * z * t / p
 
 
 def gas_density(
@@ -512,7 +588,14 @@ def gas_density(
     77.43
     """
     p, t, sg, za = as_array(pressure), as_array(temperature), as_array(gas_sg), as_array(z)
-    return to_output(p * AIR_MOLAR_MASS * sg / (za * R_GAS * t))
+    return to_output(as_array(_density_field(p, t, sg, za)))
+
+
+def _density_field(
+    p: FloatOrArray, t: FloatOrArray, sg: FloatOrArray, z: FloatOrArray
+) -> FloatOrArray:
+    """Gas density, kg/m³, at ``p`` in Pa and ``t`` in K."""
+    return p * AIR_MOLAR_MASS * sg / (z * R_GAS * t)
 
 
 def gas_viscosity_lee(
@@ -539,9 +622,16 @@ def gas_viscosity_lee(
     t_r = as_array(units.k_to_degr(temperature))
     sg = as_array(gas_sg)
     rho_gcc = as_array(gas_density(pressure, temperature, gas_sg, z)) * 1.0e-3
+    return to_output(as_array(_lee_field(t_r, sg, rho_gcc) * units.CP))
+
+
+def _lee_field(t_r: FloatOrArray, sg: FloatOrArray, rho_gcc: FloatOrArray) -> FloatOrArray:
+    """Gas viscosity, cP, at ``t_r`` in °R and a density of ``rho_gcc`` g/cm³.
+
+    For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
+    """
     m = 1.0e3 * AIR_MOLAR_MASS * sg  # g/mol
-    k = (9.4 + 0.02 * m) * t_r**1.5 / (209.0 + 19.0 * m + t_r)
+    k = (9.4 + 0.02 * m) * as_array(t_r) ** 1.5 / (209.0 + 19.0 * m + t_r)
     x = 3.5 + 986.0 / t_r + 0.01 * m
     y = 2.4 - 0.2 * x
-    mu_cp = 1.0e-4 * k * np.exp(x * rho_gcc**y)
-    return to_output(mu_cp * units.CP)
+    return 1.0e-4 * k * np.exp(x * rho_gcc**y)

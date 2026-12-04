@@ -187,18 +187,18 @@ def _sep_field(sep: Separator) -> tuple[float, float]:
     return float(units.pa_to_psi(sep.pressure)), float(units.k_to_degf(sep.temperature))
 
 
-def _gas_sg_100_vazquez(gas_sg: FloatArray, api: FloatArray, sep: Separator) -> FloatArray:
+def _gas_sg_100_vazquez(gas_sg: FloatOrArray, api: FloatOrArray, sep: Separator) -> FloatArray:
     p_sep, t_sep = _sep_field(sep)
     factor = 1.0 + 5.912e-5 * api * t_sep * np.log10(p_sep / 114.7)
     return np.asarray(gas_sg * factor, dtype=np.float64)
 
 
-def _gas_sg_100_kartoatmodjo(gas_sg: FloatArray, api: FloatArray, sep: Separator) -> FloatArray:
+def _gas_sg_100_kartoatmodjo(gas_sg: FloatOrArray, api: FloatOrArray, sep: Separator) -> FloatArray:
     p_sep, t_sep = _sep_field(sep)
     if t_sep <= 0.0:
         msg = "Kartoatmodjo-Schmidt requires a separator temperature above 0 °F"
         raise InvalidInputError(msg)
-    factor = 1.0 + 0.1595 * api**0.4078 * t_sep**-0.2466 * np.log10(p_sep / 114.7)
+    factor = 1.0 + 0.1595 * as_array(api) ** 0.4078 * t_sep**-0.2466 * np.log10(p_sep / 114.7)
     return np.asarray(gas_sg * factor, dtype=np.float64)
 
 
@@ -221,7 +221,7 @@ _LASATER_API: Final = np.array([52.114, 44.306, 38.303, 33.107, 28.681, 23.676, 
 _LASATER_MO: Final = np.array([151.59, 200.74, 251.42, 303.12, 350.84, 402.01, 452.66, 488.73])
 
 
-def _lasater_mo(api: FloatArray) -> FloatArray:
+def _lasater_mo(api: FloatOrArray) -> FloatArray:
     return interp1(api, _LASATER_API, _LASATER_MO)
 
 
@@ -229,7 +229,12 @@ def _lasater_mo(api: FloatArray) -> FloatArray:
 # Solution gas-oil ratio
 # --------------------------------------------------------------------------- #
 def _rs_field(
-    method: str, p: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, sep: Separator
+    method: str,
+    p: FloatOrArray,
+    t: FloatOrArray,
+    api: FloatOrArray,
+    sg: FloatOrArray,
+    sep: Separator,
 ) -> FloatArray:
     """Solution GOR in scf/STB from p [psia], t [°F]."""
     if method == "standing":
@@ -256,13 +261,15 @@ def _rs_field(
         c1 = np.where(heavy, 0.0362, 0.0178)
         c2 = np.where(heavy, 1.0937, 1.1870)
         c3 = np.where(heavy, 25.7240, 23.9310)
-        return np.asarray(c1 * sg100 * p**c2 * np.exp(c3 * api / (t + 459.67)))
+        return np.asarray(c1 * sg100 * as_array(p) ** c2 * np.exp(c3 * api / (t + 459.67)))
     if method == "glaso":
         # Exact inverse of Glasø's bubble-point equation (see _pb_field); Glasø's paper
         # prints the rounded form 2.8869 - (14.1811 - 3.3093 log p)^0.5.
         ga, gb, gc = 0.30218, 1.7447, 1.7669
         x = (gb - np.sqrt(gb * gb + 4.0 * ga * (gc - np.log10(p)))) / (2.0 * ga)
-        return np.asarray(sg * (api**0.989 / t**0.172 * 10.0**x) ** (1.0 / 0.816))
+        return np.asarray(
+            sg * (as_array(api) ** 0.989 / as_array(t) ** 0.172 * 10.0**x) ** (1.0 / 0.816)
+        )
     if method == "kartoatmodjo_schmidt":
         sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
         heavy = api <= 30.0
@@ -270,7 +277,7 @@ def _rs_field(
         b = np.where(heavy, 0.7972, 0.7587)
         c = np.where(heavy, 1.0014, 1.0937)
         d = np.where(heavy, 13.1405, 11.2895)
-        return np.asarray(a * sg100**b * p**c * 10.0 ** (d * api / (t + 459.67)))
+        return np.asarray(a * sg100**b * as_array(p) ** c * 10.0 ** (d * api / (t + 459.67)))
     raise _unknown("solution GOR", method)
 
 
@@ -332,7 +339,12 @@ def solution_gor(
 # Bubble-point pressure
 # --------------------------------------------------------------------------- #
 def _pb_field(
-    method: str, rs: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, sep: Separator
+    method: str,
+    rs: FloatOrArray,
+    t: FloatOrArray,
+    api: FloatOrArray,
+    sg: FloatOrArray,
+    sep: Separator,
 ) -> FloatArray:
     """Bubble-point pressure in psia from Rs [scf/STB], t [°F]."""
     if method == "standing":
@@ -360,7 +372,7 @@ def _pb_field(
         c3 = np.where(heavy, 25.7240, 23.9310)
         return np.asarray((rs / (c1 * sg100 * np.exp(c3 * api / (t + 459.67)))) ** (1.0 / c2))
     if method == "glaso":
-        pb_star = (rs / sg) ** 0.816 * t**0.172 / api**0.989
+        pb_star = (rs / sg) ** 0.816 * as_array(t) ** 0.172 / as_array(api) ** 0.989
         lg = np.log10(pb_star)
         return np.asarray(10.0 ** (1.7669 + 1.7447 * lg - 0.30218 * lg**2))
     if method == "kartoatmodjo_schmidt":
@@ -428,7 +440,12 @@ def bubble_point_pressure(
 # Saturated oil formation volume factor
 # --------------------------------------------------------------------------- #
 def _bo_field(
-    method: str, rs: FloatArray, t: FloatArray, api: FloatArray, sg: FloatArray, sep: Separator
+    method: str,
+    rs: FloatOrArray,
+    t: FloatOrArray,
+    api: FloatOrArray,
+    sg: FloatOrArray,
+    sep: Separator,
 ) -> FloatArray:
     sgo = 141.5 / (131.5 + api)
     if method == "standing":
@@ -448,7 +465,7 @@ def _bo_field(
         bo = 1.0 + 10.0 ** (-6.58511 + 2.91329 * yl - 0.27683 * yl**2)
     elif method == "kartoatmodjo_schmidt":
         sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
-        f = rs**0.755 * sg100**0.25 * sgo**-1.5 + 0.45 * t
+        f = as_array(rs) ** 0.755 * sg100**0.25 * sgo**-1.5 + 0.45 * t
         bo = 0.98496 + 0.0001 * f**1.5
     else:
         raise _unknown("oil FVF", method)
@@ -1004,7 +1021,7 @@ def oil_compressibility(
     return units.per_psi_to_per_pa(co)
 
 
-def _dead_oil_compressibility_field(t: FloatArray, api: FloatArray) -> FloatArray:
+def _dead_oil_compressibility_field(t: FloatOrArray, api: FloatOrArray) -> FloatArray:
     """Compressibility of gas-free crude oil, 1/psi, at ``t`` in °F (see the public one)."""
     rho60 = 141.5 / (131.5 + api) * _WATER_DENSITY_60F
     f = np.exp(-1.9947 + 0.00013427 * t + (793920.0 + 2326.0 * t) / rho60**2)
@@ -1091,13 +1108,18 @@ def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
     """
     api_a = as_array(api)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
-    return to_output((api_a + 12.5) / 50.0 - 3.5715e-6 * api_a * rs_f)
+    return to_output(as_array(_katz_field(api_a, rs_f)))
+
+
+def _katz_field(api: FloatOrArray, rs: FloatOrArray) -> FloatOrArray:
+    """Gravity of the dissolved gas from ``rs`` in scf/STB (see the public function)."""
+    return (api + 12.5) / 50.0 - 3.5715e-6 * api * rs
 
 
 # --------------------------------------------------------------------------- #
 # Dead-oil viscosity
 # --------------------------------------------------------------------------- #
-def _sg_at_temperature(sgo: FloatArray, t: FloatArray) -> FloatArray:
+def _sg_at_temperature(sgo: FloatOrArray, t: FloatOrArray) -> FloatArray:
     """Oil density at temperature ``t`` [°F] relative to water at 60 °F.
 
     Volume correction factor of ASTM D1250 / API MPMS 11.1 (1980) for generalized crude
@@ -1135,7 +1157,7 @@ def _astm_dz(nu: FloatArray) -> FloatArray:
     return np.asarray(1.0 + c - d + e - f + g - h)
 
 
-def _astm_nu_from_z(z: FloatArray) -> FloatArray:
+def _astm_nu_from_z(z: FloatArray, *, stacklevel: int) -> FloatArray:
     """Invert ``Z(ν)`` by Newton's method (ν in cSt)."""
     nu = np.maximum(z - 0.7, 0.21)
     for _ in range(100):
@@ -1144,29 +1166,40 @@ def _astm_nu_from_z(z: FloatArray) -> FloatArray:
         if np.all(np.abs(nu_new - nu) <= 1e-12 * np.maximum(nu, 1.0)):
             return np.asarray(nu_new)
         nu = nu_new
-    warnings.warn("ASTM D341 inversion did not converge", ConvergenceWarning, stacklevel=3)
+    warnings.warn("ASTM D341 inversion did not converge", ConvergenceWarning, stacklevel=stacklevel)
     return np.asarray(nu)
 
 
 def _astm_d341_interp(
-    nu1: FloatArray, t1_r: FloatArray, nu2: FloatArray, t2_r: FloatArray, t_r: FloatArray
+    nu1: FloatArray,
+    t1_r: FloatOrArray,
+    nu2: FloatArray,
+    t2_r: FloatOrArray,
+    t_r: FloatOrArray,
+    *,
+    stacklevel: int,
 ) -> FloatArray:
-    """Kinematic viscosity at ``t_r`` from two points, ASTM D341 (absolute temperatures)."""
+    """Kinematic viscosity at ``t_r`` from two points, ASTM D341 (absolute temperatures).
+
+    ``stacklevel`` is that of the warnings, counted from here.
+    """
     if np.any(np.minimum(nu1, nu2) < 0.21):
         warnings.warn(
             "ASTM D341 is defined for kinematic viscosities of 0.21 cSt and above",
             CorrelationRangeWarning,
-            stacklevel=3,
+            stacklevel=stacklevel,
         )
     ll1 = np.log10(np.log10(_astm_z(nu1)))
     ll2 = np.log10(np.log10(_astm_z(nu2)))
     b = (ll1 - ll2) / (np.log10(t2_r) - np.log10(t1_r))
     a = ll1 + b * np.log10(t1_r)
     z = 10.0 ** (10.0 ** (a - b * np.log10(t_r)))
-    return _astm_nu_from_z(np.asarray(z))
+    return _astm_nu_from_z(np.asarray(z), stacklevel=stacklevel + 1)
 
 
-def _singh_kinematic(nu1: FloatArray, t1_c: FloatArray, t_c: FloatArray) -> FloatArray:
+def _singh_kinematic(
+    nu1: FloatArray, t1_c: FloatOrArray, t_c: FloatOrArray, *, stacklevel: int = 3
+) -> FloatArray:
     """One-point kinematic viscosity (cSt) of Puttagunta et al., temperatures in °C.
 
     ``log10 ν = b (310.93/T)^S − 0.8696`` with ``S = 0.28008 b + 1.618`` and T in K, as
@@ -1187,17 +1220,17 @@ def _singh_kinematic(nu1: FloatArray, t1_c: FloatArray, t_c: FloatArray) -> Floa
         if done:
             break
     else:
-        warnings.warn("Singh viscosity iteration did not converge", ConvergenceWarning, 3)
+        warnings.warn("Singh viscosity iteration did not converge", ConvergenceWarning, stacklevel)
     s = ss * b + is_
     return np.asarray(10.0 ** (b * (310.93 / (t_c + 273.15)) ** s - c))
 
 
-def _clamp_api(api: FloatArray, name: str) -> FloatArray:
+def _clamp_api(api: FloatOrArray, name: str, *, stacklevel: int) -> FloatArray:
     if np.any(api < 10.0):
         warnings.warn(
             f"{name} dead-oil viscosity is not valid below 10 °API; 11 °API is used instead",
             CorrelationRangeWarning,
-            stacklevel=3,
+            stacklevel=stacklevel,
         )
     return np.asarray(np.where(api < 10.0, 11.0, api))
 
@@ -1210,7 +1243,7 @@ _FAHRENHEIT_METHODS: Final = {
 """Dead-oil viscosity correlations written in the temperature in °F, and their names."""
 
 
-def _fahrenheit_viscosity(method: str, t: FloatArray, api: FloatArray) -> FloatArray:
+def _fahrenheit_viscosity(method: str, t: FloatOrArray, api: FloatArray) -> FloatArray:
     """Dead-oil viscosity, cP, of a correlation written in the temperature ``t`` in °F.
 
     Beggs-Robinson, Egbogah-Ng and Glasø are a power or a logarithm of that temperature,
@@ -1220,12 +1253,14 @@ def _fahrenheit_viscosity(method: str, t: FloatArray, api: FloatArray) -> FloatA
     """
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         if method == "beggs_robinson":
-            x = 10.0 ** (3.0324 - 0.02023 * api) * t**-1.163
+            x = 10.0 ** (3.0324 - 0.02023 * api) * as_array(t) ** -1.163
             mu_cp = 10.0**x - 1.0
         elif method == "egbogah_ng":
             mu_cp = 10.0 ** (10.0 ** (1.8653 - 0.025086 * api - 0.5644 * np.log10(t))) - 1.0
         else:
-            mu_cp = 3.141e10 * t**-3.444 * np.log10(api) ** (10.313 * np.log10(t) - 36.447)
+            mu_cp = (
+                3.141e10 * as_array(t) ** -3.444 * np.log10(api) ** (10.313 * np.log10(t) - 36.447)
+            )
     undefined = ~np.isfinite(mu_cp) & ~np.isnan(t) & ~np.isnan(api)
     if np.any(undefined):
         worst = float(units.degf_to_k(np.max(np.broadcast_to(t, undefined.shape)[undefined])))
@@ -1351,11 +1386,36 @@ def dead_oil_viscosity(
     """
     method = resolve("dead-oil viscosity", method, DeadOilViscosityMethod)
     t = as_array(units.k_to_degf(temperature))
-    api_a = as_array(api)
+    mu_cp = _dead_viscosity_field(
+        method,
+        t,
+        as_array(api),
+        pour_point=pour_point,
+        reference=reference,
+        kinematic=kinematic,
+        stacklevel=3,  # the caller of this function
+    )
+    return units.cp_to_pa_s(mu_cp)
 
+
+def _dead_viscosity_field(
+    method: str,
+    t: FloatOrArray,
+    api: FloatOrArray,
+    *,
+    pour_point: ArrayLike | None,
+    reference: tuple[tuple[float, float], ...] | None,
+    kinematic: bool,
+    stacklevel: int,
+) -> FloatOrArray:
+    """Dead-oil viscosity, cP, at ``t`` in °F (see :func:`dead_oil_viscosity`).
+
+    For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
+    ``stacklevel`` is that of the warnings, counted from here.
+    """
     if method in ("astm_d341", "singh"):
         reference = _points_used(method, reference)
-        sgo = 141.5 / (131.5 + api_a)
+        sgo = 141.5 / (131.5 + api)
         sgo_t = _sg_at_temperature(sgo, t)
 
         def to_cst(t_ref_k: float, visc: float) -> tuple[FloatArray, FloatArray]:
@@ -1368,16 +1428,20 @@ def dead_oil_viscosity(
         nu1, t1 = to_cst(*reference[0])
         if method == "astm_d341":
             nu2, t2 = to_cst(*reference[1])
-            nu = _astm_d341_interp(nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67)
+            nu = _astm_d341_interp(
+                nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67, stacklevel=stacklevel + 1
+            )
         else:
-            nu = _singh_kinematic(nu1, (t1 - 32.0) / 1.8, (t - 32.0) / 1.8)
-        mu_cp = nu * sgo_t
-    elif method == "beal":
-        a_api = _clamp_api(api_a, "Beal")
+            nu = _singh_kinematic(
+                nu1, (t1 - 32.0) / 1.8, (t - 32.0) / 1.8, stacklevel=stacklevel + 1
+            )
+        return nu * sgo_t
+    if method == "beal":
+        a_api = _clamp_api(api, "Beal", stacklevel=stacklevel + 1)
         a = 10.0 ** (0.43 + 8.33 / a_api)
-        mu_cp = (0.32 + 1.8e7 / a_api**4.53) * (360.0 / (t + 200.0)) ** a
-    elif method in _FAHRENHEIT_METHODS:
-        a_api = _clamp_api(api_a, _FAHRENHEIT_METHODS[method])
+        return (0.32 + 1.8e7 / a_api**4.53) * (360.0 / (t + 200.0)) ** a
+    if method in _FAHRENHEIT_METHODS:
+        a_api = _clamp_api(api, _FAHRENHEIT_METHODS[method], stacklevel=stacklevel + 1)
         mu_cp = _fahrenheit_viscosity(method, t, a_api)
         if method == "beggs_robinson" and np.any((t < _BR_T_MIN) | (t > _BR_T_MAX)):
             warnings.warn(
@@ -1385,9 +1449,10 @@ def dead_oil_viscosity(
                 "to 419.3 K), the temperatures of its data; below them it rises steeply "
                 "(thousands of Pa·s for a heavy oil at 10 °C)",
                 CorrelationRangeWarning,
-                stacklevel=2,
+                stacklevel=stacklevel,
             )
-    elif method == "egbogah_ng_pour_point":
+        return mu_cp
+    if method == "egbogah_ng_pour_point":
         if pour_point is None:
             msg = "method 'egbogah_ng_pour_point' needs pour_point"
             raise InvalidInputError(msg)
@@ -1396,13 +1461,11 @@ def dead_oil_viscosity(
         if np.any(tc <= tp):
             msg = "temperature must be above the pour point for Egbogah-Ng"
             raise InvalidInputError(msg)
-        sgo = 141.5 / (131.5 + api_a)
+        sgo = 141.5 / (131.5 + api)
         a = -1.7095 - 0.0087917 * tp + 2.7523 * sgo
         b = -1.2943 + 0.0033214 * tp + 0.9581957 * sgo
-        mu_cp = 10.0 ** (10.0 ** (a + b * np.log10(tc - tp))) - 1.0
-    else:
-        raise _unknown("dead-oil viscosity", method)
-    return units.cp_to_pa_s(mu_cp)
+        return 10.0 ** (10.0 ** (a + b * np.log10(tc - tp))) - 1.0
+    raise _unknown("dead-oil viscosity", method)
 
 
 # --------------------------------------------------------------------------- #
@@ -1458,24 +1521,35 @@ def live_oil_viscosity(
     method = resolve("live-oil viscosity", method, LiveOilViscosityMethod)
     mu_od = as_array(units.pa_s_to_cp(dead_viscosity))
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    # stacklevel: the caller of this function
+    return units.cp_to_pa_s(_live_viscosity_field(method, mu_od, rs_f, stacklevel=3))
+
+
+def _live_viscosity_field(
+    method: str, mu_od: FloatOrArray, rs: FloatOrArray, *, stacklevel: int
+) -> FloatArray:
+    """Gas-saturated oil viscosity, cP, from that of the dead oil in cP and Rs in scf/STB.
+
+    For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
+    ``stacklevel`` is that of the warning, counted from here.
+    """
     if method == "chew_connally":
-        if np.any(rs_f > _CC_RS_MAX):
+        if np.any(rs > _CC_RS_MAX):
             warnings.warn(
                 "Chew & Connally used above Rs = 1600 scf/STB (the end of its table); "
                 "A and b are extrapolated",
                 CorrelationRangeWarning,
-                stacklevel=2,
+                stacklevel=stacklevel,
             )
-        rs_t = np.minimum(rs_f, _CC_RS_LIMIT)
+        rs_t = np.minimum(rs, _CC_RS_LIMIT)
         a = interp1(rs_t, _CC_RS, _CC_A)
         b = interp1(rs_t, _CC_RS, _CC_B)
     elif method == "beggs_robinson":
-        a = 10.715 * (rs_f + 100.0) ** -0.515
-        b = 5.44 * (rs_f + 150.0) ** -0.338
+        a = 10.715 * (rs + 100.0) ** -0.515
+        b = 5.44 * (rs + 150.0) ** -0.338
     else:
         raise _unknown("live-oil viscosity", method)
-    mu = np.where(rs_f > 0.0, a * mu_od**b, np.where(np.isnan(rs_f), np.nan, mu_od))
-    return units.cp_to_pa_s(mu)
+    return np.where(rs > 0.0, a * as_array(mu_od) ** b, np.where(np.isnan(rs), np.nan, mu_od))
 
 
 def undersaturated_oil_viscosity(
@@ -1511,13 +1585,24 @@ def undersaturated_oil_viscosity(
     mu_ob = as_array(units.pa_s_to_cp(saturated_viscosity))
     p = as_array(units.pa_to_psi(pressure))
     pb = as_array(units.pa_to_psi(bubble_point))
+    return units.cp_to_pa_s(_undersaturated_viscosity_field(method, mu_ob, p, pb))
+
+
+def _undersaturated_viscosity_field(
+    method: str, mu_ob: FloatOrArray, p: FloatOrArray, pb: FloatOrArray
+) -> FloatArray:
+    """Oil viscosity, cP, at ``p`` from that at the bubble point ``pb`` (cP, psia).
+
+    For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
+    """
     if method == "beal":
-        mu = mu_ob + (0.024 * mu_ob**1.6 + 0.038 * mu_ob**0.56) * (p - pb) / 1000.0
+        beal = 0.024 * as_array(mu_ob) ** 1.6 + 0.038 * as_array(mu_ob) ** 0.56
+        mu = mu_ob + beal * (p - pb) / 1000.0
     elif method == "vazquez_beggs":
-        m = 2.6 * p**1.187 * 10.0 ** (-3.9e-5 * p - 5.0)
+        m = 2.6 * as_array(p) ** 1.187 * 10.0 ** (-3.9e-5 * p - 5.0)
         mu = mu_ob * (p / pb) ** m
     else:
         raise _unknown("undersaturated viscosity", method)
     mu = np.where(p > pb, mu, mu_ob)
     # Without a pressure or a bubble point the oil is neither above it nor below.
-    return units.cp_to_pa_s(np.where(np.isnan(p) | np.isnan(pb), np.nan, mu))
+    return np.where(np.isnan(p) | np.isnan(pb), np.nan, mu)

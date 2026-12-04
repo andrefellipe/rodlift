@@ -664,6 +664,30 @@ All notable changes to this project are documented here. The format follows
   the function `hasan_kabir` no longer warns when called directly, and through
   `pressure_gradient` the method now also warns in a pipe more than 45° from the
   vertical.
+- **The fluid at one pressure and temperature takes a sixth of the time** (#77). A
+  traverse evaluates the fluid at one state at a time, and `BlackOil.properties` did
+  that with the arrays that it uses for many states: about 0.2 ms a state, 83 % of the
+  time of a traverse. A pressure and a temperature given as two plain numbers now take a
+  path without arrays, and so do `liquid_viscosity` and `liquid_surface_tension`, which
+  a traverse calls at every point. **No number changes.** The two paths call the same
+  equations, each written once, and give the same values to the last bit, the same
+  warnings at the same lines and the same errors. The tests compare the two paths for
+  every method of every property, and the scalars, arrays, traverses and operating
+  points of this version were compared with those of the one before it. On one machine,
+  a state of oil, water and gas goes from 223 to 29 µs below its bubble point and from
+  215 to 41 µs above it, and `liquid_surface_tension` from 18 to 0.7 µs; a traverse of
+  a 2,000 m well from 86 to 16 ms with `hagedorn_brown_modified`, from 48 to 9 ms with
+  `beggs_brill` and from 99 to 27 ms with `duns_ros`; `operating_point` with such a
+  well from 3.0 to 0.55 s. An array of 1,000 states takes 3.4 µs a state, where it took
+  5.0. The path on arrays, at about its former cost, still serves a subclass of
+  `BlackOil` (which may have changed any part of the calculation), a fluid with a
+  `PVTTable`, a state outside 5 kPa to 1 GPa or 200 to 700 K, and a state at which it
+  warns of a chart read beyond its end or of a z-factor outside its range. A fluid
+  tabulated on a grid of pressures and temperatures, the other way considered, was not
+  taken: reading a table would have changed the numbers. One error changes: a fraction
+  (the water fraction of `liquid_viscosity`, for instance) given as an integer too large
+  for a float is refused with `InvalidInputError`, like any other value outside 0 to 1,
+  where it raised `OverflowError`.
 - **Memory of `z_factor`** (#139). The search for the root scanned 600 densities for
   every state at once, 24 kB per state: 2.4 GB for 100,000 pressures. The states are
   now scanned in blocks, and the same call needs 77 MB and takes 0.4 s instead of

@@ -50,8 +50,21 @@ from rodlift import units
 from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import check_pressure, check_temperature, require_finite
-from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError, RodliftWarning
+from rodlift._validate import (
+    _P_MAX,
+    _P_MIN,
+    _T_MAX,
+    _T_MIN,
+    check_pressure,
+    check_temperature,
+    require_finite,
+)
+from rodlift.exceptions import (
+    CorrelationRangeWarning,
+    InvalidInputError,
+    RodliftError,
+    RodliftWarning,
+)
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
 from rodlift.pvt import water as _water
@@ -85,6 +98,41 @@ _TABLE_BO_RISE: Final = 1e-9
 """Relative rise of a PVT table's Bo between two pressures above its bubble point from
 which the table is reported: an undersaturated oil is compressed, and anything above
 rounding is a rise."""
+_LEFT_TO_PROPERTIES: Final = (ArithmeticError, ValueError, TypeError, Warning, RodliftError)
+"""What sends a single state from :meth:`BlackOil._single_state` back to
+:meth:`BlackOil.properties`: an error of the fluid model, a warning that the caller
+turned into an error, and what floats raise where arrays give ``inf`` or NaN (a division
+by zero, an overflow, a complex power)."""
+
+
+def _dissolved_sg_limit(
+    total: float, free: FloatOrArray, dissolved: FloatOrArray, sgg: float, light: float
+) -> FloatOrArray:
+    """Gravity of the dissolved gas at which that of the free gas is ``light``.
+
+    Eq. B-35 of Brill & Mukherjee (1999) solved for γ_gd (see
+    :meth:`BlackOil._gas_gravities`); ``total``, ``free`` and ``dissolved`` are the gas
+    per unit of produced liquid, and ``sgg`` the gravity of all of it.
+    """
+    return (total * sgg - light * free) / dissolved
+
+
+def _free_gas_sg(
+    total: float, free: FloatOrArray, dissolved: FloatOrArray, sgg: float, sggd: FloatOrArray
+) -> FloatOrArray:
+    """Gravity of the free gas by material balance (Eq. B-35 of Brill & Mukherjee 1999)."""
+    return (total * sgg - dissolved * sggd) / free
+
+
+def _in_situ_density(
+    sg: float, gas: FloatOrArray, gas_sg: FloatOrArray, fvf: FloatOrArray
+) -> FloatOrArray:
+    """Density of a liquid of standard gravity ``sg`` with its gas in solution, kg/m³.
+
+    ``gas`` is the gas in solution (m³/m³), ``gas_sg`` its gravity and ``fvf`` the
+    formation volume factor of the liquid.
+    """
+    return (WATER_DENSITY_STANDARD * sg + AIR_DENSITY_STANDARD * gas * gas_sg) / fvf
 
 
 @dataclass(frozen=True, slots=True)
@@ -419,7 +467,8 @@ class BlackOil:
             raise InvalidInputError(msg)
         if self._produces_gas:
             composition = (as_array(x) for x in (self.gas_sg, *impurities))
-            _gas._check_hydrocarbon_sg(_gas._hydrocarbon_sg(*composition), stacklevel=4)
+            sg_hc = as_array(_gas._hydrocarbon_sg(*composition))
+            _gas._check_hydrocarbon_sg(sg_hc, stacklevel=4)
         self._check_viscosity_data()
         if self.pvt_table is not None:
             tab = self.pvt_table
@@ -697,16 +746,42 @@ class BlackOil:
         sggd = np.maximum(sggd, sgg)
         # Material-balance limit so that Eq. B-35 gives γ_gf ≥ γ_min (Eq. B-34).
         safe = np.where(dissolved > 0.0, dissolved, 1.0)
-        sggd_max = np.where(dissolved > 0.0, (total * sgg - light * free) / safe, np.inf)
+        limit = _dissolved_sg_limit(total, free, safe, sgg, light)
+        sggd_max = np.where(dissolved > 0.0, limit, np.inf)
         sggd = np.minimum(sggd, np.maximum(sggd_max, sgg))
-        num = total * sgg - dissolved * sggd
         no_free = free <= _NO_FREE_GAS * total
         den = np.where(no_free, 1.0, free)
         # Eq. B-34: γ_gt ≥ γ_gf ≥ γ_min. Given the limit above this only guards round-off.
-        sggf = np.maximum(np.minimum(num / den, sgg), light)
+        balance = _free_gas_sg(total, den, dissolved, sgg, sggd)
+        sggf = np.maximum(np.minimum(balance, sgg), light)
         sggf = np.where(no_free, sgg, sggf)
         sggd = np.where(no_free, sgg, sggd)
         return sggf, sggd
+
+    def _gas_gravities_point(self, rs: float, rw: float) -> tuple[float, float]:
+        """:meth:`_gas_gravities` for one state: the same balance, with comparisons.
+
+        Each comparison keeps a NaN as ``np.maximum`` and ``np.minimum`` do.
+        """
+        fw = self.water_cut
+        fo = 1.0 - fw
+        sgg = self.gas_sg
+        total = fo * self.gor
+        dissolved = rs * fo + rw * fw
+        free = total - dissolved
+        if free <= _NO_FREE_GAS * total:
+            return float(sgg), float(sgg)
+        light = self._lightest_gas_sg
+        sggd = float(_oil._katz_field(self.api, rs / units.SCF_PER_STB))
+        sggd = sgg if sggd < sgg else sggd
+        if dissolved > 0.0:
+            limit = float(_dissolved_sg_limit(total, free, dissolved, sgg, light))
+            limit = sgg if limit < sgg else limit
+            sggd = limit if limit < sggd or math.isnan(limit) else sggd
+        sggf = float(_free_gas_sg(total, free, dissolved, sgg, sggd))
+        sggf = sgg if sgg < sggf else sggf
+        sggf = light if sggf < light else sggf
+        return float(sggf), float(sggd)
 
     def _oil_viscosity(
         self, p: FloatArray, t: FloatArray, pb: FloatArray, rs: FloatArray
@@ -754,6 +829,203 @@ class BlackOil:
                 warnings.warn(w.message, w.category, stacklevel=3)
         return mu_w
 
+    # ------------------------------------------------------------------ #
+    def _single_state(self, p: float, t: float) -> FluidProperties | None:
+        """:meth:`properties` at one pressure and temperature, without its arrays.
+
+        A traverse evaluates the fluid at one state at a time, hundreds of times, and
+        most of the time of :meth:`properties` at one state goes into the arrays that it
+        does not need there. This path gives the same numbers, bit for bit, in a fraction
+        of that time:
+
+        * it calls the same kernels, the functions ``_..._field`` of
+          :mod:`rodlift.pvt.oil`, :mod:`rodlift.pvt.gas` and :mod:`rodlift.pvt.water`,
+          with floats. Each equation is written once;
+        * what :meth:`properties` does between them with ``np.where``, ``np.clip`` and
+          the like is done here with comparisons, and the unit conversions with the same
+          multiplications and divisions: all of them exact, or rounded the same way;
+        * an operation that is not rounded exactly (a power, a logarithm, an
+          exponential) is made by the same function on the same values. The logarithms
+          and exponentials of the kernels are NumPy's for a float too. A power of a float
+          is the C library's and that of an array may be NumPy's own, which need not
+          round alike: where :meth:`properties` hands a kernel an array of one state and
+          the kernel raises it to a power, the kernel does so on ``as_array`` of that
+          argument, so that the power is NumPy's here as well. What the kernel computes
+          from such an array is a single number on both paths, and its powers the C
+          library's on both.
+
+        ``tests/pvt/test_single_state.py`` holds the two paths to the same bits and the
+        same warnings, and the kernels to that rule.
+
+        Returns None for :meth:`properties` to take over, where it has more to do than
+        to compute: a subclass, which may have changed any part of what it does, a PVT
+        table, a pressure or a temperature that it refuses or reports,
+        a warning that it issues from its own lines (a chart read beyond its end, the
+        z-factor outside its range), an error, or a property that is not finite. The
+        warnings that it issues at the line of its caller, those of the compressibility
+        and of the viscosities, are issued here in the same way.
+        """
+        if type(self) is not BlackOil or self.pvt_table is not None:
+            return None
+        if not (_P_MIN <= p <= _P_MAX and _T_MIN <= t <= _T_MAX):
+            return None
+        p, t = float(p), float(t)
+        p_f = p / units.PSI  # psia
+        t_f = t * 1.8 - 459.67  # °F
+        try:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", CorrelationRangeWarning)
+                pb, rs_sat = self._single_saturation(p, t_f)
+                if caught:  # issued by properties from its own lines, or not at all
+                    return None
+                pb_f = pb / units.PSI
+                rs, bo, co = self._single_oil_volume(p, pb, t_f, rs_sat)
+                mu_od, mu_o = self._single_oil_viscosity(p_f, pb_f, t_f, rs)
+                from_oil = len(caught)
+                rw, bw, mu_w = self._single_water(p_f, t_f, rs)
+                from_water = len(caught)
+                gas = self._single_gas(p, t, rs, rw)
+                if gas is None:
+                    return None
+                sggd = gas[1]
+                rho_o = float(_in_situ_density(self.oil_sg, rs, sggd, bo))
+                rho_w = float(_in_situ_density(self.water_sg, rw, sggd, bw))
+        except _LEFT_TO_PROPERTIES:
+            return None
+        values = (pb, rs, bo, co, mu_od, mu_o, rho_o, rw, bw, mu_w, rho_w, *gas)
+        if not math.isfinite(sum(values[:3]) + sum(values[4:])) or (math.isnan(co) is not (p < pb)):
+            return None
+        if caught:
+            # Those of the oil are not issued for water alone, nor that of the water
+            # viscosity without water; anything later is not issued from this line.
+            if len(caught) > from_water or (from_oil and not self._produces_oil):
+                return None
+            for w in caught[: from_water if self.water_cut > 0.0 else from_oil]:
+                warnings.warn(w.message, w.category, stacklevel=3)
+        return FluidProperties(*values)
+
+    def _single_saturation(self, p: float, t_f: float) -> tuple[float, float]:
+        """Bubble point (Pa) and gas in solution on the saturation curve (m³/m³).
+
+        ``p`` in Pa and ``t_f`` in °F. The kernels are given the fluid as
+        :meth:`properties` gives it to them, here and in the methods that follow.
+        """
+        gor = float(self.gor)
+        if gor <= 0.0:
+            return units.P_STANDARD, 0.0
+        method, api, sg, sep = self.correlations.solution_gor, self.api, self.gas_sg, self.separator
+        psi, scf = units.PSI, units.SCF_PER_STB
+        pb = float(_oil._pb_field(method, gor / scf, t_f, api, sg, sep)) * psi
+        pb = units.P_STANDARD if pb < units.P_STANDARD else pb
+        p_sat = p if p < pb else pb
+        rs_sat = float(_oil._rs_field(method, p_sat / psi, t_f, api, sg, sep)) * scf
+        return pb, 0.0 if rs_sat < 0.0 else gor if rs_sat > gor else rs_sat
+
+    def _single_oil_volume(
+        self, p: float, pb: float, t_f: float, rs_sat: float
+    ) -> tuple[float, float, float]:
+        """Gas in solution (m³/m³), volume factor and compressibility (1/Pa) of the oil.
+
+        On the saturation curve below the bubble point ``pb``, where the compressibility
+        is NaN, and compressed from it above. ``p`` and ``pb`` in Pa, ``t_f`` in °F.
+        """
+        method, api, sg, sep = self.correlations.oil_fvf, self.api, self.gas_sg, self.separator
+        psi, scf = units.PSI, units.SCF_PER_STB
+        if p < pb:
+            return rs_sat, float(_oil._bo_field(method, rs_sat / scf, t_f, api, sg, sep)), math.nan
+        gor = float(self.gor)
+        gor_f = gor / scf
+        co, compression = self._single_compression(p / psi, pb / psi, t_f, gor_f)
+        bob = float(_oil._bo_field(method, gor_f, t_f, api, sg, sep))
+        return gor, bob * float(np.exp(-compression)), co
+
+    def _single_oil_viscosity(
+        self, p_f: float, pb_f: float, t_f: float, rs: float
+    ) -> tuple[float, float]:
+        """Viscosity of the gas-free oil and of the oil, Pa·s (psia, °F and m³/m³)."""
+        c = self.correlations
+        cp = units.CP
+        dead = _oil._dead_viscosity_field(
+            c.dead_oil_viscosity,
+            t_f,
+            self.api,
+            pour_point=self.pour_point,
+            reference=self.viscosity_reference,
+            kinematic=self.viscosity_reference_kinematic,
+            stacklevel=2,
+        )
+        mu_od = cp * float(dead)
+        live = _oil._live_viscosity_field(
+            c.live_oil_viscosity, mu_od / cp, rs / units.SCF_PER_STB, stacklevel=2
+        )
+        mu_sat = cp * float(live)
+        above = _oil._undersaturated_viscosity_field(
+            c.undersaturated_oil_viscosity, mu_sat / cp, p_f, pb_f
+        )
+        return mu_od, cp * float(above)
+
+    def _single_water(self, p_f: float, t_f: float, rs: float) -> tuple[float, float, float]:
+        """Gas in solution (m³/m³), volume factor and viscosity (Pa·s) of the water."""
+        fw = self.water_cut
+        salt = float(_water._salt_percent(self.water_sg))
+        mu_w = units.CP * float(_water._viscosity_field(t_f, salt, stacklevel=2))
+        if fw <= 0.0:
+            return 0.0, 1.0, mu_w
+        rw = _water._solubility_point(p_f, t_f, 1.0e4 * salt) * units.SCF_PER_STB
+        held = (1.0 - fw) * (float(self.gor) - rs) / fw  # what the water can be given
+        return held if held < rw else rw, float(_water._fvf_field(p_f, t_f)), mu_w
+
+    def _single_gas(
+        self, p: float, t: float, rs: float, rw: float
+    ) -> tuple[float, float, float, float, float, float] | None:
+        """Gravities of the free and of the dissolved gas, z, Bg, viscosity and density.
+
+        None where :meth:`properties` has something to say about the z-factor: no root,
+        or a state outside its range with a fluid that produces gas.
+        """
+        if self._produces_gas:
+            sggf, sggd = self._gas_gravities_point(rs, rw)
+        else:
+            sggf = sggd = float(self.gas_sg)
+        ppc, tpc = _gas._pseudo_critical_field(sggf, self.y_n2, self.y_co2, self.y_h2s)
+        solved = _gas._dak_single(p / (float(ppc) * units.PSI), t / (float(tpc) / 1.8))
+        if solved is None or (solved[1] and self._produces_gas):
+            return None
+        z = solved[0]
+        bg = float(_gas._fvf_field(p, t, z))
+        rho_g = float(_gas._density_field(p, t, sggf, z))
+        mu_g = units.CP * float(_gas._lee_field(t * 1.8, sggf, rho_g * 1.0e-3))
+        return sggf, sggd, z, bg, mu_g, rho_g
+
+    def _single_compression(self, p: float, pb: float, t: float, rs: float) -> tuple[float, float]:
+        """Compressibility of the oil above its bubble point (1/Pa) and its integral from it.
+
+        What :func:`rodlift.pvt.oil._undersaturated_compression` does, for one state
+        and in the units of the correlations: ``p`` and ``pb`` in psia, ``t`` in °F and
+        ``rs`` in scf/STB. That function gives the correlation the states that have gas
+        as arrays of one dimension, and so does this one, with its one state: such an
+        array stays an array through the arithmetic of the correlation, and its powers
+        NumPy's, which a single number does not.
+        """
+        dead = float(_oil._dead_oil_compressibility_field(t, self.api))
+        co = dead
+        integral = dead * ((pb if p < pb else p) - pb)
+        if pb > _oil._P_ATM_PSI:  # the correlation only where it counts
+            state = [as_array([x]) for x in (p, t, self.api, self.gas_sg, rs, pb, dead)]
+            c_l, i_l, low_l = _oil._compression_field(
+                *state[:6],
+                floor=state[6],
+                method=self.correlations.oil_compressibility,
+                separator=self.separator,
+                stacklevel=2,
+            )
+            live, lowest = float(c_l[0]), float(low_l[0])
+            w = (pb - _oil._P_ATM_PSI) / (lowest - _oil._P_ATM_PSI)
+            w = 0.0 if w < 0.0 else 1.0 if w > 1.0 else w
+            co = (1.0 - w) * dead + w * (dead if live < dead else live)
+            integral = (1.0 - w) * integral + w * float(i_l[0])
+        return co / units.PSI, integral
+
     def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
         """Evaluate all phase properties.
 
@@ -772,6 +1044,11 @@ class BlackOil:
 
         Notes
         -----
+        One state given as two plain numbers is evaluated without arrays, as a traverse
+        needs it, and has the same values, to the last bit, as the same state in an
+        array. Many states cost less in one call than one at a time: in an array of a
+        thousand, each takes about a tenth of the time of a state alone.
+
         Above the bubble point ``pb`` the oil is undersaturated: Rs is the producing GOR,
         and the oil is compressed from its volume factor at the bubble point, ``Bob``, by
         its isothermal compressibility ``co = −(1/Bo) dBo/dp`` ([Trube1957]_, Eq. 1),
@@ -841,6 +1118,10 @@ class BlackOil:
         >>> round(float(props.z[1]), 4)
         0.8817
         """
+        if isinstance(pressure, (float, int)) and isinstance(temperature, (float, int)):
+            single = self._single_state(pressure, temperature)
+            if single is not None:
+                return single
         check_pressure("pressure", pressure)
         check_temperature("temperature", temperature)
         p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))
@@ -904,8 +1185,8 @@ class BlackOil:
 
         # Each liquid carries the gas in solution in it: the gas that the water holds is
         # taken from the free gas, and its mass is the water's.
-        rho_o = (WATER_DENSITY_STANDARD * self.oil_sg + AIR_DENSITY_STANDARD * rs * sggd) / bo
-        rho_w = (WATER_DENSITY_STANDARD * self.water_sg + AIR_DENSITY_STANDARD * rw * sggd) / bw
+        rho_o = as_array(_in_situ_density(self.oil_sg, rs, sggd, bo))
+        rho_w = as_array(_in_situ_density(self.water_sg, rw, sggd, bw))
 
         values = {
             "bubble_point": pb.copy(),
