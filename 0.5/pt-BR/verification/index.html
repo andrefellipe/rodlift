@@ -1,0 +1,2343 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/0.5/pt-BR/verification/">
+      
+      
+        <link rel="prev" href="../validation/">
+      
+      
+        <link rel="next" href="../citing/">
+      
+      
+        
+          <link rel="alternate" href="../../verification/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Situação da verificação (em inglês) - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#verification-status" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../" title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Situação da verificação (em inglês)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Selecione o idioma">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../verification/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primeiros passos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto de um poço com bombeio mecânico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da API (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da API (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-by-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence by method
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Evidence by method">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pressure-gradient-correlations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pressure-gradient correlations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#holdup-methods-liquid_holdup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Holdup methods (liquid_holdup)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fluid-properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fluid properties
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wells-and-rod-pump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wells and rod pump
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#confirmed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Confirmed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open items
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modelling-choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modelling choices
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como citar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-by-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence by method
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Evidence by method">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pressure-gradient-correlations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pressure-gradient correlations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#holdup-methods-liquid_holdup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Holdup methods (liquid_holdup)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fluid-properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fluid properties
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wells-and-rod-pump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wells and rod pump
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#confirmed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Confirmed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open items
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modelling-choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Modelling choices
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="verification-status">Verification status<a class="headerlink" href="#verification-status" title="Permanent link">&para;</a></h1>
+<p>Every correlation in rodlift cites its original publication, and is checked against a
+separately maintained reference implementation (see <a href="../validation/">Validation</a>). Agreement with a
+reference implementation shows that the code does what it is meant to do; it does not by
+itself prove that each constant matches the printed paper. The constants, equation forms
+and chart digitisations have therefore also been checked against the original
+publications or, where those could not be obtained, against published reproductions.</p>
+<div class="admonition note">
+<p class="admonition-title">Open items</p>
+<p>A few parts could not yet be checked because their sources are not available. None
+of them concerns a default method; they are listed with their possible effect under
+<a href="#open-items"><em>Open items</em></a>. Corrections are listed in the <a href="../changelog/">changelog</a>.</p>
+</div>
+<h2 id="evidence-by-method">Evidence by method<a class="headerlink" href="#evidence-by-method" title="Permanent link">&para;</a></h2>
+<p>The strongest evidence each method has, from best to weakest:</p>
+<ul>
+<li><strong>✅ Original</strong> — checked against the original publication.</li>
+<li><strong>📗 Reproduction</strong> — checked against a book or paper that reproduces the method
+  (cited <em>apud</em>), usually with a published worked example reproduced as a test.</li>
+<li><strong>⚙️ Implementation</strong> — the original could not be obtained; the method agrees with the
+  reference implementation and is physically consistent, but its constants
+  or charts have not been checked against a publication.</li>
+</ul>
+<p>Every method is also checked against the reference implementation
+(<a href="../validation/">Validation</a>).</p>
+<h3 id="pressure-gradient-correlations">Pressure-gradient correlations<a class="headerlink" href="#pressure-gradient-correlations" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Evidence</th>
+<th>Checked against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>poettmann_carpenter</code>, <code>baxendell_thomas</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991), charts re-digitised; worked example</td>
+</tr>
+<tr>
+<td><code>fancher_brown</code></td>
+<td>✅</td>
+<td>Fancher &amp; Brown (1963): the three GLR-band curves, friction-factor and abscissa definitions; chart nodes within digitising accuracy (typically 1–6 %)</td>
+</tr>
+<tr>
+<td><code>hagedorn_brown</code>, <code>hagedorn_brown_modified</code></td>
+<td>📗</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991); worked examples</td>
+</tr>
+<tr>
+<td><code>duns_ros</code></td>
+<td>📗</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991) and Maurer Engineering (1994, F5–F7 and the low-Reynolds f1 curve "after Ros"); worked examples</td>
+</tr>
+<tr>
+<td><code>orkiszewski</code></td>
+<td>📗</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991); worked examples; Griffith &amp; Wallis (1961) original for the bubble-rise chart</td>
+</tr>
+<tr>
+<td><code>orkiszewski_modified</code></td>
+<td>✅</td>
+<td>Brill &amp; Mukherjee (1999), Eqs. 4.80–4.84, where it is published</td>
+</tr>
+<tr>
+<td><code>aziz_govier_fogarasi</code></td>
+<td>✅</td>
+<td>Aziz, Govier &amp; Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991) worked examples</td>
+</tr>
+<tr>
+<td><code>chierici</code></td>
+<td>✅</td>
+<td>Chierici, Ciucci &amp; Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill &amp; Mukherjee (1999) worked example</td>
+</tr>
+<tr>
+<td><code>beggs_brill</code>, <code>beggs_brill_palmer</code></td>
+<td>📗</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991); worked examples</td>
+</tr>
+<tr>
+<td><code>mukherjee_brill</code></td>
+<td>📗</td>
+<td>Brill &amp; Mukherjee (1999)</td>
+</tr>
+<tr>
+<td><code>hasan_kabir</code></td>
+<td>✅</td>
+<td>Hasan &amp; Kabir (1988), vertical and deviated-well papers, and the 1989 erratum</td>
+</tr>
+<tr>
+<td><code>pearson</code></td>
+<td>✅</td>
+<td>Griffith, Lau, Hon &amp; Pearson (1973), MIT report; its worked example</td>
+</tr>
+<tr>
+<td><code>dukler</code>, <code>dukler_eaton</code>, <code>dukler_hughmark</code></td>
+<td>✅ / 📗</td>
+<td>Case II friction against Dukler, Wicks &amp; Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of <code>dukler</code> is not in that paper and is checked against its reproduction in Brill &amp; Beggs (1991); worked example</td>
+</tr>
+<tr>
+<td><code>dukler_minami</code></td>
+<td>📗</td>
+<td>Dukler part as above; Minami &amp; Brill (1987) general holdup apud García et al. (2005) and Mathure (2010)</td>
+</tr>
+<tr>
+<td><code>yocum</code></td>
+<td>✅</td>
+<td>Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill &amp; Beggs (1991) worked example</td>
+</tr>
+<tr>
+<td><code>eaton</code>, <code>oliemans</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991); worked examples. Eaton's friction chart against Fig. 4.1: its first point, the straight line to 7×10⁴ and the end of a curve</td>
+</tr>
+<tr>
+<td><code>guzhov</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991), worked example; holdup equation also apud Carraretto et al. (2020), <em>Fluids</em> 5(3), 101</td>
+</tr>
+<tr>
+<td><code>lockhart_martinelli</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991): the four fits of the liquid multiplier against the chart (Fig. 4.7) at its two ends, X = 0.01 and 100, and falling to 1 with their own phase over its whole range; worked example. Beyond the chart: the form of Chisholm (1967), continuous with each fit at both ends, and the limits of each phase alone</td>
+</tr>
+<tr>
+<td><code>olujic</code></td>
+<td>📗 / ⚙️</td>
+<td>Region equations apud Awad (2007) and Moreno Quibén (2005), which differ in three constants (rodlift follows Awad); region boundary, holdup, roughness correction and Mach limit from the reference implementation only</td>
+</tr>
+</tbody>
+</table>
+<h3 id="holdup-methods-liquid_holdup">Holdup methods (<code>liquid_holdup</code>)<a class="headerlink" href="#holdup-methods-liquid_holdup" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Evidence</th>
+<th>Checked against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>chawla</code></td>
+<td>✅</td>
+<td>Chawla (1968, 1969): both charts</td>
+</tr>
+<tr>
+<td><code>lockhart_martinelli</code>, <code>eaton</code>, <code>dukler</code>, <code>hughmark</code>, <code>beggs_brill</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991)</td>
+</tr>
+<tr>
+<td><code>minami_brill</code></td>
+<td>📗</td>
+<td>Minami &amp; Brill (1987) apud García et al. (2005), Mathure (2010) (general correlation; the wet-gas one is not implemented)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="fluid-properties">Fluid properties<a class="headerlink" href="#fluid-properties" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Property and method</th>
+<th>Evidence</th>
+<th>Checked against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Solution GOR / bubble point: <code>standing</code>, <code>lasater</code>, <code>vazquez_beggs</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991); worked examples</td>
+</tr>
+<tr>
+<td>Solution GOR / bubble point: <code>glaso</code>, <code>kartoatmodjo_schmidt</code></td>
+<td>📗</td>
+<td>Glasø (1980) and Kartoatmodjo &amp; Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo &amp; Schmidt separator correction in one</td>
+</tr>
+<tr>
+<td>Oil FVF: <code>standing</code>, <code>vazquez_beggs</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991)</td>
+</tr>
+<tr>
+<td>Oil FVF: <code>glaso</code>, <code>kartoatmodjo_schmidt</code></td>
+<td>📗</td>
+<td>Glasø apud two theses; Kartoatmodjo &amp; Schmidt apud one</td>
+</tr>
+<tr>
+<td>Oil compressibility: <code>trube</code></td>
+<td>✅</td>
+<td>Trube (1957), Figs. 1–3 and Examples 1 and 2; Brill &amp; Beggs (1991) Example 2.2</td>
+</tr>
+<tr>
+<td>Oil compressibility: <code>vazquez_beggs</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991); McCain (1991, Eq. 11), who finds its values low at high pressure (see "Oil compressibility not below that of the gas-free oil" under Modelling choices)</td>
+</tr>
+<tr>
+<td>Dead-oil compressibility (<code>dead_oil_compressibility</code>)</td>
+<td>✅</td>
+<td>API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %). Beyond the densities of its data (681 to 934 kg/m³): 1.1 % below to 5.5 % above the mean compressibility of a gas-free bitumen of 1,018 kg/m³ between 0.1 and 10 MPa, from its densities measured at 19 to 125 °C (Saryazdi 2012, Table B-1)</td>
+</tr>
+<tr>
+<td>Dead-oil viscosity: <code>astm_d341</code></td>
+<td>✅</td>
+<td>ASTM D341-17</td>
+</tr>
+<tr>
+<td>Dead-oil viscosity: <code>beal</code>, <code>beggs_robinson</code>, <code>glaso</code></td>
+<td>📗</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991); the temperatures of Beggs &amp; Robinson's data, 70 to 295 °F, outside which it warns (Brill &amp; Mukherjee, p. 110)</td>
+</tr>
+<tr>
+<td>Dead-oil viscosity: <code>egbogah_ng</code></td>
+<td>📗</td>
+<td>Egbogah &amp; Ng (1990) apud two independent PVT references</td>
+</tr>
+<tr>
+<td>Dead-oil viscosity: <code>egbogah_ng_pour_point</code></td>
+<td>📗</td>
+<td>One reproduction of all constants (one constant corrected to it)</td>
+</tr>
+<tr>
+<td>Dead-oil viscosity: <code>singh</code></td>
+<td>📗</td>
+<td>Puttagunta et al. (1992) apud Miadonye &amp; D'Orsay (2014) and Santos et al. (2021): equation and all three constants</td>
+</tr>
+<tr>
+<td>Live-oil viscosity: <code>chew_connally</code>, <code>beggs_robinson</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991); worked example</td>
+</tr>
+<tr>
+<td>Undersaturated viscosity: <code>beal</code>, <code>vazquez_beggs</code></td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991)</td>
+</tr>
+<tr>
+<td>Oil density vs temperature</td>
+<td>✅</td>
+<td>ASTM D1250-80 / API MPMS 11.1</td>
+</tr>
+<tr>
+<td>Gas: Lee et al. viscosity, pseudo-criticals, Wichert &amp; Aziz</td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991); worked examples</td>
+</tr>
+<tr>
+<td>Gas: Dranchuk &amp; Abou-Kassem z-factor</td>
+<td>📗</td>
+<td>Dranchuk &amp; Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants</td>
+</tr>
+<tr>
+<td>Water properties, surface tension</td>
+<td>📗</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; the gas-oil surface tension of Example B.1 of Brill &amp; Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there)</td>
+</tr>
+<tr>
+<td>Emulsion viscosity (<code>woelflin</code>)</td>
+<td>📗</td>
+<td>Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill &amp; Beggs (1991)</td>
+</tr>
+<tr>
+<td>Oil–water slip <code>mukhopadhyay</code></td>
+<td>✅</td>
+<td>Mukherjee, Beggs &amp; Brill (1981), the journal version of the thesis: Eqs. 18 and 20 (one exponent corrected to it) and the Froude number; the viscosity used in its Reynolds number is not yet confirmed (a page of the available copy is missing)</td>
+</tr>
+<tr>
+<td>Oil–water slip <code>guzhov_litvinov</code></td>
+<td>⚙️</td>
+<td>Original not obtained (a Russian journal article, whose bibliographic record and abstract were checked); constants from the reference implementation only. The default <code>no_slip</code> needs no source</td>
+</tr>
+</tbody>
+</table>
+<h3 id="wells-and-rod-pump">Wells and rod pump<a class="headerlink" href="#wells-and-rod-pump" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Evidence</th>
+<th>Checked against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shiu &amp; Beggs relaxation distance</td>
+<td>✅</td>
+<td>Shiu &amp; Beggs (1980); its worked example</td>
+</tr>
+<tr>
+<td>Temperatures along the sections of a well (surroundings linear in vertical depth; Ramey's solution in each section)</td>
+<td>✅</td>
+<td>Shiu &amp; Beggs (1980), Eqs. 2 and 4; Brill &amp; Mukherjee (1999), Eqs. 2.104 and 2.113; the heat balance of each section checked numerically</td>
+</tr>
+<tr>
+<td>Flanigan hilly-terrain factor</td>
+<td>📗</td>
+<td>Brill &amp; Beggs (1991)</td>
+</tr>
+<tr>
+<td>Rod-pump simulator (damped wave equation, plunger and valve model)</td>
+<td>📗</td>
+<td>Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below). The numerical scheme is checked separately (<code>tests/rodpump/test_rodpump_grid.py</code>): by grid convergence on seven wells, with rod sections as short as 20 m and with up to 77 % of free gas at the pump intake (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs &amp; Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke. The pump chamber has its own tests (<code>tests/rodpump/test_pump_chamber.py</code>): the volume of its fluid against Takacs (2015), Eq. 6.44 (the free gas admitted follows the gas law, and none of it dissolves while the valves are closed) and against the fluid's own properties at the intake; the mass in the chamber is constant while both valves are closed; the liquid rate is the liquid that comes in through the standing valve; and a pump whose chamber cannot be compressed to the discharge pressure delivers nothing (the comparison of Takacs' Sec. 3.2.6.3.1, there for gas alone). The travel of the plunger below its position at rest is checked on an unloaded string in harmonic motion, against the analytical solution of the damped wave equation, (S/2)(1/|cos kL| − 1) at each end of the stroke (within 0.006 %; Coberly's formula, Takacs' Eq. 4.14, is its leading term), and a run whose plunger passes the standing valve has the cards of the same pump with the valves further apart by the distance passed</td>
+</tr>
+<tr>
+<td>Gibbs wave-equation damping; rod–fluid damping</td>
+<td>📗</td>
+<td>Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature</td>
+</tr>
+<tr>
+<td>Pumping-unit kinematics (<code>PumpingUnit</code>): position, torque factor, top/bottom crank angles, velocity, acceleration</td>
+<td>✅</td>
+<td>API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.5 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position</td>
+</tr>
+<tr>
+<td>Diagnostic analysis (<code>diagnose</code>, <code>estimate_damping</code>)</td>
+<td>✅</td>
+<td>Gibbs &amp; Neely (1966) Eqs. 1–8 (Fourier method, written as a transfer of harmonic amplitudes); Everitt &amp; Jennings (1992) Eq. 3 (finite differences, stability limit Eq. 9) and the energy balance of their Eq. 10 / Fig. 12. Exact damped-wave solutions; a string at rest; rigid-rod limit; energy conservation without damping; round trips through <code>simulate</code> for uniform and tapered strings (both methods agree to 0.2 % of the fluid load; the residual is the predictive model's time step and shrinks with it); damping recovered within 3 %; Everitt &amp; Jennings Case 1 (pump stroke and fluid load read off their Fig. 4). The published cards are figures only. Refinements over the printed scheme (periodic time series, central damping difference, second-order end formulas) are documented in the module</td>
+</tr>
+<tr>
+<td>Plunger slippage (<code>plunger_slippage</code>, <code>plunger_clearance</code>)</td>
+<td>✅</td>
+<td>Patterson &amp; Williams (1998) p. 187, Patterson et al. (2000) and (2007) Eq. 1, checked on the page; Takacs (2015) Example 4.13, Table 4.2 (catalogue, 2000 and 2007 columns within the printed digits); the 2007 test-well data of their Table 1 (within the paper's stated error band, −20 % to +12 % for the 2 in pump); the 2007 equation reduces to the 2000 one at 6.6 strokes/min. Laminar theory: the exact concentric-annulus solution, Tao &amp; Donovan's eccentricity factor (2.5 when fully eccentric) and Rowlan, McCoy &amp; Lea's (2012) constants 83,745 and 0.11655 (within 0.03 %); the 1978 catalogue formula (1.006×10⁶, apud Takacs Eq. 4.85) is the concentric case. Takacs' Table 4.2 prints the modified Robinson–Reekstin column about 3.9 times below his own Eq. 4.86; rodlift follows the equation, which is Patterson &amp; Williams'. Slippage in the delivered rate (<code>rod_pump_operating_point</code>): the leaked liquid fills part of the barrel in place of fluid from the well, Takacs (2015) Eq. 4.91 and Example 4.14 (88 % with the leak, 96 % without, exactly)</td>
+</tr>
+<tr>
+<td>Inflow performance (<code>rodlift.inflow</code>)</td>
+<td>✅</td>
+<td>Vogel (1968) Eq. 1 and his example (162 and 146 B/D); Standing (1970) Eq. 1 and his flow-efficiency curves (FE = 0.6 example, the FE = 0.7 and 1.3 tables within the chart reading); Fetkovich (1973) Eq. 4 and Table 1 (well 3 within 1.5 %); Wiggins (1994) Eqs. 1–2; Takacs (2015) Examples 2.13–2.15 (productivity index, Vogel, and Brown's composite curve, every printed value within rounding up to the maximum oil rate; beyond it the slope is that of the curve where it ends, 8.40 psi/bpd where Eq. 2.59 takes a secant and prints 8.22, and the pressure at 820 bpd is 252 psi where the book prints 256); Takacs' Cases Two and Three solved by iteration; the composite curve reduces to the generalized Vogel curve without water and to a straight line with water only; Darcy's radial productivity index matches the field constant 0.00708. Brown's (1984) composite method apud Takacs</td>
+</tr>
+<tr>
+<td>Nodal analysis (<code>rodlift.nodal</code>)</td>
+<td>✅</td>
+<td>Procedure of Mach, Proaño &amp; Brown (1979), Brown &amp; Lea (1985), and for rod pumps Schmidt &amp; Doty (1989) (node at the pump intake). Exact intersection of straight-line curves; highest crossing of an outflow curve that first falls and then rises; a rod-pump operating point reproduced by an independent simulation at its intake pressure. Stock-tank liquid of a displaced volume with free gas (<code>surface_liquid_rate</code>, <code>free_gas_fraction</code>): Takacs (2015) Eq. 4.92 and Example 4.15 (58.9 % with the example's own fluid properties; 60.3 % with rodlift's, whose solution gas at 314.7 psia is 39.6 scf/STB against the example's 34.5 at 300 psi)</td>
+</tr>
+<tr>
+<td>Gearbox torque and counterbalance (<code>gearbox_torque</code>, <code>torque_analysis</code>, <code>permissible_load</code>, <code>max_moment_from_cbe</code>, <code>optimum_counterbalance</code>)</td>
+<td>✅</td>
+<td>API Spec 11E (1994), Appendices B–E; Gibbs (1975), Eqs. 1 and 10 and Tables 1–2 (torque factors of a second unit and the complete torque analysis, every row within table rounding); Takacs (2015) Eq. 4.99, Example 4.18 articulating inertia (Fig. 4.29), air counterbalance as in API Appendix D. The phase-angle term is <code>sin(θ + τ)</code> as API's worked numbers require (its Eq. E-11 and Takacs' copy print <code>sin(θ − τ)</code>). Permissible-load envelope (Gault) apud Takacs (2015)</td>
+</tr>
+<tr>
+<td>Modified Goodman diagram (<code>goodman_allowable_stress</code>, <code>rod_string_loading</code>)</td>
+<td>📗</td>
+<td>API RP 11BR as reproduced by Takacs (2015), Eqs. 3.21–3.23 (with the high-strength and premium-connection variants), grade strengths (§3.5.2.3) and Brown's service factors (Table 3.14); Example 3.8 (36,000 psi; slimhole derating fails the section) and every taper of Exhibits 3.3–3.6 (allowable stress within 1 psi, actual service factor of Eq. 3.43 and Neely's modified stress within the printed digits); line intercepts and apexes exactly</td>
+</tr>
+<tr>
+<td>Pumping-unit ratings (<code>parse_unit_designation</code>, <code>critical_pumping_speed</code>, <code>reducer_rating_speed</code>, <code>check_pumping_unit</code>)</td>
+<td>✅ / 📗</td>
+<td>API Spec 11E (1994) Table 2 designations and §4.4.3 rating speeds (the 1824 size, printed there as 1,842,000 in-lb, follows the standard's size tables); Takacs (2015) §3.7.4 and Example 3.15; critical speed Eq. 5.4 with its three constants (from a manufacturer's catalogue, apud Takacs), consistent with Byrd's Table 5.5 (same N·√S law, C = 0.735–0.755); Example 4.12 end to end (peak polished-rod load at 86 % of the 21,300 lbf structure rating, the balanced conventional unit torque-overloaded as Takacs finds)</td>
+</tr>
+<tr>
+<td>Pump intake pressure from a fluid level (<code>pump_intake_pressure</code>, <code>gas_column_pressure</code>, <code>annulus_void_fraction</code>)</td>
+<td>✅ / 📗</td>
+<td>Static gas column: Takacs (2015) Eqs. 2.47–2.48 and Examples 2.10–2.11 (within 0.2 psi), the gas-chart Examples 6.2 and 6.3 (within chart reading); intake pressure: Takacs Examples 4.23 and 6.10 (Example 6.10's printed sum omits the casinghead pressure; with it, 889.5 psi, matched within 1 psi). Gassy liquid column: Hasan, Kabir &amp; Rahman (1988) Eqs. 27–29 checked on the page (the bubbly/slug transition of about 0.4 ft/s for air–water, the fitted 0.793 ft/s constant), and their field example (Table 2) within 2 % with an assumed gas gravity, temperatures and tubing size, which the paper does not give</td>
+</tr>
+<tr>
+<td>Default polished-rod motion (<code>CONVENTIONAL_UNIT_AVERAGE</code>)</td>
+<td>✅</td>
+<td>Laine, Cole &amp; Jennings (1989), SPE 19724: all 13 average coefficients for conventional units and the Fourier form; with them the simulator also reproduces the conventional-unit examples above. <code>SurfaceMotion.harmonic</code> gives simple harmonic motion</td>
+</tr>
+</tbody>
+</table>
+<h2 id="confirmed">Confirmed<a class="headerlink" href="#confirmed" title="Permanent link">&para;</a></h2>
+<p>Checked against Brill &amp; Mukherjee (1999), <em>Multiphase Flow in Wells</em>, SPE Monograph 17,
+which reproduces the original equations, Brill &amp; Beggs (1991), <em>Two-Phase Flow in Pipes</em>,
+or the original publication. Eighteen worked examples from the two books are part of the
+test suite (<code>tests/flow/test_published_examples.py</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Source checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Duns &amp; Ros dimensionless groups, mist-flow film roughness (Eqs. 4.49–4.50) and rough-wall friction factor (Eq. 4.51)</td>
+<td>Brill &amp; Mukherjee (1999)</td>
+</tr>
+<tr>
+<td>Hagedorn &amp; Brown chart abscissas, mixture viscosity, friction and acceleration terms; modified method</td>
+<td>Brill &amp; Mukherjee (1999); Example 4.2</td>
+</tr>
+<tr>
+<td>Hagedorn &amp; Brown CN_L chart and the rising limb of the Duns &amp; Ros F6 chart (mean of the two reproductions, which agree within 1.3 % and 0.01–0.1 respectively); Duns &amp; Ros F5 and F7 (the code matches Brill &amp; Mukherjee; Brill &amp; Beggs differ by 4–8 % at high N_L)</td>
+<td>Brill &amp; Mukherjee (1999), Figs. 4.3 and 4.9; Brill &amp; Beggs (1991), ch. 3. Brill &amp; Beggs' Hagedorn &amp; Brown example reads CN_L about 4 % below its own chart</td>
+</tr>
+<tr>
+<td>Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84)</td>
+<td>Brill &amp; Mukherjee (1999); Example 4.4</td>
+</tr>
+<tr>
+<td>Aziz, Govier &amp; Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102)</td>
+<td>Brill &amp; Mukherjee (1999); Example 4.5</td>
+</tr>
+<tr>
+<td>Chierici et al. slug flow (Eqs. 4.103–4.106)</td>
+<td>Brill &amp; Mukherjee (1999); Example 4.6</td>
+</tr>
+<tr>
+<td>Beggs &amp; Brill coefficients, friction ratio, the two modifications of Payne et al. (holdup factors, and the normalising friction factor at the roughness of the pipe); the revised flow-pattern map: its four limits, the inequalities of each pattern and the weights of the transition region</td>
+<td>Brill &amp; Mukherjee (1999), the map in Eqs. 4.110–4.113 and 4.118–4.119, the modifications on p. 43; Brill &amp; Beggs (1991), pp. 3-58 to 3-61; Example 4.7 (holdup, friction factor and the two gradients)</td>
+</tr>
+<tr>
+<td>Mukherjee &amp; Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table</td>
+<td>Brill &amp; Mukherjee (1999)</td>
+</tr>
+<tr>
+<td>Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular)</td>
+<td>Brill &amp; Mukherjee (1999), Eqs. 4.158–4.165</td>
+</tr>
+<tr>
+<td>Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10°</td>
+<td>Barnea, Shoham &amp; Taitel (1982), <em>Chem. Eng. Sci.</em> 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21)</td>
+</tr>
+<tr>
+<td>Hasan &amp; Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2)</td>
+<td>Hasan &amp; Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum</td>
+</tr>
+<tr>
+<td>Rod–fluid annulus damping model</td>
+<td>Lea (1991), <em>SPE Production Engineering</em> 6(4), as reproduced in the open literature</td>
+</tr>
+<tr>
+<td>Gibbs damping coefficient c = π a ν/(2L) with L the total rod length</td>
+<td>Takacs (2015), Eq. 4.52; Gibbs' patent description</td>
+</tr>
+<tr>
+<td>Rod weight with couplings (factor 1.0868 on the steel body weight)</td>
+<td>Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 %</td>
+</tr>
+<tr>
+<td>Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement</td>
+<td>Takacs (2015), Examples 4.5, 4.6 and 4.12 (<code>tests/rodpump/test_rodpump_published_examples.py</code>). Against the API RP 11L examples the minimum polished-rod load is 11–13 % lower: the wave equation gives a wider load range than the RP 11L chart correlation</td>
+</tr>
+<tr>
+<td>Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen's chart as fitted by Brill &amp; Beggs 1991, p. 2-54 and Fig. 2.32; Eq. B-53), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson &amp; McKetta) with the salinity correction of Dodson &amp; Standing, water surface tension (Hough et al.)</td>
+<td>Brill &amp; Mukherjee (1999), Appendix B</td>
+</tr>
+<tr>
+<td>Beggs &amp; Robinson and Glasø oil viscosities</td>
+<td>Brill &amp; Mukherjee (1999), Appendix B</td>
+</tr>
+<tr>
+<td>Lasater charts, Standing, Vazquez &amp; Beggs, Beal, Chew &amp; Connally (Table 3 of the original, to Rs = 1600 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker &amp; Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert &amp; Aziz, water viscosity and density</td>
+<td>Brill &amp; Beggs (1991), ch. 2; Examples 2.1–2.7</td>
+</tr>
+<tr>
+<td>Eaton et al., Dukler (Case II), Guzhov et al., Lockhart &amp; Martinelli, Yocum, Oliemans, Hughmark, Beggs &amp; Brill (horizontal): equations, curve fits and charts; Taitel &amp; Dukler horizontal map; Flanigan's correction (superficial gas velocity)</td>
+<td>Brill &amp; Beggs (1991), <em>Two-Phase Flow in Pipes</em>, ch. 4–5; Examples 4.1–4.6</td>
+</tr>
+<tr>
+<td>Poettmann &amp; Carpenter, Hagedorn &amp; Brown, Duns &amp; Ros, Orkiszewski, Aziz et al., Beggs &amp; Brill: worked examples; Duns &amp; Ros and Griffith &amp; Wallis charts; Hagedorn &amp; Brown ψ, Poettmann &amp; Carpenter and Baxendell &amp; Thomas charts (re-digitised); Shiu &amp; Beggs relaxation distance</td>
+<td>Brill &amp; Beggs (1991), ch. 3</td>
+</tr>
+<tr>
+<td>Trube compressibility: procedure and Figs. 1–3 (the nine lines of Fig. 1 traced on the paper's chart), and what the paper's two examples read from Fig. 1</td>
+<td>Trube (1957), Examples 1 and 2; Brill &amp; Beggs (1991), Example 2.2</td>
+</tr>
+<tr>
+<td>ASTM D341 viscosity–temperature equation, including the low-viscosity terms C–H</td>
+<td>ASTM D341-17, Appendix X1</td>
+</tr>
+<tr>
+<td>Shiu &amp; Beggs relaxation distance, both correlations (Set 1 reproduces the paper's example, A = 2085.7 ft)</td>
+<td>Shiu &amp; Beggs (1980), Table 2</td>
+</tr>
+<tr>
+<td>Flowing temperature of a section whose fluid enters at another temperature than its surroundings (Ramey's equation as written for producing wells)</td>
+<td>Shiu &amp; Beggs (1980), Eq. 2, and Eq. 4 for a fluid that enters at their temperature</td>
+</tr>
+<tr>
+<td>Surrounding temperature linear in vertical depth, and the flowing temperature of an inclined section</td>
+<td>Brill &amp; Mukherjee (1999), Eqs. 2.104 and 2.113</td>
+</tr>
+<tr>
+<td>Griffith, Lau, Hon &amp; Pearson ("Pearson"): slug/annular transition, slug and annular void fractions, friction with Thom's multiplier, drift coefficient and velocity-ratio charts</td>
+<td>Griffith et al. (1973), MIT TR-81, Eqs. 2-5, Figs. 4, 6 (traced point by point) and 7, appendix example</td>
+</tr>
+<tr>
+<td>Chawla method: two-phase parameter and its definitions, ε chart (re-digitised), holdup chart, validity limits</td>
+<td>Chawla (1968), <em>Forsch. Ing.-Wes.</em> 34, Bild 12; Chawla (1969), <em>Chem.-Ing.-Tech.</em> 41, Abb. 1</td>
+</tr>
+<tr>
+<td>Griffith &amp; Wallis Taylor-bubble coefficient C₁ (chart scale) and bubble slip velocity</td>
+<td>Griffith &amp; Wallis (1961)</td>
+</tr>
+<tr>
+<td>Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor</td>
+<td>The standard</td>
+</tr>
+<tr>
+<td>Bibliographic details of about 40 references</td>
+<td>Publisher and DOI registries</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-items">Open items<a class="headerlink" href="#open-items" title="Permanent link">&para;</a></h2>
+<p>Parts not yet checked against a published source, because the source could not be
+obtained. They affect only the methods named, none of which is a default.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Not yet checked</th>
+<th>Missing source</th>
+<th>Possible effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>olujic</code></td>
+<td>Boundary between the two flow regions, holdup, roughness correction and Mach limit; three constants on which the two reproductions disagree</td>
+<td>Olujić (1985), <em>Chemical Engineering</em> 92(13), 45–50</td>
+<td>Unknown near the region boundary (the other region's equation may be used); the region equations themselves are verified. With little gas the boundary becomes a liquid velocity, <code>sqrt(ρ_L g d/ρ_g)/12</code>: slower flows are in the region of separated flow, whose friction is 1 % and 31 % of that of the liquid alone in two flows at the liquid end (<a href="../scope/">Scope</a>)</td>
+</tr>
+<tr>
+<td><code>liquid_density_method="mukhopadhyay"</code></td>
+<td>Mixture viscosity in the Reynolds number</td>
+<td>A page (Eqs. 7–10) missing from the available copy of Mukherjee, Beggs &amp; Brill (1981)</td>
+<td>Small: about 5 % uphill and 15 % downhill in water holdup for a factor-2 difference in viscosity</td>
+</tr>
+<tr>
+<td><code>liquid_density_method="guzhov_litvinov"</code></td>
+<td>The constants 18.9 and 0.16</td>
+<td>Guzhov &amp; Litvinov (1979), in Russian</td>
+<td>Unknown</td>
+</tr>
+<tr>
+<td><code>duns_ros</code></td>
+<td>F5 and F7 at high N_L, where the two reproductions differ by 4–8 % (rodlift follows Brill &amp; Mukherjee, consistent with a third reproduction)</td>
+<td>Duns &amp; Ros (1963)</td>
+<td>Up to 4–8 % in one slip factor in slug flow, much less in the gradient</td>
+</tr>
+<tr>
+<td><code>guzhov</code></td>
+<td>Edges of the friction-ratio table</td>
+<td>Guzhov et al. (1967)</td>
+<td>Small, at the table edges only</td>
+</tr>
+<tr>
+<td><code>dukler</code></td>
+<td>Holdup chart at Re 10,000–25,000 and no-slip holdup ≤ 0.02 (hidden behind labels in the reproduction)</td>
+<td>The pipeline design manual the chart comes from</td>
+<td>Small, in very wet-gas flow only</td>
+</tr>
+</tbody>
+</table>
+<h2 id="modelling-choices">Modelling choices<a class="headerlink" href="#modelling-choices" title="Permanent link">&para;</a></h2>
+<p>Where rodlift combines published pieces in its own way, it says so in the API
+documentation. Notable cases:</p>
+<ul>
+<li><strong>Rod damping</strong> adds Lea's viscous annulus term to Gibbs' coefficient; Lea presents
+  them as alternatives. Set the fluid viscosity to zero for Gibbs damping alone.
+  Where Lea's upstroke term would be negative (a large plunger in a narrow annulus), it
+  is set to zero, so the damping never falls below Gibbs' value and changes continuously
+  with the viscosity.</li>
+<li><strong>Gas separated downhole</strong> is taken from the free gas at the pump intake only; the gas
+  still dissolved stays with the liquid. The pump chamber and the tubing above it carry
+  the admitted fluid (its GOR lowered by the vented gas, gas gravity unchanged).</li>
+<li><strong>Rod inertia and stiffness</strong> use the bare steel density and E = 30×10⁶ psi: the wave
+  speed is about 5,130 m/s (16,840 ft/s). The coupling factor 1.0868 adds to the rod
+  weight but not to the inertia, and API RP 11L's rod constants correspond to
+  E ≈ 30.7×10⁶ psi; published practice often quotes about 16,300 ft/s including the
+  couplings (Takacs 2015). Adding the coupling mass to the inertia does not improve the
+  agreement with Takacs' worked examples (some quantities closer, the RP 11L minimum
+  loads farther), so the bare-steel values are kept; both can be changed through
+  <code>RodString(density=..., elastic_modulus=..., weight_factor=...)</code>.</li>
+<li><strong>Pipeline methods on slopes</strong> (Dukler, Eaton, Lockhart &amp; Martinelli, Oliemans,
+  Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.</li>
+<li><strong>Pipe inclinations of each correlation</strong> (<code>correlation_limits</code>). The ranges are a
+  convention of rodlift: no paper gives a limit in degrees, except the 9° from the
+  horizontal of the tests of Guzhov et al. (Brill &amp; Beggs 1991, p. 5-19). They follow
+  what Brill &amp; Beggs report. The methods for vertical wells are taken to directional
+  wells with the vertical distance in the hydrostatic term, which "assumes ... that
+  liquid holdup is independent of pipe inclination angle", an assumption that Beggs &amp;
+  Brill found invalid, and for a well 64° from the vertical on average "it would be
+  more reasonable to assume that horizontal correlations would apply" (p. 5-3). "None
+  of the vertical flow correlations developed specifically for upward flow can be used
+  for downward flow" (p. 3-80). The horizontal methods "can be used for pipelines with
+  small deviations from horizontal", but "pressure recovery in the downhill sections
+  must be ignored" (p. 5-12), since "the holdup correlations developed for horizontal
+  flow do not apply" there (p. 5-32). rodlift therefore takes 45° to 90° upward for
+  the methods for wells and 0° to 45° upward for those for pipelines, and warns
+  outside; it still computes there, with the hydrostatic term of the method's holdup,
+  where the books would ignore the recovery of a descent. Griffith, Lau, Hon &amp; Pearson
+  give their drift coefficient for pipes from horizontal to vertical, and are taken
+  from 0° to 90°. Guzhov's holdup for descending sections (Eqs. 5.22 and 5.23 of the
+  same book) is not implemented, so the method is taken from 0° to 9°. The single-phase
+  handover and the correlation functions themselves (<code>get_correlation</code>) do not warn.</li>
+<li><strong>Beggs &amp; Brill, normalising friction factor.</strong> The original method takes the
+  smooth-pipe curve, <code>f_n = 1/[2 log(Re/(4.5223 log Re − 3.8215))]²</code>, and <code>64/Re</code> below
+  a Reynolds number of 2000 (Brill &amp; Beggs 1991, Eq. 3.87): <code>beggs_brill</code> does not use
+  the roughness of the pipe. Brill &amp; Mukherjee (1999, p. 43) report two modifications
+  of Payne et al. (1979), and <code>beggs_brill_palmer</code> has both: the holdup factors, and
+  the normalising factor "from the Moody diagram ... for an appropriate value of
+  relative roughness", which is the Moody factor of single-phase flow in this package
+  (Colebrook's equation, laminar up to a Reynolds number of 2100). Their Example 4.7
+  reads 0.0155 at a relative roughness of 0.00012 and has a friction gradient of
+  1.17 psf/ft; rodlift has 0.01550 and 1.176, and had 1.088 with the smooth-pipe curve.
+  The paper of Payne et al. itself was not obtained: its public record has the
+  introduction only.</li>
+<li><strong>Beggs &amp; Brill, holdup of a descending pipe.</strong> The holdup of the inclined pipe is
+  <code>H_L(θ) = H_L(0) ψ</code>, and the two books give two limits: <code>H_L(0) ≥ λ_L</code>, and <code>C ≥ 0</code>
+  in <code>ψ = 1 + C [sin(1.8θ) − 0.333 sin³(1.8θ)]</code> (Brill &amp; Beggs 1991, Eqs. 3.80 to 3.84;
+  Brill &amp; Mukherjee 1999, Eqs. 4.114 to 4.117). Brill &amp; Mukherjee add one for the
+  factor of Payne et al. in uphill flow, which is not to take the holdup below <code>λ_L</code>
+  (after Eq. 4.127). Neither limits the holdup of a descending pipe at <code>λ_L</code>, and
+  rodlift does not: there <code>ψ &lt; 1</code>, lowest about 50° below the horizontal, and the
+  holdup may be below the no-slip one, as it is in the tests of the method (Brill &amp;
+  Mukherjee 1999, Fig. 4.18: about 0.05 and 0.09 at −50° for no-slip holdups of 0.156
+  and 0.164) and as Brill &amp; Beggs say of downward flow ("in most cases the liquid
+  holdup is less than the no-slip holdup", section 3.10). Where <code>ψ ≤ 0</code> the formula
+  gives a holdup of zero or less. The books say nothing of that case. rodlift takes
+  the holdup as zero there, since a holdup is a fraction (in the same figure the
+  holdup measured with a no-slip holdup of 0.010 is next to zero from 35 to 55° below
+  the horizontal), and the friction-factor ratio at its
+  limit of 1 (the ratio is a function of <code>λ_L/H_L²</code>, and tends to 1 as that grows
+  without bound), so that the gradient has no jump where the holdup vanishes; and it
+  warns. In the transition region the segregated and the intermittent holdups are each
+  taken as a fraction before the interpolation.</li>
+<li><strong>Charts that end before single-phase flow.</strong> The Lockhart &amp; Martinelli chart covers
+  a Martinelli parameter <code>X</code> of 0.01 to 100. Beyond it the liquid multiplier is
+  continued with the form that Chisholm (1967) derived for these curves,
+  <code>φ_L² = 1 + C/X + 1/X²</code>, with the <code>C</code> that meets each fit at the end of the chart: 18
+  to 30 at <code>X = 100</code> and 10 to 66 at <code>X = 0.01</code>. (The four fits have 5 to 16 at
+  <code>X = 1</code>; Chisholm's constants for the whole curves are 5 to 20.) The friction
+  gradient is then <code>(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g</code>: that of the
+  liquid alone as the gas vanishes, that of the gas alone as the liquid vanishes. Below
+  Eaton's friction chart, which starts at an abscissa of about 4,000, the friction
+  factor is the Moody factor of the homogeneous mixture. The chart itself is taken as
+  it is drawn, straight line included (see <a href="../scope/">Scope</a>).</li>
+<li><strong>The liquid end of each method.</strong> Where a method does not meet single-phase liquid
+  flow (<a href="../scope/">Scope</a> lists them), the cause was sorted into the method as published,
+  which is kept and documented, or a reading of ours beyond what was published, which
+  was changed. No method is blended with the single-phase gradient. Three readings were
+  changed:<ul>
+<li><em>Thom's multiplier in the Griffith, Lau, Hon &amp; Pearson method.</em> The chart of the
+  report (Fig. 6) has curves from 1 to 100 % of gas by mass. The multiplier is the
+  friction of the mixture over that of the liquid alone at the same mass flux, so it
+  is 1 with no gas. Below the curve of 1 % it is taken from that curve to 1 in
+  proportion to the gas mass fraction, as the multiplier of a homogeneous flow,
+  <code>1 + x (ρ_L/ρ_g − 1)</code>, goes. The curve of 1 % has 1.0 to 6.8 at density ratios of
+  5 to 800, where a homogeneous flow has 1.04 to 8.9; held down to no gas, it left
+  that much of a step. The friction factor is <code>0.184 Re^-0.2</code>, as Brill &amp; Beggs
+  (1991, Eqs. 5.10 and 5.11) give it. The report asks only for the factor of "pure
+  liquid ... flowing in the pipe at the mixture mass velocity", leaves out
+  roughness, and says of laminar flow that "the error under these conditions would
+  be considerable": rodlift warns there, by the criterion of the report (a Reynolds
+  number of the mixture velocity with the density and viscosity of the liquid) at
+  the laminar limit of its Moody factor, 2,100, and in slug flow only, as "in
+  annular flow the film is almost always effectively turbulent".</li>
+<li><em>Minami &amp; Brill's holdup.</em> The authors give their general equation "for any
+  horizontal pipeline (0 &lt; y_L &lt; 1.0)". It was held at the end of Eaton's chart,
+  whose abscissa it uses (a group of 10), where it gives 0.965. It is now evaluated
+  at the group itself and tends to 1 as the gas vanishes. The start of the chart,
+  0.001, still bounds the group: the equation has no value below 0.0001.</li>
+<li><em>Diameters of Eaton's friction chart.</em> The chart has curves for 2, 4 and 17 in.
+  Outside them the curve of the nearest diameter is used, with a warning, in place
+  of a linear extension, which gives the anomaly that Brill &amp; Beggs (1991, p. 4-37)
+  report for 32 in. The margin of 5 % on the two diameters is a choice of rodlift.</li>
+</ul>
+</li>
+<li><strong>Gas with traces of liquid.</strong> At a no-slip liquid fraction of 0.001 or less the flow
+  is not that of a published two-phase method, and the rule is rodlift's own: one fluid
+  with the density <code>ρ_n</code> and the velocity <code>v_m</code> of the mixture and the viscosity of the
+  gas, a Moody friction factor at <code>ρ_n v_m d/μ_g</code>, and the kinetic-energy group
+  <code>E_k = ρ_n v_m v_sg/p</code>, in which the gas expands and the liquid does not. It follows
+  the mist flow of Duns &amp; Ros as Brill &amp; Mukherjee (1999, p. 34, Eqs. 4.45 and 4.46)
+  give it, "nearly a no-slip condition between the phases", with the no-slip density
+  in the elevation term and the Reynolds number of the gas, and departs from it in
+  the friction: Duns &amp; Ros take the density and the velocity of the gas with the
+  roughness of the liquid film, and here it is the mass flux of the mixture on the
+  wall of the pipe as it is. The viscosity is that of the gas because the gas is the
+  continuous phase: a suspension as dilute as 0.1 % has the viscosity of its carrier
+  within 0.3 % (Einstein's <code>1 + 2.5 φ</code>), where a volume-weighted mean would give 80
+  times that of the gas with 0.1 % of an oil of 1 Pa·s. Before 0.5.0 the liquid was
+  left out there. The two implementations of the rule are compared in 48 traverses of
+  wet gas (<a href="../validation/">Validation</a>), of which 33 are wholly below the limit and 3
+  cross it; without the liquid, those 36 are 0.3 to 9 % short of the reference in
+  their pressure change.</li>
+<li><strong>Last interval of the composite inflow curve.</strong> Beyond the maximum oil rate the
+  curve is a straight line with the slope of the curve where it ends, <code>(f_w + 9 f_o)/J</code>
+  for a water cut <code>f_w</code>, an oil fraction <code>f_o</code> and a productivity index <code>J</code>. Takacs
+  (2015, Eq. 2.59) takes that slope as a secant of the curve over the last 0.1 % of the
+  maximum oil rate, which is 1 to 2 % lower in a reservoir at or below its bubble
+  point, and lower the further the reservoir pressure is above it: 8 % in its oil term
+  at three times the bubble point and 21 % at ten times. With the slope of the curve
+  the maximum liquid rate is up to 0.33 % lower.</li>
+<li><strong>Temperatures of a pipe with several sections</strong>: a traverse is given the
+  temperature of the surroundings at the two ends of the pipe only. In a well it is
+  taken as linear in elevation between them, one geothermal gradient (Brill &amp; Mukherjee
+  1999, Eq. 2.104), so that a horizontal part is at one temperature and a flowline
+  after the wellhead at that of the surface. In a level pipe there is no elevation to
+  follow, and in a line over hills that ends near the elevation of its start a profile
+  in elevation would send the hills far beyond the two temperatures: there it is
+  linear in the distance along the pipe, and the fluid is at that temperature with
+  either temperature model. The line between the two is rodlift's own: a pipe is a well
+  when its net rise is at least half of the height it travels, up and down, over its
+  sections, which keeps the surroundings within half of the temperature difference
+  beyond either end. A well with an undulating horizontal part is one; so is any pipe
+  that only climbs, however gently, so a flowline that climbs at two slopes takes
+  the temperature difference in proportion to the height gained. Two temperatures
+  cannot describe a well followed by a line that climbs or descends far from the
+  wellhead: run the two as separate traverses. With the Shiu &amp; Beggs model the fluid
+  follows Ramey's solution in each section (Shiu &amp; Beggs 1980, Eq. 2; Brill &amp;
+  Mukherjee 1999, Eq. 2.113), entering it at the temperature at which it left the one
+  before, with a relaxation distance from the section's own diameter. Shiu &amp; Beggs
+  fitted one relaxation distance to each well, from its temperature at the surface;
+  one for each section is rodlift's extension to a pipe of several sizes, and to a
+  level line after the wellhead, which their wells did not have.</li>
+<li><strong>Hasan &amp; Kabir in downward flow</strong> is outside the model: slip uses its horizontal limit
+  and the warning of a method outside its inclinations is issued.</li>
+<li><strong>Hasan &amp; Kabir churn boundary</strong> uses the Hewitt &amp; Roberts curve given in the paper's
+  Appendix at all pressures; the paper suggests Porteous' method below 10 atm.</li>
+<li><strong>Chew &amp; Connally above Rs = 1600 scf/STB</strong> (the end of the authors' table): A and b
+  are extrapolated along the last tabulated segment, as Brill &amp; Beggs (1991) allow "with
+  caution", held constant above 2500 scf/STB, and a warning is issued.</li>
+<li><strong>Annulus void fraction</strong> (Hasan, Kabir &amp; Rahman 1988) is used as published,
+  including its drop at the bubbly/slug transition (Eq. 29): the void fraction falls
+  from 0.25 to the slug-flow value (by up to about 0.09), so the pump intake pressure
+  from a fluid level can fall slightly when the casing pressure rises across it.</li>
+<li><strong>Chierici mist flow</strong>: the paper gives no bound on the liquid-film thickness;
+  rodlift limits it to a quarter of the diameter.</li>
+<li><strong>Dissolved-gas gravity</strong>: Katz's chart value (Brill &amp; Mukherjee 1999, Eq. B-33) is
+  limited so that the free-gas material balance (Eq. B-35) gives γ_gf ≥ 0.56 (Eq. B-34);
+  the books give no upper limit. The limit tends to the total-gas gravity at the bubble
+  point, so the oil density no longer jumps there (by about 4 % for a 35 °API oil with
+  150 m³/m³ of gas) and gas mass is conserved. The 0.56 of those equations is the
+  gravity of methane, the lightest component of a natural gas. The free gas keeps the
+  N₂, CO₂ and H₂S fractions of the produced gas, so rodlift applies the limit to its
+  hydrocarbons: 0.56 (1 − Σy) + 0.967 y_N₂ + 1.52 y_CO₂ + 1.18 y_H₂S, and never above
+  the gravity of the produced gas. The gas dissolved in the water, which the balance
+  of the books does not include, is counted with the gas dissolved in the oil, at the
+  same gravity, and its mass is part of the water density: the fluid in situ weighs
+  what was produced, at every pressure.</li>
+<li><strong>Water viscosity beyond its chart</strong>: the fit of Van Wingen's chart (Brill &amp; Beggs
+  1991, p. 2-54) is an exponential of a parabola in the temperature, with its minimum
+  at 373.1 °F (462.7 K), and the points of the chart end at 320 °F. Up to the minimum
+  the fit is used as it is printed; from there up the viscosity is held at the minimum,
+  0.173 mPa·s for pure water, where the fit would rise to 0.28 mPa·s at 550 K and
+  0.58 mPa·s at 600 K. Outside 30 to 320 °F the function gives a
+  <code>CorrelationRangeWarning</code>. The chart of Matthews &amp; Russell (Brill &amp; Mukherjee 1999,
+  Fig. B-20) reads 0.15 mPa·s at 320 °F, 0.12 at 373 °F and 0.11 at 390 °F for fresh
+  water, where the fit has 0.18, 0.17 and the held 0.17.</li>
+<li><strong>Gas-oil surface tension beyond the chart</strong>: Baker &amp; Swerdloff's reduction for
+  dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value. Brill &amp; Beggs
+  (1991, p. 2-65) allow the chart to be continued while it stays positive; its last
+  segment reaches zero at 3,700 psia. The measurements that they reproduce (Fig. 2.39,
+  after Katz et al.) show about 1 mN/m at 3,000 psia and no tension above about
+  5,000 psia, where gas and oil are miscible. rodlift continues the last segment and
+  keeps 1 mN/m from where that is reached (about 3,400 psia, 24 MPa): the flow
+  correlations divide by the surface tension, and a black-oil model has no miscible
+  state.</li>
+<li><strong>Oil above the bubble point</strong>: the compressibility correlations give the isothermal
+  compressibility at a pressure, c_o = −(1/B_o) dB_o/dp (Trube 1957, Eq. 1), so the oil
+  formation volume factor is B_o = B_ob exp(−∫ c_o dp), integrated from the bubble point
+  (from the last row of a <code>PVTTable</code>, up to which B_o is the table's and c_o the slope
+  of its rows), and its slope is the compressibility reported.
+  With Vazquez &amp; Beggs' c_o = A/p it is B_ob (p_b/p)^A; Trube's chart is integrated
+  exactly. Brill &amp; Beggs (1991, pp. 2-9 to 2-9b) and Brill &amp; Mukherjee (1999, Eqs. B-16
+  and B-19) approximate it by B_ob exp[c_o(p) (p_b − p)], for a compressibility that "can
+  be considered" constant. With c_o = A/p that form compresses the oil less (its exponent
+  is (1 − p_b/p)/ln(p/p_b) of the integral, 0.82 at 1.5 p_b), and its slope is not the
+  compressibility reported; Spivey, Valkó &amp; McCain (2007) explain that the exponential
+  form needs a compressibility averaged over the pressures. The pump chamber compresses
+  its oil the same way.</li>
+<li><strong>Oil with little or no gas</strong>: the compressibility correlations were fitted to oils
+  with gas, at pressures above their lowest one, p_low: 126 psig (0.97 MPa) for Vazquez &amp;
+  Beggs (the lowest pressure of their compressibility data as two secondary sources
+  reproduce it; the paper's own table was not obtained), the pseudo-critical pressure for
+  Trube, whose chart starts at a pseudo-reduced pressure of 1. An oil with little gas has
+  its bubble point near atmospheric pressure, where c_o = A/p is large: integrated from
+  there, it compressed a 30 °API oil with almost no gas by 9.6 % from atmospheric
+  pressure to 20 MPa at 380 K. Its compressibility is therefore joined to that of a
+  gas-free crude oil, the compressibility factor of API MPMS Chapter 11.2.1, linearly in
+  the bubble point (weight 0 at atmospheric pressure, 1 at p_low), and the same oil is
+  now compressed by 2.2 %. No published rule for such a join was found; this one is
+  continuous in the gas content and leaves the correlations unchanged within their
+  data. An oil without gas (<code>gor=0</code>) is the limit of one whose gas goes to zero: its
+  bubble point is atmospheric pressure, its volume factor there that of the oil-FVF
+  correlation without gas (the dead oil that any fluid leaves at atmospheric pressure),
+  and it is compressed above it as a dead crude oil. That volume factor is the thermal
+  expansion of a dead crude oil of ASTM D1250-80 / API MPMS 11.1 within 2.6 % (Standing),
+  3.8 % (Kartoatmodjo &amp; Schmidt), 4.0 % (Vazquez &amp; Beggs) and 6.0 % (Glasø) for 15 to
+  45 °API and 300 to 420 K. Until 0.5.0 a gas-free oil had a constant volume
+  (B_o = 1, no thermal expansion: 13 % too small at 45 °API and 420 K), while the pump
+  chamber compressed it with Vazquez &amp; Beggs' correlation evaluated with no gas and a
+  gas gravity of zero, about ten times a dead oil's compressibility.</li>
+<li><strong>Oil compressibility not below that of the gas-free oil</strong>: gas in solution makes an
+  oil more compressible, not less, and both correlations go below the gas-free oil
+  outside their data. Vazquez &amp; Beggs' A is negative for a cool heavy oil with little
+  gas, and their A/p falls with pressure, as Trube's chart does: McCain (1991, p. 267)
+  finds their values "generally low, by as much as 50% at high pressures", and notes
+  that the paper gives no temperature range for its data. Until 0.5.0 a negative value
+  was taken as zero, and a cool heavy oil got stiffer as gas was added: at 15 °API, a
+  gas gravity of 0.7, 290 K and 20 MPa, 5.5·10⁻¹⁰ 1/Pa without gas, nothing from 3.5 to
+  35 m³/m³ of gas (an incompressible oil), and 3.4·10⁻¹⁰ 1/Pa with 60 m³/m³. The
+  compressibility is now c_o = (1 − w) c_dead + w max(c, c_dead), with c the
+  correlation's value, c_dead the compressibility factor of API MPMS Chapter 11.2.1
+  and w the weight of the item above. The integral is exact across the pressure at
+  which the correlation meets c_dead: A/c_dead for Vazquez &amp; Beggs, and cell by cell
+  for Trube's chart. Two sets of measured densities support it. A 19 °API oil
+  recombined with 96 to 207 scf/STB of methane, measured at 80 °F from four bubble
+  points up to 5,015 psia (Sharma 1990, Table 3), has mean compressibilities of 5.2 to
+  5.7 (10⁻⁶ 1/psi), larger with more gas: Vazquez &amp; Beggs' correlation gives 0 to 31 %
+  of that compression, and c_dead, 4.16, gives 73 to 81 %. A gas-free bitumen of
+  1,018 kg/m³, far beyond the 934 kg/m³ at which the data of the standard end, has
+  the compressibility of its equation within −1.1 to +5.5 % (Saryazdi 2012, Table B-1;
+  0.1 to 10 MPa, 19 to 125 °C). No warning is issued where the correlation is positive
+  and below c_dead, which a typical oil reaches inside the pressures of the
+  correlations' data: at 37 MPa for a 30 °API oil with 500 scf/STB at 180 °F, whose
+  volume factor at 60 MPa is 0.5 % smaller than the correlation alone gives. The limit
+  of this choice is that c_dead does not depend on the pressure, as in the standard,
+  whose data end at 4.9 MPa and which notes that the mean compressibility "could
+  possibly decrease by about 0.00073 percent per kilopascal". The equation fitted by
+  Burgess, Bamgbade &amp; Gamwo (2018) to the measured densities of a dead crude oil gives
+  a compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa at 323 K:
+  at such pressures c_dead is that much too large for an oil with little gas. The pump
+  chamber compresses its oil the same way.</li>
+<li><strong>Trube's compressibility chart</strong> (Trube 1957, Fig. 1) is held as a table of its nine
+  lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
+  and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and
+  ends: within about 2 % of the printed lines. It is read linearly on the chart's
+  log-log axes, and the chart says nothing beyond its edges, where rodlift continues
+  each line straight: below a pseudo-reduced pressure of 1, beyond 40, beyond the first
+  and the last line, and above the top of the chart (a pseudo-reduced compressibility of
+  0.1), through which the lines of 0.95, 1.00 and 1.10 leave it at pseudo-reduced
+  pressures of 1.5, 2.6 and 3.1. The table reproduces what the paper's examples read:
+  0.00637, 0.00519 and 0.00386 against Trube's 0.0064, 0.0053 and 0.0040 (Example 2),
+  and a product c_r p_r of 0.047 to 0.050 on the straight part of the line of his
+  Example 1, where he reads 0.047; Brill &amp; Beggs (1991, Example 2.2) read 0.01 where
+  the table has 0.0097. The same examples give the accuracy to expect of the method.
+  Against the five compressibilities measured in them, Trube's own values are 12 %
+  above to 10 % below; rodlift's are 19 %, 7 % above and 3 % below in Example 1 (by its
+  own route from the oil and gas gravities and the gas-oil ratio, which finds a
+  pseudo-reduced temperature of 0.795 and a pseudo-critical pressure of 531 psia where
+  he has 0.79 and 520), and 8 % above and 9 % below in Example 2 (at his pseudo-reduced
+  temperature and pressure, since that example starts from a measured gradient of the
+  reservoir liquid).</li>
+<li><strong>Dukler friction factor</strong> in laminar flow uses 16/Re; the paper gives only the
+  turbulent smooth-pipe equation.</li>
+<li><strong>Aziz, Govier &amp; Fogarasi slug flow</strong> uses the paper's Eqs. 9–10 and 24 (also the form
+  reproduced by Brill &amp; Mukherjee), not its alternative slug-unit form (Eqs. 22, 24a)
+  that the authors' program uses.</li>
+<li><strong>Diagnostic damping</strong>: Everitt &amp; Jennings' closed-form damping coefficient (their
+  Eq. 10, also in Takacs 2015) divides by √2·π where an energy balance of a string in
+  simple harmonic motion gives π²/2, so it is about 11 % high; <code>estimate_damping</code> uses the
+  energy balance itself (their iteration), solved by a secant method, and the closed
+  form only as a starting value.</li>
+<li><strong>Optimum counterbalance</strong>: the sources give two criteria with different results for the
+  same well (equal up- and downstroke peak torques, and minimum cyclic load factor);
+  <code>optimum_counterbalance</code> offers both, equal peaks by default and solved exactly rather
+  than with the published linearisation.</li>
+<li><strong>Inclined downward dispersed bubbles</strong> are also capped by the maximum-packing void
+  fraction 0.52, a limit the inclined-flow paper does not state (it comes from the
+  vertical-downflow paper).</li>
+<li><strong>Barnea's annular-flow transition</strong> uses C = 0.046, n = 0.2 for the gas friction
+  factor; the paper prints these values only for the liquid film.</li>
+<li><strong>Oliemans</strong> uses the Lockhart &amp; Martinelli holdup, which Brill &amp; Beggs (1991) report
+  worked best with the method; their worked example uses Eaton's holdup instead.</li>
+<li><strong>Flow in an annulus</strong> (<code>PipeSection.inner_string_diameter</code>, used for the tubing-rod
+  annulus by <code>discharge_pressure</code>): the superficial velocities and the mass rates are
+  those of the true flow area, and each correlation is evaluated with the hydraulic
+  diameter in the place of the pipe diameter, for friction and for its holdup and
+  flow-pattern groups alike. This is the usual way to apply pipe correlations to an
+  annulus; none of them was developed for one.</li>
+<li><strong>Pump displacement</strong> is the plunger stroke relative to the pump barrel, so tubing
+  stretch reduces it for unanchored tubing. The liquid rate comes from the effective
+  stroke, the part of it with the standing valve open.</li>
+<li><strong>Fluid in the pump chamber</strong>: Takacs (2015) describes the compression of the free gas
+  alone, over an incompressible liquid. rodlift adds the compressibility of the oil
+  (that of an undersaturated oil whose bubble point is the intake pressure) and of the
+  water, takes the same law for the expansion of the fluid left between the valves on
+  the upstroke, and treats gas and liquid as a uniform mixture.</li>
+<li><strong>Pump tagging</strong>: the contact of the plunger and the standing valve is not modelled.
+  <code>dead_space</code> is the valve spacing with the polished rod at the bottom of its stroke
+  and the rod string at rest; a plunger that travels further than that below its
+  position at rest takes the bottom of the pump chamber down with it, so the run is
+  that of the same pump with the standing valve lower by the distance passed, which
+  <code>min_valve_spacing</code> reports as a negative number, with the status <code>"pump_tagging"</code>
+  and a rate of zero. Only the last cycle is judged: a run starts from rest, and its
+  first cycles can reach lower than the periodic cycle does.</li>
+<li><strong>Loads</strong> are counted from atmospheric pressure: the fluid pressure on the lower end
+  of the rods, on the shoulders at the changes of rod diameter and on the polished rod
+  is gauge, which is what a load cell at the surface reads.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>

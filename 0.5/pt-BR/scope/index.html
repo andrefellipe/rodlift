@@ -1,0 +1,1894 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/0.5/pt-BR/scope/">
+      
+      
+        <link rel="prev" href="../units/">
+      
+      
+        <link rel="next" href="../api/black_oil/">
+      
+      
+        
+          <link rel="alternate" href="../../scope/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Escopo e limitações - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#escopo-e-limitacoes" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../" title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Escopo e limitações
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Selecione o idioma">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../scope/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../" title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primeiros passos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto de um poço com bombeio mecânico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#propriedades-de-fluidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propriedades de fluidos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escoamento-multifasico-e-perfis-de-pressao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escoamento multifásico e perfis de pressão
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bombeio-mecanico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bombeio mecânico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#desempenho-do-influxo-e-analise-nodal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Desempenho do influxo e análise nodal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comportamento-numerico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comportamento numérico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estabilidade-da-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Estabilidade da API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uso-dos-resultados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uso dos resultados
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da API (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da API (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como citar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#propriedades-de-fluidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propriedades de fluidos
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escoamento-multifasico-e-perfis-de-pressao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Escoamento multifásico e perfis de pressão
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bombeio-mecanico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bombeio mecânico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#desempenho-do-influxo-e-analise-nodal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Desempenho do influxo e análise nodal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comportamento-numerico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comportamento numérico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#estabilidade-da-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Estabilidade da API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uso-dos-resultados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uso dos resultados
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="escopo-e-limitacoes">Escopo e limitações<a class="headerlink" href="#escopo-e-limitacoes" title="Permanent link">&para;</a></h1>
+<p>O rodlift implementa métodos publicados de engenharia de produção, em sua maioria
+empíricos. Esta página diz o que os modelos cobrem e onde eles param, para que os
+resultados sejam usados dentro dos seus limites. A <a href="../verification/">página de verificação</a>
+mostra, método por método, como cada um foi conferido.</p>
+<h2 id="propriedades-de-fluidos">Propriedades de fluidos<a class="headerlink" href="#propriedades-de-fluidos" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Somente modelo black-oil.</strong> Óleo, gás e água são descritos pelas densidades em
+  condições de tanque, pela razão gás-óleo de produção e pela fração de água (BSW). Não
+  há modelo composicional (equação de estado), nem tratamento de condensado ou de óleo
+  volátil, nem modelo de parafinas ou asfaltenos.</li>
+<li><strong>Correlações empíricas.</strong> Cada correlação foi ajustada a um conjunto de dados
+  específico. Onde a faixa publicada de uma correlação está programada, usá-la fora
+  dessa faixa emite um <code>CorrelationRangeWarning</code>; muitas correlações não têm verificação
+  de faixa, e cabe ao usuário manter-se próximo das condições para as quais elas foram
+  desenvolvidas.</li>
+<li><strong>Tabelas PVT de laboratório</strong> (<code>PVTTable</code>): substituem as correlações de Rs e Bo até
+  o ponto de bolha da tabela e não são extrapoladas acima dele. Acima do ponto de bolha
+  o óleo é subsaturado: Rs é mantido no valor do ponto de bolha, e Bo segue as linhas da
+  própria tabela até a última; além dela, o óleo é comprimido pela integral da
+  correlação de compressibilidade do óleo a partir da última linha. Entre o ponto de
+  bolha e a última linha, a compressibilidade informada é a inclinação da tabela,
+  −(1/Bo) dBo/dp do Bo interpolado, e a câmara da bomba comprime pelas mesmas linhas o
+  óleo admitido acima do ponto de bolha. Essas linhas devem ser as do óleo subsaturado,
+  e a tabela deve ter uma linha no ponto de bolha: uma tabela cujo Bo cresce com a
+  pressão acima do ponto de bolha é sinalizada com um <code>RodliftWarning</code> quando é criada,
+  e usada como foi dada.
+  Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
+  difere da RGO de produção em mais de 1 % é sinalizada com um <code>RodliftWarning</code> quando
+  o fluido é criado.</li>
+<li><strong>Óleo com pouco ou nenhum gás.</strong> As correlações de compressibilidade do óleo foram
+  ajustadas a óleos com gás, acima de uma pressão mínima. Um óleo cujo ponto de bolha
+  está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
+  cru sem gás (API MPMS, Capítulo 11.2.1); um óleo sem gás é o limite de um cujo gás
+  tende a zero, e é comprimido a partir da pressão atmosférica como um óleo morto.</li>
+<li><strong>Compressibilidade do óleo abaixo da do óleo sem gás.</strong> O gás em solução torna o
+  óleo mais compressível; por isso, acima do ponto de bolha, a compressibilidade do
+  óleo não fica abaixo da do seu óleo sem gás (API MPMS, Capítulo 11.2.1). As
+  correlações ficam abaixo dela fora dos seus dados. A de Vazquez e Beggs é negativa
+  para um óleo pesado e frio com pouco gás, e emite um <code>CorrelationRangeWarning</code>. As
+  duas caem com a pressão e passam pelo valor do óleo sem gás, sem aviso: a de Vazquez
+  e Beggs em cerca de duas vezes o ponto de bolha (37 MPa para um óleo de 30 °API com
+  89 m³/m³ de gás a 355 K), a carta de Trube em 1,7 a 3,7 vezes o ponto de bolha dos
+  óleos testados. O valor do óleo sem gás não depende da pressão, enquanto a
+  compressibilidade de um óleo morto cai cerca de 12 % até 20 MPa e 21 % até 40 MPa:
+  nessas pressões ele é grande demais, nessa proporção, para um óleo com pouco gás.
+  Uma compressibilidade medida pode ser dada como linhas de uma <code>PVTTable</code> acima do
+  ponto de bolha.</li>
+<li><strong>Viscosidade do óleo morto de um óleo frio.</strong> A correlação padrão, a de Beggs e
+  Robinson, foi ajustada entre 70 e 295 °F (21 a 146 °C). Abaixo disso ela cresce muito
+  depressa: a 60 °F, um óleo de 30 °API tem nove vezes a viscosidade dada pela
+  correlação de Beal ou pela de Glasø, e um óleo de 15 °API a 10 °C tem 460 Pa·s. Por
+  isso ela emite um <code>CorrelationRangeWarning</code> fora dessas temperaturas, que incluem a
+  temperatura padrão e uma cabeça de poço ou uma linha de produção frias. Para um óleo
+  frio, escolha outra correlação (<code>Correlations(dead_oil_viscosity="beal")</code>) ou informe
+  viscosidades medidas. As três correlações escritas em °F (Beggs e Robinson, Glasø,
+  Egbogah e Ng) não têm valor finito a 0 °F (−17,8 °C) e abaixo disso, e a de Beggs e
+  Robinson até cerca de 2 °F; nesses casos elas levantam <code>CorrelationDomainError</code>.</li>
+<li><strong>Gás com N₂, CO₂ ou H₂S.</strong> <code>gas_sg</code> é a densidade relativa de todo o gás produzido,
+  com esses componentes. O modelo não acompanha a composição do gás: o gás livre tem as
+  frações deles do gás produzido em qualquer pressão, e nunca é mais leve que o metano
+  com eles. Um gás cujos hidrocarbonetos seriam mais leves que o metano é sinalizado
+  com um <code>CorrelationRangeWarning</code>, e um gás cujos componentes não hidrocarbonetos
+  pesam, sozinhos, tanto quanto o gás é recusado.</li>
+<li><strong>Água.</strong> O fator volume-formação da água é a equação de Gould, função apenas da
+  pressão e da temperatura (não da salinidade nem do gás em solução); a água fria sob
+  pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
+  nela, que é retirado do gás livre. Um fluido pode ser só água (<code>water_cut = 1</code>):
+  nesse caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo.</li>
+<li><strong>Água quente.</strong> A viscosidade da água é o ajuste do gráfico de Van Wingen feito por
+  Brill &amp; Beggs (1991), cujos pontos vão de cerca de 30 a 320 °F (272 a 433 K); uma
+  temperatura fora deles é informada com um <code>CorrelationRangeWarning</code>. O ajuste tem o
+  seu mínimo em 373 °F (463 K, 190 °C), e a viscosidade é mantida nele dessa
+  temperatura em diante, 0,173 mPa·s para a água pura: o próprio ajuste voltaria a
+  subir. A água quente é menos viscosa do que isso, cerca de 0,12 mPa·s a 373 °F e
+  0,11 mPa·s a 390 °F no gráfico de Matthews &amp; Russell (Brill &amp; Mukherjee 1999,
+  Fig. B-20). O modelo de fluido não foi feito para poços térmicos.</li>
+<li><strong>Tensão superficial gás-óleo em alta pressão.</strong> O gráfico de Baker e Swerdloff
+  termina em 2.800 psia (19 MPa). Além dele, a tensão segue o último segmento do
+  gráfico e é mantida em 1 mN/m de cerca de 24 MPa em diante. Ali o gás e o óleo se
+  aproximam da miscibilidade, que um modelo black-oil não descreve, e as correlações de
+  escoamento dividem pela tensão superficial.</li>
+<li><strong>Estados sem pressão ou sem temperatura.</strong> Uma pressão ou uma temperatura NaN ou
+  infinita dá NaN em todas as propriedades daquele estado, sem aviso; valores nulos e
+  negativos levantam <code>InvalidInputError</code>.</li>
+<li><strong>Arrays.</strong> As funções de propriedades de fluidos e <code>BlackOil.properties</code> aceitam
+  escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
+  simulador de bombeio mecânico trabalham com um estado ou um poço por vez. Uma pressão
+  e uma temperatura passadas a <code>BlackOil.properties</code> como dois números simples têm os
+  valores do mesmo estado em um array, até o último bit. Muitos estados custam menos em
+  uma só chamada do que um por vez: em um array de mil, cada um leva cerca de um décimo
+  do tempo de um estado sozinho.</li>
+</ul>
+<h2 id="escoamento-multifasico-e-perfis-de-pressao">Escoamento multifásico e perfis de pressão<a class="headerlink" href="#escoamento-multifasico-e-perfis-de-pressao" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Regime permanente.</strong> Os gradientes e os perfis de pressão são de regime permanente;
+  não há modelo transiente (golfadas severas, partida, fechamento do poço).</li>
+<li><strong>Correlações, e não um simulador mecanicista.</strong> As 25 correlações de gradiente de
+  pressão são os métodos publicados, cada um com a sua faixa de validade (poços
+  verticais, dutos, diâmetros, fluidos). Os métodos para dutos, quando usados em trechos
+  inclinados, somam um termo hidrostático calculado com o seu holdup, o que os seus
+  autores não testaram. Os mapas mecanicistas de padrões de escoamento fornecem apenas o
+  nome do padrão; eles não alteram o gradiente de nenhuma correlação.</li>
+<li>
+<p><strong>Inclinações do tubo em cada correlação.</strong> Cada método foi feito a partir de ensaios
+  em certas inclinações. <code>correlation_limits</code> fornece a faixa em que um método é usado
+  sem aviso, em ângulos a partir da horizontal no sentido do escoamento:</p>
+<ul>
+<li>45° a 90°, escoamento ascendente a até 45° da vertical, para os métodos feitos
+  para poços: Poettmann &amp; Carpenter, Baxendell &amp; Thomas, Fancher &amp; Brown, Hagedorn &amp;
+  Brown (os dois), Duns &amp; Ros, Orkiszewski (os dois), Chierici, Aziz, Govier &amp;
+  Fogarasi, e Hasan &amp; Kabir;</li>
+<li>0° a 90° para Griffith, Lau, Hon &amp; Pearson, um método para escoamento ascendente
+  em tubos inclinados e verticais;</li>
+<li>0° a 45°, tubos horizontais e ascendentes, para os métodos feitos para dutos:
+  Dukler com cada um dos seus quatro holdups, Eaton, Lockhart &amp; Martinelli, Olujić,
+  Yocum e Oliemans; e 0° a 9° para Guzhov, as inclinações dos seus ensaios;</li>
+<li>qualquer inclinação, ascendente ou descendente, para Beggs &amp; Brill (as duas
+  variantes) e Mukherjee &amp; Brill, feitos a partir de ensaios em todos os ângulos.</li>
+</ul>
+<p>Fora da sua faixa, um método ainda fornece um gradiente, com um
+<code>CorrelationRangeWarning</code>, uma só vez em um perfil de pressão. O escoamento de uma
+fase sozinha é escoamento monofásico, qualquer que seja o método, e não gera aviso.
+Os 45° entre os métodos para poços e os métodos para dutos são uma convenção deste
+pacote, não um limite de algum artigo, e um método não é exato de um lado e errado
+do outro. Um método para poços verticais é levado a um poço desviado com a distância
+vertical no termo hidrostático, como se o holdup não dependesse da inclinação; Brill
+&amp; Beggs (1991) relatam que a 15 ou 20° da vertical o holdup já pode ser bem maior do
+que em um tubo vertical, e que, para um poço a 64° da vertical em média, os métodos
+para escoamento horizontal são a escolha mais razoável. Nenhum método feito para
+escoamento ascendente se aplica ao escoamento descendente, em que o líquido tende a
+andar à frente do gás e o holdup fica, na maioria dos casos, abaixo do holdup sem
+escorregamento. Em um poço de injeção ou em uma linha descendente, os métodos para
+poços e para dutos usam o holdup do escoamento ascendente ou do horizontal, em geral
+alto demais para uma descida, e superestimam a pressão que a descida devolve. Para
+um tubo descendente use <code>beggs_brill</code>, <code>beggs_brill_palmer</code> ou <code>mukherjee_brill</code>,
+cujos ensaios incluíram o escoamento descendente, com a ressalva de Brill &amp; Beggs de
+que a previsão do escoamento descendente é "um tanto questionável". Para um duto em
+terreno acidentado use um tubo horizontal com <code>flanigan_rise</code>, que conta as subidas
+e nenhuma recuperação de pressão nas descidas.</p>
+</li>
+<li>
+<p><strong>Beggs &amp; Brill em uma descida íngreme.</strong> Em um tubo descendente, o holdup de
+  <code>beggs_brill</code> e de <code>beggs_brill_palmer</code> é o do tubo horizontal multiplicado por um
+  fator de inclinação menor que 1, mínimo a cerca de 50° abaixo da horizontal, e pode
+  ficar abaixo do holdup sem escorregamento, como ficou nos ensaios do método. Com
+  pouco líquido, ou com um escoamento lento, longe da horizontal, o fator é nulo ou
+  negativo: a fórmula não deixa líquido no tubo. O holdup é então tomado como zero, o
+  que deixa o termo hidrostático do gás sozinho e o atrito da mistura sem
+  escorregamento, com um <code>CorrelationRangeWarning</code>. Esse foi o caso em 29 % de 20.000
+  escoamentos descendentes sorteados (0,5 a 90° abaixo da horizontal, tubos de 50 a
+  400 mm, líquido de 0,01 a 5 m/s, gás de 0,03 a 20 m/s). O holdup de um escoamento
+  assim é pequeno, uma camada fina e rápida de líquido (quase zero em um ensaio do
+  método, com 1 % de líquido, de 35 a 55° abaixo da horizontal), mas não é zero, de modo
+  que a pressão que a descida devolve fica subestimada ali, tanto mais quanto mais
+  líquido o escoamento leva. Os métodos para tubos
+  descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
+  100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
+  <code>beggs_brill</code>, 2,5 MPa com <code>beggs_brill_palmer</code> e 0,3 MPa com <code>mukherjee_brill</code>.</p>
+</li>
+<li><strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
+  aceleração, o gradiente é dividido por <code>1 − E_k</code>, que se anula no escoamento crítico
+  (blocado); o grupo de energia cinética <code>E_k</code> é limitado a 0,95. Um gradiente calculado
+  nesse limite não é uma previsão da correlação: o resultado traz
+  <code>critical_flow = True</code>, e o perfil de pressão é interrompido ali com o status
+  <code>"critical_flow"</code> e um <code>RodliftWarning</code>. Chokes e escoamento através de restrições não
+  são modelados.</li>
+<li><strong>Fora do domínio de uma correlação</strong>, ela levanta <code>CorrelationDomainError</code> em vez de
+  devolver um número, e o perfil de pressão é interrompido ali com o status
+  <code>"out_of_correlation_domain"</code>: a carta de atrito de Guzhov, o escoamento acelerado em
+  Olujić, Mukherjee &amp; Brill com líquidos muito viscosos (número de viscosidade do
+  líquido acima de cerca de 80) ou com vazão de líquido quase nula em trecho descendente, e
+  os métodos baseados em uma velocidade de ascensão de bolhas (Aziz, Govier &amp; Fogarasi;
+  Hasan &amp; Kabir; Griffith, Lau, Hon &amp; Pearson; o escoamento em golfadas de Orkiszewski)
+  quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
+  interrompido com o mesmo status onde o próprio modelo de fluido não fornece
+  propriedades finitas, como o fator z do gás perto de 1 GPa.</li>
+<li><strong>Rugosidade do tubo e Beggs &amp; Brill.</strong> O método original (<code>beggs_brill</code>) usa o fator
+  de atrito de um tubo liso, porque os seus ensaios foram feitos em tubos lisos, e não
+  usa a rugosidade do tubo. Em um tubo de aço o seu gradiente de atrito fica abaixo do
+  gradiente do líquido sozinho quando o gás desaparece, de 4 a 32 % em escoamentos com
+  rugosidade relativa de 0,0001 a 0,0024, e em uma linha de gás com número de Reynolds
+  alto ele é cerca de metade do que a rugosidade dá. O <code>beggs_brill_palmer</code> usa o fator
+  de Moody do tubo na sua rugosidade, como Payne et al. (1979) recomendaram depois de
+  ensaios em um tubo de aço, e encontra o atrito do líquido sozinho. Para um tubo de
+  aço, prefira-o.</li>
+<li><strong>Onde o escoamento monofásico assume.</strong> Um escoamento com fração de líquido sem
+  escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como o
+  escoamento do líquido sozinho, ou do gás com o líquido que ele carrega (<em>Gás com
+  traços de líquido</em>, abaixo), qualquer que seja a correlação. Um método publicado não
+  é alterado perto desse limite, e os dois não são combinados em uma faixa de fração de
+  líquido: o gradiente de uma correlação não precisa coincidir com o monofásico nesse
+  ponto, e um perfil de pressão que cruza o ponto de bolha pode ver um degrau.</li>
+<li><strong>O lado do líquido, método a método.</strong> Logo antes de o escoamento monofásico assumir
+  (fração de líquido sem escorregamento de 0,9989), em quatro escoamentos em tubos lisos
+  (um líquido a velocidades de 0,05 a 1,5 m/s em tubos de 62 a 400 mm, um deles
+  laminar), 17 dos 25 métodos coincidem com o líquido sozinho: o gradiente de atrito de
+  um tubo horizontal a 6 % ou menos (13 deles a 3 % ou menos), o gradiente total de um
+  tubo vertical a 0,2 % ou menos. O de Lockhart &amp; Martinelli é um deles: além da sua
+  carta (parâmetro de Martinelli de 0,01 a 100) o multiplicador é prolongado em direção
+  a 1 com a forma de Chisholm (1967), de modo que o gradiente de atrito se torna o da
+  fase que resta. Também o são o método de Griffith, Lau, Hon &amp; Pearson em escoamento
+  turbulento, cujo multiplicador vai a 1 abaixo da curva mais baixa da sua carta (1 %
+  de gás em massa), e o atrito de Dukler com o holdup de Minami &amp; Brill, cuja equação
+  segue até o tubo cheio. Em um tubo rugoso o <code>beggs_brill</code> não coincide (<em>Rugosidade
+  do tubo e Beggs &amp; Brill</em>, acima). Os demais são como seus autores os publicaram:<ul>
+<li><em>Fatores de perda de energia</em> (<code>poettmann_carpenter</code>, <code>baxendell_thomas</code>,
+  <code>fancher_brown</code>). O fator é lido em uma carta em função do produto de diâmetro,
+  velocidade e massa específica. Não é um fator de Moody, e a viscosidade do
+  líquido não entra nele: de 10 a 22 vezes o atrito do líquido no escoamento
+  laminar, e de um terço dele a 3 vezes nos outros. Em um poço o atrito é uma
+  parcela pequena, e o gradiente total fica a 5 % ou menos.</li>
+<li><em><code>yocum</code>.</em> Abaixo de um número de Froude ao quadrado, <code>v_m²/(g d)</code>, de 4 o fator
+  de atrito vem da carta do autor para linhas de 6 e 8 pol., qualquer que seja o
+  número de Reynolds: 4,7, 11 e 28 vezes o atrito do líquido em três dos
+  escoamentos, e o mesmo no quarto, onde a carta por acaso dá um fator de Moody.</li>
+<li><em><code>olujic</code>.</em> Com o líquido mais lento que <code>sqrt(ρ_L g d/ρ_g)/12</code> (de 0,3 a
+  0,8 m/s nesses tubos) o método fica na sua região de escoamento ondulado, em
+  golfadas e anular por menos gás que escoe, e o atrito dessa região não tende ao
+  do líquido: 1 % e 31 % dele nos dois escoamentos lentos. A fronteira entre as
+  duas regiões é uma das partes ainda não conferidas com o artigo original
+  (<a href="../verification/">Verificação</a>).</li>
+<li><em><code>pearson</code> em escoamento laminar.</em> O fator de atrito do método, <code>0,184 Re^-0,2</code>,
+  é para escoamento turbulento: 7 % do atrito do líquido no escoamento laminar. Em
+  golfadas, com número de Reynolds da velocidade da mistura com o líquido de até
+  2.100, o método avisa (<code>CorrelationRangeWarning</code>); seus autores esperavam um
+  erro considerável nessa condição.</li>
+<li><em>Carta de holdup de Eaton</em> (<code>eaton</code>, <code>dukler_eaton</code>): termina em um holdup de
+  0,968. O tubo nunca fica cheio, de modo que o termo hidrostático de um tubo
+  ascendente fica 3 % abaixo nesse ponto, e o atrito de Dukler de 4 a 6 % acima.</li>
+<li><em><code>eaton</code>, atrito.</em> Na reta da sua carta, 41 e 180 vezes o atrito do líquido nos
+  dois escoamentos que chegam a ela nesse ponto (<em>A carta de atrito de Eaton com
+  pouco gás</em>, abaixo).</li>
+<li><em><code>hagedorn_brown</code>.</em> As cartas de holdup originais dão de 0,82 a 0,97 nesse
+  ponto, e um gradiente total até 17 % abaixo. O <code>hagedorn_brown_modified</code>, que
+  não deixa o holdup abaixo do valor sem escorregamento, coincide com o líquido.</li>
+</ul>
+</li>
+<li><strong>Gás com traços de líquido.</strong> Com fração de líquido sem escorregamento de 0,001 ou
+  menos, o gás e o líquido que ele carrega são calculados como um só fluido, sem
+  escorregamento, qualquer que seja a correlação: a massa específica e a velocidade da
+  mistura no peso, no atrito e na aceleração, com a viscosidade do gás. É o escoamento
+  em névoa de Duns &amp; Ros (1963), em que o líquido é transportado principalmente como
+  pequenas gotas (Brill &amp; Mukherjee 1999), com a massa do líquido também no atrito. O
+  holdup informado é o sem escorregamento, e o regime de escoamento é <code>GAS</code>. O líquido
+  é no máximo 0,1 % do volume, mas uma parcela maior da massa quanto menor a pressão:
+  com um gás de densidade relativa 0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão
+  mássica a 5 MPa, 9 % a 1 MPa, 34 % a 0,2 MPa e metade dela à pressão atmosférica, o
+  que deixa o peso em 1,02, 1,1, 1,5 e 2 vezes o do gás sozinho. Duas coisas ficam de
+  fora:<ul>
+<li><em>O líquido que o gás não carrega.</em> Sem escorregamento, o tubo ascendente tem o
+  mínimo de líquido que pode ter. Os métodos retêm mais líquido, e não coincidem
+  com esse limite. Logo acima dele, em três escoamentos de gás a velocidades de 3 a
+  10 m/s, a mediana dos 25 métodos deu um gradiente total em tubo vertical de 1,2 a
+  1,7 vez o de logo abaixo a 5 MPa, de 2,0 a 5,5 vezes a 1 MPa e de 7 a 22 vezes a
+  0,2 MPa, e um gradiente de atrito em tubo horizontal de 1,2 a 1,5, de 1,6 a 1,9 e
+  de 1,6 a 2,1 vezes. Um gás mais rápido os aproxima: de 1,3 a 1,7 vez no tubo
+  vertical com cinco vezes a velocidade que sustenta uma gota (Turner et al. 1969).
+  Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa pressão
+  vê, portanto, o gradiente cair de uma vez.</li>
+<li><em>Acúmulo de líquido.</em> Não se verifica se o gás é rápido o bastante para carregar
+  o líquido. Um poço de gás lento o bastante para acumular líquido é calculado como
+  se elevasse todo ele, e a pressão de fundo calculada fica baixa demais. O rodlift
+  não foi feito para poços de gás.</li>
+</ul>
+</li>
+<li><strong>A carta de atrito de Eaton com pouco gás.</strong> A carta não tem um limite para o
+  escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
+  fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &amp;
+  Beggs (1991) relatam que essa reta provavelmente está incorreta e que a correlação
+  fornece um fator de atrito extremamente alto quando o escoamento se aproxima do
+  líquido monofásico. O rodlift usa a carta como ela foi traçada, com um
+  <code>CorrelationRangeWarning</code> na reta, e abaixo da carta, onde o gás é pouco demais para
+  que ela tenha uma linha, usa o fator de atrito da mistura homogênea, que coincide com
+  o do líquido. Um perfil de pressão que cruza o ponto de bolha vê, portanto, o
+  gradiente de atrito saltar onde a carta começa: de 13 para 3.600 Pa/m em um poço de
+  2.000 m, poucos metros acima do ponto de bolha, e de 372 para 9.200 Pa/m em uma linha
+  horizontal. Com pouco gás, escolha outro método.</li>
+<li><strong>O método de Eaton fora dos tubos dos seus ensaios.</strong> A carta de atrito tem uma curva
+  para cada um dos três diâmetros dos ensaios, 2, 4 e 17 pol. (51, 102 e 432 mm), e o
+  rodlift interpola entre elas. Um tubo menor usa a curva de 2 pol. e um maior a de
+  17 pol., com um <code>CorrelationRangeWarning</code> (os diâmetros têm uma margem de 5 %, de
+  modo que uma coluna de 2⅜ pol., com 1,995 pol. de diâmetro interno, é tomada como um
+  tubo de 2 pol.). Brill &amp; Beggs (1991) desaconselham o método em tubos com menos de
+  2 pol. e pedem cuidado acima de 17 pol.: uma carta prolongada até 32 pol. deu menos
+  perda de carga que o gás sozinho. Por isso as curvas não são prolongadas.
+  Prolongadas linearmente no diâmetro, elas dão 18 Pa/m em uma linha de 32 pol. com
+  gás a 10 m/s e 40 kg/m³ e 0,3 % de líquido, dois terços do atrito do gás sozinho; a
+  curva de 17 pol. dá 35 Pa/m.</li>
+<li><strong>As temperaturas</strong> vêm das temperaturas do meio nas duas extremidades do tubo. O
+  fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
+  Shiu &amp; Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
+  segue a profundidade vertical, com um único gradiente geotérmico entre as duas
+  extremidades. Em um tubo horizontal, e em uma linha em terreno acidentado (um tubo
+  cujo desnível entre as extremidades é menor que a metade da altura que ele percorre,
+  subindo e descendo), o meio segue a distância ao longo do tubo, e o fluido está à
+  temperatura dele.</li>
+<li><strong>Tamanho do passo.</strong> O perfil escolhe os seus passos a partir de uma estimativa do
+  erro de cada passo, com passos curtos em torno de uma mudança de regime de
+  escoamento, onde o gradiente da maioria das correlações dá um salto, e informa a soma
+  das estimativas (<code>pressure_error</code>). Esse é o erro devido ao tamanho do passo, não o
+  erro da correlação. Com segmentos iguais (<code>segments=...</code>), um salto dentro de um
+  segmento custa precisão, e a pressão final varia em degraus quando a vazão muda: até
+  400 kPa entre vazões vizinhas em um exemplo com 50 segmentos, contra 2 kPa com o
+  padrão.</li>
+<li><strong>Um único tubo.</strong> Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
+  redes, chokes nem equipamentos de elevação artificial dentro dele.</li>
+</ul>
+<h2 id="bombeio-mecanico">Bombeio mecânico<a class="headerlink" href="#bombeio-mecanico" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Modelo preditivo de um poço vertical.</strong> A equação da onda amortecida, com
+  amortecimento viscoso (Gibbs) e um termo opcional para o anular entre as hastes e o
+  fluido (Lea). Não são modelados o atrito de Coulomb (mecânico), os poços desviados ou
+  tortuosos e a inércia do fluido.</li>
+<li><strong>Movimento da haste polida</strong>: ou a cinemática exata de uma unidade de bombeio de viga
+  a partir das suas dimensões da API Spec 11E (<code>PumpingUnit</code>: Classe I, Classe III com
+  contrabalanceio na manivela e unidades balanceadas a ar, com velocidade constante da
+  manivela), ou uma série de Fourier no ângulo da manivela (<code>SurfaceMotion</code>). Os
+  coeficientes de Fourier padrão são a média de Laine, Cole &amp; Jennings (1989) para
+  unidades convencionais, com diferença de até cerca de 9 % do curso em relação a uma
+  unidade específica (3 % em média); <code>SurfaceMotion.harmonic</code> fornece o movimento
+  harmônico simples. A variação da velocidade da manivela (escorregamento do motor) não
+  é modelada, e as dimensões da unidade precisam ser informadas: o rodlift não traz
+  catálogo de unidades comerciais.</li>
+<li><strong>Torque no redutor</strong> (<code>torque_analysis</code>, <code>gearbox_torque</code>): segue o método dos
+  fatores de torque da API, com contrabalanceio na manivela ou a ar e, opcionalmente, a
+  inércia de articulação da viga; a inércia rotativa (velocidade variável da manivela) e
+  a eficiência de torque da estrutura não estão incluídas.</li>
+<li><strong>Análise diagnóstica</strong> (<code>diagnose</code>): calcula a carta de fundo e o perfil de cargas
+  nas hastes a partir de uma carta de superfície medida (posição e carga igualmente
+  espaçadas no tempo ao longo de um ciclo), por diferenças finitas ou por série de
+  Fourier, com um coeficiente de amortecimento informado ou estimado a partir da
+  potência hidráulica (<code>estimate_damping</code>). O amortecimento é constante ao longo do
+  ciclo e a coluna de hastes tem um único material; a conversão de uma carta de carga
+  versus posição em uma série temporal fica a cargo do usuário. Por padrão, apenas os 20
+  primeiros harmônicos da posição medida são usados, para que o ruído dela não chegue à
+  carta de fundo; a carga é usada como medida.</li>
+<li><strong>Escorregamento no pistão</strong> (<code>plunger_slippage</code>, <code>plunger_clearance</code>): é um cálculo
+  à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
+  laminar em folgas; <code>simulate</code> não o subtrai da vazão entregue.
+  <code>rod_pump_operating_point</code> subtrai: o líquido que escorrega ocupa parte da camisa no
+  lugar do fluido do poço, de modo que ele sai do volume que a bomba admite (Takacs
+  2015, Eq. 4.91), e, com gás livre na sucção, a vazão de líquido entregue cai menos do
+  que o escorregamento. O escorregamento não entra na câmara simulada, de modo que a
+  sua ajuda na compressão do gás não é contada. As equações empíricas foram ajustadas a
+  testes com água e pistões metálicos de 1,5 a 2 in; pistões com anéis ou copos, camisas
+  gastas ou riscadas e válvulas com vazamento não são modelados.</li>
+<li><strong>Verificações de projeto</strong> (<code>rod_string_loading</code>, <code>check_pumping_unit</code>): comparam uma
+  carta simulada ou diagnosticada com o material das hastes e com as capacidades
+  nominais da unidade de bombeio: o diagrama de Goodman modificado para hastes de aço
+  (API RP 11BR, com as variantes de alta resistência e de conexões premium apresentadas
+  por Takacs), as capacidades de torque, de estrutura e de curso da API Spec 11E, lidas
+  da designação da unidade, a velocidade crítica de bombeio (Takacs, Eq. 5.4) e a
+  velocidade nominal do redutor. Elas verificam um projeto dado; o rodlift não
+  dimensiona os comprimentos das seções de hastes nem seleciona a unidade. Hastes de
+  fibra de vidro, tabelas de redução para luvas slimhole e margens de corrosão além do
+  fator de serviço ficam a cargo do usuário. A compressão nas hastes é avaliada pela
+  carga efetiva (carga real mais a pressão do fluido multiplicada pela área da seção da
+  haste); o simulador não tem atrito no pistão nem perda de carga nas válvulas, de modo
+  que a flambagem causada por eles na extremidade inferior da coluna não é prevista.</li>
+<li><strong>Pressão de sucção da bomba a partir do nível de fluido</strong> (<code>pump_intake_pressure</code>):
+  pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
+  coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo
+  Hasan, Kabir &amp; Rahman (1988). A coluna de líquido tem uma única massa específica (sem
+  separação entre óleo e água), e o regime agitado (churn), acima de uma fração de
+  vazios de cerca de 0,55, não é modelado.</li>
+<li><strong>Ainda não incluídos:</strong> dimensionamento do motor e projeto das seções da coluna de
+  hastes.</li>
+<li><strong>Modelo da bomba.</strong> A câmara admite o fluido que chega à sucção depois da separação
+  de gás no fundo, como mistura homogênea, e conserva a sua massa enquanto as duas
+  válvulas estão fechadas; a coluna de produção é ancorada ou não. Com as válvulas
+  fechadas, o fluido mantém a composição que tinha na sucção: o gás livre segue a lei dos
+  gases e nada dele se dissolve na fração de segundo que dura a compressão (Takacs
+  2015), e o óleo é comprimido como <code>BlackOil</code> comprime um óleo acima do ponto de
+  bolha, pela integral da correlação de compressibilidade do óleo do fluido (unida, para
+  um óleo com pouco ou nenhum gás, à compressibilidade de um óleo morto). A vazão de líquido é o líquido admitido ao longo do curso efetivo do pistão;
+  uma bomba por cujas válvulas não passa fluido, como uma bomba bloqueada por gás, tem o
+  status <code>"not_pumping"</code>. Não são modelados: a segregação de gás e líquido dentro da
+  camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas
+  de pressão e vazamentos nas válvulas. A pressão de sucção é um dado de entrada: um poço
+  em pump-off (pancada de fluido causada pela queda do nível de fluido) não é modelado. Um
+  pistão que alcança a válvula de pé no ciclo periódico é indicado (<code>"pump_tagging"</code>,
+  batida da bomba), com o espaçamento entre as válvulas que falta à bomba; o impacto em
+  si não é modelado.</li>
+<li><strong>Malha das hastes.</strong> A coluna de hastes é dividida em células iguais, dimensionadas
+  pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
+  célula: uma seção de hastes de qualquer comprimento é resolvida. Com o passo de tempo
+  padrão de no máximo 5 ms (<code>default_points_per_cycle</code>), as cargas máxima e mínima na
+  haste polida ficam tipicamente a poucos décimos de por cento dos valores obtidos com
+  uma malha muito mais fina (até 1 % na carga mínima, nos poços testados), e o curso do
+  pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
+  solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
+  na proporção do passo de tempo.</li>
+<li><strong>Ciclo periódico.</strong> Uma simulação parte da coluna de hastes em repouso e, salvo
+  quando <code>cycles</code> é informado, prossegue até o ciclo se repetir: até que ele difira do
+  anterior em menos de 0,1 % (as cargas na superfície em relação à diferença entre a
+  máxima e a mínima; o curso efetivo do pistão e o menor espaçamento entre as válvulas
+  em relação ao curso da haste polida) e que os ciclos seguintes somem menos de 0,1 % a
+  mais, caso as diferenças continuem a diminuir tão lentamente quanto no mais lento dos
+  últimos cinco ciclos. Metade dos poços testados leva 6 ciclos ou menos, e nove em cada
+  dez, 15 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
+  bloqueio de gás, ou do espaçamento (<code>dead_space</code>) em que o pistão passa a alcançar a
+  válvula de pé, e uma simulação que não é periódica depois de 100 ciclos termina com um
+  <code>ConvergenceWarning</code> (7 em cada 1.000 poços aleatórios, a maioria com batida da bomba
+  ou bloqueio de gás). A regra só conhece os ciclos já simulados: a cerca de 0,1 % do
+  espaçamento em que o pistão passa a alcançar a válvula de pé, uma bomba pode
+  permanecer perto de um ciclo por uma centena de ciclos, mudando uma ou duas partes em
+  dez mil a cada um, e depois trocá-lo por outro, e uma simulação padrão pode parar ali
+  sem aviso.</li>
+<li><strong>Pressão de descarga.</strong> Quando não é informada, a pressão de descarga da bomba vem de
+  um perfil de pressão no anular entre a coluna de produção e as hastes, com um trecho
+  para cada seção da coluna de hastes. As velocidades são as da área do anular, e a
+  correlação é avaliada com o diâmetro hidráulico dele (diâmetro interno da coluna menos
+  o diâmetro das hastes) no lugar do diâmetro do tubo. Luvas, guias de hastes e o
+  movimento das hastes ficam de fora, assim como o que distingue um anular de um tubo
+  com o seu diâmetro hidráulico (em escoamento laminar, um fator de atrito até 1,5 vez
+  maior com as hastes centralizadas e menor com as hastes encostadas na coluna). Para um
+  óleo muito viscoso, em que o atrito é grande parte da pressão, informe uma
+  <code>discharge_pressure</code> medida ou calculada à parte.</li>
+</ul>
+<h2 id="desempenho-do-influxo-e-analise-nodal">Desempenho do influxo e análise nodal<a class="headerlink" href="#desempenho-do-influxo-e-analise-nodal" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Relações empíricas de influxo</strong> (<code>rodlift.inflow</code>): índice de produtividade
+  constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta
+  de Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção
+  de um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
+  desempenho futuro, os poços horizontais e os poços de gás não são cobertos. As curvas
+  de Standing para uma eficiência de fluxo <code>FE</code> acima de 1 terminam em uma pressão de
+  fluxo no fundo do poço de <code>1 − 1/FE</code> da pressão do reservatório, um terço dela para
+  uma eficiência de fluxo de 1,5: abaixo disso a vazão é mantida no seu máximo, e um
+  ajuste a um teste de produção feito nessa zona avisa disso com um
+  <code>CorrelationRangeWarning</code>. A extensão de Harrison das curvas para essas pressões é um
+  trabalho não publicado, que segundo Lekia &amp; Evans (1990) subestima as vazões; ela
+  não está implementada.</li>
+<li><strong>Análise nodal</strong> (<code>rodlift.nodal</code>): encontra um único ponto de operação. Em um poço
+  surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
+  surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
+  bomba nos canhoneados ou com uma diferença de pressão fixa entre eles. Um poço em
+  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
+  resultado só é <code>"ok"</code> onde os dois lados de fato coincidem; curvas que não se
+  encontram, uma curva de pressão requerida que não pode ser calculada até o
+  cruzamento, uma bomba que bate e um poço que surgiria através da bomba são
+  sinalizados pelo seu próprio <code>status</code>, sem simulação adicional.</li>
+</ul>
+<h2 id="comportamento-numerico">Comportamento numérico<a class="headerlink" href="#comportamento-numerico" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Os resultados são calculados em precisão dupla e conferidos com uma implementação de
+  referência mantida à parte, em precisão simples; a concordância é de algumas partes em
+  10⁵.</li>
+<li>Os métodos iterativos sinalizam a falta de convergência com <code>ConvergenceWarning</code>; os
+  perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
+  um aviso e um campo <code>status</code>.</li>
+<li>O que o modelo de fluido informa sobre um estado de um perfil de pressão (uma
+  temperatura fora dos dados de uma correlação, por exemplo) ele informa sobre a maioria
+  deles: <code>pressure_traverse</code> emite cada aviso distinto do fluido uma só vez, na linha
+  que o chamou.</li>
+<li>Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
+  <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
+  <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
+  <code>SimulationWarning</code>.</li>
+</ul>
+<h2 id="estabilidade-da-api">Estabilidade da API<a class="headerlink" href="#estabilidade-da-api" title="Permanent link">&para;</a></h2>
+<p>Até a versão 1.0, o rodlift ainda pode renomear ou remover funções e argumentos
+públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo menos uma
+versão e emite um <code>DeprecationWarning</code> que indica o substituto, e a mudança é listada em
+<em>Deprecated</em> no histórico de mudanças. A partir da 1.0, o projeto segue o versionamento
+semântico: mudanças incompatíveis só em uma nova versão principal. Os resultados podem
+mudar em qualquer versão quando um erro é corrigido ou uma equação é retificada; essas
+mudanças são listadas em <em>Fixed</em>.</p>
+<h2 id="uso-dos-resultados">Uso dos resultados<a class="headerlink" href="#uso-dos-resultados" title="Permanent link">&para;</a></h2>
+<p>O rodlift é distribuído sob a Licença Apache 2.0, sem garantias. Os seus resultados são
+estimativas obtidas com correlações publicadas e modelos simplificados; as decisões de
+engenharia devem se apoiar em dados de campo e no julgamento profissional.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>

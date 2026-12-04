@@ -1,0 +1,5442 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/0.5/api/flow_correlations/">
+      
+      
+        <link rel="prev" href="../flow_state/">
+      
+      
+        <link rel="next" href="../flow_holdup/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../pt-BR/api/flow_correlations/" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Flow correlations - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#flow-correlations" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Flow correlations
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../pt-BR/api/flow_correlations/" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designing a rod-pumped well
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        correlations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="correlations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.CorrelationName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationName
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.CorrelationLimits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationLimits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CorrelationLimits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.CorrelationLimits.covers_inclination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        covers_inclination
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.correlation_limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        correlation_limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.get_correlation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_correlation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.available_correlations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        available_correlations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.beggs_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        beggs_brill
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="beggs_brill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.beggs_brill.beggs_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        beggs_brill
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.beggs_brill.beggs_brill_palmer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        beggs_brill_palmer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hagedorn_brown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hagedorn_brown
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hagedorn_brown">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hagedorn_brown.hagedorn_brown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hagedorn_brown
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hagedorn_brown.hagedorn_brown_modified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hagedorn_brown_modified
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.duns_ros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        duns_ros
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="duns_ros">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.duns_ros.duns_ros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        duns_ros
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.orkiszewski" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orkiszewski
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="orkiszewski">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.orkiszewski.orkiszewski" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orkiszewski
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.orkiszewski.orkiszewski_modified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orkiszewski_modified
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.aziz_govier_fogarasi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aziz_govier_fogarasi
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="aziz_govier_fogarasi">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.aziz_govier_fogarasi.aziz_govier_fogarasi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aziz_govier_fogarasi
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.chierici" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chierici
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="chierici">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.chierici.chierici" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chierici
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.mukherjee_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mukherjee_brill
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="mukherjee_brill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.mukherjee_brill.mukherjee_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mukherjee_brill
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hasan_kabir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hasan_kabir
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hasan_kabir">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hasan_kabir.hasan_kabir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hasan_kabir
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        poettmann_carpenter
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="poettmann_carpenter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter.poettmann_carpenter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        poettmann_carpenter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter.baxendell_thomas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        baxendell_thomas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter.fancher_brown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fancher_brown
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.pearson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pearson
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="pearson">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.pearson.pearson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pearson
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="dukler">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler_eaton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler_eaton
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler_hughmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler_hughmark
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler_minami" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler_minami
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.eaton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        eaton
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="eaton">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.eaton.eaton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        eaton
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.lockhart_martinelli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        lockhart_martinelli
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="lockhart_martinelli">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.lockhart_martinelli.lockhart_martinelli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        lockhart_martinelli
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.oliemans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oliemans
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="oliemans">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.oliemans.oliemans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oliemans
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.olujic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        olujic
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="olujic">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.olujic.olujic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        olujic
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.guzhov" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        guzhov
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="guzhov">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.guzhov.guzhov" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        guzhov
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.yocum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        yocum
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="yocum">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.yocum.yocum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        yocum
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How to cite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        correlations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="correlations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.CorrelationName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationName
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.CorrelationLimits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationLimits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CorrelationLimits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.CorrelationLimits.covers_inclination" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        covers_inclination
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.correlation_limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        correlation_limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.get_correlation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        get_correlation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.available_correlations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        available_correlations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.beggs_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        beggs_brill
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="beggs_brill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.beggs_brill.beggs_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        beggs_brill
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.beggs_brill.beggs_brill_palmer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        beggs_brill_palmer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hagedorn_brown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hagedorn_brown
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hagedorn_brown">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hagedorn_brown.hagedorn_brown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hagedorn_brown
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hagedorn_brown.hagedorn_brown_modified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hagedorn_brown_modified
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.duns_ros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        duns_ros
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="duns_ros">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.duns_ros.duns_ros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        duns_ros
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.orkiszewski" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orkiszewski
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="orkiszewski">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.orkiszewski.orkiszewski" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orkiszewski
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.orkiszewski.orkiszewski_modified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        orkiszewski_modified
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.aziz_govier_fogarasi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aziz_govier_fogarasi
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="aziz_govier_fogarasi">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.aziz_govier_fogarasi.aziz_govier_fogarasi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        aziz_govier_fogarasi
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.chierici" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chierici
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="chierici">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.chierici.chierici" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chierici
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.mukherjee_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mukherjee_brill
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="mukherjee_brill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.mukherjee_brill.mukherjee_brill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mukherjee_brill
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hasan_kabir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hasan_kabir
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="hasan_kabir">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.hasan_kabir.hasan_kabir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        hasan_kabir
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        poettmann_carpenter
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="poettmann_carpenter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter.poettmann_carpenter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        poettmann_carpenter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter.baxendell_thomas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        baxendell_thomas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.poettmann_carpenter.fancher_brown" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        fancher_brown
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.pearson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pearson
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="pearson">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.pearson.pearson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pearson
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="dukler">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler_eaton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler_eaton
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler_hughmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler_hughmark
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.dukler.dukler_minami" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dukler_minami
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.eaton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        eaton
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="eaton">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.eaton.eaton" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        eaton
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.lockhart_martinelli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        lockhart_martinelli
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="lockhart_martinelli">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.lockhart_martinelli.lockhart_martinelli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        lockhart_martinelli
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.oliemans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oliemans
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="oliemans">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.oliemans.oliemans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oliemans
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.olujic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        olujic
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="olujic">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.olujic.olujic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        olujic
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.guzhov" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        guzhov
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="guzhov">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.guzhov.guzhov" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        guzhov
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.yocum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        yocum
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="yocum">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.correlations.yocum.yocum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        yocum
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="flow-correlations">Flow correlations<a class="headerlink" href="#flow-correlations" title="Permanent link">&para;</a></h1>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations</span>
+
+
+<a href="#rodlift.flow.correlations" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Registry of multiphase pressure-gradient correlations.</p>
+<p>Every correlation is a function <code>f(state: FlowState) -&gt; GradientResult</code>. Use
+:func:<code>get_correlation</code> or :func:<code>rodlift.flow.pressure_gradient</code> to select one by name,
+:func:<code>available_correlations</code> to list the implemented ones, and
+:func:<code>correlation_limits</code> for the pipe inclinations in which each one is used without a
+warning.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.flow.correlations.CorrelationName" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">CorrelationName</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.flow.correlations.CorrelationName" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">CorrelationName</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"poettmann_carpenter"</span><span class="p">,</span>
+    <span class="s2">"baxendell_thomas"</span><span class="p">,</span>
+    <span class="s2">"fancher_brown"</span><span class="p">,</span>
+    <span class="s2">"hagedorn_brown"</span><span class="p">,</span>
+    <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
+    <span class="s2">"beggs_brill"</span><span class="p">,</span>
+    <span class="s2">"beggs_brill_palmer"</span><span class="p">,</span>
+    <span class="s2">"orkiszewski"</span><span class="p">,</span>
+    <span class="s2">"orkiszewski_modified"</span><span class="p">,</span>
+    <span class="s2">"duns_ros"</span><span class="p">,</span>
+    <span class="s2">"chierici"</span><span class="p">,</span>
+    <span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
+    <span class="s2">"pearson"</span><span class="p">,</span>
+    <span class="s2">"mukherjee_brill"</span><span class="p">,</span>
+    <span class="s2">"hasan_kabir"</span><span class="p">,</span>
+    <span class="s2">"dukler"</span><span class="p">,</span>
+    <span class="s2">"dukler_eaton"</span><span class="p">,</span>
+    <span class="s2">"dukler_hughmark"</span><span class="p">,</span>
+    <span class="s2">"dukler_minami"</span><span class="p">,</span>
+    <span class="s2">"eaton"</span><span class="p">,</span>
+    <span class="s2">"lockhart_martinelli"</span><span class="p">,</span>
+    <span class="s2">"olujic"</span><span class="p">,</span>
+    <span class="s2">"guzhov"</span><span class="p">,</span>
+    <span class="s2">"yocum"</span><span class="p">,</span>
+    <span class="s2">"oliemans"</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Names of the registered correlations.</p>
+
+    </div>
+
+</div>
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.flow.correlations.CorrelationLimits" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">CorrelationLimits</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.flow.correlations.CorrelationLimits" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">CorrelationLimits</span><span class="p">(</span>
+    <span class="n">inclination</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">developed_for</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Conditions in which a correlation is used without a warning.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.flow.correlations.CorrelationLimits.inclination">inclination</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Lowest and highest pipe inclination, rad from the horizontal in the direction of
+flow (<code>+π/2</code> is vertical upward flow, <code>−π/2</code> vertical downward flow).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.flow.correlations.CorrelationLimits.developed_for">developed_for</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The flow that the method was developed for, in a few words.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.flow.correlations.CorrelationLimits.covers_inclination" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">covers_inclination</span>
+
+
+<a href="#rodlift.flow.correlations.CorrelationLimits.covers_inclination" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">covers_inclination</span><span class="p">(</span><span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether a pipe inclination, rad in the direction of flow, is inside the range.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.correlation_limits" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">correlation_limits</span>
+
+
+<a href="#rodlift.flow.correlations.correlation_limits" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">correlation_limits</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CorrelationLimits</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Pipe inclinations in which the correlation <code>name</code> is used without a warning.</p>
+<p>Each method was developed from tests at some inclinations: vertical pipes and wells,
+horizontal pipes, or pipes at many angles. Outside the range given here
+:func:<code>rodlift.flow.pressure_gradient</code> and
+:func:<code>rodlift.traverse.pressure_traverse</code> still compute the gradient, with a
+:class:<code>~rodlift.exceptions.CorrelationRangeWarning</code>.</p>
+<p>The ranges are a convention of this package, built on what [BrillBeggs1991]_ report:</p>
+<ul>
+<li>the methods made for vertical wells are used in upward flow within 45° of the
+  vertical. In a deviated well their holdup is that of a vertical pipe;</li>
+<li>the methods made for horizontal pipelines are used in level and rising pipes
+  within 45° of the horizontal, with a hydrostatic term from their holdup. In a
+  descending pipe that holdup does not apply, and the pressure that the descent
+  gives back is overestimated;</li>
+<li>Beggs &amp; Brill (both variants) and Mukherjee &amp; Brill were made from tests at every
+  inclination, upward and downward.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Correlation name, one of :func:<code>available_correlations</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationLimits
+
+
+  
+      dataclass
+   (rodlift.flow.correlations.CorrelationLimits)" href="#rodlift.flow.correlations.CorrelationLimits">CorrelationLimits</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The range of inclinations, rad from the horizontal in the direction of flow,
+and what the method was developed for.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the name is unknown (the message lists the valid names).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.flow</span><span class="w"> </span><span class="kn">import</span> <span class="n">correlation_limits</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">limits</span> <span class="o">=</span> <span class="n">correlation_limits</span><span class="p">(</span><span class="s2">"hagedorn_brown"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">angle</span><span class="p">))</span> <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">limits</span><span class="o">.</span><span class="n">inclination</span><span class="p">]</span>
+<span class="go">[45, 90]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">limits</span><span class="o">.</span><span class="n">developed_for</span>
+<span class="go">'upward flow in vertical wells'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">limits</span><span class="o">.</span><span class="n">covers_inclination</span><span class="p">(</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># an injection well</span>
+<span class="go">False</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.get_correlation" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">get_correlation</span>
+
+
+<a href="#rodlift.flow.correlations.get_correlation" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">get_correlation</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CorrelationFunction</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return the correlation function registered under <code>name</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Correlation name, one of :func:<code>available_correlations</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="rodlift.flow.correlations.CorrelationFunction">CorrelationFunction</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Function <code>f(state: FlowState) -&gt; GradientResult</code> giving the pressure-gradient
+components (Pa/m), liquid holdup and flow regime at the local flow conditions.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the name is unknown (the message lists the valid names).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.available_correlations" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">available_correlations</span>
+
+
+<a href="#rodlift.flow.correlations.available_correlations" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">available_correlations</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">CorrelationName</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Names of all correlations, in the order of the documentation.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>list of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The names accepted by :func:<code>get_correlation</code> and by the <code>method</code> argument of
+:func:<code>rodlift.flow.pressure_gradient</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.beggs_brill" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.beggs_brill</span>
+
+
+<a href="#rodlift.flow.correlations.beggs_brill" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Beggs &amp; Brill correlation for gas-liquid flow in pipes at any inclination.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [BeggsBrill1973] Beggs, H.D. and Brill, J.P. (1973). "A study of two-phase flow in
+   inclined pipes." <em>J. Pet. Technol.</em>, 25(5), 607-617.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17.
+.. [Palmer1975] Palmer, C.M. (1975). <em>Evaluation of Inclined Pipe Two-Phase Liquid
+   Holdup Correlations Using Experimental Data</em>. M.S. thesis, University of Tulsa.
+.. [Payne1979] Payne, G.A., Palmer, C.M., Brill, J.P. and Beggs, H.D. (1979).
+   "Evaluation of inclined-pipe, two-phase liquid holdup and pressure-loss correlation
+   using experimental data." <em>J. Pet. Technol.</em>, 31(9), 1198-1208.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.beggs_brill.beggs_brill" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">beggs_brill</span>
+
+
+<a href="#rodlift.flow.correlations.beggs_brill.beggs_brill" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">beggs_brill</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Beggs &amp; Brill (1973) correlation [BeggsBrill1973]_.</p>
+<p>Holdup from the horizontal flow pattern (segregated, intermittent or distributed,
+original 1973 map) corrected for inclination; two-phase friction factor from the
+no-slip smooth-pipe factor times Beggs &amp; Brill's ratio; acceleration from the
+kinetic-energy group.</p>
+<p>The pipe roughness is not used: the tests of the method were made in smooth pipes,
+and its normalising friction factor is the smooth-pipe curve ([BrillBeggs1991]_,
+Eq. 3.87). In a rough pipe the friction gradient is therefore below that of the
+liquid alone as the gas vanishes. :func:<code>beggs_brill_palmer</code> takes the factor of the
+pipe as it is.</p>
+<p>The reported regime is the <em>horizontal</em> flow pattern used to select the holdup
+equation: stratified (segregated), slug (intermittent) or bubble (distributed).</p>
+<p>In a descending pipe the holdup is below that of a horizontal pipe, and it may be
+below the no-slip holdup: the liquid runs ahead of the gas. The method limits the
+horizontal holdup at the no-slip one, not that of the inclined pipe.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In a descending pipe, when the inclination factor of the method is zero or
+negative (little liquid at a low Froude number, far from the horizontal): the
+formula leaves no liquid holdup. The holdup is then zero, the hydrostatic term
+is that of the gas, and the friction factor is the normalising one.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.beggs_brill.beggs_brill_palmer" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">beggs_brill_palmer</span>
+
+
+<a href="#rodlift.flow.correlations.beggs_brill.beggs_brill_palmer" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">beggs_brill_palmer</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Beggs &amp; Brill with the revised flow-pattern map and the modifications of Payne et al.</p>
+<p>Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and the
+two modifications of [Payne1979]<em>, as [BrillMukherjee1999]</em> give them (p. 43, with
+Example 4.7):</p>
+<ul>
+<li>the holdup is multiplied by 0.924 in uphill and by 0.685 in downhill flow
+  [Palmer1975]_, and uphill it is not below the no-slip holdup; the horizontal holdup
+  is not corrected;</li>
+<li>the normalising friction factor is that of the pipe as it is, the Moody factor at
+  its relative roughness (:func:<code>~rodlift.flow.friction.moody_friction_factor</code>).
+  The tests of the original method were made in smooth pipes, and Payne et al. found
+  that it underpredicted the friction of a steel pipe.</li>
+</ul>
+<p>Otherwise identical to :func:<code>beggs_brill</code>. In a pipe without roughness the two
+normalising factors are two forms of the smooth-pipe curve, within 0.6 % of each
+other above a Reynolds number of 2100.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In a descending pipe, when the inclination factor of the method leaves no
+liquid holdup, as in :func:<code>beggs_brill</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.hagedorn_brown" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.hagedorn_brown</span>
+
+
+<a href="#rodlift.flow.correlations.hagedorn_brown" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Hagedorn &amp; Brown correlation for vertical upward gas-liquid flow.</p>
+<p>The liquid holdup comes from three charts in the Duns &amp; Ros dimensionless groups:</p>
+<ul>
+<li>the viscosity-number coefficient <code>CN_L</code> as a function of <code>N_L</code>;</li>
+<li>the holdup factor <code>H_L/ψ</code> as a function of
+  <code>(N_LV / N_GV^0.575) (p/p_a)^0.1 (CN_L / N_D)</code> with <code>p_a = 14.7</code> psia;</li>
+<li>the secondary correction <code>ψ</code> as a function of <code>N_GV N_L^0.380 / N_D^2.14</code>.</li>
+</ul>
+<p>The friction factor is read from the Moody diagram at the two-phase Reynolds number
+<code>Re = ρ_n v_m d / μ_s</code> with <code>μ_s = μ_L^H_L μ_G^(1-H_L)</code>, and the friction gradient is
+<code>f ρ_n² v_m² / (2 g_c ρ_s d)</code> [HagedornBrown1965]<em>. The acceleration term is computed
+from the kinetic-energy group <code>E_k = ρ_s v_m v_sg / (g_c p)</code> [BrillMukherjee1999]</em>.</p>
+<p>The chart curves are tabulated and interpolated linearly (<code>CN_L</code> log-log, <code>H_L/ψ</code>
+against the logarithm of its abscissa, <code>ψ</code> linear); outside the charts the end values
+are used.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [HagedornBrown1965] Hagedorn, A.R. and Brown, K.E. (1965). "Experimental study of
+   pressure gradients occurring during continuous two-phase flow in small-diameter
+   vertical conduits." <em>J. Pet. Technol.</em>, 17(4), 475-484.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17, Society of Petroleum Engineers, Richardson, TX.
+.. [GriffithWallis1961] Griffith, P. and Wallis, G.B. (1961). "Two-phase slug flow."
+   <em>J. Heat Transfer</em>, 83(3), 307-318.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.hagedorn_brown.hagedorn_brown" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">hagedorn_brown</span>
+
+
+<a href="#rodlift.flow.correlations.hagedorn_brown.hagedorn_brown" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">hagedorn_brown</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Original Hagedorn &amp; Brown (1965) correlation [HagedornBrown1965]_.</p>
+<p>Holdup from the three published charts (it can fall below the no-slip holdup, a
+known weakness of the original method; it is limited to 1). Friction from the Moody
+friction factor at the two-phase Reynolds number, acceleration from <code>E_k</code>
+(capped at 0.95 near critical flow, which the result reports as
+<code>critical_flow</code>). The correlation identifies no flow regime.</p>
+<p>Developed for vertical upward flow; for an inclined pipe only the elevation term
+uses the inclination. Single-phase states are delegated to
+:func:<code>rodlift.flow.single_phase_gradient</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.hagedorn_brown.hagedorn_brown_modified" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">hagedorn_brown_modified</span>
+
+
+<a href="#rodlift.flow.correlations.hagedorn_brown.hagedorn_brown_modified" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">hagedorn_brown_modified</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Hagedorn &amp; Brown with the Brill &amp; Beggs modifications [BrillBeggs1991]_.</p>
+<ul>
+<li>Bubble flow, when the no-slip gas fraction <code>λ_G</code> is below
+  <code>L_B = 1.071 - 0.2218 v_m²/d</code> (<code>v_m</code> in ft/s, <code>d</code> in ft; <code>L_B ≥ 0.13</code>), is
+  computed with the Griffith &amp; Wallis slip model [GriffithWallis1961]_ and reported
+  as :attr:<code>~rodlift.flow.FlowRegime.BUBBLE</code>.</li>
+<li>Otherwise the chart holdup is not allowed below the no-slip holdup
+  [BrillMukherjee1999]_ and the regime is reported as unknown.</li>
+</ul>
+<p>Otherwise identical to :func:<code>hagedorn_brown</code>.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.duns_ros" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.duns_ros</span>
+
+
+<a href="#rodlift.flow.correlations.duns_ros" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Duns &amp; Ros correlation for vertical two-phase flow.</p>
+<p>Flow regions are defined on a map of the gas and liquid velocity numbers. In the bubble
+and slug regions the holdup follows from a dimensionless slip velocity read from the
+Duns &amp; Ros charts; in the mist region there is no slip and friction is governed by the
+gas phase. The charts are digitised and interpolated linearly.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [DunsRos1963] Duns, H. Jr. and Ros, N.C.J. (1963). "Vertical flow of gas and liquid
+   mixtures in wells." <em>Proc. 6th World Petroleum Congress</em>, Frankfurt, 451-465.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17, Society of Petroleum Engineers.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.duns_ros.duns_ros" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">duns_ros</span>
+
+
+<a href="#rodlift.flow.correlations.duns_ros.duns_ros" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">duns_ros</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Duns &amp; Ros (1963) correlation for vertical upward flow [DunsRos1963]_.</p>
+<p>Flow regions from the gas and liquid velocity numbers N_gv, N_lv:</p>
+<ul>
+<li><strong>Bubble</strong> (<code>N_gv &lt; L1 + L2 N_lv</code>) and <strong>slug</strong> (<code>N_gv &lt; 50 + 36 N_lv</code>): holdup
+  from the dimensionless slip velocity
+  <code>S = F1 + F2 N_lv + F3' (N_gv/(1 + N_lv))²</code> (bubble) or
+  <code>S = (1 + F5)(N_gv^0.982 + F6')/(1 + F7 N_lv)²</code> (slug), with the chart factors
+  F1-F7 as functions of the liquid viscosity number. Friction
+  <code>f ρ_L v_sL v_m/(2 g_c d)</code> with <code>f = f1 f2/f3</code>. Bubble flow is not allowed
+  below the start of the L2 chart (<code>N_d ≈ 15.7</code>); slug flow is used instead.</li>
+<li><strong>Mist</strong> (<code>N_gv &gt; 75 + 84 N_lv^0.75</code>): no slip, gas-phase friction with the
+  liquid film as wall roughness, acceleration from the kinetic-energy group.</li>
+<li><strong>Transition</strong>: linear interpolation in N_gv between slug and mist, with the mist
+  gas density scaled by <code>N_gv / L_M</code>.</li>
+</ul>
+<p>For <code>N_Re &lt;= 3000</code> the factor f1 follows a smooth laminar-turbulent transition
+curve instead of the Moody chart. Chart values and the field-unit groups are as
+given by Brill &amp; Mukherjee [BrillMukherjee1999]_.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.orkiszewski" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.orkiszewski</span>
+
+
+<a href="#rodlift.flow.correlations.orkiszewski" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Orkiszewski correlation for vertical two-phase flow.</p>
+<p>The flow pattern is selected from the bubble-slug boundary of Griffith &amp; Wallis and the
+slug-transition-mist boundaries of Duns &amp; Ros. Bubble flow follows Griffith &amp; Wallis,
+slug flow uses Orkiszewski's liquid distribution coefficient, and mist flow follows Duns
+&amp; Ros. In the transition region the slug and mist gradients are linearly interpolated.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Orkiszewski1967] Orkiszewski, J. (1967). "Predicting two-phase pressure drops in
+   vertical pipe." <em>J. Pet. Technol.</em>, 19(6), 829-838.
+.. [GriffithWallis1961] Griffith, P. and Wallis, G.B. (1961). "Two-phase slug flow."
+   <em>J. Heat Transfer</em>, 83(3), 307-318.
+.. [DunsRos1963] Duns, H. Jr. and Ros, N.C.J. (1963). "Vertical flow of gas and liquid
+   mixtures in wells." <em>Proc. 6th World Petroleum Congress</em>, Frankfurt, 451-465.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17, Society of Petroleum Engineers.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.orkiszewski.orkiszewski" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">orkiszewski</span>
+
+
+<a href="#rodlift.flow.correlations.orkiszewski.orkiszewski" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">orkiszewski</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Orkiszewski (1967) correlation for vertical upward flow [Orkiszewski1967]_.</p>
+<p>Flow patterns:</p>
+<ul>
+<li><strong>Bubble</strong> (<code>v_sg/v_m &lt;= L_B</code>, <code>L_B = 1.071 - 0.2218 v_m²/d</code> ≥ 0.13, v in ft/s,
+  d in ft): Griffith &amp; Wallis with a 0.8 ft/s slip velocity [GriffithWallis1961]_.</li>
+<li><strong>Slug</strong> (<code>N_gv &lt;= 50 + 36 N_lv</code>): mixture density and friction with the
+  Taylor-bubble rise velocity of Griffith &amp; Wallis and Orkiszewski's liquid
+  distribution coefficient Γ (the continuous liquid phase is the one with the larger
+  superficial velocity), with the published lower bounds on Γ.</li>
+<li><strong>Mist</strong> (<code>N_gv &gt; 75 + 84 N_lv^0.75</code>): Duns &amp; Ros [DunsRos1963]_.</li>
+<li><strong>Transition</strong>: linear interpolation in N_gv between the slug and mist gradients;
+  the mist gradient uses the gas density scaled by <code>N_gv / L_M</code> as recommended by
+  Duns &amp; Ros.</li>
+</ul>
+<p>The acceleration term is neglected except in mist flow. The holdup reported in slug
+flow is the one equivalent to the slug mixture density; since Γ may be negative it
+can be slightly below the no-slip holdup. Formulas as summarised by
+Brill &amp; Mukherjee [BrillMukherjee1999]_.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid, in slug flow (the holdup divides by
+<code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.orkiszewski.orkiszewski_modified" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">orkiszewski_modified</span>
+
+
+<a href="#rodlift.flow.correlations.orkiszewski.orkiszewski_modified" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">orkiszewski_modified</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Orkiszewski correlation with continuous liquid distribution coefficients.</p>
+<p>Identical to :func:<code>orkiszewski</code> except in slug flow, following the modification
+given by Brill &amp; Mukherjee [BrillMukherjee1999]_ (Eqs. 4.80-4.84):</p>
+<ul>
+<li>for v_m &gt; 10 ft/s, Γ keeps the slopes of Orkiszewski's equations but its
+  intercepts are changed so that it is continuous with the v_m &lt; 10 ft/s equations,
+  which removes the pressure-gradient discontinuity at 10 ft/s
+  (water continuous: <code>0.013 log μ_L/d^1.38 − 0.287 − 0.162 log v_m − 0.428 log d</code>;
+  oil continuous: <code>0.0127 log(μ_L+1)/d^1.415 − 0.117 + 0.113 log d + C (1 − log v_m)</code>
+  with <code>C = 0.01 log(μ_L+1)/d^1.571 + 0.397 + 0.63 log d</code>);</li>
+<li>if the slug mixture density falls below the no-slip density, the no-slip density
+  is used, with friction <code>f ρ_n v_m²/(2d)</code> and the no-slip Reynolds number.</li>
+</ul>
+<p>Units in the formulas: μ in cP, d in ft, v in ft/s.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid, in slug flow (the holdup divides by
+<code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.aziz_govier_fogarasi" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.aziz_govier_fogarasi</span>
+
+
+<a href="#rodlift.flow.correlations.aziz_govier_fogarasi" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Aziz, Govier &amp; Fogarasi correlation for vertical two-phase flow in wells.</p>
+<p>The flow pattern is read from Govier's vertical flow map, scaled to the air-water
+system. Bubble and slug flow use a drift-flux holdup with the bubble rise velocities of
+Harmathy and of Wallis; mist flow follows Duns &amp; Ros, and the transition region is
+interpolated linearly between slug and mist.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Aziz1972] Aziz, K., Govier, G.W. and Fogarasi, M. (1972). "Pressure drop in wells
+   producing oil and gas." <em>J. Can. Pet. Technol.</em>, 11(3), 38-48.
+.. [GovierAziz1972] Govier, G.W. and Aziz, K. (1972). <em>The Flow of Complex Mixtures in
+   Pipes</em>. Van Nostrand Reinhold, New York.
+.. [DunsRos1963] Duns, H. Jr. and Ros, N.C.J. (1963). "Vertical flow of gas and liquid
+   mixtures in wells." <em>Proc. 6th World Petroleum Congress</em>, Frankfurt, 451-465.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17, Society of Petroleum Engineers.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.aziz_govier_fogarasi.aziz_govier_fogarasi" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">aziz_govier_fogarasi</span>
+
+
+<a href="#rodlift.flow.correlations.aziz_govier_fogarasi.aziz_govier_fogarasi" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">aziz_govier_fogarasi</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Aziz, Govier &amp; Fogarasi (1972) correlation for vertical upward flow [Aziz1972]_.</p>
+<p>Map coordinates (field units) <code>N_x = v_sg (ρ_g/0.0764)^(1/3) (72 ρ_L/(62.4 σ))^(1/4)</code>
+and <code>N_y = v_sL (72 ρ_L/(62.4 σ))^(1/4)</code>; boundaries
+<code>N_1 = 0.51 (100 N_y)^0.172</code>, <code>N_2 = 8.6 + 3.8 N_y</code>, <code>N_3 = 70 (100 N_y)^-0.152</code>
+(for <code>N_y &gt;= 4</code> slug flow extends to <code>N_x = 26.5</code> and there is no transition).</p>
+<ul>
+<li><strong>Bubble</strong> (<code>N_x &lt;= N_1</code>): <code>H_L = 1 - v_sg/(1.2 v_m + v_bs)</code> with
+  <code>v_bs = 1.41 [g σ (ρ_L - ρ_g)/ρ_L²]^(1/4)</code>; friction <code>f ρ_s v_m²/(2 g_c d)</code>.</li>
+<li><strong>Slug</strong> (<code>N_1 &lt; N_x &lt; N_2</code>): same holdup form with the Taylor-bubble velocity
+  <code>v_bs = C [g d (ρ_L - ρ_g)/ρ_L]^(1/2)</code>, C from the Eötvös and viscosity numbers
+  [GovierAziz1972]<em>; hydrostatic term from this holdup (Eqs. 9-10) and friction
+  <code>f ρ_L H_L v_m²/(2 g_c d)</code> (Eq. 24), as reproduced by Brill &amp; Mukherjee
+  [BrillMukherjee1999]</em>. The paper also gives, and the authors' program uses, a
+  slug-unit form (Eqs. 17-22 and 24a: gas fraction in the slug <code>E_G^1.8</code>, slug
+  length 10 d), which rodlift does not implement.</li>
+<li><strong>Mist</strong> (<code>N_x &gt;= N_3</code>): Duns &amp; Ros [DunsRos1963]_.</li>
+<li><strong>Transition</strong>: linear interpolation in N_x between slug and mist, with the actual
+  gas rate and density, as in the authors' program listing.</li>
+</ul>
+<p>Friction factors from the Moody chart at <code>N_Re = ρ_L v_m d/μ_L</code>. The acceleration
+term is included only in mist flow (as in the authors' program).</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid (the bubble-rise velocities take
+roots of <code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.chierici" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.chierici</span>
+
+
+<a href="#rodlift.flow.correlations.chierici" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Chierici, Ciucci &amp; Sclocchi correlation for vertical two-phase flow in oil wells.</p>
+<p>A modification of Orkiszewski's method: the liquid distribution coefficient is dropped
+from the slug-flow model, the slug holdup follows directly from the Taylor-bubble rise
+velocity, and the Griffith &amp; Wallis coefficient C2 is extended beyond the range of the
+original chart.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Chierici1974] Chierici, G.L., Ciucci, G.M. and Sclocchi, G. (1974). "Two-phase
+   vertical flow in oil wells - prediction of pressure drop." <em>J. Pet. Technol.</em>,
+   26(8), 927-938.
+.. [Orkiszewski1967] Orkiszewski, J. (1967). "Predicting two-phase pressure drops in
+   vertical pipe." <em>J. Pet. Technol.</em>, 19(6), 829-838.
+.. [GriffithWallis1961] Griffith, P. and Wallis, G.B. (1961). "Two-phase slug flow."
+   <em>J. Heat Transfer</em>, 83(3), 307-318.
+.. [DunsRos1963] Duns, H. Jr. and Ros, N.C.J. (1963). "Vertical flow of gas and liquid
+   mixtures in wells." <em>Proc. 6th World Petroleum Congress</em>, Frankfurt, 451-465.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.chierici.chierici" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">chierici</span>
+
+
+<a href="#rodlift.flow.correlations.chierici.chierici" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">chierici</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Chierici, Ciucci &amp; Sclocchi (1974) correlation [Chierici1974]_.</p>
+<p>Flow patterns after Orkiszewski [Orkiszewski1967]_ (Eqs. 3-7, SI groups):</p>
+<ul>
+<li><strong>Bubble-plug</strong> (<code>q_g/q_t &lt; N_v</code>, <code>N_v = 1.071 - 7.35 v_m²/(g d)</code> ≥ 0.18):
+  Griffith &amp; Wallis [GriffithWallis1961]_ with a slip velocity of 24 cm/s.</li>
+<li><strong>Slug-froth</strong> (<code>N_gv &lt; 50 + 36 N_lv</code>): holdup <code>H_L = 1 - v_sg/(v_m + v_b)</code>
+  with the Taylor-bubble rise velocity of Griffith &amp; Wallis, extended for
+  <code>N_ReL &gt; 6000</code> by <code>C2 = 1/(1 - 0.2 v_m/v_b)</code> (Eq. 15). Friction
+  <code>f ρ_L H_L v_m²/(2 g_c d)</code> with the Moody factor at <code>N_ReL = ρ_L v_m d/μ_L</code>.</li>
+<li><strong>Mist</strong> (<code>N_gv &gt; 75 + 84 N_lv^0.75</code>): no slip; gas-phase friction with the
+  liquid-film roughness of the authors' Eqs. 19-21 (after Duns &amp; Ros [DunsRos1963]_,
+  with their own constants).</li>
+<li><strong>Transition</strong>: linear interpolation in N_gv between the slug gradient at the
+  slug-boundary gas rate and the mist gradient at the mist-boundary gas rate with the
+  gas density scaled to keep the gas mass rate (Eqs. 23-26).</li>
+</ul>
+<p>The acceleration term of Eq. 2 is included in every pattern. The paper gives no bound
+on the film thickness; rodlift limits ξ/d to 0.25.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.mukherjee_brill" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.mukherjee_brill</span>
+
+
+<a href="#rodlift.flow.correlations.mukherjee_brill" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Mukherjee &amp; Brill correlation for gas-liquid flow in pipes at any inclination.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [MukherjeeBrill1983] Mukherjee, H. and Brill, J.P. (1983). "Liquid holdup
+   correlations for inclined two-phase flow." <em>J. Pet. Technol.</em>, 35(5), 1003-1008.
+.. [MukherjeeBrill1985a] Mukherjee, H. and Brill, J.P. (1985). "Pressure drop
+   correlations for inclined two-phase flow." <em>J. Energy Resour. Technol.</em>, 107(4),
+   549-554.
+.. [MukherjeeBrill1985b] Mukherjee, H. and Brill, J.P. (1985). "Empirical equations to
+   predict flow patterns in two-phase inclined flow." <em>Int. J. Multiphase Flow</em>,
+   11(3), 299-315.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph Vol. 17, Richardson, TX.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.mukherjee_brill.mukherjee_brill" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">mukherjee_brill</span>
+
+
+<a href="#rodlift.flow.correlations.mukherjee_brill.mukherjee_brill" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">mukherjee_brill</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Mukherjee &amp; Brill (1985) correlation for any inclination [MukherjeeBrill1985a]_.</p>
+<ul>
+<li><strong>Flow pattern</strong> from the empirical transition equations of
+  [MukherjeeBrill1985b]_: annular-mist (any inclination), bubble or slug for upward
+  flow, and bubble, slug or stratified for horizontal and downward flow.</li>
+<li><strong>Holdup</strong> <code>H_L = exp[(C1 + C2 sinθ + C3 sin²θ + C4 N_L²) N_gv^C5 / N_lv^C6]</code>
+  with coefficient sets for uphill, downhill stratified and other downhill flow
+  [MukherjeeBrill1983]_. Horizontal flow (θ = 0) uses the downhill sets. Holdup is
+  limited to at most 1 and, for θ ≥ 0, to at least the no-slip holdup.</li>
+<li><strong>Bubble and slug flow</strong>: friction <code>f ρ_s v_m²/(2d)</code> with the Moody factor at the
+  no-slip Reynolds number. <strong>Annular-mist flow</strong>: friction <code>f_R f ρ_n v_m²/(2d)</code>,
+  with the friction ratio <code>f_R</code> tabulated against <code>H_R = λ_L/H_L</code>. In both cases
+  <code>dp/dL = (elevation + friction)/(1 - E_k)</code>, <code>E_k = ρ_s v_m v_sg / p</code>.</li>
+<li><strong>Stratified flow</strong>: separate momentum balances for the liquid and gas layers
+  (wall shear from hydraulic diameters and wetted perimeters); no acceleration.</li>
+</ul>
+<p>See [BrillMukherjee1999]_ for a complete description.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In stratified flow when the holdup correlation reaches 1 (very viscous liquids,
+large <code>N_L</code>), where the stratified geometry has no gas layer; when the holdup
+correlation underflows to 0 (vanishing liquid rates in horizontal or downward
+flow); and when a flow-pattern transition
+equation, a power of ten of the dimensionless groups, exceeds the largest
+floating-point number (for example <code>N_L</code> above about 80, a very viscous cold
+oil).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.hasan_kabir" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.hasan_kabir</span>
+
+
+<a href="#rodlift.flow.correlations.hasan_kabir" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Hasan &amp; Kabir mechanistic model for upward flow in vertical and deviated wells.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [HasanKabir1988] Hasan, A.R. and Kabir, C.S. (1988). "A study of multiphase flow
+   behavior in vertical wells." <em>SPE Prod. Eng.</em>, 3(2), 263-272.
+.. [HasanKabir1988b] Hasan, A.R. and Kabir, C.S. (1988). "Predicting multiphase flow
+   behavior in a deviated well." <em>SPE Prod. Eng.</em>, 3(4), 474-482.
+.. [HasanKabir1989] Hasan, A.R. and Kabir, C.S. (1989). "Erratum." <em>SPE Prod. Eng.</em>,
+   4(2), 183.
+.. [Wallis1969] Wallis, G.B. (1969). <em>One-Dimensional Two-Phase Flow</em>. McGraw-Hill.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.hasan_kabir.hasan_kabir" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">hasan_kabir</span>
+
+
+<a href="#rodlift.flow.correlations.hasan_kabir.hasan_kabir" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">hasan_kabir</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Hasan &amp; Kabir (1988) mechanistic model for vertical and deviated wells.</p>
+<p>Vertical model as summarised in the Appendix of [HasanKabir1988]<em>, with the authors'
+erratum [HasanKabir1989]</em>; deviation from vertical θ as in [HasanKabir1988b]_.</p>
+<p>Flow pattern (field units, σ in lbm/s², μ_L in lbm/(ft s)):</p>
+<ul>
+<li><strong>annular</strong> if v_sg &gt; 3.1 [σ g Δρ/ρ_g²]^¼;</li>
+<li><strong>bubble</strong> if v_sg &lt; (0.429 v_sL + 0.357 v_∞) cos θ, with the Harmathy rise
+  velocity v_∞ = 1.53 [g σ Δρ/ρ_L²]^¼;</li>
+<li><strong>dispersed bubble</strong> if the bubble void fraction is below 0.52 and
+  v_m^1.12 &gt; 4.68 d^0.48 [g Δρ/σ]^½ (σ/ρ_L)^0.6 (ρ_L/μ_L)^0.08; computed with the
+  bubble-flow equations;</li>
+<li>otherwise <strong>churn</strong> if ρ_g v_sg² exceeds the Hewitt &amp; Roberts boundary
+  17.1 log₁₀(ρ_L v_sL²) − 23.2 (or 0.00673 (ρ_L v_sL²)^1.7 when ρ_L v_sL² &lt; 50),
+  else <strong>slug</strong>.</li>
+</ul>
+<p>Void fraction f_g = v_sg/(C v_m + v_r): bubble C = 1.2 with v_∞; slug C = 1.2 and
+churn C = 1.15 with the Taylor-bubble rise velocity
+0.345 √(g d Δρ/ρ_L) · √(cos θ) (1 + sin θ)^1.2. Friction
+uses the Moody factor at Re = ρ_L v_m d/μ_L, on the mixture density in bubble flow
+and on ρ_L (1 − f_g) in slug and churn flow.</p>
+<p><strong>Annular</strong>: void fraction (1 + X^0.8)^−0.378 from the Lockhart &amp; Martinelli
+parameter, droplet entrainment after Steen &amp; Wallis [Wallis1969]_, gas-core density
+and interfacial friction factor 0.079 [1 + 75(1 − f_g)]/Re^0.25 (Fanning);
+acceleration from the kinetic-energy group.</p>
+<p>The other relations do not depend on the deviation [HasanKabir1988b]_; the
+hydrostatic term uses ρ_m g cos θ.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid (the rise velocities and the
+flow-pattern transitions take roots of <code>ρ_L − ρ_g</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>Downward flow is outside the model: the slip relations then use their horizontal</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>limit (no bubble flow, no Taylor-bubble rise), and the hydrostatic term the actual</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>inclination. :func:`rodlift.flow.pressure_gradient` and a traverse warn of it, as of</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>any pipe more than 45° from the vertical (:func:`rodlift.flow.correlation_limits`).</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.poettmann_carpenter" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.poettmann_carpenter</span>
+
+
+<a href="#rodlift.flow.correlations.poettmann_carpenter" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Energy-loss-factor correlations of Poettmann &amp; Carpenter and its successors.</p>
+<p>These early vertical-flow methods treat the gas-liquid mixture as homogeneous (no slip):
+the elevation term uses the no-slip density and all irreversible losses are lumped into
+an empirical Fanning-type friction factor <code>f</code> read from a chart as a function of the
+mass-flux group <code>d v ρ</code>. They identify no flow regime and neglect acceleration.</p>
+<ul>
+<li>Poettmann &amp; Carpenter [PoettmannCarpenter1952]_: one curve of <code>f</code> against <code>d v ρ</code>.</li>
+<li>Baxendell &amp; Thomas [BaxendellThomas1961]_: extension of that curve to high rates,
+  plotted against the mass flow rate per unit diameter <code>w/d</code>.</li>
+<li>Fancher &amp; Brown [FancherBrown1963]_: three curves for gas-liquid ratios below 1500,
+  between 1500 and 3000, and above 3000 scf/STB.</li>
+</ul>
+<p>The chart curves are tabulated in log-log coordinates and interpolated linearly; outside
+a curve the end segment is extrapolated and a
+:class:<code>~rodlift.exceptions.CorrelationRangeWarning</code> is issued.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [PoettmannCarpenter1952] Poettmann, F.H. and Carpenter, P.G. (1952). "The multiphase
+   flow of gas, oil, and water through vertical flow strings with application to the
+   design of gas-lift installations." <em>Drilling and Production Practice</em>, API, 257-317.
+.. [BaxendellThomas1961] Baxendell, P.B. and Thomas, R. (1961). "The calculation of
+   pressure gradients in high-rate flowing wells." <em>J. Pet. Technol.</em>, 13(10),
+   1023-1028.
+.. [FancherBrown1963] Fancher, G.H. Jr. and Brown, K.E. (1963). "Prediction of pressure
+   gradients for multiphase flow in tubing." <em>Soc. Pet. Eng. J.</em>, 3(1), 59-69.
+.. [BrownBeggs1977] Brown, K.E. and Beggs, H.D. (1977). <em>The Technology of Artificial
+   Lift Methods</em>, vol. 1. PennWell, Tulsa.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.poettmann_carpenter.poettmann_carpenter" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">poettmann_carpenter</span>
+
+
+<a href="#rodlift.flow.correlations.poettmann_carpenter.poettmann_carpenter" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">poettmann_carpenter</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Poettmann &amp; Carpenter (1952) correlation [PoettmannCarpenter1952]_.</p>
+<p>No-slip (homogeneous) mixture. The energy-loss factor <code>f</code> (Fanning type) is read
+from the published curve of <code>f</code> against <code>d v ρ_n</code> (lbm/(ft·s), chart range
+1.97-100); the friction gradient is <code>2 f ρ_n v_m² / (g_c d)</code>. Acceleration is
+neglected, the holdup is the no-slip holdup and no regime is identified.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>d v ρ_n</code> lies outside the chart (the curve is extrapolated).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.poettmann_carpenter.baxendell_thomas" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">baxendell_thomas</span>
+
+
+<a href="#rodlift.flow.correlations.poettmann_carpenter.baxendell_thomas" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">baxendell_thomas</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Baxendell &amp; Thomas (1961) correlation [BaxendellThomas1961]_.</p>
+<p>Same homogeneous model as :func:<code>poettmann_carpenter</code>, with the energy-loss factor
+curve extended to high rates and plotted against <code>10⁻⁶ w/d</code>, the mass flow rate
+(lbm/day) per unit diameter (ft), chart range 0.136-6.23 [BrownBeggs1977]_.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>10⁻⁶ w/d</code> lies outside the chart (the curve is extrapolated).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.poettmann_carpenter.fancher_brown" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">fancher_brown</span>
+
+
+<a href="#rodlift.flow.correlations.poettmann_carpenter.fancher_brown" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">fancher_brown</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Fancher &amp; Brown (1963) correlation [FancherBrown1963]_.</p>
+<p>Same homogeneous model as :func:<code>poettmann_carpenter</code>, with one energy-loss factor
+curve (against <code>d v ρ_n</code>) for each band of producing gas-liquid ratio: up to 1500,
+1500-3000 and above 3000 scf/STB (the paper gives three curves and no interpolation
+between them). The data cover 2⅜-in. OD tubing only, gas-liquid ratios of
+105-9433 scf/bbl and 75-936 bbl/d of mostly water; the authors warn that other tubing
+sizes may give erroneous results.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>state.gas_liquid_ratio</code> is not set.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>d v ρ_n</code> lies outside the chart curve (the curve is extrapolated).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.pearson" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.pearson</span>
+
+
+<a href="#rodlift.flow.correlations.pearson" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Griffith, Lau, Hon &amp; Pearson correlation for inclined and vertical wells.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Griffith1973] Griffith, P., Lau, C.W., Hon, P.C. and Pearson, J.F. (1973). <em>Two
+   Phase Pressure Drop in Inclined and Vertical Pipes</em>. Technical Report No. 81, Heat
+   Transfer Laboratory, Massachusetts Institute of Technology, Cambridge, MA.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.pearson.pearson" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">pearson</span>
+
+
+<a href="#rodlift.flow.correlations.pearson.pearson" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">pearson</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Griffith, Lau, Hon &amp; Pearson (1973) correlation for inclined wells [Griffith1973]_.</p>
+<ul>
+<li><strong>Flow pattern</strong> (slug or annular; bubble flow is treated as slug flow) from the
+  dimensionless velocities <code>N = v_s sqrt(ρ/(g d (ρ_L - ρ_G)))</code>: annular when
+  <code>N_L &gt; 1.5</code> and <code>v_sg &gt;= (7 + 0.06 ρ_L/ρ_G) v_sl</code>, or when <code>N_L &lt;= 1.5</code> and
+  <code>N_G &gt;= 0.9 + 0.6 N_L</code> (Eqs. 4-5 of the report).</li>
+<li><strong>Slug-flow holdup</strong> <code>H_L = 1 - v_sg/(1.15 v_m + K sqrt(g d))</code>, with the drift
+  coefficient <code>K</code> tabulated against inclination (maximum near 45°).</li>
+<li><strong>Annular-flow holdup</strong> from a slip ratio <code>v_G/v_L</code> that depends on the density
+  ratio: <code>H_L = S_v v_sl/(v_sg + S_v v_sl)</code>.</li>
+<li><strong>Friction</strong> <code>4f G² r_f / (2 ρ_L d)</code>: liquid flowing alone at the mixture mass
+  flux <code>G = ρ_n v_m</code> with the Fanning factor <code>f = 0.046 Re^-0.2</code>, <code>Re = G d/μ_L</code>
+  (Eqs. 5.10 and 5.11 of [BrillBeggs1991]_, as the Moody factor <code>0.184 Re^-0.2</code>),
+  times Thom's two-phase multiplier <code>r_f</code> read from a chart against the gas mass
+  fraction and the density ratio (Eq. 4 and Fig. 6 of the report). The lowest curve
+  of the chart is that of 1 % of gas by mass: with less gas the multiplier goes
+  from that curve to 1, its value for the liquid alone, in proportion to the gas
+  mass fraction. Acceleration neglected.</li>
+</ul>
+<p>The chart values are digitised from a low-quality figure, so results carry the
+corresponding uncertainty. Developed for upward flow; for downward flow the drift
+velocity is taken against the flow direction. The method leaves out the roughness of
+the pipe, and its friction factor is for turbulent flow.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas is not lighter than the liquid (the dimensionless velocities take
+the root of <code>ρ_L − ρ_G</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In slug flow, if the liquid would be laminar at the mixture velocity
+(<code>ρ_L v_m d/μ_L</code> up to 2,100, the criterion of the report): the friction factor
+of the method does not follow the laminar law, and its authors expect a
+considerable error there.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.dukler" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.dukler</span>
+
+
+<a href="#rodlift.flow.correlations.dukler" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Dukler, Wicks &amp; Cleveland (1964) constant-slip method for horizontal pipes.</p>
+<p>The friction loss follows Dukler's similarity analysis (Case II, constant slip); the
+liquid holdup can come from Dukler's own chart or from the Eaton, Hughmark or
+Minami &amp; Brill correlations (:mod:<code>rodlift.flow.holdup</code>). The acceleration loss is the
+change in momentum flux of the two phases between the segment ends.</p>
+<p>Friction (Case II, constant slip) [Dukler1964b]_:
+<code>dp/dL = 2 f_tp ρ_k v_m² / (g_c d)</code> with
+<code>ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)</code>,
+<code>f_tp = f_o [1 + y / (1.281 - 0.478 y + 0.444 y² - 0.094 y³ + 0.00843 y⁴)]</code>,
+<code>y = -ln λ_L</code>, and <code>f_o</code> the smooth-pipe Fanning factor
+<code>0.0014 + 0.125 Re_k^-0.32</code> (Eq. 27; :func:<code>rodlift.flow.friction.smooth_pipe_fanning</code>)
+at <code>Re_k = d v_m ρ_k / μ_ns</code>. For laminar <code>Re_k</code> the function uses <code>16/Re</code>, a
+modelling choice: the paper gives Eq. 27 only.</p>
+<p>Acceleration: <code>Δ[ρ_g v_sg²/(1-H_L) + ρ_L v_sL²/H_L] / (g_c ΔL)</code> between
+<code>state.upstream</code> and <code>state.downstream</code> over <code>state.segment_length</code>, with the
+holdup at each end from the same holdup correlation. A missing end is replaced by
+the mid-segment state (over half the length); without either end or a segment
+length the acceleration term is zero.</p>
+<p>The method was developed for horizontal pipes. The elevation term is added from
+the slip mixture density, <code>(ρ_L H_L + ρ_g (1-H_L)) g sin θ</code>, which is only
+meaningful for small inclinations. No flow regime is identified.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Dukler1964a] Dukler, A.E., Wicks, M. and Cleveland, R.G. (1964). "Frictional
+   pressure drop in two-phase flow: A. A comparison of existing correlations for
+   pressure loss and holdup." <em>AIChE J.</em>, 10(1), 38-43.
+.. [Dukler1964b] Dukler, A.E., Wicks, M. and Cleveland, R.G. (1964). "Frictional
+   pressure drop in two-phase flow: B. An approach through similarity analysis."
+   <em>AIChE J.</em>, 10(1), 44-51.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.dukler.dukler" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dukler</span>
+
+
+<a href="#rodlift.flow.correlations.dukler.dukler" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dukler</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Dukler et al. Case II friction [Dukler1964b]_ with the Dukler holdup chart.</p>
+<p>The chart (see :func:<code>rodlift.flow.holdup.dukler</code>) comes from the later pipeline
+design work, as reproduced by Brill &amp; Beggs (1991); the 1964 paper itself pairs Case
+II with Hughmark's holdup, which is :func:<code>dukler_hughmark</code>.</p>
+<p>See the module description for the friction and acceleration terms. Holdup:
+:func:<code>rodlift.flow.holdup.dukler</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.dukler.dukler_eaton" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dukler_eaton</span>
+
+
+<a href="#rodlift.flow.correlations.dukler.dukler_eaton" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dukler_eaton</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Dukler et al. friction with the Eaton et al. holdup [Dukler1964b]_.</p>
+<p>See the module description for the friction and acceleration terms. Holdup:
+:func:<code>rodlift.flow.holdup.eaton</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.dukler.dukler_hughmark" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dukler_hughmark</span>
+
+
+<a href="#rodlift.flow.correlations.dukler.dukler_hughmark" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dukler_hughmark</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Dukler et al. friction with Hughmark's holdup [Dukler1964b]_.</p>
+<p>See the module description for the friction and acceleration terms. Holdup:
+:func:<code>rodlift.flow.holdup.hughmark</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.dukler.dukler_minami" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dukler_minami</span>
+
+
+<a href="#rodlift.flow.correlations.dukler.dukler_minami" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dukler_minami</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Dukler et al. friction with the Minami &amp; Brill holdup [Dukler1964b]_.</p>
+<p>See the module description for the friction and acceleration terms. Holdup:
+:func:<code>rodlift.flow.holdup.minami_brill</code>.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
+not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.eaton" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.eaton</span>
+
+
+<a href="#rodlift.flow.correlations.eaton" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Eaton et al. (1967) method for gas-liquid flow in horizontal pipelines.</p>
+<p>Holdup from Eaton's holdup correlation (:func:<code>rodlift.flow.holdup.eaton</code>); friction
+from Eaton's two-phase friction-factor chart; acceleration from the change in kinetic
+energy of each phase between the segment ends (energy balance).</p>
+<p>Friction: <code>dp/dL = f W_m v_m² / (2 g_c d q_m)</code> (<code>W_m/q_m</code> is the no-slip mixture
+density), where <code>f (W_L/W_m)^0.1</code> is read from Eaton's chart against
+<code>0.057 (W_g W_m)^0.5 / (μ_g d^2.25)</code> (mass rates in lbm/s, gas viscosity in
+lbm/(ft·s), diameter in ft) for the tested diameters of 2, 4 and 17 in, interpolated
+linearly in diameter [BrillBeggs1991]<em>. A smaller pipe takes the curve of 2 in. and a
+larger one that of 17 in., with a <code>CorrelationRangeWarning</code>: [BrillBeggs1991]</em>
+report that the correlation "should not be used for pipe diameters less than 2 inches"
+(p. 4-35, after Hernandez and Brill) and that a chart extended to 32 in. gave less
+pressure loss than the gas alone (p. 4-37).</p>
+<p>The chart ([BrillBeggs1991]<em>, Fig. 4.1) has one straight line for the three diameters
+from an abscissa of about 4,000 to 7×10⁴, and a curve for each diameter from there to
+2×10⁶. The abscissa falls with the gas rate, and the chart has no limit of liquid
+alone: on the straight line <code>f (W_L/W_m)^0.1</code> rises from 0.07 to 7 as the gas
+vanishes, where a Moody friction factor is 0.02 to 0.03. [BrillBeggs1991]</em> report
+that the straight line "is probably incorrect" (p. 4-35, after Hernandez and Brill)
+and that the correlation "predicts an extremely large friction factor as single-phase
+liquid flow is approached" (p. 4-37). What rodlift does, with a
+<code>CorrelationRangeWarning</code> in each of the three cases:</p>
+<ul>
+<li>on the straight line the chart is taken as it is drawn;</li>
+<li>below the chart, where it has no line, the friction factor is that of the
+  homogeneous mixture, the Moody factor at the no-slip Reynolds number and the pipe's
+  relative roughness, which becomes that of the liquid alone as the gas vanishes;</li>
+<li>above the chart the end of the curve is used.</li>
+</ul>
+<p>So the friction gradient meets that of single-phase liquid when the gas is too little
+for the chart, and jumps where the chart begins to apply: its first point has a
+friction factor of 7, some hundreds of times a Moody factor.</p>
+<p>Acceleration: <code>[W_L Δ(v_L²) + W_g Δ(v_g²)] / (2 g_c q_m ΔL)</code> between
+<code>state.upstream</code> and <code>state.downstream</code> over <code>state.segment_length</code>, with the
+in-situ velocities <code>v_L = v_sL/H_L</code> and <code>v_g = v_sg/(1-H_L)</code> from Eaton's holdup
+at each end. A missing end is replaced by the mid-segment state (over half the
+length); without either end or a segment length the acceleration term is zero.</p>
+<p>The method was developed for horizontal pipes. The elevation term is added from the
+slip mixture density, <code>(ρ_L H_L + ρ_g (1-H_L)) g sin θ</code>, which is only meaningful
+for small inclinations. No flow regime is identified.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Eaton1967] Eaton, B.A., Andrews, D.E., Knowles, C.R., Silberberg, I.H. and
+   Brown, K.E. (1967). "The prediction of flow patterns, liquid holdup and pressure
+   losses occurring during continuous two-phase flow in horizontal pipelines."
+   <em>J. Pet. Technol.</em>, 19(6), 815-828.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.eaton.eaton" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">eaton</span>
+
+
+<a href="#rodlift.flow.correlations.eaton.eaton" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">eaton</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Eaton et al. method for horizontal pipelines [Eaton1967]_.</p>
+<p>See the module description for the friction, holdup and acceleration terms.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the abscissa of the friction chart is below the chart (under 4,000: the
+friction factor of the homogeneous mixture is used), on its straight line
+(under 7×10⁴: the chart is used, and its friction factors there are reported
+to be too high), or above the chart (over 2×10⁶: the end of the curve is used).
+If the pipe is smaller than 2 in. or larger than 17 in., the diameters of the
+tests (with a margin of 5 %): the chart is read on the curve of the nearest.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.lockhart_martinelli" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.lockhart_martinelli</span>
+
+
+<a href="#rodlift.flow.correlations.lockhart_martinelli" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Lockhart &amp; Martinelli (1949) two-phase friction multiplier for horizontal pipes.</p>
+<p>The friction gradient is the superficial-liquid gradient times the two-phase
+multiplier <code>φ_L²(X)</code>, where <code>X = sqrt((dp/dL)_L / (dp/dL)_g)</code> is the Martinelli
+parameter. The superficial single-phase gradients use the Moody friction factor at the
+pipe's relative roughness. Each phase is classified as viscous (<code>Re &lt;= 1000</code>) or
+turbulent [BrillBeggs1991]_, and <code>φ_L</code> is taken from the curve-fits of DeGance &amp;
+Atherton to the four Lockhart-Martinelli curves (viscous-viscous, viscous-turbulent,
+turbulent-viscous, turbulent-turbulent), over the range of the chart, <code>X</code> from 0.01
+to 100.</p>
+<p>The fourth-order coefficient of the viscous-viscous fit is −0.00142, negative as in
+the other three fits. With +0.00142, which rodlift had up to version 0.4.0, the fit
+agrees with the chart near <code>X = 1</code> only: it gives 377 at <code>X = 0.01</code> and 3.9 at
+<code>X = 100</code>, where the chart ([BrillBeggs1991]_, Fig. 4.7) has about 105 and 1.1 and
+the negative sign gives 105 and 1.09. A multiplier cannot rise again as its own phase
+is left alone in the pipe, as that one did. (DeGance &amp; Atherton's article was not
+available to see which sign it prints.)</p>
+<p>Beyond the chart the multiplier is continued with the form that Chisholm
+[Chisholm1967]_ derived for these curves, <code>φ_L² = 1 + C/X + 1/X²</code>, with the constant
+<code>C</code> that makes it meet the fit at the end of the chart (18 to 30 at <code>X = 100</code>, 10
+to 66 at <code>X = 0.01</code>; Chisholm's own constants for the whole curves are 5 to 20). The
+friction gradient is then <code>(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g</code>,
+which is that of the liquid alone as the gas vanishes and that of the gas alone as the
+liquid vanishes. Held at its value at the end of the chart, the multiplier would leave
+the friction gradient 1.2 to 1.3 times that of the liquid alone at the bubble point,
+and would let it vanish with the liquid at the other end, where it is that of the gas.</p>
+<p>Holdup from the Lockhart &amp; Martinelli curve (:func:<code>rodlift.flow.holdup.lockhart_martinelli</code>).
+The method has no acceleration term. It was developed for horizontal pipes; the
+elevation term is added from the slip mixture density, which is only meaningful for
+small inclinations. No flow regime is identified.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [LockhartMartinelli1949] Lockhart, R.W. and Martinelli, R.C. (1949). "Proposed
+   correlation of data for isothermal two-phase, two-component flow in pipes."
+   <em>Chem. Eng. Prog.</em>, 45(1), 39-48.
+.. [DeGanceAtherton1970] DeGance, A.E. and Atherton, R.W. (1970). "Chemical
+   engineering aspects of two-phase flow. Part 4: Horizontal flow correlations."
+   <em>Chem. Eng.</em>, 77 (July 13, 1970), 95-103.
+.. [Chisholm1967] Chisholm, D. (1967). "A theoretical basis for the Lockhart-Martinelli
+   correlation for two-phase flow." <em>Int. J. Heat Mass Transfer</em>, 10(12), 1767-1778.
+   Not available to us; the form and its constants (5, 10, 12 and 20 for the four
+   curves) as reproduced in the open literature.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.lockhart_martinelli.lockhart_martinelli" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">lockhart_martinelli</span>
+
+
+<a href="#rodlift.flow.correlations.lockhart_martinelli.lockhart_martinelli" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">lockhart_martinelli</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Lockhart &amp; Martinelli method [LockhartMartinelli1949]_.</p>
+<p>See the module description. <code>dp/dL = φ_L²(X) (dp/dL)_L</code>.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If X lies outside the range of the published curves, 0.01 to 100. The
+multiplier is then continued from the end of the curve towards 1 (see the
+module description), so that the friction gradient tends to that of the phase
+that is left.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.oliemans" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.oliemans</span>
+
+
+<a href="#rodlift.flow.correlations.oliemans" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Oliemans (1976) method for gas-liquid flow in gas-transmission pipelines.</p>
+<p>The liquid in excess of the no-slip holdup, <code>β = H_L - λ_L</code>, is treated as
+stagnant and reduces the area available to the flowing no-slip mixture. The flowing
+core occupies the fraction <code>1 - β</code> of the pipe, with effective diameter
+<code>d_eff = d sqrt(1 - β)</code>, mass flux <code>G = W_m / ((1-β) A)</code>, and density and
+viscosity <code>(ρ_L λ_L + ρ_g (1-H_L)) / (1-β)</code>, <code>(μ_L λ_L + μ_g (1-H_L)) / (1-β)</code>.
+The friction gradient is <code>f G² / (2 g_c d_eff ρ)</code> with the Moody friction factor at
+<code>Re = d_eff G / μ</code> and relative roughness <code>ε/d_eff</code>.</p>
+<p>Holdup from the Lockhart &amp; Martinelli curve (:func:<code>rodlift.flow.holdup.lockhart_martinelli</code>).
+The method has no acceleration term. It was developed for horizontal pipelines; the
+elevation term is added from the slip mixture density, which is only meaningful for
+small inclinations. No flow regime is identified.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Oliemans1976] Oliemans, R.V.A. (1976). "Two-phase flow in gas-transmission
+   pipelines." ASME paper 76-Pet-25, Petroleum Division Conference, Mexico City.
+.. [LockhartMartinelli1949] Lockhart, R.W. and Martinelli, R.C. (1949). "Proposed
+   correlation of data for isothermal two-phase, two-component flow in pipes."
+   <em>Chem. Eng. Prog.</em>, 45(1), 39-48.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.oliemans.oliemans" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">oliemans</span>
+
+
+<a href="#rodlift.flow.correlations.oliemans.oliemans" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">oliemans</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Oliemans method [Oliemans1976]_.</p>
+<p>See the module description for the friction model.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.olujic" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.olujic</span>
+
+
+<a href="#rodlift.flow.correlations.olujic" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Olujić correlation for two-phase friction loss in pipelines.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Olujic1985] Olujić, Ž. (1985). "Predicting two-phase-flow friction loss in
+   horizontal pipes." <em>Chem. Eng.</em>, 92(13), 45-50. Not available to us; equations as
+   reproduced in [Awad2007]_ and [MorenoQuiben2005]_.
+.. [Awad2007] Awad, M.M. (2007). <em>Two-Phase Flow Modeling in Circular Pipes</em>. PhD
+   thesis, Memorial University of Newfoundland, §2.2.3, Eqs. 2.130-2.143.
+.. [MorenoQuiben2005] Moreno Quibén, J. (2005). <em>Experimental and Analytical Study of
+   Two-Phase Pressure Drops during Evaporation in Horizontal Tubes</em>. Thesis no. 3337,
+   EPFL, Lausanne, §4.4.4. doi:10.5075/epfl-thesis-3337.
+.. [Bankoff1960] Bankoff, S.G. (1960). "A variable density single-fluid model for
+   two-phase flow with particular reference to steam-water flow." <em>J. Heat Transfer</em>,
+   82(4), 265-272.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.olujic.olujic" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">olujic</span>
+
+
+<a href="#rodlift.flow.correlations.olujic.olujic" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">olujic</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Olujić (1985) correlation [Olujic1985]_.</p>
+<p>The original article could not be obtained; the method is implemented as reproduced
+in two theses [Awad2007]<em>, [MorenoQuiben2005]</em> and in a separately maintained
+reference implementation. Two regions are distinguished by comparing the gas-to-liquid volume
+ratio with a function of a gas Froude number:</p>
+<ul>
+<li><strong>β region</strong> (low quality: bubble and plug flow, gas and liquid at nearly the same
+  velocity; reported as bubble): homogeneous-type gradient
+  <code>f G²/(2 ρ_L d) [1 + x(ρ_L/ρ_G − 1)] [1 − x(ρ_L/ρ_G − 1)(K₂ − 1)]</code> with the
+  Moody friction factor at <code>Re = G d/μ</code>, <code>μ = μ_L/[1 − x(1 − μ_L/μ_G)]</code> (the
+  harmonic mean of the phase viscosities).</li>
+<li><strong>α region</strong> (wavy, slug and annular flow, gas much faster than liquid; reported
+  as unknown): gas-alone gradient with the Blasius friction factor times
+  <code>[1 + (1 − x)/(x ε₀ ρ_L/ρ_G)]^(19/8)</code>, with ε₀ from density and viscosity ratios
+  and a liquid Froude number. Requires the gas specific gravity, <code>z</code> and
+  temperature to check that the flow is not accelerated (two-phase Mach number).</li>
+</ul>
+<p>Not printed in the reproductions, and taken from the reference implementation: the
+region boundary <code>1/β ≥ 84 √Fr/(7 + √Fr)</code>, the factor 1.02 in the β region, the
+roughness correction of ε₀ for ε/d &gt; 0.006, the holdup (Bankoff's form
+[Bankoff1960]_ with Olujić's exponent; it gives the elevation term for inclined
+pipes) and the Mach-number limit. The two reproductions differ in three places
+(0.671 or 0.617 in the slip exponent n; 0.057 or 0.067 in ε₁; the sign of the
+exponent 0.078 of R in ε₂); rodlift uses 0.671, 0.057 and −0.078 [Awad2007]_.
+Acceleration is neglected.</p>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In the α region when the flow is accelerated (<code>Mach² &gt; 0.09</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.guzhov" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.guzhov</span>
+
+
+<a href="#rodlift.flow.correlations.guzhov" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Guzhov, Mamayev &amp; Odishariya correlation for gas-liquid flow in pipelines.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Guzhov1967] Guzhov, A.I., Mamayev, V.A. and Odishariya, G.E. (1967). "A study of
+   transportation in gas-liquid systems." <em>10th International Gas Union Conference</em>,
+   Hamburg.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.
+.. [Carraretto2020] Carraretto, I.M., Colombo, L.P.M., Fasani, D., Guilizzoni, M. and
+   Lucchini, A. (2020). "Pressure drop and void fraction in horizontal air-water
+   stratified flows with smooth interface at atmospheric pressure." <em>Fluids</em>, 5(3),
+   101. doi:10.3390/fluids5030101</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.guzhov.guzhov" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">guzhov</span>
+
+
+<a href="#rodlift.flow.correlations.guzhov.guzhov" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">guzhov</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Guzhov et al. (1967) correlation for pipelines [Guzhov1967]<em>, [BrillBeggs1991]</em>.</p>
+<ul>
+<li><strong>Holdup</strong> <code>H_L = 1 - 0.81 λ_G [1 - exp(-2.2 sqrt(Fr))]</code>, with the mixture
+  Froude number <code>Fr = v_m²/(g d)</code> (also reproduced by [Carraretto2020]_, Table 6).</li>
+<li><strong>Flow pattern</strong>: stratified when <code>Fr &lt; 0.2 exp(-2.5 λ_G)/λ_L</code>, otherwise slug.</li>
+<li><strong>Friction</strong>: Moody factor at a Reynolds number built with the slip density
+  <code>ρ_k = ρ_L λ_L²/H_L + ρ_G λ_G²/H_G</code> and the no-slip viscosity, times a
+  chart multiplier <code>F_R(Fr, λ_G)</code>; the friction gradient then depends on the
+  flow pattern.</li>
+<li>Elevation from the slip density; acceleration neglected.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>λ_G &gt; 0.817</code> and <code>Fr &lt; 4</code>, a region not covered by the friction-factor
+chart (the method has no solution there), and when the gas fraction is so small
+that the holdup equation gives 1 (the slip density is then undefined).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.flow.correlations.yocum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.flow.correlations.yocum</span>
+
+
+<a href="#rodlift.flow.correlations.yocum" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Yocum friction-factor correlation for two-phase flow in pipelines.</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Yocum1973] Yocum, B.T. (1973). "Offshore riser slug flow avoidance: mathematical
+   models for design and optimization." SPE 4312, SPE European Meeting, London.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.correlations.yocum.yocum" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">yocum</span>
+
+
+<a href="#rodlift.flow.correlations.yocum.yocum" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">yocum</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Yocum (1973) correlation [Yocum1973]_.</p>
+<p>Homogeneous (no-slip) model with friction <code>f ρ_n v_m²/(2d)</code> (Eq. 7). The Moody
+friction factor depends on the square of the mixture Froude number
+<code>N_f² = v_m²/(g d)</code>:</p>
+<ul>
+<li>below 4 (Froude-controlled and transition regions) it is read, in log-log
+  coordinates, from the author's chart (Fig. 7), which has curves for 6-in. and 8-in.
+  lines only: the 6-in. curve is used for <code>d &lt;= 6 in.</code> and the 8-in. curve above;</li>
+<li>from 4 up the Froude number "no longer influences the friction factor" and the
+  Colebrook factor (Eq. 8A) is used with the Reynolds number of the total mass flux
+  and the liquid viscosity, <code>d G_m/μ_L</code> (Eq. 9), and the pipe roughness.</li>
+</ul>
+<p>The correlation predicts neither holdup nor flow pattern: the no-slip holdup is
+reported, the elevation term uses the no-slip density and acceleration is neglected.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>

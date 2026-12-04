@@ -1,0 +1,3588 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/0.5/pt-BR/api/oil/">
+      
+      
+        <link rel="prev" href="../black_oil/">
+      
+      
+        <link rel="next" href="../gas/">
+      
+      
+        
+          <link rel="alternate" href="../../../api/oil/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Oil - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#rodliftpvtoil" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../../" title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Oil
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Selecione o idioma">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../api/oil/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primeiros passos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto de um poço com bombeio mecânico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da API (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da API (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oil
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="oil">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.SolutionGORMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SolutionGORMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.OilFVFMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OilFVFMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.OilCompressibilityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OilCompressibilityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.DeadOilViscosityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DeadOilViscosityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.LiveOilViscosityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LiveOilViscosityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.UndersaturatedViscosityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UndersaturatedViscosityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.Separator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Separator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.solution_gor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        solution_gor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.bubble_point_pressure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bubble_point_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.saturated_oil_fvf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        saturated_oil_fvf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.oil_compressibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oil_compressibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dead_oil_compressibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dead_oil_compressibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dissolved_gas_sg_katz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dissolved_gas_sg_katz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dead_oil_viscosity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dead_oil_viscosity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.live_oil_viscosity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        live_oil_viscosity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.undersaturated_oil_viscosity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        undersaturated_oil_viscosity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como citar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oil
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="oil">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.SolutionGORMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SolutionGORMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.OilFVFMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OilFVFMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.OilCompressibilityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OilCompressibilityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.DeadOilViscosityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DeadOilViscosityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.LiveOilViscosityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LiveOilViscosityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.UndersaturatedViscosityMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UndersaturatedViscosityMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.Separator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Separator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.solution_gor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        solution_gor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.bubble_point_pressure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bubble_point_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.saturated_oil_fvf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        saturated_oil_fvf
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.oil_compressibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        oil_compressibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dead_oil_compressibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dead_oil_compressibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dissolved_gas_sg_katz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dissolved_gas_sg_katz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.dead_oil_viscosity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dead_oil_viscosity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.live_oil_viscosity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        live_oil_viscosity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.pvt.oil.undersaturated_oil_viscosity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        undersaturated_oil_viscosity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="rodliftpvtoil"><code>rodlift.pvt.oil</code><a class="headerlink" href="#rodliftpvtoil" title="Permanent link">&para;</a></h1>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.pvt.oil" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.pvt.oil</span>
+
+
+<a href="#rodlift.pvt.oil" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Black-oil properties: solution GOR, bubble point, FVF, compressibility, viscosity.</p>
+<p>Every correlation is implemented in the units of its original publication and
+wrapped so that the public functions take and return SI units:</p>
+<ul>
+<li>pressure in Pa (absolute), temperature in K;</li>
+<li>gas-oil ratios in standard m³ of gas per standard m³ of oil;</li>
+<li>formation volume factors in m³/m³; compressibility in 1/Pa; viscosity in Pa·s.</li>
+</ul>
+<p>Oil gravity is given in °API and gas gravity relative to air. All functions accept
+scalars or arrays (broadcast together).</p>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [Standing1947] Standing, M.B. (1947). "A pressure-volume-temperature correlation for
+   mixtures of California oils and gases." <em>Drilling and Production Practice</em>, API,
+   275-287.
+.. [Standing1977] Standing, M.B. (1977). <em>Volumetric and Phase Behavior of Oil Field
+   Hydrocarbon Systems</em>. SPE, Dallas.
+.. [Lasater1958] Lasater, J.A. (1958). "Bubble point pressure correlation."
+   <em>Trans. AIME</em>, 213, 379-381.
+.. [VazquezBeggs1980] Vazquez, M. and Beggs, H.D. (1980). "Correlations for fluid
+   physical property prediction." <em>J. Pet. Technol.</em>, 32(6), 968-970.
+.. [Glaso1980] Glasø, Ø. (1980). "Generalized pressure-volume-temperature
+   correlations." <em>J. Pet. Technol.</em>, 32(5), 785-795.
+   Bubble point, Rs and FVF constants as reproduced in [Paternina2017]_ and
+   [DiazReina2012]_ (FVF: [Paternina2017]_ and [Ramli]<em>).
+.. [Paternina2017] Paternina Vergara, A.P. and Sierra Pérez, J.D. (2017). Undergraduate
+   thesis, Universidad Industrial de Santander, eqs. 29-30, 40-41, 46-47, 61.
+.. [DiazReina2012] Díaz Reina, C.A. and Pedraza Velandia, J.J. (2012). <em>Análisis de
+   sensibilidades para correlaciones PVT: aplicación a aceites negros</em>. Undergraduate
+   thesis, Universidad Industrial de Santander, eqs. 3.27-3.28, 3.52-3.53, 3.59.
+.. [Ramli] Ramli, N. <em>Development of Fluid Properties Correlation for Malaysian Crude</em>.
+   Final-year project report, UTP (Malaysia), eqs. 2.17-2.20, 2.30-2.32.
+.. [Kartoatmodjo1994] Kartoatmodjo, T. and Schmidt, Z. (1994). "Large data bank
+   improves crude physical property correlations." <em>Oil &amp; Gas J.</em>, 92(27), 51-55.
+   Rs/bubble-point constants as reproduced in [DiazReina2012]</em> and [Ramli]<em>; the
+   separator correction in [Paternina2017]</em> and the FVF in [Ramli]_ (one reproduction
+   each).
+.. [Trube1957] Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon
+   reservoir fluids." <em>Trans. AIME</em>, 210, 341-344.
+.. [Katz1942] Katz, D.L. (1942). "Prediction of the shrinkage of crude oils."
+   <em>Drilling and Production Practice</em>, API.
+.. [Beal1946] Beal, C. (1946). "The viscosity of air, water, natural gas, crude oil and
+   its associated gases at oil field temperatures and pressures." <em>Trans. AIME</em>, 165,
+   94-115.
+.. [BeggsRobinson1975] Beggs, H.D. and Robinson, J.R. (1975). "Estimating the viscosity
+   of crude oil systems." <em>J. Pet. Technol.</em>, 27(9), 1140-1141.
+.. [EgbogahNg1990] Egbogah, E.O. and Ng, J.T. (1990). "An improved temperature-viscosity
+   correlation for crude oil systems." <em>J. Pet. Sci. Eng.</em>, 4(3), 197-200.
+   Original not available: constants of the form without pour point as reproduced in
+   two independent PVT references; those of the pour-point form in one.
+.. [ChewConnally1959] Chew, J. and Connally, C.A. (1959). "A viscosity correlation for
+   gas-saturated crude oils." <em>Trans. AIME</em>, 216, 23-25.
+.. [Puttagunta1992] Puttagunta, V.R., Miadonye, A. and Singh, B. (1992).
+   "Viscosity-temperature correlation for prediction of kinematic viscosity of
+   conventional petroleum liquids." <em>Chem. Eng. Res. Des.</em>, 70(A6), 627-631. Equation
+   and constants as reproduced in [MiadonyeDOrsay2014]_ and [Santos2021]_.
+.. [MiadonyeDOrsay2014] Miadonye, A. and D'Orsay, L. (2014). "Erratum to: Correlation
+   for estimating the effects of temperature on the viscosity of light hydrocarbon
+   solvents." <em>J. Mater. Eng. Perform.</em>, 23(4). doi:10.1007/s11665-013-0692-y.
+.. [Santos2021] Santos, S.M., Maciel, M.R.W. and Fregolente, L.V. (2021). "Kinematic
+   viscosity prediction guide: reviewing and evaluating empirical models for diesel
+   fractions, and biodiesel-diesel blends according to the temperature and feedstock."
+   Research Square preprint, doi:10.21203/rs.3.rs-312015/v1.
+.. [ASTMD341] ASTM D341-17. <em>Standard Practice for Viscosity-Temperature Charts for
+   Liquid Petroleum Products</em>, Appendix X1 (Eq. X1.2). ASTM International.
+.. [ASTMD1250] ASTM D1250-80 / API MPMS Chapter 11.1 (1980). <em>Petroleum Measurement
+   Tables</em>, Volume X (Background, Development and Program Documentation), generalized
+   crude oils (Tables 5A/6A). ASTM International / American Petroleum Institute.
+.. [API1121] API MPMS Chapter 11.2.1 (1984). <em>Compressibility Factors for Hydrocarbons:
+   0-90° API Gravity Range</em>, and its metric version 11.2.1M, reprinted in ISO 9770:1989,
+   Annex A. The same factor is the scaled compressibility factor of API MPMS Chapter
+   11.1-2004, Addendum 1 (2007, Eq. 17) and Addendum 2 (2019, worked examples in C.7
+   and Appendix G). American Petroleum Institute, Washington, DC.
+.. [Saryazdi2012] Saryazdi, F. (2012). <em>Density Prediction for Mixtures of Heavy Oil and
+   Solvents</em>. MSc thesis, University of Calgary (Table B-1).
+.. [Burgess2018] Burgess, W.A., Bamgbade, B.A. and Gamwo, I.K. (2018). "Experimental and
+   predictive PC-SAFT modeling results for density and isothermal compressibility for
+   two crude oil samples at elevated temperatures and pressures." <em>Fuel</em>, 218, 385-395.
+   Accepted manuscript: https://www.osti.gov/biblio/1419429
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph Vol. 17, Richardson, TX.</p>
+</details>
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.pvt.oil.SolutionGORMethod" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">SolutionGORMethod</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.pvt.oil.SolutionGORMethod" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">SolutionGORMethod</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"standing"</span><span class="p">,</span>
+    <span class="s2">"lasater"</span><span class="p">,</span>
+    <span class="s2">"vazquez_beggs"</span><span class="p">,</span>
+    <span class="s2">"glaso"</span><span class="p">,</span>
+    <span class="s2">"kartoatmodjo_schmidt"</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Correlations available for solution gas-oil ratio and bubble-point pressure.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.pvt.oil.OilFVFMethod" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">OilFVFMethod</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.pvt.oil.OilFVFMethod" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">OilFVFMethod</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"standing"</span><span class="p">,</span>
+    <span class="s2">"vazquez_beggs"</span><span class="p">,</span>
+    <span class="s2">"glaso"</span><span class="p">,</span>
+    <span class="s2">"kartoatmodjo_schmidt"</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Correlations available for the saturated oil formation volume factor.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.pvt.oil.OilCompressibilityMethod" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">OilCompressibilityMethod</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.pvt.oil.OilCompressibilityMethod" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">OilCompressibilityMethod</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"trube"</span><span class="p">,</span> <span class="s2">"vazquez_beggs"</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Correlations available for undersaturated oil compressibility.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.pvt.oil.DeadOilViscosityMethod" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">DeadOilViscosityMethod</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.pvt.oil.DeadOilViscosityMethod" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">DeadOilViscosityMethod</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"astm_d341"</span><span class="p">,</span>
+    <span class="s2">"beal"</span><span class="p">,</span>
+    <span class="s2">"beggs_robinson"</span><span class="p">,</span>
+    <span class="s2">"egbogah_ng_pour_point"</span><span class="p">,</span>
+    <span class="s2">"egbogah_ng"</span><span class="p">,</span>
+    <span class="s2">"glaso"</span><span class="p">,</span>
+    <span class="s2">"singh"</span><span class="p">,</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Correlations available for dead-oil viscosity.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.pvt.oil.LiveOilViscosityMethod" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">LiveOilViscosityMethod</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.pvt.oil.LiveOilViscosityMethod" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">LiveOilViscosityMethod</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"chew_connally"</span><span class="p">,</span> <span class="s2">"beggs_robinson"</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Correlations available for the effect of dissolved gas on oil viscosity.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.pvt.oil.UndersaturatedViscosityMethod" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">UndersaturatedViscosityMethod</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.pvt.oil.UndersaturatedViscosityMethod" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">UndersaturatedViscosityMethod</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+    <span class="s2">"beal"</span><span class="p">,</span> <span class="s2">"vazquez_beggs"</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Correlations available for oil viscosity above the bubble point.</p>
+
+    </div>
+
+</div>
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.pvt.oil.Separator" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Separator</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.pvt.oil.Separator" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Separator</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">114.7</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">PSI</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">T_STANDARD</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Separator conditions at which the gas gravity was measured.</p>
+<p>Used by the Vazquez-Beggs and Kartoatmodjo-Schmidt correlations to normalise the
+gas gravity to a 100 psig separator. The defaults (114.7 psia, 60 °F) make that
+normalisation a no-op.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.pvt.oil.Separator.pressure">pressure</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Separator pressure, Pa (absolute).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.pvt.oil.Separator.temperature">temperature</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Separator temperature, K. Must be above 0 °F for Kartoatmodjo-Schmidt.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.solution_gor" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">solution_gor</span>
+
+
+<a href="#rodlift.pvt.oil.solution_gor" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">solution_gor</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">SolutionGORMethod</span> <span class="o">=</span> <span class="s2">"standing"</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="n">_DEFAULT_SEPARATOR</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Solution gas-oil ratio of saturated oil, m³/m³.</p>
+<p>The value is the gas in solution at <code>pressure</code> when the oil is saturated (i.e.
+for pressures at or below the bubble point). It is not limited by the producing
+GOR; :class:<code>rodlift.pvt.BlackOil</code> applies that limit.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pressure</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute pressure, Pa.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gas_sg</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Gas specific gravity (air = 1).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SolutionGORMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.oil.SolutionGORMethod)" href="#rodlift.pvt.oil.SolutionGORMethod">SolutionGORMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"standing"</code> [Standing1947]<em>, <code>"lasater"</code> [Lasater1958]</em>,
+<code>"vazquez_beggs"</code> [VazquezBeggs1980]<em>, <code>"glaso"</code> [Glaso1980]</em> or
+<code>"kartoatmodjo_schmidt"</code> [Kartoatmodjo1994]_.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;standing&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>separator</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+   (rodlift.pvt.oil.Separator)" href="#rodlift.pvt.oil.Separator">Separator</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="rodlift.pvt.oil._DEFAULT_SEPARATOR">_DEFAULT_SEPARATOR</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Solution GOR, standard m³ gas per standard m³ oil.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">oil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">180.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">oil</span><span class="o">.</span><span class="n">solution_gor</span><span class="p">(</span><span class="mf">10e6</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">47.88</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rs</span> <span class="o">=</span> <span class="n">oil</span><span class="o">.</span><span class="n">solution_gor</span><span class="p">([</span><span class="mf">5e6</span><span class="p">,</span> <span class="mf">10e6</span><span class="p">],</span> <span class="n">t</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"vazquez_beggs"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">rs</span><span class="o">.</span><span class="n">tolist</span><span class="p">()]</span>
+<span class="go">[21.72, 46.36]</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.bubble_point_pressure" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">bubble_point_pressure</span>
+
+
+<a href="#rodlift.pvt.oil.bubble_point_pressure" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">bubble_point_pressure</span><span class="p">(</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">BubblePointMethod</span> <span class="o">=</span> <span class="s2">"standing"</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="n">_DEFAULT_SEPARATOR</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Bubble-point pressure for a given solution GOR, Pa (absolute).</p>
+<p>Each method is the exact inverse of the corresponding :func:<code>solution_gor</code>
+correlation.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>rs</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Solution (or producing) gas-oil ratio, m³/m³.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gas_sg</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Gas specific gravity (air = 1).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><span title="rodlift.pvt.oil.BubblePointMethod">BubblePointMethod</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>See :func:<code>solution_gor</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;standing&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>separator</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+   (rodlift.pvt.oil.Separator)" href="#rodlift.pvt.oil.Separator">Separator</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="rodlift.pvt.oil._DEFAULT_SEPARATOR">_DEFAULT_SEPARATOR</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Bubble-point pressure, Pa (absolute).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">oil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rs</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">scf_per_stb_to_m3_per_m3</span><span class="p">(</span><span class="mf">500.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">pb</span> <span class="o">=</span> <span class="n">oil</span><span class="o">.</span><span class="n">bubble_point_pressure</span><span class="p">(</span><span class="n">rs</span><span class="p">,</span> <span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">180.0</span><span class="p">),</span> <span class="mf">30.0</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">pb</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">16.855</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.saturated_oil_fvf" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">saturated_oil_fvf</span>
+
+
+<a href="#rodlift.pvt.oil.saturated_oil_fvf" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">saturated_oil_fvf</span><span class="p">(</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">OilFVFMethod</span> <span class="o">=</span> <span class="s2">"standing"</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="n">_DEFAULT_SEPARATOR</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Formation volume factor of saturated oil, m³/m³.</p>
+<p>Results are floored at 1.0 (oil cannot shrink below stock-tank volume).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>rs</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Solution gas-oil ratio, m³/m³.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gas_sg</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Gas specific gravity (air = 1).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="OilFVFMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.oil.OilFVFMethod)" href="#rodlift.pvt.oil.OilFVFMethod">OilFVFMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"standing"</code> (form given by [BrillMukherjee1999]<em>), <code>"vazquez_beggs"</code>
+[VazquezBeggs1980]</em>, <code>"glaso"</code> [Glaso1980]_ or <code>"kartoatmodjo_schmidt"</code>
+[Kartoatmodjo1994]_.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;standing&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>separator</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+   (rodlift.pvt.oil.Separator)" href="#rodlift.pvt.oil.Separator">Separator</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Separator conditions (Vazquez-Beggs and Kartoatmodjo-Schmidt only).</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="rodlift.pvt.oil._DEFAULT_SEPARATOR">_DEFAULT_SEPARATOR</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil formation volume factor, m³ at <code>temperature</code> and the saturation pressure
+per standard m³ of stock-tank oil.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">oil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rs</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">scf_per_stb_to_m3_per_m3</span><span class="p">(</span><span class="mf">500.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">oil</span><span class="o">.</span><span class="n">saturated_oil_fvf</span><span class="p">(</span><span class="n">rs</span><span class="p">,</span> <span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">180.0</span><span class="p">),</span> <span class="mf">30.0</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">1.289</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.oil_compressibility" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">oil_compressibility</span>
+
+
+<a href="#rodlift.pvt.oil.oil_compressibility" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">oil_compressibility</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">OilCompressibilityMethod</span> <span class="o">=</span> <span class="s2">"vazquez_beggs"</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="n">_DEFAULT_SEPARATOR</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Isothermal compressibility of undersaturated oil, 1/Pa.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pressure</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute pressure (above the bubble point), Pa.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>gas_sg</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Gas specific gravity (air = 1).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rs</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Solution gas-oil ratio of the undersaturated oil (equal to the GOR at the
+bubble point), m³/m³.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="OilCompressibilityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.oil.OilCompressibilityMethod)" href="#rodlift.pvt.oil.OilCompressibilityMethod">OilCompressibilityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"trube"</code> [Trube1957]_ (chart, with the Katz apparent gas density
+[Katz1942]<em>) or <code>"vazquez_beggs"</code> [VazquezBeggs1980]</em>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;vazquez_beggs&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>separator</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+   (rodlift.pvt.oil.Separator)" href="#rodlift.pvt.oil.Separator">Separator</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Separator conditions (Vazquez-Beggs only).</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="rodlift.pvt.oil._DEFAULT_SEPARATOR">_DEFAULT_SEPARATOR</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil compressibility at the given pressure, 1/Pa: the tangent value
+<code>−(1/V) dV/dp</code> at constant temperature, as the correlation gives it.
+:class:<code>~rodlift.pvt.BlackOil</code> integrates it above the bubble point, does not
+take it below :func:<code>dead_oil_compressibility</code> and joins it to that value for an
+oil with little gas (see :meth:<code>~rodlift.pvt.BlackOil.properties</code>). The
+Vazquez-Beggs value can be negative outside the range of its data (a warning is
+issued).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Vazquez-Beggs when the result is negative; Trube when the inputs fall outside
+the charts.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Trube's Fig. 1 is held as a table of its nine lines (pseudo-reduced temperatures of
+0.40 to 1.10), traced on the paper's chart and read at 15 pseudo-reduced pressures
+from 1 to 40, where the chart starts and ends. It is read linearly on the chart's
+log-log axes, between its lines and beyond them. The lines for a pseudo-reduced
+temperature of 0.95 and more leave the chart through its top, at a pseudo-reduced
+compressibility of 0.1, and are continued straight above it.</p>
+<p>The two examples of the paper compare the method with five measured
+compressibilities: Trube's own values are 12 % above to 10 % below them, and those
+of this function 19 % above to 9 % below.</p>
+</details>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.dead_oil_compressibility" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dead_oil_compressibility</span>
+
+
+<a href="#rodlift.pvt.oil.dead_oil_compressibility" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_compressibility</span><span class="p">(</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Isothermal compressibility of gas-free (dead) crude oil, 1/Pa.</p>
+<p>The compressibility factor of hydrocarbon liquids of API MPMS Chapter 11.2.1
+[API1121]_,</p>
+<p><code>F = exp[−1.9947 + 0.00013427 t + (793920 + 2326 t)/ρ₆₀²]</code>,</p>
+<p>with <code>t</code> in °F and <code>ρ₆₀</code> the density of the oil at 60 °F in kg/m³; the
+compressibility is <code>F</code> 10⁻⁵ per psi. Its data are seven stabilized crude oils
+(825 to 891 kg/m³ at 15 °C, 4 to 77 °C, up to 3.5 MPa), five gasolines and seven
+gas oils: 681 to 934 kg/m³, 0 to 150 °C and up to 4.9 MPa in all. The standard
+covers 638 to 1,074 kg/m³, −30 to 90 °C and up to 10.3 MPa, with an uncertainty of
+±6.5 % (95 %) within its data. The standard corrects a volume from the equilibrium
+pressure <code>p_e</code> (the bubble point, or atmospheric pressure) to <code>p</code> by
+<code>1 − F 10⁻⁵ (p − p_e)</code>. rodlift takes <code>F</code> 10⁻⁵ as the compressibility at every
+pressure and integrates it, <code>exp[−F 10⁻⁵ (p − p_e)]</code>: the two differ by about
+<code>(F 10⁻⁵ (p − p_e))²/2</code>, less than 0.1 % of the volume up to 20 MPa for 15 to
+45 °API below 420 K. :class:<code>~rodlift.pvt.BlackOil</code> compresses an oil without gas
+with it, joins it to the correlation of an oil with little gas, and does not take
+the compressibility of an oil with gas below it (see
+:meth:<code>~rodlift.pvt.BlackOil.properties</code>).</p>
+<p>Beyond the densities of its data the equation still holds for a bitumen: the
+densities that Saryazdi [Saryazdi2012]_ measured on a gas-free bitumen of
+1,018 kg/m³ at 60 °F (7.4 °API) from 0.1 to 10 MPa give mean compressibilities of
+5.0 to 7.9 (10⁻¹⁰ 1/Pa) between 19 and 125 °C, and the equation is 1.1 % below to
+5.5 % above them. Its value does not depend on the pressure, while the
+compressibility of a dead crude oil falls as the pressure rises: by 12 % up to
+20 MPa and by 21 % up to 40 MPa at 323 K, with the equation that Burgess et al.
+[Burgess2018]_ fitted to their measured densities. The standard itself notes that
+the mean compressibility could fall by about 0.00073 % per kPa.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Compressibility of the oil, <code>−(1/V) dV/dp</code> at constant temperature, 1/Pa.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">oil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">c</span> <span class="o">=</span> <span class="n">oil</span><span class="o">.</span><span class="n">dead_oil_compressibility</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">224.0</span><span class="p">),</span> <span class="mf">30.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">per_pa_to_per_psi</span><span class="p">(</span><span class="n">c</span><span class="p">))</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e6</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># 10⁻⁶ per psi</span>
+<span class="go">7.80</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.dissolved_gas_sg_katz" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dissolved_gas_sg_katz</span>
+
+
+<a href="#rodlift.pvt.oil.dissolved_gas_sg_katz" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dissolved_gas_sg_katz</span><span class="p">(</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Specific gravity of the gas dissolved in oil, after Katz [Katz1942]_.</p>
+<p><code>γ_gd = (API + 12.5)/50 − 3.5715·10⁻⁶ · API · Rs</code> with Rs in scf/STB.
+The caller is responsible for any lower bound (see :class:<code>rodlift.pvt.BlackOil</code>).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rs</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Solution gas-oil ratio, m³/m³.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Dissolved-gas specific gravity (air = 1), dimensionless.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.dead_oil_viscosity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">dead_oil_viscosity</span>
+
+
+<a href="#rodlift.pvt.oil.dead_oil_viscosity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_viscosity</span><span class="p">(</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">DeadOilViscosityMethod</span> <span class="o">=</span> <span class="s2">"beggs_robinson"</span><span class="p">,</span>
+    <span class="n">pour_point</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">reference</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
+    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">kinematic</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Viscosity of gas-free (dead) oil at atmospheric pressure, Pa·s.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>api</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil gravity, °API.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="DeadOilViscosityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.oil.DeadOilViscosityMethod)" href="#rodlift.pvt.oil.DeadOilViscosityMethod">DeadOilViscosityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <ul>
+<li><code>"astm_d341"</code> – interpolation/extrapolation between two measured points
+  with the ASTM D341 viscosity-temperature equation [ASTMD341]_. Requires
+  <code>reference</code> with two points.</li>
+<li><code>"beal"</code> – Beal's chart [Beal1946]_ as fitted by Standing [Standing1977]_.</li>
+<li><code>"beggs_robinson"</code> – [BeggsRobinson1975]<em>, fitted to 460 dead-oil
+  viscosities measured between 70 and 295 °F (294.3 to 419.3 K) on oils of 16 to
+  58 °API ([BrillMukherjee1999]</em>, p. 110). Below those temperatures it rises
+  steeply: thousands of Pa·s for a heavy oil at 10 °C.</li>
+<li><code>"egbogah_ng_pour_point"</code> – Egbogah &amp; Ng [EgbogahNg1990]_ correlation using
+  the pour point; requires <code>pour_point</code>.</li>
+<li><code>"egbogah_ng"</code> – Egbogah &amp; Ng's refit of Beggs-Robinson [EgbogahNg1990]_.</li>
+<li><code>"glaso"</code> – [Glaso1980]_.</li>
+<li><code>"singh"</code> – one-point kinematic-viscosity method of Puttagunta, Miadonye &amp;
+  Singh [Puttagunta1992]_ (equation and constants as reproduced in
+  [MiadonyeDOrsay2014]_ and [Santos2021]_). Requires <code>reference</code> with one point
+  (only the first is used); the published form takes the point at 100 °F, and a
+  point at another temperature is handled by solving the same equation for it.</li>
+</ul>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;beggs_robinson&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pour_point</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil pour point, K (<code>"egbogah_ng_pour_point"</code> only).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>reference</code>
+            </td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>], ...] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Measured dead-oil viscosities as <code>((temperature_K, viscosity), ...)</code>.
+Viscosities are dynamic in Pa·s, or kinematic in m²/s when <code>kinematic=True</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>kinematic</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the <code>reference</code> viscosities are kinematic.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Dead-oil dynamic viscosity, Pa·s.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
+API &lt; 10; the value 11 °API is used instead. For Beggs-Robinson also outside
+the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If required inputs are missing, or the temperature is not above the pour point.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>For Beggs-Robinson, Egbogah-Ng and Glasø where they have no finite value: at
+and below 0 °F (255.37 K), and for the first two just above it. They are
+written in the temperature in °F.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">oil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mf">180.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">oil</span><span class="o">.</span><span class="n">dead_oil_viscosity</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">3.313</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">oil</span><span class="o">.</span><span class="n">dead_oil_viscosity</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"glaso"</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="go">3.13</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.live_oil_viscosity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">live_oil_viscosity</span>
+
+
+<a href="#rodlift.pvt.oil.live_oil_viscosity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">live_oil_viscosity</span><span class="p">(</span>
+    <span class="n">dead_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">LiveOilViscosityMethod</span> <span class="o">=</span> <span class="s2">"beggs_robinson"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Viscosity of gas-saturated oil, Pa·s.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>dead_viscosity</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Dead-oil viscosity at the same temperature, Pa·s.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rs</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Solution gas-oil ratio, m³/m³.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="LiveOilViscosityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.oil.LiveOilViscosityMethod)" href="#rodlift.pvt.oil.LiveOilViscosityMethod">LiveOilViscosityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"chew_connally"</code> [ChewConnally1959]_ (<code>μ = A μ_od^b</code> with A and b from the
+authors' Table 3, Rs 0-1600 scf/STB; extrapolated linearly above, as Brill &amp;
+Beggs (1991) allow "with caution", and held constant above 2500 scf/STB) or
+<code>"beggs_robinson"</code> [BeggsRobinson1975]_.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;beggs_robinson&#39;</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Gas-saturated oil viscosity, Pa·s (the dead-oil viscosity where <code>rs</code> is zero;
+NaN where <code>rs</code> is NaN).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Chew &amp; Connally with Rs above 1600 scf/STB.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.pvt.oil.undersaturated_oil_viscosity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">undersaturated_oil_viscosity</span>
+
+
+<a href="#rodlift.pvt.oil.undersaturated_oil_viscosity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">undersaturated_oil_viscosity</span><span class="p">(</span>
+    <span class="n">saturated_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">bubble_point</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">UndersaturatedViscosityMethod</span> <span class="o">=</span> <span class="s2">"vazquez_beggs"</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Viscosity of oil above its bubble point, Pa·s.</p>
+<p>For <code>pressure &lt;= bubble_point</code> the saturated viscosity is returned unchanged.
+Where the pressure or the bubble point is NaN the viscosity is NaN.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>saturated_viscosity</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil viscosity at the bubble point, Pa·s.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pressure</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute pressure, Pa.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>bubble_point</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Bubble-point pressure, Pa.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UndersaturatedViscosityMethod
+
+
+  
+      module-attribute
+   (rodlift.pvt.oil.UndersaturatedViscosityMethod)" href="#rodlift.pvt.oil.UndersaturatedViscosityMethod">UndersaturatedViscosityMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"beal"</code> [Beal1946]_ (equation as given by [Standing1977]<em>) or
+<code>"vazquez_beggs"</code> [VazquezBeggs1980]</em>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;vazquez_beggs&#39;</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Oil viscosity at <code>pressure</code>, Pa·s.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+      
+    
+  </body>
+</html>
