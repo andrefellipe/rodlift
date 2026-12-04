@@ -20,7 +20,13 @@ mostra, método por método, como cada um foi conferido.
   o ponto de bolha da tabela e não são extrapoladas acima dele. Acima do ponto de bolha
   o óleo é subsaturado: Rs é mantido no valor do ponto de bolha, e Bo segue as linhas da
   própria tabela até a última; além dela, o óleo é comprimido pela integral da
-  correlação de compressibilidade do óleo a partir da última linha.
+  correlação de compressibilidade do óleo a partir da última linha. Entre o ponto de
+  bolha e a última linha, a compressibilidade informada é a inclinação da tabela,
+  −(1/Bo) dBo/dp do Bo interpolado, e a câmara da bomba comprime pelas mesmas linhas o
+  óleo admitido acima do ponto de bolha. Essas linhas devem ser as do óleo subsaturado,
+  e a tabela deve ter uma linha no ponto de bolha: uma tabela cujo Bo cresce com a
+  pressão acima do ponto de bolha é sinalizada com um `RodliftWarning` quando é criada,
+  e usada como foi dada.
   Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
   difere da RGO de produção em mais de 1 % é sinalizada com um `RodliftWarning` quando
   o fluido é criado.
@@ -29,6 +35,48 @@ mostra, método por método, como cada um foi conferido.
   está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
   cru sem gás (API MPMS, Capítulo 11.2.1); um óleo sem gás é o limite de um cujo gás
   tende a zero, e é comprimido a partir da pressão atmosférica como um óleo morto.
+- **Compressibilidade do óleo abaixo da do óleo sem gás.** O gás em solução torna o
+  óleo mais compressível; por isso, acima do ponto de bolha, a compressibilidade do
+  óleo não fica abaixo da do seu óleo sem gás (API MPMS, Capítulo 11.2.1). As
+  correlações ficam abaixo dela fora dos seus dados. A de Vazquez e Beggs é negativa
+  para um óleo pesado e frio com pouco gás, e emite um `CorrelationRangeWarning`. As
+  duas caem com a pressão e passam pelo valor do óleo sem gás, sem aviso: a de Vazquez
+  e Beggs em cerca de duas vezes o ponto de bolha (37 MPa para um óleo de 30 °API com
+  89 m³/m³ de gás a 355 K), a carta de Trube em 1,7 a 3,7 vezes o ponto de bolha dos
+  óleos testados. O valor do óleo sem gás não depende da pressão, enquanto a
+  compressibilidade de um óleo morto cai cerca de 12 % até 20 MPa e 21 % até 40 MPa:
+  nessas pressões ele é grande demais, nessa proporção, para um óleo com pouco gás.
+  Uma compressibilidade medida pode ser dada como linhas de uma `PVTTable` acima do
+  ponto de bolha.
+- **Viscosidade do óleo morto de um óleo frio.** A correlação padrão, a de Beggs e
+  Robinson, foi ajustada entre 70 e 295 °F (21 a 146 °C). Abaixo disso ela cresce muito
+  depressa: a 60 °F, um óleo de 30 °API tem nove vezes a viscosidade dada pela
+  correlação de Beal ou pela de Glasø, e um óleo de 15 °API a 10 °C tem 460 Pa·s. Por
+  isso ela emite um `CorrelationRangeWarning` fora dessas temperaturas, que incluem a
+  temperatura padrão e uma cabeça de poço ou uma linha de produção frias. Para um óleo
+  frio, escolha outra correlação (`Correlations(dead_oil_viscosity="beal")`) ou informe
+  viscosidades medidas. As três correlações escritas em °F (Beggs e Robinson, Glasø,
+  Egbogah e Ng) não têm valor finito a 0 °F (−17,8 °C) e abaixo disso, e a de Beggs e
+  Robinson até cerca de 2 °F; nesses casos elas levantam `CorrelationDomainError`.
+- **Gás com N₂, CO₂ ou H₂S.** `gas_sg` é a densidade relativa de todo o gás produzido,
+  com esses componentes. O modelo não acompanha a composição do gás: o gás livre tem as
+  frações deles do gás produzido em qualquer pressão, e nunca é mais leve que o metano
+  com eles. Um gás cujos hidrocarbonetos seriam mais leves que o metano é sinalizado
+  com um `CorrelationRangeWarning`, e um gás cujos componentes não hidrocarbonetos
+  pesam, sozinhos, tanto quanto o gás é recusado.
+- **Água.** O fator volume-formação da água é a equação de Gould, função apenas da
+  pressão e da temperatura (não da salinidade nem do gás em solução); a água fria sob
+  pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
+  nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`):
+  nesse caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo.
+- **Tensão superficial gás-óleo em alta pressão.** O gráfico de Baker e Swerdloff
+  termina em 2.800 psia (19 MPa). Além dele, a tensão segue o último segmento do
+  gráfico e é mantida em 1 mN/m de cerca de 24 MPa em diante. Ali o gás e o óleo se
+  aproximam da miscibilidade, que um modelo black-oil não descreve, e as correlações de
+  escoamento dividem pela tensão superficial.
+- **Estados sem pressão ou sem temperatura.** Uma pressão ou uma temperatura NaN ou
+  infinita dá NaN em todas as propriedades daquele estado, sem aviso; valores nulos e
+  negativos levantam `InvalidInputError`.
 - **Arrays.** As funções de propriedades de fluidos e `BlackOil.properties` aceitam
   escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
   simulador de bombeio mecânico trabalham com um estado ou um poço por vez.
@@ -60,6 +108,46 @@ mostra, método por método, como cada um foi conferido.
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.
+- **Onde o escoamento monofásico assume.** Um escoamento com fração de líquido sem
+  escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como
+  escoamento monofásico do líquido ou do gás, qualquer que seja a correlação. O
+  gradiente de uma correlação não precisa coincidir com o monofásico nesse ponto. Do
+  lado do líquido, em quatro escoamentos em tubos horizontais, o gradiente de atrito de
+  15 dos 25 métodos ficou a cerca de 3 % ou menos do gradiente do líquido. O de
+  Lockhart & Martinelli é um deles: além da sua carta (parâmetro de Martinelli de 0,01
+  a 100) o multiplicador é prolongado em direção a 1 com a forma de Chisholm (1967), de
+  modo que o gradiente de atrito se torna o da fase que resta. Os métodos com um fator
+  de atrito próprio não coincidem: os fatores de perda de energia de Poettmann &
+  Carpenter, Baxendell & Thomas e Fancher & Brown, e os fatores de Yocum, de Olujić e
+  de Griffith, Lau, Hon & Pearson, deram de 0,01 a 28 vezes o gradiente de atrito do
+  líquido. Em um tubo vertical, as cartas de holdup de Eaton e de Minami & Brill, que
+  terminam em 0,968 e 0,965, deixam o gradiente total 3 % abaixo nesse ponto, e o
+  holdup original de Hagedorn & Brown até 17 % abaixo.
+- **Gás com traços de líquido.** Abaixo de uma fração de líquido sem escorregamento de
+  0,001 o líquido é deixado de fora do gradiente. Ele é no máximo 0,1 % do volume, mas
+  uma parcela maior da massa quanto menor a pressão: com um gás de densidade relativa
+  0,75 a 320 K e um líquido de 850 kg/m³, 2 % da vazão mássica a 5 MPa, 9 % a 1 MPa,
+  34 % a 0,2 MPa e metade dela à pressão atmosférica. Os métodos também não coincidem
+  com o gás sozinho nesse ponto, principalmente por causa do líquido que eles retêm no
+  tubo. Logo acima do limite, em três escoamentos de gás a velocidades de 3 a 10 m/s, a
+  mediana dos 25 métodos deu um gradiente total em tubo vertical de 1,2 a 1,7 vez o do
+  gás sozinho a 5 MPa, de 2,2 a 5,9 vezes a 1 MPa e de 10 a 31 vezes a 0,2 MPa, e um
+  gradiente de atrito em tubo horizontal de 1,1 a 1,5, de 1,6 a 2,1 e de 2,1 a 2,9
+  vezes. Um perfil de pressão cuja fração de líquido cai abaixo de 0,001 em baixa
+  pressão vê, portanto, o gradiente cair de uma vez. O pacote não foi feito para poços
+  de gás que carregam traços de líquido.
+- **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
+  escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
+  fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &
+  Beggs (1991) relatam que essa reta provavelmente está incorreta e que a correlação
+  fornece um fator de atrito extremamente alto quando o escoamento se aproxima do
+  líquido monofásico. O rodlift usa a carta como ela foi traçada, com um
+  `CorrelationRangeWarning` na reta, e abaixo da carta, onde o gás é pouco demais para
+  que ela tenha uma linha, usa o fator de atrito da mistura homogênea, que coincide com
+  o do líquido. Um perfil de pressão que cruza o ponto de bolha vê, portanto, o
+  gradiente de atrito saltar onde a carta começa: de 13 para 3.600 Pa/m em um poço de
+  2.000 m, poucos metros acima do ponto de bolha, e de 372 para 9.200 Pa/m em uma linha
+  horizontal. Com pouco gás, escolha outro método.
 - **As temperaturas** vêm das temperaturas do meio nas duas extremidades do tubo. O
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu & Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
@@ -197,7 +285,14 @@ mostra, método por método, como cada um foi conferido.
   constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta
   de Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção
   de um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
-  desempenho futuro, os poços horizontais e os poços de gás não são cobertos.
+  desempenho futuro, os poços horizontais e os poços de gás não são cobertos. As curvas
+  de Standing para uma eficiência de fluxo `FE` acima de 1 terminam em uma pressão de
+  fluxo no fundo do poço de `1 − 1/FE` da pressão do reservatório, um terço dela para
+  uma eficiência de fluxo de 1,5: abaixo disso a vazão é mantida no seu máximo, e um
+  ajuste a um teste de produção feito nessa zona avisa disso com um
+  `CorrelationRangeWarning`. A extensão de Harrison das curvas para essas pressões é um
+  trabalho não publicado, que segundo Lekia & Evans (1990) subestima as vazões; ela
+  não está implementada.
 - **Análise nodal** (`rodlift.nodal`): encontra um único ponto de operação. Em um poço
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
@@ -216,6 +311,10 @@ mostra, método por método, como cada um foi conferido.
 - Os métodos iterativos sinalizam a falta de convergência com `ConvergenceWarning`; os
   perfis de pressão e as simulações de bombeio que param antes do fim sinalizam isso com
   um aviso e um campo `status`.
+- O que o modelo de fluido informa sobre um estado de um perfil de pressão (uma
+  temperatura fora dos dados de uma correlação, por exemplo) ele informa sobre a maioria
+  deles: `pressure_traverse` emite cada aviso distinto do fluido uma só vez, na linha
+  que o chamou.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem

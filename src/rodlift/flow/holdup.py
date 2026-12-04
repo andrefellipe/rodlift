@@ -119,12 +119,17 @@ _LM_LOG_HL: Final = np.array(
 )
 
 
-def _single_phase_gradients(s: FieldState, ed: float) -> tuple[float, float, float, float]:
-    """Superficial liquid and gas friction gradients (lbf/ft³) and Reynolds numbers."""
+def superficial_gradients(s: FieldState) -> tuple[float, float, float, float]:
+    """Friction gradient of each phase flowing alone in the pipe (internal).
+
+    Returns ``(dp_l, dp_g, re_l, re_g)``: the gradients of the liquid and of the gas in
+    lbf/ft³ (psf/ft), with the Moody friction factor at the pipe's relative roughness,
+    and their superficial Reynolds numbers.
+    """
     re_l = RE_FIELD * s.rho_l * s.vsl * s.d / s.mu_l
     re_g = RE_FIELD * s.rho_g * s.vsg * s.d / s.mu_g
-    dp_l = moody_friction_factor(re_l, ed) * s.rho_l * s.vsl**2 / (2.0 * G_FT * s.d)
-    dp_g = moody_friction_factor(re_g, ed) * s.rho_g * s.vsg**2 / (2.0 * G_FT * s.d)
+    dp_l = moody_friction_factor(re_l, s.ed) * s.rho_l * s.vsl**2 / (2.0 * G_FT * s.d)
+    dp_g = moody_friction_factor(re_g, s.ed) * s.rho_g * s.vsg**2 / (2.0 * G_FT * s.d)
     return dp_l, dp_g, re_l, re_g
 
 
@@ -133,7 +138,7 @@ def martinelli_parameter(s: FieldState) -> tuple[float, float, float, float]:
 
     Returns ``(X, dp_l, re_l, re_g)`` with ``dp_l`` in lbf/ft³ (psf/ft).
     """
-    dp_l, dp_g, re_l, re_g = _single_phase_gradients(s, s.ed)
+    dp_l, dp_g, re_l, re_g = superficial_gradients(s)
     return math.sqrt(dp_l / dp_g), dp_l, re_l, re_g
 
 

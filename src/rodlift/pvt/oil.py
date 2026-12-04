@@ -73,6 +73,12 @@ References
    Annex A. The same factor is the scaled compressibility factor of API MPMS Chapter
    11.1-2004, Addendum 1 (2007, Eq. 17) and Addendum 2 (2019, worked examples in C.7
    and Appendix G). American Petroleum Institute, Washington, DC.
+.. [Saryazdi2012] Saryazdi, F. (2012). *Density Prediction for Mixtures of Heavy Oil and
+   Solvents*. MSc thesis, University of Calgary (Table B-1).
+.. [Burgess2018] Burgess, W.A., Bamgbade, B.A. and Gamwo, I.K. (2018). "Experimental and
+   predictive PC-SAFT modeling results for density and isothermal compressibility for
+   two crude oil samples at elevated temperatures and pressures." *Fuel*, 218, 385-395.
+   Accepted manuscript: https://www.osti.gov/biblio/1419429
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
@@ -90,7 +96,12 @@ from rodlift import units
 from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationDomainError,
+    CorrelationRangeWarning,
+    InvalidInputError,
+)
 
 __all__ = [
     "BubblePointMethod",
@@ -681,20 +692,35 @@ _TRUBE2_PB_MAX: Final = np.array(
         1600,
     ]
 )
-# Trube (1957): log10 of pseudo-reduced compressibility on a (Tr, log10 Pr) grid.
+# Trube (1957) Fig. 1: log10 of the pseudo-reduced compressibility on a (Tr, log10 pr)
+# grid. The nine lines of the figure were traced on the paper's chart and read at 15
+# pseudo-reduced pressures from 1, where the chart starts, to 40, where its lines end:
+# within about 2 % of the printed lines, and within 1 % of them between two nodes. The
+# lines for Tr of 0.95 and more leave the chart through its top (cr = 0.1) at pr = 1.5,
+# 2.6 and 3.1; the nodes above it continue each line straight on the log-log axes. The
+# line for Tr = 0.50 is level from pr = 1 to 1.25 within the reading (-2.455 at both):
+# its first node is one unit higher, so that every line falls with the pressure.
 _TRUBE_TR: Final = np.array([1.1, 1.0, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50, 0.40])
-_TRUBE_LOGPR: Final = np.array([0.193, 0.301, 0.477, 0.602, 0.845, 1.00, 1.161, 1.301, 1.602])
+_TRUBE_LOGPR: Final = np.log10(
+    [1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 40.0]
+)
 _TRUBE_LOGCR: Final = np.array(
     [
-        [-0.398, -0.580, -1.000, -1.376, -1.666, -1.892, -2.157, -2.451, -2.752],
-        [-0.666, -0.795, -1.183, -1.419, -1.709, -1.935, -2.215, -2.473, -2.763],
-        [-0.957, -1.086, -1.376, -1.527, -1.795, -2.021, -2.258, -2.516, -2.806],
-        [-1.226, -1.333, -1.559, -1.656, -1.892, -2.107, -2.333, -2.570, -2.849],
-        [-1.563, -1.706, -1.829, -1.900, -2.106, -2.317, -2.509, -2.701, -2.945],
-        [-1.752, -1.892, -1.989, -2.054, -2.236, -2.441, -2.623, -2.774, -2.989],
-        [-1.935, -2.086, -2.172, -2.236, -2.408, -2.623, -2.795, -2.925, -3.075],
-        [-2.094, -2.236, -2.312, -2.387, -2.559, -2.763, -2.935, -3.064, -3.172],
-        [-2.430, -2.559, -2.634, -2.709, -2.881, -3.075, -3.247, -3.365, -3.473],
+        [-0.064, -0.187, -0.776, -1.344, -1.652, -1.857, -2.169, -2.454, -2.738],  # pr = 1
+        [-0.251, -0.376, -0.904, -1.355, -1.658, -1.870, -2.181, -2.455, -2.745],  # pr = 1.25
+        [-0.403, -0.529, -1.011, -1.374, -1.674, -1.894, -2.197, -2.464, -2.755],  # pr = 1.5
+        [-0.644, -0.772, -1.175, -1.429, -1.717, -1.944, -2.230, -2.489, -2.783],  # pr = 2
+        [-0.830, -0.960, -1.303, -1.488, -1.763, -1.993, -2.262, -2.514, -2.807],  # pr = 2.5
+        [-0.983, -1.115, -1.407, -1.550, -1.811, -2.037, -2.293, -2.538, -2.828],  # pr = 3
+        [-1.222, -1.349, -1.563, -1.667, -1.902, -2.115, -2.344, -2.582, -2.863],  # pr = 4
+        [-1.381, -1.515, -1.678, -1.769, -1.984, -2.191, -2.403, -2.623, -2.893],  # pr = 5
+        [-1.499, -1.640, -1.772, -1.856, -2.056, -2.265, -2.466, -2.663, -2.920],  # pr = 6
+        [-1.655, -1.810, -1.911, -1.993, -2.184, -2.388, -2.572, -2.743, -2.969],  # pr = 8
+        [-1.768, -1.926, -2.020, -2.096, -2.288, -2.488, -2.671, -2.817, -3.012],  # pr = 10
+        [-1.860, -2.015, -2.104, -2.184, -2.370, -2.568, -2.752, -2.886, -3.052],  # pr = 12
+        [-1.975, -2.121, -2.211, -2.291, -2.472, -2.666, -2.850, -2.979, -3.110],  # pr = 15
+        [-2.117, -2.259, -2.346, -2.423, -2.600, -2.791, -2.974, -3.104, -3.204],  # pr = 20
+        [-2.466, -2.590, -2.675, -2.748, -2.915, -3.095, -3.279, -3.408, -3.503],  # pr = 40
     ]
 ).T  # shape (len(_TRUBE_TR), len(_TRUBE_LOGPR))
 
@@ -770,6 +796,7 @@ def _compression_field(
     rs: FloatArray,
     p_ref: FloatArray | None,
     *,
+    floor: FloatArray | float = 0.0,
     method: OilCompressibilityMethod,
     separator: Separator,
     stacklevel: int,
@@ -777,12 +804,15 @@ def _compression_field(
     """Oil compressibility at ``p`` (1/psi, as fitted) and its integral from ``p_ref``.
 
     Field units: ``p`` and ``p_ref`` in psia, ``t`` in °F, ``rs`` in scf/STB. The
-    integral of the compressibility floored at zero runs from ``p_ref`` to
-    ``max(p, p_ref)`` (dimensionless; zero without ``p_ref``). Both methods give it
-    exactly: Vazquez-Beggs' ``co = A/p`` integrates to ``max(A, 0) ln(p/p_ref)``, and
-    Trube's chart, linear on log-log axes between its lines, cell by cell. The third
-    value is the lowest pressure of the correlation, psia: that of Vazquez and Beggs'
-    data, and the pseudo-critical pressure for Trube, whose chart starts at a
+    integral is that of the compressibility not taken below ``floor`` (1/psi, not
+    negative), ``max(co, floor)``, and runs from ``p_ref`` to ``max(p, p_ref)``
+    (dimensionless; zero without ``p_ref``). Both methods give it exactly.
+    Vazquez-Beggs' ``co = A/p`` meets the floor at the pressure ``A/floor``: it
+    integrates to ``max(A, 0) ln(u/p_ref) + floor (p − u)``, with ``u`` that pressure
+    kept between ``p_ref`` and ``p``. Trube's chart, linear on log-log axes between its
+    lines, is integrated cell by cell (:func:`rodlift._interp.loglog_integral`). The
+    third value is the lowest pressure of the correlation, psia: that of Vazquez and
+    Beggs' data, and the pseudo-critical pressure for Trube, whose chart starts at a
     pseudo-reduced pressure of 1. ``stacklevel`` is that of the warnings, counted from
     here.
     """
@@ -795,8 +825,9 @@ def _compression_field(
         # co dp = cr dpr along the isotherm: ppc and tr do not depend on the pressure.
         top = np.maximum(p, p_ref)
         integral = loglog_integral(
-            tr, p_ref / ppc, top / ppc, _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR
-        )
+            tr, p_ref / ppc, top / ppc, _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR,
+            floor=floor * ppc,
+        )  # fmt: skip
         return co, integral, ppc
     if method == "vazquez_beggs":
         sg100 = _gas_sg_100_vazquez(sg, api, separator)
@@ -804,17 +835,25 @@ def _compression_field(
         co = np.asarray(a / (p * 1.0e5))
         lowest = np.full(co.shape, _VB_LOWEST_PRESSURE)
         # The fit turns negative for heavy, cool, gas-poor oils (outside its data). The
-        # published value is returned; BlackOil and the pump model floor it at zero.
+        # published value is returned; BlackOil and the pump model do not take it below
+        # the compressibility of the gas-free oil.
         if np.any(co < 0.0):
             warnings.warn(
                 "Vazquez-Beggs oil compressibility is negative here (heavy, cool, gas-poor "
-                "oil outside the correlation's data)",
+                "oil outside the correlation's data); BlackOil does not take it below that "
+                "of the gas-free oil",
                 CorrelationRangeWarning,
                 stacklevel=stacklevel,
             )
         if p_ref is None:
             return co, np.zeros(co.shape), lowest
-        integral = np.maximum(a, 0.0) / 1.0e5 * np.log(np.maximum(p, p_ref) / p_ref)
+        top = np.maximum(p, p_ref)
+        a_pos = np.maximum(a, 0.0) / 1.0e5
+        low = as_array(floor)
+        # Pressure at which A/p has fallen to the floor (never, without a floor).
+        meets = np.where(low > 0.0, a_pos / np.where(low > 0.0, low, 1.0), np.inf)
+        u = np.clip(meets, p_ref, top)
+        integral = a_pos * np.log(u / p_ref) + low * (top - u)
         return co, np.asarray(integral), lowest
     raise _unknown("oil compressibility", method)
 
@@ -838,16 +877,22 @@ def _undersaturated_compression(
     ``reference`` pressure (the bubble point) to ``pressure``,
     ``Bo = Bo(reference) · exp(−∫ co dp)``.
 
-    The compressibility is that of the correlation (:func:`oil_compressibility`),
-    floored at zero, for an oil whose ``bubble_point`` is at or above the lowest
-    pressure ``p_low`` of the correlation (see :func:`_compression_field`), and that of
-    the gas-free oil (:func:`dead_oil_compressibility`) for an oil whose bubble point is
-    atmospheric pressure. In between, the two are joined linearly in the bubble point,
-    ``co = (1 − w) c_dead + w max(c, 0)`` with ``w = (p_b − p_atm)/(p_low − p_atm)``: the
-    correlations were fitted to oils with gas, at pressures above ``p_low``, and their
-    ``A/p``-like rise at low pressure would compress an oil with little gas several
-    times as much as a dead oil. ``w`` does not depend on the pressure, so the
-    integral is that of each law, weighted.
+    The compressibility is that of the correlation (:func:`oil_compressibility`), not
+    taken below that of the gas-free oil ``c_dead``
+    (:func:`dead_oil_compressibility`), for an oil whose ``bubble_point`` is at or above
+    the lowest pressure ``p_low`` of the correlation (see :func:`_compression_field`),
+    and ``c_dead`` for an oil whose bubble point is atmospheric pressure. In between,
+    the two are joined linearly in the bubble point,
+    ``co = (1 − w) c_dead + w max(c, c_dead)`` with
+    ``w = (p_b − p_atm)/(p_low − p_atm)``: the correlations were fitted to oils with gas,
+    at pressures above ``p_low``, and their ``A/p``-like rise at low pressure would
+    compress an oil with little gas several times as much as a dead oil. ``w`` does not
+    depend on the pressure, so the integral is that of each law, weighted.
+
+    The floor is there because gas in solution makes an oil more compressible, not
+    less, while the correlations fall below the gas-free oil outside their data:
+    Vazquez and Beggs' turns negative for a cool heavy oil with little gas, and both
+    fall about as ``1/p`` with pressure (see :meth:`rodlift.pvt.BlackOil.properties`).
 
     Returns
     -------
@@ -869,14 +914,15 @@ def _undersaturated_compression(
     if np.any(live):
         args = (p, t, api_a, as_array(gas_sg), rs_f, p_ref, pb)
         p_l, t_l, api_l, sg_l, rs_l, ref_l, pb_l = (np.broadcast_to(a, shape)[live] for a in args)
+        dead_l = co[live]
         c_l, i_l, low_l = _compression_field(
-            p_l, t_l, api_l, sg_l, rs_l, ref_l, method=method, separator=separator,
-            stacklevel=3,
+            p_l, t_l, api_l, sg_l, rs_l, ref_l, floor=dead_l, method=method,
+            separator=separator, stacklevel=3,
         )  # fmt: skip
         # low_l is well above atmospheric pressure (Trube's pseudo-critical pressures are
         # above 200 psia).
         w_l = np.clip((pb_l - _P_ATM_PSI) / (low_l - _P_ATM_PSI), 0.0, 1.0)
-        co[live] = (1.0 - w_l) * co[live] + w_l * np.maximum(c_l, 0.0)
+        co[live] = (1.0 - w_l) * dead_l + w_l * np.maximum(c_l, dead_l)
         integral[live] = (1.0 - w_l) * integral[live] + w_l * i_l
     return as_array(units.per_psi_to_per_pa(co)), integral
 
@@ -916,9 +962,10 @@ def oil_compressibility(
     -------
     float or ndarray
         Oil compressibility at the given pressure, 1/Pa: the tangent value
-        ``−(1/V) dV/dp`` at constant temperature, which :class:`~rodlift.pvt.BlackOil`
-        integrates above the bubble point (joined to :func:`dead_oil_compressibility`
-        for an oil with little gas, see :meth:`~rodlift.pvt.BlackOil.properties`). The
+        ``−(1/V) dV/dp`` at constant temperature, as the correlation gives it.
+        :class:`~rodlift.pvt.BlackOil` integrates it above the bubble point, does not
+        take it below :func:`dead_oil_compressibility` and joins it to that value for an
+        oil with little gas (see :meth:`~rodlift.pvt.BlackOil.properties`). The
         Vazquez-Beggs value can be negative outside the range of its data (a warning is
         issued).
 
@@ -927,6 +974,19 @@ def oil_compressibility(
     CorrelationRangeWarning
         Vazquez-Beggs when the result is negative; Trube when the inputs fall outside
         the charts.
+
+    Notes
+    -----
+    Trube's Fig. 1 is held as a table of its nine lines (pseudo-reduced temperatures of
+    0.40 to 1.10), traced on the paper's chart and read at 15 pseudo-reduced pressures
+    from 1 to 40, where the chart starts and ends. It is read linearly on the chart's
+    log-log axes, between its lines and beyond them. The lines for a pseudo-reduced
+    temperature of 0.95 and more leave the chart through its top, at a pseudo-reduced
+    compressibility of 0.1, and are continued straight above it.
+
+    The two examples of the paper compare the method with five measured
+    compressibilities: Trube's own values are 12 % above to 10 % below them, and those
+    of this function 19 % above to 9 % below.
     """
     method = resolve("oil compressibility", method, OilCompressibilityMethod)
     p, t = _field_pt(pressure, temperature)
@@ -970,8 +1030,19 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
     pressure and integrates it, ``exp[−F 10⁻⁵ (p − p_e)]``: the two differ by about
     ``(F 10⁻⁵ (p − p_e))²/2``, less than 0.1 % of the volume up to 20 MPa for 15 to
     45 °API below 420 K. :class:`~rodlift.pvt.BlackOil` compresses an oil without gas
-    with it, and joins it to the correlation of an oil with little gas (see
+    with it, joins it to the correlation of an oil with little gas, and does not take
+    the compressibility of an oil with gas below it (see
     :meth:`~rodlift.pvt.BlackOil.properties`).
+
+    Beyond the densities of its data the equation still holds for a bitumen: the
+    densities that Saryazdi [Saryazdi2012]_ measured on a gas-free bitumen of
+    1,018 kg/m³ at 60 °F (7.4 °API) from 0.1 to 10 MPa give mean compressibilities of
+    5.0 to 7.9 (10⁻¹⁰ 1/Pa) between 19 and 125 °C, and the equation is 1.1 % below to
+    5.5 % above them. Its value does not depend on the pressure, while the
+    compressibility of a dead crude oil falls as the pressure rises: by 12 % up to
+    20 MPa and by 21 % up to 40 MPa at 323 K, with the equation that Burgess et al.
+    [Burgess2018]_ fitted to their measured densities. The standard itself notes that
+    the mean compressibility could fall by about 0.00073 % per kPa.
 
     Parameters
     ----------
@@ -1131,6 +1202,48 @@ def _clamp_api(api: FloatArray, name: str) -> FloatArray:
     return np.asarray(np.where(api < 10.0, 11.0, api))
 
 
+_FAHRENHEIT_METHODS: Final = {
+    "beggs_robinson": "Beggs-Robinson",
+    "egbogah_ng": "Egbogah-Ng",
+    "glaso": "Glasø",
+}
+"""Dead-oil viscosity correlations written in the temperature in °F, and their names."""
+
+
+def _fahrenheit_viscosity(method: str, t: FloatArray, api: FloatArray) -> FloatArray:
+    """Dead-oil viscosity, cP, of a correlation written in the temperature ``t`` in °F.
+
+    Beggs-Robinson, Egbogah-Ng and Glasø are a power or a logarithm of that temperature,
+    which has no value at or below 0 °F (255.37 K), and the first two overflow just
+    above it: :class:`~rodlift.exceptions.CorrelationDomainError` there. A temperature
+    or a gravity that is NaN gives NaN instead.
+    """
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        if method == "beggs_robinson":
+            x = 10.0 ** (3.0324 - 0.02023 * api) * t**-1.163
+            mu_cp = 10.0**x - 1.0
+        elif method == "egbogah_ng":
+            mu_cp = 10.0 ** (10.0 ** (1.8653 - 0.025086 * api - 0.5644 * np.log10(t))) - 1.0
+        else:
+            mu_cp = 3.141e10 * t**-3.444 * np.log10(api) ** (10.313 * np.log10(t) - 36.447)
+    undefined = ~np.isfinite(mu_cp) & ~np.isnan(t) & ~np.isnan(api)
+    if np.any(undefined):
+        worst = float(units.degf_to_k(np.max(np.broadcast_to(t, undefined.shape)[undefined])))
+        msg = (
+            f"{_FAHRENHEIT_METHODS[method]} dead-oil viscosity has no finite value at "
+            f"{worst:.5g} K: it is written in the temperature in °F, which must be above "
+            "0 °F (255.37 K), and is meant for the temperatures of its data, far above that"
+        )
+        raise CorrelationDomainError(msg)
+    return np.asarray(mu_cp)
+
+
+_BR_T_MIN: Final = 70.0 - 1e-9
+_BR_T_MAX: Final = 295.0 + 1e-9
+"""Lowest and highest temperature of the dead-oil viscosities that Beggs and Robinson
+fitted, °F (Brill & Mukherjee 1999, p. 110), with room for the rounding of a temperature
+that was converted to kelvin and back."""
+
 _REFERENCE_POINTS: Final = {"astm_d341": 2, "singh": 1}
 """Measured viscosity points that each dead-oil viscosity method uses."""
 
@@ -1184,7 +1297,10 @@ def dead_oil_viscosity(
           with the ASTM D341 viscosity-temperature equation [ASTMD341]_. Requires
           ``reference`` with two points.
         * ``"beal"`` – Beal's chart [Beal1946]_ as fitted by Standing [Standing1977]_.
-        * ``"beggs_robinson"`` – [BeggsRobinson1975]_.
+        * ``"beggs_robinson"`` – [BeggsRobinson1975]_, fitted to 460 dead-oil
+          viscosities measured between 70 and 295 °F (294.3 to 419.3 K) on oils of 16 to
+          58 °API ([BrillMukherjee1999]_, p. 110). Below those temperatures it rises
+          steeply: thousands of Pa·s for a heavy oil at 10 °C.
         * ``"egbogah_ng_pour_point"`` – Egbogah & Ng [EgbogahNg1990]_ correlation using
           the pour point; requires ``pour_point``.
         * ``"egbogah_ng"`` – Egbogah & Ng's refit of Beggs-Robinson [EgbogahNg1990]_.
@@ -1211,12 +1327,17 @@ def dead_oil_viscosity(
     -----
     CorrelationRangeWarning
         For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
-        API < 10; the value 11 °API is used instead.
+        API < 10; the value 11 °API is used instead. For Beggs-Robinson also outside
+        the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K).
 
     Raises
     ------
     InvalidInputError
         If required inputs are missing, or the temperature is not above the pour point.
+    CorrelationDomainError
+        For Beggs-Robinson, Egbogah-Ng and Glasø where they have no finite value: at
+        and below 0 °F (255.37 K), and for the first two just above it. They are
+        written in the temperature in °F.
 
     Examples
     --------
@@ -1255,10 +1376,17 @@ def dead_oil_viscosity(
         a_api = _clamp_api(api_a, "Beal")
         a = 10.0 ** (0.43 + 8.33 / a_api)
         mu_cp = (0.32 + 1.8e7 / a_api**4.53) * (360.0 / (t + 200.0)) ** a
-    elif method == "beggs_robinson":
-        a_api = _clamp_api(api_a, "Beggs-Robinson")
-        x = 10.0 ** (3.0324 - 0.02023 * a_api) * t**-1.163
-        mu_cp = 10.0**x - 1.0
+    elif method in _FAHRENHEIT_METHODS:
+        a_api = _clamp_api(api_a, _FAHRENHEIT_METHODS[method])
+        mu_cp = _fahrenheit_viscosity(method, t, a_api)
+        if method == "beggs_robinson" and np.any((t < _BR_T_MIN) | (t > _BR_T_MAX)):
+            warnings.warn(
+                "Beggs-Robinson dead-oil viscosity evaluated outside 70 to 295 °F (294.3 "
+                "to 419.3 K), the temperatures of its data; below them it rises steeply "
+                "(thousands of Pa·s for a heavy oil at 10 °C)",
+                CorrelationRangeWarning,
+                stacklevel=2,
+            )
     elif method == "egbogah_ng_pour_point":
         if pour_point is None:
             msg = "method 'egbogah_ng_pour_point' needs pour_point"
@@ -1272,12 +1400,6 @@ def dead_oil_viscosity(
         a = -1.7095 - 0.0087917 * tp + 2.7523 * sgo
         b = -1.2943 + 0.0033214 * tp + 0.9581957 * sgo
         mu_cp = 10.0 ** (10.0 ** (a + b * np.log10(tc - tp))) - 1.0
-    elif method == "egbogah_ng":
-        a_api = _clamp_api(api_a, "Egbogah-Ng")
-        mu_cp = 10.0 ** (10.0 ** (1.8653 - 0.025086 * a_api - 0.5644 * np.log10(t))) - 1.0
-    elif method == "glaso":
-        a_api = _clamp_api(api_a, "Glasø")
-        mu_cp = 3.141e10 * t**-3.444 * np.log10(a_api) ** (10.313 * np.log10(t) - 36.447)
     else:
         raise _unknown("dead-oil viscosity", method)
     return units.cp_to_pa_s(mu_cp)
@@ -1325,7 +1447,8 @@ def live_oil_viscosity(
     Returns
     -------
     float or ndarray
-        Gas-saturated oil viscosity, Pa·s (the dead-oil viscosity where ``rs`` is zero).
+        Gas-saturated oil viscosity, Pa·s (the dead-oil viscosity where ``rs`` is zero;
+        NaN where ``rs`` is NaN).
 
     Warns
     -----
@@ -1351,7 +1474,7 @@ def live_oil_viscosity(
         b = 5.44 * (rs_f + 150.0) ** -0.338
     else:
         raise _unknown("live-oil viscosity", method)
-    mu = np.where(rs_f > 0.0, a * mu_od**b, mu_od)
+    mu = np.where(rs_f > 0.0, a * mu_od**b, np.where(np.isnan(rs_f), np.nan, mu_od))
     return units.cp_to_pa_s(mu)
 
 
@@ -1365,6 +1488,7 @@ def undersaturated_oil_viscosity(
     """Viscosity of oil above its bubble point, Pa·s.
 
     For ``pressure <= bubble_point`` the saturated viscosity is returned unchanged.
+    Where the pressure or the bubble point is NaN the viscosity is NaN.
 
     Parameters
     ----------
@@ -1394,4 +1518,6 @@ def undersaturated_oil_viscosity(
         mu = mu_ob * (p / pb) ** m
     else:
         raise _unknown("undersaturated viscosity", method)
-    return units.cp_to_pa_s(np.where(p > pb, mu, mu_ob))
+    mu = np.where(p > pb, mu, mu_ob)
+    # Without a pressure or a bubble point the oil is neither above it nor below.
+    return units.cp_to_pa_s(np.where(np.isnan(p) | np.isnan(pb), np.nan, mu))

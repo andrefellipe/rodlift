@@ -15,6 +15,10 @@ References
    Production Practice*, API.
 .. [Frick1962] Frick, T.C. (ed.) (1962). *Petroleum Production Handbook*, Vol. II.
    McGraw-Hill / SPE.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
+   6th ed. University of Tulsa.
 """
 
 from __future__ import annotations
@@ -98,7 +102,9 @@ def water_gas_solubility(
 
     Pure-water solubility from Culberson & McKetta [CulbersonMcKetta1951]_, corrected for
     salinity with the chart of Dodson & Standing [DodsonStanding1944]_. Chart values are
-    interpolated bilinearly (linear extrapolation outside the chart).
+    interpolated bilinearly (linear extrapolation outside the chart). The chart starts
+    at atmospheric pressure, where the water holds no gas: the solubility is zero there
+    and below, and wherever the extrapolation would take it below zero.
 
     Parameters
     ----------
@@ -112,13 +118,22 @@ def water_gas_solubility(
     Returns
     -------
     float or ndarray
-        Gas in solution in the water, standard m³ of gas per standard m³ of water.
+        Gas in solution in the water, standard m³ of gas per standard m³ of water; never
+        negative.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import water
+    >>> round(water.water_gas_solubility(10e6, 350.0, 1.05), 3)
+    1.209
+    >>> water.water_gas_solubility(50e3, 350.0, 1.05)
+    0.0
     """
     p = as_array(units.pa_to_psi(pressure))
     t = as_array(units.k_to_degf(temperature))
     rw_pure = interp2(p, t, _CM_P, _CM_T, _CM_RW)
     log_ratio = interp2(t, as_array(salinity_ppm(water_sg)), _SAL_T, _SAL_PPM, _SAL_LOGR)
-    rw = rw_pure * 10.0**log_ratio
+    rw = np.maximum(rw_pure * 10.0**log_ratio, 0.0)
     return units.scf_per_stb_to_m3_per_m3(rw)
 
 
@@ -126,7 +141,13 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     """Water formation volume factor, m³/m³, from Gould [Gould1974]_.
 
     ``Bw = 1 + 1.2·10⁻⁴ ΔT + 10⁻⁶ ΔT² − 3.33·10⁻⁶ p`` with ΔT = T − 60 °F and p in psia,
-    floored at 1.0.
+    as given by Brill & Mukherjee [BrillMukherjee1999]_, Eq. B-48 (whose first term is
+    printed as 2.0: a volume factor is 1 at standard conditions).
+
+    The factor is not limited to 1 or more. Water expands as the pressure drops, at
+    every pressure (Brill & Beggs [BrillBeggs1991]_, p. 2-22): the last term is its
+    compressibility, 3.33·10⁻⁶ per psi. Cold water under pressure therefore takes less
+    volume than at the surface: 0.989 at 80 °F and 4,000 psia.
 
     Parameters
     ----------
@@ -139,11 +160,18 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     -------
     float or ndarray
         Water formation volume factor, m³/m³.
+
+    Examples
+    --------
+    >>> from rodlift import units
+    >>> from rodlift.pvt import water
+    >>> p, t = units.psi_to_pa(4000.0), units.degf_to_k(80.0)
+    >>> round(float(water.water_fvf(p, t)), 4)
+    0.9895
     """
     p = as_array(units.pa_to_psi(pressure))
     dt = as_array(units.k_to_degf(temperature)) - 60.0
-    bw = 1.0 + 1.2e-4 * dt + 1.0e-6 * dt**2 - 3.33e-6 * p
-    return to_output(np.maximum(bw, 1.0))
+    return to_output(1.0 + 1.2e-4 * dt + 1.0e-6 * dt**2 - 3.33e-6 * p)
 
 
 def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatOrArray:

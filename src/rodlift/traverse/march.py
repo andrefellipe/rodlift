@@ -53,7 +53,7 @@ from rodlift.flow import (
 from rodlift.flow._field import is_two_phase
 from rodlift.flow.oil_water import LiquidDensityMethod
 from rodlift.flow.patterns import FlowPattern, flow_pattern
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt.black_oil import AIR_DENSITY_STANDARD, WATER_DENSITY_STANDARD
 from rodlift.pvt.liquid import LiquidViscosityMethod
 from rodlift.traverse.geometry import Pipe, PipeSection
@@ -317,6 +317,30 @@ class _Marcher:
     liquid_density_method: LiquidDensityMethod
     tolerance: float
     max_iterations: int
+    said: dict[tuple[type[Warning], str], None] = field(default_factory=dict, compare=False)
+    """What the fluid model reported of the states of the march, in the order it did."""
+
+    def properties(self, p: float, t: float) -> FluidProperties:
+        """Properties of the fluid at a pressure and temperature of the march.
+
+        A march evaluates the fluid at hundreds of states, and what the fluid model has
+        to say of one (a temperature outside the data of a correlation, for example) it
+        says of most. Its warnings are therefore kept in ``said``, each distinct one
+        once, for :func:`pressure_traverse` to issue at the line that called it. A
+        warning that is not rodlift's own (one of NumPy, for example) is passed on as
+        it was issued, with the line it came from.
+        """
+        caught: list[warnings.WarningMessage] = []
+        try:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always", RodliftWarning)
+                return self.fluid.properties(p, t)
+        finally:
+            for w in caught:
+                if issubclass(w.category, RodliftWarning):
+                    self.said.setdefault((w.category, str(w.message)))
+                else:
+                    warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
 
     def state(self, p: float, t: float, sec: PipeSection) -> FlowState:
         """Flow state at a pressure and temperature of the march.
@@ -328,7 +352,7 @@ class _Marcher:
         try:
             return flow_state(
                 self.fluid,
-                self.fluid.properties(p, t),
+                self.properties(p, t),
                 self.rates,
                 sec,
                 p,
@@ -829,6 +853,10 @@ def pressure_traverse(
     ConvergenceWarning
         When a segment does not converge, or a step keeps an error estimate above the
         tolerance at the smallest step size (``status`` is ``"not_converged"``).
+    CorrelationRangeWarning
+        What the fluid model reports of the pressures and temperatures of the traverse
+        (a temperature outside the data of a viscosity correlation, for example): each
+        distinct warning once, however many of the states it concerns.
 
     Examples
     --------
@@ -848,7 +876,7 @@ def pressure_traverse(
     >>> r.status
     'ok'
     >>> round(float(r.end_pressure) / 1e6, 2)  # MPa, at the bottom of the well
-    14.35
+    14.36
     """
     _check_inputs(
         liquid_rate=liquid_rate,
@@ -894,6 +922,8 @@ def pressure_traverse(
         march = _march_adaptive(marcher, segs, start_node, profile, error_tolerance)
     else:
         march = _march_equal(marcher, segs, start_node, profile)
+    for category, message in marcher.said:
+        warnings.warn(message, category, stacklevel=2)
     nodes, solutions, status = march.nodes, march.solutions, march.status
 
     def seg(values: list[float]) -> FloatArray:

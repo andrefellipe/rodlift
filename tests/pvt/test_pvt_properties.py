@@ -12,7 +12,7 @@ from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units as u
-from rodlift._interp import interp1, interp2
+from rodlift._interp import interp1, interp1_slope, interp2
 from rodlift.exceptions import CorrelationRangeWarning, RodliftWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, gas, liquid, oil, water
 from rodlift.pvt.oil import _sg_at_temperature
@@ -52,6 +52,24 @@ def test_interp_extrapolates_and_ignores_order() -> None:
     table = np.array([[0.0, 1.0], [10.0, 11.0]])  # f = 10 z + x
     assert interp2(0.5, 0.25, [0.0, 1.0], [0.0, 1.0], table) == pytest.approx(5.25)
     assert interp2(2.0, 3.0, [1.0, 0.0], [0.0, 1.0], table[::-1]) == pytest.approx(23.0)
+
+
+def test_interp1_slope_is_that_of_the_segment_used() -> None:
+    xp, fp = [0.0, 1.0, 3.0], [0.0, 10.0, 0.0]
+    # Inside each segment, at a node (the segment to its right), at the last node (the
+    # last segment) and beyond both ends, where interp1 extrapolates.
+    x = [0.5, 2.0, 1.0, 3.0, -1.0, 4.0]
+    np.testing.assert_array_equal(interp1_slope(x, xp, fp), [10.0, -5.0, -5.0, -5.0, 10.0, -5.0])
+    # Abscissae in any order, as for interp1.
+    assert interp1_slope(0.5, [3.0, 0.0, 1.0], [0.0, 0.0, 10.0]) == 10.0
+
+
+@given(x=st.floats(-5.0, 15.0), step=st.floats(1e-3, 1.0))
+def test_interp1_slope_is_the_derivative_of_interp1(x: float, step: float) -> None:
+    xp, fp = [0.0, 1.0, 4.0, 10.0], [0.0, 2.0, 3.0, -1.0]
+    assume(not any(x < node <= x + step for node in xp))  # both ends in one segment
+    rise = float(interp1(x + step, xp, fp)) - float(interp1(x, xp, fp))
+    assert rise == pytest.approx(float(interp1_slope(x, xp, fp)) * step, abs=1e-12)
 
 
 # --------------------------------------------------------------------------- #
@@ -219,7 +237,8 @@ def test_gas_density_ideal_limit() -> None:
 def test_water_properties_reasonable() -> None:
     mu = water.water_viscosity(u.degf_to_k(68.0), 1.0)
     assert u.pa_s_to_cp(mu) == pytest.approx(1.0, rel=0.1)  # correlation accuracy
-    assert water.water_fvf(u.P_STANDARD, u.T_STANDARD) == pytest.approx(1.0)
+    # Gould's fit at standard conditions: 1 less its pressure term at 14.7 psia.
+    assert water.water_fvf(u.P_STANDARD, u.T_STANDARD) == pytest.approx(1.0, abs=5e-5)
     fresh = water.water_gas_solubility(20e6, 350.0, 1.0)
     brine = water.water_gas_solubility(20e6, 350.0, 1.15)
     assert brine < fresh
@@ -267,8 +286,9 @@ def test_black_oil_dead_oil_and_validation() -> None:
     bo = float(oil.saturated_oil_fvf(0.0, 330.0, 20.0, 0.7)) * math.exp(-co * (5e6 - u.P_STANDARD))
     assert props.oil_compressibility == pytest.approx(co, rel=1e-14)
     assert props.bo == pytest.approx(bo, rel=1e-14)
-    with pytest.raises(ValueError, match="water_cut"):
-        BlackOil(api=20.0, gas_sg=0.7, gor=10.0, water_cut=1.0)
+    for water_cut in (-0.01, 1.01, math.nan):
+        with pytest.raises(ValueError, match="water_cut"):
+            BlackOil(api=20.0, gas_sg=0.7, gor=10.0, water_cut=water_cut)
 
 
 def test_black_oil_with_pvt_table() -> None:
@@ -360,12 +380,15 @@ def _monotone_tables(draw: st.DrawFn) -> PVTTable:
     rs = np.cumsum(draw(steps)) * draw(st.floats(0.1, 100.0)) - draw(st.floats(0.0, 5.0))
     bo = 1.0 + np.cumsum(draw(steps)) * draw(st.floats(0.01, 0.2))
     bubble_point = draw(st.floats(0.5, 1.5)) * float(pressure[-1])
-    return PVTTable(
-        tuple(pressure.tolist()),
-        tuple(np.maximum(rs, 0.0).tolist()),
-        tuple(bo.tolist()),
-        bubble_point,
-    )
+    with warnings.catch_warnings():
+        # With a bubble point below the last row, Bo rises above it: reported, and used.
+        warnings.simplefilter("ignore", RodliftWarning)
+        return PVTTable(
+            tuple(pressure.tolist()),
+            tuple(np.maximum(rs, 0.0).tolist()),
+            tuple(bo.tolist()),
+            bubble_point,
+        )
 
 
 @settings(max_examples=200, deadline=None)
@@ -387,9 +410,17 @@ def test_pvt_table_rs_is_bounded_property(table: PVTTable, gor: float, p: float,
     assert math.isfinite(props.bo)
     if p >= table.bubble_point:
         assert props.rs == at_pb.rs
-        assert props.oil_compressibility >= 0.0
         if p >= max(table.pressure):
+            assert props.oil_compressibility >= 0.0
             assert props.bo <= top.bo  # compressed, never expanding with pressure
+        else:
+            # Up to the last row, the slope of the table: negative here, where Bo rises.
+            row = int(np.searchsorted(table.pressure, p, side="right")) - 1
+            row = min(max(row, 0), len(table.pressure) - 2)
+            slope = (table.bo[row + 1] - table.bo[row]) / (
+                table.pressure[row + 1] - table.pressure[row]
+            )
+            assert props.oil_compressibility == pytest.approx(-slope / props.bo, rel=1e-12)
     else:
         assert props.rs <= at_pb.rs
         assert math.isnan(props.oil_compressibility)
@@ -444,11 +475,20 @@ def test_trube_reduced_compressibility_decreases_with_pressure() -> None:
 
 
 def test_trube_route_brill_beggs_example_2_2() -> None:
-    """Brill & Beggs (1991) Example 2.2: γ_o,60 = 0.79, p_b,60 = 2150 psia -> T_pc = 860 °R;
-    c_o = 2.08e-5 /psi at 2150 psia and 200 °F (the book takes p_b from Lasater; rodlift,
-    like Trube, from Standing, which gives about 6 % less)."""
+    """Brill & Beggs (1991) Example 2.2: γ_o,60 = 0.79, p_b,60 = 2150 psia -> T_pc = 860 °R
+    and p_pc = 480 psia; at Tr = 0.767 and pr = 4.48 the book reads cr = 0.01 from the
+    chart (one figure), so c_o = 2.08e-5 /psi at 2150 psia and 200 °F.
+
+    The table reads 0.0097 there, which is 2.02e-5. By its own route rodlift gives
+    1.92e-5, 8 % below the book: the book takes p_b at 60 °F from Lasater and rodlift,
+    like Trube, from Standing (1,885 psia), so that Tr = 0.756.
+    """
     tpc = oil._trube_tpc(np.array(0.79), np.array(2150.0), stacklevel=2)
     assert float(tpc) == pytest.approx(860.0, abs=3.0)
+    chart = (oil._TRUBE_TR, oil._TRUBE_LOGPR, oil._TRUBE_LOGCR)
+    cr = 10.0 ** float(interp2(0.767, np.log10(4.48), *chart))
+    assert cr == pytest.approx(0.01, abs=5e-4)  # the book's reading, to its one figure
+    assert cr == pytest.approx(0.00971, rel=2e-3)
     co = oil.oil_compressibility(
         u.psi_to_pa(2150.0),
         u.degf_to_k(200.0),
@@ -457,7 +497,8 @@ def test_trube_route_brill_beggs_example_2_2() -> None:
         u.scf_per_stb_to_m3_per_m3(530.0),
         method="trube",
     )
-    assert u.per_pa_to_per_psi(co) == pytest.approx(2.08e-5, rel=0.08)
+    assert u.per_pa_to_per_psi(co) == pytest.approx(2.08e-5, rel=0.09)
+    assert u.per_pa_to_per_psi(co) == pytest.approx(1.92e-5, rel=2e-3)
 
 
 def test_one_point_viscosity_matches_published_form_at_100f() -> None:

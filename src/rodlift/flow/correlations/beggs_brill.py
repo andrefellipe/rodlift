@@ -6,6 +6,8 @@ References
    inclined pipes." *J. Pet. Technol.*, 25(5), 607-617.
 .. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
    6th ed. University of Tulsa.
+.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
+   Wells*. SPE Monograph 17.
 .. [Palmer1975] Palmer, C.M. (1975). *Evaluation of Inclined Pipe Two-Phase Liquid
    Holdup Correlations Using Experimental Data*. M.S. thesis, University of Tulsa.
 .. [Payne1979] Payne, G.A., Palmer, C.M., Brill, J.P. and Beggs, H.D. (1979).
@@ -63,13 +65,26 @@ def _pattern_1973(lam: float, fr: float) -> tuple[int, float, float]:
 
 
 def _pattern_revised(lam: float, fr: float) -> tuple[int, float, float]:
-    """Revised map with the transition region [BrillBeggs1991]_. Returns (pattern, L2, L3)."""
+    """Revised map with the transition region [BrillBeggs1991]_. Returns (pattern, L2, L3).
+
+    The limits as published (p. 3-58), with ``λ`` the no-slip liquid holdup and ``Fr`` the
+    Froude number ``v_m²/(g d)``:
+
+    * segregated: ``λ < 0.01`` and ``Fr < L1``, or ``λ ≥ 0.01`` and ``Fr < L2``;
+    * transition: ``λ ≥ 0.01`` and ``L2 ≤ Fr ≤ L3``;
+    * intermittent: ``0.01 ≤ λ < 0.4`` and ``L3 < Fr ≤ L1``, or ``λ ≥ 0.4`` and
+      ``L3 < Fr ≤ L4``;
+    * distributed: ``λ < 0.4`` and ``Fr ≥ L1``, or ``λ ≥ 0.4`` and ``Fr > L4``.
+
+    Segregated flow has no upper limit on ``λ``: a flow slower than ``L2``, which is 0.1
+    at ``λ = 0.15`` and less with more liquid, is segregated whatever its liquid content.
+    """
     l1 = 316.0 * lam**0.302
     l2 = 0.0009252 * lam**-2.4684
     l3 = 0.10 * lam**-1.4516
     l4 = 0.50 * lam**-6.738
     pattern = _TRANSITION
-    if (lam < 0.01 and fr < l1) or (0.01 <= lam <= 0.15 and fr < l2):
+    if (lam < 0.01 and fr < l1) or (lam >= 0.01 and fr < l2):
         pattern = _SEGREGATED
     if (0.01 <= lam <= 0.4 and l3 < fr <= l1) or (lam >= 0.4 and l3 < fr <= l4):
         pattern = _INTERMITTENT
@@ -160,6 +175,9 @@ def beggs_brill_palmer(state: FlowState) -> GradientResult:
     Uses the revised horizontal map with a transition region [BrillBeggs1991]_ and
     multiplies the holdup by 0.924 for uphill and 0.685 for downhill flow [Palmer1975]_,
     [Payne1979]_; horizontal holdup is not corrected. Otherwise identical to
-    :func:`beggs_brill`.
+    :func:`beggs_brill`: the friction factor is normalised with the smooth-pipe one of
+    the original method, and the pipe roughness is not used. (Payne et al., as
+    [BrillMukherjee1999]_ report them, also recommend the Moody factor at the pipe's
+    relative roughness there; that modification is not applied.)
     """
     return to_result(_beggs_brill(to_field(state), revised=True, palmer=True))

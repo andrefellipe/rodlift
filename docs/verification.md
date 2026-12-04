@@ -45,9 +45,9 @@ Every method is also checked against the reference implementation
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
 | `dukler_minami` | 📗 | Dukler part as above; Minami & Brill (1987) general holdup apud García et al. (2005) and Mathure (2010) |
 | `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
-| `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples |
+| `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples. Eaton's friction chart against Fig. 4.1: its first point, the straight line to 7×10⁴ and the end of a curve |
 | `guzhov` | 📗 | Brill & Beggs (1991), worked example; holdup equation also apud Carraretto et al. (2020), *Fluids* 5(3), 101 |
-| `lockhart_martinelli` | 📗 | Brill & Beggs (1991): curves, range of the fits, worked example |
+| `lockhart_martinelli` | 📗 | Brill & Beggs (1991): the four fits of the liquid multiplier against the chart (Fig. 4.7) at its two ends, X = 0.01 and 100, and falling to 1 with their own phase over its whole range; worked example. Beyond the chart: the form of Chisholm (1967), continuous with each fit at both ends, and the limits of each phase alone |
 | `olujic` | 📗 / ⚙️ | Region equations apud Awad (2007) and Moreno Quibén (2005), which differ in three constants (rodlift follows Awad); region boundary, holdup, roughness correction and Mach limit from the reference implementation only |
 
 ### Holdup methods (`liquid_holdup`)
@@ -66,11 +66,11 @@ Every method is also checked against the reference implementation
 | Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø (1980) and Kartoatmodjo & Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo & Schmidt separator correction in one |
 | Oil FVF: `standing`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
-| Oil compressibility: `trube` | ✅ | Trube (1957); Brill & Beggs (1991) Example 2.2 |
-| Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
-| Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %) |
+| Oil compressibility: `trube` | ✅ | Trube (1957), Figs. 1–3 and Examples 1 and 2; Brill & Beggs (1991) Example 2.2 |
+| Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991); McCain (1991, Eq. 11), who finds its values low at high pressure (see "Oil compressibility not below that of the gas-free oil" under Modelling choices) |
+| Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %). Beyond the densities of its data (681 to 934 kg/m³): 1.1 % below to 5.5 % above the mean compressibility of a gas-free bitumen of 1,018 kg/m³ between 0.1 and 10 MPa, from its densities measured at 19 to 125 °C (Saryazdi 2012, Table B-1) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17 |
-| Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) |
+| Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); the temperatures of Beggs & Robinson's data, 70 to 295 °F, outside which it warns (Brill & Mukherjee, p. 110) |
 | Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
 | Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
 | Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
@@ -79,7 +79,7 @@ Every method is also checked against the reference implementation
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
 | Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991); worked examples |
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
-| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed |
+| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; the gas-oil surface tension of Example B.1 of Brill & Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there) |
 | Emulsion viscosity (`woelflin`) | 📗 | Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill & Beggs (1991) |
 | Oil–water slip `mukhopadhyay` | ✅ | Mukherjee, Beggs & Brill (1981), the journal version of the thesis: Eqs. 18 and 20 (one exponent corrected to it) and the Froude number; the viscosity used in its Reynolds number is not yet confirmed (a page of the available copy is missing) |
 | Oil–water slip `guzhov_litvinov` | ⚙️ | Original not obtained (a Russian journal article, whose bibliographic record and abstract were checked); constants from the reference implementation only. The default `no_slip` needs no source |
@@ -96,7 +96,7 @@ Every method is also checked against the reference implementation
 | Pumping-unit kinematics (`PumpingUnit`): position, torque factor, top/bottom crank angles, velocity, acceleration | ✅ | API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.5 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position |
 | Diagnostic analysis (`diagnose`, `estimate_damping`) | ✅ | Gibbs & Neely (1966) Eqs. 1–8 (Fourier method, written as a transfer of harmonic amplitudes); Everitt & Jennings (1992) Eq. 3 (finite differences, stability limit Eq. 9) and the energy balance of their Eq. 10 / Fig. 12. Exact damped-wave solutions; a string at rest; rigid-rod limit; energy conservation without damping; round trips through `simulate` for uniform and tapered strings (both methods agree to 0.2 % of the fluid load; the residual is the predictive model's time step and shrinks with it); damping recovered within 3 %; Everitt & Jennings Case 1 (pump stroke and fluid load read off their Fig. 4). The published cards are figures only. Refinements over the printed scheme (periodic time series, central damping difference, second-order end formulas) are documented in the module |
 | Plunger slippage (`plunger_slippage`, `plunger_clearance`) | ✅ | Patterson & Williams (1998) p. 187, Patterson et al. (2000) and (2007) Eq. 1, checked on the page; Takacs (2015) Example 4.13, Table 4.2 (catalogue, 2000 and 2007 columns within the printed digits); the 2007 test-well data of their Table 1 (within the paper's stated error band, −20 % to +12 % for the 2 in pump); the 2007 equation reduces to the 2000 one at 6.6 strokes/min. Laminar theory: the exact concentric-annulus solution, Tao & Donovan's eccentricity factor (2.5 when fully eccentric) and Rowlan, McCoy & Lea's (2012) constants 83,745 and 0.11655 (within 0.03 %); the 1978 catalogue formula (1.006×10⁶, apud Takacs Eq. 4.85) is the concentric case. Takacs' Table 4.2 prints the modified Robinson–Reekstin column about 3.9 times below his own Eq. 4.86; rodlift follows the equation, which is Patterson & Williams'. Slippage in the delivered rate (`rod_pump_operating_point`): the leaked liquid fills part of the barrel in place of fluid from the well, Takacs (2015) Eq. 4.91 and Example 4.14 (88 % with the leak, 96 % without, exactly) |
-| Inflow performance (`rodlift.inflow`) | ✅ | Vogel (1968) Eq. 1 and his example (162 and 146 B/D); Standing (1970) Eq. 1 and his flow-efficiency curves (FE = 0.6 example, the FE = 0.7 and 1.3 tables within the chart reading); Fetkovich (1973) Eq. 4 and Table 1 (well 3 within 1.5 %); Wiggins (1994) Eqs. 1–2; Takacs (2015) Examples 2.13–2.15 (productivity index, Vogel, and Brown's composite curve, every printed value within rounding: Takacs rounds q_o,max before Eq. 2.55); Takacs' Cases Two and Three solved by iteration; the composite curve reduces to the generalized Vogel curve without water and to a straight line with water only; Darcy's radial productivity index matches the field constant 0.00708. Brown's (1984) composite method apud Takacs |
+| Inflow performance (`rodlift.inflow`) | ✅ | Vogel (1968) Eq. 1 and his example (162 and 146 B/D); Standing (1970) Eq. 1 and his flow-efficiency curves (FE = 0.6 example, the FE = 0.7 and 1.3 tables within the chart reading); Fetkovich (1973) Eq. 4 and Table 1 (well 3 within 1.5 %); Wiggins (1994) Eqs. 1–2; Takacs (2015) Examples 2.13–2.15 (productivity index, Vogel, and Brown's composite curve, every printed value within rounding up to the maximum oil rate; beyond it the slope is that of the curve where it ends, 8.40 psi/bpd where Eq. 2.59 takes a secant and prints 8.22, and the pressure at 820 bpd is 252 psi where the book prints 256); Takacs' Cases Two and Three solved by iteration; the composite curve reduces to the generalized Vogel curve without water and to a straight line with water only; Darcy's radial productivity index matches the field constant 0.00708. Brown's (1984) composite method apud Takacs |
 | Nodal analysis (`rodlift.nodal`) | ✅ | Procedure of Mach, Proaño & Brown (1979), Brown & Lea (1985), and for rod pumps Schmidt & Doty (1989) (node at the pump intake). Exact intersection of straight-line curves; highest crossing of an outflow curve that first falls and then rises; a rod-pump operating point reproduced by an independent simulation at its intake pressure. Stock-tank liquid of a displaced volume with free gas (`surface_liquid_rate`, `free_gas_fraction`): Takacs (2015) Eq. 4.92 and Example 4.15 (58.9 % with the example's own fluid properties; 60.3 % with rodlift's, whose solution gas at 314.7 psia is 39.6 scf/STB against the example's 34.5 at 300 psi) |
 | Gearbox torque and counterbalance (`gearbox_torque`, `torque_analysis`, `permissible_load`, `max_moment_from_cbe`, `optimum_counterbalance`) | ✅ | API Spec 11E (1994), Appendices B–E; Gibbs (1975), Eqs. 1 and 10 and Tables 1–2 (torque factors of a second unit and the complete torque analysis, every row within table rounding); Takacs (2015) Eq. 4.99, Example 4.18 articulating inertia (Fig. 4.29), air counterbalance as in API Appendix D. The phase-angle term is `sin(θ + τ)` as API's worked numbers require (its Eq. E-11 and Takacs' copy print `sin(θ − τ)`). Permissible-load envelope (Gault) apud Takacs (2015) |
 | Modified Goodman diagram (`goodman_allowable_stress`, `rod_string_loading`) | 📗 | API RP 11BR as reproduced by Takacs (2015), Eqs. 3.21–3.23 (with the high-strength and premium-connection variants), grade strengths (§3.5.2.3) and Brown's service factors (Table 3.14); Example 3.8 (36,000 psi; slimhole derating fails the section) and every taper of Exhibits 3.3–3.6 (allowable stress within 1 psi, actual service factor of Eq. 3.43 and Neely's modified stress within the printed digits); line intercepts and apexes exactly |
@@ -119,7 +119,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84) | Brill & Mukherjee (1999); Example 4.4 |
 | Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
 | Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
-| Beggs & Brill coefficients, revised flow-pattern map, friction ratio, Palmer/Payne holdup factors | Brill & Mukherjee (1999); Example 4.7 |
+| Beggs & Brill coefficients, friction ratio, Palmer/Payne holdup factors; the revised flow-pattern map: its four limits, the inequalities of each pattern and the weights of the transition region | Brill & Mukherjee (1999), the map in Eqs. 4.110–4.113 and 4.118–4.119; Brill & Beggs (1991), pp. 3-58 and 3-59; Example 4.7 |
 | Mukherjee & Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table | Brill & Mukherjee (1999) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
 | Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10° | Barnea, Shoham & Taitel (1982), *Chem. Eng. Sci.* 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21) |
@@ -128,12 +128,12 @@ test suite (`tests/flow/test_published_examples.py`).
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
 | Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
 | Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement | Takacs (2015), Examples 4.5, 4.6 and 4.12 (`tests/rodpump/test_rodpump_published_examples.py`). Against the API RP 11L examples the minimum polished-rod load is 11–13 % lower: the wave equation gives a wider load range than the RP 11L chart correlation |
-| Water formation volume factor (Gould), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
+| Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson & McKetta) with the salinity correction of Dodson & Standing, water surface tension (Hough et al.) | Brill & Mukherjee (1999), Appendix B |
 | Beggs & Robinson and Glasø oil viscosities | Brill & Mukherjee (1999), Appendix B |
 | Lasater charts, Standing, Vazquez & Beggs, Beal, Chew & Connally (Table 3 of the original, to Rs = 1600 scf/STB), Trube charts, Katz dissolved-gas gravity and free-gas material balance, Baker & Swerdloff and gas–water surface tension, Lee et al. gas viscosity, gas pseudo-criticals and Wichert & Aziz, water viscosity and density | Brill & Beggs (1991), ch. 2; Examples 2.1–2.7 |
 | Eaton et al., Dukler (Case II), Guzhov et al., Lockhart & Martinelli, Yocum, Oliemans, Hughmark, Beggs & Brill (horizontal): equations, curve fits and charts; Taitel & Dukler horizontal map; Flanigan's correction (superficial gas velocity) | Brill & Beggs (1991), *Two-Phase Flow in Pipes*, ch. 4–5; Examples 4.1–4.6 |
 | Poettmann & Carpenter, Hagedorn & Brown, Duns & Ros, Orkiszewski, Aziz et al., Beggs & Brill: worked examples; Duns & Ros and Griffith & Wallis charts; Hagedorn & Brown ψ, Poettmann & Carpenter and Baxendell & Thomas charts (re-digitised); Shiu & Beggs relaxation distance | Brill & Beggs (1991), ch. 3 |
-| Trube compressibility: procedure and Figs. 1–3 | Trube (1957); Brill & Beggs (1991), Example 2.2 |
+| Trube compressibility: procedure and Figs. 1–3 (the nine lines of Fig. 1 traced on the paper's chart), and what the paper's two examples read from Fig. 1 | Trube (1957), Examples 1 and 2; Brill & Beggs (1991), Example 2.2 |
 | ASTM D341 viscosity–temperature equation, including the low-viscosity terms C–H | ASTM D341-17, Appendix X1 |
 | Shiu & Beggs relaxation distance, both correlations (Set 1 reproduces the paper's example, A = 2085.7 ft) | Shiu & Beggs (1980), Table 2 |
 | Flowing temperature of a section whose fluid enters at another temperature than its surroundings (Ramey's equation as written for producing wells) | Shiu & Beggs (1980), Eq. 2, and Eq. 4 for a fluid that enters at their temperature |
@@ -181,6 +181,25 @@ documentation. Notable cases:
   `RodString(density=..., elastic_modulus=..., weight_factor=...)`.
 - **Pipeline methods on slopes** (Dukler, Eaton, Lockhart & Martinelli, Oliemans,
   Olujić, Guzhov, Yocum) add a hydrostatic term from the method's holdup.
+- **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers
+  a Martinelli parameter `X` of 0.01 to 100. Beyond it the liquid multiplier is
+  continued with the form that Chisholm (1967) derived for these curves,
+  `φ_L² = 1 + C/X + 1/X²`, with the `C` that meets each fit at the end of the chart: 18
+  to 30 at `X = 100` and 10 to 66 at `X = 0.01`. (The four fits have 5 to 16 at
+  `X = 1`; Chisholm's constants for the whole curves are 5 to 20.) The friction
+  gradient is then `(dp/dL)_L + C sqrt[(dp/dL)_L (dp/dL)_g] + (dp/dL)_g`: that of the
+  liquid alone as the gas vanishes, that of the gas alone as the liquid vanishes. Below
+  Eaton's friction chart, which starts at an abscissa of about 4,000, the friction
+  factor is the Moody factor of the homogeneous mixture. The chart itself is taken as
+  it is drawn, straight line included (see [Scope](scope.md)).
+- **Last interval of the composite inflow curve.** Beyond the maximum oil rate the
+  curve is a straight line with the slope of the curve where it ends, `(f_w + 9 f_o)/J`
+  for a water cut `f_w`, an oil fraction `f_o` and a productivity index `J`. Takacs
+  (2015, Eq. 2.59) takes that slope as a secant of the curve over the last 0.1 % of the
+  maximum oil rate, which is 1 to 2 % lower in a reservoir at or below its bubble
+  point, and lower the further the reservoir pressure is above it: 8 % in its oil term
+  at three times the bubble point and 21 % at ten times. With the slope of the curve
+  the maximum liquid rate is up to 0.33 % lower.
 - **Temperatures of a pipe with several sections**: a traverse is given the
   temperature of the surroundings at the two ends of the pipe only. In a well it is
   taken as linear in elevation between them, one geothermal gradient (Brill & Mukherjee
@@ -220,11 +239,28 @@ documentation. Notable cases:
   limited so that the free-gas material balance (Eq. B-35) gives γ_gf ≥ 0.56 (Eq. B-34);
   the books give no upper limit. The limit tends to the total-gas gravity at the bubble
   point, so the oil density no longer jumps there (by about 4 % for a 35 °API oil with
-  150 m³/m³ of gas) and gas mass is conserved.
+  150 m³/m³ of gas) and gas mass is conserved. The 0.56 of those equations is the
+  gravity of methane, the lightest component of a natural gas. The free gas keeps the
+  N₂, CO₂ and H₂S fractions of the produced gas, so rodlift applies the limit to its
+  hydrocarbons: 0.56 (1 − Σy) + 0.967 y_N₂ + 1.52 y_CO₂ + 1.18 y_H₂S, and never above
+  the gravity of the produced gas. The gas dissolved in the water, which the balance
+  of the books does not include, is counted with the gas dissolved in the oil, at the
+  same gravity, and its mass is part of the water density: the fluid in situ weighs
+  what was produced, at every pressure.
+- **Gas-oil surface tension beyond the chart**: Baker & Swerdloff's reduction for
+  dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value. Brill & Beggs
+  (1991, p. 2-65) allow the chart to be continued while it stays positive; its last
+  segment reaches zero at 3,700 psia. The measurements that they reproduce (Fig. 2.39,
+  after Katz et al.) show about 1 mN/m at 3,000 psia and no tension above about
+  5,000 psia, where gas and oil are miscible. rodlift continues the last segment and
+  keeps 1 mN/m from where that is reached (about 3,400 psia, 24 MPa): the flow
+  correlations divide by the surface tension, and a black-oil model has no miscible
+  state.
 - **Oil above the bubble point**: the compressibility correlations give the isothermal
   compressibility at a pressure, c_o = −(1/B_o) dB_o/dp (Trube 1957, Eq. 1), so the oil
   formation volume factor is B_o = B_ob exp(−∫ c_o dp), integrated from the bubble point
-  (from the last row of a `PVTTable`), and its slope is the compressibility reported.
+  (from the last row of a `PVTTable`, up to which B_o is the table's and c_o the slope
+  of its rows), and its slope is the compressibility reported.
   With Vazquez & Beggs' c_o = A/p it is B_ob (p_b/p)^A; Trube's chart is integrated
   exactly. Brill & Beggs (1991, pp. 2-9 to 2-9b) and Brill & Mukherjee (1999, Eqs. B-16
   and B-19) approximate it by B_ob exp[c_o(p) (p_b − p)], for a compressibility that "can
@@ -255,6 +291,57 @@ documentation. Notable cases:
   (B_o = 1, no thermal expansion: 13 % too small at 45 °API and 420 K), while the pump
   chamber compressed it with Vazquez & Beggs' correlation evaluated with no gas and a
   gas gravity of zero, about ten times a dead oil's compressibility.
+- **Oil compressibility not below that of the gas-free oil**: gas in solution makes an
+  oil more compressible, not less, and both correlations go below the gas-free oil
+  outside their data. Vazquez & Beggs' A is negative for a cool heavy oil with little
+  gas, and their A/p falls with pressure, as Trube's chart does: McCain (1991, p. 267)
+  finds their values "generally low, by as much as 50% at high pressures", and notes
+  that the paper gives no temperature range for its data. Until 0.5.0 a negative value
+  was taken as zero, and a cool heavy oil got stiffer as gas was added: at 15 °API, a
+  gas gravity of 0.7, 290 K and 20 MPa, 5.5·10⁻¹⁰ 1/Pa without gas, nothing from 3.5 to
+  35 m³/m³ of gas (an incompressible oil), and 3.4·10⁻¹⁰ 1/Pa with 60 m³/m³. The
+  compressibility is now c_o = (1 − w) c_dead + w max(c, c_dead), with c the
+  correlation's value, c_dead the compressibility factor of API MPMS Chapter 11.2.1
+  and w the weight of the item above. The integral is exact across the pressure at
+  which the correlation meets c_dead: A/c_dead for Vazquez & Beggs, and cell by cell
+  for Trube's chart. Two sets of measured densities support it. A 19 °API oil
+  recombined with 96 to 207 scf/STB of methane, measured at 80 °F from four bubble
+  points up to 5,015 psia (Sharma 1990, Table 3), has mean compressibilities of 5.2 to
+  5.7 (10⁻⁶ 1/psi), larger with more gas: Vazquez & Beggs' correlation gives 0 to 31 %
+  of that compression, and c_dead, 4.16, gives 73 to 81 %. A gas-free bitumen of
+  1,018 kg/m³, far beyond the 934 kg/m³ at which the data of the standard end, has
+  the compressibility of its equation within −1.1 to +5.5 % (Saryazdi 2012, Table B-1;
+  0.1 to 10 MPa, 19 to 125 °C). No warning is issued where the correlation is positive
+  and below c_dead, which a typical oil reaches inside the pressures of the
+  correlations' data: at 37 MPa for a 30 °API oil with 500 scf/STB at 180 °F, whose
+  volume factor at 60 MPa is 0.5 % smaller than the correlation alone gives. The limit
+  of this choice is that c_dead does not depend on the pressure, as in the standard,
+  whose data end at 4.9 MPa and which notes that the mean compressibility "could
+  possibly decrease by about 0.00073 percent per kilopascal". The equation fitted by
+  Burgess, Bamgbade & Gamwo (2018) to the measured densities of a dead crude oil gives
+  a compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa at 323 K:
+  at such pressures c_dead is that much too large for an oil with little gas. The pump
+  chamber compresses its oil the same way.
+- **Trube's compressibility chart** (Trube 1957, Fig. 1) is held as a table of its nine
+  lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
+  and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and
+  ends: within about 2 % of the printed lines. It is read linearly on the chart's
+  log-log axes, and the chart says nothing beyond its edges, where rodlift continues
+  each line straight: below a pseudo-reduced pressure of 1, beyond 40, beyond the first
+  and the last line, and above the top of the chart (a pseudo-reduced compressibility of
+  0.1), through which the lines of 0.95, 1.00 and 1.10 leave it at pseudo-reduced
+  pressures of 1.5, 2.6 and 3.1. The table reproduces what the paper's examples read:
+  0.00637, 0.00519 and 0.00386 against Trube's 0.0064, 0.0053 and 0.0040 (Example 2),
+  and a product c_r p_r of 0.047 to 0.050 on the straight part of the line of his
+  Example 1, where he reads 0.047; Brill & Beggs (1991, Example 2.2) read 0.01 where
+  the table has 0.0097. The same examples give the accuracy to expect of the method.
+  Against the five compressibilities measured in them, Trube's own values are 12 %
+  above to 10 % below; rodlift's are 19 %, 7 % above and 3 % below in Example 1 (by its
+  own route from the oil and gas gravities and the gas-oil ratio, which finds a
+  pseudo-reduced temperature of 0.795 and a pseudo-critical pressure of 531 psia where
+  he has 0.79 and 520), and 8 % above and 9 % below in Example 2 (at his pseudo-reduced
+  temperature and pressure, since that example starts from a measured gradient of the
+  reservoir liquid).
 - **Dukler friction factor** in laminar flow uses 16/Re; the paper gives only the
   turbulent smooth-pipe equation.
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form

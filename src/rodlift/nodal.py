@@ -167,7 +167,7 @@ def tubing_outflow(
     ...     segments=40,
     ... )
     >>> round(float(outflow(300 / 86400)) / 1e6, 2)  # MPa at 300 m³/d
-    14.35
+    14.36
     """
     require_finite("wellhead_pressure", wellhead_pressure, positive=True)
     # Unit mistakes are reported once here; the traverses' own warnings are silenced.

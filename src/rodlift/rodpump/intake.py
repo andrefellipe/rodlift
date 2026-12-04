@@ -8,7 +8,7 @@ from typing import Final
 
 import numpy as np
 
-from rodlift._typing import FloatArray, FloatOrArray
+from rodlift._typing import FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_finite, require_fraction
 from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil, FluidProperties
@@ -124,6 +124,13 @@ def _chamber_volume(
     is the volume of a fixed mass of fluid as a function of pressure alone, so a chamber
     that follows it conserves mass.
 
+    An oil taken in above its bubble point is the oil of the fluid model, and its volume
+    factor in the chamber is that of the model at every pressure. With a
+    :class:`~rodlift.pvt.PVTTable` whose rows go above the bubble point this is the
+    table up to its last row, and the integral from there. An oil taken in below the
+    bubble point holds less gas than the oil of those rows, and only the correlation
+    describes its compression.
+
     References
     ----------
     .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
@@ -133,31 +140,39 @@ def _chamber_volume(
     props = fluid.properties(intake, temperature)
     fw = fluid.water_cut
     rs = _f(props.rs)
+    volume = fw * _f(props.bw) * np.exp(-water_compressibility * (pressure - intake))
+    if fw >= 1.0:
+        # Water alone: no oil, whose correlations would warn about nothing, and no gas.
+        return np.asarray(volume, dtype=float)
     # The oil admitted is saturated at the intake, or is the fluid's own undersaturated
     # oil if its bubble point is lower.
-    bubble_point = min(intake, _f(fluid.bubble_point(temperature)))
-    _, integral = fluid._undersaturated_co(
-        pressure,
-        np.asarray(intake),
-        np.asarray(bubble_point),
-        np.asarray(temperature),
-        rs,
-        True,
-        stacklevel=2,
-    )
-    volume = (1.0 - fw) * _f(props.bo) * np.exp(-integral) + fw * _f(props.bw) * np.exp(
-        -water_compressibility * (pressure - intake)
-    )
+    fluid_bubble_point = _f(fluid.bubble_point(temperature))
+    table = fluid.pvt_table
+    if table is not None and fluid_bubble_point <= intake < max(table.pressure):
+        # The undersaturated oil of the table: its measured volumes, as in the fluid
+        # model, and the correlation beyond the last row.
+        state = np.full(pressure.shape, 1.0)
+        oil = fluid._rs_bo_table(
+            table, pressure, temperature * state, fluid_bubble_point * state, stacklevel=3
+        )[1]
+    else:
+        bubble_point = min(intake, fluid_bubble_point)
+        _, integral = fluid._undersaturated_co(
+            pressure,
+            np.asarray(intake),
+            np.asarray(bubble_point),
+            np.asarray(temperature),
+            rs,
+            True,
+            stacklevel=2,
+        )
+        oil = _f(props.bo) * np.exp(-integral)
+    volume = (1.0 - fw) * oil + volume
     free = max((fluid.gor - rs) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
     if free > 0.0:
-        z = _gas.z_factor(
-            pressure,
-            temperature,
-            _f(props.free_gas_sg),
-            y_n2=fluid.y_n2,
-            y_co2=fluid.y_co2,
-            y_h2s=fluid.y_h2s,
-        )
+        # The composition of the gas was checked when the fluid was created.
+        gas = (_f(props.free_gas_sg), fluid.y_n2, fluid.y_co2, fluid.y_h2s)
+        z = _gas._z_factor(pressure, as_array(temperature), *(as_array(x) for x in gas))
         volume = volume + free * np.asarray(_gas.gas_fvf(pressure, temperature, z), dtype=float)
     return np.asarray(volume, dtype=float)
 

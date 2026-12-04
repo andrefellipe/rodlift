@@ -1338,7 +1338,8 @@ def simulate(
         plunger hardly moves; or if the polished-rod load becomes negative.
     CorrelationRangeWarning
         From the fluid-property correlations, for example when the fitted
-        compressibility of a cool, heavy oil is negative (it is then taken as zero).
+        compressibility of a cool, heavy oil is negative (the oil is then compressed as
+        its gas-free oil).
 
     Examples
     --------

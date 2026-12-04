@@ -15,6 +15,7 @@ from rodlift import units as u
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
+    CorrelationRangeWarning,
     RodliftWarning,
     UnitsWarning,
 )
@@ -121,7 +122,12 @@ def test_round_trip_down_and_up() -> None:
 
 @pytest.mark.parametrize("method", ["beggs_brill", "hagedorn_brown_modified", "duns_ros", "eaton"])
 def test_pressure_monotonic_in_vertical_well(method: str) -> None:
-    r = _traverse(start="outlet", method=method)
+    if method == "eaton":
+        # With the gas of this well Eaton's friction chart is on its straight line.
+        with pytest.warns(CorrelationRangeWarning, match="on its straight line"):
+            r = _traverse(start="outlet", method=method)
+    else:
+        r = _traverse(start="outlet", method=method)
     p = np.asarray(r.pressure)
     assert np.all(np.diff(p) > 0)  # pressure rises going down the well
     assert len(r.holdup) == len(p) - 1
@@ -364,8 +370,13 @@ def test_flagged_gradient_stops_the_traverse_before_its_segment(
 def test_viscous_oil_outside_mukherjee_brill_stops_the_traverse() -> None:
     # 11 °API oil at 283 K: the liquid viscosity number is 7400 and a flow-pattern
     # transition of the correlation, 10^(... + 3.695 N_L), overflowed (a raw
-    # OverflowError before).
-    with pytest.warns(RodliftWarning, match="stopped 0 m from its start: .*viscosity number N_L"):
+    # OverflowError before). The viscosity behind it is Beggs and Robinson's at a
+    # temperature below its data, which it reports (#74): 7,300 Pa·s for the dead oil
+    # and 1,500 Pa·s with its gas at 3 MPa.
+    with (
+        pytest.warns(CorrelationRangeWarning, match="Beggs-Robinson .* outside 70 to 295 °F"),
+        pytest.warns(RodliftWarning, match="stopped 0 m from its start: .*viscosity number N_L"),
+    ):
         r = pressure_traverse(
             Pipe.straight(1000.0, 0.0, 0.1),
             BlackOil(api=11.0, gas_sg=0.75, gor=10.0, water_cut=0.0),
@@ -375,6 +386,123 @@ def test_viscous_oil_outside_mukherjee_brill_stops_the_traverse() -> None:
     assert r.status == "out_of_correlation_domain"
     assert not r.complete
     assert len(r.pressure) == 1
+
+
+@pytest.mark.parametrize("method", ["hagedorn_brown_modified", "beggs_brill", "mukherjee_brill"])
+def test_water_alone_is_a_single_liquid(method: CorrelationName) -> None:
+    """A water cut of 1 (#74): the water column and its friction, with any correlation.
+
+    It is the traverse of the same water with a trace of dead oil, which is how such a
+    fluid had to be written before, and nothing is warned about: the oil of the fluid's
+    description, with gas and colder at the wellhead than the data of its viscosity
+    correlation, does not exist.
+    """
+    water = BlackOil(api=30.0, gas_sg=0.7, gor=150.0, water_cut=1.0, water_sg=1.05)
+    trace = BlackOil(
+        api=30.0, gas_sg=0.7, gor=0.0, water_cut=1.0 - 1e-9, water_sg=1.05,
+        correlations=Correlations(dead_oil_viscosity="beal"),
+    )  # fmt: skip
+    kw: dict[str, Any] = {
+        "liquid_rate": 100.0 / 86400.0, "pressure": 1.0e6, "start": "outlet",
+        "inlet_temperature": 320.0, "outlet_temperature": 285.0, "method": method,
+    }  # fmt: skip
+    well = Pipe.vertical_well(1500.0, 0.062)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        r = pressure_traverse(well, water, **kw)
+        column = np.asarray(water.properties(r.pressure, r.temperature).water_density)
+    ref = pressure_traverse(well, trace, **kw)
+    assert r.status == ref.status == "ok"
+    np.testing.assert_array_equal(r.holdup, 1.0)
+    assert r.end_pressure == pytest.approx(ref.end_pressure, rel=1e-8)
+    static = 1.0e6 + 9.80665 * 1500.0 * float(np.mean(column))
+    assert static < r.end_pressure < 1.005 * static  # 0.05 MPa of friction
+
+
+def test_traverse_says_once_what_the_fluid_reports_of_its_states() -> None:
+    """What the fluid model says of one state of a march it says of most (#74).
+
+    A line that cools to 280 K, below the data of the default dead-oil viscosity: the
+    fluid reports it at each of the 159 states that the march evaluates, and the
+    traverse says it once, at the line that called it. So it does with the warnings
+    that the fluid had before, here the compressibility of a cold heavy oil above its
+    bubble point (71 states).
+    """
+    line = Pipe.straight(1000.0, 0.0, 0.1)
+    cool: dict[str, Any] = {
+        "liquid_rate": 100.0 / 86400.0, "pressure": 3.0e6, "start": "inlet",
+        "inlet_temperature": 300.0, "outlet_temperature": 280.0, "method": "beggs_brill",
+    }  # fmt: skip
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=90.0, water_cut=0.2)
+    for segments in (None, 20):  # the steps chosen by the traverse, and equal segments
+        with pytest.warns(CorrelationRangeWarning) as record:
+            r = pressure_traverse(line, fluid, segments=segments, **cool)
+        assert r.status == "ok"
+        assert [str(w.message).split(" outside ")[0] for w in record] == [
+            "Beggs-Robinson dead-oil viscosity evaluated"
+        ]
+        assert record[0].filename == __file__
+    heavy = BlackOil(api=12.0, gas_sg=0.9, gor=10.0)
+    with pytest.warns(CorrelationRangeWarning) as record:
+        r = pressure_traverse(
+            line, heavy, liquid_rate=20.0 / 86400.0, pressure=2.0e7, start="inlet",
+            inlet_temperature=300.0, outlet_temperature=296.0, method="beggs_brill",
+        )  # fmt: skip
+    assert r.status == "ok"
+    assert len(record) == 1
+    assert "oil compressibility is negative" in str(record[0].message)
+    assert record[0].filename == __file__
+
+
+def test_traverse_says_what_the_fluid_reported_before_it_stopped() -> None:
+    """A traverse that stops early still says what the fluid reported up to there (#74).
+
+    A line that cools to 250 K, at a low pressure: the gas expands, the pressure would
+    fall below atmospheric 606 m along it, and the oil had left the data of its
+    viscosity correlation long before.
+    """
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=90.0, water_cut=0.2)
+    with pytest.warns(RodliftWarning) as record:
+        r = pressure_traverse(
+            Pipe.straight(1000.0, 0.0, 0.1), fluid, liquid_rate=100.0 / 86400.0,
+            pressure=3.0e6, start="inlet", inlet_temperature=300.0,
+            outlet_temperature=250.0, method="beggs_brill",
+        )  # fmt: skip
+    assert r.status == "below_atmospheric"
+    said = [(w.category, str(w.message)[:22]) for w in record]
+    assert said == [
+        (RodliftWarning, "traverse stopped 605.5"),
+        (CorrelationRangeWarning, "Beggs-Robinson dead-oi"),
+    ]
+
+
+def test_traverse_passes_on_a_warning_that_is_not_of_the_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A warning of NumPy, say, keeps the line it came from, and is not held back (#74).
+
+    Only what the fluid model itself reports is kept for the end of the traverse and
+    said once: a warning of another origin points at the place of a fault, which the
+    line of the caller would hide.
+    """
+    evaluate = BlackOil.properties
+
+    def noisy(self: BlackOil, pressure: Any, temperature: Any) -> Any:
+        warnings.warn("overflow encountered in a fluid property", RuntimeWarning, stacklevel=1)
+        return evaluate(self, pressure, temperature)
+
+    monkeypatch.setattr(BlackOil, "properties", noisy)
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
+    with pytest.warns(RuntimeWarning, match="overflow encountered") as record:
+        r = pressure_traverse(
+            Pipe.vertical_well(depth=500.0, diameter=0.062), fluid, liquid_rate=100.0 / 86400.0,
+            pressure=1.5e6, start="outlet", inlet_temperature=330.0,
+            outlet_temperature=300.0, method="beggs_brill", segments=4,
+        )  # fmt: skip
+    assert r.status == "ok"
+    assert len(record) > 4  # one for each state of the march, not one for the traverse
+    assert {w.filename for w in record} == {__file__}
+    assert {w.lineno for w in record} == {noisy.__code__.co_firstlineno + 1}
 
 
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
@@ -634,7 +762,7 @@ def test_equal_segments_are_kept_as_they_were() -> None:
     np.testing.assert_allclose(np.abs(np.diff(r.distance)), 50.0, rtol=1e-12)
     assert len(r.holdup) == 40
     assert math.isnan(r.pressure_error)
-    assert r.end_pressure == pytest.approx(15.3399e6, rel=1e-4)
+    assert r.end_pressure == pytest.approx(15.3441e6, rel=1e-4)
 
 
 def test_steps_end_at_the_ends_of_the_pipe_sections() -> None:

@@ -29,9 +29,14 @@ from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
-from rodlift.exceptions import ConvergenceWarning, RodliftWarning, SimulationWarning
-from rodlift.pvt import BlackOil, Correlations
-from rodlift.pvt.gas import z_factor
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationRangeWarning,
+    RodliftWarning,
+    SimulationWarning,
+)
+from rodlift.pvt import BlackOil, Correlations, PVTTable
+from rodlift.pvt.gas import gas_fvf, z_factor
 from rodlift.pvt.oil import _VB_LOWEST_PRESSURE as VB_LOWEST_PRESSURE
 from rodlift.pvt.oil import (
     OilCompressibilityMethod,
@@ -177,19 +182,23 @@ def _liquids(fluid: BlackOil, pressure: np.ndarray) -> np.ndarray:
 
     A gas-free oil has the constant compressibility of a dead oil. The oil of the other
     two fluids is saturated at the intake, above the lowest pressure of Vazquez and
-    Beggs' data, and has their ``c_o = A/p``.
+    Beggs' data, and has their ``c_o = A/p`` up to the pressure at which that has
+    fallen to the compressibility of the gas-free oil, which it keeps from there on
+    (#154).
     """
     props = fluid.properties(INTAKE, TEMPERATURE)
+    dead = float(dead_oil_compressibility(TEMPERATURE, fluid.api))
     if fluid.gor > 0.0:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RodliftWarning)
             co = float(
                 oil_compressibility(INTAKE, TEMPERATURE, fluid.api, fluid.gas_sg, float(props.rs))
             )
-        oil = float(props.bo) * (INTAKE / pressure) ** (co * INTAKE)  # c_o p is constant
+        a = co * INTAKE  # c_o p is constant
+        meets = np.clip(a / dead, INTAKE, pressure)
+        oil = float(props.bo) * (INTAKE / meets) ** a * np.exp(-dead * (pressure - meets))
     else:
-        co = float(dead_oil_compressibility(TEMPERATURE, fluid.api))
-        oil = float(props.bo) * np.exp(-co * (pressure - INTAKE))
+        oil = float(props.bo) * np.exp(-dead * (pressure - INTAKE))
     water = float(props.bw) * np.exp(-WATER_COMPRESSIBILITY * (pressure - INTAKE))
     return np.asarray((1.0 - fluid.water_cut) * oil + fluid.water_cut * water)
 
@@ -225,6 +234,86 @@ def test_undersaturated_oil_is_compressed_as_the_fluid_model_compresses_it(
         warnings.simplefilter("ignore", RodliftWarning)
         bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
     np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
+
+
+# A 32 °API oil with 40 m³/m³ of gas and a bubble point of 6 MPa, with rows measured up
+# to 20 MPa: above the bubble point its volume factor falls by 1.0e-9 of its
+# bubble-point value per pascal.
+TABLED = BlackOil(
+    api=32.0, gas_sg=0.75, gor=40.0, water_cut=0.0,
+    pvt_table=PVTTable(
+        pressure=(1.0e6, 3.0e6, 6.0e6, 10.0e6, 15.0e6, 20.0e6),
+        rs=(6.0, 20.0, 40.0, 40.0, 40.0, 40.0),
+        bo=(1.05, 1.095, 1.15, 1.15 * 0.996, 1.15 * 0.991, 1.15 * 0.986),
+        bubble_point=6.0e6,
+    ),
+)  # fmt: skip
+
+
+def test_oil_taken_in_above_the_bubble_point_of_a_table_follows_its_rows() -> None:
+    """#150: an intake of 8 MPa, between the bubble point and the last row of the table.
+
+    The chamber compressed this oil with Vazquez and Beggs' compressibility, by 1.26 %
+    up to 16 MPa. The rows of the table, which the fluid model follows, give 0.80 %.
+    """
+    pressure = np.geomspace(8.0e6, 16.0e6, 65)
+    volume = _chamber_volume(TABLED, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+    bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_array_equal(volume, bo)  # no water and no free gas: the oil alone
+    assert volume[-1] / volume[0] == pytest.approx(0.990 / 0.998, rel=1e-12)
+    assert 1.0 - volume[-1] / volume[0] == pytest.approx(0.0080, abs=5e-5)
+
+
+@pytest.mark.parametrize(
+    ("intake", "discharge"),
+    [
+        (6.0e6, 9.0e6),  # from the bubble point, short of the next row
+        (8.0e6, 30.0e6),  # across two rows and beyond the last one
+        (20.0e6, 30.0e6),  # from the last row
+        (25.0e6, 40.0e6),  # beyond the table
+    ],
+)
+def test_chamber_and_fluid_model_compress_the_oil_of_a_table_alike(
+    intake: float, discharge: float
+) -> None:
+    """Taken in at or above its bubble point, it is the oil of the fluid model."""
+    pressure = np.geomspace(intake, discharge, 129)
+    pressure[0], pressure[-1] = intake, discharge
+    volume = _chamber_volume(TABLED, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+    bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
+    assert volume[0] == bo[0]
+
+
+def test_oil_taken_in_below_the_bubble_point_of_a_table_keeps_the_correlation() -> None:
+    """At 1.5 MPa the oil holds 9.5 of its 40 m³/m³ of gas, and the rest is free.
+
+    It is not the oil of the rows above 6 MPa, which holds all of the gas: the chamber
+    compresses it as an oil saturated at the intake, with ``c_o = A/p``, as it does
+    without a table.
+    """
+    pressure, volume = _law(TABLED)
+    props = TABLED.properties(INTAKE, TEMPERATURE)
+    assert float(props.rs) == pytest.approx(9.5)
+    gas = volume - _liquids(TABLED, pressure)
+    assert gas[0] == pytest.approx((40.0 - 9.5) * float(props.bg), rel=1e-12)
+    z = np.asarray(z_factor(pressure, TEMPERATURE, float(props.free_gas_sg)))
+    np.testing.assert_allclose(gas * pressure / z, gas[0] * INTAKE / z[0], rtol=1e-10)
+
+
+def test_simulated_chamber_of_an_oil_with_a_table_follows_its_rows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The table of the simulator's chamber, from 8 to 16 MPa, is the fluid model's Bo."""
+    _, trace = traced(
+        monkeypatch, fluid=TABLED, intake_pressure=8.0e6, discharge_pressure=16.0e6,
+        cycles=1, points_per_cycle=200,
+    )  # fmt: skip
+    model = trace.model
+    pressure = np.asarray(model.tab_p)
+    bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
+    np.testing.assert_allclose(np.asarray(model.tab_w) / model.liquid, bo, rtol=1e-13)
+    assert bo[0] / bo[-1] == pytest.approx(0.998 / 0.990, rel=1e-12)
 
 
 @pytest.mark.parametrize("name", ["some gas", "gassy"])
@@ -557,32 +646,77 @@ def test_intake_above_discharge_pressure_delivers_the_gross_displacement() -> No
 
 
 # --------------------------------------------------------------------------- #
-# A chamber of incompressible liquid; the state of rest
+# A cold heavy oil; a chamber of incompressible liquid; the state of rest
 # --------------------------------------------------------------------------- #
 # All of its gas is dissolved at the intake: its bubble point, 1.3 MPa, is above the
 # lowest pressure of Vazquez and Beggs' data.
-COLD_HEAVY_OIL = BlackOil(api=15.0, gas_sg=0.7, gor=3.5, water_cut=0.0)
+# Beal's dead-oil viscosity: Beggs and Robinson's reports itself below 70 °F.
+COLD_HEAVY_OIL = BlackOil(
+    api=15.0,
+    gas_sg=0.7,
+    gor=3.5,
+    water_cut=0.0,
+    correlations=Correlations(dead_oil_viscosity="beal"),
+)
 
 
-def test_chamber_of_incompressible_liquid() -> None:
-    """Cold heavy oil with a little gas: the fitted compressibility is negative, taken as 0.
+def test_chamber_compresses_a_cold_heavy_oil_as_its_gas_free_oil() -> None:
+    """#154: the fitted compressibility is negative, and that of the gas-free oil is used.
 
-    With anchored tubing nothing gives in the chamber: the plunger stands still while
-    the load passes between the tubing and the rods, and the pump card has vertical
-    sides. (rodlift 0.3 divided by the chamber's zero compliance here.) Until #124 the
-    oil was gas-free; such an oil is now compressed as a dead oil.
+    Until then it was taken as zero: with its 3.5 m³/m³ of gas this oil did not give at
+    all in the chamber, while the same oil without gas was compressed as a dead oil.
     """
     lowest = float(units.psi_to_pa(VB_LOWEST_PRESSURE))  # of Vazquez and Beggs' data
     assert lowest < float(COLD_HEAVY_OIL.bubble_point(290.0)) < INTAKE
-    with pytest.warns(RodliftWarning, match="oil compressibility is negative"):
-        _law_at = _chamber_volume(
-            COLD_HEAVY_OIL, np.array([INTAKE, DISCHARGE]), 290.0, WATER_COMPRESSIBILITY
-        )
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RodliftWarning)
-        bo = float(COLD_HEAVY_OIL.properties(INTAKE, 290.0).bo)
-    assert _law_at[0] == _law_at[1] == bo
+    ends = np.array([INTAKE, DISCHARGE])
+    with pytest.warns(CorrelationRangeWarning, match="oil compressibility is negative"):
+        volume = _chamber_volume(COLD_HEAVY_OIL, ends, 290.0, WATER_COMPRESSIBILITY)
+    dead = float(dead_oil_compressibility(290.0, 15.0))
+    assert dead == pytest.approx(5.455e-10, rel=1e-3)
+    assert volume[1] / volume[0] == pytest.approx(math.exp(-dead * (DISCHARGE - INTAKE)), rel=1e-13)
+    without_gas = BlackOil(
+        api=15.0, gas_sg=0.7, gor=0.0, correlations=Correlations(dead_oil_viscosity="beal")
+    )
+    gas_free = _chamber_volume(without_gas, ends, 290.0, WATER_COMPRESSIBILITY)
+    assert volume[1] / volume[0] == pytest.approx(gas_free[1] / gas_free[0], rel=1e-13)
+    # The oil is compressed by 0.5 % up to the discharge pressure, so the valves no
+    # longer open at the very ends of the stroke: 0.09 % of it is lost.
+    assert 1.0 - volume[1] / volume[0] == pytest.approx(0.0052, abs=1e-4)
     result = run(fluid=COLD_HEAVY_OIL, pump_temperature=290.0)
+    assert result.status == "ok"
+    assert 1.0 - result.effective_pump_stroke / result.pump_stroke == pytest.approx(
+        0.00087, rel=0.1
+    )
+
+
+# An oil whose table has the same volume factor in every row from its bubble point up:
+# the liquid of the chamber does not give at all.
+RIGID_OIL = BlackOil(
+    api=30.0, gas_sg=0.7, gor=2.0, water_cut=0.0,
+    pvt_table=PVTTable(
+        pressure=(0.5e6, 1.0e6, 20.0e6), rs=(1.0, 2.0, 2.0), bo=(1.02, 1.03, 1.03),
+        bubble_point=1.0e6,
+    ),
+)  # fmt: skip
+
+
+def test_chamber_of_incompressible_liquid() -> None:
+    """An oil that its table gives one volume above the bubble point, taken in above it.
+
+    With anchored tubing nothing gives in the chamber: the plunger stands still while
+    the load passes between the tubing and the rods, and the pump card has vertical
+    sides. (rodlift 0.3 divided by the chamber's zero compliance here.) Until #154 a
+    cold heavy oil with a little gas was such a liquid without a table: its fitted
+    compressibility is negative, and was taken as zero.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _law_at = _chamber_volume(
+            RIGID_OIL, np.array([INTAKE, DISCHARGE]), TEMPERATURE, WATER_COMPRESSIBILITY
+        )
+        bo = float(RIGID_OIL.properties(INTAKE, TEMPERATURE).bo)
+    assert _law_at[0] == _law_at[1] == bo == 1.03
+    result = run(fluid=RIGID_OIL)
     assert result.status == "ok"
     assert result.effective_pump_stroke == pytest.approx(result.pump_stroke, rel=1e-12)
     fluid_load = (DISCHARGE - INTAKE) * PUMP.area
@@ -592,6 +726,56 @@ def test_chamber_of_incompressible_liquid() -> None:
     travel = np.abs(np.diff(result.pump_position))
     assert np.max(travel[between[:-1] & between[1:]]) < 1e-12
     assert np.ptp(result.pump_position) == pytest.approx(result.pump_stroke)
+
+
+def test_chamber_of_water_alone_has_no_oil_to_warn_about() -> None:
+    """A water cut of 1 (#74): the water, compressed with its own compressibility.
+
+    The oil of this fluid is the cold heavy oil above, with the default dead-oil
+    viscosity: colder than the data of that correlation, and with a fitted
+    compressibility below zero. There is none of it, and nothing is said of it.
+    """
+    water = BlackOil(api=15.0, gas_sg=0.7, gor=3.5, water_cut=1.0)
+    pressure = np.array([INTAKE, 5.0e6, DISCHARGE])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        volume = _chamber_volume(water, pressure, 290.0, WATER_COMPRESSIBILITY)
+        bw = float(water.properties(INTAKE, 290.0).bw)
+    compressed = bw * np.exp(-WATER_COMPRESSIBILITY * (pressure - INTAKE))
+    np.testing.assert_allclose(volume, compressed, rtol=1e-15)
+
+
+@pytest.mark.parametrize(
+    "gas",
+    [
+        {"gas_sg": 0.75, "y_n2": 0.02, "y_co2": 0.05, "y_h2s": 0.03},  # a sour gas
+        {"gas_sg": 0.6, "y_co2": 0.1},  # hydrocarbons of 0.498, lighter than methane
+    ],
+)
+def test_chamber_gas_has_the_composition_of_the_fluid(gas: dict[str, Any]) -> None:
+    """The free gas of the intake, with the inert gases of the fluid (#74).
+
+    A gas whose hydrocarbons are lighter than methane is reported when the fluid is
+    created, and not again by the chamber.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        fluid = BlackOil(api=30.0, gor=50.0, **gas)
+    pressure = np.geomspace(INTAKE, DISCHARGE, 5)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        volume = _chamber_volume(fluid, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+        props = fluid.properties(INTAKE, TEMPERATURE)
+    inert = {name: value for name, value in gas.items() if name != "gas_sg"}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        z = z_factor(pressure, TEMPERATURE, float(props.free_gas_sg), **inert)
+    free = (fluid.gor - float(props.rs)) * np.asarray(gas_fvf(pressure, TEMPERATURE, z))
+    assert volume[0] == pytest.approx(float(props.bo) + free[0], rel=1e-14)
+    assert 0.25 < free[-1] / volume[-1] < free[0] / volume[0] < 0.8
+    oil = volume - free  # the oil of the intake, compressed
+    assert np.all(np.diff(oil) < 0.0)
+    assert oil[-1] > 0.98 * oil[0]
 
 
 def _model(tubing: Tubing, fluid: BlackOil = DEAD_OIL) -> Any:

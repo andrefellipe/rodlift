@@ -48,7 +48,7 @@ from __future__ import annotations
 import math
 import warnings
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, TypeAlias
 
 import numpy as np
 
@@ -70,21 +70,32 @@ _DEFAULT_SURFACE_TENSION: Final = 0.020
 by Hasan, Kabir & Rahman)."""
 
 
-def _z(
-    pressure: ArrayLike,
-    temperature: ArrayLike,
-    gas_sg: ArrayLike,
-    y_n2: ArrayLike,
-    y_co2: ArrayLike,
-    y_h2s: ArrayLike,
-) -> FloatArray:
+_Gas: TypeAlias = tuple[FloatArray, FloatArray, FloatArray, FloatArray]
+"""A gas whose composition has been checked: its specific gravity and its mole fractions
+of nitrogen, carbon dioxide and hydrogen sulfide."""
+
+
+def _checked_gas(
+    gas_sg: ArrayLike, y_n2: ArrayLike, y_co2: ArrayLike, y_h2s: ArrayLike, *, stacklevel: int
+) -> _Gas:
+    """The gas of a public function, checked once (:func:`rodlift.pvt.gas.z_factor`).
+
+    ``stacklevel`` counts from this function, as that of :func:`warnings.warn` does: 3
+    is the line that called the public function.
+    """
+    gas = (as_array(gas_sg), as_array(y_n2), as_array(y_co2), as_array(y_h2s))
+    _gas._check_composition(*gas, stacklevel=stacklevel + 1)
+    return gas
+
+
+def _z(pressure: ArrayLike, temperature: ArrayLike, gas: _Gas) -> FloatArray:
     """z-factor; below Ppr = 0.2 (low casing pressures) without a range warning.
 
     Dranchuk & Abou-Kassem's published range starts at Ppr = 0.2, but the equation tends
     smoothly to the ideal gas (z → 1) as the pressure falls, which is where a casinghead
     gas column often lies. Temperatures outside the range still warn.
     """
-    ppc, tpc = _gas.pseudo_critical_properties(gas_sg, y_n2, y_co2, y_h2s)
+    ppc, tpc = _gas._pseudo_critical(*gas)
     ppr, tpr = as_array(pressure) / ppc, as_array(temperature) / tpc
     with warnings.catch_warnings():
         if np.all((tpr > 1.0) & (tpr <= 3.0) & (ppr < 30.0)):
@@ -122,7 +133,9 @@ def gas_column_pressure(
     steps
         Number of depth steps (1 reproduces Takacs' one-step hand calculation).
     y_n2, y_co2, y_h2s
-        Mole fractions of non-hydrocarbon components.
+        Mole fractions of non-hydrocarbon components. ``gas_sg`` is the gravity of the
+        gas with them: :func:`rodlift.pvt.gas.pseudo_critical_properties` has what is
+        refused and what is reported.
 
     Returns
     -------
@@ -156,7 +169,15 @@ def gas_column_pressure(
     if np.any(~(h >= 0.0)):
         msg = "height must be non-negative"
         raise InvalidInputError(msg)
-    sg = as_array(gas_sg)
+    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=3)
+    return to_output(_gas_column(p0, h, gas, t0, t1, steps))
+
+
+def _gas_column(
+    p0: FloatArray, h: FloatArray, gas: _Gas, t0: FloatArray, t1: FloatArray, steps: int
+) -> FloatArray:
+    """:func:`gas_column_pressure` of inputs that have been checked."""
+    sg = gas[0]
     a = _gas.AIR_MOLAR_MASS * sg * G / _gas.R_GAS  # K/m
     dz = h / steps
     dt = (t1 - t0) / steps
@@ -165,14 +186,14 @@ def gas_column_pressure(
         t_avg = t0 + (k + 0.5) * dt
         p2 = p.copy()
         for _ in range(50):  # pragma: no branch - converges in a few iterations
-            z = _z(0.5 * (p + p2), t_avg, sg, y_n2, y_co2, y_h2s)
+            z = _z(0.5 * (p + p2), t_avg, gas)
             new = p * np.exp(a * dz / (z * t_avg))
             done = bool(np.all(np.abs(new - p2) <= 1e-12 * np.abs(new)))
             p2 = new
             if done:
                 break
         p = p2
-    return to_output(p)
+    return p
 
 
 def annulus_void_fraction(
@@ -307,7 +328,9 @@ def pump_intake_pressure(
     steps
         Depth steps of each column.
     y_n2, y_co2, y_h2s
-        Mole fractions of non-hydrocarbon components of the gas.
+        Mole fractions of non-hydrocarbon components of the gas. ``gas_sg`` is the
+        gravity of the gas with them: :func:`rodlift.pvt.gas.pseudo_critical_properties`
+        has what is refused and what is reported.
 
     Returns
     -------
@@ -365,18 +388,16 @@ def pump_intake_pressure(
     def temperature(z: float) -> float:
         return surface_temperature + (pump_temperature - surface_temperature) * z / pump_depth
 
+    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=3)
     level = min(fluid_level, pump_depth)
     p_level = float(
-        gas_column_pressure(
-            casing_pressure,
-            level,
-            gas_sg,
-            surface_temperature=surface_temperature,
-            bottom_temperature=temperature(level),
-            steps=max(1, math.ceil(steps * level / pump_depth)),
-            y_n2=y_n2,
-            y_co2=y_co2,
-            y_h2s=y_h2s,
+        _gas_column(
+            as_array(casing_pressure),
+            as_array(level),
+            gas,
+            as_array(surface_temperature),
+            as_array(temperature(level)),
+            max(1, math.ceil(steps * level / pump_depth)),
         )
     )
     height = pump_depth - level
@@ -387,7 +408,7 @@ def pump_intake_pressure(
         if annular_gas_rate == 0.0:
             return liquid_density * G
         t = temperature(z)
-        zf = float(_z(p, t, gas_sg, y_n2, y_co2, y_h2s))
+        zf = float(_z(p, t, gas))
         rho_g = float(_gas.gas_density(p, t, gas_sg, zf))
         vsg = annular_gas_rate * float(_gas.gas_fvf(p, t, zf)) / area
         fg = float(

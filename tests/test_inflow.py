@@ -11,6 +11,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.inflow import (
     CompositeIPR,
     FetkovichIPR,
@@ -71,6 +72,36 @@ def test_standing_stimulated_well_saturates() -> None:
     assert ipr.pressure(100 * BPD) == pytest.approx(2000 * PSI / 3)
 
 
+def test_standing_fit_from_a_test_below_the_curve_warns() -> None:
+    # FE = 1.5: Standing's curve ends at a third of the reservoir pressure. A test at a
+    # quarter of it is in the zone where the rate is held at its maximum.
+    match = "Standing's curve for a flow efficiency of 1.5 has no values below 0.333"
+    with pytest.warns(CorrelationRangeWarning, match=match):
+        ipr = VogelIPR.from_test(2000 * PSI, 100 * BPD, 500 * PSI, flow_efficiency=1.5)
+    assert ipr.max_rate == pytest.approx(100 * BPD)
+    assert ipr.rate(500 * PSI) == pytest.approx(100 * BPD)
+    assert ipr.pressure(100 * BPD) == pytest.approx(2000 * PSI / 3)
+    # Any test pressure in that zone gives the same curve.
+    with pytest.warns(CorrelationRangeWarning, match="the fitted maximum rate is the test rate"):
+        other = VogelIPR.from_test(2000 * PSI, 100 * BPD, 100 * PSI, flow_efficiency=1.5)
+    assert other == ipr
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    fe=st.floats(0.2, 3.0),
+    above=st.floats(1e-6, 1.0 - 1e-6),
+    p_r=st.floats(2e6, 5e7),
+)
+def test_standing_fit_gives_back_a_test_on_the_curve(fe: float, above: float, p_r: float) -> None:
+    """Down to the end of Standing's curve the fit warns of nothing and honours the test."""
+    end = max(1.0 - 1.0 / fe, 0.0)
+    x = end + above * (1.0 - end)
+    ipr = VogelIPR.from_test(p_r, 100 * BPD, x * p_r, flow_efficiency=fe)
+    assert ipr.rate(x * p_r) == pytest.approx(100 * BPD, rel=1e-9)
+    assert ipr.pressure(100 * BPD) == pytest.approx(x * p_r, rel=1e-6, abs=1e-6 * p_r)
+
+
 def test_takacs_example_2_15_composite() -> None:
     # 150 BPD at 2,200 psi, SBHP 2,500 psi, bubble point 2,100 psi, 60 % water.
     ipr = CompositeIPR.from_test(
@@ -79,11 +110,73 @@ def test_takacs_example_2_15_composite() -> None:
     assert ipr.productivity_index == pytest.approx(0.5 * BPD / PSI)
     assert ipr.bubble_point_rate / BPD == pytest.approx(200.0)
     assert ipr.max_oil_rate / BPD == pytest.approx(783.0, abs=0.5)
-    assert ipr.slope * BPD / PSI == pytest.approx(8.22, abs=0.005)
+    # Eq. 2.59 takes the slope of the last interval as a secant over the last 0.1 % of
+    # q_o,max and prints 8.22; the slope of the curve there is (0.6 + 9 × 0.4)/0.5.
+    assert _published_secant(ipr) * BPD / PSI == pytest.approx(8.22, abs=0.005)
+    assert ipr.slope * BPD / PSI == pytest.approx(8.4, rel=1e-12)
     assert ipr.pressure(100 * BPD) / PSI == pytest.approx(2300.0)
     assert ipr.pressure(600 * BPD) / PSI == pytest.approx(1212.0, abs=0.5)
-    # Takacs rounds q_o,max to 783 before Eq. 2.55 (256.2 psi); unrounded, 258.7 psi.
-    assert ipr.pressure(820 * BPD) / PSI == pytest.approx(256.2, rel=0.01)
+    # Eq. 2.55 at 820 bpd: 256.2 psi printed, with q_o,max rounded to 783 and the secant
+    # (unrounded, 258.7 psi). With the slope of the curve,
+    # 0.6 (2,500 − 783.3/0.5) − 36.7 × 8.4 = 252.0 psi.
+    assert ipr.pressure(820 * BPD) / PSI == pytest.approx(252.0, abs=0.05)
+    assert ipr.pressure(820 * BPD) / PSI == pytest.approx(256.2, rel=0.02)
+
+
+def _published_secant(ipr: CompositeIPR) -> float:
+    """Takacs' Eq. 2.59: the slope as a secant over the last 0.1 % of ``q_o,max``."""
+    qb, qmax, fw = ipr.bubble_point_rate, ipr.max_oil_rate, ipr.water_cut
+    pb = min(ipr.bubble_point, ipr.reservoir_pressure)
+    root = math.sqrt(81.0 - 80.0 * (0.999 * qmax - qb) / (qmax - qb))
+    rise = fw * 0.001 * qmax / ipr.productivity_index + 0.125 * (1.0 - fw) * pb * (root - 1.0)
+    return rise / (0.001 * qmax)
+
+
+@pytest.mark.parametrize(("ratio", "low"), [(1.0, 0.019), (3.0, 0.078), (10.0, 0.213)])
+def test_composite_slope_against_the_published_secant(ratio: float, low: float) -> None:
+    # Without water: the secant is lower than the slope of the curve, and more so the
+    # further the reservoir pressure is above the bubble point.
+    ipr = CompositeIPR(ratio * 2000 * PSI, 1.0 * BPD / PSI, 2000 * PSI)
+    assert _published_secant(ipr) / ipr.slope == pytest.approx(1.0 - low, abs=5e-4)
+
+
+def test_composite_with_a_very_low_bubble_point() -> None:
+    # A bubble point of a thousandth of the reservoir pressure: 0.1 % of q_o,max reaches
+    # across the bubble point, and the secant is a fifth of the slope of the curve.
+    ipr = CompositeIPR(20e6, 1e-9, 20e3, water_cut=0.3)
+    assert ipr.slope == pytest.approx(6.6e9, rel=1e-12)
+    assert _published_secant(ipr) == pytest.approx(1.27e9, rel=0.005)
+    # The curve is then all but the straight line of the productivity index.
+    linear = LinearIPR(20e6, 1e-9)
+    assert linear.max_rate * (1.0 - 1e-3) < ipr.max_rate < linear.max_rate
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    p_r=st.floats(2e6, 5e7),
+    ratio=st.floats(math.log(0.5), math.log(1e4)).map(math.exp),
+    fw=st.floats(0.0, 1.0),
+    j=st.floats(1e-12, 1e-8),
+)
+def test_composite_slope_has_no_jump_at_the_maximum_oil_rate(
+    p_r: float, ratio: float, fw: float, j: float
+) -> None:
+    """The last interval starts with the slope with which the curve ends."""
+    ipr = CompositeIPR(p_r, j, p_r / ratio, water_cut=fw)
+    pb = min(p_r / ratio, p_r)
+    assert ipr.slope == pytest.approx((fw + 9.0 * (1.0 - fw)) / j, rel=1e-12)
+    qb, qmax = ipr.bubble_point_rate, ipr.max_oil_rate
+    assert ipr.max_rate == pytest.approx(
+        qmax + 4.0 * fw * j * pb / (9.0 * (9.0 - 8.0 * fw)), rel=1e-9
+    )
+    at_qmax = float(ipr.pressure(qmax))
+    h = 1e-6 * (qmax - qb)
+    before = (float(ipr.pressure(qmax - h)) - at_qmax) / h
+    assert before == pytest.approx(ipr.slope, rel=1e-3)
+    tail = ipr.max_rate - qmax
+    if tail > 1e-9 * qmax:
+        after = (at_qmax - float(ipr.pressure(qmax + 0.5 * tail))) / (0.5 * tail)
+        assert after == pytest.approx(ipr.slope, rel=1e-6)
 
 
 def test_composite_without_water_is_generalized_vogel() -> None:

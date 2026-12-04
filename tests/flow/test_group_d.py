@@ -5,14 +5,24 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import warnings
+from collections.abc import Callable
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from rodlift import units as u
 from rodlift._interp import interp2
-from rodlift.exceptions import CorrelationRangeWarning
-from rodlift.flow import FlowRegime, FlowState, get_correlation
+from rodlift.exceptions import CorrelationRangeWarning, RodliftWarning
+from rodlift.flow import (
+    FlowRegime,
+    FlowState,
+    get_correlation,
+    pressure_gradient,
+    single_phase_gradient,
+)
 from rodlift.flow import holdup as hu
 from rodlift.flow._field import RE_FIELD, to_field
 from rodlift.flow.correlations import lockhart_martinelli as lm
@@ -339,20 +349,58 @@ def test_chawla_eps_low_branch_is_proportional() -> None:
         assert 10.0**le / 10.0**lp == pytest.approx(8.6, rel=0.05)
 
 
-def test_lockhart_martinelli_fits_held_at_end_of_published_curve() -> None:
-    """Beyond the printed curve (Brill & Beggs 1991, Fig. 4.7) φ_L is held at the end value."""
-    s = _state(2.0, 0.02)  # liquid-dominated: large X
-    x, _, re_l, re_g = hu.martinelli_parameter(to_field(s))
-    x_max = lm._X_MAX[(re_l > lm._RE_VISCOUS, re_g > lm._RE_VISCOUS)]
-    assert x > x_max
-    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
-        far = get_correlation("lockhart_martinelli")(s)
-    with pytest.warns(CorrelationRangeWarning):
-        farther = get_correlation("lockhart_martinelli")(_state(4.0, 0.02))
-    # φ_L² is constant beyond the chart, so friction scales with the liquid gradient only
-    _, dp1, _, _ = hu.martinelli_parameter(to_field(s))
-    _, dp2, _, _ = hu.martinelli_parameter(to_field(_state(4.0, 0.02)))
-    assert far.friction / dp1 == pytest.approx(farther.friction / dp2, rel=1e-9)
+LM_CURVES = [(False, False), (False, True), (True, False), (True, True)]
+"""The four curves: (liquid turbulent, gas turbulent)."""
+
+
+def _lm_phi_l(curve: tuple[bool, bool], x: float) -> float:
+    y = math.log(x)
+    return math.exp(sum(c * y**k for k, c in enumerate(lm._PHI_COEF[curve])))
+
+
+@pytest.mark.parametrize("curve", LM_CURVES)
+def test_lockhart_martinelli_fits_follow_the_chart_to_its_ends(curve: tuple[bool, bool]) -> None:
+    """Brill & Beggs (1991), Fig. 4.7: the liquid curves from X = 0.01 to 100.
+
+    The four curves start between about 105 (viscous-viscous) and 135
+    (turbulent-turbulent) at X = 0.01, and end run together, a little above 1.1, at
+    X = 100. With a positive fourth-order coefficient (#164) the viscous-viscous fit
+    gave 377 and 3.9.
+    """
+    assert (lm._X_MIN, lm._X_MAX) == (0.01, 100.0)
+    assert 100.0 < _lm_phi_l(curve, 0.01) < 135.0
+    assert 1.05 < _lm_phi_l(curve, 100.0) < 1.2
+    if curve == (False, False):
+        assert _lm_phi_l(curve, 0.01) == pytest.approx(105.0, rel=0.01)
+        assert _lm_phi_l(curve, 100.0) == pytest.approx(1.09, rel=0.01)
+
+
+@pytest.mark.parametrize("curve", LM_CURVES)
+def test_lockhart_martinelli_multipliers_fall_to_one_with_their_own_phase(
+    curve: tuple[bool, bool],
+) -> None:
+    """φ_L falls towards 1 as X grows, and φ_g = X φ_L as X shrinks, over the whole chart."""
+    x = np.geomspace(0.01, 100.0, 801)
+    phi_l = np.array([_lm_phi_l(curve, v) for v in x])
+    phi_g = x * phi_l
+    assert np.all(np.diff(phi_l) < 0.0)
+    assert np.all(np.diff(phi_g) > 0.0)
+    assert 1.0 < phi_l[-1] < 1.2
+    assert 1.0 < phi_g[0] < 1.3
+
+
+def test_lockhart_martinelli_with_both_phases_viscous() -> None:
+    """A slow flow of oil and gas near atmospheric pressure: the viscous-viscous curve at X = 10."""
+    s = _state(0.018, 0.12, mu_l=0.01, rho_g=1.2)
+    x, dp_l, re_l, re_g = hu.martinelli_parameter(to_field(s))
+    assert re_l < lm._RE_VISCOUS
+    assert re_g < lm._RE_VISCOUS
+    assert x == pytest.approx(10.0, rel=1e-6)  # laminar: X² = μ_L v_sL / (μ_g v_sg)
+    r = get_correlation("lockhart_martinelli")(s)
+    single = dp_l * u.PSI / u.FT / 144.0  # superficial-liquid gradient, Pa/m
+    assert r.friction == pytest.approx(_lm_phi_l((False, False), x) ** 2 * single, rel=1e-12)
+    # About 1.5 on the chart at X = 10; 1.61 with the sign of #164.
+    assert math.sqrt(r.friction / single) == pytest.approx(1.49, abs=0.02)
 
 
 def test_lockhart_martinelli_inside_chart_does_not_warn() -> None:
@@ -360,3 +408,230 @@ def test_lockhart_martinelli_inside_chart_does_not_warn() -> None:
     x, *_ = hu.martinelli_parameter(to_field(s))
     assert 0.01 < x < 10.0
     get_correlation("lockhart_martinelli")(s)  # warnings are errors in the test suite
+
+
+# --------------------------------------------------------------------------- #
+# Near single-phase flow: beyond the Lockhart & Martinelli chart, below Eaton's
+# --------------------------------------------------------------------------- #
+def _alone(s: FlowState) -> tuple[float, float]:
+    """Friction gradient of the liquid and of the gas flowing alone in the pipe, Pa/m."""
+    dp_l, dp_g, _, _ = hu.superficial_gradients(to_field(s))
+    k = u.PSI / u.FT / 144.0
+    return dp_l * k, dp_g * k
+
+
+def _vsg_where(
+    target: float, value: Callable[[FlowState], float], vsl: float, **kw: float
+) -> float:
+    """Gas velocity at which ``value(state)``, monotonic in it, is ``target`` (bisection)."""
+    lo, hi = 1e-9, 1e4
+    rising = value(_state(vsl, hi, **kw)) > value(_state(vsl, lo, **kw))
+    for _ in range(200):
+        mid = math.sqrt(lo * hi)
+        if (value(_state(vsl, mid, **kw)) < target) == rising:
+            lo = mid
+        else:
+            hi = mid
+    return math.sqrt(lo * hi)
+
+
+def _martinelli_x(s: FlowState) -> float:
+    x, *_ = hu.martinelli_parameter(to_field(s))
+    return x
+
+
+def _eaton_abscissa(s: FlowState) -> float:
+    """Abscissa of Eaton's friction chart, 0.057 (W_g W_m)^0.5 / (μ_g d^2.25), field units."""
+    f = to_field(s)
+    return 0.057 * RE_FIELD * math.sqrt(f.wg * (f.wl + f.wg)) / (f.mu_g * float(f.d**2.25))
+
+
+@pytest.mark.parametrize(
+    ("vsl", "vsg", "curve", "x_end"),
+    [
+        (2.0, 0.02, (True, True), 100.0),  # X = 470
+        (0.6, 0.0007, (True, False), 100.0),  # X = 1,130: where single-phase flow takes over
+        (1e-4, 30.0, (False, True), 0.01),  # X = 0.00084
+    ],
+)
+def test_lockhart_martinelli_is_continued_beyond_the_chart(
+    vsl: float, vsg: float, curve: tuple[bool, bool], x_end: float
+) -> None:
+    """Chisholm's form, φ_L² = 1 + C/X + 1/X², from the end of the chart (#73)."""
+    s = _state(vsl, vsg)
+    x, _, re_l, re_g = hu.martinelli_parameter(to_field(s))
+    assert (re_l > lm._RE_VISCOUS, re_g > lm._RE_VISCOUS) == curve
+    liquid_end = x_end == 100.0
+    assert x > x_end if liquid_end else x < x_end
+    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+        r = get_correlation("lockhart_martinelli")(s)
+    dp_l, dp_g = _alone(s)
+    c = (lm._phi_l2(curve, x_end) - 1.0 - 1.0 / x_end**2) * x_end  # meets the fit at the end
+    assert r.friction == pytest.approx(dp_l * (1.0 + c / x + 1.0 / x**2), rel=1e-9)
+    # Between the phase that is left and the end of the chart (φ_g² = X² φ_L² at the gas end).
+    alone = dp_l if liquid_end else dp_g
+    at_end = lm._phi_l2(curve, x_end) * (1.0 if liquid_end else x_end**2)
+    assert 1.0 < r.friction / alone < at_end
+    assert r.acceleration == 0.0
+
+
+@pytest.mark.parametrize(
+    ("vsl", "x_end", "kw"),
+    [
+        (5.0, 100.0, {}),  # both turbulent
+        (0.6, 100.0, {"mu_g": 1.0e-4}),  # turbulent liquid, viscous gas
+        (0.018, 100.0, {"mu_l": 0.01, "rho_g": 1.2}),  # both viscous
+        (0.05, 0.01, {}),  # both turbulent
+        (1e-3, 0.01, {}),  # viscous liquid, turbulent gas
+    ],
+)
+def test_lockhart_martinelli_is_continuous_at_the_ends_of_the_chart(
+    vsl: float, x_end: float, kw: dict[str, float]
+) -> None:
+    vsg = _vsg_where(x_end, _martinelli_x, vsl, **kw)  # X falls as the gas velocity rises
+    inside, outside = (1.0 + 1e-6, 1.0 - 1e-6) if x_end == 100.0 else (1.0 - 1e-6, 1.0 + 1e-6)
+    a = get_correlation("lockhart_martinelli")(_state(vsl, vsg * inside, **kw))  # no warning
+    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+        b = get_correlation("lockhart_martinelli")(_state(vsl, vsg * outside, **kw))
+    assert b.friction == pytest.approx(a.friction, rel=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("vsl", "vsg", "liquid"), [(0.6, 1e-9, True), (0.02, 1e-9, True), (1e-9, 30.0, False)]
+)
+def test_lockhart_martinelli_tends_to_a_phase_alone(vsl: float, vsg: float, liquid: bool) -> None:
+    """As a phase vanishes the friction gradient becomes that of the other one alone."""
+    s = _state(vsl, vsg)
+    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+        r = get_correlation("lockhart_martinelli")(s)
+    dp_l, dp_g = _alone(s)
+    assert r.friction == pytest.approx(dp_l if liquid else dp_g, rel=1e-3)
+    assert r.friction > (dp_l if liquid else dp_g)
+
+
+def _log_uniform(lo: float, hi: float) -> st.SearchStrategy[float]:
+    return st.floats(math.log(lo), math.log(hi)).map(math.exp)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    vsl=_log_uniform(1e-7, 10.0),
+    vsg=_log_uniform(1e-7, 60.0),
+    p=_log_uniform(2e5, 2e7),
+    mu_l=_log_uniform(3e-4, 0.3),
+    d=_log_uniform(0.025, 0.5),
+)
+def test_lockhart_martinelli_friction_is_above_that_of_the_two_phases_alone(
+    vsl: float, vsg: float, p: float, mu_l: float, d: float
+) -> None:
+    """On the chart and beyond it, on every curve: ``(dp/dL)_L + C sqrt(...) + (dp/dL)_g``.
+
+    The constant of that form is 5 to 20 in Chisholm's paper for the whole curves; the
+    four fits and what continues them have 4.3 to 66. Held at the end of the chart, the
+    liquid multiplier let the friction gradient fall below that of the gas alone as the
+    liquid vanished.
+    """
+    s = _state(vsl, vsg, p, mu_l=mu_l, diameter=d)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = get_correlation("lockhart_martinelli")(s)
+    dp_l, dp_g = _alone(s)
+    assert 4.0 < (r.friction - dp_l - dp_g) / math.sqrt(dp_l * dp_g) < 67.0
+
+
+HANDOVER = [(0.062, 0.5, 2e-3), (0.062, 0.05, 50e-3), (0.1, 1.5, 5e-3), (0.4, 0.3, 2e-3)]
+"""Diameter (m), mixture velocity (m/s) and liquid viscosity (Pa·s) of four flows."""
+
+
+def _handover(d: float, vm: float, mu_l: float, lam: float) -> FlowState:
+    """A flow with the no-slip liquid fraction ``lam`` in a smooth, level pipe at 5 MPa."""
+    return _state(
+        vm * lam, vm * (1.0 - lam), 5.0e6, rho_g=40.0, mu_l=mu_l, mu_g=1.3e-5, diameter=d,
+        roughness=0.0,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(("d", "vm", "mu_l"), HANDOVER)
+def test_lockhart_martinelli_meets_single_phase_liquid(d: float, vm: float, mu_l: float) -> None:
+    """Where single-phase flow takes over, at a no-slip liquid fraction of 0.999 (#73).
+
+    The friction gradient was 2.6 to 2.8 times that of the liquid there, with the
+    multiplier held at the end of the chart.
+    """
+    liquid = pressure_gradient(_handover(d, vm, mu_l, 0.9991), method="lockhart_martinelli")
+    assert liquid.regime is FlowRegime.LIQUID
+    assert liquid == single_phase_gradient(_handover(d, vm, mu_l, 0.9991))
+    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+        r = pressure_gradient(_handover(d, vm, mu_l, 0.9989), method="lockhart_martinelli")
+    assert r.friction == pytest.approx(liquid.friction, rel=0.03)
+    assert r.friction > liquid.friction
+    assert r.holdup == 1.0
+
+
+def test_eaton_below_its_friction_chart_uses_the_homogeneous_friction() -> None:
+    """The chart starts at an abscissa of 4,000; below it the mixture's Moody factor (#73)."""
+    s = _state(0.6, 0.0007)
+    assert 2000.0 < _eaton_abscissa(s) < 4000.0
+    with pytest.warns(CorrelationRangeWarning, match="below the chart"):
+        r = get_correlation("eaton")(s)
+    f = moody_friction_factor(s.rho_ns * s.vm * s.diameter / s.mu_ns, s.relative_roughness)
+    assert r.friction == pytest.approx(f * s.rho_ns * s.vm**2 / (2.0 * s.diameter), rel=1e-10)
+    # Nearly the friction of the liquid alone: 260 times it with the first point held.
+    assert r.friction == pytest.approx(single_phase_gradient(_state(s.vm, 0.0)).friction, rel=5e-3)
+    assert r.holdup == hu.eaton(s)
+
+
+@pytest.mark.parametrize(("d", "vm", "mu_l"), [HANDOVER[1], HANDOVER[3]])
+def test_eaton_meets_single_phase_liquid_below_its_chart(d: float, vm: float, mu_l: float) -> None:
+    """Flows that reach single-phase liquid below the chart: 5.8 and 339 times before (#73)."""
+    liquid = pressure_gradient(_handover(d, vm, mu_l, 0.9991), method="eaton")
+    assert liquid.regime is FlowRegime.LIQUID
+    with pytest.warns(CorrelationRangeWarning, match="below the chart"):
+        r = pressure_gradient(_handover(d, vm, mu_l, 0.9989), method="eaton")
+    assert r.friction == pytest.approx(liquid.friction, rel=5e-3)
+
+
+def test_eaton_on_the_straight_line_of_its_chart_warns() -> None:
+    """Brill & Beggs (1991), Fig. 4.1 and pp. 4-35, 4-37: the line that is "probably incorrect"."""
+    s = _state(0.6, 0.02)
+    x = _eaton_abscissa(s)
+    assert 4000.0 < x < 5.0e4
+    with pytest.warns(CorrelationRangeWarning, match="on its straight line"):
+        r = get_correlation("eaton")(s)
+    # The chart as it is drawn: a straight line on log-log axes from (4,000; 7.05) to (5×10⁴; 0.1).
+    group = 10.0 ** (0.848 - 1.848 / 1.097 * (math.log10(x) - 3.602))
+    f = group / (s.mass_flow_liquid / (s.mass_flow_liquid + s.mass_flow_gas)) ** 0.1
+    assert r.friction == pytest.approx(f * s.rho_ns * s.vm**2 / (2.0 * s.diameter), rel=1e-9)
+    moody = moody_friction_factor(s.rho_ns * s.vm * s.diameter / s.mu_ns, s.relative_roughness)
+    assert 20.0 < f / moody < 30.0
+
+
+def test_eaton_friction_jumps_where_its_chart_begins() -> None:
+    """The first point of the chart has a factor of 7: some 250 times a Moody factor."""
+    vsl = 0.6
+    vsg = _vsg_where(10.0**3.602, _eaton_abscissa, vsl)  # the abscissa rises with the gas rate
+    with pytest.warns(CorrelationRangeWarning, match="below the chart"):
+        below = get_correlation("eaton")(_state(vsl, vsg * (1.0 - 1e-6)))
+    with pytest.warns(CorrelationRangeWarning, match="on its straight line"):
+        above = get_correlation("eaton")(_state(vsl, vsg * (1.0 + 1e-6)))
+    s = _state(vsl, vsg)
+    moody = moody_friction_factor(s.rho_ns * s.vm * s.diameter / s.mu_ns, s.relative_roughness)
+    lr = s.mass_flow_liquid / (s.mass_flow_liquid + s.mass_flow_gas)
+    assert above.friction / below.friction == pytest.approx(10.0**0.848 / lr**0.1 / moody, rel=1e-4)
+    assert 200.0 < above.friction / below.friction < 300.0
+
+
+def test_eaton_on_the_curves_of_its_chart_does_not_warn() -> None:
+    s = _state(0.6, 3.0)
+    assert 7.0e4 < _eaton_abscissa(s) < 2.0e6
+    get_correlation("eaton")(s)  # warnings are errors in the test suite
+
+
+def test_eaton_above_its_friction_chart_uses_the_end_of_the_curve() -> None:
+    s = _state(3.0, 40.0, 6.0e6)
+    assert _eaton_abscissa(s) > 2.0e6
+    with pytest.warns(CorrelationRangeWarning, match="above the chart"):
+        r = get_correlation("eaton")(s)
+    # The last point of the curve of the 4 in. pipe, which this one is.
+    f = 10.0**-1.9130 / (s.mass_flow_liquid / (s.mass_flow_liquid + s.mass_flow_gas)) ** 0.1
+    assert r.friction == pytest.approx(f * s.rho_ns * s.vm**2 / (2.0 * s.diameter), rel=1e-5)

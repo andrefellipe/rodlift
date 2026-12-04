@@ -18,7 +18,8 @@ indifferent to the units).
   ``q = C (p_r² − p_wf²)^n``, fitted to multi-rate tests.
 * :class:`CompositeIPR` — Brown's composite curve for oil and water (constant
   productivity index above the bubble point, Vogel below it, weighted by the water cut)
-  as given by Takacs [Takacs2015]_ Eqs. 2.53-2.62; with no water it is the usual
+  as given by Takacs [Takacs2015]_ Eqs. 2.53-2.62, with the slope of its last interval
+  taken as the derivative of the curve where it begins; with no water it is the usual
   combination of a constant productivity index and Vogel's curve for undersaturated
   reservoirs.
 * :class:`WigginsIPR` — Wiggins' [Wiggins1994]_ separate generalized curves for oil and
@@ -33,6 +34,10 @@ References
    drive wells." *J. Pet. Technol.*, 20(1), 83-92.
 .. [Standing1970] Standing, M.B. (1970). "Inflow performance relationships for damaged
    wells producing by solution-gas drive." *J. Pet. Technol.*, 22(11), 1399-1400.
+.. [LekiaEvans1990] Lekia, S.D.L. and Evans, R.D. (1990). "Generalized inflow
+   performance relationship for stimulated wells." *J. Can. Pet. Technol.*, 29(6).
+   doi:10.2118/90-06-07. Not available to us but for the introduction that its public
+   record gives.
 .. [Fetkovich1973] Fetkovich, M.J. (1973). "The isochronal testing of oil wells." Paper
    SPE 4529, 48th SPE Annual Fall Meeting, Las Vegas.
 .. [Wiggins1994] Wiggins, M.L. (1994). "Generalized inflow performance relationships for
@@ -46,6 +51,7 @@ References
 from __future__ import annotations
 
 import math
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol, overload
@@ -54,7 +60,7 @@ import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
     "CompositeIPR",
@@ -358,8 +364,11 @@ class VogelIPR:
     ideal to the actual drawdown; below 1 for a damaged well, above 1 for a stimulated
     one) flows like an undamaged well at the pressure ``p_r − FE (p_r − p_wf)``
     [Standing1970]_. ``FE = 1`` is Vogel's curve. For ``FE > 1`` and pressures where
-    ``x'`` would be negative, Standing's curves give no values; the rate is then held at
-    ``q_max``.
+    ``x'`` would be negative, below ``p_r (1 − 1/FE)``, Standing's curves give no values;
+    the rate is then held at ``q_max``. A well test in that zone cannot place the curve:
+    :meth:`from_test` warns of it. (Harrison's extension of the curves to those
+    pressures is an unpublished work, reported to underpredict the rates
+    [LekiaEvans1990]_, and is not implemented.)
 
     Attributes
     ----------
@@ -423,10 +432,29 @@ class VogelIPR:
         VogelIPR
             Relationship whose curve passes through the test point (``max_rate_undamaged`` in
             m³/s).
+
+        Warns
+        -----
+        CorrelationRangeWarning
+            If ``flow_efficiency`` is above 1 and the test pressure is below
+            ``reservoir_pressure (1 − 1/flow_efficiency)``, where Standing's curve has
+            no values and the rate is held at its maximum. The fitted maximum rate is
+            then the test rate, whatever the test pressure: the well gives more than
+            that at a lower pressure, and less than the curve says at a higher one.
         """
         x = _check_test(reservoir_pressure, rate, pressure)
         require_finite("flow_efficiency", flow_efficiency, positive=True)
-        u = _vogel(max(1.0 - flow_efficiency * (1.0 - x), 0.0))
+        equivalent = 1.0 - flow_efficiency * (1.0 - x)
+        if equivalent < -1e-12:
+            warnings.warn(
+                f"the test pressure is {x:.3g} of the reservoir pressure, and Standing's "
+                f"curve for a flow efficiency of {flow_efficiency:.3g} has no values below "
+                f"{1.0 - 1.0 / flow_efficiency:.3g} of it; the rate is held at its maximum "
+                "there, so the fitted maximum rate is the test rate",
+                CorrelationRangeWarning,
+                stacklevel=2,
+            )
+        u = _vogel(max(equivalent, 0.0))
         return cls(reservoir_pressure, rate / u, flow_efficiency)
 
     def _equivalent(self, x: float) -> float:
@@ -619,7 +647,7 @@ class CompositeIPR:
       the water cut ``f_w`` weighting the straight line and Vogel's curve below the
       bubble point.
     * Above ``q_o,max`` a straight line continues with the slope of the curve at
-      ``q_o,max`` down to ``p_wf = 0``.
+      ``q_o,max``, ``(f_w + 9 f_o)/J``, down to ``p_wf = 0`` (see :attr:`slope`).
 
     With no water it is the usual combination of a constant productivity index above the
     bubble point and Vogel's curve below it. If the reservoir pressure is below the bubble
@@ -726,9 +754,17 @@ class CompositeIPR:
 
     @property
     def slope(self) -> float:
-        """Pressure drop per unit rate beyond ``q_o,max`` (Takacs Eq. 2.59), Pa/(m³/s)."""
-        qmax = self.max_oil_rate
-        return self._curve(0.999 * qmax) / (0.001 * qmax) - self._curve(qmax) / (0.001 * qmax)
+        """Pressure drop per unit rate beyond ``q_o,max``, Pa/(m³/s).
+
+        The slope of the curve of Eq. 2.54 where it ends, at ``q_o,max``:
+        ``(f_w + 9 f_o)/J``, so that the slope of the composite curve has no jump there.
+        Takacs' Eq. 2.59 takes the same slope numerically, as the secant of that curve
+        over the last 0.1 % of ``q_o,max``. The secant is 2 % lower in his Example 2.15
+        (8.22 against 8.40 psi/bpd), and lower the further the reservoir pressure is
+        above the bubble point: 8 % in its oil term at three times the bubble point and
+        21 % at ten times, and beyond 556 times it reaches across the bubble point.
+        """
+        return (9.0 - 8.0 * self.water_cut) / self.productivity_index
 
     @property
     def max_rate(self) -> float:

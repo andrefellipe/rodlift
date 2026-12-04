@@ -9,7 +9,8 @@ Oil density and the split of the gas into free and dissolved gas follow Brill an
 Mukherjee [BrillMukherjee1999]_, Secs. B.3.3-B.3.4 (Eqs. B-30 to B-35), also given by
 Brill and Beggs [BrillBeggs1991]_, Secs. 2.9-2.10, pp. 2-28 to 2-30. Above the bubble
 point the oil is compressed by the integral of its compressibility ([Trube1957]_,
-[SpiveyValkoMcCain2007]_; see :meth:`BlackOil.properties`).
+[SpiveyValkoMcCain2007]_), which is not taken below that of the gas-free oil
+([McCain1991]_, [Burgess2018]_, [Sharma1990]_; see :meth:`BlackOil.properties`).
 
 References
 ----------
@@ -23,19 +24,30 @@ References
    "Applications of the coefficient of isothermal compressibility to various reservoir
    situations with new correlations for each situation." *SPE Reservoir Evaluation &
    Engineering*, 10(1), 43-49. https://doi.org/10.2118/96415-PA
+.. [McCain1991] McCain, W.D. Jr. (1991). "Reservoir-fluid property correlations: state
+   of the art." *SPE Reservoir Engineering*, 6(2), 266-272.
+   https://doi.org/10.2118/18571-PA
+.. [Burgess2018] Burgess, W.A., Bamgbade, B.A. and Gamwo, I.K. (2018). "Experimental and
+   predictive PC-SAFT modeling results for density and isothermal compressibility for
+   two crude oil samples at elevated temperatures and pressures." *Fuel*, 218, 385-395.
+   Accepted manuscript: https://www.osti.gov/biblio/1419429
+.. [Sharma1990] Sharma, G.D. (1990). *Development of Effective Gas Solvents Including
+   Carbon Dioxide for the Improved Recovery of West Sak Oil*. Final report
+   DOE/FE/61114-2, University of Alaska Fairbanks (Tables 2 and 3).
+   https://www.osti.gov/biblio/6934663
 """
 
 from __future__ import annotations
 
 import math
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Final
 
 import numpy as np
 
 from rodlift import units
-from rodlift._interp import interp1
+from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
@@ -61,10 +73,18 @@ AIR_DENSITY_STANDARD: Final = (
 """Density of air at standard conditions (ideal gas), kg/m³."""
 
 _MIN_GAS_SG: Final = 0.56
-"""Lower bound for free and dissolved gas gravity (pure methane is ≈0.554)."""
+"""Lower bound for the gravity of the hydrocarbons in the free and in the dissolved gas
+(pure methane is ≈0.554)."""
+_NO_FREE_GAS: Final = 1e-12
+"""Fraction of the produced gas below which the free gas is taken as none: what is left
+of it by rounding when all the gas is in solution in the oil and in the water."""
 _TABLE_GOR_TOLERANCE: Final = 0.01
 """Relative difference between a PVT table's Rs at its bubble point and the producing
 GOR above which the two are reported as inconsistent."""
+_TABLE_BO_RISE: Final = 1e-9
+"""Relative rise of a PVT table's Bo between two pressures above its bubble point from
+which the table is reported: an undersaturated oil is compressed, and anything above
+rounding is a rise."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +153,19 @@ class PVTTable:
     :meth:`BlackOil.properties`). Rs is never taken below zero nor above the producing
     GOR of the fluid.
 
+    Between the bubble point and the last row the compressibility of the oil is the
+    slope of the table, ``−(1/Bo) dBo/dp`` of the interpolated Bo: constant but for the
+    change of Bo between two rows, and with a step at each row. The pump chamber of
+    :func:`rodlift.rodpump.simulate` compresses an oil taken in above the bubble point
+    along the same volumes.
+
+    The rows above the bubble point should be those of the undersaturated oil, whose
+    volume factor falls with pressure, and the table should have a row at the bubble
+    point: Bo is interpolated across it otherwise, and its peak is cut off. A table whose
+    Bo rises above its bubble point is reported with a
+    :class:`~rodlift.exceptions.RodliftWarning` when it is created; it is used as given,
+    with a negative compressibility where Bo rises.
+
     Attributes
     ----------
     pressure
@@ -165,11 +198,36 @@ class PVTTable:
             msg = f"PVTTable.rs must not be negative, got {min(self.rs)!r}"
             raise InvalidInputError(msg)
         require_finite("PVTTable.bubble_point", self.bubble_point, positive=True)
+        # Above the bubble point the rows are those of an oil that is only compressed.
+        order = np.argsort(self.pressure)
+        rows = np.asarray(self.pressure, dtype=float)[order]
+        above = rows > self.bubble_point
+        pressure = np.concatenate(([self.bubble_point], rows[above]))
+        bo = np.concatenate(
+            (
+                [float(interp1(self.bubble_point, self.pressure, self.bo))],
+                np.asarray(self.bo, dtype=float)[order][above],
+            )
+        )
+        rising = np.flatnonzero(np.diff(bo) > _TABLE_BO_RISE * bo[:-1])
+        if rising.size:
+            k = int(rising[0])
+            warnings.warn(
+                f"PVTTable.bo rises with pressure above the bubble point, from {bo[k]:.6g} "
+                f"at {pressure[k]:.6g} Pa to {bo[k + 1]:.6g} at {pressure[k + 1]:.6g} Pa. "
+                "Rows above the bubble point are taken as those of the undersaturated oil, "
+                "whose volume factor falls with pressure: check the bubble point and the "
+                "rows, and give the table a row at the bubble point",
+                RodliftWarning,
+                stacklevel=3,
+            )
 
 
 @dataclass(frozen=True, slots=True, eq=False)
 class FluidProperties:
     """Phase properties at one or more (pressure, temperature) states. SI units.
+
+    A state whose pressure or temperature is NaN or infinite has NaN in every field.
 
     Attributes
     ----------
@@ -181,10 +239,11 @@ class FluidProperties:
         Oil formation volume factor, m³/m³.
     oil_compressibility
         Isothermal compressibility of the undersaturated oil, ``−(1/Bo) dBo/dp``, 1/Pa:
-        the correlation's value at the pressure, taken as zero where the fit is
-        negative, joined to the compressibility of a dead oil for an oil with little or
-        no gas (see :meth:`BlackOil.properties`). It is the slope of ``bo`` above the
-        bubble point (with a :class:`PVTTable`, beyond its last row). NaN where the oil
+        the correlation's value at the pressure, not taken below the compressibility of
+        the gas-free (dead) oil, and joined to it for an oil with little or no gas (see
+        :meth:`BlackOil.properties`). With a :class:`PVTTable` it is the slope of the
+        table between the bubble point and the last row, and that value beyond. It is
+        the slope of ``bo`` at every pressure above the bubble point. NaN where the oil
         is saturated.
     dead_oil_viscosity, oil_viscosity
         Dead-oil and in-situ oil viscosity, Pa·s.
@@ -197,9 +256,11 @@ class FluidProperties:
     water_viscosity
         Water viscosity, Pa·s.
     water_density
-        In-situ water density, kg/m³.
+        In-situ water density, kg/m³, with the gas in solution in the water.
     free_gas_sg, dissolved_gas_sg
-        Specific gravities (air = 1) of the free gas and of the gas dissolved in oil.
+        Specific gravities (air = 1) of the free gas and of the gas in solution in the
+        oil and in the water. Both are that of the produced gas where there is no free
+        gas.
     z
         Free-gas compressibility factor.
     bg
@@ -238,15 +299,20 @@ class BlackOil:
     api
         Stock-tank oil gravity, °API.
     gas_sg
-        Specific gravity (air = 1) of the total gas liberated from the oil.
+        Specific gravity (air = 1) of the total gas liberated from the oil, with its
+        non-hydrocarbon components.
     gor
         Producing gas-oil ratio, standard m³ of gas per standard m³ of oil.
     water_cut
-        Water fraction of the produced liquid at standard conditions (0-1).
+        Water fraction of the produced liquid at standard conditions, from 0 to 1. With
+        1 the fluid is water alone: it produces no gas (``gor`` is per volume of oil),
+        and the properties of the oil and of the gas are reported for completeness
+        only, without their range warnings.
     water_sg
         Water specific gravity (pure water = 1).
     y_n2, y_co2, y_h2s
-        Mole fractions of non-hydrocarbon gases.
+        Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas. The
+        free gas has the same fractions at every pressure.
     separator
         Separator conditions at which ``gas_sg`` was measured.
     correlations
@@ -271,9 +337,25 @@ class BlackOil:
     Raises
     ------
     InvalidInputError
-        If a value is outside its range; or if ``viscosity_reference`` or ``pour_point``
-        does not match the dead-oil viscosity method of ``correlations`` (missing where
-        the method needs it, or given where the method would not use it).
+        If a value is outside its range; if the fluid produces gas and its
+        non-hydrocarbon components alone weigh as much as the gas or more
+        (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``); or if
+        ``viscosity_reference`` or ``pour_point`` does not match the dead-oil viscosity
+        method of ``correlations`` (missing where the method needs it, or given where
+        the method would not use it).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the fluid produces gas and the hydrocarbon part of that gas is lighter than
+        methane: ``gas_sg`` is the gravity of the whole gas, and the gravity of the
+        hydrocarbons alone given with the fractions of the other components has their
+        weight taken off twice (see
+        :func:`rodlift.pvt.gas.pseudo_critical_properties`). It is said once, here, and
+        not at each evaluation.
+    RodliftWarning
+        If the Rs of ``pvt_table`` at its bubble point and ``gor`` differ by more than
+        1 %.
 
     Examples
     --------
@@ -329,12 +411,15 @@ class BlackOil:
         ):
             msg = "y_n2, y_co2 and y_h2s must be in [0, 1) and sum to less than 1"
             raise InvalidInputError(msg)
-        if not 0.0 <= self.water_cut < 1.0:
-            msg = "water_cut must be in [0, 1)"
+        if not 0.0 <= self.water_cut <= 1.0:
+            msg = "water_cut must be in [0, 1]"
             raise InvalidInputError(msg)
         if self.gor < 0.0:
             msg = "gor must be non-negative"
             raise InvalidInputError(msg)
+        if self._produces_gas:
+            composition = (as_array(x) for x in (self.gas_sg, *impurities))
+            _gas._check_hydrocarbon_sg(_gas._hydrocarbon_sg(*composition), stacklevel=4)
         self._check_viscosity_data()
         if self.pvt_table is not None:
             tab = self.pvt_table
@@ -393,6 +478,33 @@ class BlackOil:
     def oil_sg(self) -> float:
         """Stock-tank oil specific gravity (water = 1)."""
         return 141.5 / (131.5 + self.api)
+
+    @property
+    def _produces_oil(self) -> bool:
+        """Whether there is oil in the produced liquid (it is not water alone)."""
+        return self.water_cut < 1.0
+
+    @property
+    def _produces_gas(self) -> bool:
+        """Whether the fluid produces gas: the GOR is per volume of oil."""
+        return self.gor > 0.0 and self._produces_oil
+
+    @property
+    def _lightest_gas_sg(self) -> float:
+        """Gravity of the lightest gas that the fluid can hold, free or in solution.
+
+        Brill & Mukherjee (1999), Eqs. B-33 and B-34, and Brill & Beggs (1991), p. 2-28,
+        bound the gravity of the free and of the dissolved gas below by 0.56, that of
+        methane, the lightest component of a natural gas. :meth:`properties` gives the
+        free gas the non-hydrocarbon fractions of the produced gas, so the bound is on
+        its hydrocarbons: ``0.56 (1 − Σy) + 0.967 y_N2 + 1.52 y_CO2 + 1.18 y_H2S``,
+        which is 0.56 without them (0.635 with 2 % N₂, 5 % CO₂ and 3 % H₂S). A produced
+        gas lighter than that cannot be split into a lighter and a heavier gas within
+        the bounds: its own gravity is then the bound, and both parts have it.
+        """
+        y = self.y_n2 + self.y_co2 + self.y_h2s
+        inert = float(_gas._inert_sg(self.y_n2, self.y_co2, self.y_h2s))
+        return min(_MIN_GAS_SG * (1.0 - y) + inert, self.gas_sg)
 
     def bubble_point(self, temperature: ArrayLike) -> FloatOrArray:
         """Bubble-point pressure of the oil at the producing GOR, Pa.
@@ -478,21 +590,30 @@ class BlackOil:
         return co, integral
 
     def _rs_bo_table(
-        self, tab: PVTTable, p: FloatArray, t: FloatArray, pb: FloatArray
+        self, tab: PVTTable, p: FloatArray, t: FloatArray, pb: FloatArray, *, stacklevel: int = 5
     ) -> tuple[FloatArray, ...]:
-        """Rs, Bo and co from laboratory data (see :class:`PVTTable`)."""
+        """Rs, Bo and co from laboratory data (see :class:`PVTTable`).
+
+        ``stacklevel`` is the one that points at the caller of :meth:`properties`. The
+        pump chamber takes the Bo of an oil admitted above the bubble point from here.
+        """
         saturated = p < pb
         # Rs is held at its bubble-point value, within what the fluid produces.
         rs = np.clip(interp1(np.minimum(p, pb), tab.pressure, tab.rs), 0.0, self.gor)
         # Bo: the table up to its last row or the bubble point, whichever is higher;
         # beyond that the oil is compressed from there, as on the correlation path.
         p_top = np.maximum(pb, max(tab.pressure))
-        bo_top = interp1(np.minimum(p, p_top), tab.pressure, tab.bo)
+        beyond = p >= p_top
+        measured = np.minimum(p, p_top)
+        bo_top = interp1(measured, tab.pressure, tab.bo)
         rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
         co, compression = self._undersaturated_co(
-            p, p_top, pb, t, rs_b, bool(np.any(~saturated)), stacklevel=5
+            p, p_top, pb, t, rs_b, bool(np.any(beyond)), stacklevel=stacklevel
         )
         bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
+        # Up to the last row the oil follows the measured volumes, and its
+        # compressibility is their slope; the correlation's is that of ``bo`` beyond.
+        co = np.where(beyond, co, -interp1_slope(measured, tab.pressure, tab.bo) / bo_top)
         return rs, bo, np.where(saturated, np.nan, co)
 
     def _rs_bo(self, p: FloatArray, t: FloatArray, pb: FloatArray) -> tuple[FloatArray, ...]:
@@ -548,60 +669,74 @@ class BlackOil:
         balance ``γ_gf = (R_p γ_gt − R_s γ_gd)/(R_p − R_s)`` (Eq. B-35) and must satisfy
         ``γ_gt ≥ γ_gf ≥ 0.56`` (Eq. B-34). Brill & Beggs (1991), pp. 2-28 to 2-29, give
         the same bounds and balance. Here the dissolved gas also includes the gas in
-        solution in water (R_w).
+        solution in water (R_w), which has the gravity γ_gd too, and the bound of 0.56,
+        the gravity of methane, is that of methane with the non-hydrocarbon components
+        of the fluid, γ_min (:attr:`_lightest_gas_sg`).
 
         Neither book gives an upper bound on γ_gd, so Katz's value can make
-        ``R_s γ_gd > R_p γ_gt − 0.56 (R_p − R_s)``: Eq. B-35 then yields γ_gf < 0.56,
-        and clipping γ_gf to 0.56 would create gas mass. It also makes the oil density
+        ``R_s γ_gd > R_p γ_gt − γ_min (R_p − R_s)``: Eq. B-35 then yields γ_gf < γ_min,
+        and clipping γ_gf to γ_min would create gas mass. It also makes the oil density
         of Eq. B-30 (with γ_gd) jump at the bubble point, where Eq. B-31 uses γ_gt. To
         satisfy Eqs. B-33 to B-35 together, γ_gd is limited to the largest value for
-        which Eq. B-35 gives γ_gf ≥ 0.56. That limit tends to γ_gt as R_s → R_p, so γ_gd
-        and the oil density are continuous at the bubble point. (γ_gf may still step
-        there: just below pb the vanishing first gas is the lightest allowed, above pb
-        there is no free gas and γ_gt is reported.) If γ_gt < 0.56 the bounds cannot
-        all hold; γ_gd = γ_gt is then used, which conserves mass.
+        which Eq. B-35 gives γ_gf ≥ γ_min. That limit tends to γ_gt as R_s → R_p, so
+        γ_gd and the oil density are continuous at the bubble point. (γ_gf may still
+        step there: just below pb the vanishing first gas is the lightest allowed, above
+        pb there is no free gas and γ_gt is reported.) Where there is no free gas, above
+        the bubble point or where the water holds what the oil does not, all the gas is
+        in solution with the gravity γ_gt, which is reported for both.
         """
         fw = self.water_cut
         fo = 1.0 - fw
         sgg = self.gas_sg
+        light = self._lightest_gas_sg
         total = fo * self.gor  # total gas, per unit of produced liquid
         dissolved = rs * fo + rw * fw  # gas in solution in oil and water
         free = total - dissolved
         sggd = as_array(_oil.dissolved_gas_sg_katz(self.api, rs))
-        # Eq. B-33: γ_gd ≥ γ_gt and γ_gd ≥ 0.56.
-        sggd = np.maximum(np.maximum(sggd, sgg), _MIN_GAS_SG)
-        # Material-balance limit so that Eq. B-35 gives γ_gf ≥ 0.56 (Eq. B-34).
+        # Eq. B-33: γ_gd ≥ γ_gt, which is not below γ_min.
+        sggd = np.maximum(sggd, sgg)
+        # Material-balance limit so that Eq. B-35 gives γ_gf ≥ γ_min (Eq. B-34).
         safe = np.where(dissolved > 0.0, dissolved, 1.0)
-        sggd_max = np.where(dissolved > 0.0, (total * sgg - _MIN_GAS_SG * free) / safe, np.inf)
+        sggd_max = np.where(dissolved > 0.0, (total * sgg - light * free) / safe, np.inf)
         sggd = np.minimum(sggd, np.maximum(sggd_max, sgg))
         num = total * sgg - dissolved * sggd
-        den = np.where(free <= 0.0, 1.0, free)
-        # Eq. B-34: γ_gt ≥ γ_gf ≥ 0.56. Given the limit above this only guards round-off,
-        # except for γ_gt < 0.56.
-        sggf = np.maximum(np.minimum(num / den, sgg), _MIN_GAS_SG)
-        all_dissolved = rs >= self.gor
-        sggf = np.where(all_dissolved, sgg, sggf)
-        sggd = np.where(all_dissolved, sgg, sggd)
+        no_free = free <= _NO_FREE_GAS * total
+        den = np.where(no_free, 1.0, free)
+        # Eq. B-34: γ_gt ≥ γ_gf ≥ γ_min. Given the limit above this only guards round-off.
+        sggf = np.maximum(np.minimum(num / den, sgg), light)
+        sggf = np.where(no_free, sgg, sggf)
+        sggd = np.where(no_free, sgg, sggd)
         return sggf, sggd
 
     def _oil_viscosity(
         self, p: FloatArray, t: FloatArray, pb: FloatArray, rs: FloatArray
     ) -> tuple[FloatArray, FloatArray]:
+        """Dead-oil and in-situ oil viscosity.
+
+        The range warnings of the correlations are issued again from here, so that they
+        point at the caller of :meth:`properties` and not into the package.
+        """
         c = self.correlations
-        mu_od = as_array(
-            _oil.dead_oil_viscosity(
-                t,
-                self.api,
-                method=c.dead_oil_viscosity,
-                pour_point=self.pour_point,
-                reference=self.viscosity_reference,
-                kinematic=self.viscosity_reference_kinematic,
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", CorrelationRangeWarning)
+            mu_od = as_array(
+                _oil.dead_oil_viscosity(
+                    t,
+                    self.api,
+                    method=c.dead_oil_viscosity,
+                    pour_point=self.pour_point,
+                    reference=self.viscosity_reference,
+                    kinematic=self.viscosity_reference_kinematic,
+                )
             )
-        )
-        mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
-        mu = as_array(
-            _oil.undersaturated_oil_viscosity(mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
-        )
+            mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
+            mu = as_array(
+                _oil.undersaturated_oil_viscosity(
+                    mu_sat, p, pb, method=c.undersaturated_oil_viscosity
+                )
+            )
+        for w in caught:
+            warnings.warn(w.message, w.category, stacklevel=3)
         return mu_od, mu
 
     def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
@@ -628,15 +763,17 @@ class BlackOil:
 
         ``Bo = Bob exp(−∫ co dp)``, integrated from ``pb`` to the pressure,
 
-        or from the last row of a :class:`PVTTable`. ``oil_compressibility`` is then the
-        slope of ``bo``. With Vazquez and Beggs' ``co = A/p`` this is ``Bob (pb/p)**A``;
-        Trube's chart is integrated exactly, cell by cell. Brill and Beggs
-        [BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee [BrillMukherjee1999]_
-        (Eqs. B-16 and B-19) approximate it by ``Bob exp[co (pb − p)]``, with ``co`` at
-        the pressure itself, for a compressibility that can be considered constant; for
-        ``co = A/p`` that exponent is ``(1 − pb/p)/ln(p/pb)`` of the integral (0.82 at
-        1.5 ``pb``), and the exponential form needs a compressibility averaged over the
-        pressures [SpiveyValkoMcCain2007]_.
+        or from the last row of a :class:`PVTTable`, up to which Bo is the table's and
+        ``co`` its slope. ``oil_compressibility`` is then the slope of ``bo`` at every
+        pressure above the bubble point. With Vazquez and Beggs' ``co = A/p`` this is
+        ``Bob (pb/p)**A``; Trube's chart is integrated exactly, cell by cell. Brill and
+        Beggs [BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee
+        [BrillMukherjee1999]_ (Eqs. B-16 and B-19) approximate it by
+        ``Bob exp[co (pb − p)]``, with ``co`` at the pressure itself, for a
+        compressibility that can be considered constant; for ``co = A/p`` that exponent
+        is ``(1 − pb/p)/ln(p/pb)`` of the integral (0.82 at 1.5 ``pb``), and the
+        exponential form needs a compressibility averaged over the pressures
+        [SpiveyValkoMcCain2007]_.
 
         The correlations were fitted to oils with gas, at pressures above their lowest
         one, ``p_low``: 126 psig (0.97 MPa) for Vazquez and Beggs, and the
@@ -647,13 +784,34 @@ class BlackOil:
         oil, ``c_dead`` (:func:`rodlift.pvt.oil.dead_oil_compressibility`), linearly in
         the bubble point:
 
-        ``co = (1 − w) c_dead + w max(c, 0)``, with ``w = (pb − p_atm)/(p_low − p_atm)``
+        ``co = (1 − w) c_dead + w max(c, c_dead)``, with
+        ``w = (pb − p_atm)/(p_low − p_atm)``
 
         between 0 and 1, and ``c`` the correlation's value. An oil without gas
         (``gor = 0``) is the limit of one whose gas goes to zero: its bubble point is
         atmospheric pressure, its volume factor there that of the oil-FVF correlation
         without gas (the dead oil that any fluid leaves at atmospheric pressure), and it
         is compressed above it with ``c_dead``.
+
+        The correlation's value is not taken below ``c_dead``: gas in solution makes an
+        oil more compressible, not less, and both correlations fall below the gas-free
+        oil outside their data. Vazquez and Beggs' ``A`` is negative for a cool heavy oil
+        with little gas (a :class:`~rodlift.exceptions.CorrelationRangeWarning` says
+        so), and their ``A/p`` keeps falling with pressure, as Trube's chart does:
+        McCain [McCain1991]_ finds their values "generally low, by as much as 50% at
+        high pressures". A 30 °API oil with 89 m³/m³ of gas at 355 K has the
+        correlation's value up to about 37 MPa, where it has fallen to ``c_dead``, and
+        ``c_dead`` from there on. The integral is exact across that pressure for both
+        correlations.
+
+        ``c_dead`` is taken as independent of pressure, as in the standard it comes
+        from, whose data end at 4.9 MPa. For a dead crude oil at 323 K, the equation
+        that Burgess et al. [Burgess2018]_ fitted to their measured densities gives a
+        compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa: at
+        such pressures ``c_dead`` is too large by about that much for an oil with little
+        gas. An oil with more gas is more compressible than its gas-free oil: a
+        19 °API oil with 17 to 37 m³/m³ of methane at 300 K, whose density Sharma
+        [Sharma1990]_ measured up to 35 MPa, by 24 to 36 % of ``c_dead``.
 
         Examples
         --------
@@ -674,14 +832,32 @@ class BlackOil:
         if np.any(p <= 0.0) or np.any(t <= 0.0):
             msg = "pressure (Pa, absolute) and temperature (K) must be positive"
             raise InvalidInputError(msg)
-        pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
+        # A state without a pressure or a temperature (NaN, or infinite) has no
+        # properties. It is evaluated at a state of the same call that has both, so that
+        # it adds no warning of its own, and every property is NaN there.
+        missing = ~(np.isfinite(p) & np.isfinite(t))
+        if np.all(missing):
+            return FluidProperties(
+                **{f.name: to_output(np.full(p.shape, np.nan)) for f in fields(FluidProperties)}
+            )
+        if np.any(missing):
+            given = np.flatnonzero(~missing.ravel())[0]
+            p = np.where(missing, p.ravel()[given], p)
+            t = np.where(missing, t.ravel()[given], t)
 
-        rs, bo, co = self._rs_bo(p, t, pb)
+        with warnings.catch_warnings():
+            if not self._produces_oil:
+                # Water alone: the oil is reported for completeness only, and the range
+                # warnings of its correlations are noise.
+                warnings.simplefilter("ignore", CorrelationRangeWarning)
+            pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
+            rs, bo, co = self._rs_bo(p, t, pb)
+            mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
 
         # Water
         fw = self.water_cut
         if fw > 0.0:
-            rw = np.maximum(as_array(_water.water_gas_solubility(p, t, self.water_sg)), 0.0)
+            rw = as_array(_water.water_gas_solubility(p, t, self.water_sg))
             # The water cannot dissolve more gas than is produced with it. For a tiny
             # water cut the cap overflows to inf, which leaves rw unchanged.
             with np.errstate(over="ignore"):
@@ -690,49 +866,51 @@ class BlackOil:
         else:
             rw = np.zeros(p.shape)
             bw = np.ones(p.shape)
+        mu_w = as_array(_water.water_viscosity(t, self.water_sg))
 
-        if self.gor > 0.0:
+        if self._produces_gas:
             sggf, sggd = self._gas_gravities(rs, rw)
         else:
             sggf = np.full(p.shape, self.gas_sg)
-            sggd = sggf
+            sggd = sggf.copy()
 
         # Free gas
         with warnings.catch_warnings():
-            if self.gor <= 0.0:
+            if not self._produces_gas:
                 # No gas: its properties are reported for completeness only, and their
                 # range warnings (thousands per simulation of a dead liquid) are noise.
                 warnings.simplefilter("ignore", CorrelationRangeWarning)
-            z = as_array(
-                _gas.z_factor(p, t, sggf, y_n2=self.y_n2, y_co2=self.y_co2, y_h2s=self.y_h2s)
-            )
+            # The composition was checked when the fluid was created.
+            inert = (as_array(self.y_n2), as_array(self.y_co2), as_array(self.y_h2s))
+            z = as_array(_gas._z_factor(p, t, sggf, *inert))
         bg = as_array(_gas.gas_fvf(p, t, z))
         mu_g = as_array(_gas.gas_viscosity_lee(p, t, sggf, z))
         rho_g = as_array(_gas.gas_density(p, t, sggf, z))
 
-        mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
-        mu_w = as_array(_water.water_viscosity(t, self.water_sg))
-
+        # Each liquid carries the gas in solution in it: the gas that the water holds is
+        # taken from the free gas, and its mass is the water's.
         rho_o = (WATER_DENSITY_STANDARD * self.oil_sg + AIR_DENSITY_STANDARD * rs * sggd) / bo
-        rho_w = WATER_DENSITY_STANDARD * self.water_sg / bw
+        rho_w = (WATER_DENSITY_STANDARD * self.water_sg + AIR_DENSITY_STANDARD * rw * sggd) / bw
 
-        out = to_output
-        return FluidProperties(
-            bubble_point=out(pb.copy()),
-            rs=out(rs),
-            bo=out(bo),
-            oil_compressibility=out(co),
-            dead_oil_viscosity=out(mu_od),
-            oil_viscosity=out(mu_o),
-            oil_density=out(rho_o),
-            rw=out(rw),
-            bw=out(bw),
-            water_viscosity=out(mu_w),
-            water_density=out(rho_w),
-            free_gas_sg=out(sggf),
-            dissolved_gas_sg=out(sggd),
-            z=out(z),
-            bg=out(bg),
-            gas_viscosity=out(mu_g),
-            gas_density=out(rho_g),
-        )
+        values = {
+            "bubble_point": pb.copy(),
+            "rs": rs,
+            "bo": bo,
+            "oil_compressibility": co,
+            "dead_oil_viscosity": mu_od,
+            "oil_viscosity": mu_o,
+            "oil_density": rho_o,
+            "rw": rw,
+            "bw": bw,
+            "water_viscosity": mu_w,
+            "water_density": rho_w,
+            "free_gas_sg": sggf,
+            "dissolved_gas_sg": sggd,
+            "z": z,
+            "bg": bg,
+            "gas_viscosity": mu_g,
+            "gas_density": rho_g,
+        }
+        if np.any(missing):
+            values = {name: np.where(missing, np.nan, v) for name, v in values.items()}
+        return FluidProperties(**{name: to_output(v) for name, v in values.items()})

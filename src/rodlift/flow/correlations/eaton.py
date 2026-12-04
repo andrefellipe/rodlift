@@ -10,6 +10,26 @@ density), where ``f (W_L/W_m)^0.1`` is read from Eaton's chart against
 lbm/(ft·s), diameter in ft) for the tested diameters of 2, 4 and 17 in, interpolated
 linearly in diameter [BrillBeggs1991]_.
 
+The chart ([BrillBeggs1991]_, Fig. 4.1) has one straight line for the three diameters
+from an abscissa of about 4,000 to 7×10⁴, and a curve for each diameter from there to
+2×10⁶. The abscissa falls with the gas rate, and the chart has no limit of liquid
+alone: on the straight line ``f (W_L/W_m)^0.1`` rises from 0.07 to 7 as the gas
+vanishes, where a Moody friction factor is 0.02 to 0.03. [BrillBeggs1991]_ report
+that the straight line "is probably incorrect" (p. 4-35, after Hernandez and Brill)
+and that the correlation "predicts an extremely large friction factor as single-phase
+liquid flow is approached" (p. 4-37). What rodlift does, with a
+``CorrelationRangeWarning`` in each of the three cases:
+
+* on the straight line the chart is taken as it is drawn;
+* below the chart, where it has no line, the friction factor is that of the
+  homogeneous mixture, the Moody factor at the no-slip Reynolds number and the pipe's
+  relative roughness, which becomes that of the liquid alone as the gas vanishes;
+* above the chart the end of the curve is used.
+
+So the friction gradient meets that of single-phase liquid when the gas is too little
+for the chart, and jumps where the chart begins to apply: its first point has a
+friction factor of 7, some hundreds of times a Moody factor.
+
 Acceleration: ``[W_L Δ(v_L²) + W_g Δ(v_g²)] / (2 g_c q_m ΔL)`` between
 ``state.upstream`` and ``state.downstream`` over ``state.segment_length``, with the
 in-situ velocities ``v_L = v_sL/H_L`` and ``v_g = v_sg/(1-H_L)`` from Eaton's holdup
@@ -51,6 +71,7 @@ from rodlift.flow._field import (
 )
 from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.correlations.dukler import holdup_elevation, segment_ends
+from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.holdup import FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -89,6 +110,8 @@ _LOG_F: Final = np.array(
     ]
 ).T
 _ABSCISSA_COEF: Final = 0.057 * RE_FIELD  # with μ_g in cP
+_X_CURVES: Final = 7.0e4
+"""Abscissa at which the straight line ends and the curves of the three diameters begin."""
 
 
 def _velocities(s: FieldState) -> tuple[float, float]:
@@ -118,6 +141,14 @@ def eaton(state: FlowState) -> GradientResult:
     """Eaton et al. method for horizontal pipelines [Eaton1967]_.
 
     See the module description for the friction, holdup and acceleration terms.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the abscissa of the friction chart is below the chart (under 4,000: the
+        friction factor of the homogeneous mixture is used), on its straight line
+        (under 7×10⁴: the chart is used, and its friction factors there are reported
+        to be too high), or above the chart (over 2×10⁶: the end of the curve is used).
     """
     s = to_field(state)
     hl = _holdup(s)
@@ -126,16 +157,33 @@ def eaton(state: FlowState) -> GradientResult:
 
     x = _ABSCISSA_COEF * math.sqrt(s.wg * wm) / (s.mu_g * float(s.d**2.25))
     log_x = math.log10(x)
-    if not _LOG_X[0] <= log_x <= _LOG_X[-1]:
+    if log_x < _LOG_X[0]:
         warnings.warn(
-            f"Eaton friction-chart abscissa {x:.4g} is outside the chart; "
-            "using the end of the curve",
+            f"Eaton friction-chart abscissa {x:.4g} is below the chart, which starts at 4000; "
+            "using the friction factor of the homogeneous mixture",
             CorrelationRangeWarning,
             stacklevel=3,
         )
-        log_x = min(max(log_x, float(_LOG_X[0])), float(_LOG_X[-1]))
-    log_f = float(interp2(s.d, log_x, _D_FT, _LOG_X, _LOG_F))
-    f = float(10.0**log_f) / float((s.wl / wm) ** 0.1)
+        f = moody_friction_factor(s.re_ns, s.ed)
+    else:
+        if log_x > _LOG_X[-1]:
+            warnings.warn(
+                f"Eaton friction-chart abscissa {x:.4g} is above the chart, which ends at 2e6; "
+                "using the end of the curve",
+                CorrelationRangeWarning,
+                stacklevel=3,
+            )
+            log_x = float(_LOG_X[-1])
+        elif x < _X_CURVES:
+            # The same text for every state, so that a traverse says it once.
+            warnings.warn(
+                "Eaton's friction chart is used on its straight line (abscissa below 7e4), "
+                "where its friction factors are reported to be too high (Brill & Beggs 1991)",
+                CorrelationRangeWarning,
+                stacklevel=3,
+            )
+        log_f = float(interp2(s.d, log_x, _D_FT, _LOG_X, _LOG_F))
+        f = float(10.0**log_f) / float((s.wl / wm) ** 0.1)
     friction = f * wm * s.vm**2 / (2.0 * GC * s.d * 144.0 * q_m)
 
     elevation = holdup_elevation(s, hl)
