@@ -1702,11 +1702,19 @@ volume than at the surface: 0.989 at 80 °F and 4,000 psia.</p>
     <div class="doc doc-contents ">
 
         <p>Viscosity of produced water at low pressure, Pa·s.</p>
-<p>Pure-water viscosity from Van Wingen [VanWingen1950]<em>,
-<code>μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)</code> cP with T in °F, multiplied by the
-salinity factor <code>1 + (0.5/24) S</code> for Frick's brine-viscosity chart [Frick1962]</em> as
-printed by Brill &amp; Beggs (1991) for about 220 °F, where S is the total dissolved
+<p>Pure-water viscosity from the chart of Van Wingen [VanWingen1950]<em>, as [BrillBeggs1991]</em>
+(p. 2-54) fit its average curve and [BrillMukherjee1999]_ (Eq. B-53) repeat it:
+<code>μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)</code> cP with T in °F. It is multiplied by
+the salinity factor <code>1 + (0.5/24) S</code> for Frick's brine-viscosity chart [Frick1962]_
+as printed by Brill &amp; Beggs (1991) for about 220 °F, where S is the total dissolved
 solids in weight percent (see :func:<code>salinity_ppm</code>).</p>
+<p>The points of the chart run from about 30 to 320 °F (272.0 to 433.2 K). The exponent
+of the fit is a parabola with its minimum at 373.1 °F (462.7 K, 189.5 °C), beyond
+which the fit would rise with temperature, as the viscosity of water does not. The
+viscosity is held at that minimum, 0.173 mPa·s for pure water, from there up. Hot
+water is thinner than that: the chart of Matthews and Russell ([BrillMukherjee1999]_,
+Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa·s at
+390 °F.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -1772,6 +1780,30 @@ solids in weight percent (see :func:<code>salinity_ppm</code>).</p>
             <td>
               <div class="doc-md-description">
                 <p>Water viscosity, Pa·s.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a temperature is outside 30 to 320 °F (272.0 to 433.2 K), the temperatures of
+the chart.</p>
               </div>
             </td>
           </tr>

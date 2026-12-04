@@ -1183,6 +1183,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1223,7 +1234,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -1739,6 +1750,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1779,7 +1801,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -2738,7 +2760,23 @@
     test pressure. The fit now gives a <code>CorrelationRangeWarning</code>. Harrison's extension
     of the curves to those pressures was considered and is not implemented: it is an
     unpublished work, which Lekia &amp; Evans (1990) report to underpredict the rates. A
-    curve for a stimulated well below the end of Standing's is the subject of #168.</p>
+    curve for a stimulated well below the end of Standing's is the subject of #168.
+- <strong>Water viscosity rose with temperature above 463 K</strong> (#162). The water viscosity is
+  the fit that Brill &amp; Beggs (1991) made of the average curve of Van Wingen's chart,
+  <code>μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)</code> cP with T in °F. Its exponent is a
+  parabola with its minimum at 373.1 °F (462.7 K, 189.5 °C), so above that temperature
+  the viscosity of water rose as it got hotter, to 0.28 mPa·s at 550 K and 0.58 mPa·s
+  at 600 K, without a warning. It is now held at the minimum of the fit, 0.173 mPa·s
+  for pure water, from that temperature up, and a temperature outside the points of
+  the chart, about 30 to 320 °F (272.0 to 433.2 K), gives a <code>CorrelationRangeWarning</code>.
+  A fluid without water says nothing, and a traverse says it once. Hot water is
+  thinner than the held value (about 0.12 mPa·s at 373 °F on the chart of Matthews &amp;
+  Russell), and <em>Scope</em> now says that the fluid model is not made for thermal wells.
+  <strong>Results change above 462.7 K only</strong>: the water viscosity is 2 % lower at 480 K,
+  9 % at 500 K, 39 % at 550 K and 70 % at 600 K. The friction loss of a level line of
+  5 km with water at 550 K falls by 2 %, and the bottomhole pressure of a 2,000 m well
+  with water at 480 to 520 K by 0.015 %. <strong>New warnings</strong>: a fluid with water that is
+  evaluated below 272.0 K or above 433.2 K.</p>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Memory of <code>z_factor</code></strong> (#139). The search for the root scanned 600 densities for
@@ -2762,6 +2800,14 @@
   as a fraction of the pressure (default 1e-4), when the traverse chooses its steps.</li>
 <li><code>TraverseResult.pressure_error</code>: the estimate of the error of the end pressure that
   the step size leaves, Pa (NaN with equal segments).</li>
+</ul>
+<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A test that failed on some CI machines</strong> (#171). A test of the integral of Trube's
+  chart with a floor compared two numbers that are equal up to rounding, <code>475</code> and the
+  same sum taken cell by cell, without an allowance: it failed by one unit in the last
+  place where NumPy's vector routines round the other way, and with it the <code>lowest-deps</code>
+  job of <code>main</code>. The comparison now allows a relative 1e-12. The function is unchanged.</li>
 </ul>
 <h2 id="040-2026-12-03"><a href="https://github.com/andrefellipe/rodlift/compare/v0.3.1...v0.4.0">0.4.0</a> - 2026-12-03<a class="headerlink" href="#040-2026-12-03" title="Permanent link">&para;</a></h2>
 <p>A new rod-pump simulator under the same functions. The rod string is solved on a grid
@@ -2955,7 +3001,7 @@ wells without a rod pump are unchanged.</p>
   the slippage. No result changes: the review of 0.3.0 had taken this for an error. The
   handbook's Examples 4.14 (leakage) and 4.15 (free gas) are now tests.</li>
 </ul>
-<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<h3 id="internal_1">Internal<a class="headerlink" href="#internal_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Release checks</strong> (#136). The release workflow now refuses a tag that does not match
   <code>CITATION.cff</code> and a dated changelog section, or that is not on <code>main</code>, and installs

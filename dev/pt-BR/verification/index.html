@@ -1819,7 +1819,7 @@ test suite (<code>tests/flow/test_published_examples.py</code>).</p>
 <td>Takacs (2015), Examples 4.5, 4.6 and 4.12 (<code>tests/rodpump/test_rodpump_published_examples.py</code>). Against the API RP 11L examples the minimum polished-rod load is 11–13 % lower: the wave equation gives a wider load range than the RP 11L chart correlation</td>
 </tr>
 <tr>
-<td>Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson &amp; McKetta) with the salinity correction of Dodson &amp; Standing, water surface tension (Hough et al.)</td>
+<td>Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen's chart as fitted by Brill &amp; Beggs 1991, p. 2-54 and Fig. 2.32; Eq. B-53), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson &amp; McKetta) with the salinity correction of Dodson &amp; Standing, water surface tension (Hough et al.)</td>
 <td>Brill &amp; Mukherjee (1999), Appendix B</td>
 </tr>
 <tr>
@@ -2019,6 +2019,15 @@ documentation. Notable cases:</p>
   of the books does not include, is counted with the gas dissolved in the oil, at the
   same gravity, and its mass is part of the water density: the fluid in situ weighs
   what was produced, at every pressure.</li>
+<li><strong>Water viscosity beyond its chart</strong>: the fit of Van Wingen's chart (Brill &amp; Beggs
+  1991, p. 2-54) is an exponential of a parabola in the temperature, with its minimum
+  at 373.1 °F (462.7 K), and the points of the chart end at 320 °F. Up to the minimum
+  the fit is used as it is printed; from there up the viscosity is held at the minimum,
+  0.173 mPa·s for pure water, where the fit would rise to 0.28 mPa·s at 550 K and
+  0.58 mPa·s at 600 K. Outside 30 to 320 °F the function gives a
+  <code>CorrelationRangeWarning</code>. The chart of Matthews &amp; Russell (Brill &amp; Mukherjee 1999,
+  Fig. B-20) reads 0.15 mPa·s at 320 °F, 0.12 at 373 °F and 0.11 at 390 °F for fresh
+  water, where the fit has 0.18, 0.17 and the held 0.17.</li>
 <li><strong>Gas-oil surface tension beyond the chart</strong>: Baker &amp; Swerdloff's reduction for
   dissolved gas ends at 2,800 psia, with 12 % of the dead-oil value. Brill &amp; Beggs
   (1991, p. 2-65) allow the chart to be continued while it stays positive; its last
