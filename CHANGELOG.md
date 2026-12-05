@@ -24,6 +24,20 @@ All notable changes to this project are documented here. The format follows
       which end is which, and a traverse that stops early holds the part of the pipe
       next to its `start`.
 
+- **A rod string of any number of sections** (#91). `RodString` took at most four; the
+  simulator and the diagnostic have no such limit, and neither has the class now.
+- **An input is one number, or it is refused by name** (#91). `BlackOil(api="32")` stored
+  the text, and `pressure_traverse(liquid_rate=[...])` failed with a `TypeError` from
+  inside. The fields of the input classes (`BlackOil`, `PipeSection`, `RodSection`,
+  `RodString`, `Tubing`, `Pump`, `SurfaceMotion`, the pumping-unit and inflow classes)
+  and the rate, pressure and temperatures of `pressure_traverse` now take one finite
+  real number, and text, a boolean, a list or an array raises `InvalidInputError` with
+  the name of the argument. Functions that work on arrays refuse text in them, which
+  NumPy would have read as numbers.
+- **Sections are kept as a tuple** (#91). `RodString([...])` and `Pipe([...])` accepted a
+  list and could then not be hashed; the list is now kept as a tuple. What is not a
+  section is refused: `Pipe(("x",))` was accepted.
+
 - **Flow regimes and patterns have names for values** (#85). `FlowRegime` and
   `FlowPattern` are no longer integers: `FlowRegime.SLUG.value` is `"slug"`, and
   `FlowRegime("slug")` gives the member. `str()` and `format()` of a member now give

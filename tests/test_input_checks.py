@@ -11,7 +11,13 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from rodlift._validate import _first_outside, check_pressure, check_temperature, require_count
+from rodlift._validate import (
+    _first_outside,
+    check_pressure,
+    check_temperature,
+    require_count,
+    require_finite,
+)
 from rodlift.exceptions import InvalidInputError, UnitsWarning
 from rodlift.flow import FlowState
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
@@ -287,3 +293,90 @@ def test_first_value_outside_a_range(values: list[float], low: float, high: floa
     found = _first_outside(np.array(values), low, high)
     outside = [v for v in values if math.isfinite(v) and not low <= v <= high]
     assert found == (outside[0] if outside else None)
+
+
+# --------------------------------------------------------------------------- #
+# What is stored is what was checked (#91)
+# --------------------------------------------------------------------------- #
+SECTION = PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.062)
+ROD = RodSection(length=500.0, diameter=0.75 * IN)
+
+
+def test_sections_given_as_a_list_are_kept_as_a_tuple() -> None:
+    pipe = Pipe([SECTION, SECTION])  # type: ignore[arg-type]
+    assert pipe.sections == (SECTION, SECTION)
+    assert pipe == Pipe((SECTION, SECTION))
+    assert hash(pipe) == hash(Pipe((SECTION, SECTION)))
+    rods = RodString([ROD, ROD], polished_rod_diameter=1.25 * IN)  # type: ignore[arg-type]
+    assert rods.sections == (ROD, ROD)
+    assert hash(rods) == hash(RodString((ROD, ROD), polished_rod_diameter=1.25 * IN))
+    one = iter([SECTION])  # any iterable, read once
+    assert Pipe(one).sections == (SECTION,)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("sections", "message"),
+    [
+        (("x",), "must hold {kind} objects, got 'x'"),
+        ((None,), "must hold {kind} objects, got None"),
+        ("xy", "must be a sequence of {kind}, got 'xy'"),
+        (5, "must be a sequence of {kind}, got 5"),
+        ((), "at least one section"),
+        ([], "at least one section"),
+    ],
+)
+def test_sections_that_are_not_sections(sections: Any, message: str) -> None:
+    with pytest.raises(InvalidInputError, match=message.format(kind="PipeSection")):
+        Pipe(sections)
+    with pytest.raises(InvalidInputError, match=message.format(kind="RodSection")):
+        RodString(sections, polished_rod_diameter=1.25 * IN)
+
+
+def test_one_section_without_its_tuple() -> None:
+    with pytest.raises(InvalidInputError, match="put the single one in a tuple"):
+        Pipe(SECTION)  # type: ignore[arg-type]
+    with pytest.raises(InvalidInputError, match="put the single one in a tuple"):
+        RodString(ROD, polished_rod_diameter=1.25 * IN)  # type: ignore[arg-type]
+    with pytest.raises(InvalidInputError, match="must hold PipeSection objects"):
+        Pipe((ROD,))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("value", ["32", b"32", [32.0], (32.0,), np.array([32.0]), True, None, 3j])
+def test_a_field_is_one_number(value: Any) -> None:
+    with pytest.raises(InvalidInputError, match="api must be one number"):
+        BlackOil(api=value, gas_sg=0.7, gor=50.0, water_cut=0.1)
+    with pytest.raises(InvalidInputError, match="section length must be one number"):
+        PipeSection(length=value, inclination=0.0, diameter=0.062)
+    with pytest.raises(InvalidInputError, match="rod section length must be one number"):
+        RodSection(length=value, diameter=0.75 * IN)
+    with pytest.raises(InvalidInputError, match="stroke_length must be one number"):
+        SurfaceMotion(stroke_length=value, strokes_per_minute=8.0)
+
+
+@pytest.mark.parametrize("value", [32, 32.0, np.float64(32.0), np.int64(32), np.float32(32.0)])
+def test_the_numbers_that_a_field_takes(value: Any) -> None:
+    fluid = BlackOil(api=value, gas_sg=0.7, gor=50.0, water_cut=0.1)
+    assert fluid.api == 32.0
+    assert fluid == BlackOil(api=32.0, gas_sg=0.7, gor=50.0, water_cut=0.1)
+
+
+@pytest.mark.parametrize(
+    "argument", ["liquid_rate", "pressure", "inlet_temperature", "outlet_temperature"]
+)
+@pytest.mark.parametrize("value", [[1.0e-3, 2.0e-3], np.array([1.0e6]), "1e6", True])
+def test_a_traverse_is_of_one_well_at_one_rate(argument: str, value: Any) -> None:
+    kw: dict[str, Any] = {
+        "liquid_rate": 1.0e-3, "pressure": 1.0e6, "inlet_temperature": 330.0,
+        "outlet_temperature": 300.0, argument: value,
+    }  # fmt: skip
+    fluid = BlackOil(api=32.0, gas_sg=0.7, gor=50.0, water_cut=0.1)
+    with pytest.raises(InvalidInputError, match=f"{argument} must be one number"):
+        pressure_traverse(Pipe.vertical_well(1000.0, 0.062), fluid, **kw)
+
+
+def test_text_is_not_read_as_numbers_in_an_array_either() -> None:
+    for values in (["1", "2"], np.array(["1.0"]), [b"1"], [None, 1.0], "1.0", b"1"):
+        with pytest.raises(InvalidInputError, match="rate must be a number"):
+            require_finite("rate", values)
+    require_finite("rate", [1, 2.0, np.float32(3.0)])
+    require_finite("rate", 1)

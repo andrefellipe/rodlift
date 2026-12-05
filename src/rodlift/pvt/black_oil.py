@@ -58,6 +58,7 @@ from rodlift._validate import (
     check_pressure,
     check_temperature,
     require_finite,
+    require_number,
 )
 from rodlift.exceptions import (
     CorrelationRangeWarning,
@@ -243,7 +244,7 @@ class PVTTable:
         if min(self.rs) < 0.0:
             msg = f"PVTTable.rs must not be negative, got {min(self.rs)!r}"
             raise InvalidInputError(msg)
-        require_finite("PVTTable.bubble_point", self.bubble_point, positive=True)
+        require_number("PVTTable.bubble_point", self.bubble_point, positive=True)
         # Above the bubble point the rows are those of an oil that is only compressed.
         order = np.argsort(self.pressure)
         rows = np.asarray(self.pressure, dtype=float)[order]
@@ -446,10 +447,10 @@ class BlackOil:
     pvt_table: PVTTable | None = None
 
     def __post_init__(self) -> None:
-        require_finite("api", self.api, positive=True)
-        require_finite("gas_sg", self.gas_sg, positive=True)
-        require_finite("water_sg", self.water_sg, positive=True)
-        require_finite("gor", self.gor)
+        require_number("api", self.api, positive=True)
+        require_number("gas_sg", self.gas_sg, positive=True)
+        require_number("water_sg", self.water_sg, positive=True)
+        require_number("gor", self.gor)
         impurities = (self.y_n2, self.y_co2, self.y_h2s)
         if (
             not all(math.isfinite(y) and 0.0 <= y < 1.0 for y in impurities)
@@ -519,7 +520,7 @@ class BlackOil:
             )
             raise InvalidInputError(msg)
         if self.pour_point is not None:
-            require_finite("pour_point", self.pour_point, positive=True)
+            require_number("pour_point", self.pour_point, positive=True)
 
     @property
     def oil_sg(self) -> float:

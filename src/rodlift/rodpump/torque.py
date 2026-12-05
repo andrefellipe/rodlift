@@ -46,7 +46,7 @@ import numpy as np
 
 from rodlift._deprecate import renamed_field
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_finite
+from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.kinematics import PumpingUnit
 from rodlift.rodpump.simulate import RodPumpResult
@@ -82,11 +82,11 @@ class CrankCounterbalance:
     phase: float = 0.0
 
     def __post_init__(self) -> None:
-        require_finite("max_moment", self.max_moment)
+        require_number("max_moment", self.max_moment)
         if self.max_moment < 0.0:
             msg = "max_moment must be non-negative"
             raise InvalidInputError(msg)
-        require_finite("phase", self.phase)
+        require_number("phase", self.phase)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -113,9 +113,9 @@ class AirCounterbalance:
     top_pressure: float
 
     def __post_init__(self) -> None:
-        require_finite("area_factor", self.area_factor, positive=True)
+        require_number("area_factor", self.area_factor, positive=True)
         for name in ("unbalance_pressure", "bottom_pressure", "top_pressure"):
-            require_finite(name, getattr(self, name))
+            require_number(name, getattr(self, name))
 
     @overload
     def effect(self, position_fraction: float) -> float: ...

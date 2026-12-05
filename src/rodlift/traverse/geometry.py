@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass
 from functools import lru_cache
 
-from rodlift._validate import require_finite
+from rodlift._validate import as_sections, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import annulus_friction_geometry
 
@@ -67,11 +67,11 @@ class PipeSection:
     inner_string_eccentricity: float = 0.0
 
     def __post_init__(self) -> None:
-        require_finite("section length", self.length, positive=True)
-        require_finite("section diameter", self.diameter, positive=True)
-        require_finite("inclination", self.inclination)
-        require_finite("roughness", self.roughness)
-        require_finite("inner_string_diameter", self.inner_string_diameter)
+        require_number("section length", self.length, positive=True)
+        require_number("section diameter", self.diameter, positive=True)
+        require_number("inclination", self.inclination)
+        require_number("roughness", self.roughness)
+        require_number("inner_string_diameter", self.inner_string_diameter)
         if not 0.0 <= self.inner_string_diameter < self.diameter:
             msg = (
                 "inner_string_diameter is the outside diameter of a string inside the "
@@ -79,7 +79,7 @@ class PipeSection:
                 f"{self.inner_string_diameter!r} in a pipe of {self.diameter!r}"
             )
             raise InvalidInputError(msg)
-        require_finite("inner_string_eccentricity", self.inner_string_eccentricity)
+        require_number("inner_string_eccentricity", self.inner_string_eccentricity)
         if not 0.0 <= self.inner_string_eccentricity <= 1.0:
             msg = (
                 "inner_string_eccentricity is 0 for a string on the axis of the pipe and 1 "
@@ -141,12 +141,14 @@ class Pipe:
     Attributes
     ----------
     sections
-        The straight sections, from inlet to outlet (at least one).
+        The straight sections, from inlet to outlet (at least one). A list is taken and
+        kept as a tuple.
     """
 
     sections: tuple[PipeSection, ...]
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "sections", as_sections("sections", self.sections, PipeSection))
         if not self.sections:
             msg = "a pipe needs at least one section"
             raise InvalidInputError(msg)

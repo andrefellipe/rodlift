@@ -35,7 +35,13 @@ import numpy as np
 
 from rodlift import units
 from rodlift._typing import FloatArray
-from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
+from rodlift._validate import (
+    check_pressure,
+    check_temperature,
+    require_count,
+    require_finite,
+    require_number,
+)
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
@@ -763,12 +769,13 @@ def _check_inputs(
     max_iterations: int,
 ) -> None:
     """Validate the scalar inputs of :func:`pressure_traverse` (warn on suspicious units)."""
-    require_finite("liquid_rate", liquid_rate, positive=True)
-    require_finite("pressure", pressure, positive=True)
-    require_finite("inlet_temperature", inlet_temperature, positive=True)
-    require_finite("outlet_temperature", outlet_temperature, positive=True)
-    require_finite("tolerance", tolerance, positive=True)
-    require_finite("flanigan_rise", flanigan_rise)
+    # One well at one rate: an array of rates or of pressures is refused here by name.
+    require_number("liquid_rate", liquid_rate, positive=True)
+    require_number("pressure", pressure, positive=True)
+    require_number("inlet_temperature", inlet_temperature, positive=True)
+    require_number("outlet_temperature", outlet_temperature, positive=True)
+    require_number("tolerance", tolerance, positive=True)
+    require_number("flanigan_rise", flanigan_rise)
     if flanigan_rise < 0.0:
         msg = "flanigan_rise must be non-negative"
         raise InvalidInputError(msg)
