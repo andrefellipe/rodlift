@@ -47,7 +47,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import KW_ONLY, dataclass
-from typing import Final, TypeAlias
+from typing import Final, TypeAlias, overload
 
 import numpy as np
 
@@ -115,6 +115,32 @@ def _z(pressure: ArrayLike, temperature: ArrayLike, gas: _Gas) -> FloatArray:
     return z
 
 
+@overload
+def gas_column_pressure(
+    surface_pressure: float,
+    height: float,
+    gas_sg: float,
+    *,
+    surface_temperature: float,
+    bottom_temperature: float,
+    segments: int = ...,
+    y_n2: float = ...,
+    y_co2: float = ...,
+    y_h2s: float = ...,
+) -> float: ...
+@overload
+def gas_column_pressure(
+    surface_pressure: ArrayLike,
+    height: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    surface_temperature: ArrayLike,
+    bottom_temperature: ArrayLike,
+    segments: int = ...,
+    y_n2: ArrayLike = ...,
+    y_co2: ArrayLike = ...,
+    y_h2s: ArrayLike = ...,
+) -> FloatArray: ...
 @renamed_arguments(since="0.6.0", removal="2.0", steps="segments")
 def gas_column_pressure(
     surface_pressure: ArrayLike,
@@ -209,6 +235,28 @@ def _gas_column(
     return p
 
 
+@overload
+def annulus_void_fraction(
+    superficial_gas_velocity: float,
+    *,
+    liquid_density: float,
+    gas_density: float,
+    surface_tension: float,
+    tubing_outer_diameter: float,
+    casing_inner_diameter: float,
+    superficial_liquid_velocity: float = ...,
+) -> float: ...
+@overload
+def annulus_void_fraction(
+    superficial_gas_velocity: ArrayLike,
+    *,
+    liquid_density: ArrayLike,
+    gas_density: ArrayLike,
+    surface_tension: ArrayLike,
+    tubing_outer_diameter: ArrayLike,
+    casing_inner_diameter: ArrayLike,
+    superficial_liquid_velocity: ArrayLike = ...,
+) -> FloatArray: ...
 def annulus_void_fraction(
     superficial_gas_velocity: ArrayLike,
     *,

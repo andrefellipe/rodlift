@@ -152,23 +152,23 @@ def test_oil_viscosity(methods: tuple[str, str, str]) -> None:
         )
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", CorrelationRangeWarning)
-            md = oil.dead_oil_viscosity(
+            md = oil.dead_oil_viscosity(  # type: ignore[call-overload]
                 t,
                 x["api"],
-                method=dead,  # type: ignore[arg-type]
+                method=dead,
                 pour_point=u.degc_to_k(x["pour_point"]),
                 reference=ref,
             )
-        ms = oil.live_oil_viscosity(
+        ms = oil.live_oil_viscosity(  # type: ignore[call-overload]
             md,
             u.scf_per_stb_to_m3_per_m3(x["rs"]),
-            method=live,  # type: ignore[arg-type]
+            method=live,
         )
-        mo = oil.undersaturated_oil_viscosity(
+        mo = oil.undersaturated_oil_viscosity(  # type: ignore[call-overload]
             ms,
             u.psi_to_pa(x["p"]),
             u.psi_to_pa(x["pb"]),
-            method=under,  # type: ignore[arg-type]
+            method=under,
         )
         mu_dead.append(u.pa_s_to_cp(md))
         mu.append(u.pa_s_to_cp(mo))

@@ -47,7 +47,9 @@ def test_array_matches_scalar(name: str) -> None:
 def test_scalar_input_returns_float_and_lists_broadcast() -> None:
     assert type(moody_friction_factor(1e5, 1e-4)) is float
     assert type(fanning_friction_factor(np.float64(1e5))) is float
-    assert type(smooth_pipe_fanning(np.array(1e5))) is float
+    # An array of no dimensions is a number at run time, whatever its type says.
+    of_no_dimensions: object = smooth_pipe_fanning(np.array(1e5))
+    assert type(of_no_dimensions) is float
     out = fanning_friction_factor([1e4, 1e5], 1e-4)
     assert isinstance(out, np.ndarray)
     assert out.shape == (2,)
