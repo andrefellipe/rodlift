@@ -504,8 +504,9 @@ documentation. Notable cases:
   and the rod string at rest; a plunger that travels further than that below its
   position at rest takes the bottom of the pump chamber down with it, so the run is
   that of the same pump with the standing valve lower by the distance passed, which
-  `min_valve_spacing` reports as a negative number, with the status `"pump_tagging"`
-  and a rate of zero. Only the last cycle is judged: a run starts from rest, and its
+  `min_valve_spacing` reports as a negative number, with the status `"pump_tagging"`.
+  The rate and the stroke of the pump as it is spaced are then NaN, and those of the
+  simulated pump are reported as `respaced_liquid_rate` and `respaced_pump_stroke`. Only the last cycle is judged: a run starts from rest, and its
   first cycles can reach lower than the periodic cycle does.
 - **Loads** are counted from atmospheric pressure: the fluid pressure on the lower end
   of the rods, on the shoulders at the changes of rod diameter and on the polished rod

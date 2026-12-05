@@ -17,6 +17,7 @@ from rodlift.exceptions import (
     CorrelationDomainError,
     CorrelationRangeWarning,
     RodliftWarning,
+    StatusError,
     UnitsWarning,
 )
 from rodlift.flow import CorrelationName, FlowRegime, correlation_limits
@@ -339,7 +340,12 @@ def test_flow_beyond_critical_stops_the_traverse() -> None:
     assert not r.complete
     assert len(r.pressure) == 1  # stopped in the first segment: nothing to report
     assert len(r.vsg) == len(r.holdup) == len(r.iterations) == 0
-    assert r.end_pressure == 0.15e6
+    assert math.isnan(r.end_pressure)  # the traverse did not reach the end of the pipe
+    assert r.last_pressure == 0.15e6
+    assert not r.ok
+    with pytest.raises(StatusError, match="TraverseResult has the status 'critical_flow'") as e:
+        r.raise_for_status()
+    assert e.value.status == "critical_flow"
 
 
 def test_critical_flow_reached_along_the_pipe_ends_the_arrays_there() -> None:
@@ -675,7 +681,8 @@ def test_traverse_stops_where_the_fluid_model_gives_no_properties() -> None:
     assert r.distance[-1] == 1800.0  # the part of the pipe next to the start, the outlet
     assert 200.0 < reached < 400.0
     assert np.all(np.isfinite(r.pressure))
-    assert 3.0e8 < r.end_pressure < 1.0e9
+    assert math.isnan(r.end_pressure)
+    assert 3.0e8 < r.last_pressure < 1.0e9
     # The pressure does run away: each 100 m needs several times the last.
     at_100, at_200 = (float(np.interp(d, r.distance, r.pressure)) for d in (1700.0, 1600.0))
     assert at_100 == pytest.approx(25e6, rel=0.1)
@@ -864,8 +871,10 @@ def test_step_control_stops_where_the_pipe_does_not_allow_the_flow() -> None:
     with pytest.warns(RodliftWarning, match="below atmospheric"):
         equal = pressure_traverse(DEEP_WELL, dead, segments=50, **kw)
     assert chosen.status == equal.status == "below_atmospheric"
-    assert chosen.end_pressure == pytest.approx(101_325.0, rel=0.02)
-    assert equal.end_pressure > 2.0 * 101_325.0
+    assert math.isnan(chosen.end_pressure)
+    assert math.isnan(equal.end_pressure)
+    assert chosen.last_pressure == pytest.approx(101_325.0, rel=0.02)
+    assert equal.last_pressure > 2.0 * 101_325.0
     assert equal.distance[-1] <= chosen.distance[-1] <= equal.distance[-1] + 40.0
 
 

@@ -39,6 +39,7 @@ from typing import Final, Literal, TypeAlias
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
+from rodlift._status import raise_for_status
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import (
     ConvergenceWarning,
@@ -88,29 +89,52 @@ class NodalResult:
     Attributes
     ----------
     rate
-        Stock-tank liquid rate, m³/s (0 if the well does not flow).
+        Stock-tank liquid rate at which the well produces, m³/s: 0 if the well does not
+        flow, and NaN if the curves were not found to meet (see ``status``).
     pressure
         Pressure at the node (flowing bottomhole pressure), Pa: the pressure of the
-        inflow curve at ``rate``; the reservoir pressure if the well does not flow.
+        inflow curve at ``rate``; the reservoir pressure if the well does not flow, and
+        NaN if the curves were not found to meet.
     status
-        ``"ok"`` if the inflow and outflow curves meet at ``rate``. Otherwise the rate
-        is not an intersection of the curves:
+        ``"ok"`` if the inflow and outflow curves meet at ``rate``, and ``"no_flow"`` if
+        the outflow curve lies above the inflow curve at every rate (``rate`` is 0).
+        Otherwise no intersection of the curves was found, ``rate`` and ``pressure`` are
+        NaN, and ``last_rate`` is where the search ended:
 
-        * ``"no_flow"``: the outflow curve lies above the inflow curve at every rate
-          (rate 0);
         * ``"inflow_above_outflow"``: the inflow curve lies above the outflow curve at
-          every scanned rate, up to the maximum inflow rate, which is returned;
+          every scanned rate, up to the maximum inflow rate (``last_rate``);
         * ``"outflow_undefined"``: the outflow curve stops (NaN) while still below the
-          inflow curve; ``rate`` is the highest rate at which it could be computed;
-        * ``"discontinuous"``: one curve jumps past the other at ``rate`` (for example
-          at a flow-regime boundary of the outflow curve), so they pass each other
-          without meeting.
+          inflow curve; ``last_rate`` is the highest rate at which it could be computed;
+        * ``"discontinuous"``: one curve jumps past the other at ``last_rate`` (for
+          example at a flow-regime boundary of the outflow curve), so they pass each
+          other without meeting.
+    last_rate
+        Rate at which the search ended, m³/s: ``rate`` when the curves meet or the well
+        does not flow, and what ``status`` says otherwise. The pressure of the inflow
+        curve there is ``inflow.pressure(last_rate)``. NaN for a result built without
+        it.
+
+    Notes
+    -----
+    ``ok`` and ``raise_for_status()`` are the same in every result of rodlift that has
+    a ``status``; "Results that did not succeed" in *Scope* has the list of the status
+    names and says which values are NaN for each.
     """
 
     _: KW_ONLY
     rate: float
     pressure: float
     status: NodalStatus = "ok"
+    last_rate: float = math.nan
+
+    @property
+    def ok(self) -> bool:
+        """Whether the curves meet: ``status`` is ``"ok"``."""
+        return self.status == "ok"
+
+    def raise_for_status(self) -> None:
+        """Raise :class:`~rodlift.exceptions.StatusError` unless ``status`` is ``"ok"``."""
+        raise_for_status(self)
 
 
 @renamed_arguments(since="0.6.0", removal="2.0", bottom_temperature="bottomhole_temperature")
@@ -293,12 +317,11 @@ def operating_point(
         q = 0.5 * (lo_q + hi_q)
         # A sign change is an intersection only if the difference closes with the
         # bracket: it does not where the outflow curve ends or where a curve jumps.
-        status: NodalStatus = "ok"
         if hi_gap == -math.inf:
-            status, q = "outflow_undefined", lo_q  # the last rate with an outflow value
-        elif max(lo_gap, -hi_gap) > agreement:
-            status = "discontinuous"
-        return NodalResult(rate=q, pressure=float(inflow.pressure(q)), status=status)
+            return _no_intersection("outflow_undefined", lo_q)  # the last rate with a value
+        if max(lo_gap, -hi_gap) > agreement:
+            return _no_intersection("discontinuous", q)
+        return NodalResult(rate=q, pressure=float(inflow.pressure(q)), last_rate=q)
 
     rates = [q_max * (i + 1) / points for i in range(points)]
     rates[-1] = q_max
@@ -307,11 +330,9 @@ def operating_point(
         if gaps[i - 1] >= 0.0 > gaps[i]:  # inflow above outflow at i - 1, below at i
             return refine(rates[i - 1], rates[i], gaps[i - 1], gaps[i])
     if gaps[0] >= 0.0:  # inflow above outflow over the whole range scanned
-        return NodalResult(
-            rate=q_max,
-            pressure=float(inflow.pressure(q_max)),
-            status="ok" if gaps[-1] <= agreement else "inflow_above_outflow",
-        )
+        if gaps[-1] > agreement:
+            return _no_intersection("inflow_above_outflow", q_max)
+        return NodalResult(rate=q_max, pressure=float(inflow.pressure(q_max)), last_rate=q_max)
     # Outflow above inflow at every scanned rate: the curves may still cross below the
     # first one (the outflow curve may not be defined at zero rate), so halve it.
     hi_q, hi_gap = rates[0], gaps[0]
@@ -321,7 +342,14 @@ def operating_point(
         if lo_gap >= 0.0:
             return refine(lo_q, hi_q, lo_gap, hi_gap)
         hi_q, hi_gap = lo_q, lo_gap
-    return NodalResult(rate=0.0, pressure=inflow.reservoir_pressure, status="no_flow")
+    return NodalResult(
+        rate=0.0, pressure=inflow.reservoir_pressure, status="no_flow", last_rate=0.0
+    )
+
+
+def _no_intersection(status: NodalStatus, last_rate: float) -> NodalResult:
+    """The result of a search that found no rate at which the curves meet."""
+    return NodalResult(rate=math.nan, pressure=math.nan, status=status, last_rate=last_rate)
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
@@ -332,16 +360,17 @@ class RodPumpOperatingPoint:
     Attributes
     ----------
     rate
-        Stock-tank liquid rate, m³/s.
+        Stock-tank liquid rate, m³/s. NaN if no balance was found (``"not_converged"``).
     intake_pressure
-        Pump intake pressure, Pa.
+        Pump intake pressure, Pa. NaN if no balance was found.
     bottomhole_pressure
-        Flowing bottomhole pressure, Pa.
+        Flowing bottomhole pressure, Pa. NaN if no balance was found.
     slippage
         Plunger slippage at the operating point, m³/s at pump conditions (0 if not
         requested).
     pump
-        The :func:`~rodlift.rodpump.simulate` result at the operating point.
+        The :func:`~rodlift.rodpump.simulate` result at ``last_intake_pressure``: at
+        the operating point, when there is one.
     status
         ``"ok"`` if, at ``intake_pressure``, the simulation ran normally and the pump's
         delivery less slippage equals the reservoir's supply within the tolerance.
@@ -357,12 +386,14 @@ class RodPumpOperatingPoint:
           flows through the pump, which the simulator does not model (it counts the
           plunger displacement only, so ``rate`` is a lower bound);
         * ``"pump_tagging"``: the plunger reaches the standing valve at the intake
-          pressures where delivery would balance supply; the point returned is the
-          highest intake pressure found at which it tags (above it the pump delivers
-          more than the reservoir supplies, so the well draws down into tagging). The
-          pump needs more valve spacing. At the point returned the plunger only just
-          reaches the valve, so ``pump.min_valve_spacing`` is about zero there and
-          does not say how much: the balance lies at a lower intake pressure;
+          pressure where delivery balances supply. The pump as it is spaced cannot run
+          there. The point returned is the balance of the same pump with the valve
+          spacing that it lacks, which is ``-pump.min_valve_spacing``: with that much
+          more ``dead_space`` the well produces ``rate`` at ``intake_pressure`` (the
+          delivery is ``pump.respaced_liquid_rate``, less slippage). If that pump
+          would be pumped off, or the well would flow through it, the point is the
+          one that those statuses describe, and the status still says that the pump
+          tags there;
         * ``"not_pumping"``: no fluid goes through the valves of the pump (a gas-locked
           pump, or a plunger travel taken up by the stretch of the tubing; see
           :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
@@ -372,7 +403,19 @@ class RodPumpOperatingPoint:
           equation of the simulator is solved in closed form); the value will be removed
           in rodlift 1.0;
         * ``"not_converged"``: no intake pressure was found at which delivery and
-          supply agree within the tolerance (the delivery jumps past the supply).
+          supply agree within the tolerance (the delivery jumps past the supply at
+          ``last_intake_pressure``). ``rate``, ``intake_pressure`` and
+          ``bottomhole_pressure`` are NaN.
+    last_intake_pressure
+        Intake pressure at which the search ended, Pa: ``intake_pressure`` when a point
+        was found, and the pressure at which the delivery jumps past the supply when
+        none was. NaN for a result built without it.
+
+    Notes
+    -----
+    ``ok`` and ``raise_for_status()`` are the same in every result of rodlift that has
+    a ``status``; "Results that did not succeed" in *Scope* has the list of the status
+    names and says which values are NaN for each.
     """
 
     _: KW_ONLY
@@ -382,6 +425,16 @@ class RodPumpOperatingPoint:
     slippage: float
     pump: RodPumpResult
     status: OperatingPointStatus = "ok"
+    last_intake_pressure: float = math.nan
+
+    @property
+    def ok(self) -> bool:
+        """Whether pump and reservoir balance in a normal pumping cycle: ``status`` is ``"ok"``."""
+        return self.status == "ok"
+
+    def raise_for_status(self) -> None:
+        """Raise :class:`~rodlift.exceptions.StatusError` unless ``status`` is ``"ok"``."""
+        raise_for_status(self)
 
 
 @renamed_arguments(
@@ -547,8 +600,10 @@ surface_temperature, damping_viscosity, points_per_cycle
                     )
                 )
             # Volume taken in per unit time over the effective stroke, at the intake.
-            taken_in = result.effective_pump_stroke * pump.area / motion.period
-            rate = _delivered_rate(result.liquid_rate, taken_in, slip)
+            # Those of the simulated pump: for a pump that tags, of the same pump with
+            # the valve spacing that it lacks.
+            taken_in = result.respaced_effective_pump_stroke * pump.area / motion.period
+            rate = _delivered_rate(result.respaced_liquid_rate, taken_in, slip)
         return _Trial(p, rate, slip, result, tuple(w.message for w in caught))
 
     def supplied(p: float) -> float:
@@ -556,29 +611,20 @@ surface_temperature, damping_viscosity, points_per_cycle
 
     def point(trial: _Trial, status: OperatingPointStatus) -> RodPumpOperatingPoint:
         messages = trial.warnings
-        if status == "pump_tagging":
-            # The simulation returned is the one at the tagging limit: its own warning
-            # gives the distance by which the plunger passes the valve there, next to
-            # nothing, which is not what the pump lacks at the balance.
-            messages = tuple(m for m in messages if _TAGGING not in str(m))
-            warnings.warn(
-                f"{_TAGGING} at the intake pressures at which the pump would balance the "
-                f"reservoir (status 'pump_tagging'): above {trial.pressure:.6g} Pa the pump "
-                "delivers more than the reservoir supplies, and below it the pump tags. "
-                "The pump needs more valve spacing (dead_space); the simulation returned "
-                "is the one at that limit, where the plunger just reaches the valve, so "
-                "its min_valve_spacing does not say how much",
-                SimulationWarning,
-                stacklevel=4,  # rod_pump_operating_point <- its wrapper <- the caller
-            )
+        if trial.result.status == "pump_tagging" and status != "not_converged":
+            # Whatever point the search found, it is of the pump with the spacing it lacks.
+            status, messages = "pump_tagging", _warn_about_tagging(trial, status)
         _repeat_warnings(messages)
+        # Without a balance there is no point: only the pressure where the search ended.
+        intake = math.nan if status == "not_converged" else trial.pressure
         return RodPumpOperatingPoint(
-            rate=supplied(trial.pressure),
-            intake_pressure=trial.pressure,
-            bottomhole_pressure=trial.pressure + pressure_below_pump,
+            rate=math.nan if math.isnan(intake) else supplied(intake),
+            intake_pressure=intake,
+            bottomhole_pressure=intake + pressure_below_pump,
             slippage=trial.slippage,
             pump=trial.result,
             status=status,
+            last_intake_pressure=trial.pressure,
         )
 
     def balanced(trial: _Trial) -> bool:
@@ -601,7 +647,7 @@ surface_temperature, damping_viscosity, points_per_cycle
     best = lo
     for _ in range(60):
         best = pumped(0.5 * (lo.pressure + hi_p))
-        if best.result.status in ("ok", "not_pumping") and balanced(best):
+        if balanced(best):
             if best.result.status == "not_pumping":
                 # Nothing delivered up to the static pressure, where nothing is supplied.
                 return point(best, "not_pumping")
@@ -614,7 +660,7 @@ surface_temperature, damping_viscosity, points_per_cycle
         if hi_p - lo.pressure <= 1e-9 * p_top:
             break
     # The interval closed on a jump of the delivery instead of a balance.
-    if lo.result.status in ("pump_tagging", "not_pumping", "plunger_not_converged"):
+    if lo.result.status in ("not_pumping", "plunger_not_converged"):
         return point(lo, lo.result.status)
     warnings.warn(
         f"no pump intake pressure balances the pump and the reservoir: at {best.pressure:.6g} "
@@ -659,6 +705,29 @@ class _Trial:
 
 _TAGGING: Final = "the plunger reaches the standing valve"
 """Start of the simulator's warning for a tagging pump, and of the one given here."""
+
+
+def _warn_about_tagging(trial: _Trial, found: OperatingPointStatus) -> tuple[Warning | str, ...]:
+    """Say that the point returned is that of the pump with the valve spacing it lacks.
+
+    ``found`` is the status that the point would have if the pump did not tag. Returns
+    the warnings of the simulation without the simulator's own warning about the
+    tagging, which this one replaces.
+    """
+    what = {
+        "pumped_off": "which could lift more than the reservoir supplies there",
+        "flowing": "through which the well would flow",
+    }.get(found, "which balances the reservoir there")
+    warnings.warn(
+        f"{_TAGGING} at the intake pressure of the point returned, {trial.pressure:.6g} Pa "
+        f"(status 'pump_tagging'), and would pass it by {-trial.result.min_valve_spacing:.3g} "
+        "m: the pump lacks that much valve spacing (dead_space). The point is that of the "
+        f"same pump with the standing valve lower by that distance, {what}; as it is spaced, "
+        "the pump cannot run there",
+        SimulationWarning,
+        stacklevel=5,  # point() <- rod_pump_operating_point <- its wrapper <- the caller
+    )
+    return tuple(m for m in trial.warnings if _TAGGING not in str(m))
 
 
 def _repeat_warnings(messages: tuple[Warning | str, ...]) -> None:

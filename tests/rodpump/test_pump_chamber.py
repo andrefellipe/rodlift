@@ -34,6 +34,7 @@ from rodlift.exceptions import (
     CorrelationRangeWarning,
     RodliftWarning,
     SimulationWarning,
+    StatusError,
 )
 from rodlift.pvt import BlackOil, Correlations, PVTTable
 from rodlift.pvt.gas import gas_fvf, z_factor
@@ -1064,9 +1065,15 @@ def test_plunger_that_reaches_the_standing_valve_in_the_periodic_cycle(
     assert "the plunger reaches the standing valve" in message
     assert f"would pass it by {-result.min_valve_spacing:.3g} m" in message
     assert "lacks that much valve spacing (dead_space)" in message
-    # The pump as it is spaced cannot run like that: nothing is reported as pumped.
-    assert result.pump_stroke == result.effective_pump_stroke == 0.0
-    assert result.pump_displacement == result.liquid_rate == 0.0
+    # The pump as it is spaced cannot run like that: its stroke and its delivery have no
+    # value. Those of the pump that was simulated are under names of their own.
+    own = (result.pump_stroke, result.effective_pump_stroke)
+    assert all(math.isnan(value) for value in (*own, result.pump_displacement, result.liquid_rate))
+    assert result.respaced_pump_stroke >= result.respaced_effective_pump_stroke > 0.0
+    assert result.respaced_liquid_rate > 0.0
+    assert not result.ok
+    with pytest.raises(StatusError, match="RodPumpResult has the status 'pump_tagging'"):
+        result.raise_for_status()
     # The cards and the envelope are complete: those of the pump spaced further apart.
     for values in (
         result.surface_position, result.surface_load, result.pump_position, result.pump_load,
@@ -1176,10 +1183,21 @@ def test_tagging_is_reported_for_any_pump_whose_plunger_passes_the_valve(
     ):  # fmt: skip
         assert np.all(np.isfinite(values))
     assert np.all(result.min_load <= result.max_load)
+    respaced = (
+        result.respaced_pump_stroke,
+        result.respaced_effective_pump_stroke,
+        result.respaced_liquid_rate,
+    )
+    # To rounding: a pump with no room between the valves takes in over its whole stroke.
+    assert respaced[0] * (1.0 + 1e-12) >= respaced[1] >= 0.0
+    assert (respaced[2] > 0.0) == (respaced[1] > 0.0)
     if result.status == "pump_tagging":
-        assert result.pump_stroke == result.effective_pump_stroke == 0.0
-        assert result.pump_displacement == result.liquid_rate == 0.0
+        own = (result.pump_stroke, result.effective_pump_stroke)
+        assert all(
+            math.isnan(value) for value in (*own, result.pump_displacement, result.liquid_rate)
+        )
     else:
+        assert respaced == (result.pump_stroke, result.effective_pump_stroke, result.liquid_rate)
         assert result.pump_stroke >= result.effective_pump_stroke >= 0.0
     # The chamber pressure stays between the intake and the discharge pressure.
     assert float(np.ptp(result.pump_load)) <= (DISCHARGE - intake) * PUMP.area * (1.0 + 1e-9)

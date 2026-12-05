@@ -94,21 +94,27 @@ def test_ok_means_the_curves_meet(
     tolerance = 1e-6
     result = operating_point(ipr, outflow, tolerance=tolerance)
     agreement = 100.0 * tolerance * p_r
-    assert 0.0 <= result.rate <= q_max
+    last = result.last_rate
+    assert 0.0 <= last <= q_max
+    assert result.ok == (result.status == "ok")
+    # A rate and a pressure only where the well has them; the search always ended somewhere.
+    found = result.status in ("ok", "no_flow")
+    assert (result.rate == last) if found else math.isnan(result.rate)
+    assert math.isnan(result.pressure) != found
     if result.status == "ok":
         assert abs(float(ipr.pressure(result.rate)) - outflow(result.rate)) <= agreement
         assert result.pressure == pytest.approx(float(ipr.pressure(result.rate)))
     elif result.status == "outflow_undefined":
         assert cutoff is not None
-        assert result.rate == pytest.approx(cutoff * q_max, rel=2 * tolerance)
-        assert float(ipr.pressure(result.rate)) >= outflow(result.rate)  # defined, and below
-        assert math.isnan(outflow(result.rate * (1.0 + 2 * tolerance)))
+        assert last == pytest.approx(cutoff * q_max, rel=2 * tolerance)
+        assert float(ipr.pressure(last)) >= outflow(last)  # defined, and below
+        assert math.isnan(outflow(last * (1.0 + 2 * tolerance)))
     elif result.status == "discontinuous":
         assert jump is not None
-        assert result.rate == pytest.approx(jump[0] * q_max, rel=2 * tolerance)
+        assert last == pytest.approx(jump[0] * q_max, rel=2 * tolerance)
         assert jump[1] * p_r > agreement
     elif result.status == "inflow_above_outflow":
-        assert result.rate == q_max
+        assert last == q_max
         assert outflow(q_max) < -agreement
     else:
         assert result.status == "no_flow"
@@ -140,6 +146,8 @@ DISCHARGE = 1.2e7
 )
 # A pump that delivers nothing balances the reservoir at its static pressure.
 @example(reservoir=2.0e6, max_rate=5.0, base=0.0, slope=0.0, tagging_below=None, jump=None)
+# The delivery jumps past the supply where the pump tags: no balance, of either pump.
+@example(reservoir=2.0e6, max_rate=5.0, base=0.0, slope=0.0, tagging_below=1.0, jump=(0.5, 3.0))
 def test_rod_pump_ok_means_delivery_equals_inflow(
     reservoir: float,
     max_rate: float,
@@ -158,12 +166,17 @@ def test_rod_pump_ok_means_delivery_equals_inflow(
 
     def fake(*args: Any, intake_pressure: float, **kwargs: Any) -> RodPumpResult:
         tagging = tagging_below is not None and intake_pressure < tagging_below * reservoir
-        displacement = 0.0 if tagging else delivery(intake_pressure)
+        # A tagging pump has no delivery of its own: that of the pump with the spacing it
+        # lacks goes on below the tagging limit as above it.
+        delivered = delivery(intake_pressure)
+        own = math.nan if tagging else delivered
         return RodPumpResult(
             surface_position=zeros, surface_load=zeros, pump_position=zeros, pump_load=zeros,
             depth=zeros, min_load=zeros, max_load=zeros, min_stress=zeros, max_stress=zeros,
-            min_valve_spacing=0.0, pump_displacement=displacement, liquid_rate=displacement,
+            min_valve_spacing=-0.01 if tagging else 0.0, pump_displacement=own, liquid_rate=own,
             discharge_pressure=DISCHARGE, status="pump_tagging" if tagging else "ok",
+            respaced_liquid_rate=delivered,
+            respaced_effective_pump_stroke=delivered * MOTION.period / PUMP.area,
         )  # fmt: skip
 
     tolerance = 1e-3
@@ -174,26 +187,36 @@ def test_rod_pump_ok_means_delivery_equals_inflow(
             pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
             tolerance=tolerance,
         )  # fmt: skip
+    assert op.ok == (op.status == "ok")
+    if op.status == "not_converged":
+        assert jump is not None  # the delivery jumps past the inflow
+        assert op.last_intake_pressure == pytest.approx(jump[0] * reservoir, rel=1e-6)
+        point = (op.rate, op.intake_pressure, op.bottomhole_pressure)
+        assert all(math.isnan(value) for value in point)
+        return
+    assert op.last_intake_pressure == op.intake_pressure
     supplied = float(ipr.rate(op.intake_pressure))
-    delivered = op.pump.liquid_rate  # no plunger clearance given: no slippage
+    delivered = op.pump.respaced_liquid_rate  # no plunger clearance given: no slippage
     assert op.rate == pytest.approx(supplied)
     assert units.P_STANDARD <= op.intake_pressure <= reservoir
-    if op.status in ("ok", "flowing"):
-        assert op.pump.status == "ok"
-        negligible = 1.01 * tolerance * ipr.max_rate  # a well that does not produce
-        assert (
-            abs(delivered - supplied) <= 1.01 * tolerance * max(delivered, supplied)
-            or max(delivered, supplied) <= negligible
-        )
-        assert (op.status == "flowing") == (op.intake_pressure >= DISCHARGE)
-    elif op.status == "pumped_off":
-        assert op.intake_pressure == units.P_STANDARD
-        assert delivered >= supplied
-    elif op.status == "pump_tagging":
-        assert op.pump.status == "pump_tagging"
+    # The pump tags at the point returned, or it does not: the status says which.
+    assert (op.status == "pump_tagging") == (op.pump.status == "pump_tagging")
+    if op.status == "pump_tagging":
         assert tagging_below is not None
         assert op.intake_pressure < tagging_below * reservoir
+        assert math.isnan(op.pump.liquid_rate)
     else:
-        assert op.status == "not_converged"
-        assert jump is not None  # the delivery jumps past the inflow
-        assert op.intake_pressure == pytest.approx(jump[0] * reservoir, rel=1e-6)
+        assert delivered == op.pump.liquid_rate
+    if op.intake_pressure == units.P_STANDARD:
+        assert op.status in ("pumped_off", "pump_tagging")
+        assert delivered >= supplied
+        return
+    # A balance, of the pump as it is or of the pump with the spacing it lacks.
+    assert op.status in ("ok", "flowing", "pump_tagging")
+    negligible = 1.01 * tolerance * ipr.max_rate  # a well that does not produce
+    assert (
+        abs(delivered - supplied) <= 1.01 * tolerance * max(delivered, supplied)
+        or max(delivered, supplied) <= negligible
+    )
+    if op.status != "pump_tagging":
+        assert (op.status == "flowing") == (op.intake_pressure >= DISCHARGE)
