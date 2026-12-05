@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/changelog/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/changelog/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/changelog/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/citing/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/citing/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/citing/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/getting-started/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/getting-started/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/getting-started/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/scope/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/scope/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/scope/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/units/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/units/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/units/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/validation/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/validation/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/validation/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/verification/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/verification/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/verification/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/well-design/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/well-design/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/well-design/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/black_oil/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/black_oil/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/black_oil/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/exceptions/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/exceptions/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/exceptions/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/flow_correlations/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/flow_correlations/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/flow_correlations/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/flow_flow/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/flow_flow/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/flow_flow/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/flow_friction/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/flow_friction/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/flow_friction/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/flow_holdup/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/flow_holdup/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/flow_holdup/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/flow_oil_water/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/flow_oil_water/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/flow_oil_water/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/flow_patterns/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/flow_patterns/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/flow_patterns/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/flow_state/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/flow_state/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/flow_state/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/gas/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/gas/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/gas/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/inflow/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/inflow/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/inflow/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/liquid/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/liquid/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/liquid/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/nodal/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/nodal/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/nodal/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/oil/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/oil/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/oil/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/rodpump/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/rodpump/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/rodpump/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/traverse/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/traverse/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/traverse/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/units/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/units/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/units/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/api/water/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6/api/water/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6pt-BR/api/water/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/changelog/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/changelog/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6changelog/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/citing/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/citing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6citing/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/getting-started/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/getting-started/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6getting-started/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/scope/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/scope/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6scope/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/units/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/units/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6units/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/validation/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/validation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6validation/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/verification/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/verification/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6verification/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/well-design/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/well-design/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6well-design/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/black_oil/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/black_oil/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/black_oil/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/exceptions/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/exceptions/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/exceptions/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_correlations/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_correlations/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/flow_correlations/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_flow/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_flow/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/flow_flow/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_friction/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_friction/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/flow_friction/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_holdup/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_holdup/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/flow_holdup/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_oil_water/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_oil_water/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/flow_oil_water/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_patterns/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_patterns/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/flow_patterns/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_state/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/flow_state/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/flow_state/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/gas/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/gas/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/gas/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/inflow/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/inflow/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/inflow/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/liquid/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/liquid/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/liquid/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/nodal/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/nodal/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/nodal/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/oil/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/oil/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/oil/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/rodpump/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/rodpump/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/rodpump/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/traverse/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/traverse/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/traverse/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/units/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/units/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/units/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/water/</loc>
+        <lastmod>2026-12-05</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/0.6/pt-BR/api/water/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/0.6api/water/"/>
+    </url>
+</urlset>
