@@ -243,7 +243,9 @@ def test_oil_and_water_velocities_that_are_consistent(split: dict[str, Any]) -> 
 # --------------------------------------------------------------------------- #
 def test_motion_without_travel_is_refused() -> None:
     """It used to end in ZeroDivisionError inside the simulator."""
-    still = SurfaceMotion(stroke_length=2.5, strokes_per_minute=5.0, a=(), b=())
+    still = SurfaceMotion(
+        stroke_length=2.5, strokes_per_minute=5.0, cosine_coefficients=(), sine_coefficients=()
+    )
     with pytest.raises(InvalidInputError, match="the polished rod does not move"):
         run(motion=still, points_per_cycle=None, cycles=None)
 

@@ -94,6 +94,7 @@ result = pressure_traverse(
 )
 result.end_pressure   # flowing bottomhole pressure, Pa
 result.holdup         # liquid holdup per segment
+result.pressure       # Pa at the segment ends, from the inlet (bottom) to the outlet (wellhead)
 ```
 
 ## A sucker-rod pumping simulation
@@ -356,7 +357,7 @@ well = Pipe.vertical_well(depth=2000.0, diameter=2.441 * IN)
 oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
 outflow = tubing_outflow(
     well, oil, wellhead_pressure=1.0e6,
-    bottom_temperature=360.0, surface_temperature=300.0,
+    bottomhole_temperature=360.0, surface_temperature=300.0,
 )
 r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
 r.status                         # "ok": the two curves meet at this rate

@@ -107,13 +107,13 @@ class RodPumpResult:
         Downhole card: plunger position (m) and load on the bottom rod (N; tension
         positive, buoyancy included).
     depth
-        Depth of the points of the load envelope, m (pump end first): the two ends of
-        every rod section and the centres of the grid cells between them. A change of
-        rod diameter appears twice, with the loads just below and just above it (they
-        differ by the fluid pressure on the shoulder).
+        Depth of the points of the load envelope, m, from the surface (0) down to the
+        pump: the two ends of every rod section and the centres of the grid cells
+        between them. A change of rod diameter appears twice, with the loads just above
+        and just below it (they differ by the fluid pressure on the shoulder).
     min_load, max_load
         Minimum and maximum axial load at each depth (pump end included) during the
-        last cycle, N.
+        last cycle, N. Like every array along the string, in the order of ``depth``.
     min_stress, max_stress
         Corresponding axial stresses, Pa.
     min_effective_load
@@ -324,7 +324,7 @@ def discharge_pressure(
         method=method,
     )
     if not r.complete:
-        reached = float(r.distance[0] - r.distance[-1])
+        reached = float(r.distance[-1] - r.distance[0])
         msg = (
             f"the tubing traverse from the wellhead stopped before the pump (status "
             f"{r.status!r}, {reached:.4g} m of {depth:.4g} m, at {r.end_pressure:.4g} Pa): "
@@ -890,7 +890,7 @@ class _RodModel:
         return mass * _G - (self.p_col[-1] - _P_ATM) * (a_pr - self.area[-1])
 
     def profiles(self, weight_factor: float) -> dict[str, FloatArray]:
-        """Load and stress envelopes along the string (pump end first).
+        """Load and stress envelopes along the string, from the surface down.
 
         The points are the two ends of every section (a change of diameter appears
         twice, with the rod area below and above it) and the centres of the cells
@@ -942,7 +942,7 @@ class _RodModel:
         # continuous across a change of diameter.
         p_top = self.p_col[-1]
         pressure = self.pd - _P_ATM - (self.pd - p_top) * x / self.db
-        return {
+        envelope = {
             "depth": depth,
             "min_load": low,
             "max_load": high,
@@ -950,6 +950,9 @@ class _RodModel:
             "max_stress": high / areas,
             "min_effective_load": low + pressure * areas,
         }
+        # The scheme counts its cells from the pump; the result runs from the surface
+        # down, as the rod string is described and as ``diagnose`` reports.
+        return {name: values[::-1].copy() for name, values in envelope.items()}
 
 
 _MAX_CYCLES: Final = 100

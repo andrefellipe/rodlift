@@ -57,6 +57,8 @@ MODULES = public_modules()
 def _default(value: Any) -> str:
     if value is inspect.Parameter.empty:
         return ""
+    if isinstance(value, enum.Enum):
+        return f"{type(value).__name__}.{value.name}"
     return repr(value) if isinstance(value, _PLAIN) else type(value).__name__
 
 
@@ -96,7 +98,7 @@ def _describe(obj: Any) -> Any:
         return {"union": sorted(getattr(a, "__name__", str(a)) for a in typing.get_args(obj))}
     if inspect.isclass(obj):
         if issubclass(obj, enum.Enum):
-            return {"enum": [m.name for m in obj]}
+            return {"enum": [f"{m.name}={m.value!r}" for m in obj]}
         if issubclass(obj, BaseException):
             return {"bases": [b.__name__ for b in obj.__bases__]}
         entry: dict[str, Any] = {}

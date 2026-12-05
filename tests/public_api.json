@@ -100,16 +100,16 @@
   },
   "FlowRegime": {
    "enum": [
-    "UNKNOWN",
-    "LIQUID",
-    "BUBBLE",
-    "SLUG",
-    "TRANSITION",
-    "ANNULAR",
-    "STRATIFIED",
-    "GAS",
-    "DISPERSED",
-    "CHURN"
+    "UNKNOWN='unknown'",
+    "LIQUID='liquid'",
+    "BUBBLE='bubble'",
+    "SLUG='slug'",
+    "TRANSITION='transition'",
+    "ANNULAR='annular'",
+    "STRATIFIED='stratified'",
+    "GAS='gas'",
+    "DISPERSED='dispersed'",
+    "CHURN='churn'"
    ]
   },
   "FlowState": {
@@ -186,7 +186,7 @@
     "elevation:POSITIONAL_OR_KEYWORD:float",
     "acceleration:POSITIONAL_OR_KEYWORD:float",
     "holdup:POSITIONAL_OR_KEYWORD:float",
-    "regime:POSITIONAL_OR_KEYWORD:FlowRegime=<FlowRegime.UNKNOWN: 0>",
+    "regime:POSITIONAL_OR_KEYWORD:FlowRegime=FlowRegime.UNKNOWN",
     "critical_flow:POSITIONAL_OR_KEYWORD:bool=False"
    ],
    "members": {
@@ -515,13 +515,13 @@
  "rodlift.flow.patterns": {
   "FlowPattern": {
    "enum": [
-    "SINGLE_PHASE",
-    "STRATIFIED_SMOOTH",
-    "STRATIFIED_WAVY",
-    "ANNULAR",
-    "SLUG",
-    "DISPERSED_BUBBLE",
-    "BUBBLE"
+    "SINGLE_PHASE='single_phase'",
+    "STRATIFIED_SMOOTH='stratified_smooth'",
+    "STRATIFIED_WAVY='stratified_wavy'",
+    "ANNULAR='annular'",
+    "SLUG='slug'",
+    "DISPERSED_BUBBLE='dispersed_bubble'",
+    "BUBBLE='bubble'"
    ]
   },
   "UpwardTransitions": {
@@ -566,16 +566,16 @@
  "rodlift.flow.state": {
   "FlowRegime": {
    "enum": [
-    "UNKNOWN",
-    "LIQUID",
-    "BUBBLE",
-    "SLUG",
-    "TRANSITION",
-    "ANNULAR",
-    "STRATIFIED",
-    "GAS",
-    "DISPERSED",
-    "CHURN"
+    "UNKNOWN='unknown'",
+    "LIQUID='liquid'",
+    "BUBBLE='bubble'",
+    "SLUG='slug'",
+    "TRANSITION='transition'",
+    "ANNULAR='annular'",
+    "STRATIFIED='stratified'",
+    "GAS='gas'",
+    "DISPERSED='dispersed'",
+    "CHURN='churn'"
    ]
   },
   "FlowState": {
@@ -652,7 +652,7 @@
     "elevation:POSITIONAL_OR_KEYWORD:float",
     "acceleration:POSITIONAL_OR_KEYWORD:float",
     "holdup:POSITIONAL_OR_KEYWORD:float",
-    "regime:POSITIONAL_OR_KEYWORD:FlowRegime=<FlowRegime.UNKNOWN: 0>",
+    "regime:POSITIONAL_OR_KEYWORD:FlowRegime=FlowRegime.UNKNOWN",
     "critical_flow:POSITIONAL_OR_KEYWORD:bool=False"
    ],
    "members": {
@@ -941,7 +941,7 @@
    "pipe:POSITIONAL_OR_KEYWORD:Pipe",
    "fluid:POSITIONAL_OR_KEYWORD:BlackOil",
    "wellhead_pressure:KEYWORD_ONLY:float",
-   "bottom_temperature:KEYWORD_ONLY:float",
+   "bottomhole_temperature:KEYWORD_ONLY:float",
    "surface_temperature:KEYWORD_ONLY:float",
    "method:KEYWORD_ONLY:CorrelationName='hagedorn_brown_modified'",
    "segments:KEYWORD_ONLY:int | None=None",
@@ -1504,7 +1504,7 @@
    ],
    "members": {}
   },
-  "CONVENTIONAL_UNIT_AVERAGE": "mappingproxy",
+  "CONVENTIONAL_UNIT_AVERAGE": "_Coefficients",
   "Counterbalance": {
    "union": [
     "AirCounterbalance",
@@ -1521,13 +1521,6 @@
     "phase:KEYWORD_ONLY:float=0.0"
    ],
    "members": {}
-  },
-  "CriticalSpeedUnit": {
-   "literal": [
-    "class_i",
-    "class_iii",
-    "air_balanced"
-   ]
   },
   "DampingCoefficients": {
    "fields": [
@@ -1815,19 +1808,22 @@
    "fields": [
     "stroke_length:float",
     "strokes_per_minute:float",
-    "a:tuple[float, ...]",
-    "b:tuple[float, ...]",
-    "c0:float"
+    "cosine_coefficients:tuple[float, ...]",
+    "sine_coefficients:tuple[float, ...]",
+    "position_offset:float"
    ],
    "init": [
     "stroke_length:KEYWORD_ONLY:float",
     "strokes_per_minute:KEYWORD_ONLY:float",
-    "a:KEYWORD_ONLY:tuple[float, ...]=tuple",
-    "b:KEYWORD_ONLY:tuple[float, ...]=tuple",
-    "c0:KEYWORD_ONLY:float=0.5314016"
+    "cosine_coefficients:KEYWORD_ONLY:tuple[float, ...]=tuple",
+    "sine_coefficients:KEYWORD_ONLY:tuple[float, ...]=tuple",
+    "position_offset:KEYWORD_ONLY:float=0.5314016"
    ],
    "members": {
+    "a": "property -> Any",
     "angular_speed": "property -> float",
+    "b": "property -> Any",
+    "c0": "property -> Any",
     "harmonic": [
      "stroke_length:KEYWORD_ONLY:float",
      "strokes_per_minute:KEYWORD_ONLY:float",
@@ -1916,18 +1912,21 @@
     "torque_rating:float",
     "structure_capacity:float",
     "max_stroke:float",
-    "geometry:str",
-    "reduction:str"
+    "geometry_letter:str",
+    "reduction_letter:str"
    ],
    "init": [
     "torque_rating:POSITIONAL_OR_KEYWORD:float",
     "structure_capacity:POSITIONAL_OR_KEYWORD:float",
     "max_stroke:POSITIONAL_OR_KEYWORD:float",
-    "geometry:POSITIONAL_OR_KEYWORD:str=''",
-    "reduction:POSITIONAL_OR_KEYWORD:str=''"
+    "geometry_letter:POSITIONAL_OR_KEYWORD:str=''",
+    "reduction_letter:POSITIONAL_OR_KEYWORD:str=''"
    ],
    "members": {
-    "critical_speed_unit": "property -> CriticalSpeedUnit | None"
+    "critical_speed_unit": "property -> Any",
+    "geometry": "property -> Any",
+    "reduction": "property -> Any",
+    "unit_geometry": "property -> UnitGeometry | None"
    }
   },
   "annulus_void_fraction": [
@@ -1945,12 +1944,12 @@
    "result:POSITIONAL_OR_KEYWORD:RodPumpResult",
    "torque:POSITIONAL_OR_KEYWORD:TorqueAnalysis | None=None",
    "strokes_per_minute:KEYWORD_ONLY:float | None=None",
-   "unit:KEYWORD_ONLY:CriticalSpeedUnit | None=None",
+   "geometry:KEYWORD_ONLY:UnitGeometry | None=None",
    "-> PumpingUnitCheck"
   ],
   "critical_pumping_speed": [
    "stroke_length:POSITIONAL_OR_KEYWORD:ArrayLike",
-   "unit:POSITIONAL_OR_KEYWORD:CriticalSpeedUnit='class_i'",
+   "geometry:POSITIONAL_OR_KEYWORD:UnitGeometry='class_i'",
    "constant:KEYWORD_ONLY:float | None=None",
    "-> FloatOrArray"
   ],
@@ -2025,7 +2024,7 @@
    "gas_sg:POSITIONAL_OR_KEYWORD:ArrayLike",
    "surface_temperature:KEYWORD_ONLY:ArrayLike",
    "bottom_temperature:KEYWORD_ONLY:ArrayLike",
-   "steps:KEYWORD_ONLY:int=20",
+   "segments:KEYWORD_ONLY:int=20",
    "y_n2:KEYWORD_ONLY:ArrayLike=0.0",
    "y_co2:KEYWORD_ONLY:ArrayLike=0.0",
    "y_h2s:KEYWORD_ONLY:ArrayLike=0.0",
@@ -2131,7 +2130,7 @@
    "tubing_outer_diameter:KEYWORD_ONLY:float | None=None",
    "casing_inner_diameter:KEYWORD_ONLY:float | None=None",
    "surface_tension:KEYWORD_ONLY:float=0.02",
-   "steps:KEYWORD_ONLY:int=50",
+   "segments:KEYWORD_ONLY:int=50",
    "y_n2:KEYWORD_ONLY:float=0.0",
    "y_co2:KEYWORD_ONLY:float=0.0",
    "y_h2s:KEYWORD_ONLY:float=0.0",
@@ -2215,7 +2214,7 @@
    "gas_sg:POSITIONAL_OR_KEYWORD:ArrayLike",
    "surface_temperature:KEYWORD_ONLY:ArrayLike",
    "bottom_temperature:KEYWORD_ONLY:ArrayLike",
-   "steps:KEYWORD_ONLY:int=20",
+   "segments:KEYWORD_ONLY:int=20",
    "y_n2:KEYWORD_ONLY:ArrayLike=0.0",
    "y_co2:KEYWORD_ONLY:ArrayLike=0.0",
    "y_h2s:KEYWORD_ONLY:ArrayLike=0.0",
@@ -2233,7 +2232,7 @@
    "tubing_outer_diameter:KEYWORD_ONLY:float | None=None",
    "casing_inner_diameter:KEYWORD_ONLY:float | None=None",
    "surface_tension:KEYWORD_ONLY:float=0.02",
-   "steps:KEYWORD_ONLY:int=50",
+   "segments:KEYWORD_ONLY:int=50",
    "y_n2:KEYWORD_ONLY:float=0.0",
    "y_co2:KEYWORD_ONLY:float=0.0",
    "y_h2s:KEYWORD_ONLY:float=0.0",
@@ -2275,13 +2274,6 @@
   ]
  },
  "rodlift.rodpump.design": {
-  "CriticalSpeedUnit": {
-   "literal": [
-    "class_i",
-    "class_iii",
-    "air_balanced"
-   ]
-  },
   "GoodmanMethod": {
    "literal": [
     "api",
@@ -2341,18 +2333,21 @@
     "torque_rating:float",
     "structure_capacity:float",
     "max_stroke:float",
-    "geometry:str",
-    "reduction:str"
+    "geometry_letter:str",
+    "reduction_letter:str"
    ],
    "init": [
     "torque_rating:POSITIONAL_OR_KEYWORD:float",
     "structure_capacity:POSITIONAL_OR_KEYWORD:float",
     "max_stroke:POSITIONAL_OR_KEYWORD:float",
-    "geometry:POSITIONAL_OR_KEYWORD:str=''",
-    "reduction:POSITIONAL_OR_KEYWORD:str=''"
+    "geometry_letter:POSITIONAL_OR_KEYWORD:str=''",
+    "reduction_letter:POSITIONAL_OR_KEYWORD:str=''"
    ],
    "members": {
-    "critical_speed_unit": "property -> CriticalSpeedUnit | None"
+    "critical_speed_unit": "property -> Any",
+    "geometry": "property -> Any",
+    "reduction": "property -> Any",
+    "unit_geometry": "property -> UnitGeometry | None"
    }
   },
   "check_pumping_unit": [
@@ -2360,12 +2355,12 @@
    "result:POSITIONAL_OR_KEYWORD:RodPumpResult",
    "torque:POSITIONAL_OR_KEYWORD:TorqueAnalysis | None=None",
    "strokes_per_minute:KEYWORD_ONLY:float | None=None",
-   "unit:KEYWORD_ONLY:CriticalSpeedUnit | None=None",
+   "geometry:KEYWORD_ONLY:UnitGeometry | None=None",
    "-> PumpingUnitCheck"
   ],
   "critical_pumping_speed": [
    "stroke_length:POSITIONAL_OR_KEYWORD:ArrayLike",
-   "unit:POSITIONAL_OR_KEYWORD:CriticalSpeedUnit='class_i'",
+   "geometry:POSITIONAL_OR_KEYWORD:UnitGeometry='class_i'",
    "constant:KEYWORD_ONLY:float | None=None",
    "-> FloatOrArray"
   ],
@@ -2574,7 +2569,7 @@
   }
  },
  "rodlift.rodpump.model": {
-  "CONVENTIONAL_UNIT_AVERAGE": "mappingproxy",
+  "CONVENTIONAL_UNIT_AVERAGE": "_Coefficients",
   "Pump": {
    "fields": [
     "plunger_diameter:float",
@@ -2627,19 +2622,22 @@
    "fields": [
     "stroke_length:float",
     "strokes_per_minute:float",
-    "a:tuple[float, ...]",
-    "b:tuple[float, ...]",
-    "c0:float"
+    "cosine_coefficients:tuple[float, ...]",
+    "sine_coefficients:tuple[float, ...]",
+    "position_offset:float"
    ],
    "init": [
     "stroke_length:KEYWORD_ONLY:float",
     "strokes_per_minute:KEYWORD_ONLY:float",
-    "a:KEYWORD_ONLY:tuple[float, ...]=tuple",
-    "b:KEYWORD_ONLY:tuple[float, ...]=tuple",
-    "c0:KEYWORD_ONLY:float=0.5314016"
+    "cosine_coefficients:KEYWORD_ONLY:tuple[float, ...]=tuple",
+    "sine_coefficients:KEYWORD_ONLY:tuple[float, ...]=tuple",
+    "position_offset:KEYWORD_ONLY:float=0.5314016"
    ],
    "members": {
+    "a": "property -> Any",
     "angular_speed": "property -> float",
+    "b": "property -> Any",
+    "c0": "property -> Any",
     "harmonic": [
      "stroke_length:KEYWORD_ONLY:float",
      "strokes_per_minute:KEYWORD_ONLY:float",
@@ -3051,7 +3049,8 @@
     "iterations:tuple[int, ...]",
     "status:TraverseStatus",
     "pattern:tuple[FlowPattern, ...] | None",
-    "pressure_error:float"
+    "pressure_error:float",
+    "start:Literal['inlet', 'outlet']"
    ],
    "init": [
     "distance:POSITIONAL_OR_KEYWORD:FloatArray",
@@ -3070,10 +3069,12 @@
     "iterations:POSITIONAL_OR_KEYWORD:tuple[int, ...]",
     "status:POSITIONAL_OR_KEYWORD:TraverseStatus='ok'",
     "pattern:POSITIONAL_OR_KEYWORD:tuple[FlowPattern, ...] | None=None",
-    "pressure_error:POSITIONAL_OR_KEYWORD:float=nan"
+    "pressure_error:POSITIONAL_OR_KEYWORD:float=nan",
+    "start:POSITIONAL_OR_KEYWORD:Literal['inlet', 'outlet']='inlet'"
    ],
    "members": {
     "complete": "property -> bool",
+    "end": "property -> Literal['inlet', 'outlet']",
     "end_pressure": "property -> float"
    }
   },
@@ -3199,7 +3200,8 @@
     "iterations:tuple[int, ...]",
     "status:TraverseStatus",
     "pattern:tuple[FlowPattern, ...] | None",
-    "pressure_error:float"
+    "pressure_error:float",
+    "start:Literal['inlet', 'outlet']"
    ],
    "init": [
     "distance:POSITIONAL_OR_KEYWORD:FloatArray",
@@ -3218,10 +3220,12 @@
     "iterations:POSITIONAL_OR_KEYWORD:tuple[int, ...]",
     "status:POSITIONAL_OR_KEYWORD:TraverseStatus='ok'",
     "pattern:POSITIONAL_OR_KEYWORD:tuple[FlowPattern, ...] | None=None",
-    "pressure_error:POSITIONAL_OR_KEYWORD:float=nan"
+    "pressure_error:POSITIONAL_OR_KEYWORD:float=nan",
+    "start:POSITIONAL_OR_KEYWORD:Literal['inlet', 'outlet']='inlet'"
    ],
    "members": {
     "complete": "property -> bool",
+    "end": "property -> Literal['inlet', 'outlet']",
     "end_pressure": "property -> float"
    }
   },

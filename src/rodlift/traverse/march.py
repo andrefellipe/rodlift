@@ -108,9 +108,11 @@ class TraverseResult:
     """Result of :func:`pressure_traverse`.
 
     Node arrays have one more element than segment arrays. Distances are measured from
-    the pipe **inlet**; arrays are ordered in the marching direction (from the end where
-    the pressure was given). When the traverse chooses its steps the segments have
-    different lengths, short ones around a change of flow regime.
+    the pipe **inlet**, and every array runs from the inlet toward the outlet, whichever
+    end the pressure was given at (``start``): two traverses of one pipe line up. A
+    traverse that stops early holds the part of the pipe next to its ``start``. When the
+    traverse chooses its steps the segments have different lengths, short ones around a
+    change of flow regime.
 
     Attributes
     ----------
@@ -132,8 +134,12 @@ class TraverseResult:
         Mechanistic flow pattern in each segment (only when requested).
     iterations
         Fixed-point iterations used in each segment.
+    start
+        End of the pipe where the pressure was given and the march began: ``"inlet"``
+        or ``"outlet"``. The march ends at the other one (:attr:`end`).
     pressure_error
-        Estimate of the error of the pressure at the last node, Pa: the sum of the
+        Estimate of the error of the pressure at the last computed node (the one of
+        :attr:`end_pressure`), Pa: the sum of the
         error estimates of the steps, when the traverse chose them (NaN with equal
         ``segments``). It is the error left by the step size, not that of the
         correlation.
@@ -172,6 +178,12 @@ class TraverseResult:
     status: TraverseStatus = "ok"
     pattern: tuple[FlowPattern, ...] | None = field(default=None)
     pressure_error: float = math.nan
+    start: Literal["inlet", "outlet"] = "inlet"
+
+    @property
+    def end(self) -> Literal["inlet", "outlet"]:
+        """End of the pipe that the march goes toward: the one opposite to ``start``."""
+        return "outlet" if self.start == "inlet" else "inlet"
 
     @property
     def complete(self) -> bool:
@@ -185,10 +197,12 @@ class TraverseResult:
     def end_pressure(self) -> float:
         """Pressure at the last computed node, Pa.
 
-        This is the pressure at the other end of the pipe only when :attr:`complete`;
-        otherwise it is the pressure where the traverse stopped (see :attr:`status`).
+        The last node of the march: the last element of ``pressure`` for a traverse that
+        started at the inlet, the first for one that started at the outlet. This is the
+        pressure at the :attr:`end` of the pipe only when :attr:`complete`; otherwise it
+        is the pressure where the traverse stopped (see :attr:`status`).
         """
-        return float(self.pressure[-1])
+        return float(self.pressure[-1 if self.start == "inlet" else 0])
 
 
 _Segment: TypeAlias = tuple[float, float, float, float, PipeSection]
@@ -844,9 +858,9 @@ def pressure_traverse(
     TraverseResult
         Pressure (Pa) and temperature (K) at the segment ends, and the holdup, flow
         regime, pressure-gradient components (Pa/m), superficial velocities (m/s) and
-        phase densities (kg/m³) in each segment, ordered in the marching direction.
-        Check ``status`` (or ``complete``): a traverse that stops early returns the
-        part computed so far.
+        phase densities (kg/m³) in each segment, all from the inlet toward the outlet
+        whichever end the march starts at. Check ``status`` (or ``complete``): a
+        traverse that stops early returns the part computed so far, next to ``start``.
 
     Warns
     -----
@@ -934,8 +948,11 @@ def pressure_traverse(
         warnings.warn(message, category, stacklevel=2)
     nodes, solutions, status = march.nodes, march.solutions, march.status
 
+    # The march runs from ``start``; the result always runs from the inlet.
+    order = slice(None) if where == "inlet" else slice(None, None, -1)
+
     def seg(values: list[float]) -> FloatArray:
-        return np.asarray(values, dtype=float)
+        return np.asarray(values, dtype=float)[order]
 
     return TraverseResult(
         distance=seg(nodes["distance"]),
@@ -943,7 +960,7 @@ def pressure_traverse(
         pressure=seg(nodes["pressure"]),
         temperature=seg(nodes["temperature"]),
         holdup=seg([x.gradient.holdup for x in solutions]),
-        regime=tuple(x.gradient.regime for x in solutions),
+        regime=tuple(x.gradient.regime for x in solutions)[order],
         friction=seg([x.gradient.friction for x in solutions]),
         elevation_gradient=seg([x.gradient.elevation for x in solutions]),
         acceleration=seg([x.gradient.acceleration for x in solutions]),
@@ -951,8 +968,9 @@ def pressure_traverse(
         vsg=seg([x.state.vsg for x in solutions]),
         rho_l=seg([x.state.rho_l for x in solutions]),
         rho_g=seg([x.state.rho_g for x in solutions]),
-        iterations=tuple(x.iterations for x in solutions),
+        iterations=tuple(x.iterations for x in solutions)[order],
         status=status,
-        pattern=tuple(flow_pattern(x.state) for x in solutions) if flow_patterns else None,
+        pattern=tuple(flow_pattern(x.state) for x in solutions)[order] if flow_patterns else None,
         pressure_error=march.error,
+        start=start,
     )

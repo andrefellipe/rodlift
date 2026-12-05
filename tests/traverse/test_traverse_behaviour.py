@@ -146,7 +146,7 @@ def test_pressure_monotonic_in_vertical_well(method: str) -> None:
     else:
         r = _traverse(start="outlet", method=method)
     p = np.asarray(r.pressure)
-    assert np.all(np.diff(p) > 0)  # pressure rises going down the well
+    assert np.all(np.diff(p) < 0)  # listed from the bottom: pressure falls going up the well
     assert len(r.holdup) == len(p) - 1
     assert np.all((r.holdup >= 0) & (r.holdup <= 1))
 
@@ -154,11 +154,13 @@ def test_pressure_monotonic_in_vertical_well(method: str) -> None:
 def test_result_arrays_and_patterns() -> None:
     r = _traverse(start="outlet", flow_patterns=True, temperature_model="shiu_beggs")
     n = len(r.pressure)
-    assert r.distance[0] == pytest.approx(2000.0)
-    assert r.distance[-1] == pytest.approx(0.0)
+    assert r.start == "outlet"
+    assert r.end == "inlet"
+    assert r.distance[0] == pytest.approx(0.0)  # from the inlet, whatever the start
+    assert r.distance[-1] == pytest.approx(2000.0)
     assert r.pattern is not None
     assert len(r.pattern) == n - 1
-    assert r.temperature[0] > T_OUT  # Ramey: produced fluid warmer than surface
+    assert r.temperature[-1] > T_OUT  # Ramey: produced fluid warmer than surface
     assert max(r.iterations) < 200
 
 
@@ -193,8 +195,8 @@ def test_multi_section_well() -> None:
     )
     r = _traverse(pipe=pipe, start="outlet")
     assert r.status == "ok"
-    assert r.elevation[0] == pytest.approx(pipe.rise)
-    assert r.elevation[-1] == pytest.approx(0.0)
+    assert r.elevation[0] == pytest.approx(0.0)
+    assert r.elevation[-1] == pytest.approx(pipe.rise)
 
 
 def test_input_validation() -> None:
@@ -655,12 +657,13 @@ def test_traverse_stops_where_the_fluid_model_gives_no_properties() -> None:
     assert "traverse stopped in segment" in message
     assert "the fluid properties cannot be evaluated at" in message
     assert "outside the range of the fluid model" in message
-    reached = float(r.distance[0] - r.distance[-1])
+    reached = float(r.distance[-1] - r.distance[0])
+    assert r.distance[-1] == 1800.0  # the part of the pipe next to the start, the outlet
     assert 200.0 < reached < 400.0
     assert np.all(np.isfinite(r.pressure))
     assert 3.0e8 < r.end_pressure < 1.0e9
     # The pressure does run away: each 100 m needs several times the last.
-    at_100, at_200 = (float(np.interp(-d, -r.distance, r.pressure)) for d in (1700.0, 1600.0))
+    at_100, at_200 = (float(np.interp(d, r.distance, r.pressure)) for d in (1700.0, 1600.0))
     assert at_100 == pytest.approx(25e6, rel=0.1)
     assert at_200 == pytest.approx(185e6, rel=0.1)
 
@@ -729,11 +732,11 @@ def test_step_control_resolves_a_change_of_regime_that_equal_segments_miss() -> 
 
     def change(r: TraverseResult) -> tuple[float, float]:
         """Depth of the node between annular and churn flow, and the two gradients there."""
-        names = [regime.name for regime in r.regime]
-        i = names.index("CHURN")
-        assert names[i - 1] == "ANNULAR"
+        names = [regime.name for regime in r.regime]  # from the bottom of the well up
+        i = names.index("ANNULAR")
+        assert names[i - 1] == "CHURN"
         total = r.friction + r.elevation_gradient + r.acceleration
-        return 2000.0 - float(r.distance[i]), float(total[i] / total[i - 1])
+        return 2000.0 - float(r.distance[i]), float(total[i - 1] / total[i])
 
     depth, ratio = change(exact)
     assert depth == pytest.approx(107.3, abs=0.2)
@@ -1000,13 +1003,16 @@ def test_wet_gas_well_that_crosses_the_limit_sees_a_step(method: CorrelationName
     """
     r = _wet_gas_well(11000.0, method)
     assert r.status == "ok"
-    gas_end = [regime is FlowRegime.GAS for regime in r.regime]
+    # The result runs from the bottom of the well up: read it from the wellhead down.
+    down = slice(None, None, -1)
+    gas_end = [regime is FlowRegime.GAS for regime in r.regime[down]]
     last = gas_end.index(False) - 1  # the last segment below the limit, from the wellhead
     assert last == 15
     assert not any(gas_end[last + 1 :])
-    fraction = r.vsl / (r.vsl + r.vsg)
+    fraction = (r.vsl / (r.vsl + r.vsg))[down]
+    holdup = r.holdup[down]
     assert fraction[last] < 0.001 < fraction[last + 1]
-    assert r.holdup[last] == pytest.approx(fraction[last], rel=1e-12)
-    assert r.holdup[last + 1] > 40.0 * fraction[last + 1]
-    total = r.friction + r.elevation_gradient + r.acceleration
+    assert holdup[last] == pytest.approx(fraction[last], rel=1e-12)
+    assert holdup[last + 1] > 40.0 * fraction[last + 1]
+    total = (r.friction + r.elevation_gradient + r.acceleration)[down]
     assert 2.0 < total[last + 1] / total[last] < 4.5

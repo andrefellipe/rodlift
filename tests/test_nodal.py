@@ -89,7 +89,7 @@ def test_flowing_well_with_tubing_traverse() -> None:
         well,
         fluid,
         wellhead_pressure=1.0e6,
-        bottom_temperature=360.0,
+        bottomhole_temperature=360.0,
         surface_temperature=300.0,
         segments=15,
     )
@@ -103,7 +103,7 @@ def test_flowing_well_with_tubing_traverse() -> None:
         well,
         fluid,
         wellhead_pressure=3.0e6,
-        bottom_temperature=360.0,
+        bottomhole_temperature=360.0,
         surface_temperature=300.0,
         segments=15,
     )

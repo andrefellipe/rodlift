@@ -12,9 +12,11 @@ from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, RodliftWarning
-from rodlift.flow import CorrelationName, available_correlations
+from rodlift.flow import CorrelationName, FlowRegime, available_correlations
 from rodlift.pvt import BlackOil
 from rodlift.traverse import Pipe, TraverseResult, pressure_traverse
+
+REGIMES = tuple(FlowRegime)
 
 wells = st.builds(
     Pipe.straight,
@@ -42,6 +44,12 @@ SEGMENTS = 30
     fluid=fluids,
     rate=st.floats(20.0 / 86400, 500.0 / 86400),
     wellhead=st.floats(0.5e6, 3.0e6),
+)
+@example(  # hagedorn_brown_modified: critical flow in the first segment from the wellhead
+    pipe=Pipe.straight(300.0, 1.0, 0.0546875),
+    fluid=BlackOil(api=23.0, gas_sg=0.625, gor=243.0, water_cut=0.0),
+    rate=0.005787037037037037,
+    wellhead=500_000.0,
 )
 @example(  # duns_ros: a change of flow pattern with a holdup jump of only 0.009
     pipe=Pipe.straight(838.0, 1.05078125, 0.078125),
@@ -76,6 +84,8 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", CorrelationRangeWarning)
         warnings.simplefilter("ignore", ConvergenceWarning)  # reported in the status
+        # So is a march that stops, at critical flow at the wellhead for example.
+        warnings.filterwarnings("ignore", "traverse stopped", RodliftWarning)
         down = march(wellhead, "outlet")
         assume(down.status == "ok")
         # Near critical flow at the wellhead the gradient grows without bound and the
@@ -83,7 +93,7 @@ def test_down_then_up_recovers_the_wellhead_pressure(
         # less than half and whose gradient is not dominated by the acceleration term
         # (E_k = acceleration / total < 0.5; at E_k -> 1 the flow is critical).
         p = np.asarray(down.pressure)
-        assume(bool(np.all(np.diff(p) < 0.5 * p[:-1])))
+        assume(bool(np.all(-np.diff(p) < 0.5 * p[1:])))  # listed from the bottom up
         acceleration = np.asarray(down.acceleration)
         total = np.asarray(down.friction) + np.asarray(down.elevation_gradient) + acceleration
         assume(bool(np.all(acceleration < 0.5 * total)))
@@ -99,19 +109,19 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     head = 1100.0 * 9.81 * step * math.sin(section.inclination)
     jumps = np.abs(np.diff(np.asarray(down.holdup)))
     gradient = total  # down: friction + elevation + acceleration, Pa/m
-    regimes = np.asarray([int(r) for r in down.regime])
+    regimes = np.asarray([REGIMES.index(r) for r in down.regime])
     switches = np.abs(np.diff(gradient))[np.diff(regimes) != 0]
     # The gradient is discontinuous in the pressure at a change of flow pattern, so the
     # equation of the segment that holds one can have two solutions, one with each
     # pattern at its mean pressure; marching down finds one and marching up the other.
     # Allow the difference between the two in the segments where the marches report
-    # different patterns (the arrays of the upward march run from the bottom). There is at
+    # different patterns (the arrays of both marches run from the bottom). There is at
     # most one such segment for each change of pattern along the well, and one more for a
     # change at its end.
     up_gradient = (
         np.asarray(up.friction) + np.asarray(up.elevation_gradient) + np.asarray(up.acceleration)
-    )[::-1]
-    up_regimes = np.asarray([int(r) for r in up.regime])[::-1]
+    )
+    up_regimes = np.asarray([REGIMES.index(r) for r in up.regime])
     two_solutions = regimes != up_regimes
     assert int(np.count_nonzero(two_solutions)) <= int(np.count_nonzero(np.diff(regimes))) + 1
     tolerance = (
@@ -166,6 +176,84 @@ def test_no_reported_segment_is_computed_at_the_kinetic_cap(
         assert not r.complete
         assert len(r.pressure) < 13
         assert len(r.holdup) == len(r.pressure) - 1
+
+
+@pytest.mark.parametrize("method", ["hagedorn_brown", "beggs_brill"])
+@settings(max_examples=30, deadline=None)
+@example(
+    length=372.7002816705896, inclination=0.0, gor=2.0, rate=0.0002516119975157936,
+    pressure=120000.0, start="inlet", segments=None,
+)  # fmt: skip
+@given(
+    length=st.floats(50.0, 1000.0),
+    inclination=st.sampled_from([0.0, math.pi / 6, math.pi / 2]),
+    gor=st.floats(0.0, 300.0),
+    rate=st.floats(20.0 / 86400, 400.0 / 86400),
+    pressure=st.floats(0.12e6, 2.0e7),
+    start=st.sampled_from(["inlet", "outlet"]),
+    segments=st.sampled_from([None, 7]),
+)
+def test_arrays_run_from_the_inlet_whichever_end_the_march_starts_at(
+    method: CorrelationName,
+    length: float,
+    inclination: float,
+    gor: float,
+    rate: float,
+    pressure: float,
+    start: Literal["inlet", "outlet"],
+    segments: int | None,
+) -> None:
+    """The given pressure sits at the start, the end pressure at the other end.
+
+    Also for a traverse that stops early: it holds the part of the pipe next to its start.
+    """
+    pipe = Pipe.straight(length, inclination, 0.062)
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=gor, water_cut=0.2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = pressure_traverse(
+            pipe, fluid, liquid_rate=rate, pressure=pressure, start=start, method=method,
+            inlet_temperature=330.0, outlet_temperature=300.0, segments=segments,
+        )  # fmt: skip
+    assert r.start == start
+    assert r.end == ("outlet" if start == "inlet" else "inlet")
+    # Not strictly: the adaptive march can end with a segment of no length.
+    assert np.all(np.diff(r.distance) >= 0.0)
+    assert r.distance[-1] > r.distance[0] or len(r.distance) == 1  # stopped at its start
+    assert np.all(np.diff(r.elevation) >= 0.0)
+    at_start, at_end = (0, -1) if start == "inlet" else (-1, 0)
+    assert r.distance[at_start] == pytest.approx(0.0 if start == "inlet" else length, abs=1e-9)
+    assert r.pressure[at_start] == pressure
+    assert r.end_pressure == r.pressure[at_end]
+    if r.complete:
+        assert r.distance[at_end] == pytest.approx(length if start == "inlet" else 0.0, abs=1e-9)
+    # Segment arrays lie between the nodes: the temperature falls toward the outlet.
+    assert len(r.holdup) == len(r.regime) == len(r.iterations) == len(r.distance) - 1
+    assert np.all(np.diff(r.temperature) <= 0.0)
+
+
+def test_two_traverses_of_one_well_line_up() -> None:
+    """Down from the wellhead and back up from the bottom: the same nodes in the same order."""
+    pipe = Pipe.vertical_well(1500.0, 0.062)
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
+    kw: dict[str, Any] = {
+        "liquid_rate": 100.0 / 86400.0,
+        "inlet_temperature": 340.0,
+        "outlet_temperature": 300.0,
+        "segments": 30,
+    }
+    down = pressure_traverse(pipe, fluid, pressure=1.0e6, start="outlet", **kw)
+    up = pressure_traverse(pipe, fluid, pressure=down.end_pressure, start="inlet", **kw)
+    assert down.status == up.status == "ok"
+    np.testing.assert_allclose(down.distance, up.distance, rtol=0, atol=1e-9)
+    np.testing.assert_allclose(down.temperature, up.temperature, rtol=1e-12)
+    np.testing.assert_allclose(down.pressure, up.pressure, rtol=1e-4)
+    np.testing.assert_allclose(down.holdup, up.holdup, atol=1e-3)
+    assert down.regime == up.regime
+    # The bottom of the well is the first node of both, the wellhead the last.
+    assert down.pressure[0] == down.end_pressure == up.pressure[0]
+    assert down.pressure[-1] == 1.0e6
+    assert up.end_pressure == up.pressure[-1]
 
 
 def test_tiny_water_cut_does_not_overflow() -> None:

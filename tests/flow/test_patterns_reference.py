@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from refdata import REFERENCE_DIR, load_reference
+from refdata import PATTERNS, REFERENCE_DIR, load_reference
 from rodlift.flow import FlowState
 from rodlift.flow import patterns as fp
 
@@ -52,11 +52,11 @@ def _near_boundary(state: FlowState, rough: bool) -> bool:
 
 def test_datasets_cover_every_pattern() -> None:
     seen = {
-        c["outputs"]["pattern"]
+        PATTERNS[c["outputs"]["pattern"]]
         for name in DATASETS
         for c in load_reference("flow_patterns", name)["cases"]
     }
-    assert seen == {p.value for p in fp.FlowPattern if p is not fp.FlowPattern.SINGLE_PHASE}
+    assert seen == set(fp.FlowPattern) - {fp.FlowPattern.SINGLE_PHASE}
 
 
 @pytest.mark.parametrize("name", DATASETS)
@@ -68,10 +68,10 @@ def test_flow_pattern_matches_reference(name: str) -> None:
     for i, c in enumerate(cases):
         s = _state(c["inputs"])
         got = fp.flow_pattern(s, rough_wall=rough)
-        if got == c["outputs"]["pattern"]:
+        if got is PATTERNS[c["outputs"]["pattern"]]:
             continue
         assert _near_boundary(s, rough), (
-            f"{name}[{i}]: got {got!r}, expected {fp.FlowPattern(c['outputs']['pattern'])!r}"
+            f"{name}[{i}]: got {got!r}, expected {PATTERNS[c['outputs']['pattern']]!r}"
         )
         boundary.append(i)
     assert len(boundary) <= MAX_BOUNDARY_FRACTION * len(cases), boundary

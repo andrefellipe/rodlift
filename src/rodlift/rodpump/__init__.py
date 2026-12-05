@@ -1,5 +1,8 @@
 """Sucker-rod pumping: dynamic rod-string simulation and dynamometer cards."""
 
+from typing import TYPE_CHECKING
+
+from rodlift._deprecate import deprecated_names
 from rodlift.rodpump.annulus import (
     AnnulusPressure,
     annulus_void_fraction,
@@ -10,7 +13,6 @@ from rodlift.rodpump.damping import DampingCoefficients, damping_coefficients
 from rodlift.rodpump.design import (
     ROD_GRADE_TENSILE_STRENGTH,
     SERVICE_FACTORS,
-    CriticalSpeedUnit,
     GoodmanMethod,
     PumpingUnitCheck,
     RodStringLoading,
@@ -73,7 +75,6 @@ __all__ = [
     "AnnulusPressure",
     "Counterbalance",
     "CrankCounterbalance",
-    "CriticalSpeedUnit",
     "DampingCoefficients",
     "DiagnosticMethod",
     "DiagnosticResult",
@@ -122,3 +123,10 @@ __all__ = [
     "surface_liquid_rate",
     "torque_analysis",
 ]
+
+if TYPE_CHECKING:
+    from rodlift.rodpump.design import CriticalSpeedUnit as CriticalSpeedUnit
+else:
+    __getattr__ = deprecated_names(
+        __name__, since="0.6.0", removal="2.0", renamed={"CriticalSpeedUnit": "UnitGeometry"}
+    )

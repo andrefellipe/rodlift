@@ -85,7 +85,12 @@ def test_validation() -> None:
     with pytest.raises(ValueError, match="positive"):
         SurfaceMotion(stroke_length=0.0, strokes_per_minute=8.0)
     with pytest.raises(ValueError, match="equal length"):
-        SurfaceMotion(stroke_length=2.0, strokes_per_minute=8.0, a=(0.1,), b=(0.1, 0.2))
+        SurfaceMotion(
+            stroke_length=2.0,
+            strokes_per_minute=8.0,
+            cosine_coefficients=(0.1,),
+            sine_coefficients=(0.1, 0.2),
+        )
     with pytest.raises(ValueError, match="points_per_cycle must be between 2 and 25000"):
         run(points_per_cycle=1)
     with pytest.raises(ValueError, match="points_per_cycle must be between 2 and 25000"):
@@ -211,9 +216,9 @@ def test_cards_are_physical() -> None:
     assert r.pump_displacement > r.liquid_rate * 0.9
     # Stress envelope: max ≥ min everywhere; max stress highest near the top.
     assert np.all(r.max_load >= r.min_load)
-    assert r.depth[0] == pytest.approx(RODS.length)  # pump end first
-    assert r.max_load[0] == pytest.approx(np.max(r.pump_load))
-    assert r.depth[-1] == pytest.approx(0.0, abs=1e-6)
+    assert r.depth[0] == pytest.approx(0.0, abs=1e-6)  # from the surface down
+    assert r.depth[-1] == pytest.approx(RODS.length)
+    assert r.max_load[-1] == pytest.approx(np.max(r.pump_load))
 
 
 @pytest.mark.slow
@@ -464,7 +469,12 @@ def test_model_rejects_nan() -> None:
     with pytest.raises(ValueError, match="finite"):
         Pump(plunger_diameter=math.nan, dead_space=0.5)
     with pytest.raises(ValueError, match="finite"):
-        SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0, a=(math.nan,), b=(0.5,))
+        SurfaceMotion(
+            stroke_length=2.5,
+            strokes_per_minute=8.0,
+            cosine_coefficients=(math.nan,),
+            sine_coefficients=(0.5,),
+        )
 
 
 @pytest.mark.slow
@@ -485,8 +495,11 @@ def test_harmonic_and_default_motion() -> None:
     assert h.position(math.pi) == pytest.approx(2.0)
     assert h.position(math.pi / 2) == pytest.approx(1.0)
     default = SurfaceMotion(stroke_length=2.0, strokes_per_minute=6.0)
-    assert default.a == CONVENTIONAL_UNIT_AVERAGE["a"]
-    assert default.c0 == CONVENTIONAL_UNIT_AVERAGE["c0"]
+    assert default.cosine_coefficients == CONVENTIONAL_UNIT_AVERAGE["cosine_coefficients"]
+    assert default.position_offset == CONVENTIONAL_UNIT_AVERAGE["position_offset"]
+    assert default == SurfaceMotion(
+        stroke_length=2.0, strokes_per_minute=6.0, **CONVENTIONAL_UNIT_AVERAGE
+    )
 
 
 MOTIONS = {
@@ -506,7 +519,13 @@ def test_surface_motion_array_matches_scalar(name: str) -> None:
         expected = np.array([[method(float(t)) for t in row] for row in thetas])
         np.testing.assert_allclose(out, expected, rtol=1e-12, atol=1e-12)
         assert type(method(np.float64(1.0))) is float
-    empty = SurfaceMotion(stroke_length=2.0, strokes_per_minute=8.0, a=(), b=(), c0=0.5)
+    empty = SurfaceMotion(
+        stroke_length=2.0,
+        strokes_per_minute=8.0,
+        cosine_coefficients=(),
+        sine_coefficients=(),
+        position_offset=0.5,
+    )
     np.testing.assert_array_equal(empty.position([0.0, 1.0]), [1.0, 1.0])
 
 

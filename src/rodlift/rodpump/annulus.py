@@ -52,10 +52,19 @@ from typing import Final, TypeAlias
 
 import numpy as np
 
+from rodlift._deprecate import renamed_arguments
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.pvt import gas as _gas
+
+_CALLER = 4
+"""Stack level, counted in a public function of this module, of the line that called it.
+
+One more than usual: the two functions that warn are wrapped by the decorator that still
+accepts ``steps``, and the wrapper is a frame of its own. Until the warnings of the package
+find the caller by themselves (issue #88).
+"""
 
 __all__ = [
     "AnnulusPressure",
@@ -103,6 +112,7 @@ def _z(pressure: ArrayLike, temperature: ArrayLike, gas: _Gas) -> FloatArray:
         return np.asarray(_gas.z_factor_dranchuk_abou_kassem(ppr, tpr), dtype=float)
 
 
+@renamed_arguments(since="0.6.0", removal="2.0", steps="segments")
 def gas_column_pressure(
     surface_pressure: ArrayLike,
     height: ArrayLike,
@@ -110,14 +120,14 @@ def gas_column_pressure(
     *,
     surface_temperature: ArrayLike,
     bottom_temperature: ArrayLike,
-    steps: int = 20,
+    segments: int = 20,
     y_n2: ArrayLike = 0.0,
     y_co2: ArrayLike = 0.0,
     y_h2s: ArrayLike = 0.0,
 ) -> FloatOrArray:
     """Pressure at the bottom of a static gas column, Pa (absolute).
 
-    Takacs (2015) Eq. 2.48 applied over ``steps`` equal depth steps, each with the
+    Takacs (2015) Eq. 2.48 applied over ``segments`` equal depth steps, each with the
     z-factor at its average pressure and temperature (see the module description).
 
     Parameters
@@ -130,7 +140,7 @@ def gas_column_pressure(
         Gas specific gravity (air = 1).
     surface_temperature, bottom_temperature
         Temperatures at the top and the bottom of the column (linear in between), K.
-    steps
+    segments
         Number of depth steps (1 reproduces Takacs' one-step hand calculation).
     y_n2, y_co2, y_h2s
         Mole fractions of non-hydrocarbon components. ``gas_sg`` is the gravity of the
@@ -153,24 +163,24 @@ def gas_column_pressure(
     >>> p = gas_column_pressure(
     ...     300 * units.PSI, 4500 * units.FT, 0.7,
     ...     surface_temperature=units.degf_to_k(100), bottom_temperature=units.degf_to_k(180),
-    ...     steps=10,
+    ...     segments=10,
     ... )
     >>> round(p / units.PSI, 1)
     332.6
     """
-    if steps < 1:
-        msg = "steps must be at least 1"
+    if segments < 1:
+        msg = "segments must be at least 1"
         raise InvalidInputError(msg)
     p0, h = as_array(surface_pressure), as_array(height)
     t0, t1 = as_array(surface_temperature), as_array(bottom_temperature)
-    check_pressure("surface_pressure", p0)
-    check_temperature("surface_temperature", t0)
-    check_temperature("bottom_temperature", t1)
+    check_pressure("surface_pressure", p0, stacklevel=_CALLER)
+    check_temperature("surface_temperature", t0, stacklevel=_CALLER)
+    check_temperature("bottom_temperature", t1, stacklevel=_CALLER)
     if np.any(~(h >= 0.0)):
         msg = "height must be non-negative"
         raise InvalidInputError(msg)
-    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=3)
-    return to_output(_gas_column(p0, h, gas, t0, t1, steps))
+    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=_CALLER)
+    return to_output(_gas_column(p0, h, gas, t0, t1, segments))
 
 
 def _gas_column(
@@ -278,6 +288,7 @@ class AnnulusPressure:
     gradient_correction: float
 
 
+@renamed_arguments(since="0.6.0", removal="2.0", steps="segments")
 def pump_intake_pressure(
     casing_pressure: float,
     fluid_level: float,
@@ -291,7 +302,7 @@ def pump_intake_pressure(
     tubing_outer_diameter: float | None = None,
     casing_inner_diameter: float | None = None,
     surface_tension: float = _DEFAULT_SURFACE_TENSION,
-    steps: int = 50,
+    segments: int = 50,
     y_n2: float = 0.0,
     y_co2: float = 0.0,
     y_h2s: float = 0.0,
@@ -300,7 +311,7 @@ def pump_intake_pressure(
 
     ``p_intake = p_c + Δp_gas + Δp_liquid`` (see the module description): the gas column
     from the surface to the fluid level by :func:`gas_column_pressure`, and the liquid
-    column from the fluid level to the pump marched in ``steps`` (second-order
+    column from the fluid level to the pump marched in ``segments`` steps (second-order
     Runge-Kutta) with the void fraction of :func:`annulus_void_fraction` when gas flows
     up the annulus. A fluid level at or below the pump gives the gas-column pressure at
     the pump depth.
@@ -325,7 +336,7 @@ def pump_intake_pressure(
         Annulus diameters, m (needed when ``annular_gas_rate > 0``).
     surface_tension
         Gas-liquid surface tension, N/m.
-    steps
+    segments
         Depth steps of each column.
     y_n2, y_co2, y_h2s
         Mole fractions of non-hydrocarbon components of the gas. ``gas_sg`` is the
@@ -368,12 +379,12 @@ def pump_intake_pressure(
     if liquid_density <= 0.0 or annular_gas_rate < 0.0 or surface_tension <= 0.0:
         msg = "need liquid_density > 0, annular_gas_rate >= 0 and surface_tension > 0"
         raise InvalidInputError(msg)
-    if steps < 1:
-        msg = "steps must be at least 1"
+    if segments < 1:
+        msg = "segments must be at least 1"
         raise InvalidInputError(msg)
-    check_pressure("casing_pressure", casing_pressure)
-    check_temperature("surface_temperature", surface_temperature)
-    check_temperature("pump_temperature", pump_temperature)
+    check_pressure("casing_pressure", casing_pressure, stacklevel=_CALLER)
+    check_temperature("surface_temperature", surface_temperature, stacklevel=_CALLER)
+    check_temperature("pump_temperature", pump_temperature, stacklevel=_CALLER)
     d_t = d_c = area = math.nan
     if annular_gas_rate > 0.0:
         if tubing_outer_diameter is None or casing_inner_diameter is None:
@@ -388,7 +399,7 @@ def pump_intake_pressure(
     def temperature(z: float) -> float:
         return surface_temperature + (pump_temperature - surface_temperature) * z / pump_depth
 
-    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=3)
+    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=_CALLER)
     level = min(fluid_level, pump_depth)
     p_level = float(
         _gas_column(
@@ -397,7 +408,7 @@ def pump_intake_pressure(
             gas,
             as_array(surface_temperature),
             as_array(temperature(level)),
-            max(1, math.ceil(steps * level / pump_depth)),
+            max(1, math.ceil(segments * level / pump_depth)),
         )
     )
     height = pump_depth - level
@@ -423,9 +434,9 @@ def pump_intake_pressure(
         )
         return _G * (liquid_density * (1.0 - fg) + rho_g * fg)
 
-    dz = height / steps
+    dz = height / segments
     z, p = level, p_level
-    for _ in range(steps):
+    for _ in range(segments):
         k1 = gradient(z, p)
         k2 = gradient(z + 0.5 * dz, p + 0.5 * dz * k1)
         p += dz * k2

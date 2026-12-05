@@ -322,8 +322,8 @@ def test_hydrostatic_load_on_the_rod_end_is_not_compression() -> None:
     """
     r = _pumped(2.441, 2.875, 1.75, SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0), 0.01)
     area = TWO_TAPERS.sections[-1].area
-    assert r.min_load[0] == pytest.approx(-(r.discharge_pressure - units.P_STANDARD) * area)
-    assert r.min_load[0] < -4.0e3
+    assert r.min_load[-1] == pytest.approx(-(r.discharge_pressure - units.P_STANDARD) * area)
+    assert r.min_load[-1] < -4.0e3
     check = rod_string_loading(r, TWO_TAPERS)
     assert check.in_compression == (False, False)
     assert check.ok
@@ -332,7 +332,7 @@ def test_hydrostatic_load_on_the_rod_end_is_not_compression() -> None:
     # and exactly zero while the travelling valve is open.
     assert r.min_effective_load is not None
     assert r.min_effective_load.shape == r.min_load.shape
-    assert r.min_effective_load[0] == 0.0
+    assert r.min_effective_load[-1] == 0.0
     assert np.min(r.min_effective_load) == 0.0
     # Above the pump it is the true load plus the tubing pressure (gauge, like the loads)
     # on the rod section.
@@ -358,7 +358,7 @@ def test_effective_compression_is_reported() -> None:
     fast = SurfaceMotion(stroke_length=3.0, strokes_per_minute=12.0)
     r = _pumped(2.992, 3.5, 2.25, fast, 0.4, discharge_pressure=15.18e6)
     assert r.min_effective_load is not None
-    assert r.min_effective_load[0] == 0.0
+    assert r.min_effective_load[-1] == 0.0
     worst = int(np.argmin(r.min_effective_load))
     assert r.min_effective_load[worst] < -300.0
     assert 600.0 < r.depth[worst] < 1500.0
@@ -440,20 +440,20 @@ def test_unit_designations() -> None:
     assert r.torque_rating / INLB == pytest.approx(228_000.0, rel=1e-12)
     assert r.structure_capacity / LBF == pytest.approx(21_300.0, rel=1e-12)
     assert r.max_stroke / IN == pytest.approx(86.0, rel=1e-12)
-    assert (r.geometry, r.reduction, r.critical_speed_unit) == ("C", "D", "class_i")
+    assert (r.geometry_letter, r.reduction_letter, r.unit_geometry) == ("C", "D", "class_i")
     m = parse_unit_designation("M-320D-213-120")
     assert (round(m.torque_rating / INLB), round(m.structure_capacity / LBF)) == (320_000, 21_300)
-    assert (round(m.max_stroke / IN), m.critical_speed_unit) == (120, "class_iii")
+    assert (round(m.max_stroke / IN), m.unit_geometry) == (120, "class_iii")
     small = parse_unit_designation("6.4-32-16")
     assert (round(small.torque_rating / INLB), round(small.structure_capacity / LBF)) == (
         6_400,
         3_200,
     )
-    assert small.geometry == ""
-    assert small.critical_speed_unit is None
+    assert small.geometry_letter == ""
+    assert small.unit_geometry is None
     assert parse_unit_designation(" c 228D-213-100 ").max_stroke / IN == pytest.approx(100.0)
-    assert parse_unit_designation("A-456D-305-120").critical_speed_unit == "air_balanced"
-    assert parse_unit_designation("RM-640D-305-168").critical_speed_unit is None
+    assert parse_unit_designation("A-456D-305-120").unit_geometry == "air_balanced"
+    assert parse_unit_designation("RM-640D-305-168").unit_geometry is None
     for bad in ("C-228D-213", "X-228D-213-86", "228D/213/86", ""):
         with pytest.raises(ValueError):  # noqa: PT011
             parse_unit_designation(bad)
@@ -481,7 +481,7 @@ def test_critical_speed() -> None:
     assert critical_pumping_speed(s100, "air_balanced") / conv == pytest.approx(0.9)
     assert critical_pumping_speed(s100, "class_iii") / conv == pytest.approx(0.8)
     assert critical_pumping_speed(s100, constant=0.5) / conv == pytest.approx(0.5 / 0.7)
-    with pytest.raises(ValueError, match="unknown unit"):
+    with pytest.raises(ValueError, match="unknown geometry"):
         critical_pumping_speed(s100, "rotaflex")  # type: ignore[arg-type]
 
 
