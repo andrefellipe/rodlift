@@ -467,6 +467,37 @@ mostra, método por método, como cada um foi conferido.
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem
   `SimulationWarning`.
 
+## Trabalhando com os resultados
+
+- **Um resultado é impresso em poucas linhas.** `repr` mostra os números por inteiro, um
+  array pelo seu comprimento e pela sua faixa, e uma tupla longa pelo seu comprimento.
+- **Os arrays de um resultado são somente leitura**, assim como o próprio resultado é
+  imutável: uma atribuição a um deles levanta `ValueError`. Faça uma cópia para alterá-lo:
+  `pressure = result.pressure.copy()`.
+- **`to_dict()`** devolve todos os campos como dados simples, prontos para `json.dumps`:
+  listas para arrays, nomes para regimes de escoamento, um dicionário para um resultado
+  ou um objeto de entrada dentro do resultado, e `None` para um número que é NaN ou
+  infinito, pois o JSON não tem nenhum dos dois.
+- **Um perfil de pressão como duas tabelas.** Um `TraverseResult` tem valores nos nós e
+  valores nos segmentos entre eles, um a menos. `result.nodes()` e `result.segments()`
+  devolvem cada conjunto como colunas de um só comprimento, com as distâncias das duas
+  extremidades de cada segmento; `pandas.DataFrame(result.nodes())` é uma tabela. O
+  rodlift não depende do pandas.
+- **Um resultado de bombeio sabe o que foi simulado**: o ângulo da manivela e o tempo de
+  cada ponto das suas cartas, a velocidade de bombeio, o curso, o movimento e a coluna de
+  hastes. `torque_analysis`, `check_pumping_unit` e `rod_string_loading` os leem do
+  resultado, e recusam uma unidade de bombeio, uma velocidade ou uma coluna de hastes
+  que não seja a do resultado.
+- **Um poço como um só objeto.** `simulate` e `rod_pump_operating_point` recebem as
+  hastes, a coluna de produção, a bomba, o movimento e o fluido um a um, ou um
+  `RodPumpSystem` que contém os cinco. As escolhas numéricas (pontos por ciclo, número
+  de ciclos, fator de amortecimento, correlação e rugosidade do perfil de pressão na
+  coluna de produção) vão em um `SimulationOptions`.
+- **A fração de água é dita uma só vez.** `rod_pump_operating_point` recusa uma curva de
+  afluxo que tem a sua própria fração de água (`CompositeIPR`) quando ela não é a do
+  fluido. `pressure_traverse` recebe uma vazão de líquido, com a fração de água do
+  fluido, ou `rates` de óleo e de água, cuja fração de água é então a da corrente.
+
 ## Resultados sem êxito
 
 Um cálculo que foi executado e não teve êxito devolve o seu resultado, com um `status`

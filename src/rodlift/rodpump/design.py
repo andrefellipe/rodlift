@@ -68,6 +68,7 @@ from rodlift._deprecate import (
     renamed_attribute,
     renamed_field,
 )
+from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
@@ -179,8 +180,8 @@ def goodman_allowable_stress(
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class RodStringLoading:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class RodStringLoading(Result):
     """Goodman check of a rod string, one entry per section (**top first**). SI units.
 
     Attributes
@@ -213,6 +214,9 @@ class RodStringLoading:
     loading_percent: FloatArray
     actual_service_factor: FloatArray
     in_compression: tuple[bool, ...]
+
+    def __post_init__(self) -> None:
+        read_only(self)
 
     @property
     def passed(self) -> tuple[bool, ...]:
@@ -253,9 +257,29 @@ def _section_of_each_point(depth: FloatArray, sections: int) -> NDArray[np.intp]
     return sections - 1 - owner if upward else owner
 
 
+def _rods_of(result: RodPumpResult | DiagnosticResult, rods: RodString | None) -> RodString:
+    """The rod string of a result: its own, which the one given must be equal to."""
+    simulated: RodString | None = getattr(result, "rods", None)
+    if rods is None:
+        if simulated is None:
+            msg = (
+                "the result does not say which rod string it was computed for (a result "
+                "of diagnose, or one built by hand): give rods"
+            )
+            raise InvalidInputError(msg)
+        return simulated
+    if simulated is not None and rods != simulated:
+        msg = (
+            "the rod string given is not the one that the result was computed for "
+            "(result.rods): its loads belong to other rods"
+        )
+        raise InvalidInputError(msg)
+    return rods
+
+
 def rod_string_loading(
     result: RodPumpResult | DiagnosticResult,
-    rods: RodString,
+    rods: RodString | None = None,
     *,
     tensile_strength: float | Sequence[float] = ROD_GRADE_TENSILE_STRENGTH["D"],
     service_factor: float = 1.0,
@@ -288,7 +312,10 @@ def rod_string_loading(
         Load envelopes along the rod string (``depth``, ``min_load``, ``max_load`` and,
         for the compression check, ``min_effective_load``).
     rods
-        The rod string the result was computed for.
+        The rod string the result was computed for. By default that of the result
+        (``result.rods``, which :func:`~rodlift.rodpump.simulate` sets); needed for a
+        result that has none (one of :func:`~rodlift.rodpump.diagnose`, or built by
+        hand). A string that is not the one of the result is refused.
     tensile_strength
         Minimum tensile strength, Pa: one value, or one per section (top first).
     service_factor
@@ -305,7 +332,14 @@ def rod_string_loading(
         True stresses (Pa, tension positive), stress loading (percent of allowable) and
         actual service factor of each section, top first, and whether its effective
         load becomes negative.
+
+    Raises
+    ------
+    InvalidInputError
+        If the result has no rod string and none is given, or if the string given is
+        not the one that the result was computed for.
     """
+    rods = _rods_of(result, rods)
     n = len(rods.sections)
     strengths = _per_section(tensile_strength, n, "tensile_strength")
     deratings = _per_section(derating, n, "derating")
@@ -586,7 +620,7 @@ def parse_unit_designation(designation: str) -> UnitRating:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class PumpingUnitCheck:
+class PumpingUnitCheck(Result):
     """Loading of a pumping unit relative to its ratings (percent where stated).
 
     Attributes
@@ -658,7 +692,9 @@ def check_pumping_unit(
     torque
         Result of :func:`~rodlift.rodpump.torque_analysis` for the card, if available.
     strokes_per_minute
-        Pumping speed, strokes/min, for the speed check.
+        Pumping speed, strokes/min, for the speed check. By default that of the result
+        (``result.strokes_per_minute``, which :func:`~rodlift.rodpump.simulate` sets);
+        another speed than the one the card was simulated at is refused.
     geometry
         Geometry of the unit for the critical speed (``"class_i"``, ``"class_iii"`` or
         ``"air_balanced"``); by default from the geometry letter of the designation.
@@ -668,7 +704,12 @@ def check_pumping_unit(
     PumpingUnitCheck
         Torque, structure, stroke and speed loadings, percent of the ratings, with the
         critical and rating speeds, strokes/min. Loadings that cannot be evaluated (no
-        torque analysis, no speed) are NaN.
+        torque analysis; no speed, for a result built by hand without one) are NaN.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``strokes_per_minute`` is not the speed that the result was simulated at.
 
     Examples
     --------
@@ -687,10 +728,20 @@ def check_pumping_unit(
         torque_pct = 100.0 * peak / rating.torque_rating
     critical = float(critical_pumping_speed(stroke, kind)) if kind is not None else math.nan
     rating_speed = float(reducer_rating_speed(rating.torque_rating))
+    simulated = result.strokes_per_minute
+    if strokes_per_minute is None and math.isfinite(simulated):
+        strokes_per_minute = simulated
     if strokes_per_minute is None:
         speed_pct = math.nan
     else:
         require_finite("strokes_per_minute", strokes_per_minute, positive=True)
+        if math.isfinite(simulated) and not math.isclose(strokes_per_minute, simulated):
+            msg = (
+                f"strokes_per_minute = {strokes_per_minute!r} is not the speed that the "
+                f"result was simulated at, {simulated!r} strokes/min: the card of one "
+                "speed says nothing of the loads at another"
+            )
+            raise InvalidInputError(msg)
         limit = np.nanmin([critical, rating_speed])
         speed_pct = 100.0 * strokes_per_minute / float(limit)
     return PumpingUnitCheck(

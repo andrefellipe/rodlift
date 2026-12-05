@@ -277,7 +277,7 @@ def test_invalid_and_limiting_inputs(card: tuple[PumpingUnit, RodPumpResult]) ->
         math.inf,
     )
     other = unit((*DIMS["class_i"][:3], 30.0, *DIMS["class_i"][4:]), spm=8.0)
-    with pytest.raises(ValueError, match="stroke"):
+    with pytest.raises(ValueError, match="another pumping unit"):
         torque_analysis(r, other, CrankCounterbalance(max_moment=1e4))
     # A beam far heavier at the tail than the rod load is already overbalanced.
     assert optimum_counterbalance(r, u, structural_unbalance=1e7) == 0.0
