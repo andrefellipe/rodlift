@@ -1149,6 +1149,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1188,7 +1199,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1249,7 +1260,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1415,7 +1426,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1515,7 +1526,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1554,7 +1565,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_4" class="md-nav__link">
+  <a href="#changed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1632,7 +1643,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_5" class="md-nav__link">
+  <a href="#changed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1744,6 +1755,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1783,7 +1805,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -1844,7 +1866,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_1" class="md-nav__link">
+  <a href="#changed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2010,7 +2032,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_2" class="md-nav__link">
+  <a href="#changed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2110,7 +2132,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_3" class="md-nav__link">
+  <a href="#changed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2149,7 +2171,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_4" class="md-nav__link">
+  <a href="#changed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2227,7 +2249,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed_5" class="md-nav__link">
+  <a href="#changed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2317,9 +2339,27 @@
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Deprecation warnings say when, and point at your line</strong> (#78). Every
+  <code>DeprecationWarning</code> of rodlift now has the same text, with the release that deprecated
+  the old form and the release that removes it: <em>"simulate(fluid_viscosity=...) is
+  deprecated since rodlift 0.3.0 and will be removed in rodlift 1.0: use
+  damping_viscosity=..."</em>. Each one points at the line of your code that used the old
+  form, however many functions of rodlift lie between that line and the warning, so
+  Python shows it once for each such line. The forms that are deprecated did not change;
+  code that matches the text of a warning has to follow the new text.</li>
+</ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Instructions and shared settings for AI agents</strong> (#182). <code>AGENTS.md</code> gives an agent
+<li>
+<p><strong>Deprecation helpers for the API changes of 0.6.0</strong> (#78). <code>rodlift._deprecate</code> now
+  also covers a function or a class that goes away, a function, a class or a constant
+  that is renamed or moved, a renamed method, a renamed field of a dataclass, and fields
+  of a dataclass that become keyword-only. What 0.6.0 deprecates will be removed in 2.0.</p>
+</li>
+<li>
+<p><strong>Instructions and shared settings for AI agents</strong> (#182). <code>AGENTS.md</code> gives an agent
   the rules of the project on one page: the commands that must pass, how the work is
   organised, what a change needs before it is ready, and what only a maintainer does. It
   is a summary of <code>CONTRIBUTING.md</code>, and a test fails when the two stop matching. For
@@ -2331,7 +2371,8 @@
   does. The hook reads the usual ways of writing a command, not every one that a shell
   accepts. They catch slips; what
   protects the project is the ruleset of <code>main</code> and the approval of each release on
-  GitHub. The library is unchanged.</li>
+  GitHub. The library is unchanged.</p>
+</li>
 </ul>
 <h2 id="050-2026-12-04"><a href="https://github.com/andrefellipe/rodlift/compare/v0.4.0...v0.5.0">0.5.0</a> - 2026-12-04<a class="headerlink" href="#050-2026-12-04" title="Permanent link">&para;</a></h2>
 <p>Traverses, flow correlations and fluid properties, after a review of each against its
@@ -3028,7 +3069,7 @@ its authors expected a considerable error, and <code>eaton</code> in a pipe outs
   documentation compares the lists of each page with their source and fails when they
   differ (<code>mkdocs_hooks.py</code>). The package is not changed.</li>
 </ul>
-<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>beggs_brill_palmer</code> uses the roughness of the pipe</strong> (#167). Brill &amp; Mukherjee
   (1999, p. 43) report two modifications of Payne et al. (1979) to the method of Beggs &amp;
@@ -3263,7 +3304,7 @@ wells without a rod pump are unchanged.</p>
   valve in the last cycle simulated. In the operating-point example of the tests the
   tagging limit moves from an intake pressure of 1.64 MPa to 1.44 MPa.</li>
 </ul>
-<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
+<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Default resolution of <code>simulate</code> and <code>rod_pump_operating_point</code>.</strong> <code>points_per_cycle</code>
   now defaults to <code>default_points_per_cycle(rods, motion)</code>: a time step of at most 5 ms
@@ -3583,7 +3624,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   (inflow curve, pump size and speed, gearbox and structure ratings, rod stresses, and the
   fluid-level check after start-up). Its examples run in the test suite.</li>
 </ul>
-<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
+<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Results and property records that hold arrays (<code>RodPumpResult</code>, <code>DiagnosticResult</code>,
   <code>TraverseResult</code>, <code>TorqueAnalysis</code>, <code>TorqueComponents</code>, <code>RodStringLoading</code>,
@@ -3783,7 +3824,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
   left a transient at higher pumping speeds: up to 9 % on the minimum polished-rod load
   at 15 strokes/min); a <code>ConvergenceWarning</code> reports a card that is not yet periodic.</li>
 </ul>
-<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
+<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Woelflin emulsion viscosity:</strong> the emulsion inverts at 60 % water (the end of
   Woelflin's data, within the 60–70 % of Brill &amp; Beggs 1991), not at 35 %, which had no
@@ -3806,7 +3847,7 @@ to the published range, and an evidence level for every method on the verificati
 <li>Verification page: the evidence each method has (original publication, a reproduction
   cited <em>apud</em>, or the reference implementation only), method by method.</li>
 </ul>
-<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
+<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The one-point dead-oil viscosity method (<code>singh</code>) is now verified through two
   independent reproductions of Puttagunta, Miadonye &amp; Singh (1992); citations and
@@ -3867,7 +3908,7 @@ Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results chang
   coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
   Brill &amp; Mukherjee (1999), Eqs. 4.80–4.84.</li>
 </ul>
-<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
+<h3 id="changed_6">Changed<a class="headerlink" href="#changed_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Trube compressibility follows Trube's (1957) procedure: the pseudo-critical
   temperature comes from the oil gravity <strong>and</strong> its bubble-point pressure at 60 °F
