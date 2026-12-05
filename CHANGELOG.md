@@ -12,12 +12,13 @@ All notable changes to this project are documented here. The format follows
   the rules of the project on one page: the commands that must pass, how the work is
   organised, what a change needs before it is ready, and what only a maintainer does. It
   is a summary of `CONTRIBUTING.md`, and a test fails when the two stop matching. For
-  Claude Code, `.claude/settings.json` refuses the commands that are a maintainer's
-  (merging a pull request, pushing to `main` or pushing a tag, publishing a release,
-  changing the settings of the repository) and starts a hook that reads every shell
-  command for them, also where one command holds another. They catch slips; what protects
-  the project is the ruleset of `main` and the approval of each release on GitHub. The
-  library is unchanged.
+  Claude Code, `.claude/settings.json` refuses the plain forms of the commands that are a
+  maintainer's (merging a pull request, pushing to `main` or pushing a tag, publishing a
+  release or the package, changing the settings of the repository, handling credentials)
+  and starts a hook that reads every shell command for them, also where one command holds
+  another, and that refuses a command which it cannot check. They catch slips; what
+  protects the project is the ruleset of `main` and the approval of each release on
+  GitHub. The library is unchanged.
 
 ## [0.5.0] - 2026-12-04
 

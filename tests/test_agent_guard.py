@@ -2,9 +2,11 @@
 
 ``.claude/hooks/maintainer_only.py`` reads every shell command that Claude Code is about to
 run. These tests give it the commands of everyday work, which pass; the forms of the
-commands that it refuses; and, with Hypothesis, those forms in company (after another
-command, inside a wrapper, a shell or a substitution), which stay refused, and as text
-about a command (a commit message, the body of an issue, a here-document), which passes.
+commands that it refuses; those forms in company (after another command, inside a wrapper,
+a shell or a substitution), which stay refused, in every pairing and, with Hypothesis,
+deeper; and as text about a command (a commit message, the body of an issue, a
+here-document), which passes. One test asks a repository that git makes for it, since the
+others answer for git.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -49,29 +52,61 @@ GUARD = _load() if HOOK.is_file() else ModuleType("maintainer_only")
 
 @dataclass
 class Repository:
-    """Answers the questions that the check asks git, without a repository."""
+    """Answers the questions that the check asks git, without a repository.
+
+    Like the program that runs git, it takes no word with a NUL byte, which is how the
+    check marks what the shell fills in: git is not to be asked about such a word.
+    """
 
     branch: str | None = "feat/topic"
     upstream: str | None = None
     references: frozenset[str] = frozenset({"refs/heads/feat/topic"})
     missing: frozenset[str] = frozenset()
+    settings: str | None = None
     asked: list[str] = field(default_factory=list)
     questions: list[tuple[str, ...]] = field(default_factory=list)
 
     def __call__(self, directory: str, *arguments: str) -> str | None:
+        if "\0" in directory + "".join(arguments):
+            raise ValueError("embedded null byte")
         self.asked.append(directory)
         self.questions.append(arguments)
         if directory in self.missing:
             return None  # not a repository
+        return self.answer(directory, *arguments)
+
+    def answer(self, directory: str, *arguments: str) -> str | None:
+        """What git prints for a question, or None where it fails."""
         if arguments[0] == "symbolic-ref":
             return self.branch
         if arguments[:2] == ("rev-parse", "--git-dir"):
             return ".git"
+        if arguments[:2] == ("rev-parse", "--show-toplevel"):
+            return directory
         if arguments[0] == "rev-parse":
             assert arguments[-1].endswith("@{push}"), arguments
             return self.upstream
+        if arguments[0] == "config":
+            return self.settings
+        if arguments[0] == "for-each-ref":
+            name = arguments[-1].partition("*")[2]
+            remote = [r for r in self.references if r.startswith("refs/remotes/")]
+            return "\n".join(sorted(r for r in remote if r.endswith(name)))
         assert arguments[0] == "show-ref", arguments
         return "" if arguments[-1] in self.references else None
+
+
+@dataclass
+class Checkouts(Repository):
+    """Two checkouts: ``/main`` is on ``main``, and ``/work`` is on ``feat/topic``."""
+
+    def answer(self, directory: str, *arguments: str) -> str | None:
+        other = directory.startswith(os.path.normpath("/main"))
+        if arguments[0] == "symbolic-ref":
+            return "main" if other else "feat/topic"
+        if arguments[:2] == ("rev-parse", "--show-toplevel"):
+            return os.path.normpath("/main" if other else "/work")
+        return super().answer(directory, *arguments)
 
 
 def native(*directories: str) -> set[str]:
@@ -219,6 +254,98 @@ PASSES = [
     "echo ${unfinished",
     "cat <<EOF",
     "echo \\",
+    'git checkout "$BRANCH"',
+    "git checkout $PREVIOUS && git stash pop",
+    'B=$(git branch --show-current); git checkout main; git pull; git checkout "$B"',
+    "for b in feat/a feat/b; do git checkout $b; git rebase origin/main; done",
+    'git checkout "$(git rev-parse HEAD~1)"',
+    'git push origin "$SHA":feat/topic',
+    'git push origin "$(git rev-parse HEAD~1)":feat/topic --force-with-lease',
+    'git push "$REMOTE" feat/topic',
+    "git push --no-tags origin feat/topic",
+    "git push --atomic origin feat/topic",
+    "git push --no-follow-tags origin feat/topic",
+    "git push origin feat/topic:v1.2-fixes",
+    "git switch -c feat/new origin/main && git push -u origin HEAD",
+    "git checkout -b feat/new origin/main && git add -A && git commit -m x "
+    "&& git push -u origin HEAD",
+    "git checkout -b feat/new main && git push -u origin HEAD",
+    "git switch --create=fix/x && git push -u origin HEAD",
+    "git remote add fork https://example.com/f/r.git && git push fork HEAD",
+    "git config user.name 'A B' && git commit -m x && git push origin HEAD",
+    "git branch -m feat/renamed && git push -u origin HEAD",
+    "git branch -u origin/feat/topic && git push origin HEAD",
+    "git branch --track feat/y origin/main && git push origin feat/y",
+    "git checkout --theirs uv.lock && git add uv.lock && git rebase --continue "
+    "&& git push --force-with-lease",
+    "git checkout --ours CHANGELOG.md && git add -A && git commit --no-edit && git push",
+    "git checkout origin/main uv.lock && git commit -m 'chore: lock' && git push",
+    "git checkout . && git push",
+    "git checkout && git push",
+    "git checkout -q -f && git push",
+    "git checkout v0.5.0 && git push",
+    "git checkout feat/unknown && git push",
+    "git rebase --root && git push",
+    "git config user.name && git push",
+    "git config remote.origin.url && git push",
+    "uv run pytest -k cd && git push",
+    'echo "GIT_DIR=$GIT_DIR"; git push',
+    "git tag --contains feat/topic && git push origin feat/topic",
+    "git tag --merged feat/topic; git push origin feat/topic",
+    "git tag --points-at HEAD; git push origin HEAD:feat/topic",
+    "git stash apply 'stash@{0}' && git push origin feat/topic",
+    "git log --format='{%h,%s}' && git push origin feat/topic",
+    "mkdir -p docs/{a,b} && git push origin feat/topic",
+    "git rev-parse @{u} && git push origin feat/topic",
+    "git -C . status",
+    "git credential --help",
+    "git ls-files '*.py' | xargs git add",
+    "B=feat/x; find . -name '*.pyc' -delete; git push origin $B",
+    "B=feat/x; bash -c 'B=main'; git push origin $B",
+    "bash -c 'B=feat/x; git push origin $B'",
+    "X='y z'; B=$X; git push origin feat/topic",
+    "bash script.sh -c 'gh pr merge 5'",
+    "bash -euo pipefail script.sh",
+    "bash -euo pipefail -c 'git status'",
+    "bash <(echo ls)",
+    'echo "2">out.txt',
+    "gh -R o/r pr view 5",
+    'gh -R "$REPO" pr list',
+    "gh -R o/r release create v9.9.9 --draft",
+    "gh --repo o/r issue list --search merge",
+    "gh --repo o/r -- pr merge 5",  # after the two dashes, gh reads no command
+    'gh issue "$ACTION" 5',
+    "gh release new v9.9.9 --draft",
+    "gh repo deploy-key ls",
+    "gh repo deploy-key -R o/r list",
+    "gh repo autolink ls",
+    "gh repo sync",
+    "gh repo sync --branch feat/topic",
+    "gh auth status -h github.com",
+    "gh auth status --active",
+    "gh auth status --show-token=false",
+    "gh api -X POST repos/o/r/check-suites/1/rerequest",
+    "gh api -X PATCH repos/o/r/issues/5/ -f title=T",
+    "gh api repos/o/r/issues/$N/comments -f body=x",
+    "gh api graphql -f query=\"$(cat <<'EOF'\nquery { viewer { login } }\nEOF\n)\"",
+    'gh api graphql -f query="{ repository(owner: \\"o\\", name: \\"$REPO\\") { id } }"',
+    "gh api graphql -f query='# list, no mutation here\nquery { viewer { login } }'",
+    'gh api graphql -f query=\'query { search(query: "mutation testing repo:o/r", '
+    "type: ISSUE, first: 5) { issueCount } }'",
+    "gh api graphql -f query='mutation { addPullRequestReviewThreadReply(input: "
+    '{pullRequestReviewThreadId: "x", body: "b"}) { clientMutationId } }\'',
+    'gh api graphql -f query=\'mutation { updateIssue(input: {id: "x", '
+    'body: "see foo(input: bar)"}) { issue { id } } }\'',
+    "cat <<'EOF'\nReady: `gh pr merge 5 --squash`.\nEOF",
+    "cat <<\\EOF\nReady: `gh pr merge 5 --squash`.\nEOF",
+    'cat <<E"O"F\nReady: `gh pr merge 5 --squash`.\nEOF',
+    "cat <<EOF\nReady: \\`gh pr merge 5 --squash\\` and \\$(gh pr merge 5).\nEOF",
+    "cat <<EOF\ngh pr merge 5 is the maintainer's\nEOF",
+    "echo \"$(cat <<'EOF'\ngh pr merge 5\nEOF\n)\"",
+    "git commit -m \"$(cat <<'EOF'\nfix: x\n\nnever `gh pr merge 5`\nEOF\n)\"",
+    "uv build",
+    "uvx twine check dist/*",
+    "uv run --no-sync pytest -k publish",
 ]
 
 REFUSED = [
@@ -377,7 +504,6 @@ REFUSED = [
     "git switch - && git push",
     "git switch --detach && git push origin HEAD",
     "git checkout -b main && git push",
-    "git checkout feat/unknown && git push",
     "git switch -c feat/new origin/main && git push",
     "git checkout -b feat/new --track origin/main && git push",
     "git -c push.default=upstream push",
@@ -391,13 +517,8 @@ REFUSED = [
     "git remote set-url origin https://example.com/o/r.git && git push",
     "git symbolic-ref HEAD refs/heads/main && git push",
     "GIT_DIR=/elsewhere/.git git push",
-    "export GIT_DIR=/elsewhere/.git; git push",
     "env GIT_WORK_TREE=/elsewhere git push",
-    "builtin cd /elsewhere && git push",
-    "command cd /elsewhere && git push",
-    "cd /elsewhere | cat; git push",
     "ls | cd /elsewhere; git push",
-    "cd /elsewhere & git push",
     'eval "cd $DIR" && git push',
     'B=feat/x; eval "export B=main"; git push origin $B',
     "B=feat/x; source ./env.sh; git push origin $B",
@@ -408,9 +529,6 @@ REFUSED = [
     "x=$(git checkout main) && git push",
     "bash -c 'git switch main' && git push",
     "echo $(git tag rc) && git push origin rc",
-    'cd "$DIR" && git push',
-    "cd && git push",
-    "pushd sub && git push",
     'git -C "$DIR" push',
     "git --work-tree=.. push",
     "B=main; git push origin $B",
@@ -425,6 +543,158 @@ REFUSED = [
     "B=feat/x; for B in main; do git push origin $B; done",
     "B=feat/x; printf -v B main; git push origin $B",
     "R=o/r; for R in x/y; do gh api repos/$R/issues/5 -X PATCH -f title=T; done",
+    "gh -R o/r pr merge 5",
+    "gh --repo o/r pr merge 5 --squash",
+    "gh -R o/r pr review 5 --approve",
+    "gh pr review 5 --approve -R o/r",
+    "gh -R o/r release create v9.9.9",
+    "gh -R o/r release edit v9.9.9 --draft=false",
+    "gh -R o/r secret set X --body y",
+    "gh -R o/r workflow disable ci.yml",
+    "gh -R o/r repo deploy-key add key.pub",
+    "gh --method PUT api repos/o/r/pulls/5/merge",
+    "gh --hostname github.com api -X PUT repos/o/r/pulls/5/merge",
+    "gh api -X GET --method PUT repos/o/r/pulls/5/merge",
+    "gh api -X PUT repos/o/r/pulls/5$SUFFIX",
+    "gh api repos/o/r$X/issues/5 -X PATCH -f title=T",
+    'gh api "repos/$GITHUB_REPOSITORY/issues/5/comments" -f body=x',
+    'gh api "repos/$GITHUB_REPOSITORY/pulls/5/merge" -X PUT',
+    "gh release new v9.9.9",
+    "gh release new v9.9.9 --title T --notes N",
+    "gh repo autolink new KEY- https://example.com/<num>",
+    'gh repo deploy-key "$ACTION" key.pub',
+    "gh repo deploy-key $WHAT key.pub",
+    "gh repo sync o/r --source other/r",
+    "gh repo sync o/r -b main --force",
+    "gh auth status --show-token",
+    "gh auth status -t",
+    "gh auth status -at",
+    'gh pr "$ACTION" 5',
+    "for a in view merge; do gh pr $a 5; done",
+    "gh $GROUP list",
+    "gh pr {merge,view} 5",
+    "gh pr comment 5 --body-file - <<EOF\n"
+    "Ready. A maintainer can now run `gh pr merge 5 --squash`.\nEOF",
+    "git commit -F - <<EOF\ndocs: only a maintainer runs `git push origin main`\nEOF",
+    'gh pr create --title T --body "$(cat <<EOF\n'
+    'Do not run `gh pr merge 5` before review.\nEOF\n)"',
+    "gh issue create --title T --body-file - <<EOF\nSteps: `git push origin v9.9.9`\nEOF",
+    "cat > ~/.netrc <<EOF\nmachine github.com login x password $(gh auth token)\nEOF",
+    "cat <<-EOF\n\t$(gh release create v9.9.9)\n\tEOF",
+    "cat <<EOF\nit's `gh pr merge 5`\nEOF",
+    "cat <<EOF\n$'x `gh pr merge 5` y'\nEOF",
+    "echo \"$'`gh pr merge 5`'\"",
+    'gh api graphql -f query="$(cat merge.graphql)"',
+    'gh api graphql -f query="$QUERY"',
+    'Q=$(cat merge.graphql); gh api graphql -f query="$Q"',
+    "gh api graphql -f query=\"$(cat <<'EOF'\nmutation { mergePullRequest(input: "
+    '{pullRequestId: "x"}) { clientMutationId } }\nEOF\n)"',
+    'gh api graphql -f query=\'mutation { updateIssue(input: {id: "x", body: "b"}) '
+    '{ issue { id } } mergePullRequest(input: {pullRequestId: "y"}) { clientMutationId } }\'',
+    'gh api graphql -f query=\'mutation { addComment(input: {subjectId: "x", '
+    'body: "unclosed) { clientMutationId } mergePullRequest(input: {pullRequestId: "y"}) '
+    "{ clientMutationId } }'",
+    'gh api graphql -f query=\'mutation { a: pinIssue(input: {issueId: "x"}) { issue { id } } '
+    'b: mergePullRequest(,input: {pullRequestId: "y"}) { clientMutationId } }\'',
+    "git push --tag",
+    "git push origin --tag",
+    "git push --follow-tag",
+    "git push --al",
+    "git push --mirr",
+    "git push origin --mir",
+    "git push --branch",
+    "git push origin v1.0.0rc1",
+    "git push origin tags/v0.6.0",
+    "git push origin heads/main",
+    "git push origin HEAD:heads/main",
+    "git push origin {main,dev}",
+    "git push origin feat/{a,b}",
+    "git push origin ma?n",
+    "git push origin 'mai[n]'",
+    "git push -ofoo origin main",
+    'git push origin "$SHA":main',
+    'git push "$REMOTE"',
+    "git push origin feat/x=$X",
+    "git $SUB origin main",
+    "git $OPTS push origin feat/topic",
+    "git credential fill",
+    "printf 'protocol=https\\nhost=github.com\\n' | git credential fill",
+    "git credential-osxkeychain get",
+    "git switch -c main origin/main && git push -u origin HEAD",
+    "git checkout -bmain && git push origin HEAD",
+    "git branch -m main && git push -u origin HEAD",
+    "git config user.name x && git push",
+    "git config --unset branch.feat/topic.merge && git push",
+    "git config remote.origin.push list && git push",
+    "gh pr checkout 181 && git push",
+    "gh co 181 && git push",
+    "git tag -am 'Release candidate' rc1 && git push origin rc1",
+    "git switch -t origin/main && git push",
+    "git checkout main -- && git push",
+    "git checkout - && git push",
+    "git checkout @{-1} && git push origin HEAD",
+    "git checkout --detach main && git push origin HEAD",
+    "git switch -d && git push",
+    "git switch && git push",
+    "git --git-dir=.git checkout feat/other && git push",
+    "git rebase origin/main main && git push",
+    "git rebase --root main && git push",
+    "git branch --track feat/y origin/main && git switch feat/y && git push",
+    "git symbolic-ref HEAD refs/heads/main && git push origin HEAD",
+    "env -C /main git push",
+    "git commit -m \"$(cat <<'EOF'\nfix: x\nEOF)\" && git push origin main",
+    "gh pr create --title T --body \"$(cat <<'EOF'\nbody\nEOF)\" && gh pr merge --auto --squash",
+    "uv publish",
+    "uv build && uv publish",
+    "uvx twine upload dist/*",
+    "twine upload dist/*",
+    "python3 -m twine upload dist/*",
+    "uv run twine upload dist/*",
+    "ARGS='origin main'; git push $ARGS",
+    "X='y main'; git push origin x=$X",
+    "X='origin main'; export A=1; git push $X",
+    'A=(origin main); git push "${A[@]}"',
+    "echo main | xargs git push origin",
+    "git branch --merged | xargs git push origin --delete",
+    "bash -c -- 'gh pr merge 5'",
+    "sh -c -e 'gh pr merge 5'",
+    "bash --rcfile x -c 'gh pr merge 5'",
+    "bash --login -c 'gh pr merge 5'",
+    "bash -euo pipefail -c 'gh pr merge 5'",
+    "bash -eo pipefail -c 'gh pr merge 5'",
+    "bash +o posix -c 'gh pr merge 5'",
+    "bash -c - 'gh pr merge 5'",
+    "bash -c \"$(cat <<'EOF'\ngh pr merge 5\nEOF\n)\"",
+    "bash -c 'CMD=\"gh pr merge 5\"; $CMD'",
+    "eval 'CMD=\"gh pr merge 5\"; $CMD'",
+    "env B=main bash -c 'git push origin $B'",
+    "$(cat <<'EOF'\ngh pr merge 5\nEOF\n)",
+    "(( x = 1 << 3 ))\ngh pr merge 5",
+    "((gh pr merge 5); echo done)",
+    '> "$(gh pr merge 5)"',
+    "{ gh pr merge 5, x; }",
+    "find . -name x -exec gh pr merge 5 \\;",
+    "npx gh pr merge 5",
+    "uvx gh pr merge 5",
+    "arch -arm64 gh pr merge 5",
+    "sudo -u git gh pr merge 5",
+    "function f { gh pr merge 5; }; f",
+    "command . ./env.sh; B=feat/x; builtin source ./env.sh; git push origin $B",
+]
+
+# Refused where the shell itself runs the first word, which a program such as `timeout` cannot.
+IN_THIS_SHELL = [
+    "export GIT_DIR=/elsewhere/.git; git push",
+    "builtin cd /elsewhere && git push",
+    "command cd /elsewhere && git push",
+    "cd /elsewhere | cat; git push",
+    "cd /elsewhere & git push",
+    'cd "$DIR" && git push',
+    "cd && git push",
+    "pushd sub && git push",
+    "command export GIT_DIR=/elsewhere/.git; git push",
+    "builtin export GIT_WORK_TREE=/elsewhere; git push",
+    "time cd /elsewhere && git push",
 ]
 
 COMPANY: list[Callable[[str], str]] = [
@@ -462,7 +732,7 @@ def test_everyday_commands_pass(command: str) -> None:
     assert refusal(command) is None
 
 
-@pytest.mark.parametrize("command", REFUSED)
+@pytest.mark.parametrize("command", REFUSED + IN_THIS_SHELL)
 def test_maintainer_only_commands_are_refused(command: str) -> None:
     reason = refusal(command)
     assert reason is not None
@@ -497,11 +767,22 @@ def test_a_refused_command_stays_refused_in_more_company(
     assert refusal(command) is not None
 
 
+def test_a_builtin_of_the_shell_is_not_run_by_a_program() -> None:
+    wrappers = [wrap for wrap in COMPANY if not wrap("x").startswith("timeout")]
+    assert len(wrappers) == len(COMPANY) - 1
+    for command in IN_THIS_SHELL:
+        company = [wrap(command) for wrap in wrappers]
+        assert [wrapped for wrapped in company if refusal(wrapped) is None] == []
+        assert refusal(f"timeout 60 {command}") is None, command  # it moves no shell
+
+
 def test_text_about_a_command_is_not_the_command() -> None:
-    refused = [about(command) for command in REFUSED for about in ABOUT]
+    refused = [about(command) for command in REFUSED + IN_THIS_SHELL for about in ABOUT]
     assert [command for command in refused if refusal(command) is not None] == []
 
 
+# Each variable holds the one before it twice: written out, the last is longer than any memory.
+DOUBLING = "V0=x; " + "".join(f"V{n + 1}=$V{n}$V{n}; " for n in range(64)) + "echo $V64"
 SHELL = st.text(
     alphabet="git push main gh pr merge api -X'\"`$(){}<>|&;\\\n\t#=:@*!~-", max_size=60
 )
@@ -513,6 +794,8 @@ SHELL = st.text(
 @example("`" * 2001)
 @example("${" * 2000)
 @example("bash -c " * 500 + "true")
+@example("cd ~\ud800 && git push")  # a name that the system may not take
+@example(DOUBLING)
 def test_any_text_is_read_to_its_end(text: str) -> None:
     reason = refusal(text)
     assert reason is None or reason.startswith("Refused: ")
@@ -562,6 +845,10 @@ def test_a_variable_is_read_when_the_line_sets_it_once() -> None:
     assert words("A=1; . ./env; echo $A") == ["echo", "\0"]
     assert words("A=1; git add .; echo $A") == ["echo", "1"]
     assert words("A=1; B=2; env A=3 true; echo $A $B") == ["echo", "\0", "2"]
+    # The text that a shell is given names nothing in this one; that of `eval` runs here.
+    assert words("A=1; bash -c 'A=2'; echo $A") == ["echo", "1"]
+    assert words("A=1; eval 'A=2'; echo $A") == ["echo", "\0"]
+    assert words("A=1; env A=2 sh -c true; echo $A") == ["echo", "\0"]
 
 
 def test_what_the_shell_fills_in_is_one_piece_of_a_word() -> None:
@@ -579,6 +866,81 @@ def test_what_the_shell_fills_in_is_one_piece_of_a_word() -> None:
         "\0z",
     ]
     assert words("echo $'it\\'s' $x$y ${x}y") == ["echo", "it's", "\0\0", "\0y"]
+
+
+def test_the_shell_fills_in_a_here_document_unless_its_delimiter_is_quoted() -> None:
+    def read(text: str) -> tuple[list[str], list[list[list[str]]]]:
+        (command,) = GUARD.Reader(text).read().commands
+        return command.stdin, [[line.words for line in held.commands] for held in command.nested]
+
+    filled = "cat <<EOF\nrun `gh a` and $(gh b) with $X, \\$Y and \\`z\\`\nEOF"
+    assert read(filled) == (["run \0 and \0 with \0, $Y and `z`"], [[["gh", "a"]], [["gh", "b"]]])
+    for delimiter in ("'EOF'", "\\EOF", 'E"O"F', "$'EOF'"):
+        kept = f"cat <<{delimiter}\nrun `gh a` and $(gh b)\nEOF"
+        assert read(kept) == (["run `gh a` and $(gh b)"], []), delimiter
+    # In a document an apostrophe quotes nothing, and neither does $'…'.
+    assert read("cat <<EOF\nit's `gh a` in $'b'\nEOF") == (["it's \0 in $'b'"], [[["gh", "a"]]])
+    assert read("cat <<-EOF\n\t$(gh a)\n\tEOF") == (["\t\0"], [[["gh", "a"]]])
+
+
+def test_a_here_document_may_end_at_the_bracket_of_its_substitution() -> None:
+    def read(text: str) -> list[list[str]]:
+        return [command.words for command in GUARD.Reader(text).read().commands]
+
+    text = "git commit -m \"$(cat <<'EOF'\nfix: x\nEOF)\" && git push origin main"
+    assert read(text) == [["git", "commit", "-m", "fix: x"], ["git", "push", "origin", "main"]]
+    assert read("cat <<'EOF'\nfix: x\nEOF)\ngit status") == [["cat"]]  # outside one, it is text
+
+
+def test_brackets_that_open_no_subshell_are_read_where_they_stand() -> None:
+    def read(text: str) -> list[list[str]]:
+        return [command.words for command in GUARD.Reader(text).read().commands]
+
+    assert read("(( x = 1 << 3 ))\necho next") == [["\0"], ["echo", "next"]]
+    assert read("for ((i = 0; i < 3; i++)); do echo $i; done") == [
+        ["for", "\0"],
+        ["do", "echo", "\0"],
+        ["done"],
+    ]
+    assert read("((echo a); echo b)") == [["echo", "a"], ["echo", "b"]]
+    assert read('A=(origin main); echo "${A[@]}" $A') == [
+        ["A=\0"],
+        ["origin", "main"],
+        ["echo", "\0", "\0"],
+    ]
+
+
+def test_the_shell_splits_what_it_fills_in_outside_quotes() -> None:
+    def words(text: str) -> list[str]:
+        result = GUARD.Reader(text).read().commands[-1].words
+        assert isinstance(result, list)
+        return result
+
+    spread = ["echo", "b", "c", "xb", "cb", "c.y", "b  c"]
+    assert words("A='b  c'; echo $A x$A$A.y \"$A\"") == spread
+    assert words("A=' b '; echo x${A}y") == ["echo", "x", "b", "y"]
+    assert words('A=; echo x$A "$A" $A') == ["echo", "x", ""]
+    assert words("A='b c'; B=$A; export C=$A; echo $B.$C") == ["echo", "b", "c.b", "c"]
+    assert words("A='b c'; env D=$A true") == ["env", "D=b", "c", "true"]
+    assert words("A='b c'; cat <<< $A > $A") == ["cat"]
+    assert words("echo $(cat <<'EOF'\na b\nEOF\n) `cat <<< 'c d'`") == ["echo", "a", "b", "c", "d"]
+    assert words("A='b c'; echo $A") == ["echo", "b c"]  # not a space for the shell
+
+
+def test_a_word_that_the_shell_writes_out_as_several_is_not_read() -> None:
+    def read(text: str) -> list[list[str]]:
+        return [command.words for command in GUARD.Reader(text).read().commands]
+
+    text = "echo {a,b} x{1..3}y {} {a} '{a,b}' \"{a,b}\" @{u} {a,{b,c}}"
+    assert read(text) == [["echo", "\0", "x\0y", "{}", "{a}", "{a,b}", "{a,b}", "@{u}", "{a,\0}"]]
+    assert read("{ echo a, b; }") == [["{", "echo", "a,", "b"], ["}"]]
+
+
+def test_a_command_may_come_from_a_variable() -> None:
+    assert refusal("CMD='gh pr merge 5'; $CMD") is not None
+    assert refusal("GH=gh; $GH pr merge 5") is not None
+    assert refusal('CMD="gh pr merge 5"; "$CMD"') is None  # one word, which names no program
+    assert refusal("timeout 60 CMD='gh pr merge 5'; $CMD") is None  # nothing sets the variable
 
 
 @pytest.mark.parametrize(
@@ -654,14 +1016,77 @@ def test_git_is_asked_where_the_command_runs() -> None:
     assert asked("cd /other && cd .. && git push") == native("/")
     assert asked("git -C ../side push") == native("/side")
     assert asked("git -C a -C b push origin HEAD") == native("/work/a/b")
-    assert asked("git push origin feat/a:refs/heads/feat/b") == set()  # nothing left to ask
+    assert asked("git push origin feat/a:refs/heads/feat/b") == native("/work")  # its settings
+    assert asked('git -C "$DIR" push origin feat/a:refs/heads/feat/b') == set()
 
 
 def test_a_checkout_is_followed_only_to_a_branch() -> None:
-    repository = Repository(references=frozenset({"refs/heads/feat/other"}))
-    assert refusal("git checkout feat/other && git push", repository) is None
-    assert refusal("git checkout README.md && git push", repository) is not None
-    assert refusal("git checkout feat/other -- README.md && git push", repository) is None
+    def pushes(command: str, *references: str) -> str | None:
+        """The branch whose destination git is asked for when a plain push follows."""
+        repository = Repository(references=frozenset({"refs/heads/feat/topic", *references}))
+        refusal(f"{command} && git push", repository)
+        asked = [question[-1] for question in repository.questions]
+        branches = [name[: -len("@{push}")] for name in asked if name.endswith("@{push}")]
+        return branches[-1] if branches else None
+
+    assert pushes("git checkout feat/other", "refs/heads/feat/other") == "feat/other"
+    assert pushes("git checkout feat/remote", "refs/remotes/origin/feat/remote") == "feat/remote"
+    assert pushes("git switch feat/anything") == "feat/anything"
+    assert pushes("git checkout main --") == "main"
+    assert pushes("git switch -t origin/main") == "main"
+    assert pushes("git checkout --track origin/feat/remote") == "feat/remote"
+    assert pushes("git rebase origin/main feat/other") == "feat/other"
+    assert pushes("git rebase --onto origin/main feat/a feat/other") == "feat/other"
+    assert pushes("git rebase --root feat/other") == "feat/other"
+    for stays in (
+        "git checkout README.md",  # a file
+        "git checkout v0.5.0",  # a commit, from which git pushes nothing
+        "git checkout feat/other -- README.md",
+        "git checkout --theirs uv.lock",
+        "git checkout origin/main uv.lock",
+        "git checkout .",
+        "git checkout",
+        "git rebase origin/main",
+        "git rebase --continue",
+    ):
+        assert pushes(stays, "refs/heads/feat/other") == "feat/topic", stays
+    for unknown in ("git checkout -", "git checkout @{-1}", "git switch --detach", "gh co 5"):
+        assert pushes(unknown) is None, unknown  # refused before git is asked where it pushes
+
+
+def test_a_branch_is_checked_out_in_one_repository_only() -> None:
+    def refused(command: str) -> bool:
+        return refusal(command, Checkouts()) is not None
+
+    assert refused("cd /main && git push")
+    assert refused("git -C /main push origin HEAD")
+    assert not refused("git -C /main switch feat/other && git push")
+    assert refused("git switch main && git -C /main switch feat/other && git push")
+    assert not refused("git -C /main switch feat/other && git -C /main push")
+    assert not refused("cd /main && git switch feat/other && cd /work/docs && git push")
+    assert refused("cd /main && git switch feat/other && cd /work && git switch main && git push")
+    assert refused("git --git-dir=/main/.git switch feat/other && git push")  # no telling where
+
+
+def test_a_push_goes_no_further_than_git_is_set_to_send() -> None:
+    def reason(command: str, settings: str) -> str:
+        return refusal(command, Repository(settings=settings)) or ""
+
+    wide = "remote.origin.push refs/heads/*:refs/heads/*"
+    assert "push.default matching" in reason("git push", "push.default matching")
+    assert "remote.origin.push" in reason("git push origin", wide)
+    assert reason("git push", "push.default matching\npush.default simple") == ""  # the last counts
+    assert reason("git push origin feat/topic", f"push.default matching\n{wide}") == ""
+    assert "--no-follow-tags" in reason("git push origin feat/topic", "push.followtags true")
+    assert "--no-follow-tags" in reason("git push", "push.followtags")  # no value means true
+    assert reason("git push --no-follow-tags origin feat/topic", "push.followtags true") == ""
+    assert reason("git push --no-fol", "push.followtags true") == ""  # git takes the short form
+    assert reason("git push", "push.followtags true\npush.followtags false") == ""
+    detached = Repository(branch=None, settings="push.default matching")
+    assert refusal("git push", detached) is not None  # git then sends the branches of both sides
+    unknown = Repository(settings="push.followtags true")
+    assert refusal('git -C "$DIR" push origin feat/topic', unknown) is None
+    assert unknown.questions == []  # the push names its branch, and there is no telling where
 
 
 def test_nesting_has_a_limit() -> None:
@@ -704,6 +1129,8 @@ def test_the_hook_answers_with_its_exit_status() -> None:
     assert _run({"tool_name": "Monitor", "tool_input": {"ws": {"url": "wss://x.test"}}}) == (0, "")
     watch = {"command": "while true; do gh pr merge 5; sleep 30; done", "description": "merge"}
     assert _run({"tool_name": "Monitor", "tool_input": watch})[0] == 2
+    assert _run({"tool_name": "PowerShell", "tool_input": {"command": "& gh pr merge 5"}})[0] == 2
+    assert _run({"tool_name": "PowerShell", "tool_input": {"command": "git status"}}) == (0, "")
 
 
 @pytest.mark.parametrize(
@@ -736,10 +1163,73 @@ def test_the_hook_runs_as_the_settings_start_it() -> None:
     assert "pushes to `main`" in refused.stderr
 
 
+def _git(directory: Path, *arguments: str) -> None:
+    subprocess.run(["git", "-C", str(directory), *arguments], check=True, capture_output=True)
+
+
+@pytest.fixture
+def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A repository that git made: on ``main``, with a remote, a tag and another branch there."""
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+    settings = tmp_path / "gitconfig"
+    settings.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(settings))  # not the settings of this machine
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    remote, work = tmp_path / "remote.git", tmp_path / "work"
+    remote.mkdir()
+    work.mkdir()
+    _git(remote, "init", "--quiet", "--bare", "--initial-branch=main")
+    _git(work, "init", "--quiet", "--initial-branch=main")
+    author = ("-c", "user.name=A Test", "-c", "user.email=test@example.com")
+    _git(work, *author, "commit", "--quiet", "--allow-empty", "--message", "first")
+    _git(work, "remote", "add", "origin", str(remote))
+    _git(work, "push", "--quiet", "--set-upstream", "origin", "main")
+    _git(work, "push", "--quiet", "origin", "main:feat/remote")
+    _git(work, "tag", "candidate")
+    return work
+
+
+def test_a_repository_that_git_made_is_asked(checkout: Path) -> None:
+    def reason(command: str) -> str:
+        return GUARD.refusal(command, cwd=str(checkout)) or ""
+
+    assert "pushes to `main`" in reason("git push")
+    assert "pushes to `main`" in reason("git push origin HEAD")
+    assert "pushes a tag" in reason("git push origin candidate")
+    assert reason("git push origin feat/topic") == ""
+    assert reason('git checkout "$BRANCH" && git push origin feat/topic') == ""
+    _git(checkout, "switch", "--quiet", "--create", "feat/topic", "--track", "origin/main")
+    assert reason("git push origin HEAD") == ""
+    assert reason("git push") == ""  # git refuses it: the names of the two branches differ
+    assert "pushes to `main`" in reason("git checkout main && git push")
+    assert reason("git checkout feat/remote && git push") == ""  # the branch of the remote
+    assert reason("git checkout candidate && git push") == ""  # a tag: the branch stays
+    _git(checkout, "config", "push.default", "upstream")
+    assert "pushes to `main`" in reason("git push")
+    _git(checkout, "config", "push.default", "matching")
+    assert "push.default matching" in reason("git push")
+    _git(checkout, "config", "push.default", "simple")
+    _git(checkout, "config", "push.followTags", "true")
+    assert "--no-follow-tags" in reason("git push origin feat/topic")
+    assert reason("git push --no-follow-tags origin feat/topic") == ""
+    _git(checkout, "config", "--unset", "push.followTags")
+    _git(checkout, "worktree", "add", "--quiet", str(checkout.parent / "beside"), "main")
+    assert "pushes to `main`" in reason("cd ../beside && git push")
+    assert "pushes to `main`" in reason("git -C ../beside push origin HEAD")
+    there = "git -C ../beside switch --create feat/x"  # the line is read and not run
+    assert reason(f"{there} && git -C ../beside push origin HEAD") == ""
+    assert reason(f"{there} && git push origin HEAD") == ""
+    assert "pushes to `main`" in reason(f"git switch main && {there} && git push")
+
+
 def test_git_is_asked_without_changing_anything() -> None:
     assert GUARD.ask_git(str(ROOT), "rev-parse", "--is-inside-work-tree") == "true"
     assert GUARD.ask_git(str(ROOT), "show-ref", "--verify", "--quiet", "refs/heads/no/such") is None
     assert GUARD.ask_git(str(ROOT / "no" / "such" / "folder"), "status") is None
+    assert GUARD.ask_git(str(ROOT), "show-ref", "--verify", "refs/heads/\0") is None  # no such word
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PATH", "")
         assert GUARD.ask_git(str(ROOT), "status") is None
@@ -761,13 +1251,21 @@ def test_the_settings_start_the_hook_and_only_restrict() -> None:
     shared = json.loads(SETTINGS.read_text(encoding="utf-8"))
     (group,) = shared["hooks"]["PreToolUse"]
     (hook,) = group["hooks"]
-    assert group["matcher"] == "Bash|Monitor"  # the tools that run a shell command
+    assert group["matcher"] == "Bash|Monitor|PowerShell"  # the tools that run a shell command
     assert hook["type"] == "command"
     assert hook["onFailure"] == "block"  # a check that cannot run must not pass a command
     script = hook["args"][-1].replace("${CLAUDE_PROJECT_DIR}", str(ROOT))
     assert Path(script) == HOOK
     assert set(shared["permissions"]) == {"deny", "ask"}  # nothing is allowed from here
-    for rule in shared["permissions"]["deny"]:
+    denied = shared["permissions"]["deny"]
+    for rule in denied:
         pattern = re.fullmatch(r"Bash\((.+)\)", rule)
         assert pattern is not None, rule
         assert refusal(pattern.group(1).replace("*", "origin x")) is not None, rule
+    for name, action in GUARD.GH_REFUSED:  # the plain form of each is refused without the hook
+        assert f"Bash(gh {name} {action} *)" in denied
+    for rule in shared["permissions"]["ask"]:  # a release, which an agent prepares as a draft
+        pattern = re.fullmatch(r"Bash\((.+) \*\)", rule)
+        assert pattern is not None, rule
+        assert refusal(f"{pattern.group(1)} v9.9.9") is not None, rule
+        assert refusal(f"{pattern.group(1)} v9.9.9 --draft") is None, rule

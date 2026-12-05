@@ -308,13 +308,16 @@ Some actions are a maintainer's alone, whoever or whatever does the work: mergin
 approving a pull request, pushing to `main`, pushing a tag, publishing or changing a
 release, approving a deployment, changing the settings of the repository, and handling
 credentials. An agent prepares them and stops. For Claude Code, the repository carries
-shared settings (`.claude/settings.json`) that refuse those commands, and a hook
-(`.claude/hooks/maintainer_only.py`, tested in `tests/test_agent_guard.py`) that reads
-every shell command before it runs. The settings grant nothing, so accepting them gives
-an agent no right that it did not have. They catch slips and are not what protects the
-project: that is the ruleset of `main` and the approval of each release on GitHub, which
-hold for every contributor and every tool. Keep your own settings in
-`.claude/settings.local.json` and your own notes in `CLAUDE.local.md`, which git ignores.
+shared settings (`.claude/settings.json`) that refuse the plain forms of those commands,
+and a hook (`.claude/hooks/maintainer_only.py`, tested in `tests/test_agent_guard.py`)
+that reads every shell command before it runs and refuses one that it cannot check. The
+hook runs on `python3`; where no program has that name, Claude Code refuses every shell
+command in the repository instead of running one unchecked. The settings grant nothing,
+so accepting them gives an agent no right that it did not have. They catch slips and are
+not what protects the project: that is the ruleset of `main` and the approval of each
+release on GitHub, which hold for every contributor and every tool. Keep your own
+settings in `.claude/settings.local.json` and your own notes in `CLAUDE.local.md`, which
+git ignores.
 
 ## Getting help
 

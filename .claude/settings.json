@@ -17,8 +17,10 @@
       "Bash(gh repo delete *)",
       "Bash(gh secret set *)",
       "Bash(gh secret delete *)",
+      "Bash(gh secret remove *)",
       "Bash(gh variable set *)",
       "Bash(gh variable delete *)",
+      "Bash(gh variable remove *)",
       "Bash(gh workflow enable *)",
       "Bash(gh workflow disable *)",
       "Bash(gh auth token *)",
@@ -27,6 +29,14 @@
       "Bash(gh auth refresh *)",
       "Bash(gh auth switch *)",
       "Bash(gh auth setup-git *)",
+      "Bash(gh auth status --show-token *)",
+      "Bash(gh auth status -t *)",
+      "Bash(gh ssh-key add *)",
+      "Bash(gh ssh-key delete *)",
+      "Bash(gh gpg-key add *)",
+      "Bash(gh gpg-key delete *)",
+      "Bash(git credential *)",
+      "Bash(git credential-*)",
       "Bash(git push * main)",
       "Bash(git push *:main)",
       "Bash(git push *:refs/heads/main)",
@@ -37,16 +47,19 @@
       "Bash(git push --tags *)",
       "Bash(git push * --tags)",
       "Bash(git push * refs/tags/*)",
-      "Bash(git push * tag *)"
+      "Bash(git push * tag *)",
+      "Bash(uv publish *)",
+      "Bash(twine upload *)"
     ],
     "ask": [
-      "Bash(gh release create *)"
+      "Bash(gh release create *)",
+      "Bash(gh release new *)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Monitor",
+        "matcher": "Bash|Monitor|PowerShell",
         "hooks": [
           {
             "type": "command",
