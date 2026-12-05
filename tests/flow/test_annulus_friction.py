@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from rodlift.exceptions import InvalidInputError
@@ -198,12 +198,14 @@ def test_an_eccentricity_too_small_to_tell() -> None:
 
 
 @given(ratio=ratios, eccentricity=eccentricities)
+@example(ratio=0.99, eccentricity=1e-5)  # the subtractions cost 2 parts in 10⁹ here
 def test_between_a_string_on_the_wall_and_one_on_the_axis(
     ratio: float, eccentricity: float
 ) -> None:
     value = annulus_friction_geometry(ratio, eccentricity)
     on_the_wall, centred = annulus_friction_geometry(ratio, 1.0), annulus_friction_geometry(ratio)
-    assert on_the_wall * (1 - 1e-9) <= value <= centred * (1 + 1e-9)
+    # To the accuracy of the function near a diameter ratio of 1 (see its notes).
+    assert on_the_wall * (1 - 1e-7) <= value <= centred * (1 + 1e-7)
     assert 9.5 < value <= 24.0
 
 

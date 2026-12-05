@@ -357,6 +357,10 @@ def annulus_friction_geometry(
     limit of a narrow gap is used, ``24/(1 + 3e²/2)`` (within 1 part in 10⁶). These two
     limits are derived from the equations above, not taken from the sources.
 
+    The subtractions cost digits as ``K`` approaches 1: the result is good to 2 parts in
+    10¹² up to ``K = 0.9``, to 2 parts in 10⁹ at 0.99 and to 2 parts in 10⁷ just below
+    0.998 (measured against 60-digit arithmetic).
+
     Turbulent flow needs none of this: the hydraulic diameter describes it well.
 
     References
