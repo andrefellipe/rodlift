@@ -73,7 +73,7 @@ __all__ = [
     "minami_brill",
 ]
 
-COMMERCIAL_ROUGHNESS_FT: Final = 0.00015
+_COMMERCIAL_ROUGHNESS_FT: Final = 0.00015
 """Wall roughness of commercial steel pipe, ft, used by the chart methods."""
 
 _MAX_ITER: Final = 200
@@ -119,7 +119,7 @@ _LM_LOG_HL: Final = np.array(
 )
 
 
-def superficial_gradients(s: FieldState) -> tuple[float, float, float, float]:
+def _superficial_gradients(s: FieldState) -> tuple[float, float, float, float]:
     """Friction gradient of each phase flowing alone in the pipe (internal).
 
     Returns ``(dp_l, dp_g, re_l, re_g)``: the gradients of the liquid and of the gas in
@@ -133,17 +133,17 @@ def superficial_gradients(s: FieldState) -> tuple[float, float, float, float]:
     return dp_l, dp_g, re_l, re_g
 
 
-def martinelli_parameter(s: FieldState) -> tuple[float, float, float, float]:
+def _martinelli_parameter(s: FieldState) -> tuple[float, float, float, float]:
     """Martinelli parameter X, superficial liquid gradient and Reynolds numbers (internal).
 
     Returns ``(X, dp_l, re_l, re_g)`` with ``dp_l`` in lbf/ft³ (psf/ft).
     """
-    dp_l, dp_g, re_l, re_g = superficial_gradients(s)
+    dp_l, dp_g, re_l, re_g = _superficial_gradients(s)
     return math.sqrt(dp_l / dp_g), dp_l, re_l, re_g
 
 
 def _lockhart_martinelli(s: FieldState) -> float:
-    x, _, _, _ = martinelli_parameter(s)
+    x, _, _, _ = _martinelli_parameter(s)
     q = float(interp1(math.log10(x), _LM_LOG_X, _LM_LOG_HL))
     return min(float(10.0**q), 1.0)
 
@@ -234,7 +234,7 @@ def _chawla(s: FieldState) -> float:
     )
     log_param = math.log10(param)
     if log_param > _CH_X[0]:
-        ed = COMMERCIAL_ROUGHNESS_FT / s.d
+        ed = _COMMERCIAL_ROUGHNESS_FT / s.d
         log_eps = float(interp2(ed, log_param, _CH_ED, _CH_X, _CH_E))
     else:
         log_eps = float(interp1(log_param, _CH_X_LOW, _CH_E_LOW))
@@ -270,7 +270,7 @@ _EATON_RANGE: Final = (0.001, 10.0)
 """Ends of the abscissa of Eaton's holdup chart."""
 
 
-def eaton_group(s: FieldState) -> float:
+def _eaton_group(s: FieldState) -> float:
     """Eaton's holdup group, not below the start of his chart, 0.001 (internal)."""
     z = (
         float(s.n_lv**0.575)
@@ -281,19 +281,19 @@ def eaton_group(s: FieldState) -> float:
     return max(z, _EATON_RANGE[0])
 
 
-def eaton_abscissa(s: FieldState) -> float:
+def _eaton_abscissa(s: FieldState) -> float:
     """Eaton's holdup group, limited to the charted range [0.001, 10] (internal)."""
-    return min(eaton_group(s), _EATON_RANGE[1])
+    return min(_eaton_group(s), _EATON_RANGE[1])
 
 
 def _eaton(s: FieldState) -> float:
-    return float(interp1(math.log10(eaton_abscissa(s)), _EATON_LOG_X, _EATON_HL))
+    return float(interp1(math.log10(_eaton_abscissa(s)), _EATON_LOG_X, _EATON_HL))
 
 
 def _minami_brill(s: FieldState) -> float:
     # An equation, not a chart: it is not held at the end of Eaton's chart, and goes on
     # to a full pipe as the gas vanishes.
-    z = eaton_group(s)
+    z = _eaton_group(s)
     return 1.0 - math.exp(-float(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
 
 
@@ -346,7 +346,7 @@ def _dukler(s: FieldState) -> float:
 # --------------------------------------------------------------------------- #
 # Public API
 # --------------------------------------------------------------------------- #
-FIELD_METHODS: Final[dict[str, Callable[[FieldState], float]]] = {
+_FIELD_METHODS: Final[dict[str, Callable[[FieldState], float]]] = {
     "hughmark": _hughmark,
     "lockhart_martinelli": _lockhart_martinelli,
     "beggs_brill": _beggs_brill,
@@ -361,7 +361,7 @@ HoldupMethod: TypeAlias = Literal[
     "hughmark", "lockhart_martinelli", "beggs_brill", "chawla", "eaton", "dukler", "minami_brill"
 ]
 """Names of the stand-alone holdup methods."""
-HOLDUP_METHODS: Final = tuple(FIELD_METHODS)
+HOLDUP_METHODS: Final = tuple(_FIELD_METHODS)
 """Names accepted by :func:`liquid_holdup`."""
 
 
@@ -370,7 +370,7 @@ def _evaluate(state: FlowState, method: str) -> float:
         return 1.0
     if state.vsl == 0.0:
         return 0.0
-    return FIELD_METHODS[method](to_field(state))
+    return _FIELD_METHODS[method](to_field(state))
 
 
 def hughmark(state: FlowState) -> float:

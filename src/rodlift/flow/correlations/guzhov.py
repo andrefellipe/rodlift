@@ -48,7 +48,7 @@ _FR_TABLE: Final = tuple(tuple(row[i] for row in _FR_ROWS) for i in range(len(_F
 _FR4_LAMBDA_G: Final = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 _FR4: Final = (1.000, 1.028, 1.057, 1.100, 1.171, 1.271, 1.400, 1.608, 1.971, 2.771, 5.000)
 
-LAMBDA_G_MAX_LOW_FROUDE: Final = 0.817
+_LAMBDA_G_MAX_LOW_FROUDE: Final = 0.817
 """Largest no-slip gas fraction covered by the chart when Fr < 4."""
 
 
@@ -58,12 +58,12 @@ def _guzhov(s: FieldState) -> FieldGradient:
     fr = s.froude
     if fr >= 4.0:
         f_ratio = float(interp1(lam_g, _FR4_LAMBDA_G, _FR4))
-    elif lam_g <= LAMBDA_G_MAX_LOW_FROUDE:
+    elif lam_g <= _LAMBDA_G_MAX_LOW_FROUDE:
         f_ratio = float(interp2(fr, lam_g, _FR_FROUDE, _FR_LAMBDA_G, _FR_TABLE))
     else:
         msg = (
             f"Guzhov correlation has no solution for no-slip gas fraction {lam_g:.4g} "
-            f"> {LAMBDA_G_MAX_LOW_FROUDE} with Froude number {fr:.4g} < 4"
+            f"> {_LAMBDA_G_MAX_LOW_FROUDE} with Froude number {fr:.4g} < 4"
         )
         raise CorrelationDomainError(msg)
 

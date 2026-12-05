@@ -30,7 +30,7 @@ __all__ = ["olujic"]
 
 _SONIC: Final = 41.43156
 """sqrt(R g_c / M_air), ft/s per sqrt(°R): sonic speed = _SONIC sqrt(k z T / γ_g)."""
-MACH_LIMIT: Final = 0.09
+_MACH_LIMIT: Final = 0.09
 """Largest (two-phase Mach number)² for which the α-region method applies."""
 
 
@@ -59,10 +59,10 @@ def _olujic(s: FieldState) -> FieldGradient:
         k_heat = 1.305 + 0.000266 * s.t
         sonic = _SONIC * math.sqrt(k_heat * s.z * (s.t + 459.67) / s.gas_sg)
         mach2 = (g_g / (sonic * s.rho_g)) ** 2 * (4575.0 / r**2 + 1.0)
-        if not mach2 <= MACH_LIMIT:
+        if not mach2 <= _MACH_LIMIT:
             msg = (
                 f"Olujic correlation not applicable to accelerated flow "
-                f"(Mach² = {mach2:.4g} > {MACH_LIMIT})"
+                f"(Mach² = {mach2:.4g} > {_MACH_LIMIT})"
             )
             raise CorrelationDomainError(msg)
         re = g_g * s.d / mu_g

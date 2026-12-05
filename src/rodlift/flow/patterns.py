@@ -74,7 +74,7 @@ __all__ = [
     "upward_transitions",
 ]
 
-G: Final = 9.80665
+_G: Final = 9.80665
 """Standard gravity, m/s²."""
 _SINGLE_PHASE_LIMIT: Final = 0.001
 _MAX_PACKING: Final = 0.52
@@ -212,7 +212,7 @@ def _db_residual(fl: _Fluid, vm: float, hg: float) -> float:
     """Breakup criterion: d_crit (ρ_L/σ)^0.6 (2 f_m/D)^0.4 v_m^1.2 − (0.725 + 4.15 √α)."""
     c = (
         2.0
-        * math.sqrt(0.4 * fl.sigma / (fl.drho * G))
+        * math.sqrt(0.4 * fl.sigma / (fl.drho * _G))
         * float((fl.rho_l / fl.sigma) ** 0.6)
         * float((2.0 / fl.d) ** 0.4)
     )
@@ -259,13 +259,13 @@ class _UpPoints(NamedTuple):
 
 def _drift_term(fl: _Fluid) -> float:
     """1.15 [g Δρ σ / ρ_L²]^¼ sinθ (bubble/slug boundary at void fraction 0.25)."""
-    return float(1.15 * (G * fl.drho * fl.sigma / fl.rho_l**2) ** 0.25 * math.sin(fl.theta))
+    return float(1.15 * (_G * fl.drho * fl.sigma / fl.rho_l**2) ** 0.25 * math.sin(fl.theta))
 
 
 def _upward_points(fl: _Fluid) -> _UpPoints:
-    d_min = 19.01 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * G))
+    d_min = 19.01 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * _G))
     bubble = fl.degrees > 70.0 and fl.d > d_min
-    vsg3 = float(3.1 * (fl.sigma * G * math.sin(fl.theta) * fl.drho) ** 0.25) / math.sqrt(fl.rho_g)
+    vsg3 = float(3.1 * (fl.sigma * _G * math.sin(fl.theta) * fl.drho) ** 0.25) / math.sqrt(fl.rho_g)
     vsl2, vsg2 = _db_at_void(fl, _MAX_PACKING)
     if vsg2 >= vsg3:
         vsg2 = vsg3
@@ -286,13 +286,13 @@ def _annular_vsg(fl: _Fluid, vsl: float, vsg_min: float) -> float:
     cl, n = (16.0, 1.0) if re_sl <= 2100.0 else (0.046, 0.2)
     t2 = cl * rho_l * float((d * rho_l / fl.mu_l) ** -n) / 32.0
     t3c = float(vsl ** (2.0 - n))
-    scale = fl.drho * d * G
+    scale = fl.drho * d * _G
     best, delta = math.inf, 0.0
     for i in range(1, 65):
         dt = 0.06411 if i == 64 else i / 1000.0
         a1 = 1.0 - 2.0 * dt
         a2 = dt - dt * dt
-        t1 = G * math.sin(fl.theta) * fl.drho * d * a2 * a1
+        t1 = _G * math.sin(fl.theta) * fl.drho * d * a2 * a1
         tau = (t1 + t2 * t3c * a1 / (a2 * a2)) / scale
         if tau < best:
             best, delta = tau, dt
@@ -366,7 +366,7 @@ def _stratified(fl: _Fluid, vsl: float, vsg: float, x: float) -> _Strat:
         tau_l * s_l / a_l
         - tau_g * s_g / a_g
         - tau_g * s_i * (1.0 / a_l + 1.0 / a_g)
-        + fl.drho * G * math.sin(fl.theta)
+        + fl.drho * _G * math.sin(fl.theta)
     )
     return _Strat(x / 2.0, a_l, a_g, s_i, v_l, v_g, f_l, value)
 
@@ -394,7 +394,7 @@ def _stratified_level(fl: _Fluid, vsl: float, vsg: float) -> _Strat:
 
 def _vgv(fl: _Fluid, st: _Strat) -> float:
     """Kelvin-Helmholtz in-situ gas velocity (stratified/non-stratified)."""
-    return (1.0 - st.h) * math.sqrt(fl.drho / fl.rho_g * G * math.cos(fl.theta) * st.a_g / st.s_i)
+    return (1.0 - st.h) * math.sqrt(fl.drho / fl.rho_g * _G * math.cos(fl.theta) * st.a_g / st.s_i)
 
 
 def _vgk(fl: _Fluid, st: _Strat) -> float:
@@ -403,7 +403,7 @@ def _vgk(fl: _Fluid, st: _Strat) -> float:
         4.0
         * fl.mu_l
         * fl.drho
-        * G
+        * _G
         * math.cos(fl.theta)
         / (fl.rho_l * _SHELTERING * fl.rho_g * st.v_l)
     )
@@ -420,12 +420,12 @@ def _near_horizontal(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
     st = _stratified_level(fl, vsl, vsg)
     if st.v_g <= _vgv(fl, st):
         smooth = st.v_g <= _vgk(fl, st)
-        if downward and st.v_l > _FROUDE_WAVY * math.sqrt(G * fl.d * st.h):
+        if downward and st.v_l > _FROUDE_WAVY * math.sqrt(_G * fl.d * st.h):
             smooth = False
         return FlowPattern.STRATIFIED_SMOOTH if smooth else FlowPattern.STRATIFIED_WAVY
     if st.h <= (_SLUG_HOLDUP / 2.0 if downward else 0.5):
         return FlowPattern.ANNULAR
-    vld = math.sqrt(4.0 * st.a_g * G * math.cos(fl.theta) / (st.s_i * st.f_l) * fl.drho / fl.rho_l)
+    vld = math.sqrt(4.0 * st.a_g * _G * math.cos(fl.theta) / (st.s_i * st.f_l) * fl.drho / fl.rho_l)
     if st.v_l <= vld:
         return FlowPattern.SLUG
     return FlowPattern.DISPERSED_BUBBLE
@@ -449,8 +449,8 @@ def _inclined_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
     cos_t = math.cos(fl.theta)
     # Stratified/annular: droplet atomisation, u_L = [g D (1 − h_L/D) cosθ / f_L]^½;
     # smooth/wavy: liquid Froude number u_L / (g h_L)^½ = 1.5.
-    vl_wavy = math.sqrt(G * fl.d * cos_t * (1.0 - st.h) / st.f_l)
-    vl_smooth = _FROUDE_WAVY * math.sqrt(G * fl.d * st.h)
+    vl_wavy = math.sqrt(_G * fl.d * cos_t * (1.0 - st.h) / st.f_l)
+    vl_smooth = _FROUDE_WAVY * math.sqrt(_G * fl.d * st.h)
     vsl_wavy = min(vl_wavy * st.a_l / ap, vslb)
     vsg_wavy = _vgv(fl, st) * st.a_g / ap
     vsl_smooth = vl_smooth * st.a_l / ap
@@ -475,7 +475,7 @@ def _film(fl: _Fluid, vsl: float, vsg: float, dd: float) -> float:
     f_g = fl.fanning(4.0 * a_g / s_i * fl.rho_g * v_g / fl.mu_g)
     tau_i = f_g * fl.rho_g * v_g**2 / 2.0
     tau_l = f_l * fl.rho_l * v_l**2 / 2.0
-    return tau_i * s_i * (1.0 / a_l + 1.0 / a_g) + G * fl.drho - tau_l * s_l / a_l
+    return tau_i * s_i * (1.0 / a_l + 1.0 / a_g) + _G * fl.drho - tau_l * s_l / a_l
 
 
 def _film_holdup(fl: _Fluid, vsl: float, vsg: float) -> float:
@@ -497,7 +497,7 @@ def _film_holdup(fl: _Fluid, vsl: float, vsg: float) -> float:
 
 def _harmathy(fl: _Fluid) -> float:
     """Small-bubble rise velocity u₀ = 1.53 [g Δρ σ / ρ_L²]^¼ (Harmathy)."""
-    return float(1.53 * (G * fl.drho * fl.sigma / fl.rho_l**2) ** 0.25)
+    return float(1.53 * (_G * fl.drho * fl.sigma / fl.rho_l**2) ** 0.25)
 
 
 def _downward_void_line(fl: _Fluid, vsg: float, hg: float) -> float:
@@ -524,7 +524,7 @@ def _vertical_downward(fl: _Fluid, vsl: float, vsg: float) -> FlowPattern:
     boundary = packing if vsg > vsg2 else max(_db_vsl(fl, vsg), packing)
     if vsl >= boundary:
         return FlowPattern.DISPERSED_BUBBLE
-    d_min = 19.01 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * G))
+    d_min = 19.01 * math.sqrt(fl.drho * fl.sigma / (fl.rho_l**2 * _G))
     if fl.d > d_min and vsl >= _downward_void_line(fl, vsg, _BUBBLE_VOID):
         return FlowPattern.BUBBLE
     return FlowPattern.SLUG

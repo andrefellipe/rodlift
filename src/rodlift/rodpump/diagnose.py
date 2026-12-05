@@ -65,8 +65,8 @@ from rodlift.rodpump.model import RodString
 __all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping"]
 
 DiagnosticMethod: TypeAlias = Literal["finite_difference", "fourier"]
-G: float = 9.80665
-P_ATM: float = units.P_STANDARD
+_G: float = 9.80665
+_P_ATM: float = units.P_STANDARD
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -176,7 +176,7 @@ def _static_loads(
     length = rods.length
 
     def gauge(z: float) -> float:
-        return wellhead_pressure + (discharge_pressure - wellhead_pressure) * z / length - P_ATM
+        return wellhead_pressure + (discharge_pressure - wellhead_pressure) * z / length - _P_ATM
 
     # Pressure forces on the pump end and on each change of area (depth, force).
     steps = [(length, -gauge(length) * rods.sections[-1].area)]
@@ -184,14 +184,14 @@ def _static_loads(
     for upper, lower in zip(rods.sections[:-1], rods.sections[1:], strict=True):
         z += upper.length
         steps.append((z, -gauge(z) * (upper.area - lower.area)))
-    weight = rods.density * rods.weight_factor * G * grid.area * grid.dx  # per segment
+    weight = rods.density * rods.weight_factor * _G * grid.area * grid.dx  # per segment
     below = np.concatenate((np.cumsum(weight[::-1])[::-1], [0.0]))  # rods below each node
     tol = 1e-9 * length
     nodes = grid.depth[1:]
     pressure = np.array([sum(f for zs, f in steps if zs >= x - tol) for x in nodes])
     profile = below[1:] + pressure
     a_pr = math.pi * rods.polished_rod_diameter**2 / 4.0
-    shoulder = -(wellhead_pressure - P_ATM) * (a_pr - rods.sections[0].area)
+    shoulder = -(wellhead_pressure - _P_ATM) * (a_pr - rods.sections[0].area)
     surface = float(below[0] + sum(f for _, f in steps) + shoulder)
     return surface, profile
 
@@ -259,7 +259,7 @@ def diagnose(
     *,
     strokes_per_minute: float,
     discharge_pressure: float,
-    wellhead_pressure: float = P_ATM,
+    wellhead_pressure: float = _P_ATM,
     damping_factor: float = 0.05,
     damping_coefficient: float | None = None,
     method: DiagnosticMethod = "finite_difference",
@@ -380,7 +380,7 @@ def diagnose(
     gauge = (
         wellhead_pressure
         + (discharge_pressure - wellhead_pressure) * grid.depth / rods.length
-        - P_ATM
+        - _P_ATM
     )
     dt_out = period / n
     return DiagnosticResult(
@@ -406,7 +406,7 @@ def estimate_damping(
     strokes_per_minute: float,
     hydraulic_power: float,
     discharge_pressure: float,
-    wellhead_pressure: float = P_ATM,
+    wellhead_pressure: float = _P_ATM,
     tolerance: float = 1e-3,
     max_iterations: int = 30,
     position_harmonics: int | None = 20,

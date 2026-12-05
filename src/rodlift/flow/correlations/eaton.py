@@ -74,14 +74,14 @@ from rodlift.flow._field import (
     to_result,
 )
 from rodlift.flow.correlations._common import two_phase
-from rodlift.flow.correlations.dukler import holdup_elevation, segment_ends
+from rodlift.flow.correlations.dukler import _holdup_elevation, _segment_ends
 from rodlift.flow.friction import moody_friction_factor
-from rodlift.flow.holdup import FIELD_METHODS
+from rodlift.flow.holdup import _FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["eaton"]
 
-_holdup = FIELD_METHODS["eaton"]
+_holdup = _FIELD_METHODS["eaton"]
 
 _D_FT: Final = np.array([0.16667, 0.33333, 1.41667])
 _LOG_X: Final = np.array(
@@ -138,7 +138,7 @@ def _velocities(s: FieldState) -> tuple[float, float]:
 
 
 def _acceleration(state: FlowState, s: FieldState, q_m: float) -> float:
-    ends = segment_ends(state)
+    ends = _segment_ends(state)
     if ends is None:
         return 0.0
     up, down, length = ends
@@ -204,6 +204,6 @@ def eaton(state: FlowState) -> GradientResult:
         f = float(10.0**log_f) / float((s.wl / wm) ** 0.1)
     friction = f * wm * s.vm**2 / (2.0 * GC * s.d * 144.0 * q_m)
 
-    elevation = holdup_elevation(s, hl)
+    elevation = _holdup_elevation(s, hl)
     accel = _acceleration(state, s, q_m)
     return to_result(FieldGradient(friction, elevation, accel, hl, FlowRegime.UNKNOWN))

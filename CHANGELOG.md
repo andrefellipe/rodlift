@@ -17,8 +17,21 @@ All notable changes to this project are documented here. The format follows
   Python shows it once for each such line. The forms that are deprecated did not change;
   code that matches the text of a warning has to follow the new text.
 
+- **What is public, in one rule** (#87). A name is public when a module lists it in its
+  `__all__`, and every such name is in the API reference; *Scope* says so under
+  "Stability of the API". Twelve helpers of the flow correlations that were neither
+  listed nor documented now have a leading underscore, among them `eaton_group`,
+  `martinelli_parameter` and `superficial_gradients` of `rodlift.flow.holdup` and
+  `bubble_rise_velocity` of `rodlift.flow.correlations.orkiszewski`, and so do the
+  constants `G` and `P_ATM` of four modules. Code that imported one of them has to copy
+  it: they were never part of the API, and they work in the units of their papers.
+
 ### Internal
 
+- **The API snapshot covers every public module** (#87): 52 modules where it had 13, with
+  the types of the arguments, of the results and of the fields. A test fails when a
+  public module defines a name that is neither exported nor private, or exports one that
+  the API reference does not show.
 - **Deprecation helpers for the API changes of 0.6.0** (#78). `rodlift._deprecate` now
   also covers a function or a class that goes away, a function, a class or a constant
   that is renamed or moved, a renamed method, a renamed field of a dataclass, and fields

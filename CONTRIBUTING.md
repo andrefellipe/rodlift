@@ -231,8 +231,15 @@ fails when the lists of a page do not come out as they are written (`mkdocs_hook
 
 ### Changing the public API
 
-`tests/test_public_api.py` compares every public name and argument with
-`tests/public_api.json`, so no change to the API goes unnoticed. To rename or remove
+A name is public when it is listed in the `__all__` of a module whose name has no leading
+underscore, and every public name is shown in the API reference (`docs/api`). Everything
+else is private, with or without a leading underscore, and may change in any release. A
+helper that a public module needs for itself gets a leading underscore; a new public
+module gets `__all__` and a place on a page of `docs/api`.
+
+`tests/test_public_api.py` holds this rule, and compares every public name with
+`tests/public_api.json`: its arguments with their kinds, types and defaults, the type it
+returns, and the fields of a class. No change to the API goes unnoticed. To rename or remove
 something, keep the old form working with a `DeprecationWarning` for at least one
 release, test it in `tests/test_deprecations.py`, list it under *Deprecated* in the
 changelog, and update the snapshot with
