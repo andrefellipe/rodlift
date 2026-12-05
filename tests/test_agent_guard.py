@@ -345,6 +345,7 @@ PASSES = [
     "git commit -m \"$(cat <<'EOF'\nfix: x\n\nnever `gh pr merge 5`\nEOF\n)\"",
     "uv build",
     "uvx twine check dist/*",
+    "uvx twine==7.0.0 check --strict dist/*",
     "uv run --no-sync pytest -k publish",
 ]
 
@@ -420,6 +421,7 @@ REFUSED = [
     "gh auth token",
     "gh auth login",
     "gh auth refresh -s delete_repo",
+    "gh auth git-credential get",
     'curl -H "Authorization: Bearer $(gh auth token)" https://api.github.com/user',
     "gh ssh-key add key.pub",
     "gh api -X PUT repos/o/r/pulls/5/merge",
@@ -650,6 +652,9 @@ REFUSED = [
     "twine upload dist/*",
     "python3 -m twine upload dist/*",
     "uv run twine upload dist/*",
+    "uvx twine==7.0.0 upload dist/*",
+    "uv tool run twine@latest upload dist/*",
+    "pipx run twine[keyring]>=6 upload dist/*",
     "ARGS='origin main'; git push $ARGS",
     "X='y main'; git push origin x=$X",
     "X='origin main'; export A=1; git push $X",
@@ -951,12 +956,21 @@ def test_a_command_may_come_from_a_variable() -> None:
         "git push origin HEAD",
         "git push --force-with-lease",
         "git push origin @",
+        "git push origin +HEAD",
+        "git push origin head",  # HEAD, where the file system takes the two as one name
     ],
 )
 def test_a_push_from_main_is_refused(command: str) -> None:
     on_main = Repository(branch="main", references=frozenset({"refs/heads/main"}))
     assert refusal(command, on_main) is not None
     assert refusal(command) is None
+
+
+def test_head_is_the_checked_out_branch_only_where_it_stands_alone() -> None:
+    on_main = Repository(branch="main", references=frozenset({"refs/heads/main"}))
+    assert refusal("git push origin HEAD:feat/x", on_main) is None
+    assert refusal("git push origin feat/x:HEAD", on_main) is None  # a branch of that name
+    assert refusal("git push origin feat/x:main") is not None
 
 
 def test_a_push_follows_the_branch_that_git_would_push_to() -> None:
@@ -1003,6 +1017,11 @@ def test_a_tag_is_a_tag_whatever_its_name() -> None:
     assert refusal("git push origin candidate:published", tagged) is not None
     assert refusal("git push origin candidate") is None  # a branch, where no such tag exists
     assert refusal("git push origin v2-rewrite") is None  # a branch that begins like a version
+    assert refusal("git push origin v1.0-rc.1") is not None
+    assert refusal("git push origin v1.0_post2-dev") is not None
+    # A long name is read in one pass: no part of it can be taken in two ways.
+    assert refusal("git push origin v1.0" + "-a" * 400 + "-x") is None
+    assert refusal("git push origin v1.0" + "-a" * 400) is not None
 
 
 def test_git_is_asked_where_the_command_runs() -> None:

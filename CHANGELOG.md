@@ -16,7 +16,9 @@ All notable changes to this project are documented here. The format follows
   maintainer's (merging a pull request, pushing to `main` or pushing a tag, publishing a
   release or the package, changing the settings of the repository, handling credentials)
   and starts a hook that reads every shell command for them, also where one command holds
-  another, and that refuses a command which it cannot check. They catch slips; what
+  another, and that refuses a push or a command of `gh` which leaves to the shell what it
+  does. The hook reads the usual ways of writing a command, not every one that a shell
+  accepts. They catch slips; what
   protects the project is the ruleset of `main` and the approval of each release on
   GitHub. The library is unchanged.
 

@@ -10,18 +10,23 @@ the hook writes the reason to its standard error and exits with status 2, which 
 the call. The same list, in words, is in ``AGENTS.md`` under *What only a maintainer
 does*. Two more kinds of command are refused, each with the way to write it so that it
 can be checked: a write through ``gh api`` that is not known here as part of an agent's
-work, and a command that leaves open what it does, such as a push whose branch the shell
-fills in. Every other command passes, with status 0.
+work, and a push or a command of ``gh`` that leaves open what it does, such as a push
+whose branch the shell fills in. A line that nests command lines deeper than the hook
+reads, and a call that cannot be read at all, are refused too. Every other command
+passes, with status 0.
 
 It is a check against slips, not a security boundary. It reads the command line as it is
-written, with its quotes, pipes, substitutions, here-documents and wrappers, by the rules
-of a POSIX shell. A command for PowerShell is read by the same rules, which finds its
-plain forms. The hook does not see what a script, a pipe or another program gives a shell
-to run, nor a command that is reached through an alias or under another name. It follows
-the branch that is checked out through ``git switch``, ``git checkout``, ``git rebase``
-and ``gh pr checkout``, and no further, and it asks git how the repository is set to
-push. The boundary is on GitHub: the ruleset of ``main`` and the environment of the
-release.
+usually written, with its quotes, pipes, substitutions, here-documents and wrappers, by
+the rules of a POSIX shell, and not every spelling that a shell accepts. A command for
+PowerShell is read by the same rules, which finds its plain forms. The hook does not see
+what a script, a pipe or another program gives a shell to run, nor a command that is
+reached through an alias, under another name or behind a word that the shell fills in.
+It follows the branch that is checked out through ``git switch``, ``git checkout``,
+``git rebase`` and ``gh pr checkout``, and no further, and it takes each of them to
+succeed: after a ``;`` or a new line the shell goes on when one fails, and a push that
+follows then leaves from the branch before it. It asks git how the repository is set to
+push, and takes a branch that is named in a push to go to the branch of that name. The
+boundary is on GitHub: the ruleset of ``main`` and the environment of the release.
 
 Only the standard library is used, and nothing newer than Python 3.9, so that the
 ``python3`` of any machine runs it.
@@ -46,7 +51,7 @@ UNREAD = "\0"
 
 PROTECTED = frozenset({"main"})
 RELEASE_TAG = re.compile(
-    r"v\d+(\.\d+)+([-_.]?(a|b|c|rc|alpha|beta|pre|preview|post|dev)[-_.]?\d*)*(\+[\w.]+)?"
+    r"v\d+(\.\d+)+([-_.]?(a|b|c|rc|alpha|beta|pre|preview|post|dev)([-_.]?\d+)?)*(\+[\w.]+)?"
 )
 """A name that is taken for the tag of a release where git cannot be asked what it is."""
 MAX_DEPTH = 8
@@ -65,6 +70,8 @@ BRACES = re.compile(r"\{[^{}\s;|&()<>'\"\\$`]*(,|\.\.)[^{}\s;|&()<>'\"\\$`]*\}")
 GLOB = re.compile(r"[*?\[]")
 """A character with which a word stands for the names that match it."""
 PYTHON = re.compile(r"python[\d.]*|py")
+PINNED = re.compile(r"[=<>!~@\[]")
+"""Where the version of a tool starts in a word such as ``twine==7.0.0``."""
 KEYWORDS = frozenset(
     {"if", "then", "else", "elif", "fi", "do", "done", "while", "until", "{", "}", "!", "coproc"}
 )
@@ -216,6 +223,7 @@ GH_REFUSED = {
     ("auth", "refresh"): "changes what the token of the account allows",
     ("auth", "switch"): "changes the account that `gh` and `git` use",
     ("auth", "setup-git"): "changes the account that `gh` and `git` use",
+    ("auth", "git-credential"): "hands out the token of the account",
     ("ssh-key", "add"): "changes the keys of the account",
     ("ssh-key", "delete"): "changes the keys of the account",
     ("gpg-key", "add"): "changes the keys of the account",
@@ -837,9 +845,13 @@ def _unnamed(program: str) -> str:
     )
 
 
-def _name(word: str) -> str:
-    """The name of a program, without the folder that it is in."""
-    return os.path.basename(word)
+def _name(word: str, *, pinned: bool = False) -> str:
+    """The name of a program, without the folder that it is in.
+
+    With ``pinned`` the word may name a tool with its version, as ``uvx twine==7.0.0`` does.
+    """
+    name = os.path.basename(word)
+    return PINNED.split(name, maxsplit=1)[0] if pinned else name
 
 
 def _programs(words: list[str]) -> Iterator[tuple[int, bool]]:
@@ -864,7 +876,7 @@ def _programs(words: list[str]) -> Iterator[tuple[int, bool]]:
         return
     here = name in IN_SHELL  # whether a builtin behind the wrappers so far runs in this shell
     for at in range(start + 1, len(words)):
-        name = _name(words[at])
+        name = _name(words[at], pinned=True)
         if (name in CHECKED and name not in MOVES) or (here and name in BUILTINS):
             yield at, True
         here = here and (name in IN_SHELL or words[at].startswith("-"))
@@ -1221,7 +1233,7 @@ class Check:
     def _program(self, command: Command, at: int, wrapped: bool) -> str | None:
         """Check one program of a command, which starts at one of its words."""
         before, arguments = command.words[:at], command.words[at + 1 :]
-        name = _name(command.words[at])
+        name = _name(command.words[at], pinned=wrapped)
         if wrapped and APPENDS.intersection(map(_name, before)):
             arguments = [*arguments, UNREAD]  # with the words that the wrapper reads elsewhere
         if name in SHELLS:
@@ -1457,14 +1469,16 @@ class Check:
     def _refspec(self, spec: str, directory: str | None) -> str | None:
         """Check one ``source:destination`` of a push."""
         source, colon, destination = spec.lstrip("+").partition(":")
-        if not colon:
-            destination = source
         if colon and not source and not destination:
             return _maintainer(
                 "`git push` of `:` pushes every branch that both sides have, `main` among them"
             )
-        if destination in ("HEAD", "@"):
-            destination = self._head(directory) or UNREAD
+        if not colon:
+            destination = source
+            # Alone, HEAD stands for the branch that is checked out. Where the file system
+            # takes capitals and small letters as one, git reads `head` as HEAD too.
+            if source.upper() == "HEAD" or source == "@":
+                destination = self._head(directory) or UNREAD
         if not destination or UNREAD in destination or GLOB.search(destination):
             return _unsaid()
         kind, name = _named(destination)

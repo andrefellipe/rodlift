@@ -310,7 +310,9 @@ release, approving a deployment, changing the settings of the repository, and ha
 credentials. An agent prepares them and stops. For Claude Code, the repository carries
 shared settings (`.claude/settings.json`) that refuse the plain forms of those commands,
 and a hook (`.claude/hooks/maintainer_only.py`, tested in `tests/test_agent_guard.py`)
-that reads every shell command before it runs and refuses one that it cannot check. The
+that reads every shell command before it runs: it finds those commands where one command
+holds another, and it refuses a push or a command of `gh` that leaves to the shell what it
+does. It reads the usual ways of writing a command, not every one that a shell accepts. The
 hook runs on `python3`; where no program has that name, Claude Code refuses every shell
 command in the repository instead of running one unchecked. The settings grant nothing,
 so accepting them gives an agent no right that it did not have. They catch slips and are
