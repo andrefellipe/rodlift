@@ -1810,6 +1810,9 @@ e nenhuma recuperação de pressão nas descidas.</p>
   <code>SimulationWarning</code>.</li>
 </ul>
 <h2 id="estabilidade-da-api">Estabilidade da API<a class="headerlink" href="#estabilidade-da-api" title="Permanent link">&para;</a></h2>
+<p>A API pública é o que a <a href="../api/units/">referência da API</a> mostra: os nomes que um módulo
+lista no seu <code>__all__</code>. Um nome que não está lá é privado, mesmo sem o sublinhado
+inicial, e pode mudar em qualquer versão.</p>
 <p>Até a versão 1.0, o rodlift ainda pode renomear ou remover funções e argumentos
 públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo menos uma
 versão e emite um <code>DeprecationWarning</code> que indica o substituto, e a mudança é listada em

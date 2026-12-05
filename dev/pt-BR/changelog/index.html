@@ -2343,17 +2343,33 @@
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Deprecation warnings say when, and point at your line</strong> (#78). Every
+<li>
+<p><strong>Deprecation warnings say when, and point at your line</strong> (#78). Every
   <code>DeprecationWarning</code> of rodlift now has the same text, with the release that deprecated
   the old form and the release that removes it: <em>"simulate(fluid_viscosity=...) is
   deprecated since rodlift 0.3.0 and will be removed in rodlift 1.0: use
   damping_viscosity=..."</em>. Each one points at the line of your code that used the old
   form, however many functions of rodlift lie between that line and the warning, so
   Python shows it once for each such line. The forms that are deprecated did not change;
-  code that matches the text of a warning has to follow the new text.</li>
+  code that matches the text of a warning has to follow the new text.</p>
+</li>
+<li>
+<p><strong>What is public, in one rule</strong> (#87). A name is public when a module lists it in its
+  <code>__all__</code>, and every such name is in the API reference; <em>Scope</em> says so under
+  "Stability of the API". Twelve helpers of the flow correlations that were neither
+  listed nor documented now have a leading underscore, among them <code>eaton_group</code>,
+  <code>martinelli_parameter</code> and <code>superficial_gradients</code> of <code>rodlift.flow.holdup</code> and
+  <code>bubble_rise_velocity</code> of <code>rodlift.flow.correlations.orkiszewski</code>, and so do the
+  constants <code>G</code> and <code>P_ATM</code> of four modules. Code that imported one of them has to copy
+  it: they were never part of the API, and they work in the units of their papers.</p>
+</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>The API snapshot covers every public module</strong> (#87): 52 modules where it had 13, with
+  the types of the arguments, of the results and of the fields. A test fails when a
+  public module defines a name that is neither exported nor private, or exports one that
+  the API reference does not show.</li>
 <li>
 <p><strong>Deprecation helpers for the API changes of 0.6.0</strong> (#78). <code>rodlift._deprecate</code> now
   also covers a function or a class that goes away, a function, a class or a constant

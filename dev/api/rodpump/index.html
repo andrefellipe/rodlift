@@ -10708,7 +10708,7 @@ cannot buckle it. <code>None</code> for a result built without it.</p>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">strokes_per_minute</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">P_ATM</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_P_ATM</span><span class="p">,</span>
     <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
     <span class="n">damping_coefficient</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">DiagnosticMethod</span> <span class="o">=</span> <span class="s2">"finite_difference"</span><span class="p">,</span>
@@ -10837,7 +10837,7 @@ sets the pressure forces on the pump end and at taper junctions.</p>
               </div>
             </td>
             <td>
-                  <code><span title="rodlift.rodpump.diagnose.P_ATM">P_ATM</span></code>
+                  <code><span title="rodlift.rodpump.diagnose._P_ATM">_P_ATM</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -11013,7 +11013,7 @@ the pump card from a simulated surface card.</p>
     <span class="n">strokes_per_minute</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">hydraulic_power</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">P_ATM</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_P_ATM</span><span class="p">,</span>
     <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
     <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span>
     <span class="n">position_harmonics</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
@@ -11159,7 +11159,7 @@ power of the pump card computed without damping.</p>
               </div>
             </td>
             <td>
-                  <code><span title="rodlift.rodpump.diagnose.P_ATM">P_ATM</span></code>
+                  <code><span title="rodlift.rodpump.diagnose._P_ATM">_P_ATM</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">

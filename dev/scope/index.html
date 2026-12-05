@@ -1778,6 +1778,9 @@ which counts the rises and no recovery of pressure in the descents.</p>
   <code>ValueError</code>. Rod-pump simulations that need attention emit <code>SimulationWarning</code>.</li>
 </ul>
 <h2 id="stability-of-the-api">Stability of the API<a class="headerlink" href="#stability-of-the-api" title="Permanent link">&para;</a></h2>
+<p>The public API is what the <a href="../api/units/">API reference</a> shows: the names that a module
+lists in its <code>__all__</code>. A name that is not there is private, also when it has no leading
+underscore, and can change in any release.</p>
 <p>Until 1.0, rodlift may still rename or remove public functions and arguments, but never
 silently: the old name keeps working for at least one release and emits a
 <code>DeprecationWarning</code> that names the replacement, and the change is listed under
