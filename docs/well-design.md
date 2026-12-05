@@ -138,7 +138,7 @@ def check_unit(diameter: float, speed: float):
     unit = pumping_unit(speed)
     moment = optimum_counterbalance(result, unit)
     torque = torque_analysis(result, unit, CrankCounterbalance(max_moment=moment))
-    return check_pumping_unit("C-228D-213-86", result, torque, strokes_per_minute=speed)
+    return check_pumping_unit("C-228D-213-86", result, torque)
 
 
 fast = check_unit(2.0, 10.0)
@@ -183,7 +183,7 @@ Goodman diagram, here with the API service factor for Grade D rods in salt water
 from rodlift.rodpump import SERVICE_FACTORS, rod_string_loading
 
 rod_check = rod_string_loading(
-    result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"]
+    result, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
 rod_check.loading_percent[0]     # top taper, % of the allowable stress (about 57)
 rod_check.loading_percent[1]     # bottom taper, % (about 51)

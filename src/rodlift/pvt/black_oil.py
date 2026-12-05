@@ -51,6 +51,7 @@ from rodlift._deprecate import keyword_only_fields
 from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
 from rodlift._report import collect, report
+from rodlift._results import Result, frozen
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import (
     _P_MAX,
@@ -277,8 +278,8 @@ class PVTTable:
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class FluidProperties:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class FluidProperties(Result):
     """Phase properties at one or more (pressure, temperature) states. SI units.
 
     A state whose pressure or temperature is NaN or infinite has NaN in every field.
@@ -1137,7 +1138,10 @@ class BlackOil:
         missing = ~(np.isfinite(p) & np.isfinite(t))
         if np.all(missing):
             return FluidProperties(
-                **{f.name: to_output(np.full(p.shape, np.nan)) for f in fields(FluidProperties)}
+                **{
+                    f.name: frozen(to_output(np.full(p.shape, np.nan)))
+                    for f in fields(FluidProperties)
+                }
             )
         if np.any(missing):
             given = np.flatnonzero(~missing.ravel())[0]
@@ -1209,4 +1213,5 @@ class BlackOil:
         }
         if np.any(missing):
             values = {name: np.where(missing, np.nan, v) for name, v in values.items()}
-        return FluidProperties(**{name: to_output(v) for name, v in values.items()})
+        # Read-only, as the arrays of every result (the floats of one state are floats).
+        return FluidProperties(**{name: frozen(to_output(v)) for name, v in values.items()})

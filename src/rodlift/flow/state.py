@@ -13,6 +13,7 @@ import math
 from dataclasses import KW_ONLY, dataclass, field
 
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
+from rodlift._results import Result
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
@@ -236,7 +237,7 @@ class FlowState:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class GradientResult:
+class GradientResult(Result):
     """Pressure gradient and holdup returned by a flow correlation.
 
     Attributes

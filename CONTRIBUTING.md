@@ -230,6 +230,16 @@ ends in "from 0 to". Other forms are rendered too, as something else: the nested
 one level up, or the following items inside the nested list. `mkdocs build --strict`
 fails when the lists of a page do not come out as they are written (`mkdocs_hooks.py`).
 
+### Result classes
+
+A result is a frozen dataclass with keyword-only fields that inherits from
+`rodlift._results.Result`, which gives it `to_dict()`. One that holds arrays is made with
+`repr=False`, for the short text of `Result`, and calls `read_only(self)` in its
+`__post_init__`, so that its arrays cannot be written to. A result of a calculation that
+can end without succeeding has a `status`, with `ok` and `raise_for_status()`
+(`rodlift._status`). A result carries what a function that takes it would otherwise ask
+for again, as `RodPumpResult` carries its motion and its rod string.
+
 ### Warnings
 
 A function that has something to say about its result calls

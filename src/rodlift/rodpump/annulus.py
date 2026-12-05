@@ -53,6 +53,7 @@ import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
 from rodlift._report import collect, report
+from rodlift._results import Result
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
@@ -272,7 +273,7 @@ def annulus_void_fraction(
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class AnnulusPressure:
+class AnnulusPressure(Result):
     """Result of :func:`pump_intake_pressure`. Absolute pressures, Pa.
 
     Attributes
