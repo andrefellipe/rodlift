@@ -46,8 +46,8 @@ uv sync                      # creates .venv with the package and all developmen
 
 # 2. Check that everything passes before you change anything:
 uv run pytest                # unit tests, reference-data tests and doctests
-uv run ruff format --check src tests
-uv run ruff check src tests
+uv run ruff format --check src tests .claude/hooks
+uv run ruff check src tests .claude/hooks
 uv run mypy                  # strict type checking
 uv run mkdocs build --strict # documentation
 ```
@@ -69,6 +69,8 @@ edit it.
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
+| `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
+| `.claude/` | Settings shared by those who use Claude Code here, and the hook that they start |
 
 ## Making a change
 
@@ -76,7 +78,8 @@ edit it.
    `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>` or `ci/<short-name>`.
 2. **Commit** with [Conventional Commits](https://www.conventionalcommits.org/):
    `feat: …`, `fix: …`, `docs: …`, `test: …`, `refactor: …`, `ci: …`, `chore: …`.
-3. **Keep pull requests focused**: one method or one fix per pull request.
+3. **Keep pull requests focused**: one method or one fix per pull request. A defect that
+   you find on the way gets an issue of its own.
 4. **Title the pull request** after the change and its sources, e.g.
    *"Plunger slippage (Patterson et al. 1998–2007, laminar gap flow)"* or
    *"Fix Mukhopadhyay downhill holdup exponent (Mukherjee, Beggs & Brill 1981)"*.
@@ -295,6 +298,28 @@ rodlift is developed with AI assistance, and contributions written with AI tools
 welcome on the same terms as any other: you are responsible for what you submit. Check
 every equation and constant against its publication yourself, make sure you have the
 right to contribute the code, and say in the pull request which tools you used.
+
+The rules for an agent are in [AGENTS.md](AGENTS.md), a file that many tools read by
+themselves; `CLAUDE.md` gives it to Claude Code. It is a summary of this guide, and a test
+(`tests/test_agent_instructions.py`) fails when its commands or its links stop matching
+the guide.
+
+Some actions are a maintainer's alone, whoever or whatever does the work: merging or
+approving a pull request, pushing to `main`, pushing a tag, publishing or changing a
+release, approving a deployment, changing the settings of the repository, and handling
+credentials. An agent prepares them and stops. For Claude Code, the repository carries
+shared settings (`.claude/settings.json`) that refuse the plain forms of those commands,
+and a hook (`.claude/hooks/maintainer_only.py`, tested in `tests/test_agent_guard.py`)
+that reads every shell command before it runs: it finds those commands where one command
+holds another, and it refuses a push or a command of `gh` that leaves to the shell what it
+does. It reads the usual ways of writing a command, not every one that a shell accepts. The
+hook runs on `python3`; where no program has that name, Claude Code refuses every shell
+command in the repository instead of running one unchecked. The settings grant nothing,
+so accepting them gives an agent no right that it did not have. They catch slips and are
+not what protects the project: that is the ruleset of `main` and the approval of each
+release on GitHub, which hold for every contributor and every tool. Keep your own
+settings in `.claude/settings.local.json` and your own notes in `CLAUDE.local.md`, which
+git ignores.
 
 ## Getting help
 

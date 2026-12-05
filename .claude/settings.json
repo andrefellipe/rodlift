@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(gh pr merge *)",
+      "Bash(gh pr review --approve *)",
+      "Bash(gh pr review * --approve)",
+      "Bash(gh pr review * --approve *)",
+      "Bash(gh release edit *)",
+      "Bash(gh release delete *)",
+      "Bash(gh release delete-asset *)",
+      "Bash(gh release upload *)",
+      "Bash(gh repo edit *)",
+      "Bash(gh repo rename *)",
+      "Bash(gh repo archive *)",
+      "Bash(gh repo unarchive *)",
+      "Bash(gh repo delete *)",
+      "Bash(gh secret set *)",
+      "Bash(gh secret delete *)",
+      "Bash(gh secret remove *)",
+      "Bash(gh variable set *)",
+      "Bash(gh variable delete *)",
+      "Bash(gh variable remove *)",
+      "Bash(gh workflow enable *)",
+      "Bash(gh workflow disable *)",
+      "Bash(gh auth token *)",
+      "Bash(gh auth login *)",
+      "Bash(gh auth logout *)",
+      "Bash(gh auth refresh *)",
+      "Bash(gh auth switch *)",
+      "Bash(gh auth setup-git *)",
+      "Bash(gh auth git-credential *)",
+      "Bash(gh auth status --show-token *)",
+      "Bash(gh auth status -t *)",
+      "Bash(gh ssh-key add *)",
+      "Bash(gh ssh-key delete *)",
+      "Bash(gh gpg-key add *)",
+      "Bash(gh gpg-key delete *)",
+      "Bash(git credential *)",
+      "Bash(git credential-*)",
+      "Bash(git push * main)",
+      "Bash(git push *:main)",
+      "Bash(git push *:refs/heads/main)",
+      "Bash(git push --all *)",
+      "Bash(git push * --all)",
+      "Bash(git push --mirror *)",
+      "Bash(git push * --mirror)",
+      "Bash(git push --tags *)",
+      "Bash(git push * --tags)",
+      "Bash(git push * refs/tags/*)",
+      "Bash(git push * tag *)",
+      "Bash(uv publish *)",
+      "Bash(twine upload *)"
+    ],
+    "ask": [
+      "Bash(gh release create *)",
+      "Bash(gh release new *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["-I", "${CLAUDE_PROJECT_DIR}/.claude/hooks/maintainer_only.py"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

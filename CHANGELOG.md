@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Internal
+
+- **Instructions and shared settings for AI agents** (#182). `AGENTS.md` gives an agent
+  the rules of the project on one page: the commands that must pass, how the work is
+  organised, what a change needs before it is ready, and what only a maintainer does. It
+  is a summary of `CONTRIBUTING.md`, and a test fails when the two stop matching. For
+  Claude Code, `.claude/settings.json` refuses the plain forms of the commands that are a
+  maintainer's (merging a pull request, pushing to `main` or pushing a tag, publishing a
+  release or the package, changing the settings of the repository, handling credentials)
+  and starts a hook that reads every shell command for them, also where one command holds
+  another, and that refuses a push or a command of `gh` which leaves to the shell what it
+  does. The hook reads the usual ways of writing a command, not every one that a shell
+  accepts. They catch slips; what
+  protects the project is the ruleset of `main` and the approval of each release on
+  GitHub. The library is unchanged.
+
 ## [0.5.0] - 2026-12-04
 
 Traverses, flow correlations and fluid properties, after a review of each against its
