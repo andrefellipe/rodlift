@@ -53,7 +53,7 @@ def test_deprecated_method_names_still_work() -> None:
         c = Correlations(oil_compressibility="vasquez_beggs")  # type: ignore[arg-type]
     assert c.oil_compressibility == "vazquez_beggs"
     with pytest.warns(DeprecationWarning, match="vazquez_beggs"):
-        old = oil.solution_gor(2e7, 350.0, 30.0, 0.7, method="vasquez_beggs")  # type: ignore[arg-type]
+        old = oil.solution_gor(2e7, 350.0, 30.0, 0.7, method="vasquez_beggs")  # type: ignore[call-overload]
     assert old == oil.solution_gor(2e7, 350.0, 30.0, 0.7, method="vazquez_beggs")
 
 
@@ -169,7 +169,7 @@ def test_measured_points_are_checked(points: tuple[tuple[float, ...], ...]) -> N
     with pytest.raises(InvalidInputError, match="reference viscosity point"):
         _fluid("astm_d341", viscosity_reference=points)
     with pytest.raises(InvalidInputError, match="reference viscosity point"):
-        oil.dead_oil_viscosity(330.0, 30.0, method="astm_d341", reference=points)  # type: ignore[arg-type]
+        oil.dead_oil_viscosity(330.0, 30.0, method="astm_d341", reference=points)  # type: ignore[call-overload]
 
 
 def test_function_takes_data_that_its_method_does_not_use() -> None:

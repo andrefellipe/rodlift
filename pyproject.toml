@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rodlift"
-version = "0.5.0"
+version = "0.6.0"
 description = "Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python."
 readme = "README.md"
 license = "Apache-2.0"
@@ -125,6 +125,10 @@ strict = true
 warn_unreachable = true
 files = ["src", "tests", ".claude/hooks"]
 plugins = []
+# A vectorised function has an overload for numbers, which returns a float, and its own
+# signature, which returns an array: a number is also array-like, so the two overlap on
+# purpose (see FloatOrArray in src/rodlift/_typing.py).
+disable_error_code = ["overload-overlap"]
 
 [[tool.mypy.overrides]]
 module = ["hypothesis.*"]

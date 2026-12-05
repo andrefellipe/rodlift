@@ -42,7 +42,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable
 from dataclasses import KW_ONLY, dataclass, field, fields
-from typing import Final
+from typing import Final, Generic, overload
 
 import numpy as np
 
@@ -51,7 +51,8 @@ from rodlift._deprecate import keyword_only_fields
 from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
 from rodlift._report import collect, report
-from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._results import Result, frozen
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
 from rodlift._validate import (
     _P_MAX,
     _P_MIN,
@@ -277,11 +278,17 @@ class PVTTable:
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class FluidProperties:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class FluidProperties(Result, Generic[ValueT_co]):
     """Phase properties at one or more (pressure, temperature) states. SI units.
 
     A state whose pressure or temperature is NaN or infinite has NaN in every field.
+
+    Every field is a ``float`` for one state and an array for an array of states. For a
+    type checker the class is generic in the two: ``FluidProperties[float]`` is what
+    :meth:`BlackOil.properties` returns for two numbers, and
+    ``FluidProperties[FloatArray]`` for an array; ``FluidProperties`` alone holds one or
+    the other.
 
     Attributes
     ----------
@@ -326,23 +333,23 @@ class FluidProperties:
     """
 
     _: KW_ONLY
-    bubble_point: FloatOrArray
-    rs: FloatOrArray
-    bo: FloatOrArray
-    oil_compressibility: FloatOrArray
-    dead_oil_viscosity: FloatOrArray
-    oil_viscosity: FloatOrArray
-    oil_density: FloatOrArray
-    rw: FloatOrArray
-    bw: FloatOrArray
-    water_viscosity: FloatOrArray
-    water_density: FloatOrArray
-    free_gas_sg: FloatOrArray
-    dissolved_gas_sg: FloatOrArray
-    z: FloatOrArray
-    bg: FloatOrArray
-    gas_viscosity: FloatOrArray
-    gas_density: FloatOrArray
+    bubble_point: ValueT_co
+    rs: ValueT_co
+    bo: ValueT_co
+    oil_compressibility: ValueT_co
+    dead_oil_viscosity: ValueT_co
+    oil_viscosity: ValueT_co
+    oil_density: ValueT_co
+    rw: ValueT_co
+    bw: ValueT_co
+    water_viscosity: ValueT_co
+    water_density: ValueT_co
+    free_gas_sg: ValueT_co
+    dissolved_gas_sg: ValueT_co
+    z: ValueT_co
+    bg: ValueT_co
+    gas_viscosity: ValueT_co
+    gas_density: ValueT_co
 
 
 def _pass_on(reports: Iterable[Diagnostic], *, ranges: bool = True) -> None:
@@ -578,6 +585,10 @@ class BlackOil:
         inert = float(_gas._inert_sg(self.y_n2, self.y_co2, self.y_h2s))
         return min(_MIN_GAS_SG * (1.0 - y) + inert, self.gas_sg)
 
+    @overload
+    def bubble_point(self, temperature: float) -> float: ...
+    @overload
+    def bubble_point(self, temperature: ArrayLike) -> FloatArray: ...
     def bubble_point(self, temperature: ArrayLike) -> FloatOrArray:
         """Bubble-point pressure of the oil at the producing GOR, Pa.
 
@@ -834,7 +845,7 @@ class BlackOil:
         return mu_w
 
     # ------------------------------------------------------------------ #
-    def _single_state(self, p: float, t: float) -> FluidProperties | None:
+    def _single_state(self, p: float, t: float) -> FluidProperties[float] | None:
         """:meth:`properties` at one pressure and temperature, without its arrays.
 
         A traverse evaluates the fluid at one state at a time, hundreds of times, and
@@ -1029,6 +1040,12 @@ class BlackOil:
             integral = (1.0 - w) * integral + w * float(i_l[0])
         return co / units.PSI, integral
 
+    @overload
+    def properties(self, pressure: float, temperature: float) -> FluidProperties[float]: ...
+    @overload
+    def properties(
+        self, pressure: ArrayLike, temperature: ArrayLike
+    ) -> FluidProperties[FloatArray]: ...
     def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
         """Evaluate all phase properties.
 
@@ -1137,7 +1154,10 @@ class BlackOil:
         missing = ~(np.isfinite(p) & np.isfinite(t))
         if np.all(missing):
             return FluidProperties(
-                **{f.name: to_output(np.full(p.shape, np.nan)) for f in fields(FluidProperties)}
+                **{
+                    f.name: frozen(to_output(np.full(p.shape, np.nan)))
+                    for f in fields(FluidProperties)
+                }
             )
         if np.any(missing):
             given = np.flatnonzero(~missing.ravel())[0]
@@ -1209,4 +1229,5 @@ class BlackOil:
         }
         if np.any(missing):
             values = {name: np.where(missing, np.nan, v) for name, v in values.items()}
-        return FluidProperties(**{name: to_output(v) for name, v in values.items()})
+        # Read-only, as the arrays of every result (the floats of one state are floats).
+        return FluidProperties(**{name: frozen(to_output(v)) for name, v in values.items()})

@@ -265,18 +265,21 @@ default), and the card against the ratings in a pumping unit's API designation:
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
 
 rods_check = rod_string_loading(
-    result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+    result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
 rods_check.loading_percent   # percent of the allowable stress per section, top first (67, 61)
 rods_check.in_compression    # (False, False): no section goes into effective compression
 rods_check.ok                # True: within the allowable stress, and no section in compression
 
-unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
+unit_check = check_pumping_unit("C-228D-213-86", result)
 unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56.7)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
 
 Pass a `torque_analysis` result as the third argument to check the gearbox torque too.
+The result of `simulate` knows the rod string, the motion and the pumping speed that it
+was computed for, so neither function asks for them again; a string or a speed that is
+not the one of the result is refused.
 
 The Goodman check uses the true stress in the rods. Compression is judged on the
 *effective* load, the true load plus the local fluid pressure times the rod

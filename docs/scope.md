@@ -437,6 +437,58 @@ each one has been checked.
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
 
+## Working with results
+
+- **A result prints in a few lines.** `repr` gives the numbers in full, an array by its
+  length and its range, and a long tuple by its length.
+- **The arrays of a result are read-only**, as the result itself is frozen: an assignment
+  to one of them raises `ValueError`. Take a copy to change it:
+  `pressure = result.pressure.copy()`.
+- **`to_dict()`** gives every field as plain data, ready for `json.dumps`: lists for
+  arrays, names for flow regimes, a dictionary for a result or an input object inside
+  the result, and `None` for a number that is NaN or infinite, since JSON has neither.
+- **A traverse as two tables.** A `TraverseResult` has values at its nodes and values in
+  the segments between them, one less. `result.nodes()` and `result.segments()` give each
+  set as columns of one length, with the distances of the two ends of every segment;
+  `pandas.DataFrame(result.nodes())` is a table. rodlift does not depend on pandas.
+- **A rod-pump result knows what was simulated**: the crank angle and the time of every
+  point of its cards, the pumping speed, the stroke length, the motion and the rod
+  string. `torque_analysis`, `check_pumping_unit` and `rod_string_loading` read them
+  from the result, and refuse a pumping unit, a speed or a rod string that is not the
+  one of the result.
+- **Types that follow the values.** The package is typed, and a script that uses it
+  passes `mypy --strict`: a function that takes a number or an array returns a `float`
+  for numbers and an array for an array, for the type checker as at run time, and
+  `fluid.properties(p, t)` is a `FluidProperties[float]` or a
+  `FluidProperties[FloatArray]`. A type checker takes a value that it does not know to
+  be a number for an array: annotate as `float` what is one. A class of your own that
+  overrides `BlackOil.properties` needs the same two overloads, or a
+  `# type: ignore[override]`.
+- **A well as one object.** `simulate` and `rod_pump_operating_point` take the rods, the
+  tubing, the pump, the motion and the fluid one by one, or a `RodPumpSystem` that holds
+  the five. The numerical choices (points of a cycle, number of cycles, damping factor,
+  correlation and roughness of the tubing traverse) go in a `SimulationOptions`.
+- **The water cut is said once.** `rod_pump_operating_point` refuses an inflow curve
+  that has a water cut of its own (`CompositeIPR`) when it is not that of the fluid.
+  `pressure_traverse` takes a liquid rate, with the water cut of the fluid, or `rates`
+  of oil and water, whose water cut is then that of the stream.
+
+## Your own correlation and temperature profile
+
+- **A pressure-gradient correlation of your own** is a function of a `FlowState` that
+  returns a `GradientResult`, in SI units. Pass it as `method=` wherever a correlation
+  is chosen by name, or give it a name with `rodlift.flow.register_correlation`, which
+  also takes the pipe inclinations it was made for and the optional fields of the state
+  that it reads. The package calls it for two-phase states only, checks what the state
+  holds before the call and what the function returns after it, and marches, warns and
+  reports with it as with one of its own. The registry belongs to the running program.
+- **A temperature profile of your own** is a function of the distance from the inlet of
+  the pipe (m) that returns the temperature of the fluid there (K):
+  `pressure_traverse(..., temperature_profile=f)` in place of the two temperatures. A
+  measured log, interpolated, is one; a `TemperatureProfile` built by hand is another.
+- **The fluid is a `BlackOil`.** A fluid model of your own is not an extension point of
+  1.0: a table of laboratory data goes in through `PVTTable`.
+
 ## Results that did not succeed
 
 A calculation that ran and did not succeed returns its result, with a `status` that says

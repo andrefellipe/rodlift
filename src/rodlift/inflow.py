@@ -187,7 +187,7 @@ def radial_productivity_index(
     drainage_radius: ArrayLike,
     wellbore_radius: ArrayLike,
     skin: ArrayLike = ...,
-) -> FloatOrArray: ...
+) -> FloatArray: ...
 def radial_productivity_index(
     *,
     permeability: ArrayLike,
@@ -317,6 +317,10 @@ class LinearIPR:
         """Absolute open flow, m³/s."""
         return self.productivity_index * self.reservoir_pressure
 
+    @overload
+    def rate(self, pressure: float) -> float: ...
+    @overload
+    def rate(self, pressure: ArrayLike) -> FloatArray: ...
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Rate at a flowing bottomhole pressure, m³/s.
 
@@ -337,6 +341,10 @@ class LinearIPR:
         _check_pwf(pressure, self.reservoir_pressure)
         return self.productivity_index * (self.reservoir_pressure - pressure)
 
+    @overload
+    def pressure(self, rate: float) -> float: ...
+    @overload
+    def pressure(self, rate: ArrayLike) -> FloatArray: ...
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a rate, Pa.
 
@@ -469,6 +477,10 @@ class VogelIPR:
         """Oil rate at zero flowing bottomhole pressure, m³/s."""
         return self.max_rate_undamaged * _vogel(self._equivalent(0.0))
 
+    @overload
+    def rate(self, pressure: float) -> float: ...
+    @overload
+    def rate(self, pressure: ArrayLike) -> FloatArray: ...
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Oil rate at a flowing bottomhole pressure, m³/s.
 
@@ -489,6 +501,10 @@ class VogelIPR:
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_rate_undamaged * _vogel(self._equivalent(x))
 
+    @overload
+    def pressure(self, rate: float) -> float: ...
+    @overload
+    def pressure(self, rate: ArrayLike) -> FloatArray: ...
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at an oil rate, Pa.
 
@@ -603,6 +619,10 @@ class FetkovichIPR:
         n, log_qmax = np.polyfit(log_dp, np.log(rates), 1)
         return cls(reservoir_pressure, float(np.exp(log_qmax)), exponent=float(n))
 
+    @overload
+    def rate(self, pressure: float) -> float: ...
+    @overload
+    def rate(self, pressure: ArrayLike) -> FloatArray: ...
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Rate at a flowing bottomhole pressure, m³/s.
 
@@ -623,6 +643,10 @@ class FetkovichIPR:
         x = _check_pwf(pressure, self.reservoir_pressure)
         return float(self.max_rate * (1.0 - x * x) ** self.exponent)
 
+    @overload
+    def pressure(self, rate: float) -> float: ...
+    @overload
+    def pressure(self, rate: ArrayLike) -> FloatArray: ...
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a rate, Pa.
 
@@ -792,6 +816,10 @@ class CompositeIPR:
             return self._curve(rate)
         return max(self._curve(qmax) - (rate - qmax) * self.slope, 0.0)
 
+    @overload
+    def pressure(self, rate: float) -> float: ...
+    @overload
+    def pressure(self, rate: ArrayLike) -> FloatArray: ...
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a liquid rate, Pa.
 
@@ -812,6 +840,10 @@ class CompositeIPR:
         _check_rate(rate, self.max_rate)
         return self._p(rate)
 
+    @overload
+    def rate(self, pressure: float) -> float: ...
+    @overload
+    def rate(self, pressure: ArrayLike) -> FloatArray: ...
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Liquid rate at a flowing bottomhole pressure, m³/s (the inverse of ``pressure``).
 
@@ -911,6 +943,10 @@ class WigginsIPR:
         """Liquid rate at zero flowing pressure, m³/s."""
         return self.max_oil_rate + self.max_water_rate
 
+    @overload
+    def oil_rate(self, pressure: float) -> float: ...
+    @overload
+    def oil_rate(self, pressure: ArrayLike) -> FloatArray: ...
     def oil_rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Oil rate at a flowing bottomhole pressure, m³/s.
 
@@ -931,6 +967,10 @@ class WigginsIPR:
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_oil_rate * (1.0 - 0.52 * x - 0.48 * x * x)
 
+    @overload
+    def water_rate(self, pressure: float) -> float: ...
+    @overload
+    def water_rate(self, pressure: ArrayLike) -> FloatArray: ...
     def water_rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Water rate at a flowing bottomhole pressure, m³/s.
 
@@ -951,6 +991,10 @@ class WigginsIPR:
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_water_rate * (1.0 - 0.72 * x - 0.28 * x * x)
 
+    @overload
+    def rate(self, pressure: float) -> float: ...
+    @overload
+    def rate(self, pressure: ArrayLike) -> FloatArray: ...
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Liquid rate at a flowing bottomhole pressure, m³/s.
 
@@ -970,6 +1014,10 @@ class WigginsIPR:
         pressure = float(as_array(pressure))
         return self.oil_rate(pressure) + self.water_rate(pressure)
 
+    @overload
+    def pressure(self, rate: float) -> float: ...
+    @overload
+    def pressure(self, rate: ArrayLike) -> FloatArray: ...
     def pressure(self, rate: ArrayLike) -> FloatOrArray:
         """Flowing bottomhole pressure at a liquid rate, Pa.
 

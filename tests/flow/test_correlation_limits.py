@@ -86,7 +86,7 @@ def _said(state: FlowState, method: str) -> list[str]:
     """What ``pressure_gradient`` says of the inclination (other warnings left out)."""
     with warnings.catch_warnings(record=True) as record:
         warnings.simplefilter("always")
-        pressure_gradient(state, method=method)  # type: ignore[arg-type]
+        pressure_gradient(state, method=method)
     return [str(w.message) for w in record if OUTSIDE in str(w.message)]
 
 
@@ -149,7 +149,7 @@ def test_outside_its_range_a_method_says_so_in_one_text(method: str) -> None:
     )
     for angle in outside:
         with pytest.warns(CorrelationRangeWarning, match=OUTSIDE) as record:
-            pressure_gradient(_state(angle), method=method)  # type: ignore[arg-type]
+            pressure_gradient(_state(angle), method=method)
         assert record[0].filename == __file__
 
 
@@ -171,4 +171,4 @@ def test_the_correlation_itself_computes_without_a_word(method: str) -> None:
     assert not [w for w in record if OUTSIDE in str(w.message)]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", CorrelationRangeWarning)
-        assert pressure_gradient(state, method=method) == direct  # type: ignore[arg-type]
+        assert pressure_gradient(state, method=method) == direct

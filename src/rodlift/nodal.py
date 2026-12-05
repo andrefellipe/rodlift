@@ -34,11 +34,12 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, replace
-from typing import Final, Literal, TypeAlias
+from typing import Final, Literal, TypeAlias, overload
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
 from rodlift._report import collect, distinct, relay, report
+from rodlift._results import Result
 from rodlift._status import raise_for_status
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import (
@@ -48,13 +49,14 @@ from rodlift.exceptions import (
     SimulationWarning,
     UnitsWarning,
 )
-from rodlift.flow import CorrelationName
+from rodlift.flow import CorrelationMethod
 from rodlift.inflow import InflowPerformance
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
 from rodlift.rodpump.simulate import RodPumpResult, simulate
 from rodlift.rodpump.slippage import SlippageMethod, plunger_slippage
+from rodlift.rodpump.system import RodPumpSystem, SimulationOptions, _as_options, _as_system
 from rodlift.traverse import Pipe, pressure_traverse
 
 __all__ = [
@@ -83,7 +85,7 @@ OperatingPointStatus: TypeAlias = Literal[
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class NodalResult:
+class NodalResult(Result):
     """Operating point of a flowing well.
 
     Attributes
@@ -152,7 +154,7 @@ def tubing_outflow(
     wellhead_pressure: float,
     bottomhole_temperature: float,
     surface_temperature: float,
-    method: CorrelationName = "hagedorn_brown_modified",
+    method: CorrelationMethod = "hagedorn_brown_modified",
     segments: int | None = None,
 ) -> Callable[[float], float]:
     """Outflow curve of a flowing well: bottomhole pressure needed for a liquid rate.
@@ -370,7 +372,7 @@ def _no_intersection(status: NodalStatus, last_rate: float) -> NodalResult:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class RodPumpOperatingPoint:
+class RodPumpOperatingPoint(Result):
     """Operating point of a rod-pumped well.
 
     Attributes
@@ -460,12 +462,27 @@ class RodPumpOperatingPoint:
         raise_for_status(self)
 
 
-@renamed_arguments(
-    since="0.3.0",
-    removal="1.0",
-    fluid_viscosity="damping_viscosity",
-    liquid_viscosity="slippage_viscosity",
-)
+@overload
+def rod_pump_operating_point(
+    inflow: InflowPerformance,
+    system: RodPumpSystem,
+    /,
+    *,
+    wellhead_pressure: float,
+    pump_temperature: float,
+    surface_temperature: float,
+    damping_viscosity: float,
+    pressure_below_pump: float = 0.0,
+    minimum_intake_pressure: float = units.P_STANDARD,
+    plunger_clearance: float | None = None,
+    plunger_length: float | None = None,
+    slippage_method: SlippageMethod = "patterson_2007",
+    slippage_viscosity: float | None = None,
+    points_per_cycle: int | None = None,
+    tolerance: float = 1e-3,
+    options: SimulationOptions | None = None,
+) -> RodPumpOperatingPoint: ...
+@overload
 def rod_pump_operating_point(
     inflow: InflowPerformance,
     rods: RodString,
@@ -486,6 +503,35 @@ def rod_pump_operating_point(
     slippage_viscosity: float | None = None,
     points_per_cycle: int | None = None,
     tolerance: float = 1e-3,
+    options: SimulationOptions | None = None,
+) -> RodPumpOperatingPoint: ...
+@renamed_arguments(
+    since="0.3.0",
+    removal="1.0",
+    fluid_viscosity="damping_viscosity",
+    liquid_viscosity="slippage_viscosity",
+)
+def rod_pump_operating_point(
+    inflow: InflowPerformance,
+    rods: RodString | RodPumpSystem,
+    tubing: Tubing | None = None,
+    pump: Pump | None = None,
+    motion: PolishedRodMotion | None = None,
+    fluid: BlackOil | None = None,
+    *,
+    wellhead_pressure: float,
+    pump_temperature: float,
+    surface_temperature: float,
+    damping_viscosity: float,
+    pressure_below_pump: float = 0.0,
+    minimum_intake_pressure: float = units.P_STANDARD,
+    plunger_clearance: float | None = None,
+    plunger_length: float | None = None,
+    slippage_method: SlippageMethod = "patterson_2007",
+    slippage_viscosity: float | None = None,
+    points_per_cycle: int | None = None,
+    tolerance: float = 1e-3,
+    options: SimulationOptions | None = None,
 ) -> RodPumpOperatingPoint:
     """Rate and pump intake pressure at which a rod pump matches the well's inflow.
 
@@ -518,7 +564,14 @@ def rod_pump_operating_point(
         Inflow performance relationship of the well (liquid rate).
     rods, tubing, pump, motion, fluid, wellhead_pressure, pump_temperature, \
 surface_temperature, damping_viscosity, points_per_cycle
-        As in :func:`~rodlift.rodpump.simulate`.
+        As in :func:`~rodlift.rodpump.simulate`. In place of the five parts of the
+        well, the second argument may be a :class:`~rodlift.rodpump.RodPumpSystem`
+        that holds them: ``rod_pump_operating_point(inflow, system, ...)``.
+    options
+        Numerical choices of every simulation of the search
+        (:class:`~rodlift.rodpump.SimulationOptions`): the number of cycles, the damping
+        factor, the correlation and the roughness of the tubing traverse, and the
+        points of a cycle, in place of ``points_per_cycle``.
     pressure_below_pump
         Bottomhole pressure minus pump intake pressure, Pa.
     minimum_intake_pressure
@@ -552,8 +605,10 @@ surface_temperature, damping_viscosity, points_per_cycle
     InvalidInputError
         If the reservoir pressure is too low for the well to produce above the minimum
         intake pressure; if ``points_per_cycle`` is too small to divide the rod string
-        into two grid cells; or if the tubing traverse for the discharge pressure cannot
-        reach the pump.
+        into two grid cells; if the tubing traverse for the discharge pressure cannot
+        reach the pump; or if the inflow curve was made for another water cut than that
+        of the fluid (a curve that has a ``water_cut``, as
+        :class:`~rodlift.inflow.CompositeIPR`).
 
     Warns
     -----
@@ -574,6 +629,10 @@ surface_temperature, damping_viscosity, points_per_cycle
     The "Designing a rod-pumped well" guide of the documentation works through a
     complete example, from the inflow relationship to the operating point.
     """
+    well = _as_system(rods, tubing, pump, motion, fluid)
+    pump, motion = well.pump, well.motion
+    options = _as_options(options, points_per_cycle=points_per_cycle)
+    _check_water_cut(inflow, well.fluid)
     p_top = _checked_top_pressure(
         inflow,
         pressure_below_pump=pressure_below_pump,
@@ -590,17 +649,13 @@ surface_temperature, damping_viscosity, points_per_cycle
     def pumped(p: float) -> _Trial:
         with collect() as said:
             result = simulate(
-                rods,
-                tubing,
-                pump,
-                motion,
-                fluid,
+                well,
                 intake_pressure=p,
                 wellhead_pressure=wellhead_pressure,
                 pump_temperature=pump_temperature,
                 surface_temperature=surface_temperature,
                 damping_viscosity=damping_viscosity,
-                points_per_cycle=points_per_cycle,
+                options=options,
             )
             slip = 0.0
             if plunger_clearance is not None and plunger_length is not None:
@@ -690,6 +745,19 @@ surface_temperature, damping_viscosity, points_per_cycle
         ConvergenceWarning,
     )
     return point(best, "not_converged")
+
+
+def _check_water_cut(inflow: InflowPerformance, fluid: BlackOil) -> None:
+    """Refuse an inflow curve that was made for another water cut than the fluid's."""
+    of_curve = getattr(inflow, "water_cut", None)
+    if of_curve is None:
+        return
+    if not math.isclose(float(of_curve), fluid.water_cut, rel_tol=1e-9, abs_tol=1e-9):
+        msg = (
+            f"the inflow curve has a water cut of {float(of_curve)!r} and the fluid one of "
+            f"{fluid.water_cut!r}: the two describe different wells. Give both the same"
+        )
+        raise InvalidInputError(msg)
 
 
 def _checked_top_pressure(

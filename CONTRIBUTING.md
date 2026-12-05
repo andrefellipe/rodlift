@@ -106,7 +106,10 @@ edit it.
       `ConvergenceWarning` when an iteration stops early. Do not clip inputs silently.
       The warning is a call of `report` ([Warnings](#warnings)).
 - [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
-      signatures.
+      signatures. A function that takes a number or an array has two overloads: every
+      array argument a `float`, which returns `float`, and its own signature, which
+      returns `FloatArray` (see `FloatOrArray` in `rodlift._typing`;
+      `tests/test_typing_overloads.py` holds every public function to it).
 - [ ] **Document.** Every public function and class has a numpydoc docstring with the
       unit of every parameter and return value. Export public names in the package
       `__init__.py` and its `__all__`; add new modules to the API pages in `docs/api/`
@@ -229,6 +232,16 @@ Do not let a wrapped line begin with a list marker, such as `1. ` after a senten
 ends in "from 0 to". Other forms are rendered too, as something else: the nested items
 one level up, or the following items inside the nested list. `mkdocs build --strict`
 fails when the lists of a page do not come out as they are written (`mkdocs_hooks.py`).
+
+### Result classes
+
+A result is a frozen dataclass with keyword-only fields that inherits from
+`rodlift._results.Result`, which gives it `to_dict()`. One that holds arrays is made with
+`repr=False`, for the short text of `Result`, and calls `read_only(self)` in its
+`__post_init__`, so that its arrays cannot be written to. A result of a calculation that
+can end without succeeding has a `status`, with `ok` and `raise_for_status()`
+(`rodlift._status`). A result carries what a function that takes it would otherwise ask
+for again, as `RodPumpResult` carries its motion and its rod string.
 
 ### Warnings
 
