@@ -45,6 +45,12 @@ SEGMENTS = 30
     rate=st.floats(20.0 / 86400, 500.0 / 86400),
     wellhead=st.floats(0.5e6, 3.0e6),
 )
+@example(  # hagedorn_brown_modified: critical flow in the first segment from the wellhead
+    pipe=Pipe.straight(300.0, 1.0, 0.0546875),
+    fluid=BlackOil(api=23.0, gas_sg=0.625, gor=243.0, water_cut=0.0),
+    rate=0.005787037037037037,
+    wellhead=500_000.0,
+)
 @example(  # duns_ros: a change of flow pattern with a holdup jump of only 0.009
     pipe=Pipe.straight(838.0, 1.05078125, 0.078125),
     fluid=BlackOil(api=20.0, gas_sg=0.921875, gor=187.0, water_cut=0.75),
@@ -78,6 +84,8 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", CorrelationRangeWarning)
         warnings.simplefilter("ignore", ConvergenceWarning)  # reported in the status
+        # So is a march that stops, at critical flow at the wellhead for example.
+        warnings.filterwarnings("ignore", "traverse stopped", RodliftWarning)
         down = march(wellhead, "outlet")
         assume(down.status == "ok")
         # Near critical flow at the wellhead the gradient grows without bound and the
