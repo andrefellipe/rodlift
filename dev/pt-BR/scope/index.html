@@ -536,6 +536,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-sua-propria-correlacao-e-o-seu-perfil-de-temperatura" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A sua própria correlação e o seu perfil de temperatura
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#resultados-sem-exito" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1340,6 +1351,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-sua-propria-correlacao-e-o-seu-perfil-de-temperatura" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A sua própria correlação e o seu perfil de temperatura
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#resultados-sem-exito" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1904,6 +1926,24 @@ e nenhuma recuperação de pressão nas descidas.</p>
   afluxo que tem a sua própria fração de água (<code>CompositeIPR</code>) quando ela não é a do
   fluido. <code>pressure_traverse</code> recebe uma vazão de líquido, com a fração de água do
   fluido, ou <code>rates</code> de óleo e de água, cuja fração de água é então a da corrente.</li>
+</ul>
+<h2 id="a-sua-propria-correlacao-e-o-seu-perfil-de-temperatura">A sua própria correlação e o seu perfil de temperatura<a class="headerlink" href="#a-sua-propria-correlacao-e-o-seu-perfil-de-temperatura" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Uma correlação de gradiente de pressão sua</strong> é uma função de um <code>FlowState</code> que
+  devolve um <code>GradientResult</code>, em unidades SI. Passe-a como <code>method=</code> onde quer que uma
+  correlação seja escolhida pelo nome, ou dê a ela um nome com
+  <code>rodlift.flow.register_correlation</code>, que também recebe as inclinações de tubo para as
+  quais ela foi feita e os campos opcionais do estado que ela lê. O pacote a chama apenas
+  para estados bifásicos, confere o que o estado contém antes da chamada e o que a
+  função devolve depois dela, e integra, avisa e informa com ela como com uma das suas.
+  O registro pertence ao programa em execução.</li>
+<li><strong>Um perfil de temperatura seu</strong> é uma função da distância desde a entrada do tubo (m)
+  que devolve a temperatura do fluido ali (K):
+  <code>pressure_traverse(..., temperature_profile=f)</code> no lugar das duas temperaturas. Um
+  perfil medido, interpolado, é um deles; um <code>TemperatureProfile</code> construído à mão é
+  outro.</li>
+<li><strong>O fluido é um <code>BlackOil</code>.</strong> Um modelo de fluido seu não é um ponto de extensão da
+  versão 1.0: uma tabela de dados de laboratório entra por <code>PVTTable</code>.</li>
 </ul>
 <h2 id="resultados-sem-exito">Resultados sem êxito<a class="headerlink" href="#resultados-sem-exito" title="Permanent link">&para;</a></h2>
 <p>Um cálculo que foi executado e não teve êxito devolve o seu resultado, com um <code>status</code>

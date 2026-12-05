@@ -729,6 +729,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.CorrelationMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.CorrelationName" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1061,10 +1072,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.register_correlation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        register_correlation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.required_inputs" class="md-nav__link">
     <span class="md-ellipsis">
       
         required_inputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.unregister_correlation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unregister_correlation
       
     </span>
   </a>
@@ -1569,6 +1602,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.CorrelationMethod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CorrelationMethod
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.CorrelationName" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1901,10 +1945,32 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.register_correlation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        register_correlation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.required_inputs" class="md-nav__link">
     <span class="md-ellipsis">
       
         required_inputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.unregister_correlation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        unregister_correlation
       
     </span>
   </a>
@@ -2009,6 +2075,34 @@ pressure loss per unit length, plus liquid holdup and flow regime).</p>
 
 
 
+<h3 id="rodlift.flow.CorrelationMethod" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">CorrelationMethod</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.flow.CorrelationMethod" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">CorrelationMethod</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">CorrelationName</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">CorrelationFunction</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>How a correlation is chosen: one of the names of the package, the name that a
+correlation of yours was registered under (:func:<code>register_correlation</code>), or a function
+<code>f(state: FlowState) -&gt; GradientResult</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="rodlift.flow.CorrelationName" class="doc doc-heading">
             <span class="doc doc-object-name doc-attribute-name">CorrelationName</span>
 
@@ -2049,7 +2143,7 @@ pressure loss per unit length, plus liquid holdup and flow regime).</p>
 
     <div class="doc doc-contents ">
 
-        <p>Names of the registered correlations.</p>
+        <p>Names of the correlations of the package.</p>
 
     </div>
 
@@ -3113,12 +3207,14 @@ the segment ends.</p>
 
 
 <a href="#rodlift.flow.available_correlations" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">available_correlations</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">CorrelationName</span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">available_correlations</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Names of all correlations, in the order of the documentation.</p>
+        <p>Names of all correlations.</p>
+<p>Those of the package, in the order of the documentation, then those that the program
+registered (:func:<code>register_correlation</code>).</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -3382,12 +3478,243 @@ components (Pa/m), liquid holdup and flow regime at the local flow conditions.</
 <div class="doc doc-object doc-function">
 
 
+<h3 id="rodlift.flow.register_correlation" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">register_correlation</span>
+
+
+<a href="#rodlift.flow.register_correlation" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">register_correlation</span><span class="p">(</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">function</span><span class="p">:</span> <span class="n">CorrelationFunction</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">inclination</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="n">developed_for</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"flow at any inclination"</span><span class="p">,</span>
+    <span class="n">required_inputs</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="n">segment_ends</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">replace</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Register a pressure-gradient correlation of your own under a name.</p>
+<p>The name is then accepted wherever a correlation is chosen: <code>method=</code> of
+:func:<code>rodlift.flow.pressure_gradient</code>, of
+:func:<code>rodlift.traverse.pressure_traverse</code>, of :func:<code>rodlift.nodal.tubing_outflow</code>
+and of :func:<code>rodlift.rodpump.discharge_pressure</code>, and <code>tubing_correlation</code> of
+:class:<code>rodlift.rodpump.SimulationOptions</code>. A function can also be passed there as
+it is, without a name: it is then used at any inclination and with whatever the
+state holds.</p>
+<p>The function is called for two-phase states only: a state of one phase, or nearly
+so, goes to :func:<code>rodlift.flow.single_phase_gradient</code>, as for every correlation.
+The registry belongs to the running program: register at start-up, in the process
+that computes.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the correlation: letters, digits and underscores. Not one of the
+package's own.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>function</code>
+            </td>
+            <td>
+                  <code><span title="rodlift.flow.correlations.CorrelationFunction">CorrelationFunction</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>f(state: FlowState) -&gt; GradientResult</code>: the friction, elevation and
+acceleration components of the pressure loss per unit length in the direction of
+flow (Pa/m), the liquid holdup and the flow regime, from a state in SI units.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>inclination</code>
+            </td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Lowest and highest pipe inclination in which the correlation is used without a
+:class:<code>~rodlift.exceptions.CorrelationRangeWarning</code>, rad from the horizontal in
+the direction of flow. Default: every inclination.</p>
+              </div>
+            </td>
+            <td>
+                  <code>(-<span title="math.pi">pi</span> / 2, <span title="math.pi">pi</span> / 2)</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>developed_for</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The flow that the method was developed for, in a few words: part of that
+warning.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;flow at any inclination&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>required_inputs</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional fields of :class:<code>~rodlift.flow.FlowState</code> that the function reads
+(<code>"temperature"</code>, <code>"z"</code>, <code>"gas_sg"</code>, <code>"gas_liquid_ratio"</code>,
+<code>"liquid_sg_standard"</code>): a state without one of them is refused by name before
+the function is called.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>segment_ends</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the function reads <code>upstream</code>, <code>downstream</code> and <code>segment_length</code>
+of the state. A traverse then gives it the states at the two ends of every
+segment.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>replace</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Register over a name that was registered before. Without it, a name that is
+taken is refused.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the name is not an identifier, is one of the package's own, or is taken; if
+<code>function</code> is not callable; or if the range of inclinations or a required
+input is not valid.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A homogeneous model with no slip between the phases and no friction:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.flow</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="gp">... </span>    <span class="n">FlowState</span><span class="p">,</span> <span class="n">GradientResult</span><span class="p">,</span> <span class="n">pressure_gradient</span><span class="p">,</span> <span class="n">register_correlation</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">unregister_correlation</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">no_slip</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">elevation</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">rho_ns</span> <span class="o">*</span> <span class="mf">9.80665</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">inclination</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="k">return</span> <span class="n">GradientResult</span><span class="p">(</span>
+<span class="gp">... </span>        <span class="n">friction</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">elevation</span><span class="o">=</span><span class="n">elevation</span><span class="p">,</span> <span class="n">acceleration</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+<span class="gp">... </span>        <span class="n">holdup</span><span class="o">=</span><span class="n">state</span><span class="o">.</span><span class="n">no_slip_holdup</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">register_correlation</span><span class="p">(</span><span class="s2">"no_slip"</span><span class="p">,</span> <span class="n">no_slip</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">state</span> <span class="o">=</span> <span class="n">FlowState</span><span class="p">(</span><span class="n">vsl</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">vsg</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">rho_l</span><span class="o">=</span><span class="mf">850.0</span><span class="p">,</span> <span class="n">rho_g</span><span class="o">=</span><span class="mf">60.0</span><span class="p">,</span> <span class="n">mu_l</span><span class="o">=</span><span class="mf">2e-3</span><span class="p">,</span>
+<span class="gp">... </span>                  <span class="n">mu_g</span><span class="o">=</span><span class="mf">1.5e-5</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="mf">0.025</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.0762</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">8e6</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">pressure_gradient</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"no_slip"</span><span class="p">)</span><span class="o">.</span><span class="n">total</span><span class="p">)</span>  <span class="c1"># Pa/m</span>
+<span class="go">3171</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">pressure_gradient</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">no_slip</span><span class="p">)</span><span class="o">.</span><span class="n">total</span><span class="p">)</span>  <span class="c1"># the function itself</span>
+<span class="go">3171</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">unregister_correlation</span><span class="p">(</span><span class="s2">"no_slip"</span><span class="p">)</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="rodlift.flow.required_inputs" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">required_inputs</span>
 
 
 <a href="#rodlift.flow.required_inputs" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">required_inputs</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n">CorrelationName</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">required_inputs</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3414,12 +3741,7 @@ states; the list matters for a state built by hand.</p>
                 <code>name</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="CorrelationName
-
-
-  
-      module-attribute
-   (rodlift.flow.correlations.CorrelationName)" href="../flow_correlations/#rodlift.flow.correlations.CorrelationName">CorrelationName</a></code>
+                  <code><span title="str">str</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3487,6 +3809,81 @@ states; the list matters for a state built by hand.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">required_inputs</span><span class="p">(</span><span class="s2">"beggs_brill"</span><span class="p">)</span>
 <span class="go">()</span>
 </code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.unregister_correlation" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">unregister_correlation</span>
+
+
+<a href="#rodlift.flow.unregister_correlation" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">unregister_correlation</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Remove a correlation that :func:<code>register_correlation</code> registered.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The name it was registered under.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If no correlation of yours is registered under that name (those of the package
+cannot be removed).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -3611,7 +4008,7 @@ beyond critical).</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">pressure_gradient</span><span class="p">(</span>
     <span class="n">state</span><span class="p">:</span> <span class="n">FlowState</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
-    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"beggs_brill"</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"beggs_brill"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GradientResult</span>
 </code></pre></div>
 
@@ -3663,16 +4060,17 @@ Outside them the gradient is still computed, with a warning.</p>
                 <code>method</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="CorrelationName
+                  <code><a class="autorefs autorefs-internal" title="CorrelationMethod
 
 
   
       module-attribute
-   (rodlift.flow.correlations.CorrelationName)" href="../flow_correlations/#rodlift.flow.correlations.CorrelationName">CorrelationName</a></code>
+   (rodlift.flow.correlations.CorrelationMethod)" href="../flow_correlations/#rodlift.flow.correlations.CorrelationMethod">CorrelationMethod</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Correlation name; see :func:<code>available_correlations</code>.</p>
+                <p>Correlation name (see :func:<code>available_correlations</code>), or a function
+<code>f(state) -&gt; GradientResult</code> of your own (see :func:<code>register_correlation</code>).</p>
               </div>
             </td>
             <td>

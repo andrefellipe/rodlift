@@ -2715,11 +2715,13 @@ near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given i
     <span class="o">*</span><span class="p">,</span>
     <span class="n">liquid_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">inlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">inlet_temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">rates</span><span class="p">:</span> <span class="n">Rates</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">temperature_profile</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span>
+    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"inlet"</span><span class="p">,</span>
-    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"beggs_brill"</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"beggs_brill"</span><span class="p">,</span>
     <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">temperature_model</span><span class="p">:</span> <span class="n">TemperatureModel</span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
     <span class="n">liquid_viscosity_method</span><span class="p">:</span> <span class="n">LiquidViscosityMethod</span> <span class="o">=</span> <span class="s2">"volumetric"</span><span class="p">,</span>
@@ -2851,18 +2853,19 @@ that of <code>fluid</code>: the traverse is that of the same fluid with that wat
                 <code>inlet_temperature</code>
             </td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Surrounding (geothermal) temperatures at the inlet and outlet, K. Between them
 the surroundings of a well follow its vertical depth, and those of a level
 pipe or of a line over hills the distance along it (see
-:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>).</p>
+:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>). Both, or
+<code>temperature_profile</code>.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -2870,18 +2873,42 @@ pipe or of a line over hills the distance along it (see
                 <code>outlet_temperature</code>
             </td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Surrounding (geothermal) temperatures at the inlet and outlet, K. Between them
 the surroundings of a well follow its vertical depth, and those of a level
 pipe or of a line over hills the distance along it (see
-:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>).</p>
+:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>). Both, or
+<code>temperature_profile</code>.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>temperature_profile</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="float">float</span>], <span title="float">float</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature of the fluid along the pipe, in place of the two temperatures: a
+function of the distance from the inlet (m) that returns the temperature there
+(K). A measured temperature log, interpolated, is one; so is a
+:class:<code>~rodlift.traverse.TemperatureProfile</code> that you built, for example
+<code>TemperatureProfile(inlet_temperature=..., outlet_temperature=...,
+length=pipe.length)</code> for surroundings that follow the distance along the pipe
+whatever its elevations. The function is called at the nodes of the traverse
+and at points between them, any number of times.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -2907,16 +2934,19 @@ down to the bottom).</p>
                 <code>method</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="CorrelationName
+                  <code><a class="autorefs autorefs-internal" title="CorrelationMethod
 
 
   
       module-attribute
-   (rodlift.flow.CorrelationName)" href="../flow_flow/#rodlift.flow.CorrelationName">CorrelationName</a></code>
+   (rodlift.flow.CorrelationMethod)" href="../flow_flow/#rodlift.flow.CorrelationMethod">CorrelationMethod</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Pressure-gradient correlation (see :func:<code>rodlift.flow.available_correlations</code>).</p>
+                <p>Pressure-gradient correlation: a name (see
+:func:<code>rodlift.flow.available_correlations</code>), or a function
+<code>f(state) -&gt; GradientResult</code> of your own (see
+:func:<code>rodlift.flow.register_correlation</code>).</p>
               </div>
             </td>
             <td>
@@ -2958,7 +2988,8 @@ the better choice unless the nodes are wanted at fixed places.</p>
                 <p><code>"linear"</code>: the fluid is at the surrounding temperature. <code>"shiu_beggs"</code>:
 the fluid of a well follows it with the relaxation distance of Shiu &amp; Beggs,
 one for each section of the pipe, from its diameter (see
-:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>).</p>
+:class:<code>rodlift.traverse.temperature.TemperatureProfile</code>). Not with
+<code>temperature_profile</code>, which is the temperature of the fluid itself.</p>
               </div>
             </td>
             <td>

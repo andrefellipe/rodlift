@@ -1343,14 +1343,26 @@
   its values as columns of one length, ready for a table.</p>
 </li>
 <li>
-<p><strong>A number returns a <code>float</code> and an array returns an array, for a type checker too</strong>
+<p><strong>Your own pressure-gradient correlation</strong> (#79). A function of a <code>FlowState</code> that
+  returns a <code>GradientResult</code> is accepted as <code>method=</code> by <code>pressure_gradient</code>,
+  <code>pressure_traverse</code>, <code>tubing_outflow</code> and <code>discharge_pressure</code>, and as
+  <code>tubing_correlation</code> of <code>SimulationOptions</code>. <code>rodlift.flow.register_correlation(name,
+  function, inclination=..., required_inputs=..., segment_ends=...)</code> gives it a name,
+  the inclinations it was made for and the inputs it needs; <code>unregister_correlation</code>
+  removes it. <code>available_correlations()</code> lists the registered names after the package's
+  own.</p>
+</li>
+<li><strong>Your own temperature profile</strong> (#79). <code>pressure_traverse(...,
+  temperature_profile=f)</code> takes a function of the distance from the inlet (m) that
+  returns the temperature (K), in place of <code>inlet_temperature</code> and
+  <code>outlet_temperature</code>: a measured log, or a <code>TemperatureProfile</code> built by hand.</li>
+<li><strong>A number returns a <code>float</code> and an array returns an array, for a type checker too</strong>
   (#89). The 82 public functions and methods that take either now say so with
   overloads, the unit converters among them, so <code>t: float = units.degf_to_k(180.0)</code> and
   <code>BlackOil(gor=units.scf_per_stb_to_m3_per_m3(600), ...)</code> pass <code>mypy --strict</code>.
   <code>FluidProperties</code> is generic: <code>fluid.properties(8e6, 350.0).rs</code> is a <code>float</code>. A class
   that overrides <code>BlackOil.properties</code> with one signature is reported by a type checker
-  until it has the two overloads; nothing changes at run time.</p>
-</li>
+  until it has the two overloads; nothing changes at run time.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>

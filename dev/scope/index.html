@@ -534,6 +534,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#your-own-correlation-and-temperature-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own correlation and temperature profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#results-that-did-not-succeed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1338,6 +1349,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#your-own-correlation-and-temperature-profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own correlation and temperature profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#results-that-did-not-succeed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1869,6 +1891,22 @@ which counts the rises and no recovery of pressure in the descents.</p>
   that has a water cut of its own (<code>CompositeIPR</code>) when it is not that of the fluid.
   <code>pressure_traverse</code> takes a liquid rate, with the water cut of the fluid, or <code>rates</code>
   of oil and water, whose water cut is then that of the stream.</li>
+</ul>
+<h2 id="your-own-correlation-and-temperature-profile">Your own correlation and temperature profile<a class="headerlink" href="#your-own-correlation-and-temperature-profile" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A pressure-gradient correlation of your own</strong> is a function of a <code>FlowState</code> that
+  returns a <code>GradientResult</code>, in SI units. Pass it as <code>method=</code> wherever a correlation
+  is chosen by name, or give it a name with <code>rodlift.flow.register_correlation</code>, which
+  also takes the pipe inclinations it was made for and the optional fields of the state
+  that it reads. The package calls it for two-phase states only, checks what the state
+  holds before the call and what the function returns after it, and marches, warns and
+  reports with it as with one of its own. The registry belongs to the running program.</li>
+<li><strong>A temperature profile of your own</strong> is a function of the distance from the inlet of
+  the pipe (m) that returns the temperature of the fluid there (K):
+  <code>pressure_traverse(..., temperature_profile=f)</code> in place of the two temperatures. A
+  measured log, interpolated, is one; a <code>TemperatureProfile</code> built by hand is another.</li>
+<li><strong>The fluid is a <code>BlackOil</code>.</strong> A fluid model of your own is not an extension point of
+  1.0: a table of laboratory data goes in through <code>PVTTable</code>.</li>
 </ul>
 <h2 id="results-that-did-not-succeed">Results that did not succeed<a class="headerlink" href="#results-that-did-not-succeed" title="Permanent link">&para;</a></h2>
 <p>A calculation that ran and did not succeed returns its result, with a <code>status</code> that says
