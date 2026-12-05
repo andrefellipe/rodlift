@@ -903,6 +903,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.friction.annulus_friction_geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        annulus_friction_geometry
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1271,6 +1282,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodlift.flow.friction.annulus_friction_geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        annulus_friction_geometry
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1358,12 +1380,14 @@
     <span class="n">relative_roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">laminar_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
 </code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">moody_friction_factor</span><span class="p">(</span>
     <span class="n">reynolds</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">relative_roughness</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">laminar_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
 </code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">moody_friction_factor</span><span class="p">(</span>
@@ -1371,6 +1395,7 @@
     <span class="n">relative_roughness</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">laminar_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2100.0</span><span class="p">,</span>
+    <span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">16.0</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
 </code></pre></div>
 
@@ -1378,7 +1403,8 @@
 
         <p>Moody (Darcy-Weisbach) friction factor.</p>
 <ul>
-<li><code>Re &lt;= laminar_limit</code>: <code>f = 64/Re</code>.</li>
+<li><code>Re &lt;= laminar_limit</code>: <code>f = 64/Re</code>, or <code>4 F/Re</code> in a duct that is not a
+  circular pipe (<code>friction_geometry</code>).</li>
 <li><code>ε/D &lt; 0.05</code>: Colebrook's equation [Colebrook1939]_, solved to machine precision.</li>
 <li><code>ε/D &gt;= 0.05</code>: Duns &amp; Ros' extension for very rough walls [DunsRos1963]_,
   <code>f = 4[1/(4 log₁₀(0.27 ε/D))² + 0.067 (ε/D)^1.73]</code>.</li>
@@ -1449,6 +1475,25 @@ passed to both.</p>
             </td>
             <td>
                   <code>2100.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>friction_geometry</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Friction-geometry parameter <code>F</code> of laminar flow, dimensionless: the Fanning
+factor is <code>F/Re</code>. 16 for a circular pipe; for an annulus, with the Reynolds
+number and the relative roughness on its hydraulic diameter, the value of
+:func:<code>annulus_friction_geometry</code>. Turbulent flow does not use it.</p>
+              </div>
+            </td>
+            <td>
+                  <code>16.0</code>
             </td>
           </tr>
       </tbody>
@@ -1533,6 +1578,175 @@ value; pass <code>laminar_limit</code> explicitly to make the two agree.</p>
 (<code>Re &lt;= laminar_limit</code>; 2300 by default, as in :func:<code>fanning_friction_factor</code>
 but unlike the 2100 of :func:<code>moody_friction_factor</code>). Accepts a scalar or an array
 and returns a <code>float</code> for scalar input.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.friction.annulus_friction_geometry" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">annulus_friction_geometry</span>
+
+
+<a href="#rodlift.flow.friction.annulus_friction_geometry" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">annulus_friction_geometry</span><span class="p">(</span>
+    <span class="n">diameter_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">eccentricity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">annulus_friction_geometry</span><span class="p">(</span>
+    <span class="n">diameter_ratio</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">eccentricity</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">annulus_friction_geometry</span><span class="p">(</span>
+    <span class="n">diameter_ratio</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">eccentricity</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="mf">0.0</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Friction-geometry parameter of laminar flow in an annulus.</p>
+<p>The Fanning friction factor of fully developed laminar flow of a Newtonian fluid is
+<code>f = F/Re</code>, with the Reynolds number on the hydraulic diameter <code>d_c − d_t</code> and
+the mean velocity over the annulus. <code>F</code> is 16 for a circular pipe
+([BrillMukherjee1999]_ Eq. 2.48), so that <code>F/16</code> is the factor on the laminar
+friction of a pipe of the hydraulic diameter.</p>
+<ul>
+<li><strong>Concentric</strong> (<code>eccentricity = 0</code>), [BrillMukherjee1999]_ Eq. 2.50, with
+  <code>K = d_t/d_c</code>:
+  <code>F = 16 (1 − K)² / [(1 − K⁴)/(1 − K²) − (1 − K²)/ln(1/K)]</code>,
+  from 16 at <code>K = 0</code> to the 24 of parallel plates at <code>K = 1</code>.</li>
+<li><strong>Eccentric</strong>, the solution of [SnyderGoldstein1965]_ in bipolar coordinates as
+  [BrillMukherjee1999]_ Eqs. 2.52 to 2.55 give it:
+  <code>F = 4 (1 − K)² (1 − K²) / (φ sinh⁴η₀)</code> with
+  ``φ = (coth ηᵢ − coth η₀)² [1/(η₀ − ηᵢ) − 2 Σₙ 2n/(e^(2nηᵢ) − e^(2nη₀))]</li>
+<li>¼ (1/sinh⁴η₀ − 1/sinh⁴ηᵢ)<code>,</code>cosh ηᵢ = [K(1 + e²) + (1 − e²)]/(2Ke)<code>and</code>cosh η₀ = [K(1 − e²) + (1 + e²)]/(2e)``. It falls as the string moves off the
+  centre, to less than the 16 of a pipe for a string that lies on the wall.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>diameter_ratio</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>K = d_t/d_c</code>: outside diameter of the inner string over the inside diameter
+of the pipe around it, dimensionless (0 ≤ K &lt; 1; 0 is a pipe without a string).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>eccentricity</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>e = 2 D_BC/(d_c − d_t)</code>, with <code>D_BC</code> the distance between the two centres,
+dimensionless ([BrillMukherjee1999]_ Eq. 2.44): 0 for a string on the axis of the
+pipe, 1 for one that lies on its wall.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.0</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>F</code>, dimensionless (16 for <code>K = 0</code>). Scalars or arrays, broadcast together.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><strong>Three corrections to the equations as the monograph prints them.</strong> Eq. 2.53 has
+<code>cosh</code> where this has <code>coth</code>, and <code>1/(ηᵢ − η₀)</code> where this has
+<code>1/(η₀ − ηᵢ)</code>; Eq. 2.55 has <code>2Ke</code> in the denominator where this has <code>2e</code>. The
+evidence: (1) Eq. 4c of [SnyderGoldstein1965]_, the source of Eq. 2.55, has <code>2φ</code>
+alone under <code>cosh β</code> (its <code>φ</code> is the eccentricity), and with <code>2Ke</code> the outer
+wall would lie inside the inner one (<code>η₀ &gt; ηᵢ</code>); (2) as printed the equations
+give a negative parameter (−0.006 for <code>K = 0.5</code>, <code>e = 0.5</code>, where Fig. 2.6 of the
+monograph shows about 17.7), and as written here they approach Eq. 2.50 as
+<code>e → 0</code>; (3) a numerical solution of <code>∇²u = −1</code> in the annulus, by Fourier modes
+in bipolar coordinates, agrees with the corrected equations within 1 part in 10⁵
+for K from 0.1 to 5/6 and e from 0.1 to 0.98. The tests hold (2) and (3).</p>
+<p>Fig. 8 of [SnyderGoldstein1965]_ shows the same parameter for <code>K</code> of 1/2 and 5/6:
+its curves agree with this function up to an eccentricity of about 0.7. Beyond it
+the curve for 5/6 lies higher (about 11.8 at 0.95, against 10.2 here); the numerical
+solution and the narrow-gap limit below (10.2) support the value given here.</p>
+<p><strong>Three limits, where the series cannot be summed.</strong> Below <code>e = 1e-6</code> the
+concentric equation is used (the eccentric one differs by terms in <code>e²</code>). From
+<code>e = 0.999</code> to 1 the result goes in a straight line, in <code>1 − e</code>, to the limit
+for a string that lies on the wall, <code>16 (1 − K)² (1 − K²) / [(1 − K⁴) − 4 K²
+ψ₁(1/(1 − K))]</code> with the trigamma function <code>ψ₁</code> (within 3 parts in 10⁷ of the
+series). Above <code>K = 0.998</code>, where the subtractions lose too many digits, the
+limit of a narrow gap is used, <code>24/(1 + 3e²/2)</code> (within 1 part in 10⁶). These two
+limits are derived from the equations above, not taken from the sources.</p>
+<p>The subtractions cost digits as <code>K</code> approaches 1: the result is good to 2 parts in
+10¹² up to <code>K = 0.9</code>, to 2 parts in 10⁹ at 0.99 and to 2 parts in 10⁷ just below
+0.998 (measured against 60-digit arithmetic).</p>
+<p>Turbulent flow needs none of this: the hydraulic diameter describes it well.</p>
+</details>
+
+<details class="references" open>
+  <summary>References</summary>
+  <p>.. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
+   Wells</em>. SPE Monograph 17, Section 2.5.1, p. 12.
+.. [SnyderGoldstein1965] Snyder, W.T. and Goldstein, G.A. (1965). "An analysis of
+   fully developed laminar flow in an eccentric annulus." <em>AIChE Journal</em>, 11(3),
+   462-467.</p>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>⅞ in rods in 2⅞ in tubing (2.441 in inside), on the axis and on the wall:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">annulus_friction_geometry</span><span class="p">(</span><span class="mf">0.875</span> <span class="o">/</span> <span class="mf">2.441</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">23.6</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">annulus_friction_geometry</span><span class="p">(</span><span class="mf">0.875</span> <span class="o">/</span> <span class="mf">2.441</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">10.89</span>
+</code></pre></div>
 
 
     </div>

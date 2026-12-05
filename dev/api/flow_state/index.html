@@ -2127,6 +2127,7 @@ a positive friction term always opposes the flow.</p>
     <span class="n">downstream</span><span class="p">:</span> <span class="n">FlowState</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">segment_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
     <span class="n">flow_area</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">16.0</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -2333,6 +2334,21 @@ acceleration term from the change in kinetic energy across a segment.</p>
                 <p>Cross-sectional area open to the flow, m², when it is not that of a circular
 pipe of <code>diameter</code> (an annulus): the superficial velocities refer to it, and
 the correlations that use mass rates get them from it. Default: π·diameter²/4.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.flow.state.FlowState.friction_geometry">friction_geometry</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Friction-geometry parameter <code>F</code> of laminar flow in the conduit, dimensionless:
+the Fanning friction factor is <code>F/Re</code> on <code>diameter</code>. 16 for a circular pipe;
+for an annulus the value of
+:func:<code>rodlift.flow.friction.annulus_friction_geometry</code>. It is used for the flow
+of one phase (:func:<code>rodlift.flow.single_phase_gradient</code>).</p>
               </div>
             </td>
           </tr>

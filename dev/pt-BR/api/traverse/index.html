@@ -1050,6 +1050,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.friction_geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        friction_geometry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.geometry.PipeSection.rise" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1678,6 +1689,17 @@
     <span class="md-ellipsis">
       
         hydraulic_diameter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.geometry.PipeSection.friction_geometry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        friction_geometry
       
     </span>
   </a>
@@ -2934,6 +2956,7 @@ against a wellhead pressure of 1.5 MPa:</p>
     <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.572e-05</span><span class="p">,</span>
     <span class="n">inner_string_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">inner_string_eccentricity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -3015,6 +3038,21 @@ the annulus (see <code>hydraulic_diameter</code>) in the place of the pipe diame
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.geometry.PipeSection.inner_string_eccentricity">inner_string_eccentricity</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where the inner string lies in the pipe, dimensionless: twice the distance
+between the two axes over the difference of the diameters. 0, the default, is a
+string on the axis of the pipe, and 1 one that lies on its wall. It changes the
+friction of laminar flow of one phase (see <code>friction_geometry</code>) and nothing
+else.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -3022,9 +3060,12 @@ the annulus (see <code>hydraulic_diameter</code>) in the place of the pipe diame
 <details class="note" open>
   <summary>Notes</summary>
   <p>The hydraulic diameter is the usual way to apply pipe correlations to an annulus.
-It leaves out what is particular to one: the friction factor of laminar flow in a
-concentric annulus is up to 1.5 times that of a pipe of the hydraulic diameter, and
-that of an eccentric one is lower; the transitions between flow patterns differ too.</p>
+It leaves out what is particular to one. For the laminar flow of one phase that is
+put back: the friction factor in a concentric annulus is up to 1.5 times that of a
+pipe of the hydraulic diameter, and in an eccentric one it is lower (see
+<code>friction_geometry</code>). Turbulent flow and the flow of gas and liquid together are
+computed with the hydraulic diameter alone; their transitions between flow patterns
+differ in an annulus too.</p>
 </details>
 
 
@@ -3087,6 +3128,34 @@ that of an eccentric one is lower; the transitions between flow patterns differ 
     <div class="doc doc-contents ">
 
         <p>Four times the flow area over the wetted perimeter, m: D − d around an inner string.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.geometry.PipeSection.friction_geometry" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">friction_geometry</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.geometry.PipeSection.friction_geometry" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Friction-geometry parameter of laminar flow, dimensionless: 16 for a pipe.</p>
+<p>The Fanning friction factor of laminar flow is this over the Reynolds number on
+the hydraulic diameter. Around an inner string it is that of
+:func:<code>rodlift.flow.friction.annulus_friction_geometry</code>: 23.6 for ⅞ in rods on
+the axis of 2⅞ in tubing, 10.9 for rods that lie on its wall.</p>
 
     </div>
 

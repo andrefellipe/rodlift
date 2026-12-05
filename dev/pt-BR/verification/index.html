@@ -1674,6 +1674,11 @@ of them concerns a default method; they are listed with their possible effect un
 <td>Shiu &amp; Beggs (1980); its worked example</td>
 </tr>
 <tr>
+<td>Laminar friction in an annulus (<code>annulus_friction_geometry</code>, used by <code>single_phase_gradient</code> through <code>PipeSection.inner_string_eccentricity</code>)</td>
+<td>✅</td>
+<td>Brill &amp; Mukherjee (1999), Section 2.5.1: Eq. 2.50 for a concentric annulus, Eqs. 2.52–2.55 for an eccentric one, with three corrections to the printed equations (<code>coth</code> for <code>cosh</code> and <code>1/(η₀ − ηᵢ)</code> in Eq. 2.53, <code>2e</code> for <code>2Ke</code> in Eq. 2.55), each given with its evidence in the function. Snyder &amp; Goldstein (1965), Eq. 4c, for the third. A numerical solution of the flow agrees within 2 parts in 10⁴ for diameter ratios of 0.1 to 5/6 and eccentricities of 0.1 to 0.95; Fig. 2.6 of the monograph and Fig. 8 of the paper within the reading of the curves, except the paper's curve for a ratio of 5/6 beyond an eccentricity of about 0.7</td>
+</tr>
+<tr>
 <td>Temperatures along the sections of a well (surroundings linear in vertical depth; Ramey's solution in each section)</td>
 <td>✅</td>
 <td>Shiu &amp; Beggs (1980), Eqs. 2 and 4; Brill &amp; Mukherjee (1999), Eqs. 2.104 and 2.113; the heat balance of each section checked numerically</td>
@@ -2249,7 +2254,21 @@ documentation. Notable cases:</p>
   those of the true flow area, and each correlation is evaluated with the hydraulic
   diameter in the place of the pipe diameter, for friction and for its holdup and
   flow-pattern groups alike. This is the usual way to apply pipe correlations to an
-  annulus; none of them was developed for one.</li>
+  annulus; none of them was developed for one. One thing is put back: in the laminar
+  flow of one phase the friction factor is that of an annulus
+  (<code>annulus_friction_geometry</code>: 1.47 times that of a pipe of the hydraulic diameter for
+  ⅞ in rods on the axis of 2⅞ in tubing, 0.68 times for rods that lie on its wall).
+  The string is on the axis unless <code>inner_string_eccentricity</code> says otherwise, and
+  <code>discharge_pressure</code> takes the rods as centred: real rods are neither centred nor on
+  the wall along a whole well, and couplings and guides are left out. Turbulent flow
+  and the flow of gas and liquid together use the hydraulic diameter alone.</li>
+<li><strong>A string that nearly touches the wall, or a very narrow annulus.</strong> The series of
+  the eccentric annulus cannot be summed at an eccentricity of 1 or for a diameter
+  ratio near 1. From an eccentricity of 0.999 the friction-geometry parameter goes in a
+  straight line to its limit for a string on the wall, and above a diameter ratio of
+  0.998 the limit of a narrow gap is used, <code>24/(1 + 3e²/2)</code>. Both limits are derived
+  from the equations of the monograph and are not in it; each is within 1 part in 10⁶
+  of the series.</li>
 <li><strong>Pump displacement</strong> is the plunger stroke relative to the pump barrel, so tubing
   stretch reduces it for unanchored tubing. The liquid rate comes from the effective
   stroke, the part of it with the standing valve open.</li>

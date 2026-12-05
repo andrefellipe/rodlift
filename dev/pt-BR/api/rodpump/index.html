@@ -4076,7 +4076,10 @@ it.</p>
 <p>The flow is that in the annulus between the tubing and the rods, one section for each
 section of the rod string: the velocities are those over the area of the annulus,
 and the correlation is evaluated with its hydraulic diameter (see
-:class:<code>~rodlift.traverse.PipeSection</code>). The fluid is the produced one less the gas
+:class:<code>~rodlift.traverse.PipeSection</code>). The rods are taken as centred in the tubing:
+where one phase flows in laminar flow, the friction is that of a concentric annulus
+(:func:<code>~rodlift.flow.friction.annulus_friction_geometry</code>). The fluid is the produced
+one less the gas
 vented downhole (see :func:<code>~rodlift.rodpump.pump_fluid</code>), which needs the pump
 <code>intake_pressure</code> (Pa) when <code>gas_separation_efficiency</code> is positive. The traverse
 chooses its steps (see :func:<code>~rodlift.traverse.pressure_traverse</code>).</p>
@@ -4360,7 +4363,7 @@ the discharge pressure.</p>
 <span class="gp">... </span>    <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">p</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa</span>
-<span class="go">8.39</span>
+<span class="go">8.4</span>
 </code></pre></div>
 
 

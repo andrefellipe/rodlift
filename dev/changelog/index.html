@@ -1171,6 +1171,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1199,7 +1210,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1260,7 +1271,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1332,7 +1343,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed_2" class="md-nav__link">
+  <a href="#fixed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1393,7 +1404,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_3" class="md-nav__link">
+  <a href="#fixed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1526,7 +1537,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_4" class="md-nav__link">
+  <a href="#fixed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1604,7 +1615,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed_5" class="md-nav__link">
+  <a href="#fixed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1665,7 +1676,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_6" class="md-nav__link">
+  <a href="#fixed_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1788,6 +1799,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1816,7 +1838,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1877,7 +1899,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -1949,7 +1971,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed_2" class="md-nav__link">
+  <a href="#fixed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -2010,7 +2032,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_3" class="md-nav__link">
+  <a href="#fixed_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -2143,7 +2165,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_4" class="md-nav__link">
+  <a href="#fixed_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -2221,7 +2243,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed_5" class="md-nav__link">
+  <a href="#fixed_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -2282,7 +2304,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_6" class="md-nav__link">
+  <a href="#fixed_7" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -2435,6 +2457,23 @@
   as an index, and a comparison with an integer such as <code>regime == 3</code>. Compare with the
   member (<code>regime is FlowRegime.SLUG</code>) or use its <code>value</code>.</li>
 </ul>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Laminar friction in an annulus</strong> (#147). A viscous liquid in the annulus between the
+  tubing and the rods had the friction factor of a pipe of the hydraulic diameter,
+  <code>64/Re</code>. In laminar flow that of a concentric annulus is higher: 94/Re for ⅞ in rods
+  in 2⅞ in tubing, 47 % more. <code>discharge_pressure</code>, and so <code>simulate</code> when no discharge
+  pressure is given, now use it where one phase flows in laminar flow; the discharge
+  pressure of a well with a viscous dead oil rises by that part of its friction, and
+  turbulent flow and the flow of gas and liquid together are as before.
+  <code>rodlift.flow.friction.annulus_friction_geometry</code> gives the factor (Brill &amp; Mukherjee
+  1999, Eqs. 2.50 and 2.52 to 2.55, after Snyder &amp; Goldstein 1965) for a string on the
+  axis or off it, and <code>PipeSection(inner_string_eccentricity=...)</code> places the string for
+  a traverse of your own: 0, the default, on the axis, and 1 on the wall, where the
+  friction is lower than in a pipe. <code>FlowState</code> and <code>moody_friction_factor</code> take the
+  factor as <code>friction_geometry</code>. Three of the equations of the monograph are corrected,
+  with the evidence in the documentation of the function.</li>
+</ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The API snapshot covers every public module</strong> (#87): 52 modules where it had 13, with
@@ -2517,7 +2556,7 @@ some by much, and code written for 0.4.0 should expect the following:</p>
 </ul>
 <p>Inflow curves change in the last interval of the composite curve only. The rod-string
 solver, the diagnostic model and the design checks give the numbers that they gave.</p>
-<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Pressure traverses chose no steps of their own</strong> (#68). A traverse used equal
   segments (50 by default) with one gradient per segment. That is second-order accurate
@@ -3284,7 +3323,7 @@ and code written for 0.3.1 should expect the following:</p>
 </ul>
 <p>The traverses, the flow correlations, the fluid properties, inflow and nodal analysis of
 wells without a rod pump are unchanged.</p>
-<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Accuracy of the rod-string solver</strong> (#61). The rod string is now solved on a staggered
   grid of equal cells at a Courant number of at most 1: velocities at the nodes, loads in
@@ -3492,7 +3531,7 @@ rod-pump simulation or a nodal calculation returned a wrong or meaningless numbe
 the status <code>"ok"</code>. This release changes no physics: those cases now have their own status,
 warning or error. Code that tests <code>status == "ok"</code> (or <code>complete</code>) keeps working and now
 rejects them; code that ignores <code>status</code> should start checking it.</p>
-<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Flow beyond critical was reported as <code>"ok"</code>:</strong> the kinetic-energy group of the
   acceleration term is capped at 0.95, so a traverse through flow that cannot exist
@@ -3599,7 +3638,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   requires the pump <code>intake_pressure</code> (only the free gas at the intake can be
   separated); calls without it raise <code>ValueError</code>.</li>
 </ul>
-<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_4">Fixed<a class="headerlink" href="#fixed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Downhole gas separation</strong> removed a share of all the gas, dissolved gas included:
   the tubing above the pump carried <code>GOR × (1 − E_s)</code> (making the discharge pressure
@@ -3850,7 +3889,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
   run the tests before building.</li>
 <li>Security policy (private vulnerability reporting), code of conduct, issue templates.</li>
 </ul>
-<h3 id="fixed_4">Fixed<a class="headerlink" href="#fixed_4" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_5">Fixed<a class="headerlink" href="#fixed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Checked against more original papers</strong> (and changed where they differ):<ul>
 <li>Chierici, Ciucci &amp; Sclocchi (1974): bubble/slug boundary 1.071 − 7.35 v_m²/(g d)
@@ -3965,7 +4004,7 @@ to the published range, and an evidence level for every method on the verificati
 <h2 id="010a3-2026-11-29"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...v0.1.0a3">0.1.0a3</a> - 2026-11-29<a class="headerlink" href="#010a3-2026-11-29" title="Permanent link">&para;</a></h2>
 <p>Third pre-release: Hasan &amp; Kabir for deviated wells, and the Pearson method checked
 against the original MIT report.</p>
-<h3 id="fixed_5">Fixed<a class="headerlink" href="#fixed_5" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_6">Fixed<a class="headerlink" href="#fixed_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Pearson (Griffith et al. 1973)</strong> checked against the original MIT report: the
   slug/annular transition is piecewise in the dimensionless liquid velocity (above 1.5,
@@ -4016,7 +4055,7 @@ Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results chang
   temperature correction of the oil specific gravity. The oil density changes by
   about 0.5 % for typical oils, and up to about 5 % for very light oils far from 60 °F.</li>
 </ul>
-<h3 id="fixed_6">Fixed<a class="headerlink" href="#fixed_6" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_7">Fixed<a class="headerlink" href="#fixed_7" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Lockhart &amp; Martinelli friction was too low by a factor φ_L</strong> (about 4× at X = 1 and
   30× in a typical gas pipeline): the DeGance &amp; Atherton curve fits give φ_L, and the
