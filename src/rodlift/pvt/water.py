@@ -23,7 +23,7 @@ References
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, overload
 
 import numpy as np
 
@@ -81,6 +81,10 @@ _SAL_LOGR_POINTS: Final = tuple(tuple(row) for row in _SAL_LOGR.tolist())
 """The two charts as :func:`rodlift._interp.interp2_point` takes them."""
 
 
+@overload
+def salinity_ppm(water_sg: float) -> float: ...
+@overload
+def salinity_ppm(water_sg: ArrayLike) -> FloatArray: ...
 def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     """Approximate dissolved-solids content (ppm by weight) from water specific gravity.
 
@@ -106,6 +110,12 @@ def _salt_percent(sg: FloatOrArray) -> FloatArray:
     return np.asarray(100.0 * (sg - 1.0) / (0.66 * sg), dtype=np.float64)
 
 
+@overload
+def water_gas_solubility(pressure: float, temperature: float, water_sg: float = ...) -> float: ...
+@overload
+def water_gas_solubility(
+    pressure: ArrayLike, temperature: ArrayLike, water_sg: ArrayLike = ...
+) -> FloatArray: ...
 def water_gas_solubility(
     pressure: ArrayLike, temperature: ArrayLike, water_sg: ArrayLike = 1.0
 ) -> FloatOrArray:
@@ -162,6 +172,10 @@ def _solubility_point(p: float, t: float, ppm: float) -> float:
     return float(_brine_solubility_field(rw_pure, log_ratio))
 
 
+@overload
+def water_fvf(pressure: float, temperature: float) -> float: ...
+@overload
+def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatArray: ...
 def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     """Water formation volume factor, m³/m³, from Gould [Gould1974]_.
 
@@ -215,6 +229,10 @@ _VW_T_MAX: Final = 320.0 + 1e-9
 _VW_T_FLAT: Final = _VW_B / (2.0 * _VW_C)
 
 
+@overload
+def water_viscosity(temperature: float, water_sg: float = ...) -> float: ...
+@overload
+def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = ...) -> FloatArray: ...
 def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatOrArray:
     """Viscosity of produced water at low pressure, Pa·s.
 

@@ -62,6 +62,7 @@ from dataclasses import KW_ONLY, dataclass
 from typing import Final, NamedTuple
 
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
+from rodlift._results import Result
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import fanning_friction_factor, smooth_pipe_fanning
 from rodlift.flow.state import FlowState
@@ -106,7 +107,7 @@ class FlowPattern(FormerIntEnum, since="0.6.0", removal="2.0"):
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class UpwardTransitions:
+class UpwardTransitions(Result):
     """Transition boundaries of the upward-flow map at the state's conditions.
 
     Attributes

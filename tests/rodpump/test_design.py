@@ -160,7 +160,7 @@ def test_goodman_vectorised_and_validated() -> None:
     with pytest.raises(ValueError, match="positive"):
         goodman_allowable_stress(0.0, T_D, service_factor=0.0)
     with pytest.raises(ValueError, match="unknown method"):
-        goodman_allowable_stress(0.0, T_D, method="west")  # type: ignore[arg-type]
+        goodman_allowable_stress(0.0, T_D, method="west")  # type: ignore[call-overload]
 
 
 @given(
@@ -482,7 +482,7 @@ def test_critical_speed() -> None:
     assert critical_pumping_speed(s100, "class_iii") / conv == pytest.approx(0.8)
     assert critical_pumping_speed(s100, constant=0.5) / conv == pytest.approx(0.5 / 0.7)
     with pytest.raises(ValueError, match="unknown geometry"):
-        critical_pumping_speed(s100, "rotaflex")  # type: ignore[arg-type]
+        critical_pumping_speed(s100, "rotaflex")  # type: ignore[call-overload]
 
 
 @given(s=st.floats(10.0, 400.0), ds=st.floats(0.1, 100.0))

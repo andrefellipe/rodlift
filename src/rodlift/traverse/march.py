@@ -28,13 +28,14 @@ from __future__ import annotations
 
 import math
 from dataclasses import KW_ONLY, dataclass, field, replace
-from typing import Final, Literal, TypeAlias
+from typing import Any, Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
 from rodlift._report import collect, distinct, report
+from rodlift._results import Result, frozen, read_only
 from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import (
@@ -109,8 +110,8 @@ def flanigan_factor(vsg: float) -> float:
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class TraverseResult:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class TraverseResult(Result):
     """Result of :func:`pressure_traverse`.
 
     Node arrays have one more element than segment arrays. Distances are measured from
@@ -192,6 +193,54 @@ class TraverseResult:
     pattern: tuple[FlowPattern, ...] | None = field(default=None)
     pressure_error: float = math.nan
     start: Literal["inlet", "outlet"] = "inlet"
+
+    def __post_init__(self) -> None:
+        read_only(self)
+
+    def nodes(self) -> dict[str, FloatArray]:
+        """What the traverse has at the nodes, as columns of one length.
+
+        Returns
+        -------
+        dict
+            ``distance`` (m), ``elevation`` (m), ``pressure`` (Pa) and ``temperature``
+            (K) of each node, from the inlet toward the outlet: the arrays of the
+            result. ``pandas.DataFrame(result.nodes())`` is a table of them.
+        """
+        return {
+            "distance": self.distance,
+            "elevation": self.elevation,
+            "pressure": self.pressure,
+            "temperature": self.temperature,
+        }
+
+    def segments(self) -> dict[str, Any]:
+        """What the traverse has in the segments, as columns of one length.
+
+        Returns
+        -------
+        dict
+            One entry for each segment, from the inlet toward the outlet:
+            ``inlet_distance`` and ``outlet_distance``, the distances of its two nodes
+            (m), and ``length`` (m); then ``holdup``, ``regime``, ``friction``,
+            ``elevation_gradient``, ``acceleration``, ``vsl``, ``vsg``, ``rho_l``,
+            ``rho_g`` and ``iterations`` as in the result, and ``pattern`` when the
+            traverse was asked for it. One less than the nodes.
+            ``pandas.DataFrame(result.segments())`` is a table of them.
+        """
+        columns: dict[str, Any] = {
+            "inlet_distance": frozen(self.distance[:-1]),
+            "outlet_distance": frozen(self.distance[1:]),
+            "length": frozen(np.diff(self.distance)),
+        }
+        for name in (
+            "holdup", "regime", "friction", "elevation_gradient", "acceleration",
+            "vsl", "vsg", "rho_l", "rho_g", "iterations",
+        ):  # fmt: skip
+            columns[name] = getattr(self, name)
+        if self.pattern is not None:
+            columns["pattern"] = self.pattern
+        return columns
 
     @property
     def end(self) -> Literal["inlet", "outlet"]:
@@ -759,6 +808,28 @@ def _march_adaptive(
     return march
 
 
+def _stream(
+    fluid: BlackOil, liquid_rate: float | None, rates: Rates | None
+) -> tuple[BlackOil, float]:
+    """The fluid and the liquid rate of the stream, from ``liquid_rate`` or from ``rates``."""
+    if rates is None:
+        if liquid_rate is None:
+            msg = "give liquid_rate or rates"
+            raise InvalidInputError(msg)
+        return fluid, liquid_rate
+    if liquid_rate is not None:
+        msg = "give liquid_rate or rates: one of the two, not both"
+        raise InvalidInputError(msg)
+    liquid = rates.oil + rates.water
+    if not liquid > 0.0:
+        msg = "rates must have oil or water: both are zero"
+        raise InvalidInputError(msg)
+    water_cut = rates.water / liquid
+    if water_cut != fluid.water_cut:
+        fluid = replace(fluid, water_cut=water_cut)
+    return fluid, liquid
+
+
 def _check_inputs(
     *,
     liquid_rate: float,
@@ -794,10 +865,11 @@ def pressure_traverse(
     pipe: Pipe,
     fluid: BlackOil,
     *,
-    liquid_rate: float,
+    liquid_rate: float | None = None,
     pressure: float,
     inlet_temperature: float,
     outlet_temperature: float,
+    rates: Rates | None = None,
     start: Literal["inlet", "outlet"] = "inlet",
     method: CorrelationName = "beggs_brill",
     segments: int | None = None,
@@ -819,7 +891,12 @@ def pressure_traverse(
     fluid
         Produced black-oil fluid (GOR and water cut define the stream).
     liquid_rate
-        Stock-tank liquid rate (oil + water), m³/s.
+        Stock-tank liquid rate (oil + water), m³/s, of a stream with the water cut of
+        the fluid. Either this or ``rates``.
+    rates
+        Stock-tank oil and water rates, m³/s (:class:`Rates`), in place of
+        ``liquid_rate``. The stream then has the water cut of these rates, whatever
+        that of ``fluid``: the traverse is that of the same fluid with that water cut.
     pressure
         Known absolute pressure at the ``start`` end, Pa.
     inlet_temperature, outlet_temperature
@@ -909,6 +986,7 @@ def pressure_traverse(
     >>> round(float(r.end_pressure) / 1e6, 2)  # MPa, at the bottom of the well
     14.36
     """
+    fluid, liquid_rate = _stream(fluid, liquid_rate, rates)
     _check_inputs(
         liquid_rate=liquid_rate,
         pressure=pressure,
