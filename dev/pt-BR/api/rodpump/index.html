@@ -1310,6 +1310,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodlift.rodpump.system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        system
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="system">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.rodpump.system.RodPumpSystem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RodPumpSystem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.rodpump.system.SimulationOptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SimulationOptions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rodlift.rodpump.kinematics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2793,6 +2832,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodlift.rodpump.system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        system
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="system">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.rodpump.system.RodPumpSystem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RodPumpSystem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.rodpump.system.SimulationOptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SimulationOptions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rodlift.rodpump.kinematics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3809,10 +3887,18 @@ full of liquid.</p>
     <span class="n">respaced_pump_stroke</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
     <span class="n">respaced_effective_pump_stroke</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
     <span class="n">respaced_liquid_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">crank_angle</span><span class="p">:</span> <span class="n">FloatArray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">time</span><span class="p">:</span> <span class="n">FloatArray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">strokes_per_minute</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">stroke_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -4028,6 +4114,82 @@ spacing that it lacks (<code>-min_valve_spacing</code> more <code>dead_space</co
 the pump would deliver once it is spaced again. Equal to <code>pump_stroke</code>,
 <code>effective_pump_stroke</code> and <code>liquid_rate</code> for a pump that does not tag. NaN
 for a result built without them.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.crank_angle">crank_angle</span></code></td>
+            <td>
+                  <code><span title="rodlift._typing.FloatArray">FloatArray</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Angle of the motion at each point of the cards, rad: the argument that
+:class:<code>~rodlift.rodpump.PolishedRodMotion</code> takes, from just after the bottom of
+the stroke to 2π, in equal steps. <code>None</code> for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.time">time</span></code></td>
+            <td>
+                  <code><span title="rodlift._typing.FloatArray">FloatArray</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Time of each point of the cards in the cycle, s: the crank turns at a constant
+speed, so it is <code>crank_angle</code> over 2π times the period. <code>None</code> for a result
+built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.strokes_per_minute">strokes_per_minute</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pumping speed of the motion, strokes/min. NaN for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.stroke_length">stroke_length</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stroke length of the motion, m. NaN for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.motion">motion</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PolishedRodMotion (rodlift.rodpump.kinematics.PolishedRodMotion)" href="#rodlift.rodpump.kinematics.PolishedRodMotion">PolishedRodMotion</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The polished-rod motion that was simulated (a pumping unit, or a measured
+motion). <code>None</code> for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.rods">rods</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The rod string that was simulated. <code>None</code> for a result built without it.</p>
               </div>
             </td>
           </tr>
@@ -4718,7 +4880,24 @@ cells the scheme needs (at least 2); far fewer than an accurate run takes.</p>
 
 
 <a href="#rodlift.rodpump.simulate.simulate" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">simulate</span><span class="p">(</span>
+    <span class="n">system</span><span class="p">:</span> <span class="n">RodPumpSystem</span><span class="p">,</span>
+    <span class="o">/</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+    <span class="n">water_compressibility</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">WATER_COMPRESSIBILITY</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpResult</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">simulate</span><span class="p">(</span>
     <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span>
     <span class="n">tubing</span><span class="p">:</span> <span class="n">Tubing</span><span class="p">,</span>
     <span class="n">pump</span><span class="p">:</span> <span class="n">Pump</span><span class="p">,</span>
@@ -4735,6 +4914,27 @@ cells the scheme needs (at least 2); far fewer than an accurate run takes.</p>
     <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
     <span class="n">water_compressibility</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">WATER_COMPRESSIBILITY</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpResult</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">simulate</span><span class="p">(</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span> <span class="o">|</span> <span class="n">RodPumpSystem</span><span class="p">,</span>
+    <span class="n">tubing</span><span class="p">:</span> <span class="n">Tubing</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pump</span><span class="p">:</span> <span class="n">Pump</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+    <span class="n">water_compressibility</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">WATER_COMPRESSIBILITY</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpResult</span>
 </code></pre></div>
 
@@ -4771,11 +4971,18 @@ result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>System description (see :mod:<code>rodlift.rodpump.model</code>).</p>
+                <p>System description (see :mod:<code>rodlift.rodpump.model</code>). In place of the five
+parts, the first argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>simulate(system, intake_pressure=...)</code>.</p>
               </div>
             </td>
             <td>
@@ -4792,11 +4999,18 @@ result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>System description (see :mod:<code>rodlift.rodpump.model</code>).</p>
+                <p>System description (see :mod:<code>rodlift.rodpump.model</code>). In place of the five
+parts, the first argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>simulate(system, intake_pressure=...)</code>.</p>
               </div>
             </td>
             <td>
@@ -4813,11 +5027,18 @@ result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>System description (see :mod:<code>rodlift.rodpump.model</code>).</p>
+                <p>System description (see :mod:<code>rodlift.rodpump.model</code>). In place of the five
+parts, the first argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>simulate(system, intake_pressure=...)</code>.</p>
               </div>
             </td>
             <td>
@@ -4834,11 +5055,18 @@ result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>System description (see :mod:<code>rodlift.rodpump.model</code>).</p>
+                <p>System description (see :mod:<code>rodlift.rodpump.model</code>). In place of the five
+parts, the first argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>simulate(system, intake_pressure=...)</code>.</p>
               </div>
             </td>
             <td>
@@ -4855,7 +5083,7 @@ result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
 
   
       dataclass
-   (rodlift.pvt.BlackOil)" href="../black_oil/#rodlift.pvt.black_oil.BlackOil">BlackOil</a></code>
+   (rodlift.pvt.BlackOil)" href="../black_oil/#rodlift.pvt.black_oil.BlackOil">BlackOil</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -4863,7 +5091,7 @@ result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -5049,6 +5277,31 @@ stroke.</p>
    (rodlift.rodpump.intake.WATER_COMPRESSIBILITY)" href="#rodlift.rodpump.intake.WATER_COMPRESSIBILITY">WATER_COMPRESSIBILITY</a></code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>options</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationOptions
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.SimulationOptions)" href="#rodlift.rodpump.system.SimulationOptions">SimulationOptions</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The numerical choices as one object, :class:<code>~rodlift.rodpump.SimulationOptions</code>:
+<code>points_per_cycle</code>, <code>cycles</code>, <code>damping_factor</code> and
+<code>water_compressibility</code>, in place of the keywords of those names (which are
+then left out), and the correlation and the roughness of the tubing traverse
+that gives the discharge pressure when it is omitted.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -5104,7 +5357,8 @@ the <code>status</code> of the run.</p>
                 <p>For non-physical inputs; when <code>points_per_cycle</code> is too small to divide the
 rod string into two grid cells; and when the discharge pressure has to be
 computed but the tubing traverse cannot reach the pump (see
-:func:<code>discharge_pressure</code>).</p>
+:func:<code>discharge_pressure</code>). Also when a system is given together with one of
+its parts, or <code>options</code> together with one of the keywords that it holds.</p>
               </div>
             </td>
           </tr>
@@ -6405,6 +6659,377 @@ positive; 0 at <code>theta = 0</code> when <code>position_offset</code> is chose
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.rodpump.system" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.rodpump.system</span>
+
+
+<a href="#rodlift.rodpump.system" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>A rod-pumped well as one object, and the numerical options of its simulation.</p>
+<p>:func:<code>~rodlift.rodpump.simulate</code> and :func:<code>~rodlift.nodal.rod_pump_operating_point</code>
+take the five parts of the well one by one, or a :class:<code>RodPumpSystem</code> that holds them.
+The numerical choices, which are the same from one run to the next of a study, go in a
+:class:<code>SimulationOptions</code>.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.rodpump.system.RodPumpSystem" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">RodPumpSystem</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.rodpump.system.RodPumpSystem" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">RodPumpSystem</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span>
+    <span class="n">tubing</span><span class="p">:</span> <span class="n">Tubing</span><span class="p">,</span>
+    <span class="n">pump</span><span class="p">:</span> <span class="n">Pump</span><span class="p">,</span>
+    <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span><span class="p">,</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>The parts of a rod-pumped well that a simulation needs.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.RodPumpSystem.rods">rods</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rod string, from the surface down to the pump.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.RodPumpSystem.tubing">tubing</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Tubing
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.Tubing)" href="#rodlift.rodpump.model.Tubing">Tubing</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Tubing string.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.RodPumpSystem.pump">pump</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Pump
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.Pump)" href="#rodlift.rodpump.model.Pump">Pump</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Downhole pump.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.RodPumpSystem.motion">motion</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="PolishedRodMotion (rodlift.rodpump.kinematics.PolishedRodMotion)" href="#rodlift.rodpump.kinematics.PolishedRodMotion">PolishedRodMotion</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Polished-rod motion: a :class:<code>~rodlift.rodpump.PumpingUnit</code>, a
+:class:<code>~rodlift.rodpump.SurfaceMotion</code>, or an object of your own with the
+members of :class:<code>~rodlift.rodpump.PolishedRodMotion</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.RodPumpSystem.fluid">fluid</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="BlackOil
+
+
+  
+      dataclass
+   (rodlift.pvt.BlackOil)" href="../black_oil/#rodlift.pvt.black_oil.BlackOil">BlackOil</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Produced fluid.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p><code>dataclasses.replace</code> gives the same well with one part changed, for a study:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="gp">... </span>    <span class="n">Pump</span><span class="p">,</span> <span class="n">RodPumpSystem</span><span class="p">,</span> <span class="n">RodSection</span><span class="p">,</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">SurfaceMotion</span><span class="p">,</span> <span class="n">Tubing</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">inch</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">INCH</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">well</span> <span class="o">=</span> <span class="n">RodPumpSystem</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">rods</span><span class="o">=</span><span class="n">RodString</span><span class="p">(</span>
+<span class="gp">... </span>        <span class="p">(</span><span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">900.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.875</span> <span class="o">*</span> <span class="n">inch</span><span class="p">),),</span>
+<span class="gp">... </span>        <span class="n">polished_rod_diameter</span><span class="o">=</span><span class="mf">1.25</span> <span class="o">*</span> <span class="n">inch</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="p">),</span>
+<span class="gp">... </span>    <span class="n">tubing</span><span class="o">=</span><span class="n">Tubing</span><span class="p">(</span><span class="n">inner_diameter</span><span class="o">=</span><span class="mf">2.441</span> <span class="o">*</span> <span class="n">inch</span><span class="p">,</span> <span class="n">outer_diameter</span><span class="o">=</span><span class="mf">2.875</span> <span class="o">*</span> <span class="n">inch</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">pump</span><span class="o">=</span><span class="n">Pump</span><span class="p">(</span><span class="n">plunger_diameter</span><span class="o">=</span><span class="mf">1.5</span> <span class="o">*</span> <span class="n">inch</span><span class="p">,</span> <span class="n">dead_space</span><span class="o">=</span><span class="mf">0.1</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">motion</span><span class="o">=</span><span class="n">SurfaceMotion</span><span class="o">.</span><span class="n">harmonic</span><span class="p">(</span><span class="n">stroke_length</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">fluid</span><span class="o">=</span><span class="n">BlackOil</span><span class="p">(</span><span class="n">api</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span> <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">gor</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.5</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">faster</span> <span class="o">=</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">well</span><span class="p">,</span> <span class="n">motion</span><span class="o">=</span><span class="n">SurfaceMotion</span><span class="o">.</span><span class="n">harmonic</span><span class="p">(</span><span class="n">stroke_length</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">10.0</span><span class="p">)</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">faster</span><span class="o">.</span><span class="n">motion</span><span class="o">.</span><span class="n">strokes_per_minute</span>
+<span class="go">10.0</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">faster</span><span class="o">.</span><span class="n">rods</span> <span class="ow">is</span> <span class="n">well</span><span class="o">.</span><span class="n">rods</span>
+<span class="go">True</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.rodpump.system.SimulationOptions" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">SimulationOptions</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.rodpump.system.SimulationOptions" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">SimulationOptions</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+    <span class="n">water_compressibility</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">WATER_COMPRESSIBILITY</span><span class="p">,</span>
+    <span class="n">tubing_correlation</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
+    <span class="n">tubing_roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.000183</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Numerical choices of :func:<code>~rodlift.rodpump.simulate</code>.</p>
+<p>The values are checked by the function that uses them.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.SimulationOptions.points_per_cycle">points_per_cycle</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Time steps in one pumping cycle. Default: chosen for the rod string and the
+pumping speed (:func:<code>~rodlift.rodpump.default_points_per_cycle</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.SimulationOptions.cycles">cycles</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of cycles to simulate. Default: until the cycle repeats.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.SimulationOptions.damping_factor">damping_factor</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Dimensionless factor of the viscous damping of the rods.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.SimulationOptions.water_compressibility">water_compressibility</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Compressibility of the water in the pump chamber, 1/Pa.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.SimulationOptions.tubing_correlation">tubing_correlation</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationName
+
+
+  
+      module-attribute
+   (rodlift.flow.CorrelationName)" href="../flow_flow/#rodlift.flow.CorrelationName">CorrelationName</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pressure-gradient correlation of the tubing traverse that gives the discharge
+pressure, when it is not given (:func:<code>~rodlift.rodpump.discharge_pressure</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.system.SimulationOptions.tubing_roughness">tubing_roughness</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Absolute roughness of the tubing in that traverse, m.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
 
 
 
@@ -7873,6 +8498,8 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -7994,6 +8621,8 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -8610,7 +9239,12 @@ torque factor vanishes.</p>
     <div class="doc doc-contents ">
 
         <p>Gearbox torque over the surface card of :func:<code>~rodlift.rodpump.simulate</code>.</p>
-<p><code>result</code> must come from simulating with <code>unit</code> as the polished-rod motion.</p>
+<p><code>result</code> must come from simulating with <code>unit</code> as the polished-rod motion. A
+result of :func:<code>~rodlift.rodpump.simulate</code> knows the motion it was simulated with
+(<code>result.motion</code>): a card of another pumping unit is refused, whatever its stroke.
+A card of a measured motion (:class:<code>~rodlift.rodpump.SurfaceMotion</code>) or one built by
+hand is accepted when its stroke is within 1 % of that of the unit, with the crank
+angles of the result, or equally spaced ones when it has none.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -9168,6 +9802,8 @@ Table 3.14, after Brown 1980). Field records of the well are a better guide.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -9515,6 +10151,8 @@ letter or one without a critical-speed constant (<code>"RM"</code>).</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -9819,7 +10457,7 @@ of the inputs is one (broadcast together).</p>
 <a href="#rodlift.rodpump.design.rod_string_loading" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">rod_string_loading</span><span class="p">(</span>
     <span class="n">result</span><span class="p">:</span> <span class="n">RodPumpResult</span> <span class="o">|</span> <span class="n">DiagnosticResult</span><span class="p">,</span>
-    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">tensile_strength</span><span class="p">:</span> <span class="nb">float</span>
     <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">ROD_GRADE_TENSILE_STRENGTH</span><span class="p">[</span><span class="s2">"D"</span><span class="p">],</span>
@@ -9898,15 +10536,18 @@ for the compression check, <code>min_effective_load</code>).</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="#rodlift.rodpump.model.RodString">RodString</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The rod string the result was computed for.</p>
+                <p>The rod string the result was computed for. By default that of the result
+(<code>result.rods</code>, which :func:<code>~rodlift.rodpump.simulate</code> sets); needed for a
+result that has none (one of :func:<code>~rodlift.rodpump.diagnose</code>, or built by
+hand). A string that is not the one of the result is refused.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -10011,6 +10652,30 @@ dimensionless, in (0, 1]: one value or one per section.</p>
                 <p>True stresses (Pa, tension positive), stress loading (percent of allowable) and
 actual service factor of each section, top first, and whether its effective
 load becomes negative.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the result has no rod string and none is given, or if the string given is
+not the one that the result was computed for.</p>
               </div>
             </td>
           </tr>
@@ -10436,7 +11101,9 @@ converted to SI, with the geometry and reduction letters.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Pumping speed, strokes/min, for the speed check.</p>
+                <p>Pumping speed, strokes/min, for the speed check. By default that of the result
+(<code>result.strokes_per_minute</code>, which :func:<code>~rodlift.rodpump.simulate</code> sets);
+another speed than the one the card was simulated at is refused.</p>
               </div>
             </td>
             <td>
@@ -10491,7 +11158,30 @@ converted to SI, with the geometry and reduction letters.</p>
               <div class="doc-md-description">
                 <p>Torque, structure, stroke and speed loadings, percent of the ratings, with the
 critical and rating speeds, strokes/min. Loadings that cannot be evaluated (no
-torque analysis, no speed) are NaN.</p>
+torque analysis; no speed, for a result built by hand without one) are NaN.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>strokes_per_minute</code> is not the speed that the result was simulated at.</p>
               </div>
             </td>
           </tr>
@@ -10623,6 +11313,8 @@ constant over the cycle.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -12864,6 +13556,8 @@ vertical depths; the temperature is linear from the surface to the pump.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 

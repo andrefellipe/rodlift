@@ -1316,20 +1316,56 @@
   distinct <code>rodlift.exceptions.Diagnostic</code> (a category and a message) once. Only what
   concerns the point returned is issued as warnings.</p>
 </li>
-<li><strong><code>rodlift.flow.required_inputs(name)</code></strong> (#84): the optional fields of a <code>FlowState</code>
+<li>
+<p><strong><code>rodlift.flow.required_inputs(name)</code></strong> (#84): the optional fields of a <code>FlowState</code>
   that a correlation needs (<code>temperature</code>, <code>z</code> and <code>gas_sg</code> for <code>olujic</code>,
-  <code>gas_liquid_ratio</code> for <code>fancher_brown</code>).</li>
+  <code>gas_liquid_ratio</code> for <code>fancher_brown</code>).</p>
+</li>
+<li>
+<p><strong>A rod-pump result carries what was simulated</strong> (#80). <code>RodPumpResult</code> has the
+  <code>crank_angle</code> and the <code>time</code> of every point of its cards, the <code>strokes_per_minute</code>,
+  the <code>stroke_length</code>, the <code>motion</code> and the <code>rods</code>. <code>rod_string_loading(result)</code> and
+  <code>check_pumping_unit(rating, result)</code> no longer need the rod string and the speed.</p>
+</li>
+<li><strong>A well as one object, and the numerical options as another</strong> (#86). <code>simulate</code> and
+  <code>rod_pump_operating_point</code> accept a <code>RodPumpSystem</code> (rods, tubing, pump, motion and
+  fluid) in place of the five arguments, and a <code>SimulationOptions</code>. Through the options,
+  <code>rod_pump_operating_point</code> now reaches the number of cycles, the damping factor and
+  the correlation and roughness of the tubing traverse, which it could not pass on.</li>
+<li><strong><code>pressure_traverse(..., rates=Rates(oil=..., water=...))</code></strong> (#86), in place of
+  <code>liquid_rate</code>: the stream has the water cut of the rates.</li>
+<li><strong>Results that are easy to use</strong> (#90). Every result has <code>to_dict()</code>, plain data
+  ready for <code>json.dumps</code>. A result with arrays prints in a few lines (<code>repr</code> of a
+  traverse was some 10,000 characters). <code>TraverseResult.nodes()</code> and <code>.segments()</code> give
+  its values as columns of one length, ready for a table.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Warnings point at your line, and filters are left alone</strong> (#88). Every warning of
+<li><strong>The arrays of a result are read-only</strong> (#90). An assignment to an array of a
+  <code>TraverseResult</code>, a <code>RodPumpResult</code>, a <code>DiagnosticResult</code>, a <code>TorqueAnalysis</code>, a
+  <code>RodStringLoading</code> or of the <code>FluidProperties</code> of an array of states raises
+  <code>ValueError</code>. Take a copy to change it: <code>result.pressure.copy()</code>.</li>
+<li><strong>A card is not analysed with another unit, speed or rod string</strong> (#80).
+  <code>torque_analysis</code> refuses a pumping unit that is not the one the result was simulated
+  with; it used to accept any unit of the same stroke, and gave a peak torque that was
+  off. <code>check_pumping_unit</code> takes the speed from the result, so <code>speed_loading_percent</code>
+  is no longer NaN when <code>strokes_per_minute</code> is left out, and it refuses another speed.
+  <code>rod_string_loading</code> refuses another rod string.</li>
+<li>
+<p><strong>The inflow curve and the fluid agree on the water cut</strong> (#86).
+  <code>rod_pump_operating_point</code> refuses a <code>CompositeIPR</code> whose <code>water_cut</code> is not that of
+  the fluid: nothing compared the two.</p>
+</li>
+<li>
+<p><strong>Warnings point at your line, and filters are left alone</strong> (#88). Every warning of
   rodlift is now issued at the line of your code that called the library, also from
   <code>simulate</code>, <code>z_factor</code> and the other functions where it pointed into the package, so
   Python's default filter shows it once for each such line. rodlift no longer changes the
   process-wide warning filters while it works, which lost or leaked warnings when two
   threads ran calculations at once. A traverse reports what the fluid and the
   correlation said in the order in which they first said it, the stop of the traverse
-  last.</li>
+  last.</p>
+</li>
 <li><strong><code>operating_point</code> keeps what the outflow curve reports instead of warning</strong> (#88). A
   curve of your own that issued rodlift's warnings at every trial rate now leaves them,
   once each, in the <code>diagnostics</code> of the result.</li>

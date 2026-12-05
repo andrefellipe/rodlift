@@ -525,6 +525,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#trabalhando-com-os-resultados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trabalhando com os resultados
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#resultados-sem-exito" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1318,6 +1329,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#trabalhando-com-os-resultados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trabalhando com os resultados
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#resultados-sem-exito" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1843,6 +1865,37 @@ e nenhuma recuperação de pressão nas descidas.</p>
   <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
   <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
   <code>SimulationWarning</code>.</li>
+</ul>
+<h2 id="trabalhando-com-os-resultados">Trabalhando com os resultados<a class="headerlink" href="#trabalhando-com-os-resultados" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Um resultado é impresso em poucas linhas.</strong> <code>repr</code> mostra os números por inteiro, um
+  array pelo seu comprimento e pela sua faixa, e uma tupla longa pelo seu comprimento.</li>
+<li><strong>Os arrays de um resultado são somente leitura</strong>, assim como o próprio resultado é
+  imutável: uma atribuição a um deles levanta <code>ValueError</code>. Faça uma cópia para alterá-lo:
+  <code>pressure = result.pressure.copy()</code>.</li>
+<li><strong><code>to_dict()</code></strong> devolve todos os campos como dados simples, prontos para <code>json.dumps</code>:
+  listas para arrays, nomes para regimes de escoamento, um dicionário para um resultado
+  ou um objeto de entrada dentro do resultado, e <code>None</code> para um número que é NaN ou
+  infinito, pois o JSON não tem nenhum dos dois.</li>
+<li><strong>Um perfil de pressão como duas tabelas.</strong> Um <code>TraverseResult</code> tem valores nos nós e
+  valores nos segmentos entre eles, um a menos. <code>result.nodes()</code> e <code>result.segments()</code>
+  devolvem cada conjunto como colunas de um só comprimento, com as distâncias das duas
+  extremidades de cada segmento; <code>pandas.DataFrame(result.nodes())</code> é uma tabela. O
+  rodlift não depende do pandas.</li>
+<li><strong>Um resultado de bombeio sabe o que foi simulado</strong>: o ângulo da manivela e o tempo de
+  cada ponto das suas cartas, a velocidade de bombeio, o curso, o movimento e a coluna de
+  hastes. <code>torque_analysis</code>, <code>check_pumping_unit</code> e <code>rod_string_loading</code> os leem do
+  resultado, e recusam uma unidade de bombeio, uma velocidade ou uma coluna de hastes
+  que não seja a do resultado.</li>
+<li><strong>Um poço como um só objeto.</strong> <code>simulate</code> e <code>rod_pump_operating_point</code> recebem as
+  hastes, a coluna de produção, a bomba, o movimento e o fluido um a um, ou um
+  <code>RodPumpSystem</code> que contém os cinco. As escolhas numéricas (pontos por ciclo, número
+  de ciclos, fator de amortecimento, correlação e rugosidade do perfil de pressão na
+  coluna de produção) vão em um <code>SimulationOptions</code>.</li>
+<li><strong>A fração de água é dita uma só vez.</strong> <code>rod_pump_operating_point</code> recusa uma curva de
+  afluxo que tem a sua própria fração de água (<code>CompositeIPR</code>) quando ela não é a do
+  fluido. <code>pressure_traverse</code> recebe uma vazão de líquido, com a fração de água do
+  fluido, ou <code>rates</code> de óleo e de água, cuja fração de água é então a da corrente.</li>
 </ul>
 <h2 id="resultados-sem-exito">Resultados sem êxito<a class="headerlink" href="#resultados-sem-exito" title="Permanent link">&para;</a></h2>
 <p>Um cálculo que foi executado e não teve êxito devolve o seu resultado, com um <code>status</code>

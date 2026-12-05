@@ -1623,17 +1623,20 @@ default), and the card against the ratings in a pumping unit's API designation:<
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">SERVICE_FACTORS</span><span class="p">,</span> <span class="n">check_pumping_unit</span><span class="p">,</span> <span class="n">rod_string_loading</span>
 
 <span class="n">rods_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
-    <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">],</span>  <span class="c1"># 0.9</span>
+    <span class="n">result</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">],</span>  <span class="c1"># 0.9</span>
 <span class="p">)</span>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span>   <span class="c1"># percent of the allowable stress per section, top first (67, 61)</span>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, False): no section goes into effective compression</span>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># True: within the allowable stress, and no section in compression</span>
 
-<span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">)</span>
+<span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># peak polished-rod load, % of 21,300 lbf (about 56.7)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">critical_speed</span>              <span class="c1"># strokes/min for this stroke (about 18.2)</span>
 </code></pre></div>
-<p>Pass a <code>torque_analysis</code> result as the third argument to check the gearbox torque too.</p>
+<p>Pass a <code>torque_analysis</code> result as the third argument to check the gearbox torque too.
+The result of <code>simulate</code> knows the rod string, the motion and the pumping speed that it
+was computed for, so neither function asks for them again; a string or a speed that is
+not the one of the result is refused.</p>
 <p>The Goodman check uses the true stress in the rods. Compression is judged on the
 <em>effective</em> load, the true load plus the local fluid pressure times the rod
 cross-section: at the bottom of the string the true load is negative on every downstroke

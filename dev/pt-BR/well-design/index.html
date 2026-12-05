@@ -1445,7 +1445,7 @@ manivela é o de 88,3 in calculado acima):</p>
     <span class="n">unit</span> <span class="o">=</span> <span class="n">pumping_unit</span><span class="p">(</span><span class="n">speed</span><span class="p">)</span>
     <span class="n">moment</span> <span class="o">=</span> <span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
     <span class="n">torque</span> <span class="o">=</span> <span class="n">torque_analysis</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">CrankCounterbalance</span><span class="p">(</span><span class="n">max_moment</span><span class="o">=</span><span class="n">moment</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">torque</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="n">speed</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">torque</span><span class="p">)</span>
 
 
 <span class="n">fast</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>
@@ -1482,7 +1482,7 @@ salgada:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">SERVICE_FACTORS</span><span class="p">,</span> <span class="n">rod_string_loading</span>
 
 <span class="n">rod_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
-    <span class="n">result</span><span class="p">,</span> <span class="n">rods</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">]</span>
+    <span class="n">result</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">]</span>
 <span class="p">)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="c1"># seção de cima, % da tensão admissível (cerca de 57)</span>
 <span class="n">rod_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>     <span class="c1"># seção de baixo, % (cerca de 51)</span>

@@ -992,6 +992,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nodes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.segments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        segments
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.march.TraverseResult.raise_for_status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1671,6 +1693,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.nodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nodes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.segments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        segments
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.march.TraverseResult.raise_for_status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2123,6 +2167,8 @@ segments remain available (<code>segments</code>).</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -2456,6 +2502,100 @@ and the pressure where the traverse stopped otherwise (see :attr:<code>status</c
 <div class="doc doc-object doc-function">
 
 
+<h4 id="rodlift.traverse.march.TraverseResult.nodes" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">nodes</span>
+
+
+<a href="#rodlift.traverse.march.TraverseResult.nodes" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">nodes</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">FloatArray</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>What the traverse has at the nodes, as columns of one length.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>distance</code> (m), <code>elevation</code> (m), <code>pressure</code> (Pa) and <code>temperature</code>
+(K) of each node, from the inlet toward the outlet: the arrays of the
+result. <code>pandas.DataFrame(result.nodes())</code> is a table of them.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.march.TraverseResult.segments" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">segments</span>
+
+
+<a href="#rodlift.traverse.march.TraverseResult.segments" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">segments</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>What the traverse has in the segments, as columns of one length.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="dict">dict</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One entry for each segment, from the inlet toward the outlet:
+<code>inlet_distance</code> and <code>outlet_distance</code>, the distances of its two nodes
+(m), and <code>length</code> (m); then <code>holdup</code>, <code>regime</code>, <code>friction</code>,
+<code>elevation_gradient</code>, <code>acceleration</code>, <code>vsl</code>, <code>vsg</code>, <code>rho_l</code>,
+<code>rho_g</code> and <code>iterations</code> as in the result, and <code>pattern</code> when the
+traverse was asked for it. One less than the nodes.
+<code>pandas.DataFrame(result.segments())</code> is a table of them.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h4 id="rodlift.traverse.march.TraverseResult.raise_for_status" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">raise_for_status</span>
 
@@ -2571,10 +2711,11 @@ near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given i
     <span class="n">pipe</span><span class="p">:</span> <span class="n">Pipe</span><span class="p">,</span>
     <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
-    <span class="n">liquid_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">liquid_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">inlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">rates</span><span class="p">:</span> <span class="n">Rates</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"inlet"</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"beggs_brill"</span><span class="p">,</span>
     <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2652,15 +2793,39 @@ near-horizontal gas-liquid pipeline [Flanigan1958]_. <code>vsg</code> is given i
                 <code>liquid_rate</code>
             </td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Stock-tank liquid rate (oil + water), m³/s.</p>
+                <p>Stock-tank liquid rate (oil + water), m³/s, of a stream with the water cut of
+the fluid. Either this or <code>rates</code>.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rates</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Rates
+
+
+  
+      dataclass
+   (rodlift.traverse.mixture.Rates)" href="#rodlift.traverse.mixture.Rates">Rates</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank oil and water rates, m³/s (:class:<code>Rates</code>), in place of
+<code>liquid_rate</code>. The stream then has the water cut of these rates, whatever
+that of <code>fluid</code>: the traverse is that of the same fluid with that water cut.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">

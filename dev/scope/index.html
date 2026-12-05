@@ -523,6 +523,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#working-with-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working with results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#results-that-did-not-succeed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1316,6 +1327,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#working-with-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Working with results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#results-that-did-not-succeed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1811,6 +1833,34 @@ which counts the rises and no recovery of pressure in the descents.</p>
 <li>Inputs that look like the wrong units (for example °C instead of K) emit a
   <code>UnitsWarning</code>; non-physical inputs raise <code>InvalidInputError</code>, a subclass of
   <code>ValueError</code>. Rod-pump simulations that need attention emit <code>SimulationWarning</code>.</li>
+</ul>
+<h2 id="working-with-results">Working with results<a class="headerlink" href="#working-with-results" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A result prints in a few lines.</strong> <code>repr</code> gives the numbers in full, an array by its
+  length and its range, and a long tuple by its length.</li>
+<li><strong>The arrays of a result are read-only</strong>, as the result itself is frozen: an assignment
+  to one of them raises <code>ValueError</code>. Take a copy to change it:
+  <code>pressure = result.pressure.copy()</code>.</li>
+<li><strong><code>to_dict()</code></strong> gives every field as plain data, ready for <code>json.dumps</code>: lists for
+  arrays, names for flow regimes, a dictionary for a result or an input object inside
+  the result, and <code>None</code> for a number that is NaN or infinite, since JSON has neither.</li>
+<li><strong>A traverse as two tables.</strong> A <code>TraverseResult</code> has values at its nodes and values in
+  the segments between them, one less. <code>result.nodes()</code> and <code>result.segments()</code> give each
+  set as columns of one length, with the distances of the two ends of every segment;
+  <code>pandas.DataFrame(result.nodes())</code> is a table. rodlift does not depend on pandas.</li>
+<li><strong>A rod-pump result knows what was simulated</strong>: the crank angle and the time of every
+  point of its cards, the pumping speed, the stroke length, the motion and the rod
+  string. <code>torque_analysis</code>, <code>check_pumping_unit</code> and <code>rod_string_loading</code> read them
+  from the result, and refuse a pumping unit, a speed or a rod string that is not the
+  one of the result.</li>
+<li><strong>A well as one object.</strong> <code>simulate</code> and <code>rod_pump_operating_point</code> take the rods, the
+  tubing, the pump, the motion and the fluid one by one, or a <code>RodPumpSystem</code> that holds
+  the five. The numerical choices (points of a cycle, number of cycles, damping factor,
+  correlation and roughness of the tubing traverse) go in a <code>SimulationOptions</code>.</li>
+<li><strong>The water cut is said once.</strong> <code>rod_pump_operating_point</code> refuses an inflow curve
+  that has a water cut of its own (<code>CompositeIPR</code>) when it is not that of the fluid.
+  <code>pressure_traverse</code> takes a liquid rate, with the water cut of the fluid, or <code>rates</code>
+  of oil and water, whose water cut is then that of the stream.</li>
 </ul>
 <h2 id="results-that-did-not-succeed">Results that did not succeed<a class="headerlink" href="#results-that-did-not-succeed" title="Permanent link">&para;</a></h2>
 <p>A calculation that ran and did not succeed returns its result, with a <code>status</code> that says

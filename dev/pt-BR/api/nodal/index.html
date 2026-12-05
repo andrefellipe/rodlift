@@ -1541,6 +1541,8 @@ procedure for flowing and rod-pumped wells.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -1744,6 +1746,8 @@ names and says which values are NaN for each.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
 
 
 
@@ -2378,7 +2382,27 @@ with the rate:</p>
 
 
 <a href="#rodlift.nodal.rod_pump_operating_point" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">rod_pump_operating_point</span><span class="p">(</span>
+    <span class="n">inflow</span><span class="p">:</span> <span class="n">InflowPerformance</span><span class="p">,</span>
+    <span class="n">system</span><span class="p">:</span> <span class="n">RodPumpSystem</span><span class="p">,</span>
+    <span class="o">/</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure_below_pump</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">minimum_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">P_STANDARD</span><span class="p">,</span>
+    <span class="n">plunger_clearance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">plunger_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">slippage_method</span><span class="p">:</span> <span class="n">SlippageMethod</span> <span class="o">=</span> <span class="s2">"patterson_2007"</span><span class="p">,</span>
+    <span class="n">slippage_viscosity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpOperatingPoint</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">rod_pump_operating_point</span><span class="p">(</span>
     <span class="n">inflow</span><span class="p">:</span> <span class="n">InflowPerformance</span><span class="p">,</span>
     <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span>
     <span class="n">tubing</span><span class="p">:</span> <span class="n">Tubing</span><span class="p">,</span>
@@ -2398,6 +2422,30 @@ with the rate:</p>
     <span class="n">slippage_viscosity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpOperatingPoint</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">rod_pump_operating_point</span><span class="p">(</span>
+    <span class="n">inflow</span><span class="p">:</span> <span class="n">InflowPerformance</span><span class="p">,</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span> <span class="o">|</span> <span class="n">RodPumpSystem</span><span class="p">,</span>
+    <span class="n">tubing</span><span class="p">:</span> <span class="n">Tubing</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pump</span><span class="p">:</span> <span class="n">Pump</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure_below_pump</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">minimum_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">P_STANDARD</span><span class="p">,</span>
+    <span class="n">plunger_clearance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">plunger_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">slippage_method</span><span class="p">:</span> <span class="n">SlippageMethod</span> <span class="o">=</span> <span class="s2">"patterson_2007"</span><span class="p">,</span>
+    <span class="n">slippage_viscosity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpOperatingPoint</span>
 </code></pre></div>
 
@@ -2463,11 +2511,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2484,11 +2539,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2505,11 +2567,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2526,11 +2595,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2547,11 +2623,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2568,11 +2651,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2589,11 +2679,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2610,11 +2707,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2631,11 +2735,18 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
@@ -2652,15 +2763,46 @@ of the simulation that is returned are.</p>
 
   
       dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a></code>
+   (rodlift.rodpump.model.RodString)" href="../rodpump/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>~rodlift.rodpump.simulate</code>.</p>
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
               </div>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>options</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationOptions
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.SimulationOptions)" href="../rodpump/#rodlift.rodpump.system.SimulationOptions">SimulationOptions</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Numerical choices of every simulation of the search
+(:class:<code>~rodlift.rodpump.SimulationOptions</code>): the number of cycles, the damping
+factor, the correlation and the roughness of the tubing traverse, and the
+points of a cycle, in place of <code>points_per_cycle</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -2841,8 +2983,10 @@ than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
               <div class="doc-md-description">
                 <p>If the reservoir pressure is too low for the well to produce above the minimum
 intake pressure; if <code>points_per_cycle</code> is too small to divide the rod string
-into two grid cells; or if the tubing traverse for the discharge pressure cannot
-reach the pump.</p>
+into two grid cells; if the tubing traverse for the discharge pressure cannot
+reach the pump; or if the inflow curve was made for another water cut than that
+of the fluid (a curve that has a <code>water_cut</code>, as
+:class:<code>~rodlift.inflow.CompositeIPR</code>).</p>
               </div>
             </td>
           </tr>
