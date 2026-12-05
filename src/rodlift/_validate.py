@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import math
 import operator
-import warnings
 from collections.abc import Iterable
 from typing import TypeVar
 
 import numpy as np
 
+from rodlift._report import report
 from rodlift._typing import ArrayLike
 from rodlift.exceptions import InvalidInputError, UnitsWarning
 
@@ -130,25 +130,29 @@ def _first_outside(value: ArrayLike, low: float, high: float) -> float | None:
     return float(v[outside[0]]) if outside.size else None
 
 
-def check_pressure(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
+def check_pressure(
+    name: str,
+    value: ArrayLike,
+) -> None:
     """Warn if an absolute pressure in Pa looks like psi or bar."""
     outside = _first_outside(value, _P_MIN, _P_MAX)
     if outside is not None:
-        warnings.warn(
+        report(
             f"{name} = {outside:.4g} Pa is outside {_P_MIN:g}-{_P_MAX:g} Pa; "
             "rodlift expects absolute pressure in pascal (did you pass psi or bar?)",
             UnitsWarning,
-            stacklevel=stacklevel,
         )
 
 
-def check_temperature(name: str, value: ArrayLike, *, stacklevel: int = 3) -> None:
+def check_temperature(
+    name: str,
+    value: ArrayLike,
+) -> None:
     """Warn if a temperature in K looks like °C or °F."""
     outside = _first_outside(value, _T_MIN, _T_MAX)
     if outside is not None:
-        warnings.warn(
+        report(
             f"{name} = {outside:.4g} K is outside {_T_MIN:g}-{_T_MAX:g} K; "
             "rodlift expects temperature in kelvin (did you pass °C or °F?)",
             UnitsWarning,
-            stacklevel=stacklevel,
         )

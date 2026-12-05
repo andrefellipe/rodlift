@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import dataclasses
-import warnings
 from typing import Final
 
 import numpy as np
 
 from rodlift._deprecate import deprecated
+from rodlift._report import collect
 from rodlift._typing import FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_finite, require_fraction
-from rodlift.exceptions import InvalidInputError, RodliftWarning
+from rodlift.exceptions import InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
@@ -152,9 +152,9 @@ def _chamber_volume(
         # The undersaturated oil of the table: its measured volumes, as in the fluid
         # model, and the correlation beyond the last row.
         state = np.full(pressure.shape, 1.0)
-        oil = fluid._rs_bo_table(
-            table, pressure, temperature * state, fluid_bubble_point * state, stacklevel=3
-        )[1]
+        oil = fluid._rs_bo_table(table, pressure, temperature * state, fluid_bubble_point * state)[
+            1
+        ]
     else:
         bubble_point = min(intake, fluid_bubble_point)
         _, integral = fluid._undersaturated_co(
@@ -164,7 +164,6 @@ def _chamber_volume(
             np.asarray(temperature),
             rs,
             True,
-            stacklevel=2,
         )
         oil = _f(props.bo) * np.exp(-integral)
     volume = (1.0 - fw) * oil + volume
@@ -232,10 +231,10 @@ def pump_fluid(
     vented = gas_separation_efficiency * free / (1.0 - fw)
     if vented <= 0.0:
         return fluid
-    with warnings.catch_warnings():
+    with collect():
         # A PVT table then holds more solution gas than the admitted fluid carries, on
-        # purpose: Rs is limited to the lowered GOR.
-        warnings.simplefilter("ignore", RodliftWarning)
+        # purpose: Rs is limited to the lowered GOR, and what the fluid says of it is
+        # not passed on.
         return dataclasses.replace(fluid, gor=fluid.gor - vented)
 
 

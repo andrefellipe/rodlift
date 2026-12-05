@@ -526,8 +526,7 @@ def _lowest_pressure(method: OilCompressibilityMethod, t: float, api: float, sg:
         return float(u.psi_to_pa(oil._VB_LOWEST_PRESSURE))
     _, ppc = oil._trube_state(
         np.array(u.k_to_degf(t)), np.array(api), np.array(sg),
-        np.array(u.m3_per_m3_to_scf_per_stb(rs)), stacklevel=2,
-    )  # fmt: skip
+        np.array(u.m3_per_m3_to_scf_per_stb(rs)), )  # fmt: skip
     return float(u.psi_to_pa(ppc))
 
 
@@ -771,7 +770,7 @@ def test_shared_core_without_a_floor_is_the_correlation_not_below_zero() -> None
     that floor times the pressure difference there.
     """
     p, ref = np.array([2000.0, 4000.0, 9000.0]), np.full(3, 2000.0)
-    kw: dict[str, Any] = {"method": "vazquez_beggs", "separator": Separator(), "stacklevel": 2}
+    kw: dict[str, Any] = {"method": "vazquez_beggs", "separator": Separator()}
     typical = (np.full(3, 180.0), np.full(3, 30.0), np.full(3, 0.75), np.full(3, 500.0))
     co, integral, _ = oil._compression_field(p, *typical, ref, **kw)
     a = co * p
@@ -923,7 +922,7 @@ def test_shared_core_refuses_an_unknown_method() -> None:
     unknown: Any = "standing"
     state = (np.array(3000.0), np.array(200.0), np.array(30.0), np.array(0.75), np.array(500.0))
     with pytest.raises(InvalidInputError, match="unknown oil compressibility method"):
-        oil._compression_field(*state, None, method=unknown, separator=Separator(), stacklevel=2)
+        oil._compression_field(*state, None, method=unknown, separator=Separator())
 
 
 # --------------------------------------------------------------------------- #
@@ -945,7 +944,7 @@ def test_chart_reads_as_trube_reads_it_in_his_second_example() -> None:
     np.testing.assert_allclose(co / np.array([6.76, 5.97]), [1.08, 0.91], atol=0.005)
     # His pseudo-critical temperature, 965 °R, from Fig. 2: a liquid of gravity 0.84 at
     # 60 °F whose bubble point there is 900 psia.
-    tpc = oil._trube_tpc(np.array(0.84), np.array(900.0), stacklevel=1)
+    tpc = oil._trube_tpc(np.array(0.84), np.array(900.0))
     assert float(tpc) == pytest.approx(965.0, abs=3.0)
     assert 594.0 / float(tpc) == pytest.approx(0.615, abs=0.002)
 
@@ -994,9 +993,7 @@ def test_trube_compressibility_of_his_first_example() -> None:
     the 0.047 that he rounds to), and 19 % above, 7 % above and 3 % below the measured
     ones. With the table before #152: 20.4, 15.1 and 12.2.
     """
-    tr, ppc = oil._trube_state(
-        np.array(166.0), np.array(43.0), np.array(1.0), np.array(900.0), stacklevel=1
-    )
+    tr, ppc = oil._trube_state(np.array(166.0), np.array(43.0), np.array(1.0), np.array(900.0))
     assert float(tr) == pytest.approx(0.79, abs=0.01)
     assert float(ppc) == pytest.approx(520.0, rel=0.03)
     co = 1e6 * np.asarray(

@@ -20,7 +20,35 @@ All notable changes to this project are documented here. The format follows
   the plunger reaches the standing valve; its delivery is now reported. For a pump that
   does not tag they are the rate and the strokes of the pump itself.
 
+- **`diagnostics` on `RodPumpOperatingPoint` and `NodalResult`** (#88): what the
+  simulations, or the outflow curve, reported at the trial points of the search, each
+  distinct `rodlift.exceptions.Diagnostic` (a category and a message) once. Only what
+  concerns the point returned is issued as warnings.
+- **`rodlift.flow.required_inputs(name)`** (#84): the optional fields of a `FlowState`
+  that a correlation needs (`temperature`, `z` and `gas_sg` for `olujic`,
+  `gas_liquid_ratio` for `fancher_brown`).
+
 ### Changed
+
+- **Warnings point at your line, and filters are left alone** (#88). Every warning of
+  rodlift is now issued at the line of your code that called the library, also from
+  `simulate`, `z_factor` and the other functions where it pointed into the package, so
+  Python's default filter shows it once for each such line. rodlift no longer changes the
+  process-wide warning filters while it works, which lost or leaked warnings when two
+  threads ran calculations at once. A traverse reports what the fluid and the
+  correlation said in the order in which they first said it, the stop of the traverse
+  last.
+- **`operating_point` keeps what the outflow curve reports instead of warning** (#88). A
+  curve of your own that issued rodlift's warnings at every trial rate now leaves them,
+  once each, in the `diagnostics` of the result.
+- **The optional fields of `FlowState` are `None` when not given** (#84), no longer NaN:
+  `temperature`, `gas_sg`, `z`, `gas_liquid_ratio`, `liquid_sg_standard` and
+  `segment_length`. A NaN given for one of them is refused. A correlation that lacks an
+  input says which, and how to give it: `olujic` without `temperature`, `z` and `gas_sg`
+  used to report accelerated flow, the wrong cause. For the correlations of Dukler and of
+  Eaton, a `segment_length` without `upstream` or `downstream`, or the reverse, is
+  refused, where the acceleration term used to be zero without a word; with none of the
+  three it is zero, as documented.
 
 - **A value that has no meaning is NaN, not a number that looks like a result** (#83).
   **No warning can announce this change: check code that reads these values without

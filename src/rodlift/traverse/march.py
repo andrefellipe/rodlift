@@ -27,7 +27,6 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from dataclasses import KW_ONLY, dataclass, field, replace
 from typing import Final, Literal, TypeAlias
 
@@ -35,6 +34,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._report import collect, distinct, report
 from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import (
@@ -60,6 +60,7 @@ from rodlift.flow import (
     get_correlation,
 )
 from rodlift.flow._field import is_two_phase
+from rodlift.flow.correlations import _END_STATE_METHODS
 from rodlift.flow.oil_water import LiquidDensityMethod
 from rodlift.flow.patterns import FlowPattern, flow_pattern
 from rodlift.pvt import BlackOil, FluidProperties
@@ -79,10 +80,6 @@ TraverseStatus: TypeAlias = Literal[
     "ok", "below_atmospheric", "not_converged", "out_of_correlation_domain", "critical_flow"
 ]
 
-# Correlations whose acceleration term is computed from the states at both segment ends.
-_END_STATE_METHODS: Final = frozenset(
-    {"dukler", "dukler_eaton", "dukler_hughmark", "dukler_minami", "eaton"}
-)
 _INITIAL_GRADIENT: Final = 0.2 * units.PSI / units.FT  # 0.2 psi/ft first guess
 
 
@@ -368,31 +365,10 @@ class _Marcher:
     liquid_density_method: LiquidDensityMethod
     tolerance: float
     max_iterations: int
-    said: dict[tuple[type[Warning], str], None] = field(default_factory=dict, compare=False)
-    """What the fluid model reported of the states of the march, in the order it did, and
-    the correlation of an inclination outside its range."""
 
     def properties(self, p: float, t: float) -> FluidProperties:
-        """Properties of the fluid at a pressure and temperature of the march.
-
-        A march evaluates the fluid at hundreds of states, and what the fluid model has
-        to say of one (a temperature outside the data of a correlation, for example) it
-        says of most. Its warnings are therefore kept in ``said``, each distinct one
-        once, for :func:`pressure_traverse` to issue at the line that called it. A
-        warning that is not rodlift's own (one of NumPy, for example) is passed on as
-        it was issued, with the line it came from.
-        """
-        caught: list[warnings.WarningMessage] = []
-        try:
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always", RodliftWarning)
-                return self.fluid.properties(p, t)
-        finally:
-            for w in caught:
-                if issubclass(w.category, RodliftWarning):
-                    self.said.setdefault((w.category, str(w.message)))
-                else:
-                    warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
+        """Properties of the fluid at a pressure and temperature of the march."""
+        return self.fluid.properties(p, t)
 
     def state(self, p: float, t: float, sec: PipeSection) -> FlowState:
         """Flow state at a pressure and temperature of the march.
@@ -434,8 +410,8 @@ class _Marcher:
             up, down = (end0, end1) if self.with_flow else (end1, end0)
             state = replace(state, upstream=up, downstream=down, segment_length=dl)
         result, outside = _gradient(state, self.method)
-        if outside is not None:  # the method is outside its inclinations: said once
-            self.said.setdefault((CorrelationRangeWarning, outside))
+        if outside is not None:  # the method is outside its inclinations
+            report(outside, CorrelationRangeWarning)
         two_phase = is_two_phase(state.no_slip_holdup)
         if self.flanigan_rise > 0.0 and sec.inclination == 0.0 and two_phase:
             extra = (
@@ -588,10 +564,9 @@ def _march_equal(
         )  # fmt: skip
         if sol is None:
             march.status = stop or "ok"
-            warnings.warn(
+            report(
                 f"traverse stopped in segment {i} of {len(segs)}: {reason}",
                 RodliftWarning,
-                stacklevel=3,
             )
             break
         if sol.status == "not_converged":
@@ -602,7 +577,7 @@ def _march_equal(
                 else "(the pressure gradient jumps across the solution, e.g. at a "
                 "flow-regime change)"
             )
-            warnings.warn(f"segment {i} did not converge {why}", ConvergenceWarning, stacklevel=3)
+            report(f"segment {i} did not converge {why}", ConvergenceWarning)
         dp = sol.dp
         march.append((s1, z1, sol.p_end, t1), sol)
     return march
@@ -692,9 +667,7 @@ def _stopped(march: _March, start: _Node, status: TraverseStatus, reason: str) -
     """End a march before the end of the pipe, with its status and a warning."""
     march.status = status
     where = abs(march.nodes["distance"][-1] - start[0])
-    warnings.warn(
-        f"traverse stopped {where:.6g} m from its start: {reason}", RodliftWarning, stacklevel=4
-    )
+    report(f"traverse stopped {where:.6g} m from its start: {reason}", RodliftWarning)
     return march
 
 
@@ -769,12 +742,11 @@ def _march_adaptive(
                 continue
             if error > allowed:
                 march.status = "not_converged"
-                warnings.warn(
+                report(
                     f"a step of {step:.3g} m, {abs(mid[0] - start[0]):.6g} m from the start of "
                     f"the traverse, keeps an error estimate of {error:.3g} Pa (allowed: "
                     f"{allowed:.3g} Pa)",
                     ConvergenceWarning,
-                    stacklevel=3,
                 )
             march.append((mid[0], mid[1], first.p_end, mid[2]), first)
             march.append((end[0], end[1], second.p_end, end[2]), second)
@@ -813,9 +785,9 @@ def _check_inputs(
         msg = "max_iterations must be at least 1"
         raise InvalidInputError(msg)
     get_correlation(method)  # unknown names fail now, not only in two-phase segments
-    check_pressure("pressure", pressure, stacklevel=4)
-    check_temperature("inlet_temperature", inlet_temperature, stacklevel=4)
-    check_temperature("outlet_temperature", outlet_temperature, stacklevel=4)
+    check_pressure("pressure", pressure)
+    check_temperature("inlet_temperature", inlet_temperature)
+    check_temperature("outlet_temperature", outlet_temperature)
 
 
 def pressure_traverse(
@@ -977,12 +949,17 @@ def pressure_traverse(
     )
 
     start_node = (segs[0][0], segs[0][1], pressure, profile(segs[0][0]))
-    if segments is None:
-        march = _march_adaptive(marcher, segs, start_node, profile, error_tolerance)
-    else:
-        march = _march_equal(marcher, segs, start_node, profile)
-    for category, message in marcher.said:
-        warnings.warn(message, category, stacklevel=2)
+    # A march evaluates the fluid and the correlation at hundreds of states, and what
+    # they have to say of one (a temperature outside the data of a correlation, for
+    # example) they say of most: each distinct thing is reported once, in the order in
+    # which it was first said.
+    with collect() as said:
+        if segments is None:
+            march = _march_adaptive(marcher, segs, start_node, profile, error_tolerance)
+        else:
+            march = _march_equal(marcher, segs, start_node, profile)
+    for category, message in distinct(said):
+        report(message, category)
     nodes, solutions, status = march.nodes, march.solutions, march.status
 
     # The march runs from ``start``; the result always runs from the inlet.

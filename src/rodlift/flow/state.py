@@ -71,7 +71,9 @@ class FlowState:
     pressure
         Absolute pressure, Pa.
     temperature
-        Temperature, K (needed only by a few correlations).
+        Temperature, K. Optional, as every field from here on: ``None`` when not given.
+        :func:`rodlift.flow.required_inputs` says which of them a correlation needs,
+        and a correlation that lacks one says so by name.
     vso, vsw
         Superficial oil and water velocities, m/s. Default: all liquid is oil.
     gas_sg
@@ -82,13 +84,16 @@ class FlowState:
         Producing gas-liquid ratio at standard conditions, m³/m³ (correlations based on
         the total mass per stock-tank barrel).
     liquid_sg_standard
-        Specific gravity of the stock-tank liquid (oil/water mix, water = 1), for the
-        same correlations.
+        Specific gravity of the stock-tank liquid (oil/water mix, water = 1). No
+        correlation needs it.
     upstream, downstream
-        States at the two ends of the segment, used by correlations that compute the
-        acceleration term from the change in kinetic energy across a segment.
+        States at the two ends of the segment, used by the correlations that compute the
+        acceleration term from the change in kinetic energy across a segment (those of
+        Dukler and of Eaton). One of the two may be left out: the state itself then
+        stands for it, over half the segment. With neither and no ``segment_length``
+        those correlations give an acceleration term of zero.
     segment_length
-        Length of that segment, m.
+        Length of that segment, m. Given together with ``upstream`` or ``downstream``.
     flow_area
         Cross-sectional area open to the flow, m², when it is not that of a circular
         pipe of ``diameter`` (an annulus): the superficial velocities refer to it, and
@@ -112,16 +117,16 @@ class FlowState:
     roughness: float = 0.0
     inclination: float = math.pi / 2
     pressure: float = 101_325.0
-    temperature: float = math.nan
+    temperature: float | None = None
     vso: float | None = None
     vsw: float | None = None
-    gas_sg: float = math.nan
-    z: float = math.nan
-    gas_liquid_ratio: float = math.nan
-    liquid_sg_standard: float = math.nan
+    gas_sg: float | None = None
+    z: float | None = None
+    gas_liquid_ratio: float | None = None
+    liquid_sg_standard: float | None = None
     upstream: FlowState | None = field(default=None, repr=False, compare=False)
     downstream: FlowState | None = field(default=None, repr=False, compare=False)
-    segment_length: float = math.nan
+    segment_length: float | None = None
     flow_area: float | None = None
     friction_geometry: float = 16.0
 
@@ -145,6 +150,18 @@ class FlowState:
             raise InvalidInputError(msg)
         if self.vsl + self.vsg <= 0:
             msg = "at least one superficial velocity must be positive"
+            raise InvalidInputError(msg)
+        for name in ("temperature", "gas_sg", "z", "liquid_sg_standard", "segment_length"):
+            value = getattr(self, name)
+            if value is not None and not (math.isfinite(value) and value > 0.0):
+                msg = f"{name} must be positive and finite, or None when not given; got {value!r}"
+                raise InvalidInputError(msg)
+        glr = self.gas_liquid_ratio
+        if glr is not None and not (math.isfinite(glr) and glr >= 0.0):
+            msg = (
+                "gas_liquid_ratio must be finite and not negative, or None when not given; "
+                f"got {glr!r}"
+            )
             raise InvalidInputError(msg)
         self._check_liquid_split()
         if not -math.pi / 2 - _ANGLE_SLACK <= self.inclination <= math.pi / 2 + _ANGLE_SLACK:

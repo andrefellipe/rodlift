@@ -5,7 +5,6 @@ from __future__ import annotations
 import dataclasses
 import json
 import tomllib
-import warnings
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -14,8 +13,8 @@ import numpy as np
 import numpy.typing as npt
 
 from rodlift import units
+from rodlift._report import collect, report
 from rodlift._typing import ArrayLike, FloatArray, as_array, to_output
-from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import FlowRegime
 from rodlift.flow.patterns import FlowPattern
 from rodlift.pvt import BlackOil, FluidProperties, oil
@@ -88,12 +87,9 @@ class ReferenceBlackOil(BlackOil):
         t: FloatArray,
         rs: FloatArray | float,
         undersaturated: bool,
-        *,
-        stacklevel: int,
     ) -> tuple[FloatArray, FloatArray]:
         gas_free = self.gor <= 0.0
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always", CorrelationRangeWarning)
+        with collect() as said:
             co, integral, _ = oil._compression_field(
                 as_array(units.pa_to_psi(p)),
                 as_array(units.k_to_degf(t)),
@@ -104,11 +100,10 @@ class ReferenceBlackOil(BlackOil):
                 floor=0.0,  # rodlift's own: the compressibility of the gas-free oil
                 method="vazquez_beggs" if gas_free else self.correlations.oil_compressibility,
                 separator=self.separator,
-                stacklevel=2,
             )
         if undersaturated:
-            for w in caught:
-                warnings.warn(w.message, w.category, stacklevel=stacklevel)
+            for category, message in said:
+                report(message, category)
         return np.maximum(as_array(units.per_psi_to_per_pa(co)), 0.0), integral
 
     def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:

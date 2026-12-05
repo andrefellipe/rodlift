@@ -425,6 +425,14 @@ each one has been checked.
 - What the fluid model reports of one state of a traverse (a temperature outside the
   data of a correlation, for example) it reports of most of them: `pressure_traverse`
   issues each distinct warning of the fluid once, at the line that called it.
+- Every warning of rodlift is issued at the line of your code that called the library,
+  so Python's default filter shows it once for each such line. The library does not
+  change the warning filters, which belong to the whole process: calculations in several
+  threads keep their warnings apart.
+- A search that runs a calculation many times (`operating_point`,
+  `rod_pump_operating_point`) issues as warnings only what concerns the point it
+  returns. What the trial points reported is in the `diagnostics` of the result, each
+  distinct category and message once.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.

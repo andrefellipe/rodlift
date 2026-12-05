@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 __all__ = [
     "ConvergenceWarning",
     "CorrelationDomainError",
     "CorrelationRangeWarning",
+    "Diagnostic",
     "InvalidInputError",
     "RodliftError",
     "RodliftWarning",
@@ -45,6 +48,27 @@ class UnitsWarning(RodliftWarning):
     For example a temperature below 200 K (°C or °F passed instead of kelvin) or an
     absolute pressure below 5 kPa (psi or bar passed instead of pascal).
     """
+
+
+class Diagnostic(NamedTuple):
+    """Something a calculation reported about its result, kept instead of warned.
+
+    A function that runs another many times (the search of an operating point runs dozens
+    of simulations) issues as warnings only what concerns the result that it returns.
+    What the other runs reported is kept in the ``diagnostics`` of its result, each
+    distinct report once, in the order in which it was first made.
+
+    Attributes
+    ----------
+    category
+        The class of the warning that the report would have been, for example
+        :class:`CorrelationRangeWarning`.
+    message
+        Its text.
+    """
+
+    category: type[Warning]
+    message: str
 
 
 class RodliftError(ValueError):

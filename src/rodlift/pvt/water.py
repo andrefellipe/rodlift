@@ -23,13 +23,13 @@ References
 
 from __future__ import annotations
 
-import warnings
 from typing import Final
 
 import numpy as np
 
 from rodlift import units
 from rodlift._interp import interp2, interp2_point
+from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift.exceptions import CorrelationRangeWarning
 
@@ -259,24 +259,24 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     """
     t = as_array(units.k_to_degf(temperature))
     salt_pct = _salt_percent(as_array(water_sg))
-    # stacklevel: the caller of this function
-    return units.cp_to_pa_s(_viscosity_field(t, salt_pct, stacklevel=3))
+    return units.cp_to_pa_s(_viscosity_field(t, salt_pct))
 
 
-def _viscosity_field(t: FloatOrArray, salt_pct: FloatOrArray, *, stacklevel: int) -> FloatOrArray:
+def _viscosity_field(
+    t: FloatOrArray,
+    salt_pct: FloatOrArray,
+) -> FloatOrArray:
     """Water viscosity, cP, at ``t`` in °F with ``salt_pct`` weight percent of solids.
 
     For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
-    ``stacklevel`` is that of the warning, counted from here.
     """
     if np.any((t < _VW_T_MIN) | (t > _VW_T_MAX)):
         # The same text for every state, so that a traverse says it once.
-        warnings.warn(
+        report(
             "Van Wingen water viscosity evaluated outside 30 to 320 °F (272.0 to 433.2 K), "
             "the temperatures of its data; above 373.1 °F (462.7 K) it is held at the "
             "minimum of the fit, 0.173 mPa·s for pure water, and hot water is thinner",
             CorrelationRangeWarning,
-            stacklevel=stacklevel,
         )
     held = np.minimum(t, _VW_T_FLAT)
     mu_pure = np.exp(_VW_A - _VW_B * held + _VW_C * held**2)

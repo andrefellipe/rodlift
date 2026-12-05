@@ -37,25 +37,14 @@ import importlib
 import inspect
 import numbers
 import sys
-import warnings
 from collections.abc import Callable, Mapping
 from typing import Any, ParamSpec, Self, TypeVar
+
+from rodlift._report import emit
 
 P = ParamSpec("P")
 R = TypeVar("R")
 T = TypeVar("T")
-
-_PACKAGE = __name__.partition(".")[0]
-
-
-def _inside(module: str) -> bool:
-    """Whether a module is part of rodlift, or the machinery of one of its classes.
-
-    Judged by the name of the module and not by its file: the ``__init__`` that
-    ``dataclass`` writes for a class of rodlift has no file, and it is not the user's line.
-    Nor is the line of ``enum`` that looks a value up for ``FlowRegime(3)``.
-    """
-    return module in (_PACKAGE, "enum") or module.startswith(_PACKAGE + ".")
 
 
 def message(old: str, instead: str, *, since: str, removal: str) -> str:
@@ -69,22 +58,10 @@ def message(old: str, instead: str, *, since: str, removal: str) -> str:
 def warn_deprecated(old: str, instead: str, *, since: str, removal: str) -> None:
     """Emit the :class:`DeprecationWarning` of ``old`` at the first line outside rodlift.
 
-    The place is given to :func:`warnings.warn_explicit` as it is, not as a number of
-    frames to count: the count changes with every wrapper. The globals of the user's
-    module are not passed on: Python 3.12 and 3.13 warn about those of a script, which
-    has no import specification.
+    Always as a warning: a deprecation is about the code of the caller, not about a
+    result, and is not collected with what the calculations report.
     """
-    frame = sys._getframe(1)
-    while frame.f_back is not None and _inside(frame.f_globals.get("__name__", "")):
-        frame = frame.f_back
-    warnings.warn_explicit(
-        message(old, instead, since=since, removal=removal),
-        DeprecationWarning,
-        filename=frame.f_code.co_filename,
-        lineno=frame.f_lineno,
-        module=frame.f_globals.get("__name__", "<unknown>"),
-        registry=frame.f_globals.setdefault("__warningregistry__", {}),
-    )
+    emit(message(old, instead, since=since, removal=removal), DeprecationWarning)
 
 
 def _name(func: Callable[..., Any]) -> str:

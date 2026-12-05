@@ -58,7 +58,9 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
 - **Vectorise.** Numbers or arrays go in and the same shape comes out, by NumPy operations
   and not by a loop over the elements.
 - **Do not clip an input silently.** An impossible input raises `InvalidInputError`; a value
-  outside the range of a method gets one of the warnings of the project.
+  outside the range of a method gets one of the warnings of the project, through
+  `rodlift._report.report` and never `warnings.warn`
+  ([Warnings](CONTRIBUTING.md#warnings)).
 - **The fluid at one state has a second path** in `rodlift.pvt`, which returns the numbers
   of the path on arrays to the last bit
   ([Fluid properties at one state](CONTRIBUTING.md#fluid-properties-at-one-state)).

@@ -12,10 +12,10 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Final
 
 from rodlift._interp import interp1, interp2
+from rodlift._report import report
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import require_lighter_gas, two_phase
@@ -155,5 +155,5 @@ def pearson(state: FlowState) -> GradientResult:
     gradient = _pearson(s)
     if gradient.regime == FlowRegime.SLUG and RE_FIELD * s.rho_l * s.vm * s.d / s.mu_l <= _LAMINAR:
         # The same text for every state, so that a traverse says it once.
-        warnings.warn(_LAMINAR_SLUG, CorrelationRangeWarning, stacklevel=3)
+        report(_LAMINAR_SLUG, CorrelationRangeWarning)
     return to_result(gradient)

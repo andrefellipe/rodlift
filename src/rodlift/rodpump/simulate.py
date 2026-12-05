@@ -52,7 +52,6 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
@@ -63,6 +62,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import deprecated, keyword_only_fields, renamed_arguments
+from rodlift._report import report
 from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
@@ -1176,10 +1176,10 @@ def _check_inputs(
         if value < 0.0:
             msg = f"{name} must be non-negative"
             raise InvalidInputError(msg)
-    check_pressure("intake_pressure", intake_pressure, stacklevel=4)
-    check_pressure("wellhead_pressure", wellhead_pressure, stacklevel=4)
-    check_temperature("pump_temperature", pump_temperature, stacklevel=4)
-    check_temperature("surface_temperature", surface_temperature, stacklevel=4)
+    check_pressure("intake_pressure", intake_pressure)
+    check_pressure("wellhead_pressure", wellhead_pressure)
+    check_temperature("pump_temperature", pump_temperature)
+    check_temperature("surface_temperature", surface_temperature)
 
 
 def _warn_about_result(
@@ -1204,7 +1204,7 @@ def _warn_about_result(
     """
     cycle, n_cycles = cycles
     if status == "pump_tagging":
-        warnings.warn(
+        report(
             f"the plunger reaches the standing valve in cycle {cycle}, the last one "
             f"simulated, and would pass it by {-min_valve_spacing:.3g} m: the pump lacks "
             "that much valve spacing (dead_space). The contact is not modelled: the cards "
@@ -1212,7 +1212,6 @@ def _warn_about_result(
             "lower by that distance, and the pump displacement and the liquid rate of the "
             "pump as it is spaced have no value (NaN)",
             SimulationWarning,
-            stacklevel=3,
         )
     if status == "not_pumping":
         if free_gas > 0.0:
@@ -1227,28 +1226,25 @@ def _warn_about_result(
                 "the travel of the plunger in the barrel is taken up by the stretch of the "
                 "tubing and the compressibility of the liquid"
             )
-        warnings.warn(
+        report(
             f"the pump does not pump: no fluid went through its valves in the last cycle; {why}",
             SimulationWarning,
-            stacklevel=3,
         )
     if np.ptp(card[2]) < 0.01 * stroke_length:
-        warnings.warn(
+        report(
             "the plunger hardly moves (stroke below 1 % of the polished-rod stroke): the "
             "fluid load exceeds what the rod string can lift; check the discharge pressure "
             "and the fluid viscosity",
             SimulationWarning,
-            stacklevel=3,
         )
     if np.min(card[1]) < 0.0:
-        warnings.warn(
+        report(
             "the polished-rod load becomes negative (rod string in compression at the "
             "surface, e.g. rod float with a viscous fluid)",
             SimulationWarning,
-            stacklevel=3,
         )
     if drift is not None:
-        warnings.warn(
+        report(
             f"the run did not become periodic in {cycle} cycles: the last one still differs "
             f"from the one before by {100.0 * drift:.2g} % (the largest of the changes of "
             "the surface loads, relative to their range, and of the effective plunger "
@@ -1257,16 +1253,14 @@ def _warn_about_result(
             "as for a pump with much free gas close to its tagging limit; pass cycles to "
             "run longer",
             ConvergenceWarning,
-            stacklevel=3,
         )
     elif n_cycles > 1:
         change = float(np.max(np.abs(card[1] - previous)))
         if change > 0.01 * float(np.ptp(card[1])):
-            warnings.warn(
+            report(
                 f"the surface card changed by {change:.4g} N over the last cycle (more than "
                 "1 % of the load range): not yet periodic; increase cycles",
                 ConvergenceWarning,
-                stacklevel=3,
             )
 
 
@@ -1464,11 +1458,10 @@ def simulate(
     else:
         pd = discharge_pressure
     if intake_pressure >= pd:
-        warnings.warn(
+        report(
             f"pump intake pressure ({intake_pressure:.4g} Pa) is not below the discharge "
             f"pressure ({pd:.4g} Pa): the well would flow without the pump",
             SimulationWarning,
-            stacklevel=2,
         )
 
     model = _RodModel(

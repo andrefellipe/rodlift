@@ -454,6 +454,14 @@ mostra, método por método, como cada um foi conferido.
   temperatura fora dos dados de uma correlação, por exemplo) ele informa sobre a maioria
   deles: `pressure_traverse` emite cada aviso distinto do fluido uma só vez, na linha
   que o chamou.
+- Todo aviso do rodlift é emitido na linha do seu código que chamou a biblioteca, de
+  modo que o filtro padrão do Python o mostra uma vez para cada uma dessas linhas. A
+  biblioteca não altera os filtros de avisos, que pertencem ao processo inteiro:
+  cálculos em várias threads mantêm seus avisos separados.
+- Uma busca que executa um cálculo muitas vezes (`operating_point`,
+  `rod_pump_operating_point`) emite como avisos apenas o que diz respeito ao ponto que
+  ela retorna. O que os pontos de tentativa informaram fica em `diagnostics` do
+  resultado, cada categoria e mensagem distintas uma só vez.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem

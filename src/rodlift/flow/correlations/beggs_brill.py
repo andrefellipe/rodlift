@@ -18,9 +18,9 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Final
 
+from rodlift._report import report
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
@@ -193,7 +193,7 @@ def _result(state: FlowState, *, revised: bool, payne: bool) -> GradientResult:
     """Gradient of one of the two variants, with the warning of a holdup held at zero."""
     gradient = _beggs_brill(to_field(state), revised=revised, payne=payne)
     if gradient.holdup <= 0.0:
-        warnings.warn(_NO_HOLDUP, CorrelationRangeWarning, stacklevel=4)
+        report(_NO_HOLDUP, CorrelationRangeWarning)
     return to_result(gradient)
 
 

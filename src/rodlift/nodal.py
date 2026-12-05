@@ -32,19 +32,19 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Callable
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, replace
 from typing import Final, Literal, TypeAlias
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
+from rodlift._report import collect, distinct, relay, report
 from rodlift._status import raise_for_status
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import (
     ConvergenceWarning,
+    Diagnostic,
     InvalidInputError,
-    RodliftWarning,
     SimulationWarning,
     UnitsWarning,
 )
@@ -113,6 +113,12 @@ class NodalResult:
         does not flow, and what ``status`` says otherwise. The pressure of the inflow
         curve there is ``inflow.pressure(last_rate)``. NaN for a result built without
         it.
+    diagnostics
+        What the outflow curve reported at the rates of the search, each distinct
+        :class:`~rodlift.exceptions.Diagnostic` once, in the order of the search: for a
+        curve of :func:`tubing_outflow`, what its pressure traverses reported (a
+        traverse that stopped, an input outside the range of a correlation). None of
+        it is issued as a warning.
 
     Notes
     -----
@@ -126,6 +132,7 @@ class NodalResult:
     pressure: float
     status: NodalStatus = "ok"
     last_rate: float = math.nan
+    diagnostics: tuple[Diagnostic, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -197,16 +204,14 @@ def tubing_outflow(
     14.36
     """
     require_finite("wellhead_pressure", wellhead_pressure, positive=True)
-    # Unit mistakes are reported once here; the traverses' own warnings are silenced.
-    # One level more than usual: the decorator that still accepts ``bottom_temperature``
-    # is a frame of its own (until the warnings find the caller by themselves, #88).
-    check_pressure("wellhead_pressure", wellhead_pressure, stacklevel=4)
-    check_temperature("bottomhole_temperature", bottomhole_temperature, stacklevel=4)
-    check_temperature("surface_temperature", surface_temperature, stacklevel=4)
+    # Unit mistakes are reported once here. What the traverses report is not a warning of
+    # the curve: it goes to a function that collects it (operating_point), if there is one.
+    check_pressure("wellhead_pressure", wellhead_pressure)
+    check_temperature("bottomhole_temperature", bottomhole_temperature)
+    check_temperature("surface_temperature", surface_temperature)
 
     def outflow(rate: float) -> float:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", RodliftWarning)
+        with collect() as said:
             r = pressure_traverse(
                 pipe,
                 fluid,
@@ -218,6 +223,7 @@ def tubing_outflow(
                 method=method,
                 segments=segments,
             )
+        relay(said)
         return r.end_pressure if r.complete else math.nan
 
     return outflow
@@ -298,6 +304,16 @@ def operating_point(
     """
     require_finite("tolerance", tolerance, positive=True)
     require_count("points", points, minimum=2)
+    # What the outflow curve reports at the rates of the search is kept, not warned.
+    with collect() as said:
+        found = _intersection(inflow, outflow, points, tolerance)
+    return replace(found, diagnostics=distinct(said))
+
+
+def _intersection(
+    inflow: InflowPerformance, outflow: Callable[[float], float], points: int, tolerance: float
+) -> NodalResult:
+    """The search of :func:`operating_point`, with its arguments checked."""
     q_max = inflow.max_rate
     agreement = _AGREEMENT_FACTOR * tolerance * inflow.reservoir_pressure
 
@@ -410,6 +426,12 @@ class RodPumpOperatingPoint:
         Intake pressure at which the search ended, Pa: ``intake_pressure`` when a point
         was found, and the pressure at which the delivery jumps past the supply when
         none was. NaN for a result built without it.
+    diagnostics
+        What the simulations of the search reported, each distinct
+        :class:`~rodlift.exceptions.Diagnostic` once, in the order of the search. Only
+        what the simulation returned (``pump``) reported is issued as warnings; the rest
+        is here alone. A search tries intake pressures far from the operating point, so
+        most of it says nothing about the point.
 
     Notes
     -----
@@ -426,6 +448,7 @@ class RodPumpOperatingPoint:
     pump: RodPumpResult
     status: OperatingPointStatus = "ok"
     last_intake_pressure: float = math.nan
+    diagnostics: tuple[Diagnostic, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -551,28 +574,21 @@ surface_temperature, damping_viscosity, points_per_cycle
     The "Designing a rod-pumped well" guide of the documentation works through a
     complete example, from the inflow relationship to the operating point.
     """
-    require_finite("pressure_below_pump", pressure_below_pump)
-    # Unit mistakes are reported once here; the simulations' own warnings are silenced.
-    check_pressure("wellhead_pressure", wellhead_pressure)
-    check_pressure("minimum_intake_pressure", minimum_intake_pressure)
-    check_temperature("pump_temperature", pump_temperature)
-    check_temperature("surface_temperature", surface_temperature)
-    require_finite("minimum_intake_pressure", minimum_intake_pressure, positive=True)
-    if (plunger_clearance is None) != (plunger_length is None):
-        msg = "give both plunger_clearance and plunger_length, or neither"
-        raise InvalidInputError(msg)
-    p_top = inflow.reservoir_pressure - pressure_below_pump
-    if p_top <= minimum_intake_pressure:
-        msg = (
-            "the reservoir pressure less pressure_below_pump is not above the minimum "
-            "intake pressure: the well cannot produce"
-        )
-        raise InvalidInputError(msg)
+    p_top = _checked_top_pressure(
+        inflow,
+        pressure_below_pump=pressure_below_pump,
+        minimum_intake_pressure=minimum_intake_pressure,
+        wellhead_pressure=wellhead_pressure,
+        pump_temperature=pump_temperature,
+        surface_temperature=surface_temperature,
+        plunger=(plunger_clearance, plunger_length),
+    )
     viscosity = damping_viscosity if slippage_viscosity is None else slippage_viscosity
 
+    searched: list[Diagnostic] = []  # what the simulations of the search reported
+
     def pumped(p: float) -> _Trial:
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
+        with collect() as said:
             result = simulate(
                 rods,
                 tubing,
@@ -604,7 +620,10 @@ surface_temperature, damping_viscosity, points_per_cycle
             # the valve spacing that it lacks.
             taken_in = result.respaced_effective_pump_stroke * pump.area / motion.period
             rate = _delivered_rate(result.respaced_liquid_rate, taken_in, slip)
-        return _Trial(p, rate, slip, result, tuple(w.message for w in caught))
+        # Unit mistakes are left out: they were reported above, for the arguments given.
+        ours = tuple(d for d in said if not issubclass(d.category, UnitsWarning))
+        searched.extend(ours)
+        return _Trial(p, rate, slip, result, ours)
 
     def supplied(p: float) -> float:
         return float(inflow.rate(min(p + pressure_below_pump, inflow.reservoir_pressure)))
@@ -614,7 +633,8 @@ surface_temperature, damping_viscosity, points_per_cycle
         if trial.result.status == "pump_tagging" and status != "not_converged":
             # Whatever point the search found, it is of the pump with the spacing it lacks.
             status, messages = "pump_tagging", _warn_about_tagging(trial, status)
-        _repeat_warnings(messages)
+        for category, message in distinct(messages):  # of the simulation returned
+            report(message, category)
         # Without a balance there is no point: only the pressure where the search ended.
         intake = math.nan if status == "not_converged" else trial.pressure
         return RodPumpOperatingPoint(
@@ -625,6 +645,7 @@ surface_temperature, damping_viscosity, points_per_cycle
             pump=trial.result,
             status=status,
             last_intake_pressure=trial.pressure,
+            diagnostics=distinct(searched),
         )
 
     def balanced(trial: _Trial) -> bool:
@@ -662,14 +683,47 @@ surface_temperature, damping_viscosity, points_per_cycle
     # The interval closed on a jump of the delivery instead of a balance.
     if lo.result.status in ("not_pumping", "plunger_not_converged"):
         return point(lo, lo.result.status)
-    warnings.warn(
+    report(
         f"no pump intake pressure balances the pump and the reservoir: at {best.pressure:.6g} "
         f"Pa the pump delivers {best.rate:.4g} m³/s and the reservoir supplies "
         f"{supplied(best.pressure):.4g} m³/s (status 'not_converged')",
         ConvergenceWarning,
-        stacklevel=3,  # the caller of the public (wrapped) function
     )
     return point(best, "not_converged")
+
+
+def _checked_top_pressure(
+    inflow: InflowPerformance,
+    *,
+    pressure_below_pump: float,
+    minimum_intake_pressure: float,
+    wellhead_pressure: float,
+    pump_temperature: float,
+    surface_temperature: float,
+    plunger: tuple[float | None, float | None],
+) -> float:
+    """Check the arguments of :func:`rod_pump_operating_point`.
+
+    Returns the highest intake pressure of the search, Pa: that of the static well.
+    """
+    require_finite("pressure_below_pump", pressure_below_pump)
+    # Unit mistakes are reported once here, and left out of what the simulations report.
+    check_pressure("wellhead_pressure", wellhead_pressure)
+    check_pressure("minimum_intake_pressure", minimum_intake_pressure)
+    check_temperature("pump_temperature", pump_temperature)
+    check_temperature("surface_temperature", surface_temperature)
+    require_finite("minimum_intake_pressure", minimum_intake_pressure, positive=True)
+    if (plunger[0] is None) != (plunger[1] is None):
+        msg = "give both plunger_clearance and plunger_length, or neither"
+        raise InvalidInputError(msg)
+    p_top = inflow.reservoir_pressure - pressure_below_pump
+    if p_top <= minimum_intake_pressure:
+        msg = (
+            "the reservoir pressure less pressure_below_pump is not above the minimum "
+            "intake pressure: the well cannot produce"
+        )
+        raise InvalidInputError(msg)
+    return p_top
 
 
 def _delivered_rate(liquid_rate: float, taken_in: float, slippage: float) -> float:
@@ -700,14 +754,14 @@ class _Trial:
     rate: float  # stock-tank liquid delivered, less slippage, m³/s
     slippage: float
     result: RodPumpResult
-    warnings: tuple[Warning | str, ...]
+    warnings: tuple[Diagnostic, ...]  # what the simulation reported, unit mistakes left out
 
 
 _TAGGING: Final = "the plunger reaches the standing valve"
 """Start of the simulator's warning for a tagging pump, and of the one given here."""
 
 
-def _warn_about_tagging(trial: _Trial, found: OperatingPointStatus) -> tuple[Warning | str, ...]:
+def _warn_about_tagging(trial: _Trial, found: OperatingPointStatus) -> tuple[Diagnostic, ...]:
     """Say that the point returned is that of the pump with the valve spacing it lacks.
 
     ``found`` is the status that the point would have if the pump did not tag. Returns
@@ -718,29 +772,12 @@ def _warn_about_tagging(trial: _Trial, found: OperatingPointStatus) -> tuple[War
         "pumped_off": "which could lift more than the reservoir supplies there",
         "flowing": "through which the well would flow",
     }.get(found, "which balances the reservoir there")
-    warnings.warn(
+    report(
         f"{_TAGGING} at the intake pressure of the point returned, {trial.pressure:.6g} Pa "
         f"(status 'pump_tagging'), and would pass it by {-trial.result.min_valve_spacing:.3g} "
         "m: the pump lacks that much valve spacing (dead_space). The point is that of the "
         f"same pump with the standing valve lower by that distance, {what}; as it is spaced, "
         "the pump cannot run there",
         SimulationWarning,
-        stacklevel=5,  # point() <- rod_pump_operating_point <- its wrapper <- the caller
     )
-    return tuple(m for m in trial.warnings if _TAGGING not in str(m))
-
-
-def _repeat_warnings(messages: tuple[Warning | str, ...]) -> None:
-    """Emit the warnings recorded during the simulation that is returned, once each.
-
-    Unit mistakes are left out: the caller has already reported them for its own
-    arguments.
-    """
-    seen: set[tuple[type, str]] = set()
-    for message in messages:
-        key = (type(message), str(message))
-        if isinstance(message, UnitsWarning) or key in seen:
-            continue
-        seen.add(key)
-        # point() <- rod_pump_operating_point <- its wrapper <- the caller
-        warnings.warn(message, stacklevel=5)
+    return tuple(d for d in trial.warnings if _TAGGING not in d.message)

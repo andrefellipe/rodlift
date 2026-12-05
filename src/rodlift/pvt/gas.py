@@ -25,7 +25,6 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Final, NamedTuple, cast
 
 import numpy as np
@@ -33,6 +32,7 @@ from numpy.typing import NDArray
 
 from rodlift import units
 from rodlift._deprecate import renamed_arguments
+from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
 
@@ -106,7 +106,9 @@ def _hydrocarbon_sg(
     return (sg - _SG_N2 * y_n2 - _SG_CO2 * y_co2 - _SG_H2S * y_h2s) / (1.0 - y_nhc)
 
 
-def _check_hydrocarbon_sg(sg_hc: FloatArray, *, stacklevel: int) -> None:
+def _check_hydrocarbon_sg(
+    sg_hc: FloatArray,
+) -> None:
     """Refuse or report a gas whose hydrocarbon part is lighter than a hydrocarbon.
 
     ``gas_sg`` is the gravity of the whole gas. One who gives the gravity of the
@@ -122,30 +124,30 @@ def _check_hydrocarbon_sg(sg_hc: FloatArray, *, stacklevel: int) -> None:
         raise InvalidInputError(msg)
     light = sg_hc < _MIN_HYDROCARBON_SG
     if np.any(light):
-        warnings.warn(
+        report(
             f"the hydrocarbon part of the gas has a specific gravity of "
             f"{float(np.min(sg_hc[light])):.3g}, below that of methane (0.554), the "
             "lightest hydrocarbon: its pseudo-critical properties are extrapolated. "
             "gas_sg is the specific gravity of the whole gas, with its non-hydrocarbon "
             "components",
             CorrelationRangeWarning,
-            stacklevel=stacklevel,
         )
 
 
 def _check_composition(
-    sg: FloatArray, y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray, *, stacklevel: int
+    sg: FloatArray,
+    y_n2: FloatArray,
+    y_co2: FloatArray,
+    y_h2s: FloatArray,
 ) -> None:
     """Check the fractions of the non-hydrocarbon gases and the hydrocarbons they leave.
 
-    ``stacklevel`` counts from this function, as that of :func:`warnings.warn` does: 2
-    is the line that called it, 3 the line that called its caller. A function of the
-    package that evaluates a gas many times checks it once, here, and then uses
-    :func:`_pseudo_critical` or :func:`_z_factor`.
+    A function of the package that evaluates a gas many times checks it once, here, and
+    then uses :func:`_pseudo_critical` or :func:`_z_factor`.
     """
     _check_fractions(y_n2, y_co2, y_h2s)
     sg_hc = as_array(_hydrocarbon_sg(sg, y_n2, y_co2, y_h2s))
-    _check_hydrocarbon_sg(sg_hc, stacklevel=stacklevel + 1)
+    _check_hydrocarbon_sg(sg_hc)
 
 
 def _pseudo_critical_field(
@@ -221,7 +223,7 @@ def pseudo_critical_properties(
     """
     sg = as_array(gas_sg)
     n2, co2, h2s = as_array(y_n2), as_array(y_co2), as_array(y_h2s)
-    _check_composition(sg, n2, co2, h2s, stacklevel=3)
+    _check_composition(sg, n2, co2, h2s)
     return _pseudo_critical(sg, n2, co2, h2s)
 
 
@@ -379,10 +381,9 @@ def z_factor_dranchuk_abou_kassem(
     # No lower limit on Ppr: every term of the equation beyond z = 1 carries a power of
     # the reduced density, so z -> 1 smoothly as the pressure falls (ideal gas).
     if np.any((tr <= 1.0) | (tr > 3.0) | (pr >= 30.0)):
-        warnings.warn(
+        report(
             "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr <= 3.0, Ppr < 30",
             CorrelationRangeWarning,
-            stacklevel=2,
         )
     c = cast("tuple[FloatArray, ...]", _dak_terms(tr))
 
@@ -407,10 +408,9 @@ def z_factor_dranchuk_abou_kassem(
 
     # A state without a pressure or a temperature has no root to converge to: z is NaN.
     if not np.all((found & converged) | np.isnan(pr) | np.isnan(tr)):
-        warnings.warn(
+        report(
             "Dranchuk-Abou-Kassem z-factor did not converge for some inputs",
             ConvergenceWarning,
-            stacklevel=2,
         )
     z = np.where(found, 0.27 * pr / (rho * tr), np.nan)
     return to_output(z)
@@ -506,7 +506,7 @@ def z_factor(
     """
     sg = as_array(gas_sg)
     n2, co2, h2s = as_array(y_n2), as_array(y_co2), as_array(y_h2s)
-    _check_composition(sg, n2, co2, h2s, stacklevel=3)
+    _check_composition(sg, n2, co2, h2s)
     return _z_factor(as_array(pressure), as_array(temperature), sg, n2, co2, h2s)
 
 

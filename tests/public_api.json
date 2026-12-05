@@ -26,6 +26,24 @@
     "RodliftWarning"
    ]
   },
+  "Diagnostic": {
+   "init": [
+    "category:POSITIONAL_OR_KEYWORD:type[Warning]",
+    "message:POSITIONAL_OR_KEYWORD:str"
+   ],
+   "members": {
+    "count": [
+     "value:POSITIONAL_ONLY:",
+     "-> "
+    ],
+    "index": [
+     "value:POSITIONAL_ONLY:",
+     "start:POSITIONAL_ONLY:=0",
+     "stop:POSITIONAL_ONLY:=9223372036854775807",
+     "-> "
+    ]
+   }
+  },
   "InvalidInputError": {
    "bases": [
     "RodliftError"
@@ -130,16 +148,16 @@
     "roughness:float",
     "inclination:float",
     "pressure:float",
-    "temperature:float",
+    "temperature:float | None",
     "vso:float | None",
     "vsw:float | None",
-    "gas_sg:float",
-    "z:float",
-    "gas_liquid_ratio:float",
-    "liquid_sg_standard:float",
+    "gas_sg:float | None",
+    "z:float | None",
+    "gas_liquid_ratio:float | None",
+    "liquid_sg_standard:float | None",
     "upstream:FlowState | None",
     "downstream:FlowState | None",
-    "segment_length:float",
+    "segment_length:float | None",
     "flow_area:float | None",
     "friction_geometry:float"
    ],
@@ -155,16 +173,16 @@
     "roughness:KEYWORD_ONLY:float=0.0",
     "inclination:KEYWORD_ONLY:float=1.5707963267948966",
     "pressure:KEYWORD_ONLY:float=101325.0",
-    "temperature:KEYWORD_ONLY:float=nan",
+    "temperature:KEYWORD_ONLY:float | None=None",
     "vso:KEYWORD_ONLY:float | None=None",
     "vsw:KEYWORD_ONLY:float | None=None",
-    "gas_sg:KEYWORD_ONLY:float=nan",
-    "z:KEYWORD_ONLY:float=nan",
-    "gas_liquid_ratio:KEYWORD_ONLY:float=nan",
-    "liquid_sg_standard:KEYWORD_ONLY:float=nan",
+    "gas_sg:KEYWORD_ONLY:float | None=None",
+    "z:KEYWORD_ONLY:float | None=None",
+    "gas_liquid_ratio:KEYWORD_ONLY:float | None=None",
+    "liquid_sg_standard:KEYWORD_ONLY:float | None=None",
     "upstream:KEYWORD_ONLY:FlowState | None=None",
     "downstream:KEYWORD_ONLY:FlowState | None=None",
-    "segment_length:KEYWORD_ONLY:float=nan",
+    "segment_length:KEYWORD_ONLY:float | None=None",
     "flow_area:KEYWORD_ONLY:float | None=None",
     "friction_geometry:KEYWORD_ONLY:float=16.0"
    ],
@@ -219,6 +237,10 @@
    "state:POSITIONAL_OR_KEYWORD:rodlift.flow.state.FlowState",
    "method:KEYWORD_ONLY:Literal['poettmann_carpenter', 'baxendell_thomas', 'fancher_brown', 'hagedorn_brown', 'hagedorn_brown_modified', 'beggs_brill', 'beggs_brill_palmer', 'orkiszewski', 'orkiszewski_modified', 'duns_ros', 'chierici', 'aziz_govier_fogarasi', 'pearson', 'mukherjee_brill', 'hasan_kabir', 'dukler', 'dukler_eaton', 'dukler_hughmark', 'dukler_minami', 'eaton', 'lockhart_martinelli', 'olujic', 'guzhov', 'yocum', 'oliemans']='beggs_brill'",
    "-> rodlift.flow.state.GradientResult"
+  ],
+  "required_inputs": [
+   "name:POSITIONAL_OR_KEYWORD:CorrelationName",
+   "-> tuple[str, ...]"
   ],
   "single_phase_gradient": [
    "state:POSITIONAL_OR_KEYWORD:FlowState",
@@ -286,6 +308,10 @@
   "get_correlation": [
    "name:POSITIONAL_OR_KEYWORD:str",
    "-> CorrelationFunction"
+  ],
+  "required_inputs": [
+   "name:POSITIONAL_OR_KEYWORD:CorrelationName",
+   "-> tuple[str, ...]"
   ]
  },
  "rodlift.flow.correlations.aziz_govier_fogarasi": {
@@ -604,16 +630,16 @@
     "roughness:float",
     "inclination:float",
     "pressure:float",
-    "temperature:float",
+    "temperature:float | None",
     "vso:float | None",
     "vsw:float | None",
-    "gas_sg:float",
-    "z:float",
-    "gas_liquid_ratio:float",
-    "liquid_sg_standard:float",
+    "gas_sg:float | None",
+    "z:float | None",
+    "gas_liquid_ratio:float | None",
+    "liquid_sg_standard:float | None",
     "upstream:FlowState | None",
     "downstream:FlowState | None",
-    "segment_length:float",
+    "segment_length:float | None",
     "flow_area:float | None",
     "friction_geometry:float"
    ],
@@ -629,16 +655,16 @@
     "roughness:KEYWORD_ONLY:float=0.0",
     "inclination:KEYWORD_ONLY:float=1.5707963267948966",
     "pressure:KEYWORD_ONLY:float=101325.0",
-    "temperature:KEYWORD_ONLY:float=nan",
+    "temperature:KEYWORD_ONLY:float | None=None",
     "vso:KEYWORD_ONLY:float | None=None",
     "vsw:KEYWORD_ONLY:float | None=None",
-    "gas_sg:KEYWORD_ONLY:float=nan",
-    "z:KEYWORD_ONLY:float=nan",
-    "gas_liquid_ratio:KEYWORD_ONLY:float=nan",
-    "liquid_sg_standard:KEYWORD_ONLY:float=nan",
+    "gas_sg:KEYWORD_ONLY:float | None=None",
+    "z:KEYWORD_ONLY:float | None=None",
+    "gas_liquid_ratio:KEYWORD_ONLY:float | None=None",
+    "liquid_sg_standard:KEYWORD_ONLY:float | None=None",
     "upstream:KEYWORD_ONLY:FlowState | None=None",
     "downstream:KEYWORD_ONLY:FlowState | None=None",
-    "segment_length:KEYWORD_ONLY:float=nan",
+    "segment_length:KEYWORD_ONLY:float | None=None",
     "flow_area:KEYWORD_ONLY:float | None=None",
     "friction_geometry:KEYWORD_ONLY:float=16.0"
    ],
@@ -877,13 +903,15 @@
     "rate:float",
     "pressure:float",
     "status:NodalStatus",
-    "last_rate:float"
+    "last_rate:float",
+    "diagnostics:tuple[Diagnostic, ...]"
    ],
    "init": [
     "rate:KEYWORD_ONLY:float",
     "pressure:KEYWORD_ONLY:float",
     "status:KEYWORD_ONLY:NodalStatus='ok'",
-    "last_rate:KEYWORD_ONLY:float=nan"
+    "last_rate:KEYWORD_ONLY:float=nan",
+    "diagnostics:KEYWORD_ONLY:tuple[Diagnostic, ...]=tuple"
    ],
    "members": {
     "ok": "property -> bool",
@@ -920,7 +948,8 @@
     "slippage:float",
     "pump:RodPumpResult",
     "status:OperatingPointStatus",
-    "last_intake_pressure:float"
+    "last_intake_pressure:float",
+    "diagnostics:tuple[Diagnostic, ...]"
    ],
    "init": [
     "rate:KEYWORD_ONLY:float",
@@ -929,7 +958,8 @@
     "slippage:KEYWORD_ONLY:float",
     "pump:KEYWORD_ONLY:RodPumpResult",
     "status:KEYWORD_ONLY:OperatingPointStatus='ok'",
-    "last_intake_pressure:KEYWORD_ONLY:float=nan"
+    "last_intake_pressure:KEYWORD_ONLY:float=nan",
+    "diagnostics:KEYWORD_ONLY:tuple[Diagnostic, ...]=tuple"
    ],
    "members": {
     "ok": "property -> bool",

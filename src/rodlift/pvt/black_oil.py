@@ -40,7 +40,7 @@ References
 from __future__ import annotations
 
 import math
-import warnings
+from collections.abc import Iterable
 from dataclasses import KW_ONLY, dataclass, field, fields
 from typing import Final
 
@@ -50,6 +50,7 @@ from rodlift import units
 from rodlift._deprecate import keyword_only_fields
 from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
+from rodlift._report import collect, report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import (
     _P_MAX,
@@ -63,6 +64,7 @@ from rodlift._validate import (
 )
 from rodlift.exceptions import (
     CorrelationRangeWarning,
+    Diagnostic,
     InvalidInputError,
     RodliftError,
     RodliftWarning,
@@ -264,14 +266,13 @@ class PVTTable:
         rising = np.flatnonzero(np.diff(bo) > _TABLE_BO_RISE * bo[:-1])
         if rising.size:
             k = int(rising[0])
-            warnings.warn(
+            report(
                 f"PVTTable.bo rises with pressure above the bubble point, from {bo[k]:.6g} "
                 f"at {pressure[k]:.6g} Pa to {bo[k + 1]:.6g} at {pressure[k + 1]:.6g} Pa. "
                 "Rows above the bubble point are taken as those of the undersaturated oil, "
                 "whose volume factor falls with pressure: check the bubble point and the "
                 "rows, and give the table a row at the bubble point",
                 RodliftWarning,
-                stacklevel=4,  # the wrapper that takes the fields by position is a frame
             )
 
 
@@ -342,6 +343,17 @@ class FluidProperties:
     bg: FloatOrArray
     gas_viscosity: FloatOrArray
     gas_density: FloatOrArray
+
+
+def _pass_on(reports: Iterable[Diagnostic], *, ranges: bool = True) -> None:
+    """Report again, to the caller of the fluid, what its correlations reported.
+
+    Without ``ranges``, all but what they said of their ranges: that is noise for a phase
+    that the fluid does not have, whose properties are there for completeness only.
+    """
+    for said in reports:
+        if ranges or not issubclass(said.category, CorrelationRangeWarning):
+            report(said.message, said.category)
 
 
 _PROPERTY_FIELDS: Final = tuple(f.name for f in fields(FluidProperties))
@@ -480,18 +492,17 @@ class BlackOil:
         if self._produces_gas:
             composition = (as_array(x) for x in (self.gas_sg, *impurities))
             sg_hc = as_array(_gas._hydrocarbon_sg(*composition))
-            _gas._check_hydrocarbon_sg(sg_hc, stacklevel=5)
+            _gas._check_hydrocarbon_sg(sg_hc)
         self._check_viscosity_data()
         if self.pvt_table is not None:
             tab = self.pvt_table
             rs_b = float(interp1(tab.bubble_point, tab.pressure, tab.rs))
             if abs(rs_b - self.gor) > _TABLE_GOR_TOLERANCE * max(rs_b, self.gor):
-                warnings.warn(
+                report(
                     f"the PVT table gives Rs = {rs_b:.6g} m³/m³ at its bubble point but "
                     f"the producing GOR is {self.gor:.6g} m³/m³; Rs is limited to the "
                     "range from 0 to the producing GOR",
                     RodliftWarning,
-                    stacklevel=4,
                 )
 
     def _check_viscosity_data(self) -> None:
@@ -616,8 +627,6 @@ class BlackOil:
         t: FloatArray,
         rs: FloatArray | float,
         undersaturated: bool,
-        *,
-        stacklevel: int,
     ) -> tuple[FloatArray, FloatArray]:
         """Compressibility of an undersaturated oil and its integral from ``reference``.
 
@@ -627,13 +636,11 @@ class BlackOil:
         ``reference``): the volume factor at ``p`` is that at ``reference`` times
         ``exp(−integral)``. The law is that of
         :func:`rodlift.pvt.oil._undersaturated_compression`. It is evaluated everywhere,
-        but it only matters above the bubble point: the range warnings of the correlation
-        are re-issued only if ``undersaturated`` (some state is). ``stacklevel`` is the
-        one that points at the caller of :meth:`properties`. The pump chamber compresses
-        its oil with this method too.
+        but it only matters above the bubble point: what the correlation reports of its
+        range is passed on only if ``undersaturated`` (some state is). The pump chamber
+        compresses its oil with this method too.
         """
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always", CorrelationRangeWarning)
+        with collect() as said:
             co, integral = _oil._undersaturated_compression(
                 p,
                 reference,
@@ -646,17 +653,19 @@ class BlackOil:
                 separator=self.separator,
             )
         if undersaturated:
-            for w in caught:
-                warnings.warn(w.message, w.category, stacklevel=stacklevel)
+            _pass_on(said)
         return co, integral
 
     def _rs_bo_table(
-        self, tab: PVTTable, p: FloatArray, t: FloatArray, pb: FloatArray, *, stacklevel: int = 5
+        self,
+        tab: PVTTable,
+        p: FloatArray,
+        t: FloatArray,
+        pb: FloatArray,
     ) -> tuple[FloatArray, ...]:
         """Rs, Bo and co from laboratory data (see :class:`PVTTable`).
 
-        ``stacklevel`` is the one that points at the caller of :meth:`properties`. The
-        pump chamber takes the Bo of an oil admitted above the bubble point from here.
+        The pump chamber takes the Bo of an oil admitted above the bubble point from here.
         """
         saturated = p < pb
         # Rs is held at its bubble-point value, within what the fluid produces.
@@ -668,9 +677,7 @@ class BlackOil:
         measured = np.minimum(p, p_top)
         bo_top = interp1(measured, tab.pressure, tab.bo)
         rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
-        co, compression = self._undersaturated_co(
-            p, p_top, pb, t, rs_b, bool(np.any(beyond)), stacklevel=stacklevel
-        )
+        co, compression = self._undersaturated_co(p, p_top, pb, t, rs_b, bool(np.any(beyond)))
         bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
         # Up to the last row the oil follows the measured volumes, and its
         # compressibility is their slope; the correlation's is that of ``bo`` beyond.
@@ -707,9 +714,7 @@ class BlackOil:
                 rs_sat, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
             )
         )
-        co, compression = self._undersaturated_co(
-            p, pb, pb, t, self.gor, bool(np.any(~saturated)), stacklevel=4
-        )
+        co, compression = self._undersaturated_co(p, pb, pb, t, self.gor, bool(np.any(~saturated)))
         bob = as_array(
             _oil.saturated_oil_fvf(
                 self.gor, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
@@ -798,47 +803,34 @@ class BlackOil:
     def _oil_viscosity(
         self, p: FloatArray, t: FloatArray, pb: FloatArray, rs: FloatArray
     ) -> tuple[FloatArray, FloatArray]:
-        """Dead-oil and in-situ oil viscosity.
-
-        The range warnings of the correlations are issued again from here, so that they
-        point at the caller of :meth:`properties` and not into the package.
-        """
+        """Dead-oil and in-situ oil viscosity."""
         c = self.correlations
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always", CorrelationRangeWarning)
-            mu_od = as_array(
-                _oil.dead_oil_viscosity(
-                    t,
-                    self.api,
-                    method=c.dead_oil_viscosity,
-                    pour_point=self.pour_point,
-                    reference=self.viscosity_reference,
-                    kinematic=self.viscosity_reference_kinematic,
-                )
+        mu_od = as_array(
+            _oil.dead_oil_viscosity(
+                t,
+                self.api,
+                method=c.dead_oil_viscosity,
+                pour_point=self.pour_point,
+                reference=self.viscosity_reference,
+                kinematic=self.viscosity_reference_kinematic,
             )
-            mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
-            mu = as_array(
-                _oil.undersaturated_oil_viscosity(
-                    mu_sat, p, pb, method=c.undersaturated_oil_viscosity
-                )
-            )
-        for w in caught:
-            warnings.warn(w.message, w.category, stacklevel=3)
+        )
+        mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
+        mu = as_array(
+            _oil.undersaturated_oil_viscosity(mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
+        )
         return mu_od, mu
 
     def _water_viscosity(self, t: FloatArray) -> FloatArray:
         """Water viscosity.
 
-        Its range warning is issued again from here, so that it points at the caller of
-        :meth:`properties`. A fluid without water says nothing: its water is reported
-        for completeness only.
+        A fluid without water says nothing of the range of the correlation: its water is
+        reported for completeness only.
         """
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always", CorrelationRangeWarning)
+        with collect() as said:
             mu_w = as_array(_water.water_viscosity(t, self.water_sg))
         if self.water_cut > 0.0:
-            for w in caught:
-                warnings.warn(w.message, w.category, stacklevel=3)
+            _pass_on(said)
         return mu_w
 
     # ------------------------------------------------------------------ #
@@ -871,11 +863,11 @@ class BlackOil:
 
         Returns None for :meth:`properties` to take over, where it has more to do than
         to compute: a subclass, which may have changed any part of what it does, a PVT
-        table, a pressure or a temperature that it refuses or reports,
-        a warning that it issues from its own lines (a chart read beyond its end, the
-        z-factor outside its range), an error, or a property that is not finite. The
-        warnings that it issues at the line of its caller, those of the compressibility
-        and of the viscosities, are issued here in the same way.
+        table, a pressure or a temperature that it refuses or reports, something to
+        report other than the ranges of the compressibility and of the viscosities (a
+        chart read beyond its end, the z-factor outside its range), an error, or a
+        property that is not finite. What it reports of those ranges is reported here
+        in the same way.
         """
         if type(self) is not BlackOil or self.pvt_table is not None:
             return None
@@ -885,10 +877,11 @@ class BlackOil:
         p_f = p / units.PSI  # psia
         t_f = t * 1.8 - 459.67  # °F
         try:
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always", CorrelationRangeWarning)
+            # Where NumPy would warn of a float (a division by zero, an overflow, a power
+            # that is not real), it raises here, and the state is left to properties.
+            with collect() as caught, np.errstate(divide="raise", over="raise", invalid="raise"):
                 pb, rs_sat = self._single_saturation(p, t_f)
-                if caught:  # issued by properties from its own lines, or not at all
+                if caught:  # for properties to report, or not at all
                     return None
                 pb_f = pb / units.PSI
                 rs, bo, co = self._single_oil_volume(p, pb, t_f, rs_sat)
@@ -908,12 +901,14 @@ class BlackOil:
         if not math.isfinite(sum(values[:3]) + sum(values[4:])) or (math.isnan(co) is not (p < pb)):
             return None
         if caught:
-            # Those of the oil are not issued for water alone, nor that of the water
-            # viscosity without water; anything later is not issued from this line.
+            # Those of the oil are not reported for water alone, nor that of the water
+            # viscosity without water; anything later, or of another kind, is left to
+            # properties.
             if len(caught) > from_water or (from_oil and not self._produces_oil):
                 return None
-            for w in caught[: from_water if self.water_cut > 0.0 else from_oil]:
-                warnings.warn(w.message, w.category, stacklevel=3)
+            if any(said.category is not CorrelationRangeWarning for said in caught):
+                return None
+            _pass_on(caught[: from_water if self.water_cut > 0.0 else from_oil])
         return FluidProperties(**dict(zip(_PROPERTY_FIELDS, values, strict=True)))
 
     def _single_saturation(self, p: float, t_f: float) -> tuple[float, float]:
@@ -964,12 +959,9 @@ class BlackOil:
             pour_point=self.pour_point,
             reference=self.viscosity_reference,
             kinematic=self.viscosity_reference_kinematic,
-            stacklevel=2,
         )
         mu_od = cp * float(dead)
-        live = _oil._live_viscosity_field(
-            c.live_oil_viscosity, mu_od / cp, rs / units.SCF_PER_STB, stacklevel=2
-        )
+        live = _oil._live_viscosity_field(c.live_oil_viscosity, mu_od / cp, rs / units.SCF_PER_STB)
         mu_sat = cp * float(live)
         above = _oil._undersaturated_viscosity_field(
             c.undersaturated_oil_viscosity, mu_sat / cp, p_f, pb_f
@@ -980,7 +972,7 @@ class BlackOil:
         """Gas in solution (m³/m³), volume factor and viscosity (Pa·s) of the water."""
         fw = self.water_cut
         salt = float(_water._salt_percent(self.water_sg))
-        mu_w = units.CP * float(_water._viscosity_field(t_f, salt, stacklevel=2))
+        mu_w = units.CP * float(_water._viscosity_field(t_f, salt))
         if fw <= 0.0:
             return 0.0, 1.0, mu_w
         rw = _water._solubility_point(p_f, t_f, 1.0e4 * salt) * units.SCF_PER_STB
@@ -1029,7 +1021,6 @@ class BlackOil:
                 floor=state[6],
                 method=self.correlations.oil_compressibility,
                 separator=self.separator,
-                stacklevel=2,
             )
             live, lowest = float(c_l[0]), float(low_l[0])
             w = (pb - _oil._P_ATM_PSI) / (lowest - _oil._P_ATM_PSI)
@@ -1153,14 +1144,12 @@ class BlackOil:
             p = np.where(missing, p.ravel()[given], p)
             t = np.where(missing, t.ravel()[given], t)
 
-        with warnings.catch_warnings():
-            if not self._produces_oil:
-                # Water alone: the oil is reported for completeness only, and the range
-                # warnings of its correlations are noise.
-                warnings.simplefilter("ignore", CorrelationRangeWarning)
+        with collect() as said:
             pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
             rs, bo, co = self._rs_bo(p, t, pb)
             mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
+        # Water alone: the oil is reported for completeness only.
+        _pass_on(said, ranges=self._produces_oil)
 
         # Water
         fw = self.water_cut
@@ -1183,14 +1172,13 @@ class BlackOil:
             sggd = sggf.copy()
 
         # Free gas
-        with warnings.catch_warnings():
-            if not self._produces_gas:
-                # No gas: its properties are reported for completeness only, and their
-                # range warnings (thousands per simulation of a dead liquid) are noise.
-                warnings.simplefilter("ignore", CorrelationRangeWarning)
+        with collect() as said:
             # The composition was checked when the fluid was created.
             inert = (as_array(self.y_n2), as_array(self.y_co2), as_array(self.y_h2s))
             z = as_array(_gas._z_factor(p, t, sggf, *inert))
+        # No gas: its properties are reported for completeness only, and what they say of
+        # their ranges (thousands of times in a simulation of a dead liquid) is noise.
+        _pass_on(said, ranges=self._produces_gas)
         bg = as_array(_gas.gas_fvf(p, t, z))
         mu_g = as_array(_gas.gas_viscosity_lee(p, t, sggf, z))
         rho_g = as_array(_gas.gas_density(p, t, sggf, z))

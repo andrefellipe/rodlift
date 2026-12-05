@@ -57,12 +57,12 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Final
 
 import numpy as np
 
 from rodlift._interp import interp2
+from rodlift._report import report
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
@@ -167,7 +167,7 @@ def eaton(state: FlowState) -> GradientResult:
     s = to_field(state)
     if not _D_FT[0] * (1.0 - _D_SLACK) <= s.d <= _D_FT[-1] * (1.0 + _D_SLACK):
         # The same text for every state, so that a traverse says it once.
-        warnings.warn(_OUTSIDE_DIAMETERS, CorrelationRangeWarning, stacklevel=3)
+        report(_OUTSIDE_DIAMETERS, CorrelationRangeWarning)
     hl = _holdup(s)
     wm = s.wl + s.wg
     q_m = s.wg / s.rho_g + s.wl / s.rho_l  # ft³/s
@@ -175,29 +175,26 @@ def eaton(state: FlowState) -> GradientResult:
     x = _ABSCISSA_COEF * math.sqrt(s.wg * wm) / (s.mu_g * float(s.d**2.25))
     log_x = math.log10(x)
     if log_x < _LOG_X[0]:
-        warnings.warn(
+        report(
             f"Eaton friction-chart abscissa {x:.4g} is below the chart, which starts at 4000; "
             "using the friction factor of the homogeneous mixture",
             CorrelationRangeWarning,
-            stacklevel=3,
         )
         f = moody_friction_factor(s.re_ns, s.ed)
     else:
         if log_x > _LOG_X[-1]:
-            warnings.warn(
+            report(
                 f"Eaton friction-chart abscissa {x:.4g} is above the chart, which ends at 2e6; "
                 "using the end of the curve",
                 CorrelationRangeWarning,
-                stacklevel=3,
             )
             log_x = float(_LOG_X[-1])
         elif x < _X_CURVES:
             # The same text for every state, so that a traverse says it once.
-            warnings.warn(
+            report(
                 "Eaton's friction chart is used on its straight line (abscissa below 7e4), "
                 "where its friction factors are reported to be too high (Brill & Beggs 1991)",
                 CorrelationRangeWarning,
-                stacklevel=3,
             )
         d_chart = min(max(s.d, float(_D_FT[0])), float(_D_FT[-1]))
         log_f = float(interp2(d_chart, log_x, _D_FT, _LOG_X, _LOG_F))

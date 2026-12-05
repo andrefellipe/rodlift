@@ -51,9 +51,9 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Final
 
+from rodlift._report import report
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import FieldGradient, to_field, to_result
 from rodlift.flow.correlations._common import two_phase
@@ -111,11 +111,10 @@ def lockhart_martinelli(state: FlowState) -> GradientResult:
     if _X_MIN <= x <= _X_MAX:
         friction = _phi_l2(curve, x) * dp_l
     else:
-        warnings.warn(
+        report(
             f"Martinelli parameter X = {x:.4g} is outside the Lockhart & Martinelli chart "
             "(0.01 to 100); the multiplier is continued from the end of the curve towards 1",
             CorrelationRangeWarning,
-            stacklevel=2,
         )
         # φ_L² (dp/dL)_L with φ_L² = 1 + C/X + 1/X², which is the same at both ends.
         c = _chisholm_constant(curve, _X_MAX if x > _X_MAX else _X_MIN)

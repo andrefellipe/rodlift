@@ -104,6 +104,7 @@ edit it.
       `CorrelationRangeWarning` outside the range the method was developed for,
       `UnitsWarning` for values that look like the wrong units, and
       `ConvergenceWarning` when an iteration stops early. Do not clip inputs silently.
+      The warning is a call of `report` ([Warnings](#warnings)).
 - [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
       signatures.
 - [ ] **Document.** Every public function and class has a numpydoc docstring with the
@@ -228,6 +229,28 @@ Do not let a wrapped line begin with a list marker, such as `1. ` after a senten
 ends in "from 0 to". Other forms are rendered too, as something else: the nested items
 one level up, or the following items inside the nested list. `mkdocs build --strict`
 fails when the lists of a page do not come out as they are written (`mkdocs_hooks.py`).
+
+### Warnings
+
+A function that has something to say about its result calls
+`rodlift._report.report(message, category)`. It does not call `warnings.warn`, count a
+`stacklevel` or change the warning filters: a test fails on any of them.
+
+- `report` issues the warning at the first line outside rodlift, found by walking the
+  stack. A helper or a wrapper more between your function and the user changes nothing.
+- A function that runs other functions of rodlift many times wraps them in
+  `with collect() as said:`. What they report then goes to the list `said` and is not a
+  warning; the function passes on what concerns its own result, once, with `report`.
+  `pressure_traverse` does this for the hundreds of states of a march, and
+  `rod_pump_operating_point` for the simulations of its search, whose reports it also
+  keeps in the `diagnostics` of the result.
+- The list belongs to the context of the call (`contextvars`), so threads and tasks do
+  not see each other's warnings. A filter of `warnings` is process-wide, which is why
+  the package does not touch them.
+- Write one fixed text for a condition that many states of a calculation share (not the
+  value at each state), so that a traverse says it once.
+
+A test of a warning checks its place too: `assert [w.filename for w in record] == [__file__]`.
 
 ### Changing the public API
 
