@@ -79,7 +79,7 @@ class PipeSection:
                 f"{self.inner_string_diameter!r} in a pipe of {self.diameter!r}"
             )
             raise InvalidInputError(msg)
-        require_finite("inner_string_eccentricity", self.inner_string_eccentricity)
+        require_number("inner_string_eccentricity", self.inner_string_eccentricity)
         if not 0.0 <= self.inner_string_eccentricity <= 1.0:
             msg = (
                 "inner_string_eccentricity is 0 for a string on the axis of the pipe and 1 "
