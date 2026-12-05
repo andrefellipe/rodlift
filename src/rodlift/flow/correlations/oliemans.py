@@ -28,9 +28,9 @@ import math
 
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, to_field, to_result
 from rodlift.flow.correlations._common import two_phase
-from rodlift.flow.correlations.dukler import holdup_elevation
+from rodlift.flow.correlations.dukler import _holdup_elevation
 from rodlift.flow.friction import moody_friction_factor
-from rodlift.flow.holdup import FIELD_METHODS
+from rodlift.flow.holdup import _FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["oliemans"]
@@ -44,7 +44,7 @@ def oliemans(state: FlowState) -> GradientResult:
     """
     s = to_field(state)
     lam = s.lam
-    hl = FIELD_METHODS["lockhart_martinelli"](s)
+    hl = _FIELD_METHODS["lockhart_martinelli"](s)
     core = 1.0 - (hl - lam)  # flowing fraction of the cross-section
     g = (s.wl + s.wg) / (core * s.area)
     d_eff = math.sqrt(core) * s.d
@@ -53,5 +53,5 @@ def oliemans(state: FlowState) -> GradientResult:
     re = RE_FIELD * d_eff * g / mu
     f = moody_friction_factor(re, s.eps / d_eff)
     friction = f * g**2 / (2.0 * GC * d_eff * rho) / 144.0
-    elevation = holdup_elevation(s, hl)
+    elevation = _holdup_elevation(s, hl)
     return to_result(FieldGradient(friction, elevation, 0.0, hl, FlowRegime.UNKNOWN))

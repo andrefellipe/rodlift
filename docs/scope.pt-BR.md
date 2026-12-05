@@ -456,6 +456,10 @@ mostra, método por método, como cada um foi conferido.
 
 ## Estabilidade da API
 
+A API pública é o que a [referência da API](api/units.md) mostra: os nomes que um módulo
+lista no seu `__all__`. Um nome que não está lá é privado, mesmo sem o sublinhado
+inicial, e pode mudar em qualquer versão.
+
 Até a versão 1.0, o rodlift ainda pode renomear ou remover funções e argumentos
 públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo menos uma
 versão e emite um `DeprecationWarning` que indica o substituto, e a mudança é listada em

@@ -26,7 +26,7 @@ from typing import Final
 from rodlift import units
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import duns_ros_mist, require_lighter_gas, two_phase
-from rodlift.flow.correlations.orkiszewski import interpolate_transition
+from rodlift.flow.correlations.orkiszewski import _interpolate_transition
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -99,7 +99,7 @@ def _aziz(s: FieldState) -> FieldGradient:
         return _slug(s)
     if nx < n3:
         # As in the authors' program: the kinetic term only in mist flow.
-        g = interpolate_transition(_slug(s), duns_ros_mist(s), (n3 - nx) / (n3 - n2))
+        g = _interpolate_transition(_slug(s), duns_ros_mist(s), (n3 - nx) / (n3 - n2))
         return dataclasses.replace(g, acceleration=0.0, critical_flow=False)
     return duns_ros_mist(s)
 

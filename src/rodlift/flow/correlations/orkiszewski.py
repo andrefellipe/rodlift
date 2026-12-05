@@ -78,7 +78,7 @@ _RATIO_TOL: Final = 0.01
 _MAX_ITER: Final = 20
 
 
-def bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chierici"]) -> float:
+def _bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chierici"]) -> float:
     """Taylor-bubble rise velocity v_b in slug flow, ft/s (internal, shared).
 
     ``v_b = C1 C2 sqrt(g d)`` with C1 and C2 from the Griffith & Wallis charts
@@ -177,7 +177,7 @@ def _distribution_coefficient(s: FieldState, *, modified: bool = False) -> float
 
 def _slug(s: FieldState, *, modified: bool = False) -> FieldGradient:
     require_lighter_gas(s, "Orkiszewski slug flow")
-    vb = bubble_rise_velocity(s, "orkiszewski")
+    vb = _bubble_rise_velocity(s, "orkiszewski")
     vm = s.vm
     gamma = _distribution_coefficient(s, modified=modified)
     if vm <= 10.0:
@@ -207,7 +207,7 @@ def _slug(s: FieldState, *, modified: bool = False) -> FieldGradient:
     return FieldGradient(friction, elevation, 0.0, hl, FlowRegime.SLUG)
 
 
-def interpolate_transition(
+def _interpolate_transition(
     slug: FieldGradient, mist: FieldGradient, weight: float
 ) -> FieldGradient:
     """Linear interpolation ``weight * slug + (1 - weight) * mist`` (internal, shared)."""
@@ -234,7 +234,7 @@ def _orkiszewski(s: FieldState, *, modified: bool = False) -> FieldGradient:
         slug = _slug(s, modified=modified)
         # Mist gradient with the gas density scaled to the mist boundary [DunsRos1963]_.
         mist = duns_ros_mist(dataclasses.replace(s, rho_g=s.rho_g * ngv / lm))
-        return interpolate_transition(slug, mist, (lm - ngv) / (lm - ls))
+        return _interpolate_transition(slug, mist, (lm - ngv) / (lm - ls))
     if s.vsg / vm <= lb:
         return griffith_bubble(s)
     return _slug(s, modified=modified)

@@ -426,6 +426,10 @@ each one has been checked.
 
 ## Stability of the API
 
+The public API is what the [API reference](api/units.md) shows: the names that a module
+lists in its `__all__`. A name that is not there is private, also when it has no leading
+underscore, and can change in any release.
+
 Until 1.0, rodlift may still rename or remove public functions and arguments, but never
 silently: the old name keeps working for at least one release and emits a
 `DeprecationWarning` that names the replacement, and the change is listed under

@@ -140,13 +140,13 @@ def test_beggs_brill_distributed_holdup() -> None:
 
 def test_minami_brill_equation_and_eaton_group() -> None:
     s = _state()
-    z = hu.eaton_abscissa(to_field(s))
+    z = hu._eaton_abscissa(to_field(s))
     assert hu.minami_brill(s) == pytest.approx(
         1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374)), rel=1e-14
     )
     # Eaton group limited to [0.001, 10]
-    assert hu.eaton_abscissa(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
-    assert hu.eaton_abscissa(to_field(_state(vsl=20.0, vsg=1e-3))) == 10.0
+    assert hu._eaton_abscissa(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
+    assert hu._eaton_abscissa(to_field(_state(vsl=20.0, vsg=1e-3))) == 10.0
     # Eaton chart end points
     assert hu.eaton(_state(vsl=1e-4, vsg=50.0)) == pytest.approx(0.0091)
     assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
@@ -159,16 +159,16 @@ def test_minami_brill_goes_on_to_a_full_pipe() -> None:
     however little gas flows.
     """
     s = _state(vsl=2.0, vsg=0.002)
-    z = hu.eaton_group(to_field(s))
+    z = hu._eaton_group(to_field(s))
     assert z > 100.0
-    assert hu.eaton_abscissa(to_field(s)) == 10.0
+    assert hu._eaton_abscissa(to_field(s)) == 10.0
     expected = 1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
     assert hu.minami_brill(s) == pytest.approx(expected, rel=1e-14)
     assert 0.9999 < hu.minami_brill(s) < 1.0
     at_the_end_of_the_chart = 1.0 - math.exp(-(((math.log(10.0) + 9.21) / 8.7115) ** 4.3374))
     assert at_the_end_of_the_chart == pytest.approx(0.965, abs=5e-4)
     # The start of the chart still bounds the group: the equation needs ln Z > -9.21.
-    assert hu.eaton_group(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
+    assert hu._eaton_group(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
 
 
 @settings(max_examples=300, deadline=None)
@@ -319,7 +319,7 @@ def test_dukler_variants_use_their_holdup() -> None:
 def test_lockhart_martinelli_multiplier_exceeds_one() -> None:
     s = _state(0.6, 3.0)
     r = get_correlation("lockhart_martinelli")(s)
-    _, dp_l, _, _ = hu.martinelli_parameter(to_field(s))
+    _, dp_l, _, _ = hu._martinelli_parameter(to_field(s))
     single = dp_l * u.PSI / u.FT / 144.0  # superficial-liquid gradient, Pa/m
     assert r.friction > single
     assert r.acceleration == 0.0
@@ -431,7 +431,7 @@ def test_lockhart_martinelli_multipliers_fall_to_one_with_their_own_phase(
 def test_lockhart_martinelli_with_both_phases_viscous() -> None:
     """A slow flow of oil and gas near atmospheric pressure: the viscous-viscous curve at X = 10."""
     s = _state(0.018, 0.12, mu_l=0.01, rho_g=1.2)
-    x, dp_l, re_l, re_g = hu.martinelli_parameter(to_field(s))
+    x, dp_l, re_l, re_g = hu._martinelli_parameter(to_field(s))
     assert re_l < lm._RE_VISCOUS
     assert re_g < lm._RE_VISCOUS
     assert x == pytest.approx(10.0, rel=1e-6)  # laminar: X² = μ_L v_sL / (μ_g v_sg)
@@ -444,7 +444,7 @@ def test_lockhart_martinelli_with_both_phases_viscous() -> None:
 
 def test_lockhart_martinelli_inside_chart_does_not_warn() -> None:
     s = _state(0.6, 3.0)
-    x, *_ = hu.martinelli_parameter(to_field(s))
+    x, *_ = hu._martinelli_parameter(to_field(s))
     assert 0.01 < x < 10.0
     get_correlation("lockhart_martinelli")(s)  # warnings are errors in the test suite
 
@@ -454,7 +454,7 @@ def test_lockhart_martinelli_inside_chart_does_not_warn() -> None:
 # --------------------------------------------------------------------------- #
 def _alone(s: FlowState) -> tuple[float, float]:
     """Friction gradient of the liquid and of the gas flowing alone in the pipe, Pa/m."""
-    dp_l, dp_g, _, _ = hu.superficial_gradients(to_field(s))
+    dp_l, dp_g, _, _ = hu._superficial_gradients(to_field(s))
     k = u.PSI / u.FT / 144.0
     return dp_l * k, dp_g * k
 
@@ -475,7 +475,7 @@ def _vsg_where(
 
 
 def _martinelli_x(s: FlowState) -> float:
-    x, *_ = hu.martinelli_parameter(to_field(s))
+    x, *_ = hu._martinelli_parameter(to_field(s))
     return x
 
 
@@ -498,7 +498,7 @@ def test_lockhart_martinelli_is_continued_beyond_the_chart(
 ) -> None:
     """Chisholm's form, φ_L² = 1 + C/X + 1/X², from the end of the chart (#73)."""
     s = _state(vsl, vsg)
-    x, _, re_l, re_g = hu.martinelli_parameter(to_field(s))
+    x, _, re_l, re_g = hu._martinelli_parameter(to_field(s))
     assert (re_l > lm._RE_VISCOUS, re_g > lm._RE_VISCOUS) == curve
     liquid_end = x_end == 100.0
     assert x > x_end if liquid_end else x < x_end

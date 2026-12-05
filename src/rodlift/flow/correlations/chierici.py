@@ -36,7 +36,7 @@ from rodlift.flow._field import (
     to_result,
 )
 from rodlift.flow.correlations._common import griffith_bubble, two_phase
-from rodlift.flow.correlations.orkiszewski import bubble_rise_velocity
+from rodlift.flow.correlations.orkiszewski import _bubble_rise_velocity
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -62,7 +62,7 @@ def _accelerate(g: FieldGradient, s: FieldState) -> FieldGradient:
 
 def _slug(s: FieldState) -> FieldGradient:
     """Slug-froth flow, Eqs. 12-15 and 18 (acceleration added by the caller)."""
-    vb = bubble_rise_velocity(s, "chierici")
+    vb = _bubble_rise_velocity(s, "chierici")
     hl = 1.0 - s.vsg / (s.vm + vb)
     rho_s = s.rho_l * hl + s.rho_g * (1.0 - hl)
     rel = RE_FIELD * s.rho_l * s.d * s.vm / s.mu_l

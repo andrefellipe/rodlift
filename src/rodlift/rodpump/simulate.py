@@ -91,8 +91,8 @@ __all__ = [
 RodPumpStatus: TypeAlias = Literal[
     "ok", "pump_tagging", "not_pumping", "plunger_not_converged", "under_resolved"
 ]
-G: float = 9.80665
-P_ATM: float = units.P_STANDARD
+_G: float = 9.80665
+_P_ATM: float = units.P_STANDARD
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -685,9 +685,9 @@ class _RodModel:
         p_col = [pd]
         for sec in self.secs:
             p_col.append(p_col[-1] - (pd - wellhead_pressure) * sec.length / self.db)
-        static = [-(pd - P_ATM) * self.area[0]]
+        static = [-(pd - _P_ATM) * self.area[0]]
         for k in range(1, len(self.secs)):
-            shoulder = (p_col[k] - P_ATM) * (self.area[k] - self.area[k - 1])
+            shoulder = (p_col[k] - _P_ATM) * (self.area[k] - self.area[k - 1])
             static.append(static[-1] - shoulder)
         return p_col, static
 
@@ -887,7 +887,7 @@ class _RodModel:
             self.ror * a * weight_factor * sec.length
             for a, sec in zip(self.area, self.secs, strict=True)
         )
-        return mass * G - (self.p_col[-1] - P_ATM) * (a_pr - self.area[-1])
+        return mass * _G - (self.p_col[-1] - _P_ATM) * (a_pr - self.area[-1])
 
     def profiles(self, weight_factor: float) -> dict[str, FloatArray]:
         """Load and stress envelopes along the string (pump end first).
@@ -902,7 +902,7 @@ class _RodModel:
         for k in range(ns):
             span = self.edges[k + 1] - self.edges[k]
             weight_below.append(
-                weight_below[-1] + self.ror * self.area[k] * weight_factor * span * G
+                weight_below[-1] + self.ror * self.area[k] * weight_factor * span * _G
             )
         height: list[float] = []
         lo: list[float] = []
@@ -911,7 +911,7 @@ class _RodModel:
 
         def add(x: float, k: int, low: float, high: float) -> None:
             weight = (
-                weight_below[k] + self.ror * self.area[k] * weight_factor * (x - self.edges[k]) * G
+                weight_below[k] + self.ror * self.area[k] * weight_factor * (x - self.edges[k]) * _G
             )
             height.append(x)
             lo.append(low + self.static[k] + weight)
@@ -941,7 +941,7 @@ class _RodModel:
         # exactly (the pressure is written so that it is pd itself there), and it is
         # continuous across a change of diameter.
         p_top = self.p_col[-1]
-        pressure = self.pd - P_ATM - (self.pd - p_top) * x / self.db
+        pressure = self.pd - _P_ATM - (self.pd - p_top) * x / self.db
         return {
             "depth": depth,
             "min_load": low,

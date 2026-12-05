@@ -53,13 +53,13 @@ from rodlift.flow._field import (
 )
 from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import smooth_pipe_fanning
-from rodlift.flow.holdup import FIELD_METHODS
+from rodlift.flow.holdup import _FIELD_METHODS
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["dukler", "dukler_eaton", "dukler_hughmark", "dukler_minami"]
 
 
-def segment_ends(state: FlowState) -> tuple[FieldState, FieldState, float] | None:
+def _segment_ends(state: FlowState) -> tuple[FieldState, FieldState, float] | None:
     """Upstream and downstream end states (field units) and segment length, ft (internal).
 
     A missing end is replaced by the mid-segment state over half the segment length.
@@ -79,7 +79,7 @@ def segment_ends(state: FlowState) -> tuple[FieldState, FieldState, float] | Non
     return up_f, down_f, length / units.FT
 
 
-def holdup_elevation(s: FieldState, hl: float) -> float:
+def _holdup_elevation(s: FieldState, hl: float) -> float:
     """Hydrostatic gradient, psi/ft, from the slip mixture density (internal)."""
     return (s.rho_l * hl + s.rho_g * (1.0 - hl)) * math.sin(s.theta) / 144.0
 
@@ -89,7 +89,7 @@ def _two_phase_holdup(s: FieldState, method: str) -> float:
 
     The slip density and the momentum flux divide by ``H_L`` and ``1 - H_L``.
     """
-    hl = FIELD_METHODS[method](s)
+    hl = _FIELD_METHODS[method](s)
     if not 0.0 < hl < 1.0:
         msg = (
             f"Dukler method cannot be evaluated: the {method} holdup correlation gives "
@@ -113,7 +113,7 @@ def _momentum_flux(s: FieldState, method: str) -> float:
 
 def _acceleration(state: FlowState, method: str) -> float:
     """Dukler's acceleration gradient, psi/ft (zero without segment-end states)."""
-    ends = segment_ends(state)
+    ends = _segment_ends(state)
     if ends is None:
         return 0.0
     up, down, length = ends
@@ -134,7 +134,7 @@ def _dukler(state: FlowState, method: str) -> GradientResult:
     f_tp = ratio * smooth_pipe_fanning(re)
     friction = 2.0 * f_tp * s.vm**2 * rho_k / (GC * s.d * 144.0)
 
-    elevation = holdup_elevation(s, hl)
+    elevation = _holdup_elevation(s, hl)
     accel = _acceleration(state, method)
     return to_result(FieldGradient(friction, elevation, accel, hl, FlowRegime.UNKNOWN))
 

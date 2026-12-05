@@ -22,7 +22,7 @@ from typing import Final
 from rodlift._interp import interp1
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import duns_ros_mist, two_phase
-from rodlift.flow.correlations.orkiszewski import interpolate_transition
+from rodlift.flow.correlations.orkiszewski import _interpolate_transition
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
@@ -237,7 +237,7 @@ def _duns_ros(s: FieldState) -> FieldGradient:
     if region == _TRANSITION:
         slug = _bubble_slug(s, _SLUG)
         mist = duns_ros_mist(dataclasses.replace(s, rho_g=s.rho_g * s.n_gv / lm))
-        return interpolate_transition(slug, mist, (lm - s.n_gv) / (lm - ls))
+        return _interpolate_transition(slug, mist, (lm - s.n_gv) / (lm - ls))
     return _bubble_slug(s, region)
 
 

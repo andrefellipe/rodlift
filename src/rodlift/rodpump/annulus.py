@@ -64,7 +64,7 @@ __all__ = [
     "pump_intake_pressure",
 ]
 
-G: Final = 9.80665
+_G: Final = 9.80665
 _DEFAULT_SURFACE_TENSION: Final = 0.020
 """Gas-oil surface tension used by default, N/m (the 20 dyn/cm typical of crudes quoted
 by Hasan, Kabir & Rahman)."""
@@ -178,7 +178,7 @@ def _gas_column(
 ) -> FloatArray:
     """:func:`gas_column_pressure` of inputs that have been checked."""
     sg = gas[0]
-    a = _gas.AIR_MOLAR_MASS * sg * G / _gas.R_GAS  # K/m
+    a = _gas.AIR_MOLAR_MASS * sg * _G / _gas.R_GAS  # K/m
     dz = h / steps
     dt = (t1 - t0) / steps
     p = np.array(np.broadcast_to(p0, np.broadcast(p0, h, t0, t1, sg).shape), dtype=float)
@@ -249,10 +249,10 @@ def annulus_void_fraction(
         msg = "need 0 <= tubing_outer_diameter < casing_inner_diameter"
         raise InvalidInputError(msg)
     ratio = dt / dc
-    rise = (G * sigma * (rho_l - rho_g) / rho_l**2) ** 0.25  # Harmathy group, m/s
+    rise = (_G * sigma * (rho_l - rho_g) / rho_l**2) ** 0.25  # Harmathy group, m/s
     a_bubbly = 1.97 + 0.371 * ratio
     bubbly = vsg / (a_bubbly * (vsg + vsl) + 1.50 * rise)  # Eq. 27
-    taylor = (0.30 + 0.22 * ratio) * np.sqrt(G * (dc - dt) * (rho_l - rho_g) / rho_l)
+    taylor = (0.30 + 0.22 * ratio) * np.sqrt(_G * (dc - dt) * (rho_l - rho_g) / rho_l)
     slug = vsg / ((1.182 + 0.9 * ratio) * (vsg + vsl) + taylor)  # Eq. 28
     transition = (0.25 * a_bubbly * vsl + 0.375 * rise) / (1.0 - 0.25 * a_bubbly)  # Eq. 29
     return to_output(np.where(vsg <= transition, bubbly, slug))
@@ -406,7 +406,7 @@ def pump_intake_pressure(
 
     def gradient(z: float, p: float) -> float:
         if annular_gas_rate == 0.0:
-            return liquid_density * G
+            return liquid_density * _G
         t = temperature(z)
         zf = float(_z(p, t, gas))
         rho_g = float(_gas.gas_density(p, t, gas_sg, zf))
@@ -421,7 +421,7 @@ def pump_intake_pressure(
                 casing_inner_diameter=d_c,
             )
         )
-        return G * (liquid_density * (1.0 - fg) + rho_g * fg)
+        return _G * (liquid_density * (1.0 - fg) + rho_g * fg)
 
     dz = height / steps
     z, p = level, p_level
@@ -430,4 +430,4 @@ def pump_intake_pressure(
         k2 = gradient(z + 0.5 * dz, p + 0.5 * dz * k1)
         p += dz * k2
         z += dz
-    return AnnulusPressure(p, p_level, (p - p_level) / (liquid_density * G * height))
+    return AnnulusPressure(p, p_level, (p - p_level) / (liquid_density * _G * height))

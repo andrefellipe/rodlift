@@ -57,8 +57,8 @@ from typing import Final
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import FieldGradient, to_field, to_result
 from rodlift.flow.correlations._common import two_phase
-from rodlift.flow.correlations.dukler import holdup_elevation
-from rodlift.flow.holdup import FIELD_METHODS, superficial_gradients
+from rodlift.flow.correlations.dukler import _holdup_elevation
+from rodlift.flow.holdup import _FIELD_METHODS, _superficial_gradients
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = ["lockhart_martinelli"]
@@ -104,8 +104,8 @@ def lockhart_martinelli(state: FlowState) -> GradientResult:
         that is left.
     """
     s = to_field(state)
-    hl = FIELD_METHODS["lockhart_martinelli"](s)
-    dp_l, dp_g, re_l, re_g = superficial_gradients(s)
+    hl = _FIELD_METHODS["lockhart_martinelli"](s)
+    dp_l, dp_g, re_l, re_g = _superficial_gradients(s)
     x = math.sqrt(dp_l / dp_g)
     curve = (re_l > _RE_VISCOUS, re_g > _RE_VISCOUS)
     if _X_MIN <= x <= _X_MAX:
@@ -121,5 +121,5 @@ def lockhart_martinelli(state: FlowState) -> GradientResult:
         c = _chisholm_constant(curve, _X_MAX if x > _X_MAX else _X_MIN)
         friction = dp_l + c * math.sqrt(dp_l * dp_g) + dp_g
     friction /= 144.0
-    elevation = holdup_elevation(s, hl)
+    elevation = _holdup_elevation(s, hl)
     return to_result(FieldGradient(friction, elevation, 0.0, hl, FlowRegime.UNKNOWN))
