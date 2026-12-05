@@ -1534,8 +1534,9 @@ um aviso que indica o bloqueio de gás.</p>
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
 posição, aqui 11,6 cm, e <code>min_valve_spacing</code> é a distância que resta. Com
 <code>dead_space=0.05</code> o pistão alcançaria a válvula de pé: o <code>status</code> é <code>"pump_tagging"</code>
-(batida da bomba), a vazão é nula e <code>min_valve_spacing</code> vale −0,040, o espaçamento entre
-as válvulas que falta à bomba (4,0 cm).</p>
+(batida da bomba), a vazão não tem valor (NaN) e <code>min_valve_spacing</code> vale −0,040, o
+espaçamento entre as válvulas que falta à bomba (4,0 cm). <code>respaced_liquid_rate</code> é a
+vazão da bomba com esse espaçamento a mais.</p>
 <p>Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">plunger_slippage</span>
@@ -1700,9 +1701,11 @@ canhoneados, a menos que se informe <code>pressure_below_pump</code>):</p>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, a simulação no ponto de operação</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># pouco gás livre aqui (cerca de 0.99)</span>
 </code></pre></div>
-<p>Confira <code>op.status</code>: qualquer outro valor significa que o ponto devolvido não é um
-equilíbrio entre a bomba e o reservatório (por exemplo <code>"pumped_off"</code>, <code>"pump_tagging"</code>,
-<code>"not_pumping"</code> ou <code>"flowing"</code>). Os avisos da simulação no ponto devolvido são repassados.</p>
+<p>Confira <code>op.status</code>, ou <code>op.ok</code>: qualquer outro valor significa que o ponto devolvido não
+é um equilíbrio entre a bomba como ela está e o reservatório (por exemplo <code>"pumped_off"</code>,
+<code>"pump_tagging"</code>, <code>"not_pumping"</code> ou <code>"flowing"</code>). <code>op.raise_for_status()</code> levanta então
+um <code>StatusError</code>, para o código que prefere uma exceção. Os avisos da simulação no ponto
+devolvido são repassados.</p>
 <p>Em um poço surgente, <code>operating_point</code> cruza a curva de influxo com a curva de pressão
 requerida pela coluna de produção, construída a partir de perfis de pressão:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">VogelIPR</span>
@@ -1721,7 +1724,10 @@ requerida pela coluna de produção, construída a partir de perfis de pressão:
 </code></pre></div>
 <p>Também aqui <code>r.status</code> só é <code>"ok"</code> quando há de fato uma interseção; <code>"no_flow"</code>,
 <code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> (a curva de pressão requerida não pôde
-ser calculada até o cruzamento) e <code>"discontinuous"</code> dizem por que ela não existe.</p>
+ser calculada até o cruzamento) e <code>"discontinuous"</code> dizem por que ela não existe. Com os
+três últimos <code>r.rate</code> e <code>r.pressure</code> são NaN, e <code>r.last_rate</code> é onde a busca terminou.
+<a href="../scope/#resultados-sem-exito">Resultados sem êxito</a> lista todos os status e o que cada
+resultado informa com cada um.</p>
 <h2 id="proximos-passos">Próximos passos<a class="headerlink" href="#proximos-passos" title="Permanent link">&para;</a></h2>
 <p><a href="../well-design/">Projeto de um poço com bombeio mecânico</a> reúne essas peças para um
 poço, do teste de produção até a bomba, a coluna de hastes e a unidade de bombeio

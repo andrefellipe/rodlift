@@ -959,10 +959,43 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.march.TraverseResult.end_pressure" class="md-nav__link">
     <span class="md-ellipsis">
       
         end_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.last_pressure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        last_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
       
     </span>
   </a>
@@ -1605,10 +1638,43 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.march.TraverseResult.end_pressure" class="md-nav__link">
     <span class="md-ellipsis">
       
         end_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.last_pressure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        last_pressure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
       
     </span>
   </a>
@@ -2195,7 +2261,7 @@ or <code>"outlet"</code>. The march ends at the other one (:attr:<code>end</code
             <td>
               <div class="doc-md-description">
                 <p>Estimate of the error of the pressure at the last computed node (the one of
-:attr:<code>end_pressure</code>), Pa: the sum of the
+:attr:<code>last_pressure</code>), Pa: the sum of the
 error estimates of the steps, when the traverse chose them (NaN with equal
 <code>segments</code>). It is the error left by the step size, not that of the
 correlation.</p>
@@ -2230,6 +2296,13 @@ kept. A stop is also reported with a
       </tbody>
     </table>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>ok</code> and <code>raise_for_status()</code> are the same in every result of rodlift that has
+a <code>status</code>; "Results that did not succeed" in <em>Scope</em> has the list of the status
+names and says which values are NaN for each.</p>
+</details>
 
 
 
@@ -2301,6 +2374,30 @@ kept. A stop is also reported with a
 
 
 
+<h4 id="rodlift.traverse.march.TraverseResult.ok" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">ok</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.march.TraverseResult.ok" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether the traverse reached the other end and converged: <code>status</code> is <code>"ok"</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h4 id="rodlift.traverse.march.TraverseResult.end_pressure" class="doc doc-heading">
             <span class="doc doc-object-name doc-attribute-name">end_pressure</span>
 
@@ -2315,11 +2412,39 @@ kept. A stop is also reported with a
 
     <div class="doc doc-contents ">
 
+        <p>Pressure at the :attr:<code>end</code> of the pipe, Pa; NaN if the traverse stopped before it.</p>
+<p>The last element of <code>pressure</code> for a traverse that started at the inlet, the
+first for one that started at the outlet, when the traverse is :attr:<code>complete</code>.
+A traverse that stopped early has no pressure at the end of the pipe: the
+pressure where it stopped is :attr:<code>last_pressure</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.traverse.march.TraverseResult.last_pressure" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">last_pressure</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.march.TraverseResult.last_pressure" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">last_pressure</span><span class="p">:</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
         <p>Pressure at the last computed node, Pa.</p>
 <p>The last node of the march: the last element of <code>pressure</code> for a traverse that
-started at the inlet, the first for one that started at the outlet. This is the
-pressure at the :attr:<code>end</code> of the pipe only when :attr:<code>complete</code>; otherwise it
-is the pressure where the traverse stopped (see :attr:<code>status</code>).</p>
+started at the inlet, the first for one that started at the outlet. It is the
+pressure at the :attr:<code>end</code> of the pipe when the traverse is :attr:<code>complete</code>,
+and the pressure where the traverse stopped otherwise (see :attr:<code>status</code>).</p>
 
     </div>
 
@@ -2327,6 +2452,26 @@ is the pressure where the traverse stopped (see :attr:<code>status</code>).</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.traverse.march.TraverseResult.raise_for_status" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">raise_for_status</span>
+
+
+<a href="#rodlift.traverse.march.TraverseResult.raise_for_status" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">raise_for_status</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Raise :class:<code>~rodlift.exceptions.StatusError</code> unless <code>status</code> is <code>"ok"</code>.</p>
+
+
+    </div>
+
+</div>
 
 
 

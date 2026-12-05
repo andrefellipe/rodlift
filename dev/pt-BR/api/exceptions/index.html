@@ -1126,6 +1126,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodlift.exceptions.StatusError" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StatusError
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1375,6 +1386,17 @@
     <span class="md-ellipsis">
       
         CorrelationDomainError
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.exceptions.StatusError" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StatusError
       
     </span>
   </a>
@@ -1703,6 +1725,81 @@ the friction-factor chart of the Guzhov method where it cannot be extrapolated.<
 
 
 
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.exceptions.StatusError" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">StatusError</span>
+
+
+<a href="#rodlift.exceptions.StatusError" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">StatusError</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">status</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="RodliftError (rodlift.exceptions.RodliftError)" href="#rodlift.exceptions.RodliftError">RodliftError</a></code></p>
+
+
+
+        <p>A result whose <code>status</code> is not <code>"ok"</code> was asked to raise for it.</p>
+<p>Raised by the <code>raise_for_status()</code> of a result, never by a calculation itself: a
+calculation that ran and did not succeed returns its result with a <code>status</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.exceptions.StatusError.status">status</span></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The status of the result, for example <code>"not_converged"</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
 
     </div>
 

@@ -1151,6 +1151,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#changed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1224,6 +1235,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#changed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1275,8 +1297,50 @@
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>ok</code> and <code>raise_for_status()</code> on every result that has a <code>status</code></strong> (#83):
+  <code>TraverseResult</code>, <code>RodPumpResult</code>, <code>NodalResult</code> and <code>RodPumpOperatingPoint</code>. <code>ok</code> is
+  true when the status is <code>"ok"</code>, and <code>raise_for_status()</code> raises the new
+  <code>rodlift.exceptions.StatusError</code> when it is not, for code that prefers an exception to a
+  check: <code>pressure_traverse(...).raise_for_status()</code>. <em>Scope</em> lists every status name
+  under "Results that did not succeed"; a name means the same in every result.</li>
+<li><strong>What a tagging pump would deliver with the valve spacing it lacks</strong> (#129):
+  <code>RodPumpResult.respaced_liquid_rate</code>, <code>respaced_pump_stroke</code> and
+  <code>respaced_effective_pump_stroke</code>. The simulator has run that pump since 0.4.0, when
+  the plunger reaches the standing valve; its delivery is now reported. For a pump that
+  does not tag they are the rate and the strokes of the pump itself.</li>
+</ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>
+<p><strong>A value that has no meaning is NaN, not a number that looks like a result</strong> (#83).
+  <strong>No warning can announce this change: check code that reads these values without
+  checking the <code>status</code>.</strong> What the calculation did reach is under a new name.</p>
+<ul>
+<li><code>TraverseResult.end_pressure</code> is NaN for a traverse that stopped before the end of
+  the pipe (<code>below_atmospheric</code>, <code>out_of_correlation_domain</code>, <code>critical_flow</code>). It
+  was the pressure where the traverse stopped, which is now <code>last_pressure</code>.</li>
+<li><code>RodPumpResult.liquid_rate</code>, <code>pump_displacement</code>, <code>pump_stroke</code> and
+  <code>effective_pump_stroke</code> are NaN for a pump that tags (<code>pump_tagging</code>). They were 0.</li>
+<li><code>NodalResult.rate</code> and <code>pressure</code> are NaN when the curves were not found to meet
+  (<code>inflow_above_outflow</code>, <code>outflow_undefined</code>, <code>discontinuous</code>). They were the rate
+  at which the search ended, which is now <code>last_rate</code>, and the inflow pressure there.</li>
+<li><code>RodPumpOperatingPoint.rate</code>, <code>intake_pressure</code> and <code>bottomhole_pressure</code> are NaN
+  when no balance was found (<code>not_converged</code>). They were those of the intake pressure
+  at which the search ended, which is now <code>last_intake_pressure</code>.</li>
+</ul>
+</li>
+<li>
+<p><strong><code>rod_pump_operating_point</code> finds the balance of a pump that tags</strong> (#129). When the
+  plunger reaches the standing valve at the intake pressures where the pump would balance
+  the reservoir, the search ended at the highest pressure at which it tags, where the
+  plunger passes the valve by next to nothing. It now goes on below that pressure with the
+  delivery of the pump with the valve spacing that it lacks, and returns the point of
+  that pump, with the status <code>"pump_tagging"</code> as before: <code>intake_pressure</code> and <code>rate</code> are
+  what the well would produce with <code>-pump.min_valve_spacing</code> more <code>dead_space</code>, and that
+  number is the spacing to add. The warning gives it.</p>
+</li>
 <li>
 <p><strong>Arrays along a well run one way: from the surface down, and from the inlet to the
   outlet</strong> (#82). <strong>No warning can announce this change: check code that indexes these
@@ -2198,7 +2262,7 @@ its authors expected a considerable error, and <code>eaton</code> in a pipe outs
   now scanned in blocks, and the same call needs 77 MB and takes 0.4 s instead of
   0.7 s. The values are the same to the last bit.</li>
 </ul>
-<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>correlation_limits(name)</code> in <code>rodlift.flow</code>: the pipe inclinations in which a
   pressure-gradient correlation is used without a warning, as a <code>CorrelationLimits</code>
@@ -2442,7 +2506,7 @@ wells without a rod pump are unchanged.</p>
   form.</li>
 </ul>
 <p>All will be removed in rodlift 1.0.</p>
-<h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
+<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>default_points_per_cycle(rods, motion)</code>: the number of time steps per cycle that
   <code>simulate</code> uses by default.</li>
@@ -2538,7 +2602,7 @@ rejects them; code that ignores <code>status</code> should start checking it.</p
   the C-160D-173-100 they were rated as. The guides now use the right designation, and
   their loadings changed accordingly.</li>
 </ul>
-<h3 id="added_2">Added<a class="headerlink" href="#added_2" title="Permanent link">&para;</a></h3>
+<h3 id="added_3">Added<a class="headerlink" href="#added_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>minimum_points_per_cycle(rods, motion)</code>: the smallest <code>points_per_cycle</code> that gives
   every rod section two grid elements.</li>
@@ -2615,7 +2679,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   Eqs. B-33 to B-35 all hold; densities, gradients and pump results change slightly
   below the bubble point for gas-rich oils.</li>
 </ul>
-<h3 id="added_3">Added<a class="headerlink" href="#added_3" title="Permanent link">&para;</a></h3>
+<h3 id="added_4">Added<a class="headerlink" href="#added_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>InvalidInputError</code></strong> (a <code>RodliftError</code> and a <code>ValueError</code>), raised by all input
   checks, and <strong><code>SimulationWarning</code></strong> (a <code>RodliftWarning</code>) for rod-pump simulations that
@@ -2701,7 +2765,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
 <h2 id="020-2026-11-30"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0...v0.2.0">0.2.0</a> - 2026-11-30<a class="headerlink" href="#020-2026-11-30" title="Permanent link">&para;</a></h2>
 <p>Beam-pumping-unit kinematics, gearbox torque and diagnostic analysis. No breaking
 changes.</p>
-<h3 id="added_4">Added<a class="headerlink" href="#added_4" title="Permanent link">&para;</a></h3>
+<h3 id="added_5">Added<a class="headerlink" href="#added_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Pumping-unit kinematics</strong>: <code>PumpingUnit</code> gives the exact polished-rod position,
   velocity, acceleration and torque factor of a beam pumping unit from its API Spec 11E
@@ -2784,7 +2848,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
 <code>HoldupMethod</code>), so type checkers catch misspellings; unknown names raise
 <code>ValueError</code> listing the valid ones, and <code>Correlations</code> checks its names when created.
 <code>get_correlation</code> no longer documents <code>NotImplementedError</code> (all correlations exist).</p>
-<h3 id="added_5">Added<a class="headerlink" href="#added_5" title="Permanent link">&para;</a></h3>
+<h3 id="added_6">Added<a class="headerlink" href="#added_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Rod-pump simulator checked against Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>:
   predicted cards of Example 4.12 (peak load, polished-rod and hydraulic power within
@@ -2898,7 +2962,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
 <p>Fourth pre-release: the Chawla, Olujić and one-point viscosity methods checked against
 their original papers or published reproductions, the Lockhart &amp; Martinelli fits limited
 to the published range, and an evidence level for every method on the verification page.</p>
-<h3 id="added_6">Added<a class="headerlink" href="#added_6" title="Permanent link">&para;</a></h3>
+<h3 id="added_7">Added<a class="headerlink" href="#added_7" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Verification page: the evidence each method has (original publication, a reproduction
   cited <em>apud</em>, or the reference implementation only), method by method.</li>
@@ -2941,7 +3005,7 @@ against the original MIT report.</p>
   divided by the liquid density (was the slip mixture density, overstating friction by
   ρ_L/ρ_s). The report's worked example is reproduced.</li>
 </ul>
-<h3 id="added_7">Added<a class="headerlink" href="#added_7" title="Permanent link">&para;</a></h3>
+<h3 id="added_8">Added<a class="headerlink" href="#added_8" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Hasan &amp; Kabir for <strong>deviated wells</strong> (Hasan &amp; Kabir 1988, "Predicting multiphase flow
   behavior in a deviated well"): the bubble/slug boundary scales with cos θ and the
@@ -2954,7 +3018,7 @@ against the original MIT report.</p>
 <p>Second pre-release. Equations, constants and charts checked against Brill &amp; Mukherjee
 (1999), Brill &amp; Beggs (1991), ASTM D341-17 and the original papers of Hasan &amp; Kabir,
 Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results change; see below.</p>
-<h3 id="added_8">Added<a class="headerlink" href="#added_8" title="Permanent link">&para;</a></h3>
+<h3 id="added_9">Added<a class="headerlink" href="#added_9" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>shiu_beggs_relaxation_distance(..., wellhead_pressure=...)</code>: the more accurate
   Set 1 correlation of Shiu &amp; Beggs (1980) when the wellhead pressure is known.</li>
@@ -3032,7 +3096,7 @@ publications; see <a href="https://rodlift.andrefellipelabs.com/verification/">V
   Taitel, Barnea &amp; Dukler (1980); salinity correction of gas solubility credited to
   Dodson &amp; Standing (1944); completed pages and titles of several references.</li>
 </ul>
-<h3 id="added_9">Added<a class="headerlink" href="#added_9" title="Permanent link">&para;</a></h3>
+<h3 id="added_10">Added<a class="headerlink" href="#added_10" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>rodlift.units</code>: SI/oilfield unit conversions and standard conditions.</li>
 <li><code>rodlift.pvt.oil</code>: solution GOR and bubble point (Standing, Lasater, Vasquez–Beggs,

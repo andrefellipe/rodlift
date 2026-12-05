@@ -1529,8 +1529,9 @@ zero and a warning that names the gas lock.</p>
 its stroke and the rod string at rest. In operation the plunger travels below that
 position, here by 11.6 cm, and <code>min_valve_spacing</code> is the distance left. With
 <code>dead_space=0.05</code> the plunger would reach the standing valve: the <code>status</code> is
-<code>"pump_tagging"</code>, the rate is zero, and <code>min_valve_spacing</code> is −0.040, the valve spacing
-that the pump lacks (4.0 cm).</p>
+<code>"pump_tagging"</code>, the rate has no value (NaN), and <code>min_valve_spacing</code> is −0.040, the
+valve spacing that the pump lacks (4.0 cm). <code>respaced_liquid_rate</code> is the rate of the pump
+with that much more spacing.</p>
 <p>Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">plunger_slippage</span>
@@ -1686,9 +1687,11 @@ pressure (the pump is set at the perforations unless <code>pressure_below_pump</
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, the simulation at the operating point</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># little free gas here (about 0.99)</span>
 </code></pre></div>
-<p>Check <code>op.status</code>: any other value means the point returned is not a balance of pump
-and reservoir (for example <code>"pumped_off"</code>, <code>"pump_tagging"</code>, <code>"not_pumping"</code> or
-<code>"flowing"</code>). The warnings of the simulation at the returned point are passed on.</p>
+<p>Check <code>op.status</code>, or <code>op.ok</code>: any other value means the point returned is not a balance
+of the pump as it is and the reservoir (for example <code>"pumped_off"</code>, <code>"pump_tagging"</code>,
+<code>"not_pumping"</code> or <code>"flowing"</code>). <code>op.raise_for_status()</code> raises a <code>StatusError</code> then, for
+code that prefers an exception. The warnings of the simulation at the returned point are
+passed on.</p>
 <p>For a flowing well, <code>operating_point</code> intersects the inflow curve with the tubing's
 outflow curve, built from pressure traverses:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">VogelIPR</span>
@@ -1707,7 +1710,10 @@ outflow curve, built from pressure traverses:</p>
 </code></pre></div>
 <p>Here too <code>r.status</code> is <code>"ok"</code> only for a true intersection; <code>"no_flow"</code>,
 <code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> (the outflow curve could not be computed
-up to the crossing) and <code>"discontinuous"</code> say why there is none.</p>
+up to the crossing) and <code>"discontinuous"</code> say why there is none. With the last three
+<code>r.rate</code> and <code>r.pressure</code> are NaN, and <code>r.last_rate</code> is where the search ended.
+<a href="../scope/#results-that-did-not-succeed">Results that did not succeed</a> lists every status
+and what each result reports with it.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <p><a href="../well-design/">Designing a rod-pumped well</a> puts these pieces together for one well,
 from the well test to a checked pump, rod string and pumping unit.</p>

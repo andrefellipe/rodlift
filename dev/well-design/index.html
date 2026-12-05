@@ -1420,8 +1420,10 @@ opens, so the pump takes in fluid over 92 % of its stroke in the last design, ag
 stroke.</p>
 <p>Each result reports its <code>status</code>: <code>"ok"</code> means that the pump's delivery and the inflow
 agree at the intake pressure returned, and anything else says why they do not (a
-pumped-off well, a pump that tags, a well that would flow). The function also passes on
-the warnings of the simulation at the point it returns.</p>
+pumped-off well, a pump that tags, a well that would flow). <code>op.ok</code> is true for <code>"ok"</code>
+alone, and <a href="../scope/#results-that-did-not-succeed">Results that did not succeed</a> lists
+the others. The function also passes on the warnings of the simulation at the point it
+returns.</p>
 <h2 id="4-can-the-pumping-unit-carry-it">4. Can the pumping unit carry it?<a class="headerlink" href="#4-can-the-pumping-unit-carry-it" title="Permanent link">&para;</a></h2>
 <p>The counterbalance that equalises the upstroke and downstroke torque peaks, the gearbox
 torque over the cycle, and the unit's ratings from its API Spec 11E designation

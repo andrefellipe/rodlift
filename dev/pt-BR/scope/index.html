@@ -525,6 +525,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#resultados-sem-exito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resultados sem êxito
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#estabilidade-da-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1307,6 +1318,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#resultados-sem-exito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resultados sem êxito
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#estabilidade-da-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1791,8 +1813,11 @@ e nenhuma recuperação de pressão nas descidas.</p>
   pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
   resultado só é <code>"ok"</code> onde os dois lados de fato coincidem; curvas que não se
   encontram, uma curva de pressão requerida que não pode ser calculada até o
-  cruzamento, uma bomba que bate e um poço que surgiria através da bomba são
-  sinalizados pelo seu próprio <code>status</code>, sem simulação adicional.</li>
+  cruzamento e um poço que surgiria através da bomba são sinalizados pelo seu próprio
+  <code>status</code>, sem simulação adicional. Para uma bomba que bate onde equilibraria o
+  reservatório, o ponto devolvido é o da mesma bomba com o espaçamento entre as válvulas
+  que lhe falta, com o status <code>"pump_tagging"</code> e esse espaçamento
+  (<a href="#resultados-sem-exito">Resultados sem êxito</a>).</li>
 </ul>
 <h2 id="comportamento-numerico">Comportamento numérico<a class="headerlink" href="#comportamento-numerico" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1811,6 +1836,133 @@ e nenhuma recuperação de pressão nas descidas.</p>
   <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
   <code>SimulationWarning</code>.</li>
 </ul>
+<h2 id="resultados-sem-exito">Resultados sem êxito<a class="headerlink" href="#resultados-sem-exito" title="Permanent link">&para;</a></h2>
+<p>Um cálculo que foi executado e não teve êxito devolve o seu resultado, com um <code>status</code>
+que diz por quê. Ele não levanta exceção: uma exceção é para um dado de entrada que não
+pode descrever um poço (<code>InvalidInputError</code>). Quatro resultados têm um status:
+<code>TraverseResult</code>, <code>RodPumpResult</code>, <code>NodalResult</code> e <code>RodPumpOperatingPoint</code>. Cada um deles
+tem</p>
+<ul>
+<li><code>status</code>, um nome da lista abaixo: <code>"ok"</code> para um cálculo que teve êxito;</li>
+<li><code>ok</code>, verdadeiro quando o status é <code>"ok"</code>;</li>
+<li><code>raise_for_status()</code>, que levanta <code>StatusError</code> quando não é, para o código que prefere
+  uma exceção: <code>pressure_traverse(...).raise_for_status()</code>.</li>
+</ul>
+<p>Um valor que não tem significado com um status é NaN, para que não seja tomado por um
+resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:</p>
+<table>
+<thead>
+<tr>
+<th>Resultado</th>
+<th>Status</th>
+<th>NaN</th>
+<th>No lugar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TraverseResult</code></td>
+<td><code>below_atmospheric</code>, <code>out_of_correlation_domain</code>, <code>critical_flow</code></td>
+<td><code>end_pressure</code></td>
+<td><code>last_pressure</code>, a pressão onde o perfil parou; os vetores guardam o trecho do tubo que foi calculado</td>
+</tr>
+<tr>
+<td><code>RodPumpResult</code></td>
+<td><code>pump_tagging</code></td>
+<td><code>pump_stroke</code>, <code>effective_pump_stroke</code>, <code>pump_displacement</code>, <code>liquid_rate</code></td>
+<td><code>respaced_pump_stroke</code>, <code>respaced_effective_pump_stroke</code>, <code>respaced_liquid_rate</code>: os da mesma bomba com o espaçamento entre as válvulas que lhe falta</td>
+</tr>
+<tr>
+<td><code>NodalResult</code></td>
+<td><code>inflow_above_outflow</code>, <code>outflow_undefined</code>, <code>discontinuous</code></td>
+<td><code>rate</code>, <code>pressure</code></td>
+<td><code>last_rate</code>, a vazão em que a busca terminou</td>
+</tr>
+<tr>
+<td><code>RodPumpOperatingPoint</code></td>
+<td><code>not_converged</code></td>
+<td><code>rate</code>, <code>intake_pressure</code>, <code>bottomhole_pressure</code></td>
+<td><code>last_intake_pressure</code>, a pressão de sucção em que a busca terminou</td>
+</tr>
+</tbody>
+</table>
+<p>Com qualquer outro status os valores têm significado, dado na documentação do resultado:
+um perfil <code>not_converged</code> chegou ao fim do tubo com a sua última estimativa, uma bomba
+<code>not_pumping</code> entrega vazão nula, um poço com <code>no_flow</code> tem vazão nula na pressão do
+reservatório, e o ponto de operação de uma bomba que bate é o da mesma bomba com o
+espaçamento entre as válvulas que lhe falta. A curva de <code>tubing_outflow</code> é NaN em uma
+vazão na qual o seu perfil não chega ao fundo do poço.</p>
+<p>Um nome significa o mesmo em todos os resultados que o têm:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>O cálculo teve êxito</td>
+</tr>
+<tr>
+<td><code>below_atmospheric</code></td>
+<td>A pressão cairia abaixo da atmosférica antes do fim do tubo</td>
+</tr>
+<tr>
+<td><code>out_of_correlation_domain</code></td>
+<td>A correlação ou o modelo de fluido não pode ser avaliado em condições que o cálculo alcança</td>
+</tr>
+<tr>
+<td><code>critical_flow</code></td>
+<td>O escoamento está no regime crítico (bloqueado) ou além dele</td>
+</tr>
+<tr>
+<td><code>not_converged</code></td>
+<td>Uma iteração terminou sem atingir a sua tolerância</td>
+</tr>
+<tr>
+<td><code>no_flow</code></td>
+<td>O poço não produz por surgência</td>
+</tr>
+<tr>
+<td><code>inflow_above_outflow</code></td>
+<td>A curva de influxo fica acima da curva de pressão requerida em todas as vazões, até a vazão máxima do influxo</td>
+</tr>
+<tr>
+<td><code>outflow_undefined</code></td>
+<td>A curva de pressão requerida termina ainda abaixo da curva de influxo</td>
+</tr>
+<tr>
+<td><code>discontinuous</code></td>
+<td>Uma curva salta por cima da outra, de modo que não se encontram</td>
+</tr>
+<tr>
+<td><code>pump_tagging</code></td>
+<td>O pistão alcança a válvula de pé: falta espaçamento entre as válvulas da bomba</td>
+</tr>
+<tr>
+<td><code>not_pumping</code></td>
+<td>Nenhum fluido passa pelas válvulas da bomba</td>
+</tr>
+<tr>
+<td><code>pumped_off</code></td>
+<td>A bomba poderia elevar mais do que o reservatório fornece na menor pressão de sucção permitida</td>
+</tr>
+<tr>
+<td><code>flowing</code></td>
+<td>O poço surge através da bomba, o que o simulador não modela</td>
+</tr>
+<tr>
+<td><code>plunger_not_converged</code></td>
+<td>Não é mais devolvido</td>
+</tr>
+<tr>
+<td><code>under_resolved</code></td>
+<td>Não é mais devolvido</td>
+</tr>
+</tbody>
+</table>
 <h2 id="estabilidade-da-api">Estabilidade da API<a class="headerlink" href="#estabilidade-da-api" title="Permanent link">&para;</a></h2>
 <p>A API pública é o que a <a href="../api/units/">referência da API</a> mostra: os nomes que um módulo
 lista no seu <code>__all__</code>. Um nome que não está lá é privado, mesmo sem o sublinhado

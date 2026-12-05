@@ -523,6 +523,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#results-that-did-not-succeed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results that did not succeed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stability-of-the-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1305,6 +1316,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#results-that-did-not-succeed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results that did not succeed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stability-of-the-api" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1762,9 +1784,12 @@ which counts the rises and no recovery of pressure in the descents.</p>
   well at the pump intake, with the pump at the perforations or a fixed pressure
   difference between them. A pumped-off well is reported, not simulated (the pump would
   run partly empty). A result is <code>"ok"</code> only where the two sides actually agree; curves
-  that do not meet, an outflow curve that cannot be computed up to the crossing, a pump
-  that tags and a well that would flow through the pump are reported by their own
-  <code>status</code>, not simulated further.</li>
+  that do not meet, an outflow curve that cannot be computed up to the crossing and a
+  well that would flow through the pump are reported by their own <code>status</code>, not
+  simulated further. For a pump that tags where it would balance the reservoir, the
+  point returned is that of the same pump with the valve spacing that it lacks, with the
+  status <code>"pump_tagging"</code> and that spacing
+  (<a href="#results-that-did-not-succeed">Results that did not succeed</a>).</li>
 </ul>
 <h2 id="numerical-behaviour">Numerical behaviour<a class="headerlink" href="#numerical-behaviour" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1779,6 +1804,133 @@ which counts the rises and no recovery of pressure in the descents.</p>
   <code>UnitsWarning</code>; non-physical inputs raise <code>InvalidInputError</code>, a subclass of
   <code>ValueError</code>. Rod-pump simulations that need attention emit <code>SimulationWarning</code>.</li>
 </ul>
+<h2 id="results-that-did-not-succeed">Results that did not succeed<a class="headerlink" href="#results-that-did-not-succeed" title="Permanent link">&para;</a></h2>
+<p>A calculation that ran and did not succeed returns its result, with a <code>status</code> that says
+why. It does not raise: an exception is for an input that cannot describe a well
+(<code>InvalidInputError</code>). Four results have a status: <code>TraverseResult</code>, <code>RodPumpResult</code>,
+<code>NodalResult</code> and <code>RodPumpOperatingPoint</code>. Each of them has</p>
+<ul>
+<li><code>status</code>, a name from the list below: <code>"ok"</code> for a calculation that succeeded;</li>
+<li><code>ok</code>, which is true when the status is <code>"ok"</code>;</li>
+<li><code>raise_for_status()</code>, which raises <code>StatusError</code> when it is not, for code that prefers
+  an exception: <code>pressure_traverse(...).raise_for_status()</code>.</li>
+</ul>
+<p>A value that has no meaning with a status is NaN, so that it cannot be taken for a
+result. What the calculation did reach is under a name that says so:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Status</th>
+<th>NaN</th>
+<th>In its place</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TraverseResult</code></td>
+<td><code>below_atmospheric</code>, <code>out_of_correlation_domain</code>, <code>critical_flow</code></td>
+<td><code>end_pressure</code></td>
+<td><code>last_pressure</code>, the pressure where the traverse stopped; the arrays hold the part of the pipe that was computed</td>
+</tr>
+<tr>
+<td><code>RodPumpResult</code></td>
+<td><code>pump_tagging</code></td>
+<td><code>pump_stroke</code>, <code>effective_pump_stroke</code>, <code>pump_displacement</code>, <code>liquid_rate</code></td>
+<td><code>respaced_pump_stroke</code>, <code>respaced_effective_pump_stroke</code>, <code>respaced_liquid_rate</code>: those of the same pump with the valve spacing that it lacks</td>
+</tr>
+<tr>
+<td><code>NodalResult</code></td>
+<td><code>inflow_above_outflow</code>, <code>outflow_undefined</code>, <code>discontinuous</code></td>
+<td><code>rate</code>, <code>pressure</code></td>
+<td><code>last_rate</code>, the rate at which the search ended</td>
+</tr>
+<tr>
+<td><code>RodPumpOperatingPoint</code></td>
+<td><code>not_converged</code></td>
+<td><code>rate</code>, <code>intake_pressure</code>, <code>bottomhole_pressure</code></td>
+<td><code>last_intake_pressure</code>, the intake pressure at which the search ended</td>
+</tr>
+</tbody>
+</table>
+<p>With every other status the values have a meaning, which the documentation of the result
+gives: a traverse that is <code>not_converged</code> reached the end of the pipe with its last
+estimate, a pump that is <code>not_pumping</code> delivers a rate of zero, a well with <code>no_flow</code>
+has a rate of zero at its reservoir pressure, and the operating point of a pump that
+tags is that of the same pump with the valve spacing that it lacks. The curve of
+<code>tubing_outflow</code> is NaN at a rate at which its traverse does not reach the bottom of the
+well.</p>
+<p>A name means the same in every result that has it:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded</td>
+</tr>
+<tr>
+<td><code>below_atmospheric</code></td>
+<td>The pressure would fall below atmospheric before the end of the pipe</td>
+</tr>
+<tr>
+<td><code>out_of_correlation_domain</code></td>
+<td>The correlation or the fluid model cannot be evaluated at conditions that the calculation reaches</td>
+</tr>
+<tr>
+<td><code>critical_flow</code></td>
+<td>The flow is at or beyond critical (choked) flow</td>
+</tr>
+<tr>
+<td><code>not_converged</code></td>
+<td>An iteration ended without reaching its tolerance</td>
+</tr>
+<tr>
+<td><code>no_flow</code></td>
+<td>The well does not flow</td>
+</tr>
+<tr>
+<td><code>inflow_above_outflow</code></td>
+<td>The inflow curve lies above the outflow curve at every rate up to the maximum rate of the inflow</td>
+</tr>
+<tr>
+<td><code>outflow_undefined</code></td>
+<td>The outflow curve ends while it is still below the inflow curve</td>
+</tr>
+<tr>
+<td><code>discontinuous</code></td>
+<td>One curve jumps past the other, so that they do not meet</td>
+</tr>
+<tr>
+<td><code>pump_tagging</code></td>
+<td>The plunger reaches the standing valve: the pump lacks valve spacing</td>
+</tr>
+<tr>
+<td><code>not_pumping</code></td>
+<td>No fluid goes through the valves of the pump</td>
+</tr>
+<tr>
+<td><code>pumped_off</code></td>
+<td>The pump could lift more than the reservoir supplies at the lowest intake pressure allowed</td>
+</tr>
+<tr>
+<td><code>flowing</code></td>
+<td>The well flows through the pump, which the simulator does not model</td>
+</tr>
+<tr>
+<td><code>plunger_not_converged</code></td>
+<td>No longer returned</td>
+</tr>
+<tr>
+<td><code>under_resolved</code></td>
+<td>No longer returned</td>
+</tr>
+</tbody>
+</table>
 <h2 id="stability-of-the-api">Stability of the API<a class="headerlink" href="#stability-of-the-api" title="Permanent link">&para;</a></h2>
 <p>The public API is what the <a href="../api/units/">API reference</a> shows: the names that a module
 lists in its <code>__all__</code>. A name that is not there is private, also when it has no leading

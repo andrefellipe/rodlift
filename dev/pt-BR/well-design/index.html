@@ -1426,8 +1426,9 @@ de pé abra; assim, a bomba admite fluido em 92 % do seu curso no último projet
 99 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo.</p>
 <p>Cada resultado informa o seu <code>status</code>: <code>"ok"</code> significa que a vazão entregue pela bomba
 e o influxo coincidem na pressão de sucção devolvida, e qualquer outro valor diz por que
-não coincidem (poço em pump-off, bomba que bate, poço que surgiria). A função também
-repassa os avisos da simulação no ponto que devolve.</p>
+não coincidem (poço em pump-off, bomba que bate, poço que surgiria). <code>op.ok</code> só é
+verdadeiro para <code>"ok"</code>, e <a href="../scope/#resultados-sem-exito">Resultados sem êxito</a> lista os
+demais. A função também repassa os avisos da simulação no ponto que devolve.</p>
 <h2 id="4-a-unidade-de-bombeio-suporta">4. A unidade de bombeio suporta?<a class="headerlink" href="#4-a-unidade-de-bombeio-suporta" title="Permanent link">&para;</a></h2>
 <p>O contrabalanceio que iguala os picos de torque dos cursos ascendente e descendente, o
 torque no redutor ao longo do ciclo e as capacidades nominais da unidade, lidas da sua

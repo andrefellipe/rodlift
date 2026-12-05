@@ -1019,6 +1019,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="NodalResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -1029,6 +1057,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="RodPumpOperatingPoint">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -1269,6 +1325,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="NodalResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -1279,6 +1363,34 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="RodPumpOperatingPoint">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -1423,6 +1535,7 @@ procedure for flowing and rod-pumped wells.</p>
     <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">status</span><span class="p">:</span> <span class="n">NodalStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
+    <span class="n">last_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1450,7 +1563,8 @@ procedure for flowing and rod-pumped wells.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Stock-tank liquid rate, m³/s (0 if the well does not flow).</p>
+                <p>Stock-tank liquid rate at which the well produces, m³/s: 0 if the well does not
+flow, and NaN if the curves were not found to meet (see <code>status</code>).</p>
               </div>
             </td>
           </tr>
@@ -1462,7 +1576,8 @@ procedure for flowing and rod-pumped wells.</p>
             <td>
               <div class="doc-md-description">
                 <p>Pressure at the node (flowing bottomhole pressure), Pa: the pressure of the
-inflow curve at <code>rate</code>; the reservoir pressure if the well does not flow.</p>
+inflow curve at <code>rate</code>; the reservoir pressure if the well does not flow, and
+NaN if the curves were not found to meet.</p>
               </div>
             </td>
           </tr>
@@ -1473,25 +1588,46 @@ inflow curve at <code>rate</code>; the reservoir pressure if the well does not f
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"ok"</code> if the inflow and outflow curves meet at <code>rate</code>. Otherwise the rate
-is not an intersection of the curves:</p>
+                <p><code>"ok"</code> if the inflow and outflow curves meet at <code>rate</code>, and <code>"no_flow"</code> if
+the outflow curve lies above the inflow curve at every rate (<code>rate</code> is 0).
+Otherwise no intersection of the curves was found, <code>rate</code> and <code>pressure</code> are
+NaN, and <code>last_rate</code> is where the search ended:</p>
 <ul>
-<li><code>"no_flow"</code>: the outflow curve lies above the inflow curve at every rate
-  (rate 0);</li>
 <li><code>"inflow_above_outflow"</code>: the inflow curve lies above the outflow curve at
-  every scanned rate, up to the maximum inflow rate, which is returned;</li>
+  every scanned rate, up to the maximum inflow rate (<code>last_rate</code>);</li>
 <li><code>"outflow_undefined"</code>: the outflow curve stops (NaN) while still below the
-  inflow curve; <code>rate</code> is the highest rate at which it could be computed;</li>
-<li><code>"discontinuous"</code>: one curve jumps past the other at <code>rate</code> (for example
-  at a flow-regime boundary of the outflow curve), so they pass each other
-  without meeting.</li>
+  inflow curve; <code>last_rate</code> is the highest rate at which it could be computed;</li>
+<li><code>"discontinuous"</code>: one curve jumps past the other at <code>last_rate</code> (for
+  example at a flow-regime boundary of the outflow curve), so they pass each
+  other without meeting.</li>
 </ul>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.NodalResult.last_rate">last_rate</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate at which the search ended, m³/s: <code>rate</code> when the curves meet or the well
+does not flow, and what <code>status</code> says otherwise. The pressure of the inflow
+curve there is <code>inflow.pressure(last_rate)</code>. NaN for a result built without
+it.</p>
               </div>
             </td>
           </tr>
       </tbody>
     </table>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>ok</code> and <code>raise_for_status()</code> are the same in every result of rodlift that has
+a <code>status</code>; "Results that did not succeed" in <em>Scope</em> has the list of the status
+names and says which values are NaN for each.</p>
+</details>
 
 
 
@@ -1510,8 +1646,52 @@ is not an intersection of the curves:</p>
 
 
 
+<div class="doc doc-object doc-attribute">
 
 
+
+<h4 id="rodlift.nodal.NodalResult.ok" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">ok</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.nodal.NodalResult.ok" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether the curves meet: <code>status</code> is <code>"ok"</code>.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.nodal.NodalResult.raise_for_status" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">raise_for_status</span>
+
+
+<a href="#rodlift.nodal.NodalResult.raise_for_status" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">raise_for_status</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Raise :class:<code>~rodlift.exceptions.StatusError</code> unless <code>status</code> is <code>"ok"</code>.</p>
+
+
+    </div>
+
+</div>
 
 
 
@@ -1542,6 +1722,7 @@ is not an intersection of the curves:</p>
     <span class="n">slippage</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">pump</span><span class="p">:</span> <span class="n">RodPumpResult</span><span class="p">,</span>
     <span class="n">status</span><span class="p">:</span> <span class="n">OperatingPointStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
+    <span class="n">last_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1569,7 +1750,7 @@ is not an intersection of the curves:</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Stock-tank liquid rate, m³/s.</p>
+                <p>Stock-tank liquid rate, m³/s. NaN if no balance was found (<code>"not_converged"</code>).</p>
               </div>
             </td>
           </tr>
@@ -1580,7 +1761,7 @@ is not an intersection of the curves:</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Pump intake pressure, Pa.</p>
+                <p>Pump intake pressure, Pa. NaN if no balance was found.</p>
               </div>
             </td>
           </tr>
@@ -1591,7 +1772,7 @@ is not an intersection of the curves:</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Flowing bottomhole pressure, Pa.</p>
+                <p>Flowing bottomhole pressure, Pa. NaN if no balance was found.</p>
               </div>
             </td>
           </tr>
@@ -1619,7 +1800,8 @@ requested).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The :func:<code>~rodlift.rodpump.simulate</code> result at the operating point.</p>
+                <p>The :func:<code>~rodlift.rodpump.simulate</code> result at <code>last_intake_pressure</code>: at
+the operating point, when there is one.</p>
               </div>
             </td>
           </tr>
@@ -1644,12 +1826,14 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
   flows through the pump, which the simulator does not model (it counts the
   plunger displacement only, so <code>rate</code> is a lower bound);</li>
 <li><code>"pump_tagging"</code>: the plunger reaches the standing valve at the intake
-  pressures where delivery would balance supply; the point returned is the
-  highest intake pressure found at which it tags (above it the pump delivers
-  more than the reservoir supplies, so the well draws down into tagging). The
-  pump needs more valve spacing. At the point returned the plunger only just
-  reaches the valve, so <code>pump.min_valve_spacing</code> is about zero there and
-  does not say how much: the balance lies at a lower intake pressure;</li>
+  pressure where delivery balances supply. The pump as it is spaced cannot run
+  there. The point returned is the balance of the same pump with the valve
+  spacing that it lacks, which is <code>-pump.min_valve_spacing</code>: with that much
+  more <code>dead_space</code> the well produces <code>rate</code> at <code>intake_pressure</code> (the
+  delivery is <code>pump.respaced_liquid_rate</code>, less slippage). If that pump
+  would be pumped off, or the well would flow through it, the point is the
+  one that those statuses describe, and the status still says that the pump
+  tags there;</li>
 <li><code>"not_pumping"</code>: no fluid goes through the valves of the pump (a gas-locked
   pump, or a plunger travel taken up by the stretch of the tubing; see
   :class:<code>~rodlift.rodpump.RodPumpResult</code>) at any intake pressure up to the
@@ -1659,14 +1843,36 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
   equation of the simulator is solved in closed form); the value will be removed
   in rodlift 1.0;</li>
 <li><code>"not_converged"</code>: no intake pressure was found at which delivery and
-  supply agree within the tolerance (the delivery jumps past the supply).</li>
+  supply agree within the tolerance (the delivery jumps past the supply at
+  <code>last_intake_pressure</code>). <code>rate</code>, <code>intake_pressure</code> and
+  <code>bottomhole_pressure</code> are NaN.</li>
 </ul>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.last_intake_pressure">last_intake_pressure</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Intake pressure at which the search ended, Pa: <code>intake_pressure</code> when a point
+was found, and the pressure at which the delivery jumps past the supply when
+none was. NaN for a result built without it.</p>
               </div>
             </td>
           </tr>
       </tbody>
     </table>
 
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>ok</code> and <code>raise_for_status()</code> are the same in every result of rodlift that has
+a <code>status</code>; "Results that did not succeed" in <em>Scope</em> has the list of the status
+names and says which values are NaN for each.</p>
+</details>
 
 
 
@@ -1685,8 +1891,52 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
 
 
 
+<div class="doc doc-object doc-attribute">
 
 
+
+<h4 id="rodlift.nodal.RodPumpOperatingPoint.ok" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">ok</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.nodal.RodPumpOperatingPoint.ok" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether pump and reservoir balance in a normal pumping cycle: <code>status</code> is <code>"ok"</code>.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">raise_for_status</span>
+
+
+<a href="#rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">raise_for_status</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Raise :class:<code>~rodlift.exceptions.StatusError</code> unless <code>status</code> is <code>"ok"</code>.</p>
+
+
+    </div>
+
+</div>
 
 
 
