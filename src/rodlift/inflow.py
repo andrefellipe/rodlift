@@ -53,11 +53,12 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from typing import Protocol, overload
 
 import numpy as np
 
+from rodlift._deprecate import keyword_only_after, keyword_only_fields
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
@@ -271,7 +272,7 @@ class LinearIPR:
     Examples
     --------
     >>> from rodlift.inflow import LinearIPR
-    >>> ipr = LinearIPR.from_test(20e6, 100 / 86400, 12e6)  # 100 m³/d at 12 MPa
+    >>> ipr = LinearIPR.from_test(20e6, 100 / 86400, pressure=12e6)  # 100 m³/d at 12 MPa
     >>> round(float(ipr.rate(8e6)) * 86400, 1)  # m³/d
     150.0
     >>> round(float(ipr.pressure(150 / 86400)) / 1e6, 2)  # MPa
@@ -288,7 +289,8 @@ class LinearIPR:
         require_number("productivity_index", self.productivity_index, positive=True)
 
     @classmethod
-    def from_test(cls, reservoir_pressure: float, rate: float, pressure: float) -> LinearIPR:
+    @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
+    def from_test(cls, reservoir_pressure: float, rate: float, *, pressure: float) -> LinearIPR:
         """Fit to a test rate (m³/s) at a flowing bottomhole pressure (Pa).
 
         Parameters
@@ -355,6 +357,7 @@ class LinearIPR:
         return max(self.reservoir_pressure - rate / self.productivity_index, 0.0)
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class VogelIPR:
     """Vogel's curve with Standing's flow efficiency.
@@ -386,7 +389,7 @@ class VogelIPR:
     reservoir at 20 MPa:
 
     >>> from rodlift.inflow import VogelIPR
-    >>> ipr = VogelIPR.from_test(20e6, 100 / 86400, 12e6)
+    >>> ipr = VogelIPR.from_test(20e6, 100 / 86400, pressure=12e6)
     >>> round(float(ipr.max_rate) * 86400, 1)  # m³/d
     168.9
     >>> round(float(ipr.rate(8e6)) * 86400, 1)  # m³/d at 8 MPa
@@ -397,6 +400,7 @@ class VogelIPR:
 
     reservoir_pressure: float
     max_rate_undamaged: float
+    _: KW_ONLY
     flow_efficiency: float = 1.0
 
     def __post_init__(self) -> None:
@@ -405,12 +409,13 @@ class VogelIPR:
         require_number("flow_efficiency", self.flow_efficiency, positive=True)
 
     @classmethod
+    @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
     def from_test(
         cls,
         reservoir_pressure: float,
         rate: float,
-        pressure: float,
         *,
+        pressure: float,
         flow_efficiency: float = 1.0,
     ) -> VogelIPR:
         """Fit to a test oil rate (m³/s) at a flowing bottomhole pressure (Pa).
@@ -452,10 +457,10 @@ class VogelIPR:
                 f"{1.0 - 1.0 / flow_efficiency:.3g} of it; the rate is held at its maximum "
                 "there, so the fitted maximum rate is the test rate",
                 CorrelationRangeWarning,
-                stacklevel=2,
+                stacklevel=3,  # the wrapper that takes the pressure by position is a frame
             )
         u = _vogel(max(equivalent, 0.0))
-        return cls(reservoir_pressure, rate / u, flow_efficiency)
+        return cls(reservoir_pressure, rate / u, flow_efficiency=flow_efficiency)
 
     def _equivalent(self, x: float) -> float:
         return max(1.0 - self.flow_efficiency * (1.0 - x), 0.0)
@@ -510,6 +515,7 @@ class VogelIPR:
         return max(x, 0.0) * self.reservoir_pressure
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class FetkovichIPR:
     """Fetkovich's back-pressure equation, ``q = q_max (1 − (p_wf/p_r)²)^n``.
@@ -529,6 +535,7 @@ class FetkovichIPR:
 
     reservoir_pressure: float
     max_rate: float
+    _: KW_ONLY
     exponent: float = 1.0
 
     def __post_init__(self) -> None:
@@ -537,8 +544,9 @@ class FetkovichIPR:
         require_number("exponent", self.exponent, positive=True)
 
     @classmethod
+    @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
     def from_test(
-        cls, reservoir_pressure: float, rate: float, pressure: float, *, exponent: float = 1.0
+        cls, reservoir_pressure: float, rate: float, *, pressure: float, exponent: float = 1.0
     ) -> FetkovichIPR:
         """Fit ``q_max`` to one test with a given exponent.
 
@@ -561,11 +569,12 @@ class FetkovichIPR:
         """
         x = _check_test(reservoir_pressure, rate, pressure)
         require_finite("exponent", exponent, positive=True)
-        return cls(reservoir_pressure, rate / (1.0 - x * x) ** exponent, exponent)
+        return cls(reservoir_pressure, rate / (1.0 - x * x) ** exponent, exponent=exponent)
 
     @classmethod
+    @keyword_only_after(3, "pressures", since="0.6.0", removal="2.0")
     def from_tests(
-        cls, reservoir_pressure: float, rates: Sequence[float], pressures: Sequence[float]
+        cls, reservoir_pressure: float, rates: Sequence[float], *, pressures: Sequence[float]
     ) -> FetkovichIPR:
         """Fit ``q_max`` and ``n`` to two or more tests (least squares on log q vs log Δp²).
 
@@ -593,7 +602,7 @@ class FetkovichIPR:
             msg = "from_tests needs tests at different pressures"
             raise InvalidInputError(msg)
         n, log_qmax = np.polyfit(log_dp, np.log(rates), 1)
-        return cls(reservoir_pressure, float(np.exp(log_qmax)), float(n))
+        return cls(reservoir_pressure, float(np.exp(log_qmax)), exponent=float(n))
 
     def rate(self, pressure: ArrayLike) -> FloatOrArray:
         """Rate at a flowing bottomhole pressure, m³/s.
@@ -636,6 +645,7 @@ class FetkovichIPR:
         return self.reservoir_pressure * math.sqrt(1.0 - u ** (1.0 / self.exponent))
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class CompositeIPR:
     """Brown's composite curve for oil and water, as given by Takacs Eqs. 2.53-2.60.
@@ -667,6 +677,7 @@ class CompositeIPR:
 
     reservoir_pressure: float
     productivity_index: float
+    _: KW_ONLY
     bubble_point: float
     water_cut: float = 0.0
 
@@ -680,12 +691,13 @@ class CompositeIPR:
             raise InvalidInputError(msg)
 
     @classmethod
+    @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
     def from_test(
         cls,
         reservoir_pressure: float,
         rate: float,
-        pressure: float,
         *,
+        pressure: float,
         bubble_point: float,
         water_cut: float = 0.0,
     ) -> CompositeIPR:
@@ -716,20 +728,21 @@ class CompositeIPR:
         """
         _check_test(reservoir_pressure, rate, pressure)
         j = rate / (reservoir_pressure - pressure)
-        probe = cls(reservoir_pressure, j, bubble_point, water_cut)
+        shape = {"bubble_point": bubble_point, "water_cut": water_cut}
+        probe = cls(reservoir_pressure, j, **shape)
         if pressure >= probe._pb:
             return probe
         # The flowing pressure at the test rate rises with J: bisect on a log scale.
         lo, hi = j, j
-        while cls(reservoir_pressure, hi, bubble_point, water_cut)._p(rate) < pressure:
+        while cls(reservoir_pressure, hi, **shape)._p(rate) < pressure:
             hi *= 2.0
         for _ in range(100):
             mid = math.sqrt(lo * hi)
-            if cls(reservoir_pressure, mid, bubble_point, water_cut)._p(rate) < pressure:
+            if cls(reservoir_pressure, mid, **shape)._p(rate) < pressure:
                 lo = mid
             else:
                 hi = mid
-        return cls(reservoir_pressure, math.sqrt(lo * hi), bubble_point, water_cut)
+        return cls(reservoir_pressure, math.sqrt(lo * hi), **shape)
 
     @property
     def _pb(self) -> float:
@@ -828,6 +841,7 @@ class CompositeIPR:
         return 0.5 * (lo + hi)
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class WigginsIPR:
     """Wiggins' generalized curves for oil and water in three-phase flow.
@@ -846,6 +860,7 @@ class WigginsIPR:
 
     reservoir_pressure: float
     max_oil_rate: float
+    _: KW_ONLY
     max_water_rate: float = 0.0
 
     def __post_init__(self) -> None:
@@ -857,8 +872,9 @@ class WigginsIPR:
             raise InvalidInputError(msg)
 
     @classmethod
+    @keyword_only_after(3, "water_rate", "pressure", since="0.6.0", removal="2.0")
     def from_test(
-        cls, reservoir_pressure: float, oil_rate: float, water_rate: float, pressure: float
+        cls, reservoir_pressure: float, oil_rate: float, *, water_rate: float, pressure: float
     ) -> WigginsIPR:
         """Fit both curves to the oil and water rates (m³/s) of one test.
 
@@ -888,7 +904,7 @@ class WigginsIPR:
         return cls(
             reservoir_pressure,
             oil_rate / (1.0 - 0.52 * x - 0.48 * x * x),
-            water_rate / (1.0 - 0.72 * x - 0.28 * x * x),
+            max_water_rate=water_rate / (1.0 - 0.72 * x - 0.28 * x * x),
         )
 
     @property

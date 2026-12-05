@@ -27,7 +27,7 @@ BPD = units.BBL / 86_400.0
 
 
 def test_takacs_example_2_13_productivity_index() -> None:
-    ipr = LinearIPR.from_test(2500 * PSI, 1000 * BPD, 1500 * PSI)
+    ipr = LinearIPR.from_test(2500 * PSI, 1000 * BPD, pressure=1500 * PSI)
     assert ipr.productivity_index == pytest.approx(1.0 * BPD / PSI)
     assert ipr.rate(1000 * PSI) / BPD == pytest.approx(1500.0)
     assert ipr.max_rate / BPD == pytest.approx(2500.0)
@@ -36,7 +36,7 @@ def test_takacs_example_2_13_productivity_index() -> None:
 def test_vogel_1968_example() -> None:
     # 65 BOPD at 1,500 psi, reservoir 2,000 psi: (q_o)max = 162 BOPD and 146 BOPD at
     # 500 psi (read off Vogel's Fig. 5; the equation gives 162.5 and 146.25).
-    ipr = VogelIPR.from_test(2000 * PSI, 65 * BPD, 1500 * PSI)
+    ipr = VogelIPR.from_test(2000 * PSI, 65 * BPD, pressure=1500 * PSI)
     assert ipr.max_rate / BPD == pytest.approx(162.0, abs=0.6)
     assert ipr.rate(500 * PSI) / BPD == pytest.approx(146.0, abs=0.5)
 
@@ -44,7 +44,7 @@ def test_vogel_1968_example() -> None:
 def test_takacs_example_2_14_vogel() -> None:
     # 1,000 BPD at 1,500 psi, 2,500 psi: AOFP 1,689 BOPD; 1,330 BOPD at 1,000 psi; the
     # 540 BOPD at 2,000 psi is read off the chart (q/q_max = 0.32; the equation, 0.328).
-    ipr = VogelIPR.from_test(2500 * PSI, 1000 * BPD, 1500 * PSI)
+    ipr = VogelIPR.from_test(2500 * PSI, 1000 * BPD, pressure=1500 * PSI)
     assert ipr.max_rate / BPD == pytest.approx(1689.0, abs=0.5)
     assert ipr.rate(1000 * PSI) / BPD == pytest.approx(1330.0, rel=0.01)
     assert ipr.rate(2000 * PSI) / BPD == pytest.approx(540.0, rel=0.03)
@@ -77,13 +77,13 @@ def test_standing_fit_from_a_test_below_the_curve_warns() -> None:
     # quarter of it is in the zone where the rate is held at its maximum.
     match = "Standing's curve for a flow efficiency of 1.5 has no values below 0.333"
     with pytest.warns(CorrelationRangeWarning, match=match):
-        ipr = VogelIPR.from_test(2000 * PSI, 100 * BPD, 500 * PSI, flow_efficiency=1.5)
+        ipr = VogelIPR.from_test(2000 * PSI, 100 * BPD, pressure=500 * PSI, flow_efficiency=1.5)
     assert ipr.max_rate == pytest.approx(100 * BPD)
     assert ipr.rate(500 * PSI) == pytest.approx(100 * BPD)
     assert ipr.pressure(100 * BPD) == pytest.approx(2000 * PSI / 3)
     # Any test pressure in that zone gives the same curve.
     with pytest.warns(CorrelationRangeWarning, match="the fitted maximum rate is the test rate"):
-        other = VogelIPR.from_test(2000 * PSI, 100 * BPD, 100 * PSI, flow_efficiency=1.5)
+        other = VogelIPR.from_test(2000 * PSI, 100 * BPD, pressure=100 * PSI, flow_efficiency=1.5)
     assert other == ipr
 
 
@@ -97,7 +97,7 @@ def test_standing_fit_gives_back_a_test_on_the_curve(fe: float, above: float, p_
     """Down to the end of Standing's curve the fit warns of nothing and honours the test."""
     end = max(1.0 - 1.0 / fe, 0.0)
     x = end + above * (1.0 - end)
-    ipr = VogelIPR.from_test(p_r, 100 * BPD, x * p_r, flow_efficiency=fe)
+    ipr = VogelIPR.from_test(p_r, 100 * BPD, pressure=x * p_r, flow_efficiency=fe)
     assert ipr.rate(x * p_r) == pytest.approx(100 * BPD, rel=1e-9)
     assert ipr.pressure(100 * BPD) == pytest.approx(x * p_r, rel=1e-6, abs=1e-6 * p_r)
 
@@ -105,7 +105,7 @@ def test_standing_fit_gives_back_a_test_on_the_curve(fe: float, above: float, p_
 def test_takacs_example_2_15_composite() -> None:
     # 150 BPD at 2,200 psi, SBHP 2,500 psi, bubble point 2,100 psi, 60 % water.
     ipr = CompositeIPR.from_test(
-        2500 * PSI, 150 * BPD, 2200 * PSI, bubble_point=2100 * PSI, water_cut=0.6
+        2500 * PSI, 150 * BPD, pressure=2200 * PSI, bubble_point=2100 * PSI, water_cut=0.6
     )
     assert ipr.productivity_index == pytest.approx(0.5 * BPD / PSI)
     assert ipr.bubble_point_rate / BPD == pytest.approx(200.0)
@@ -136,14 +136,14 @@ def _published_secant(ipr: CompositeIPR) -> float:
 def test_composite_slope_against_the_published_secant(ratio: float, low: float) -> None:
     # Without water: the secant is lower than the slope of the curve, and more so the
     # further the reservoir pressure is above the bubble point.
-    ipr = CompositeIPR(ratio * 2000 * PSI, 1.0 * BPD / PSI, 2000 * PSI)
+    ipr = CompositeIPR(ratio * 2000 * PSI, 1.0 * BPD / PSI, bubble_point=2000 * PSI)
     assert _published_secant(ipr) / ipr.slope == pytest.approx(1.0 - low, abs=5e-4)
 
 
 def test_composite_with_a_very_low_bubble_point() -> None:
     # A bubble point of a thousandth of the reservoir pressure: 0.1 % of q_o,max reaches
     # across the bubble point, and the secant is a fifth of the slope of the curve.
-    ipr = CompositeIPR(20e6, 1e-9, 20e3, water_cut=0.3)
+    ipr = CompositeIPR(20e6, 1e-9, bubble_point=20e3, water_cut=0.3)
     assert ipr.slope == pytest.approx(6.6e9, rel=1e-12)
     assert _published_secant(ipr) == pytest.approx(1.27e9, rel=0.005)
     # The curve is then all but the straight line of the productivity index.
@@ -162,7 +162,7 @@ def test_composite_slope_has_no_jump_at_the_maximum_oil_rate(
     p_r: float, ratio: float, fw: float, j: float
 ) -> None:
     """The last interval starts with the slope with which the curve ends."""
-    ipr = CompositeIPR(p_r, j, p_r / ratio, water_cut=fw)
+    ipr = CompositeIPR(p_r, j, bubble_point=p_r / ratio, water_cut=fw)
     pb = min(p_r / ratio, p_r)
     assert ipr.slope == pytest.approx((fw + 9.0 * (1.0 - fw)) / j, rel=1e-12)
     qb, qmax = ipr.bubble_point_rate, ipr.max_oil_rate
@@ -180,20 +180,20 @@ def test_composite_slope_has_no_jump_at_the_maximum_oil_rate(
 
 
 def test_composite_without_water_is_generalized_vogel() -> None:
-    ipr = CompositeIPR(3000 * PSI, 1.2 * BPD / PSI, 2000 * PSI)
+    ipr = CompositeIPR(3000 * PSI, 1.2 * BPD / PSI, bubble_point=2000 * PSI)
     vogel_below = VogelIPR(2000 * PSI, ipr.productivity_index * 2000 * PSI / 1.8)
     for pwf in (1900.0, 1200.0, 300.0):
         expected = ipr.bubble_point_rate + vogel_below.rate(pwf * PSI)
         assert ipr.rate(pwf * PSI) == pytest.approx(expected, rel=1e-9)
     assert ipr.max_rate == pytest.approx(ipr.max_oil_rate, rel=1e-12)
     # Saturated reservoir: pure Vogel.
-    sat = CompositeIPR(1500 * PSI, 1.0 * BPD / PSI, 2000 * PSI)
+    sat = CompositeIPR(1500 * PSI, 1.0 * BPD / PSI, bubble_point=2000 * PSI)
     vog = VogelIPR(1500 * PSI, 1.0 * BPD / PSI * 1500 * PSI / 1.8)
     assert sat.rate(700 * PSI) == pytest.approx(vog.rate(700 * PSI), rel=1e-9)
 
 
 def test_composite_all_water_is_linear() -> None:
-    ipr = CompositeIPR(2500 * PSI, 0.5 * BPD / PSI, 2100 * PSI, water_cut=1.0)
+    ipr = CompositeIPR(2500 * PSI, 0.5 * BPD / PSI, bubble_point=2100 * PSI, water_cut=1.0)
     lin = LinearIPR(2500 * PSI, 0.5 * BPD / PSI)
     assert ipr.max_rate == pytest.approx(lin.max_rate)
     assert ipr.pressure(900 * BPD) == pytest.approx(lin.pressure(900 * BPD))
@@ -204,18 +204,24 @@ def test_composite_all_water_is_linear() -> None:
 def test_composite_fit_below_bubble_point(test_pressure: float, reservoir: float) -> None:
     # Takacs' Cases Two (reservoir above, test below p_b) and Three (both below).
     ipr = CompositeIPR.from_test(
-        reservoir * PSI, 300 * BPD, test_pressure * PSI, bubble_point=2000 * PSI, water_cut=0.3
+        reservoir * PSI,
+        300 * BPD,
+        pressure=test_pressure * PSI,
+        bubble_point=2000 * PSI,
+        water_cut=0.3,
     )
     assert ipr.pressure(300 * BPD) == pytest.approx(test_pressure * PSI, rel=1e-9)
 
 
 def test_fetkovich_exponent_one_and_fit() -> None:
-    one = FetkovichIPR.from_test(2000 * PSI, 100 * BPD, 1000 * PSI)
+    one = FetkovichIPR.from_test(2000 * PSI, 100 * BPD, pressure=1000 * PSI)
     assert one.max_rate / BPD == pytest.approx(100 / 0.75)
     # Multi-rate fit recovers q_max and n exactly from points on a curve.
-    truth = FetkovichIPR(1339 * PSI, 420 * BPD, 0.648)
+    truth = FetkovichIPR(1339 * PSI, 420 * BPD, exponent=0.648)
     pressures = [1250 * PSI, 1100 * PSI, 900 * PSI, 619 * PSI]
-    fit = FetkovichIPR.from_tests(1339 * PSI, [float(truth.rate(p)) for p in pressures], pressures)
+    fit = FetkovichIPR.from_tests(
+        1339 * PSI, [float(truth.rate(p)) for p in pressures], pressures=pressures
+    )
     assert fit.exponent == pytest.approx(0.648, rel=1e-9)
     assert fit.max_rate == pytest.approx(420 * BPD, rel=1e-9)
 
@@ -223,12 +229,12 @@ def test_fetkovich_exponent_one_and_fit() -> None:
 def test_fetkovich_table_1_well_3() -> None:
     # Field A, well 3: maximum test 292 BOPD at 530 psia, p_r = 1,200 psia, n = 0.648,
     # AOFP of the fitted curve 340 BOPD (the test point lies on the curve within 1.5 %).
-    ipr = FetkovichIPR.from_test(1200.0, 292.0, 530.0, exponent=0.648)
+    ipr = FetkovichIPR.from_test(1200.0, 292.0, pressure=530.0, exponent=0.648)
     assert ipr.max_rate == pytest.approx(340.0, rel=0.015)
 
 
 def test_wiggins_curves() -> None:
-    ipr = WigginsIPR.from_test(2000 * PSI, 300 * BPD, 200 * BPD, 1000 * PSI)
+    ipr = WigginsIPR.from_test(2000 * PSI, 300 * BPD, water_rate=200 * BPD, pressure=1000 * PSI)
     x = 0.5
     assert ipr.max_oil_rate == pytest.approx(300 * BPD / (1 - 0.52 * x - 0.48 * x * x))
     assert ipr.max_water_rate == pytest.approx(200 * BPD / (1 - 0.72 * x - 0.28 * x * x))
@@ -241,11 +247,11 @@ IPRS: list[InflowPerformance] = [
     VogelIPR(2000 * PSI, 900 * BPD),
     VogelIPR(2000 * PSI, 900 * BPD, flow_efficiency=0.7),
     VogelIPR(2000 * PSI, 900 * BPD, flow_efficiency=1.3),
-    FetkovichIPR(2000 * PSI, 900 * BPD, 0.7),
-    CompositeIPR(2500 * PSI, 0.5 * BPD / PSI, 2100 * PSI, water_cut=0.6),
-    CompositeIPR(2500 * PSI, 0.5 * BPD / PSI, 2100 * PSI),
-    WigginsIPR(2000 * PSI, 600 * BPD, 300 * BPD),
-    WigginsIPR(2000 * PSI, 0.0, 300 * BPD),
+    FetkovichIPR(2000 * PSI, 900 * BPD, exponent=0.7),
+    CompositeIPR(2500 * PSI, 0.5 * BPD / PSI, bubble_point=2100 * PSI, water_cut=0.6),
+    CompositeIPR(2500 * PSI, 0.5 * BPD / PSI, bubble_point=2100 * PSI),
+    WigginsIPR(2000 * PSI, 600 * BPD, max_water_rate=300 * BPD),
+    WigginsIPR(2000 * PSI, 0.0, max_water_rate=300 * BPD),
 ]
 
 
@@ -296,19 +302,19 @@ def test_invalid_inputs() -> None:
     with pytest.raises(ValueError, match="between 0 and the maximum"):
         ipr.pressure(3 * ipr.max_rate)
     with pytest.raises(ValueError, match="below the reservoir"):
-        LinearIPR.from_test(2000 * PSI, 1.0, 2000 * PSI)
+        LinearIPR.from_test(2000 * PSI, 1.0, pressure=2000 * PSI)
     with pytest.raises(ValueError, match="reservoir_pressure"):
         VogelIPR(-1.0, 1.0)
     with pytest.raises(ValueError, match="water_cut"):
-        CompositeIPR(2000 * PSI, 1.0, 1000 * PSI, water_cut=1.5)
+        CompositeIPR(2000 * PSI, 1.0, bubble_point=1000 * PSI, water_cut=1.5)
     with pytest.raises(ValueError, match="not both zero"):
-        WigginsIPR(2000 * PSI, 0.0, 0.0)
+        WigginsIPR(2000 * PSI, 0.0, max_water_rate=0.0)
     with pytest.raises(ValueError, match=">= 0"):
-        WigginsIPR.from_test(2000 * PSI, -1.0, 2.0, 1000 * PSI)
+        WigginsIPR.from_test(2000 * PSI, -1.0, water_rate=2.0, pressure=1000 * PSI)
     with pytest.raises(ValueError, match="at least two"):
-        FetkovichIPR.from_tests(2000 * PSI, [1.0], [1000 * PSI])
+        FetkovichIPR.from_tests(2000 * PSI, [1.0], pressures=[1000 * PSI])
     with pytest.raises(ValueError, match="different pressures"):
-        FetkovichIPR.from_tests(2000 * PSI, [1.0, 1.1], [1000 * PSI, 1000 * PSI])
+        FetkovichIPR.from_tests(2000 * PSI, [1.0, 1.1], pressures=[1000 * PSI, 1000 * PSI])
     with pytest.raises(ValueError, match="must be positive"):
         radial_productivity_index(
             permeability=1e-14,
@@ -335,7 +341,7 @@ def test_arrays(ipr: InflowPerformance) -> None:
 
 
 def test_wiggins_phase_arrays() -> None:
-    ipr = WigginsIPR(2000 * PSI, 600 * BPD, 300 * BPD)
+    ipr = WigginsIPR(2000 * PSI, 600 * BPD, max_water_rate=300 * BPD)
     p = np.array([1500.0, 500.0]) * PSI
     np.testing.assert_allclose(ipr.oil_rate(p) + ipr.water_rate(p), ipr.rate(p))
 
@@ -348,10 +354,10 @@ def _ipr(kind: int, p_r: float, scale: float, shape: float, fw: float) -> Inflow
     if kind == 1:
         return VogelIPR(p_r, q, flow_efficiency=0.5 + shape * 0.5)  # FE 0.5-1.0
     if kind == 2:
-        return FetkovichIPR(p_r, q, 0.5 + shape * 0.5)
+        return FetkovichIPR(p_r, q, exponent=0.5 + shape * 0.5)
     if kind == 3:
-        return CompositeIPR(p_r, q / p_r, p_r * (0.3 + shape), water_cut=fw)
-    return WigginsIPR(p_r, q * (1.0 - fw), q * fw + 1e-3 * q)
+        return CompositeIPR(p_r, q / p_r, bubble_point=p_r * (0.3 + shape), water_cut=fw)
+    return WigginsIPR(p_r, q * (1.0 - fw), max_water_rate=q * fw + 1e-3 * q)
 
 
 @settings(max_examples=300, deadline=None)

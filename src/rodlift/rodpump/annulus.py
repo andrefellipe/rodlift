@@ -47,12 +47,12 @@ from __future__ import annotations
 
 import math
 import warnings
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from typing import Final, TypeAlias
 
 import numpy as np
 
-from rodlift._deprecate import renamed_arguments
+from rodlift._deprecate import keyword_only_fields, renamed_arguments
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
@@ -268,6 +268,7 @@ def annulus_void_fraction(
     return to_output(np.where(vsg <= transition, bubbly, slug))
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class AnnulusPressure:
     """Result of :func:`pump_intake_pressure`. Absolute pressures, Pa.
@@ -283,6 +284,7 @@ class AnnulusPressure:
         (1 for gas-free liquid; NaN without a liquid column).
     """
 
+    _: KW_ONLY
     intake_pressure: float
     fluid_level_pressure: float
     gradient_correction: float
@@ -413,7 +415,9 @@ def pump_intake_pressure(
     )
     height = pump_depth - level
     if height <= 0.0:
-        return AnnulusPressure(p_level, p_level, math.nan)
+        return AnnulusPressure(
+            intake_pressure=p_level, fluid_level_pressure=p_level, gradient_correction=math.nan
+        )
 
     def gradient(z: float, p: float) -> float:
         if annular_gas_rate == 0.0:
@@ -441,4 +445,8 @@ def pump_intake_pressure(
         k2 = gradient(z + 0.5 * dz, p + 0.5 * dz * k1)
         p += dz * k2
         z += dz
-    return AnnulusPressure(p, p_level, (p - p_level) / (liquid_density * _G * height))
+    return AnnulusPressure(
+        intake_pressure=p,
+        fluid_level_pressure=p_level,
+        gradient_correction=(p - p_level) / (liquid_density * _G * height),
+    )

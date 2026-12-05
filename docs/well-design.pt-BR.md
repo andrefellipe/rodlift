@@ -27,7 +27,7 @@ LBF = 4.4482216152605  # N por lbf
 INLB = LBF * IN  # N·m por in·lbf
 
 fluid = BlackOil(api=32.0, gas_sg=0.75, gor=60.0, water_cut=0.5)  # RGO em m³/m³
-ipr = VogelIPR.from_test(1500 * PSI, 150 * BPD, 800 * PSI)
+ipr = VogelIPR.from_test(1500 * PSI, 150 * BPD, pressure=800 * PSI)
 ipr.max_rate / BPD               # bbl/d com pressão de fundo nula (cerca de 225)
 ```
 

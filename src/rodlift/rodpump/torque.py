@@ -39,12 +39,12 @@ References
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from typing import Literal, TypeAlias, overload
 
 import numpy as np
 
-from rodlift._deprecate import renamed_field
+from rodlift._deprecate import keyword_only_fields, renamed_field
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
@@ -150,6 +150,7 @@ renamed_field(AirCounterbalance, "pressure_bottom", "bottom_pressure", since="0.
 renamed_field(AirCounterbalance, "pressure_top", "top_pressure", since="0.3.0", removal="1.0")
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class TorqueComponents:
     """Gearbox torque, N·m (positive: the reducer drives the crank).
@@ -169,6 +170,7 @@ class TorqueComponents:
         Sum of the three.
     """
 
+    _: KW_ONLY
     rod: FloatOrArray
     counterbalance: FloatOrArray
     articulating: FloatOrArray
@@ -270,11 +272,15 @@ def gearbox_torque(
     articulating = tf * beam_inertia * unit.acceleration(theta) / unit.a**2 if beam_inertia else 0.0
     cb = _counterbalance_torque(unit, counterbalance, theta, tf)
     if isinstance(rod, float) and isinstance(cb, float) and isinstance(articulating, float):
-        return TorqueComponents(rod, cb, articulating, rod + cb + articulating)
+        return TorqueComponents(
+            rod=rod, counterbalance=cb, articulating=articulating, net=rod + cb + articulating
+        )
     rod, cb, articulating = (
         np.array(x, dtype=np.float64) for x in np.broadcast_arrays(rod, cb, articulating)
     )
-    return TorqueComponents(rod, cb, articulating, rod + cb + articulating)
+    return TorqueComponents(
+        rod=rod, counterbalance=cb, articulating=articulating, net=rod + cb + articulating
+    )
 
 
 def max_moment_from_cbe(
@@ -366,6 +372,7 @@ def permissible_load(
     return min(lower, upper), max(lower, upper)
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class TorqueAnalysis:
     """Gearbox torque over a simulated pumping cycle, N·m.
@@ -382,6 +389,7 @@ class TorqueAnalysis:
         RMS over mean net torque (Takacs Eq. 4.131); NaN when the mean is not positive.
     """
 
+    _: KW_ONLY
     theta: FloatArray
     rod: FloatArray
     counterbalance: FloatArray

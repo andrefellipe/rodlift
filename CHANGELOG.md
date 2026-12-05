@@ -70,7 +70,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Deprecated
 
-Each of these still works, with a `DeprecationWarning`, and will be removed in 2.0 (#85).
+Each of these still works, with a `DeprecationWarning`, and will be removed in 2.0 (#81,
+#85).
+
+- **Fields and arguments by position, where their order says nothing** (#81). Pass them by
+  name:
+
+    - every field of `BlackOil`, `Correlations`, `PVTTable` and `TemperatureProfile`:
+      `BlackOil(api=32.0, gas_sg=0.75, gor=80.0)` and no longer `BlackOil(32.0, 0.75, 80.0)`;
+    - the fields after the first two of `VogelIPR`, `FetkovichIPR`, `CompositeIPR` and
+      `WigginsIPR`, and the fields after `sections` of `RodString`;
+    - the pressure of the test in the `from_test` of every inflow class and the
+      `pressures` of `FetkovichIPR.from_tests`, and the `water_rate` of
+      `WigginsIPR.from_test`: `VogelIPR.from_test(reservoir_pressure, rate, pressure=...)`;
+    - the `roughness` of `Pipe.straight` and `Pipe.vertical_well`;
+    - every field of a result class (`TraverseResult`, `RodPumpResult`, `FluidProperties`,
+      `GradientResult` and the others), for code that builds one itself.
 
 - `critical_pumping_speed(unit=...)` and `check_pumping_unit(unit=...)`: use
   `geometry=...`, the word that `PumpingUnit` uses. The type alias `CriticalSpeedUnit` is

@@ -221,14 +221,25 @@ def test_profile_of_one_straight_section_is_the_closed_formula() -> None:
     length, a = 2000.0, 500.0
     gradient = (T_IN - T_OUT) / length
     for rise in (2000.0, 1000.0, -2000.0, 1e-9):
-        by_hand = TemperatureProfile(T_IN, T_OUT, length, rise, relaxation_distance=a)
+        by_hand = TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=length,
+            rise=rise,
+            relaxation_distance=a,
+        )
         pipe = Pipe.straight(length, math.asin(rise / length), 0.062)
         for z in (0.0, 1.0, 700.0, 2000.0):
             surroundings = T_IN + (T_OUT - T_IN) * (z / length)
             assert by_hand.surrounding(z) == surroundings
             assert by_hand(z) == surroundings + a * gradient * (1.0 - math.exp(-z / a))
             assert _profile(pipe, relaxation=a)(z) == by_hand(z)
-    assert TemperatureProfile(T_IN, T_OUT, length, 2000.0)(700.0) == T_IN + (T_OUT - T_IN) * 0.35
+    assert (
+        TemperatureProfile(
+            inlet_temperature=T_IN, outlet_temperature=T_OUT, length=length, rise=2000.0
+        )(700.0)
+        == T_IN + (T_OUT - T_IN) * 0.35
+    )
 
 
 def test_for_pipe_is_the_profile_of_the_sections_of_the_pipe() -> None:
@@ -238,7 +249,12 @@ def test_for_pipe_is_the_profile_of_the_sections_of_the_pipe() -> None:
     assert made.length == 2500.0
     assert made.rise == pipe.rise
     by_hand = TemperatureProfile(
-        T_IN, T_OUT, 2500.0, pipe.rise, (900.0, 400.0), sections=made.sections
+        inlet_temperature=T_IN,
+        outlet_temperature=T_OUT,
+        length=2500.0,
+        rise=pipe.rise,
+        relaxation_distance=(900.0, 400.0),
+        sections=made.sections,
     )
     assert by_hand == made
     assert by_hand(1800.0) == made(1800.0)
@@ -255,29 +271,91 @@ def test_for_pipe_is_the_profile_of_the_sections_of_the_pipe() -> None:
 
 def test_sections_must_describe_the_pipe() -> None:
     pairs = ((1500.0, 750.0), (1000.0, 1000.0))
-    TemperatureProfile(T_IN, T_OUT, 2500.0, 1750.0, sections=pairs)
+    TemperatureProfile(
+        inlet_temperature=T_IN, outlet_temperature=T_OUT, length=2500.0, rise=1750.0, sections=pairs
+    )
     with pytest.raises(ValueError, match="add up to length"):
-        TemperatureProfile(T_IN, T_OUT, 2400.0, 1750.0, sections=pairs)
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=2400.0,
+            rise=1750.0,
+            sections=pairs,
+        )
     with pytest.raises(ValueError, match="add up to rise"):
-        TemperatureProfile(T_IN, T_OUT, 2500.0, 1700.0, sections=pairs)
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=2500.0,
+            rise=1700.0,
+            sections=pairs,
+        )
     with pytest.raises(ValueError, match="at least one"):
-        TemperatureProfile(T_IN, T_OUT, 2500.0, 1750.0, sections=())
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=2500.0,
+            rise=1750.0,
+            sections=(),
+        )
     with pytest.raises(ValueError, match="section length"):
         TemperatureProfile(
-            T_IN, T_OUT, 1000.0, 1000.0, sections=((1500.0, 1500.0), (-500.0, -500.0))
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=1000.0,
+            rise=1000.0,
+            sections=((1500.0, 1500.0), (-500.0, -500.0)),
         )
     with pytest.raises(ValueError, match="section rise"):
-        TemperatureProfile(T_IN, T_OUT, 1000.0, 0.0, sections=((1000.0, math.nan),))
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=1000.0,
+            rise=0.0,
+            sections=((1000.0, math.nan),),
+        )
     with pytest.raises(ValueError, match="cannot rise more than its length"):
-        TemperatureProfile(T_IN, T_OUT, 1000.0, 1200.0, sections=((1000.0, 1200.0),))
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=1000.0,
+            rise=1200.0,
+            sections=((1000.0, 1200.0),),
+        )
     with pytest.raises(ValueError, match="one relaxation distance for each section"):
-        TemperatureProfile(T_IN, T_OUT, 2500.0, 1750.0, (500.0, 400.0, 300.0), sections=pairs)
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=2500.0,
+            rise=1750.0,
+            relaxation_distance=(500.0, 400.0, 300.0),
+            sections=pairs,
+        )
     with pytest.raises(ValueError, match="one relaxation distance for each section"):
-        TemperatureProfile(T_IN, T_OUT, 2500.0, 1750.0, (500.0, 400.0))
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=2500.0,
+            rise=1750.0,
+            relaxation_distance=(500.0, 400.0),
+        )
     with pytest.raises(ValueError, match="relaxation_distance"):
-        TemperatureProfile(T_IN, T_OUT, 2500.0, 1750.0, (500.0, -400.0), sections=pairs)
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=2500.0,
+            rise=1750.0,
+            relaxation_distance=(500.0, -400.0),
+            sections=pairs,
+        )
     with pytest.raises(ValueError, match="relaxation_distance"):
-        TemperatureProfile(T_IN, T_OUT, 2500.0, 1750.0, 0.0)
+        TemperatureProfile(
+            inlet_temperature=T_IN,
+            outlet_temperature=T_OUT,
+            length=2500.0,
+            rise=1750.0,
+            relaxation_distance=0.0,
+        )
 
 
 # --------------------------------------------------------------------------- #

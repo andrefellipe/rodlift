@@ -50,13 +50,14 @@ References
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from typing import Literal, TypeAlias
 
 import numpy as np
 from numpy.typing import ArrayLike
 
 from rodlift import units
+from rodlift._deprecate import keyword_only_fields
 from rodlift._typing import FloatArray
 from rodlift._validate import require_count, require_finite
 from rodlift.exceptions import InvalidInputError
@@ -69,6 +70,7 @@ _G: float = 9.80665
 _P_ATM: float = units.P_STANDARD
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class DiagnosticResult:
     """Result of :func:`diagnose`. SI units; arrays over one cycle at the input times.
@@ -98,6 +100,7 @@ class DiagnosticResult:
         Mean power of the surface and pump cards (card area over the period), W.
     """
 
+    _: KW_ONLY
     pump_position: FloatArray
     pump_load: FloatArray
     depth: FloatArray

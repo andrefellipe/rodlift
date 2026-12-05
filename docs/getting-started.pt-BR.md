@@ -325,7 +325,8 @@ acima do ponto de bolha e curva de Vogel abaixo dele):
 from rodlift.inflow import CompositeIPR
 
 ipr = CompositeIPR.from_test(
-    8.0e6, 30 / 86400, 5.0e6,    # pressão do reservatório (Pa), vazão do teste (m³/s), pressão do teste (Pa)
+    8.0e6, 30 / 86400,           # pressão do reservatório (Pa), vazão do teste (m³/s)
+    pressure=5.0e6,              # pressão de fluxo do teste (Pa)
     bubble_point=6.0e6, water_cut=0.4,
 )
 ipr.rate(3.0e6) * 86400          # m³/d a 3 MPa (cerca de 45.8)

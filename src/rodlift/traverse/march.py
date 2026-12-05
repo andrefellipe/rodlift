@@ -28,12 +28,13 @@ from __future__ import annotations
 
 import math
 import warnings
-from dataclasses import dataclass, field, replace
+from dataclasses import KW_ONLY, dataclass, field, replace
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift import units
+from rodlift._deprecate import keyword_only_fields
 from rodlift._typing import FloatArray
 from rodlift._validate import (
     check_pressure,
@@ -109,6 +110,7 @@ def flanigan_factor(vsg: float) -> float:
     return float(1.0 / (1.0 + 0.3264 * v**1.006))
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class TraverseResult:
     """Result of :func:`pressure_traverse`.
@@ -167,6 +169,7 @@ class TraverseResult:
         :class:`~rodlift.exceptions.RodliftWarning`.
     """
 
+    _: KW_ONLY
     distance: FloatArray
     elevation: FloatArray
     pressure: FloatArray

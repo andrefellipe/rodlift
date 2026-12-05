@@ -34,11 +34,11 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from typing import Final, Literal, TypeAlias
 
 from rodlift import units
-from rodlift._deprecate import renamed_arguments
+from rodlift._deprecate import keyword_only_fields, renamed_arguments
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import (
     ConvergenceWarning,
@@ -80,6 +80,7 @@ OperatingPointStatus: TypeAlias = Literal[
 ]
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class NodalResult:
     """Operating point of a flowing well.
@@ -106,6 +107,7 @@ class NodalResult:
           without meeting.
     """
 
+    _: KW_ONLY
     rate: float
     pressure: float
     status: NodalStatus = "ok"
@@ -261,7 +263,7 @@ def operating_point(
 
     >>> from rodlift.inflow import LinearIPR
     >>> from rodlift.nodal import operating_point
-    >>> inflow = LinearIPR.from_test(20e6, 100 / 86400, 12e6)
+    >>> inflow = LinearIPR.from_test(20e6, 100 / 86400, pressure=12e6)
     >>> point = operating_point(inflow, lambda q: 6e6 + 2e9 * q)
     >>> point.status
     'ok'
@@ -322,6 +324,7 @@ def operating_point(
     return NodalResult(rate=0.0, pressure=inflow.reservoir_pressure, status="no_flow")
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class RodPumpOperatingPoint:
     """Operating point of a rod-pumped well.
@@ -372,6 +375,7 @@ class RodPumpOperatingPoint:
           supply agree within the tolerance (the delivery jumps past the supply).
     """
 
+    _: KW_ONLY
     rate: float
     intake_pressure: float
     bottomhole_pressure: float

@@ -97,18 +97,32 @@ def test_geometry() -> None:
 # Temperature
 # --------------------------------------------------------------------------- #
 def test_linear_temperature_profile_hits_both_ends() -> None:
-    prof = TemperatureProfile(T_IN, T_OUT, 2000.0, 2000.0)
+    prof = TemperatureProfile(
+        inlet_temperature=T_IN, outlet_temperature=T_OUT, length=2000.0, rise=2000.0
+    )
     assert prof(0.0) == pytest.approx(T_IN)
     assert prof(2000.0) == pytest.approx(T_OUT)
     assert prof(1000.0) == pytest.approx(0.5 * (T_IN + T_OUT))
 
 
 def test_ramey_profile_is_warmer_than_surroundings() -> None:
-    prof = TemperatureProfile(T_IN, T_OUT, 2000.0, 2000.0, relaxation_distance=500.0)
+    prof = TemperatureProfile(
+        inlet_temperature=T_IN,
+        outlet_temperature=T_OUT,
+        length=2000.0,
+        rise=2000.0,
+        relaxation_distance=500.0,
+    )
     assert prof(0.0) == pytest.approx(T_IN)
     for z in (100.0, 1000.0, 2000.0):
         assert prof(z) > prof.surrounding(z)
-    flat = TemperatureProfile(T_IN, T_OUT, 2000.0, 0.0, relaxation_distance=500.0)
+    flat = TemperatureProfile(
+        inlet_temperature=T_IN,
+        outlet_temperature=T_OUT,
+        length=2000.0,
+        rise=0.0,
+        relaxation_distance=500.0,
+    )
     assert flat(1000.0) == pytest.approx(flat.surrounding(1000.0))
 
 

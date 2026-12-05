@@ -134,7 +134,7 @@ def test_outflow_that_cannot_be_computed_counts_as_too_high() -> None:
 
 def test_end_of_the_outflow_curve_is_not_an_operating_point() -> None:
     """The reported case: "ok" at 100 m³/d with the curves 3.7 MPa apart."""
-    ipr = LinearIPR.from_test(20e6, 100 / 86_400, 12e6)  # 250 m³/d at zero pressure
+    ipr = LinearIPR.from_test(20e6, 100 / 86_400, pressure=12e6)  # 250 m³/d at zero pressure
     limit = 100 / 86_400
 
     def outflow(q: float) -> float:
