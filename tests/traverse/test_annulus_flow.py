@@ -94,9 +94,10 @@ def test_velocities_are_those_of_the_annulus_area() -> None:
         Pipe.vertical_well(1500.0, TUBING), DEAD_OIL, liquid_rate=rate, **FROM_WELLHEAD
     )
     assert r.status == plain.status == "ok"
-    # The same stream through less area (the oil volume differs a little with the pressure).
+    # The same stream through less area, in the segment at the wellhead, where the two
+    # have the same pressure (further down the oil volume differs with the friction).
     ratio = TUBING**2 / (TUBING**2 - ROD**2)
-    assert r.vsl[0] / plain.vsl[0] == pytest.approx(ratio, rel=1e-3)
+    assert r.vsl[-1] / plain.vsl[-1] == pytest.approx(ratio, rel=1e-3)
     assert np.all(r.vsg == 0.0)
 
 
@@ -165,7 +166,8 @@ def test_sections_of_different_strings_are_marched_in_turn() -> None:
     # Results are listed from the inlet up: thick string first, thin one after it.
     below, above = r.vsl[at_change - 1], r.vsl[at_change]
     areas = (TUBING**2 - (0.75 * IN) ** 2) / (TUBING**2 - (1.5 * IN) ** 2)
-    assert below / above == pytest.approx(areas, rel=1e-3)
+    # But for the volume of the oil, which follows the pressure of each segment.
+    assert below / above == pytest.approx(areas, rel=2e-3)
 
 
 # --------------------------------------------------------------------------- #

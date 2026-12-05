@@ -4,11 +4,19 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 
 from rodlift._validate import require_finite
 from rodlift.exceptions import InvalidInputError
+from rodlift.flow.friction import annulus_friction_geometry
 
 __all__ = ["Pipe", "PipeSection"]
+
+
+@lru_cache(maxsize=256)
+def _friction_geometry(diameter_ratio: float, eccentricity: float) -> float:
+    """:func:`annulus_friction_geometry` of one annulus, computed once."""
+    return float(annulus_friction_geometry(diameter_ratio, eccentricity))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -33,13 +41,22 @@ class PipeSection:
         the annulus around it: the velocities are those over the annulus area (see
         ``area``), and the correlations are evaluated with the hydraulic diameter of
         the annulus (see ``hydraulic_diameter``) in the place of the pipe diameter.
+    inner_string_eccentricity
+        Where the inner string lies in the pipe, dimensionless: twice the distance
+        between the two axes over the difference of the diameters. 0, the default, is a
+        string on the axis of the pipe, and 1 one that lies on its wall. It changes the
+        friction of laminar flow of one phase (see ``friction_geometry``) and nothing
+        else.
 
     Notes
     -----
     The hydraulic diameter is the usual way to apply pipe correlations to an annulus.
-    It leaves out what is particular to one: the friction factor of laminar flow in a
-    concentric annulus is up to 1.5 times that of a pipe of the hydraulic diameter, and
-    that of an eccentric one is lower; the transitions between flow patterns differ too.
+    It leaves out what is particular to one. For the laminar flow of one phase that is
+    put back: the friction factor in a concentric annulus is up to 1.5 times that of a
+    pipe of the hydraulic diameter, and in an eccentric one it is lower (see
+    ``friction_geometry``). Turbulent flow and the flow of gas and liquid together are
+    computed with the hydraulic diameter alone; their transitions between flow patterns
+    differ in an annulus too.
     """
 
     length: float
@@ -47,6 +64,7 @@ class PipeSection:
     diameter: float
     roughness: float = 4.572e-5
     inner_string_diameter: float = 0.0
+    inner_string_eccentricity: float = 0.0
 
     def __post_init__(self) -> None:
         require_finite("section length", self.length, positive=True)
@@ -60,6 +78,16 @@ class PipeSection:
                 "pipe, not negative and smaller than the pipe's inside diameter; got "
                 f"{self.inner_string_diameter!r} in a pipe of {self.diameter!r}"
             )
+            raise InvalidInputError(msg)
+        require_finite("inner_string_eccentricity", self.inner_string_eccentricity)
+        if not 0.0 <= self.inner_string_eccentricity <= 1.0:
+            msg = (
+                "inner_string_eccentricity is 0 for a string on the axis of the pipe and 1 "
+                f"for one that lies on its wall; got {self.inner_string_eccentricity!r}"
+            )
+            raise InvalidInputError(msg)
+        if self.inner_string_eccentricity > 0.0 and self.inner_string_diameter == 0.0:
+            msg = "inner_string_eccentricity needs an inner_string_diameter"
             raise InvalidInputError(msg)
         if abs(self.inclination) > math.pi / 2 + 1e-9:
             msg = "inclination must be within [-pi/2, pi/2] rad"
@@ -81,6 +109,21 @@ class PipeSection:
     def hydraulic_diameter(self) -> float:
         """Four times the flow area over the wetted perimeter, m: D − d around an inner string."""
         return self.diameter - self.inner_string_diameter
+
+    @property
+    def friction_geometry(self) -> float:
+        """Friction-geometry parameter of laminar flow, dimensionless: 16 for a pipe.
+
+        The Fanning friction factor of laminar flow is this over the Reynolds number on
+        the hydraulic diameter. Around an inner string it is that of
+        :func:`rodlift.flow.friction.annulus_friction_geometry`: 23.6 for ⅞ in rods on
+        the axis of 2⅞ in tubing, 10.9 for rods that lie on its wall.
+        """
+        if self.inner_string_diameter == 0.0:
+            return 16.0
+        return _friction_geometry(
+            self.inner_string_diameter / self.diameter, self.inner_string_eccentricity
+        )
 
     @property
     def rise(self) -> float:

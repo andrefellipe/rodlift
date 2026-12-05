@@ -680,8 +680,10 @@ def test_short_section_of_sinker_bars_hardly_changes_the_discharge_pressure() ->
 def test_dead_oil_at_a_low_rate_is_the_static_column_whatever_the_rods() -> None:
     thin = discharge_pressure(tapered((1500.0, 0.625)), TUBING, DEAD_OIL, **TUBING_FLOW)
     thick = discharge_pressure(tapered((1500.0, 1.125)), TUBING, DEAD_OIL, **TUBING_FLOW)
-    assert thick == pytest.approx(thin, rel=2e-3)
-    assert thick > thin  # a little more friction in the narrower gap
+    # A little more friction in the narrower gap: laminar flow, with the friction of an
+    # annulus (about 1.47 times that of a pipe of the hydraulic diameter for both strings).
+    assert thick == pytest.approx(thin, rel=4e-3)
+    assert thick > thin
 
 
 def test_simulation_takes_its_discharge_pressure_from_that_traverse() -> None:

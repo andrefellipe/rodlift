@@ -34,7 +34,9 @@ def single_phase_gradient(state: FlowState) -> GradientResult:
       term comes from the kinetic-energy group ``E_k = ρ_n v_m v_sg / p`` (the gas
       expands, the liquid does not). Without liquid this is the gas alone.
 
-    Friction uses :func:`rodlift.flow.friction.moody_friction_factor`.
+    Friction uses :func:`rodlift.flow.friction.moody_friction_factor`, with the
+    friction-geometry parameter of the state when the flow is laminar: in an annulus,
+    that of :func:`rodlift.flow.friction.annulus_friction_geometry`.
 
     Parameters
     ----------
@@ -59,7 +61,7 @@ def single_phase_gradient(state: FlowState) -> GradientResult:
     v = s.vsl if is_liquid else s.vm
     mu = s.mu_l if is_liquid else s.mu_g
     re = RE_FIELD * rho * v * s.d / mu
-    f = moody_friction_factor(re, s.ed)
+    f = moody_friction_factor(re, s.ed, friction_geometry=state.friction_geometry)
     friction = f * rho * v**2 / (2.0 * GC * s.d) / 144.0
     elevation = rho * math.sin(s.theta) / 144.0
     if is_liquid:

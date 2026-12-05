@@ -93,6 +93,12 @@ class FlowState:
         Cross-sectional area open to the flow, m², when it is not that of a circular
         pipe of ``diameter`` (an annulus): the superficial velocities refer to it, and
         the correlations that use mass rates get them from it. Default: π·diameter²/4.
+    friction_geometry
+        Friction-geometry parameter ``F`` of laminar flow in the conduit, dimensionless:
+        the Fanning friction factor is ``F/Re`` on ``diameter``. 16 for a circular pipe;
+        for an annulus the value of
+        :func:`rodlift.flow.friction.annulus_friction_geometry`. It is used for the flow
+        of one phase (:func:`rodlift.flow.single_phase_gradient`).
     """
 
     vsl: float
@@ -117,13 +123,16 @@ class FlowState:
     downstream: FlowState | None = field(default=None, repr=False, compare=False)
     segment_length: float = math.nan
     flow_area: float | None = None
+    friction_geometry: float = 16.0
 
     def __post_init__(self) -> None:
         for name in ("vsl", "vsg", "roughness"):
             if not math.isfinite(getattr(self, name)):
                 msg = f"{name} must be finite"
                 raise InvalidInputError(msg)
-        for name in ("rho_l", "rho_g", "mu_l", "mu_g", "sigma", "diameter", "pressure"):
+        for name in (
+            "rho_l", "rho_g", "mu_l", "mu_g", "sigma", "diameter", "pressure", "friction_geometry"
+        ):  # fmt: skip
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0.0):
                 msg = f"{name} must be positive and finite, got {value!r}"
