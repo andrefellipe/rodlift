@@ -92,6 +92,13 @@
     ]
    }
   },
+  "CorrelationMethod": {
+   "union": [
+    "Callable",
+    "Literal",
+    "str"
+   ]
+  },
   "CorrelationName": {
    "literal": [
     "poettmann_carpenter",
@@ -222,7 +229,7 @@
    }
   },
   "available_correlations": [
-   "-> list[CorrelationName]"
+   "-> list[str]"
   ],
   "correlation_limits": [
    "name:POSITIONAL_OR_KEYWORD:str",
@@ -238,16 +245,30 @@
   "patterns": "module",
   "pressure_gradient": [
    "state:POSITIONAL_OR_KEYWORD:rodlift.flow.state.FlowState",
-   "method:KEYWORD_ONLY:Literal['poettmann_carpenter', 'baxendell_thomas', 'fancher_brown', 'hagedorn_brown', 'hagedorn_brown_modified', 'beggs_brill', 'beggs_brill_palmer', 'orkiszewski', 'orkiszewski_modified', 'duns_ros', 'chierici', 'aziz_govier_fogarasi', 'pearson', 'mukherjee_brill', 'hasan_kabir', 'dukler', 'dukler_eaton', 'dukler_hughmark', 'dukler_minami', 'eaton', 'lockhart_martinelli', 'olujic', 'guzhov', 'yocum', 'oliemans']='beggs_brill'",
+   "method:KEYWORD_ONLY:Union[Literal['poettmann_carpenter', 'baxendell_thomas', 'fancher_brown', 'hagedorn_brown', 'hagedorn_brown_modified', 'beggs_brill', 'beggs_brill_palmer', 'orkiszewski', 'orkiszewski_modified', 'duns_ros', 'chierici', 'aziz_govier_fogarasi', 'pearson', 'mukherjee_brill', 'hasan_kabir', 'dukler', 'dukler_eaton', 'dukler_hughmark', 'dukler_minami', 'eaton', 'lockhart_martinelli', 'olujic', 'guzhov', 'yocum', 'oliemans'], str, collections.abc.Callable[[rodlift.flow.state.FlowState], rodlift.flow.state.GradientResult]]='beggs_brill'",
    "-> rodlift.flow.state.GradientResult"
   ],
+  "register_correlation": [
+   "name:POSITIONAL_OR_KEYWORD:str",
+   "function:POSITIONAL_OR_KEYWORD:CorrelationFunction",
+   "inclination:KEYWORD_ONLY:tuple[float, float]=tuple",
+   "developed_for:KEYWORD_ONLY:str='flow at any inclination'",
+   "required_inputs:KEYWORD_ONLY:Sequence[str]=tuple",
+   "segment_ends:KEYWORD_ONLY:bool=False",
+   "replace:KEYWORD_ONLY:bool=False",
+   "-> None"
+  ],
   "required_inputs": [
-   "name:POSITIONAL_OR_KEYWORD:CorrelationName",
+   "name:POSITIONAL_OR_KEYWORD:str",
    "-> tuple[str, ...]"
   ],
   "single_phase_gradient": [
    "state:POSITIONAL_OR_KEYWORD:FlowState",
    "-> GradientResult"
+  ],
+  "unregister_correlation": [
+   "name:POSITIONAL_OR_KEYWORD:str",
+   "-> None"
   ]
  },
  "rodlift.flow.correlations": {
@@ -271,6 +292,13 @@
      "-> bool"
     ]
    }
+  },
+  "CorrelationMethod": {
+   "union": [
+    "Callable",
+    "Literal",
+    "str"
+   ]
   },
   "CorrelationName": {
    "literal": [
@@ -302,7 +330,7 @@
    ]
   },
   "available_correlations": [
-   "-> list[CorrelationName]"
+   "-> list[str]"
   ],
   "correlation_limits": [
    "name:POSITIONAL_OR_KEYWORD:str",
@@ -312,9 +340,23 @@
    "name:POSITIONAL_OR_KEYWORD:str",
    "-> CorrelationFunction"
   ],
+  "register_correlation": [
+   "name:POSITIONAL_OR_KEYWORD:str",
+   "function:POSITIONAL_OR_KEYWORD:CorrelationFunction",
+   "inclination:KEYWORD_ONLY:tuple[float, float]=tuple",
+   "developed_for:KEYWORD_ONLY:str='flow at any inclination'",
+   "required_inputs:KEYWORD_ONLY:Sequence[str]=tuple",
+   "segment_ends:KEYWORD_ONLY:bool=False",
+   "replace:KEYWORD_ONLY:bool=False",
+   "-> None"
+  ],
   "required_inputs": [
-   "name:POSITIONAL_OR_KEYWORD:CorrelationName",
+   "name:POSITIONAL_OR_KEYWORD:str",
    "-> tuple[str, ...]"
+  ],
+  "unregister_correlation": [
+   "name:POSITIONAL_OR_KEYWORD:str",
+   "-> None"
   ]
  },
  "rodlift.flow.correlations.aziz_govier_fogarasi": {
@@ -1019,7 +1061,7 @@
    "wellhead_pressure:KEYWORD_ONLY:float",
    "bottomhole_temperature:KEYWORD_ONLY:float",
    "surface_temperature:KEYWORD_ONLY:float",
-   "method:KEYWORD_ONLY:CorrelationName='hagedorn_brown_modified'",
+   "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
    "segments:KEYWORD_ONLY:int | None=None",
    "-> Callable[[float], float]"
   ]
@@ -1941,7 +1983,7 @@
     "cycles:int | None",
     "damping_factor:float",
     "water_compressibility:float",
-    "tubing_correlation:CorrelationName",
+    "tubing_correlation:CorrelationMethod",
     "tubing_roughness:float"
    ],
    "init": [
@@ -1949,7 +1991,7 @@
     "cycles:KEYWORD_ONLY:int | None=None",
     "damping_factor:KEYWORD_ONLY:float=0.05",
     "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
-    "tubing_correlation:KEYWORD_ONLY:CorrelationName='hagedorn_brown_modified'",
+    "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
     "tubing_roughness:KEYWORD_ONLY:float=0.000183"
    ],
    "members": {}
@@ -2160,7 +2202,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
-   "method:KEYWORD_ONLY:CorrelationName='hagedorn_brown_modified'",
+   "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
    "roughness:KEYWORD_ONLY:float=0.000183",
    "-> float"
   ],
@@ -2951,7 +2993,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
-   "method:KEYWORD_ONLY:CorrelationName='hagedorn_brown_modified'",
+   "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
    "roughness:KEYWORD_ONLY:float=0.000183",
    "-> float"
   ],
@@ -3038,7 +3080,7 @@
     "cycles:int | None",
     "damping_factor:float",
     "water_compressibility:float",
-    "tubing_correlation:CorrelationName",
+    "tubing_correlation:CorrelationMethod",
     "tubing_roughness:float"
    ],
    "init": [
@@ -3046,7 +3088,7 @@
     "cycles:KEYWORD_ONLY:int | None=None",
     "damping_factor:KEYWORD_ONLY:float=0.05",
     "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
-    "tubing_correlation:KEYWORD_ONLY:CorrelationName='hagedorn_brown_modified'",
+    "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
     "tubing_roughness:KEYWORD_ONLY:float=0.000183"
    ],
    "members": {}
@@ -3376,11 +3418,12 @@
    "fluid:POSITIONAL_OR_KEYWORD:BlackOil",
    "liquid_rate:KEYWORD_ONLY:float | None=None",
    "pressure:KEYWORD_ONLY:float",
-   "inlet_temperature:KEYWORD_ONLY:float",
-   "outlet_temperature:KEYWORD_ONLY:float",
+   "inlet_temperature:KEYWORD_ONLY:float | None=None",
+   "outlet_temperature:KEYWORD_ONLY:float | None=None",
    "rates:KEYWORD_ONLY:Rates | None=None",
+   "temperature_profile:KEYWORD_ONLY:Callable[[float], float] | None=None",
    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'",
-   "method:KEYWORD_ONLY:CorrelationName='beggs_brill'",
+   "method:KEYWORD_ONLY:CorrelationMethod='beggs_brill'",
    "segments:KEYWORD_ONLY:int | None=None",
    "temperature_model:KEYWORD_ONLY:TemperatureModel='linear'",
    "liquid_viscosity_method:KEYWORD_ONLY:LiquidViscosityMethod='volumetric'",
@@ -3534,11 +3577,12 @@
    "fluid:POSITIONAL_OR_KEYWORD:BlackOil",
    "liquid_rate:KEYWORD_ONLY:float | None=None",
    "pressure:KEYWORD_ONLY:float",
-   "inlet_temperature:KEYWORD_ONLY:float",
-   "outlet_temperature:KEYWORD_ONLY:float",
+   "inlet_temperature:KEYWORD_ONLY:float | None=None",
+   "outlet_temperature:KEYWORD_ONLY:float | None=None",
    "rates:KEYWORD_ONLY:Rates | None=None",
+   "temperature_profile:KEYWORD_ONLY:Callable[[float], float] | None=None",
    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'",
-   "method:KEYWORD_ONLY:CorrelationName='beggs_brill'",
+   "method:KEYWORD_ONLY:CorrelationMethod='beggs_brill'",
    "segments:KEYWORD_ONLY:int | None=None",
    "temperature_model:KEYWORD_ONLY:TemperatureModel='linear'",
    "liquid_viscosity_method:KEYWORD_ONLY:LiquidViscosityMethod='volumetric'",

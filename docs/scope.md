@@ -473,6 +473,22 @@ each one has been checked.
   `pressure_traverse` takes a liquid rate, with the water cut of the fluid, or `rates`
   of oil and water, whose water cut is then that of the stream.
 
+## Your own correlation and temperature profile
+
+- **A pressure-gradient correlation of your own** is a function of a `FlowState` that
+  returns a `GradientResult`, in SI units. Pass it as `method=` wherever a correlation
+  is chosen by name, or give it a name with `rodlift.flow.register_correlation`, which
+  also takes the pipe inclinations it was made for and the optional fields of the state
+  that it reads. The package calls it for two-phase states only, checks what the state
+  holds before the call and what the function returns after it, and marches, warns and
+  reports with it as with one of its own. The registry belongs to the running program.
+- **A temperature profile of your own** is a function of the distance from the inlet of
+  the pipe (m) that returns the temperature of the fluid there (K):
+  `pressure_traverse(..., temperature_profile=f)` in place of the two temperatures. A
+  measured log, interpolated, is one; a `TemperatureProfile` built by hand is another.
+- **The fluid is a `BlackOil`.** A fluid model of your own is not an extension point of
+  1.0: a table of laboratory data goes in through `PVTTable`.
+
 ## Results that did not succeed
 
 A calculation that ran and did not succeed returns its result, with a `status` that says

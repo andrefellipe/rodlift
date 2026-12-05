@@ -285,7 +285,7 @@ def test_the_options_reach_the_tubing_traverse() -> None:
     with pytest.raises(InvalidInputError, match="unknown correlation 'nobody'"):
         discharge(tubing_correlation="nobody")
     # A discharge pressure that is given needs no traverse.
-    given = dataclasses.replace(QUICK, tubing_correlation="nobody")  # type: ignore[arg-type]
+    given = dataclasses.replace(QUICK, tubing_correlation="nobody")
     assert run(fast, discharge_pressure=9.0e6, options=given).discharge_pressure == 9.0e6
 
 

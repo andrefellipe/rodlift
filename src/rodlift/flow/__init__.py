@@ -20,18 +20,23 @@ from rodlift.flow import friction, holdup, oil_water, patterns
 from rodlift.flow._field import is_two_phase
 from rodlift.flow.correlations import (
     CorrelationLimits,
+    CorrelationMethod,
     CorrelationName,
-    _inclination_message,
+    _Entry,
+    _entry,
     available_correlations,
     correlation_limits,
     get_correlation,
+    register_correlation,
     required_inputs,
+    unregister_correlation,
 )
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = [
     "CorrelationLimits",
+    "CorrelationMethod",
     "CorrelationName",
     "FlowRegime",
     "FlowState",
@@ -44,13 +49,15 @@ __all__ = [
     "oil_water",
     "patterns",
     "pressure_gradient",
+    "register_correlation",
     "required_inputs",
     "single_phase_gradient",
+    "unregister_correlation",
 ]
 
 
 def pressure_gradient(
-    state: FlowState, *, method: CorrelationName = "beggs_brill"
+    state: FlowState, *, method: CorrelationMethod = "beggs_brill"
 ) -> GradientResult:
     """Pressure gradient with the named correlation.
 
@@ -67,7 +74,8 @@ def pressure_gradient(
     state
         Local flow conditions.
     method
-        Correlation name; see :func:`available_correlations`.
+        Correlation name (see :func:`available_correlations`), or a function
+        ``f(state) -> GradientResult`` of your own (see :func:`register_correlation`).
 
     Returns
     -------
@@ -111,19 +119,19 @@ def pressure_gradient(
     >>> g.regime.name
     'SLUG'
     """
-    result, outside = _gradient(state, method)
+    result, outside = _gradient(state, _entry(method))
     if outside is not None:
         report(outside, CorrelationRangeWarning)
     return result
 
 
-def _gradient(state: FlowState, method: CorrelationName) -> tuple[GradientResult, str | None]:
+def _gradient(state: FlowState, correlation: _Entry) -> tuple[GradientResult, str | None]:
     """Gradient, and what to say when the pipe inclination is outside the method's range.
 
     For :func:`pressure_gradient`, which warns, and for the march of a traverse, which
-    says it once for the whole pipe.
+    says it once for the whole pipe. The correlation was looked up before, so that an
+    unknown name is refused even for one phase.
     """
-    correlation = get_correlation(method)  # validates the name even for one phase
     if not is_two_phase(state.no_slip_holdup):
         return single_phase_gradient(state), None
-    return correlation(state), _inclination_message(method, state.inclination)
+    return correlation.evaluate(state), correlation.inclination_message(state.inclination)
