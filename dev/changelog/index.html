@@ -2404,6 +2404,23 @@
 </ul>
 </li>
 <li>
+<p><strong>A rod string of any number of sections</strong> (#91). <code>RodString</code> took at most four; the
+  simulator and the diagnostic have no such limit, and neither has the class now.</p>
+</li>
+<li><strong>An input is one number, or it is refused by name</strong> (#91). <code>BlackOil(api="32")</code> stored
+  the text, and <code>pressure_traverse(liquid_rate=[...])</code> failed with a <code>TypeError</code> from
+  inside. The fields of the input classes (<code>BlackOil</code>, <code>PipeSection</code>, <code>RodSection</code>,
+  <code>RodString</code>, <code>Tubing</code>, <code>Pump</code>, <code>SurfaceMotion</code>, the pumping-unit and inflow classes)
+  and the rate, pressure and temperatures of <code>pressure_traverse</code> now take one finite
+  real number, and text, a boolean, a list or an array raises <code>InvalidInputError</code> with
+  the name of the argument. Functions that work on arrays refuse text in them, which
+  NumPy would have read as numbers.</li>
+<li>
+<p><strong>Sections are kept as a tuple</strong> (#91). <code>RodString([...])</code> and <code>Pipe([...])</code> accepted a
+  list and could then not be hashed; the list is now kept as a tuple. What is not a
+  section is refused: <code>Pipe(("x",))</code> was accepted.</p>
+</li>
+<li>
 <p><strong>Flow regimes and patterns have names for values</strong> (#85). <code>FlowRegime</code> and
   <code>FlowPattern</code> are no longer integers: <code>FlowRegime.SLUG.value</code> is <code>"slug"</code>, and
   <code>FlowRegime("slug")</code> gives the member. <code>str()</code> and <code>format()</code> of a member now give
