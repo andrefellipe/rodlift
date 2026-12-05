@@ -781,7 +781,7 @@ def test_required_inputs() -> None:
         "olujic": ("temperature", "z", "gas_sg"),
     }
     with pytest.raises(InvalidInputError, match="unknown correlation 'nobody'"):
-        required_inputs("nobody")  # type: ignore[arg-type]
+        required_inputs("nobody")
 
 
 @pytest.mark.parametrize("name", ["fancher_brown", "olujic"])

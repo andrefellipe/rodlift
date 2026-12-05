@@ -263,7 +263,7 @@ def test_invalid_inputs() -> None:
     with pytest.raises(ValueError, match="needs strokes_per_minute"):
         plunger_slippage(**kw)
     with pytest.raises(ValueError, match="unknown"):
-        plunger_slippage(**kw, method="nope")  # type: ignore[arg-type]
+        plunger_slippage(**kw, method="nope")  # type: ignore[call-overload]
     with pytest.raises(ValueError, match="eccentricity applies"):
         plunger_slippage(**kw, method="patterson_2000", eccentricity=0.5)
     with pytest.raises(ValueError, match=r"in \[0, 1\]"):

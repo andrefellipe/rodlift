@@ -27,14 +27,16 @@ References
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, field, replace
-from typing import Final, Literal, TypeAlias
+from typing import Any, Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
 from rodlift._report import collect, distinct, report
+from rodlift._results import Result, frozen, read_only
 from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import (
@@ -52,15 +54,14 @@ from rodlift.exceptions import (
     RodliftWarning,
 )
 from rodlift.flow import (
-    CorrelationName,
+    CorrelationMethod,
     FlowRegime,
     FlowState,
     GradientResult,
     _gradient,
-    get_correlation,
 )
 from rodlift.flow._field import is_two_phase
-from rodlift.flow.correlations import _END_STATE_METHODS
+from rodlift.flow.correlations import _Entry, _entry
 from rodlift.flow.oil_water import LiquidDensityMethod
 from rodlift.flow.patterns import FlowPattern, flow_pattern
 from rodlift.pvt import BlackOil, FluidProperties
@@ -109,8 +110,8 @@ def flanigan_factor(vsg: float) -> float:
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class TraverseResult:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class TraverseResult(Result):
     """Result of :func:`pressure_traverse`.
 
     Node arrays have one more element than segment arrays. Distances are measured from
@@ -193,6 +194,54 @@ class TraverseResult:
     pressure_error: float = math.nan
     start: Literal["inlet", "outlet"] = "inlet"
 
+    def __post_init__(self) -> None:
+        read_only(self)
+
+    def nodes(self) -> dict[str, FloatArray]:
+        """What the traverse has at the nodes, as columns of one length.
+
+        Returns
+        -------
+        dict
+            ``distance`` (m), ``elevation`` (m), ``pressure`` (Pa) and ``temperature``
+            (K) of each node, from the inlet toward the outlet: the arrays of the
+            result. ``pandas.DataFrame(result.nodes())`` is a table of them.
+        """
+        return {
+            "distance": self.distance,
+            "elevation": self.elevation,
+            "pressure": self.pressure,
+            "temperature": self.temperature,
+        }
+
+    def segments(self) -> dict[str, Any]:
+        """What the traverse has in the segments, as columns of one length.
+
+        Returns
+        -------
+        dict
+            One entry for each segment, from the inlet toward the outlet:
+            ``inlet_distance`` and ``outlet_distance``, the distances of its two nodes
+            (m), and ``length`` (m); then ``holdup``, ``regime``, ``friction``,
+            ``elevation_gradient``, ``acceleration``, ``vsl``, ``vsg``, ``rho_l``,
+            ``rho_g`` and ``iterations`` as in the result, and ``pattern`` when the
+            traverse was asked for it. One less than the nodes.
+            ``pandas.DataFrame(result.segments())`` is a table of them.
+        """
+        columns: dict[str, Any] = {
+            "inlet_distance": frozen(self.distance[:-1]),
+            "outlet_distance": frozen(self.distance[1:]),
+            "length": frozen(np.diff(self.distance)),
+        }
+        for name in (
+            "holdup", "regime", "friction", "elevation_gradient", "acceleration",
+            "vsl", "vsg", "rho_l", "rho_g", "iterations",
+        ):  # fmt: skip
+            columns[name] = getattr(self, name)
+        if self.pattern is not None:
+            columns["pattern"] = self.pattern
+        return columns
+
     @property
     def end(self) -> Literal["inlet", "outlet"]:
         """End of the pipe that the march goes toward: the one opposite to ``start``."""
@@ -262,6 +311,67 @@ def _segments(pipe: Pipe, segments: int) -> list[_Segment]:
         s += sec.length
         z += sec.rise
     return out
+
+
+def _profile(
+    pipe: Pipe,
+    fluid: BlackOil,
+    liquid_rate: float,
+    model: str,
+    ends: tuple[float | None, float | None],
+    given: Callable[[float], float] | None,
+) -> Callable[[float], float]:
+    """The temperature along the pipe: from the two temperatures, or the caller's own."""
+    inlet_temperature, outlet_temperature = ends
+    if given is None:
+        if inlet_temperature is None or outlet_temperature is None:
+            msg = "give inlet_temperature and outlet_temperature, or temperature_profile"
+            raise InvalidInputError(msg)
+        require_number("inlet_temperature", inlet_temperature, positive=True)
+        require_number("outlet_temperature", outlet_temperature, positive=True)
+        check_temperature("inlet_temperature", inlet_temperature)
+        check_temperature("outlet_temperature", outlet_temperature)
+        return _temperature_profile(
+            pipe, fluid, liquid_rate, model, inlet_temperature, outlet_temperature
+        )
+    if inlet_temperature is not None or outlet_temperature is not None:
+        msg = (
+            "give temperature_profile or inlet_temperature and outlet_temperature, not "
+            "both: the profile is the temperature at every distance"
+        )
+        raise InvalidInputError(msg)
+    if model != "linear":
+        msg = (
+            f"temperature_model = {model!r} is not used with temperature_profile, which is "
+            "the temperature of the fluid itself"
+        )
+        raise InvalidInputError(msg)
+    candidate: object = given  # checked at run time, whatever its type
+    if not callable(candidate):
+        msg = (
+            "temperature_profile must be a function of the distance from the inlet, got "
+            f"{type(candidate).__name__}"
+        )
+        raise InvalidInputError(msg)
+
+    def temperature(distance: float) -> float:
+        value: object = given(distance)
+        try:
+            kelvin = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            kelvin = math.nan
+        if not (math.isfinite(kelvin) and kelvin > 0.0):
+            msg = (
+                f"temperature_profile returned {value!r} at {distance:.6g} m from the inlet: "
+                "it must return a temperature in K, positive and finite"
+            )
+            raise InvalidInputError(msg)
+        return kelvin
+
+    # Unit mistakes are reported once, for the two ends of the pipe.
+    check_temperature("temperature_profile at the inlet", temperature(0.0))
+    check_temperature("temperature_profile at the outlet", temperature(pipe.length))
+    return temperature
 
 
 def _temperature_profile(
@@ -357,7 +467,7 @@ class _Marcher:
 
     fluid: BlackOil
     rates: Rates
-    method: CorrelationName
+    correlation: _Entry
     with_flow: bool
     pipe_length: float
     flanigan_rise: float
@@ -405,11 +515,11 @@ class _Marcher:
     ) -> tuple[GradientResult, FlowState]:
         """Gradient at the segment mid-point (average pressure and temperature)."""
         state = self.state(0.5 * (p0 + p1), 0.5 * (t0 + t1), sec)
-        if self.method in _END_STATE_METHODS:
+        if self.correlation.segment_ends:
             end0, end1 = self.state(p0, t0, sec), self.state(p1, t1, sec)
             up, down = (end0, end1) if self.with_flow else (end1, end0)
             state = replace(state, upstream=up, downstream=down, segment_length=dl)
-        result, outside = _gradient(state, self.method)
+        result, outside = _gradient(state, self.correlation)
         if outside is not None:  # the method is outside its inclinations
             report(outside, CorrelationRangeWarning)
         two_phase = is_two_phase(state.no_slip_holdup)
@@ -551,7 +661,7 @@ def _try_segment(
 
 
 def _march_equal(
-    marcher: _Marcher, segs: list[_Segment], start: _Node, profile: TemperatureProfile
+    marcher: _Marcher, segs: list[_Segment], start: _Node, profile: Callable[[float], float]
 ) -> _March:
     """One solution per segment of equal length (within each pipe section)."""
     march = _March.at(start)
@@ -683,7 +793,7 @@ def _march_adaptive(
     marcher: _Marcher,
     sections: list[_Segment],
     start: _Node,
-    profile: TemperatureProfile,
+    profile: Callable[[float], float],
     error_tolerance: float,
 ) -> _March:
     """Steps chosen so that the error estimate of each stays within the tolerance.
@@ -759,13 +869,32 @@ def _march_adaptive(
     return march
 
 
+def _stream(
+    fluid: BlackOil, liquid_rate: float | None, rates: Rates | None
+) -> tuple[BlackOil, float]:
+    """The fluid and the liquid rate of the stream, from ``liquid_rate`` or from ``rates``."""
+    if rates is None:
+        if liquid_rate is None:
+            msg = "give liquid_rate or rates"
+            raise InvalidInputError(msg)
+        return fluid, liquid_rate
+    if liquid_rate is not None:
+        msg = "give liquid_rate or rates: one of the two, not both"
+        raise InvalidInputError(msg)
+    liquid = rates.oil + rates.water
+    if not liquid > 0.0:
+        msg = "rates must have oil or water: both are zero"
+        raise InvalidInputError(msg)
+    water_cut = rates.water / liquid
+    if water_cut != fluid.water_cut:
+        fluid = replace(fluid, water_cut=water_cut)
+    return fluid, liquid
+
+
 def _check_inputs(
     *,
     liquid_rate: float,
     pressure: float,
-    inlet_temperature: float,
-    outlet_temperature: float,
-    method: str,
     flanigan_rise: float,
     tolerance: float,
     max_iterations: int,
@@ -774,8 +903,6 @@ def _check_inputs(
     # One well at one rate: an array of rates or of pressures is refused here by name.
     require_number("liquid_rate", liquid_rate, positive=True)
     require_number("pressure", pressure, positive=True)
-    require_number("inlet_temperature", inlet_temperature, positive=True)
-    require_number("outlet_temperature", outlet_temperature, positive=True)
     require_number("tolerance", tolerance, positive=True)
     require_number("flanigan_rise", flanigan_rise)
     if flanigan_rise < 0.0:
@@ -784,22 +911,21 @@ def _check_inputs(
     if max_iterations < 1:
         msg = "max_iterations must be at least 1"
         raise InvalidInputError(msg)
-    get_correlation(method)  # unknown names fail now, not only in two-phase segments
     check_pressure("pressure", pressure)
-    check_temperature("inlet_temperature", inlet_temperature)
-    check_temperature("outlet_temperature", outlet_temperature)
 
 
 def pressure_traverse(
     pipe: Pipe,
     fluid: BlackOil,
     *,
-    liquid_rate: float,
+    liquid_rate: float | None = None,
     pressure: float,
-    inlet_temperature: float,
-    outlet_temperature: float,
+    inlet_temperature: float | None = None,
+    outlet_temperature: float | None = None,
+    rates: Rates | None = None,
+    temperature_profile: Callable[[float], float] | None = None,
     start: Literal["inlet", "outlet"] = "inlet",
-    method: CorrelationName = "beggs_brill",
+    method: CorrelationMethod = "beggs_brill",
     segments: int | None = None,
     temperature_model: TemperatureModel = "linear",
     liquid_viscosity_method: LiquidViscosityMethod = "volumetric",
@@ -819,20 +945,38 @@ def pressure_traverse(
     fluid
         Produced black-oil fluid (GOR and water cut define the stream).
     liquid_rate
-        Stock-tank liquid rate (oil + water), m³/s.
+        Stock-tank liquid rate (oil + water), m³/s, of a stream with the water cut of
+        the fluid. Either this or ``rates``.
+    rates
+        Stock-tank oil and water rates, m³/s (:class:`Rates`), in place of
+        ``liquid_rate``. The stream then has the water cut of these rates, whatever
+        that of ``fluid``: the traverse is that of the same fluid with that water cut.
     pressure
         Known absolute pressure at the ``start`` end, Pa.
     inlet_temperature, outlet_temperature
         Surrounding (geothermal) temperatures at the inlet and outlet, K. Between them
         the surroundings of a well follow its vertical depth, and those of a level
         pipe or of a line over hills the distance along it (see
-        :class:`rodlift.traverse.temperature.TemperatureProfile`).
+        :class:`rodlift.traverse.temperature.TemperatureProfile`). Both, or
+        ``temperature_profile``.
+    temperature_profile
+        Temperature of the fluid along the pipe, in place of the two temperatures: a
+        function of the distance from the inlet (m) that returns the temperature there
+        (K). A measured temperature log, interpolated, is one; so is a
+        :class:`~rodlift.traverse.TemperatureProfile` that you built, for example
+        ``TemperatureProfile(inlet_temperature=..., outlet_temperature=...,
+        length=pipe.length)`` for surroundings that follow the distance along the pipe
+        whatever its elevations. The function is called at the nodes of the traverse
+        and at points between them, any number of times.
     start
         ``"inlet"`` to march with the flow (e.g. from flowing bottomhole pressure to
         the wellhead), ``"outlet"`` to march against it (e.g. from wellhead pressure
         down to the bottom).
     method
-        Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
+        Pressure-gradient correlation: a name (see
+        :func:`rodlift.flow.available_correlations`), or a function
+        ``f(state) -> GradientResult`` of your own (see
+        :func:`rodlift.flow.register_correlation`).
     segments
         Number of equal segments (distributed over the sections by length). Default:
         ``None``, the traverse chooses its steps from ``error_tolerance``, which is
@@ -841,7 +985,8 @@ def pressure_traverse(
         ``"linear"``: the fluid is at the surrounding temperature. ``"shiu_beggs"``:
         the fluid of a well follows it with the relaxation distance of Shiu & Beggs,
         one for each section of the pipe, from its diameter (see
-        :class:`rodlift.traverse.temperature.TemperatureProfile`).
+        :class:`rodlift.traverse.temperature.TemperatureProfile`). Not with
+        ``temperature_profile``, which is the temperature of the fluid itself.
     liquid_viscosity_method, liquid_density_method
         Oil-water mixing options.
     flanigan_rise
@@ -909,12 +1054,11 @@ def pressure_traverse(
     >>> round(float(r.end_pressure) / 1e6, 2)  # MPa, at the bottom of the well
     14.36
     """
+    fluid, liquid_rate = _stream(fluid, liquid_rate, rates)
+    correlation = _entry(method)  # an unknown name fails now, not in a two-phase segment
     _check_inputs(
         liquid_rate=liquid_rate,
         pressure=pressure,
-        inlet_temperature=inlet_temperature,
-        outlet_temperature=outlet_temperature,
-        method=method,
         flanigan_rise=flanigan_rise,
         tolerance=tolerance,
         max_iterations=max_iterations,
@@ -927,8 +1071,13 @@ def pressure_traverse(
         msg = "start must be 'inlet' or 'outlet'"
         raise InvalidInputError(msg)
 
-    profile = _temperature_profile(
-        pipe, fluid, liquid_rate, temperature_model, inlet_temperature, outlet_temperature
+    profile = _profile(
+        pipe,
+        fluid,
+        liquid_rate,
+        temperature_model,
+        (inlet_temperature, outlet_temperature),
+        temperature_profile,
     )
     # Equal segments, or the pipe sections themselves for the steps to be chosen in.
     segs = _segments(pipe, 1 if segments is None else segments)
@@ -938,7 +1087,7 @@ def pressure_traverse(
     marcher = _Marcher(
         fluid=fluid,
         rates=Rates.from_liquid(liquid_rate, fluid.water_cut),
-        method=method,
+        correlation=correlation,
         with_flow=where == "inlet",
         pipe_length=pipe.length,
         flanigan_rise=flanigan_rise,

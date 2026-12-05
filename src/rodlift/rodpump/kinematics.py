@@ -49,7 +49,7 @@ from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
 
 import numpy as np
 
-from rodlift._typing import ArrayLike, FloatOrArray, as_array
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_number
 from rodlift.exceptions import InvalidInputError
 
@@ -339,7 +339,7 @@ class PumpingUnit:
     @overload
     def api_crank_angle(self, theta: float) -> float: ...
     @overload
-    def api_crank_angle(self, theta: ArrayLike) -> FloatOrArray: ...
+    def api_crank_angle(self, theta: ArrayLike) -> FloatArray: ...
     def api_crank_angle(self, theta: ArrayLike) -> FloatOrArray:
         """API Spec 11E crank angle (rad) of the motion angle ``theta`` (rad from bottom).
 
@@ -366,7 +366,7 @@ class PumpingUnit:
     @overload
     def position(self, theta: float) -> float: ...
     @overload
-    def position(self, theta: ArrayLike) -> FloatOrArray: ...
+    def position(self, theta: ArrayLike) -> FloatArray: ...
     def position(self, theta: ArrayLike) -> FloatOrArray:
         """Polished-rod position above the bottom of the stroke, m.
 
@@ -393,7 +393,7 @@ class PumpingUnit:
     @overload
     def torque_factor(self, theta: float) -> float: ...
     @overload
-    def torque_factor(self, theta: ArrayLike) -> FloatOrArray: ...
+    def torque_factor(self, theta: ArrayLike) -> FloatArray: ...
     def torque_factor(self, theta: ArrayLike) -> FloatOrArray:
         """Torque factor ``(A R/C) sin α / sin β`` (API Spec 11E Eq. B-1), m.
 
@@ -418,7 +418,7 @@ class PumpingUnit:
     @overload
     def velocity(self, theta: float) -> float: ...
     @overload
-    def velocity(self, theta: ArrayLike) -> FloatOrArray: ...
+    def velocity(self, theta: ArrayLike) -> FloatArray: ...
     def velocity(self, theta: ArrayLike) -> FloatOrArray:
         """Polished-rod velocity ``TF ω``, m/s (upward positive); scalar or array ``theta``.
 
@@ -491,7 +491,7 @@ class PumpingUnit:
     @overload
     def acceleration(self, theta: float) -> float: ...
     @overload
-    def acceleration(self, theta: ArrayLike) -> FloatOrArray: ...
+    def acceleration(self, theta: ArrayLike) -> FloatArray: ...
     def acceleration(self, theta: ArrayLike) -> FloatOrArray:
         """Polished-rod acceleration at constant crank speed (Svinos), m/s² (upward +).
 

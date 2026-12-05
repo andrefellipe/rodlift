@@ -58,6 +58,7 @@ from numpy.typing import ArrayLike
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._results import Result, read_only
 from rodlift._typing import FloatArray
 from rodlift._validate import require_count, require_finite
 from rodlift.exceptions import InvalidInputError
@@ -71,8 +72,8 @@ _P_ATM: float = units.P_STANDARD
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class DiagnosticResult:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class DiagnosticResult(Result):
     """Result of :func:`diagnose`. SI units; arrays over one cycle at the input times.
 
     Attributes
@@ -112,6 +113,9 @@ class DiagnosticResult:
     polished_rod_power: float
     pump_power: float
     min_effective_load: FloatArray | None = None
+
+    def __post_init__(self) -> None:
+        read_only(self)
 
     @property
     def pump_stroke(self) -> float:

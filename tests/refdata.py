@@ -106,8 +106,11 @@ class ReferenceBlackOil(BlackOil):
                 report(message, category)
         return np.maximum(as_array(units.per_psi_to_per_pa(co)), 0.0), integral
 
-    def properties(self, pressure: ArrayLike, temperature: ArrayLike) -> FluidProperties:
-        props = super().properties(pressure, temperature)
+    # One signature for the three of the base class: this fluid is built for the tests.
+    def properties(  # type: ignore[override]
+        self, pressure: ArrayLike, temperature: ArrayLike
+    ) -> FluidProperties:
+        props: FluidProperties = super().properties(pressure, temperature)
         if self.pvt_table is not None:
             return props
         p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))

@@ -18,7 +18,7 @@ from typing import Any, Final, overload
 import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_field, warn_deprecated
-from rodlift._typing import ArrayLike, FloatOrArray, as_array
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import as_sections, require_number
 from rodlift.exceptions import InvalidInputError
 
@@ -375,7 +375,7 @@ class SurfaceMotion:
     @overload
     def normalised_velocity(self, theta: float) -> float: ...
     @overload
-    def normalised_velocity(self, theta: ArrayLike) -> FloatOrArray: ...
+    def normalised_velocity(self, theta: ArrayLike) -> FloatArray: ...
     def normalised_velocity(self, theta: ArrayLike) -> FloatOrArray:
         """``T(θ)`` (scalar or array ``theta``).
 
@@ -395,7 +395,7 @@ class SurfaceMotion:
     @overload
     def velocity(self, theta: float) -> float: ...
     @overload
-    def velocity(self, theta: ArrayLike) -> FloatOrArray: ...
+    def velocity(self, theta: ArrayLike) -> FloatArray: ...
     def velocity(self, theta: ArrayLike) -> FloatOrArray:
         """Polished-rod velocity at crank angle ``theta``, m/s (upward positive).
 
@@ -416,7 +416,7 @@ class SurfaceMotion:
     @overload
     def position(self, theta: float) -> float: ...
     @overload
-    def position(self, theta: ArrayLike) -> FloatOrArray: ...
+    def position(self, theta: ArrayLike) -> FloatArray: ...
     def position(self, theta: ArrayLike) -> FloatOrArray:
         """Polished-rod position above the bottom of the stroke, m (scalar or array θ).
 

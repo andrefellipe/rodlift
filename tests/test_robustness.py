@@ -115,7 +115,7 @@ def test_inputs_are_validated() -> None:
     with pytest.raises(ValueError, match="x must be finite"):
         require_finite("x", [1.0, math.nan])
     with pytest.raises(ValueError, match="nope"):
-        pressure_gradient(single, method="nope")  # type: ignore[arg-type]
+        pressure_gradient(single, method="nope")
     with pytest.raises(ValueError, match="length"):
         PipeSection(length=math.nan, inclination=0.0, diameter=0.1)
     with pytest.raises(ValueError, match="oil rate"):
@@ -213,7 +213,7 @@ def test_more_input_checks() -> None:
     with pytest.warns(ConvergenceWarning):
         gas.z_factor_dranchuk_abou_kassem(2.0, 1.5, max_iterations=1)
     with pytest.raises(InvalidInputError, match="unknown liquid viscosity method"):
-        liquid_viscosity(1e-3, 5e-4, 0.5, method="nope")  # type: ignore[arg-type]
+        liquid_viscosity(1e-3, 5e-4, 0.5, method="nope")  # type: ignore[call-overload]
     cold = Separator(pressure=7e5, temperature=250.0)  # below 0 °F
     with pytest.raises(InvalidInputError, match="above 0 °F"):
         solution_gor(5e6, 330.0, 30.0, 0.7, method="kartoatmodjo_schmidt", separator=cold)

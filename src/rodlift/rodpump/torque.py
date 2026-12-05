@@ -45,6 +45,7 @@ from typing import Literal, TypeAlias, overload
 import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_field
+from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
@@ -120,7 +121,7 @@ class AirCounterbalance:
     @overload
     def effect(self, position_fraction: float) -> float: ...
     @overload
-    def effect(self, position_fraction: ArrayLike) -> FloatOrArray: ...
+    def effect(self, position_fraction: ArrayLike) -> FloatArray: ...
     def effect(self, position_fraction: ArrayLike) -> FloatOrArray:
         """Counterbalance effect at the polished rod, N, at a rod position (0 to 1).
 
@@ -152,7 +153,7 @@ renamed_field(AirCounterbalance, "pressure_top", "top_pressure", since="0.3.0", 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
-class TorqueComponents:
+class TorqueComponents(Result):
     """Gearbox torque, N·m (positive: the reducer drives the crank).
 
     ``float`` fields at one crank angle; arrays of a common shape when
@@ -194,7 +195,7 @@ def _counterbalance_torque(
 @overload
 def _counterbalance_torque(
     unit: PumpingUnit, counterbalance: Counterbalance, theta: ArrayLike, tf: FloatOrArray
-) -> FloatOrArray: ...
+) -> FloatArray: ...
 def _counterbalance_torque(
     unit: PumpingUnit, counterbalance: Counterbalance, theta: ArrayLike, tf: FloatOrArray
 ) -> FloatOrArray:
@@ -202,7 +203,8 @@ def _counterbalance_torque(
         fraction = unit.position(theta) / unit.stroke_length
         return -tf * counterbalance.effect(fraction)
     sign = -1.0 if unit.reverse_rotation else 1.0
-    angle = unit.api_crank_angle(theta) + counterbalance.phase
+    # Array-like is typed as an array; a number among it is a float at run time.
+    angle: FloatOrArray = unit.api_crank_angle(theta) + counterbalance.phase
     sin = math.sin(angle) if isinstance(angle, float) else np.sin(angle)
     return -sign * counterbalance.max_moment * sin
 
@@ -266,11 +268,14 @@ def gearbox_torque(
     require_finite("structural_unbalance", structural_unbalance)
     require_finite("beam_inertia", beam_inertia)
     f = to_output(as_array(load))
-    tf = unit.torque_factor(theta)
+    # Array-like is typed as an array; a number among it is a float at run time.
+    tf: FloatOrArray = unit.torque_factor(theta)
     su = 0.0 if isinstance(counterbalance, AirCounterbalance) else structural_unbalance
     rod = tf * (f - su)
-    articulating = tf * beam_inertia * unit.acceleration(theta) / unit.a**2 if beam_inertia else 0.0
-    cb = _counterbalance_torque(unit, counterbalance, theta, tf)
+    articulating: FloatOrArray = (
+        tf * beam_inertia * unit.acceleration(theta) / unit.a**2 if beam_inertia else 0.0
+    )
+    cb: FloatOrArray = _counterbalance_torque(unit, counterbalance, theta, tf)
     if isinstance(rod, float) and isinstance(cb, float) and isinstance(articulating, float):
         return TorqueComponents(
             rod=rod, counterbalance=cb, articulating=articulating, net=rod + cb + articulating
@@ -373,8 +378,8 @@ def permissible_load(
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class TorqueAnalysis:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class TorqueAnalysis(Result):
     """Gearbox torque over a simulated pumping cycle, N·m.
 
     Attributes
@@ -399,13 +404,29 @@ class TorqueAnalysis:
     minimum: float
     cyclic_load_factor: float
 
+    def __post_init__(self) -> None:
+        read_only(self)
+
 
 def _card_angles(result: RodPumpResult, unit: PumpingUnit) -> FloatArray:
-    n = len(result.surface_load)
+    """Crank angle of each point of the surface card, rad; refuses a card of another unit."""
+    simulated = result.motion
+    if isinstance(simulated, PumpingUnit) and simulated != unit:
+        msg = (
+            "the card was simulated with another pumping unit than the one given: the "
+            "torque factors of this unit do not belong to its loads. Give result.motion "
+            "as the unit, or simulate with this unit"
+        )
+        raise InvalidInputError(msg)
+    # A card of a measured motion, or one built by hand, carries no unit: the stroke is
+    # all that can be compared.
     stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
     if abs(stroke - unit.stroke_length) > 0.01 * unit.stroke_length:
         msg = "the card was not simulated with this pumping unit (stroke lengths differ)"
         raise InvalidInputError(msg)
+    if result.crank_angle is not None:
+        return result.crank_angle
+    n = len(result.surface_load)
     return 2.0 * math.pi * np.arange(1, n + 1) / n
 
 
@@ -419,7 +440,12 @@ def torque_analysis(
 ) -> TorqueAnalysis:
     """Gearbox torque over the surface card of :func:`~rodlift.rodpump.simulate`.
 
-    ``result`` must come from simulating with ``unit`` as the polished-rod motion.
+    ``result`` must come from simulating with ``unit`` as the polished-rod motion. A
+    result of :func:`~rodlift.rodpump.simulate` knows the motion it was simulated with
+    (``result.motion``): a card of another pumping unit is refused, whatever its stroke.
+    A card of a measured motion (:class:`~rodlift.rodpump.SurfaceMotion`) or one built by
+    hand is accepted when its stroke is within 1 % of that of the unit, with the crank
+    angles of the result, or equally spaced ones when it has none.
 
     Parameters
     ----------

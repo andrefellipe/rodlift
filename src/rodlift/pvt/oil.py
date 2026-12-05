@@ -87,7 +87,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Final, Literal, TypeAlias
+from typing import Final, Literal, TypeAlias, overload
 
 import numpy as np
 
@@ -280,6 +280,26 @@ def _rs_field(
     raise _unknown("solution GOR", method)
 
 
+@overload
+def solution_gor(
+    pressure: float,
+    temperature: float,
+    api: float,
+    gas_sg: float,
+    *,
+    method: SolutionGORMethod = ...,
+    separator: Separator = ...,
+) -> float: ...
+@overload
+def solution_gor(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: SolutionGORMethod = ...,
+    separator: Separator = ...,
+) -> FloatArray: ...
 def solution_gor(
     pressure: ArrayLike,
     temperature: ArrayLike,
@@ -384,6 +404,26 @@ def _pb_field(
     raise _unknown("bubble-point", method)
 
 
+@overload
+def bubble_point_pressure(
+    rs: float,
+    temperature: float,
+    api: float,
+    gas_sg: float,
+    *,
+    method: BubblePointMethod = ...,
+    separator: Separator = ...,
+) -> float: ...
+@overload
+def bubble_point_pressure(
+    rs: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: BubblePointMethod = ...,
+    separator: Separator = ...,
+) -> FloatArray: ...
 def bubble_point_pressure(
     rs: ArrayLike,
     temperature: ArrayLike,
@@ -470,6 +510,26 @@ def _bo_field(
     return np.asarray(np.maximum(bo, 1.0))
 
 
+@overload
+def saturated_oil_fvf(
+    rs: float,
+    temperature: float,
+    api: float,
+    gas_sg: float,
+    *,
+    method: OilFVFMethod = ...,
+    separator: Separator = ...,
+) -> float: ...
+@overload
+def saturated_oil_fvf(
+    rs: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: OilFVFMethod = ...,
+    separator: Separator = ...,
+) -> FloatArray: ...
 def saturated_oil_fvf(
     rs: ArrayLike,
     temperature: ArrayLike,
@@ -941,6 +1001,28 @@ def _undersaturated_compression(
     return as_array(units.per_psi_to_per_pa(co)), integral
 
 
+@overload
+def oil_compressibility(
+    pressure: float,
+    temperature: float,
+    api: float,
+    gas_sg: float,
+    rs: float,
+    *,
+    method: OilCompressibilityMethod = ...,
+    separator: Separator = ...,
+) -> float: ...
+@overload
+def oil_compressibility(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    rs: ArrayLike,
+    *,
+    method: OilCompressibilityMethod = ...,
+    separator: Separator = ...,
+) -> FloatArray: ...
 def oil_compressibility(
     pressure: ArrayLike,
     temperature: ArrayLike,
@@ -1024,6 +1106,10 @@ def _dead_oil_compressibility_field(t: FloatOrArray, api: FloatOrArray) -> Float
     return np.asarray(f * 1.0e-5)
 
 
+@overload
+def dead_oil_compressibility(temperature: float, api: float) -> float: ...
+@overload
+def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatArray: ...
 def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrArray:
     """Isothermal compressibility of gas-free (dead) crude oil, 1/Pa.
 
@@ -1084,6 +1170,10 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
 # --------------------------------------------------------------------------- #
 # Dissolved-gas gravity (Katz)
 # --------------------------------------------------------------------------- #
+@overload
+def dissolved_gas_sg_katz(api: float, rs: float) -> float: ...
+@overload
+def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatArray: ...
 def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
     """Specific gravity of the gas dissolved in oil, after Katz [Katz1942]_.
 
@@ -1306,6 +1396,26 @@ def _points_used(
     return reference[:needed]
 
 
+@overload
+def dead_oil_viscosity(
+    temperature: float,
+    api: float,
+    *,
+    method: DeadOilViscosityMethod = ...,
+    pour_point: float | None = ...,
+    reference: tuple[tuple[float, float], ...] | None = ...,
+    kinematic: bool = ...,
+) -> float: ...
+@overload
+def dead_oil_viscosity(
+    temperature: ArrayLike,
+    api: ArrayLike,
+    *,
+    method: DeadOilViscosityMethod = ...,
+    pour_point: ArrayLike | None = ...,
+    reference: tuple[tuple[float, float], ...] | None = ...,
+    kinematic: bool = ...,
+) -> FloatArray: ...
 def dead_oil_viscosity(
     temperature: ArrayLike,
     api: ArrayLike,
@@ -1475,6 +1585,20 @@ _CC_RS_LIMIT: Final = 2500.0
 """Rs beyond which the extrapolated A and b are held constant, scf/STB."""
 
 
+@overload
+def live_oil_viscosity(
+    dead_viscosity: float,
+    rs: float,
+    *,
+    method: LiveOilViscosityMethod = ...,
+) -> float: ...
+@overload
+def live_oil_viscosity(
+    dead_viscosity: ArrayLike,
+    rs: ArrayLike,
+    *,
+    method: LiveOilViscosityMethod = ...,
+) -> FloatArray: ...
 def live_oil_viscosity(
     dead_viscosity: ArrayLike,
     rs: ArrayLike,
@@ -1539,6 +1663,22 @@ def _live_viscosity_field(
     return np.where(rs > 0.0, a * as_array(mu_od) ** b, np.where(np.isnan(rs), np.nan, mu_od))
 
 
+@overload
+def undersaturated_oil_viscosity(
+    saturated_viscosity: float,
+    pressure: float,
+    bubble_point: float,
+    *,
+    method: UndersaturatedViscosityMethod = ...,
+) -> float: ...
+@overload
+def undersaturated_oil_viscosity(
+    saturated_viscosity: ArrayLike,
+    pressure: ArrayLike,
+    bubble_point: ArrayLike,
+    *,
+    method: UndersaturatedViscosityMethod = ...,
+) -> FloatArray: ...
 def undersaturated_oil_viscosity(
     saturated_viscosity: ArrayLike,
     pressure: ArrayLike,

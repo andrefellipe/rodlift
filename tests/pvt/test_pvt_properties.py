@@ -121,7 +121,7 @@ def test_scalar_and_array_inputs_agree() -> None:
 
 def test_unknown_method_raises() -> None:
     with pytest.raises(ValueError, match="unknown"):
-        oil.solution_gor(1e7, 350.0, 30.0, 0.8, method="nope")  # type: ignore[arg-type]
+        oil.solution_gor(1e7, 350.0, 30.0, 0.8, method="nope")  # type: ignore[call-overload]
 
 
 def test_dead_oil_viscosity_low_api_warns_and_clamps() -> None:
