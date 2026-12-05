@@ -72,6 +72,22 @@ Each of these still works, with a `DeprecationWarning`, and will be removed in 2
 - A `FlowRegime` or a `FlowPattern` as a number: `FlowRegime(3)`, `int(regime)`, a member
   as an index, and a comparison with an integer such as `regime == 3`. Compare with the
   member (`regime is FlowRegime.SLUG`) or use its `value`.
+### Fixed
+
+- **Laminar friction in an annulus** (#147). A viscous liquid in the annulus between the
+  tubing and the rods had the friction factor of a pipe of the hydraulic diameter,
+  `64/Re`. In laminar flow that of a concentric annulus is higher: 94/Re for ⅞ in rods
+  in 2⅞ in tubing, 47 % more. `discharge_pressure`, and so `simulate` when no discharge
+  pressure is given, now use it where one phase flows in laminar flow; the discharge
+  pressure of a well with a viscous dead oil rises by that part of its friction, and
+  turbulent flow and the flow of gas and liquid together are as before.
+  `rodlift.flow.friction.annulus_friction_geometry` gives the factor (Brill & Mukherjee
+  1999, Eqs. 2.50 and 2.52 to 2.55, after Snyder & Goldstein 1965) for a string on the
+  axis or off it, and `PipeSection(inner_string_eccentricity=...)` places the string for
+  a traverse of your own: 0, the default, on the axis, and 1 on the wall, where the
+  friction is lower than in a pipe. `FlowState` and `moody_friction_factor` take the
+  factor as `friction_geometry`. Three of the equations of the monograph are corrected,
+  with the evidence in the documentation of the function.
 
 ### Internal
 

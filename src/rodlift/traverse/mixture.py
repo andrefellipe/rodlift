@@ -158,4 +158,5 @@ def flow_state(
         liquid_sg_standard=fluid.oil_sg * (1.0 - fluid.water_cut)
         + fluid.water_sg * fluid.water_cut,
         flow_area=area if annulus else None,
+        friction_geometry=section.friction_geometry,
     )

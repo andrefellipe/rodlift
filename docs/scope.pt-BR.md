@@ -407,11 +407,13 @@ mostra, método por método, como cada um foi conferido.
   para cada seção da coluna de hastes. As velocidades são as da área do anular, e a
   correlação é avaliada com o diâmetro hidráulico dele (diâmetro interno da coluna menos
   o diâmetro das hastes) no lugar do diâmetro do tubo. Luvas, guias de hastes e o
-  movimento das hastes ficam de fora, assim como o que distingue um anular de um tubo
-  com o seu diâmetro hidráulico (em escoamento laminar, um fator de atrito até 1,5 vez
-  maior com as hastes centralizadas e menor com as hastes encostadas na coluna). Para um
-  óleo muito viscoso, em que o atrito é grande parte da pressão, informe uma
-  `discharge_pressure` medida ou calculada à parte.
+  movimento das hastes ficam de fora. No escoamento laminar de uma só fase, o fator de
+  atrito é o de um anular concêntrico, até 1,5 vez o de um tubo com o diâmetro
+  hidráulico; as hastes são consideradas centralizadas, e onde elas encostam na coluna o
+  atrito é menor do que esse (veja `PipeSection.inner_string_eccentricity` para um
+  perfil de pressão próprio). Para um óleo muito viscoso, em que o atrito é grande parte
+  da pressão e as luvas e o movimento das hastes pesam, informe uma `discharge_pressure`
+  medida ou calculada à parte.
 
 ## Desempenho do influxo e análise nodal
 

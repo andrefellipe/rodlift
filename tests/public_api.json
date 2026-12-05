@@ -135,7 +135,8 @@
     "upstream:FlowState | None",
     "downstream:FlowState | None",
     "segment_length:float",
-    "flow_area:float | None"
+    "flow_area:float | None",
+    "friction_geometry:float"
    ],
    "init": [
     "vsl:KEYWORD_ONLY:float",
@@ -159,7 +160,8 @@
     "upstream:KEYWORD_ONLY:FlowState | None=None",
     "downstream:KEYWORD_ONLY:FlowState | None=None",
     "segment_length:KEYWORD_ONLY:float=nan",
-    "flow_area:KEYWORD_ONLY:float | None=None"
+    "flow_area:KEYWORD_ONLY:float | None=None",
+    "friction_geometry:KEYWORD_ONLY:float=16.0"
    ],
    "members": {
     "area": "property -> float",
@@ -416,6 +418,11 @@
   ]
  },
  "rodlift.flow.friction": {
+  "annulus_friction_geometry": [
+   "diameter_ratio:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "eccentricity:POSITIONAL_OR_KEYWORD:ArrayLike=0.0",
+   "-> FloatOrArray"
+  ],
   "fanning_friction_factor": [
    "reynolds:POSITIONAL_OR_KEYWORD:ArrayLike",
    "relative_roughness:POSITIONAL_OR_KEYWORD:ArrayLike=0.0",
@@ -426,6 +433,7 @@
    "reynolds:POSITIONAL_OR_KEYWORD:ArrayLike",
    "relative_roughness:POSITIONAL_OR_KEYWORD:ArrayLike=0.0",
    "laminar_limit:KEYWORD_ONLY:float=2100.0",
+   "friction_geometry:KEYWORD_ONLY:float=16.0",
    "-> FloatOrArray"
   ],
   "smooth_pipe_fanning": [
@@ -601,7 +609,8 @@
     "upstream:FlowState | None",
     "downstream:FlowState | None",
     "segment_length:float",
-    "flow_area:float | None"
+    "flow_area:float | None",
+    "friction_geometry:float"
    ],
    "init": [
     "vsl:KEYWORD_ONLY:float",
@@ -625,7 +634,8 @@
     "upstream:KEYWORD_ONLY:FlowState | None=None",
     "downstream:KEYWORD_ONLY:FlowState | None=None",
     "segment_length:KEYWORD_ONLY:float=nan",
-    "flow_area:KEYWORD_ONLY:float | None=None"
+    "flow_area:KEYWORD_ONLY:float | None=None",
+    "friction_geometry:KEYWORD_ONLY:float=16.0"
    ],
    "members": {
     "area": "property -> float",
@@ -2962,17 +2972,20 @@
     "inclination:float",
     "diameter:float",
     "roughness:float",
-    "inner_string_diameter:float"
+    "inner_string_diameter:float",
+    "inner_string_eccentricity:float"
    ],
    "init": [
     "length:KEYWORD_ONLY:float",
     "inclination:KEYWORD_ONLY:float",
     "diameter:KEYWORD_ONLY:float",
     "roughness:KEYWORD_ONLY:float=4.572e-05",
-    "inner_string_diameter:KEYWORD_ONLY:float=0.0"
+    "inner_string_diameter:KEYWORD_ONLY:float=0.0",
+    "inner_string_eccentricity:KEYWORD_ONLY:float=0.0"
    ],
    "members": {
     "area": "property -> float",
+    "friction_geometry": "property -> float",
     "hydraulic_diameter": "property -> float",
     "rise": "property -> float"
    }
@@ -3165,17 +3178,20 @@
     "inclination:float",
     "diameter:float",
     "roughness:float",
-    "inner_string_diameter:float"
+    "inner_string_diameter:float",
+    "inner_string_eccentricity:float"
    ],
    "init": [
     "length:KEYWORD_ONLY:float",
     "inclination:KEYWORD_ONLY:float",
     "diameter:KEYWORD_ONLY:float",
     "roughness:KEYWORD_ONLY:float=4.572e-05",
-    "inner_string_diameter:KEYWORD_ONLY:float=0.0"
+    "inner_string_diameter:KEYWORD_ONLY:float=0.0",
+    "inner_string_eccentricity:KEYWORD_ONLY:float=0.0"
    ],
    "members": {
     "area": "property -> float",
+    "friction_geometry": "property -> float",
     "hydraulic_diameter": "property -> float",
     "rise": "property -> float"
    }

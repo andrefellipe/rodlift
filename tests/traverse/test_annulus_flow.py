@@ -165,7 +165,8 @@ def test_sections_of_different_strings_are_marched_in_turn() -> None:
     # Results are listed from the inlet up: thick string first, thin one after it.
     below, above = r.vsl[at_change - 1], r.vsl[at_change]
     areas = (TUBING**2 - (0.75 * IN) ** 2) / (TUBING**2 - (1.5 * IN) ** 2)
-    assert below / above == pytest.approx(areas, rel=1e-3)
+    # But for the volume of the oil, which follows the pressure of each segment.
+    assert below / above == pytest.approx(areas, rel=2e-3)
 
 
 # --------------------------------------------------------------------------- #

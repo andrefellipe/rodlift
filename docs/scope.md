@@ -384,11 +384,13 @@ each one has been checked.
   section of the rod string. The velocities are those over the area of the annulus, and
   the correlation is evaluated with its hydraulic diameter (tubing inner diameter less
   rod diameter) in the place of the pipe diameter. Couplings, rod guides and the motion
-  of the rods are left out, and so is what distinguishes an annulus from a pipe of its
-  hydraulic diameter (in laminar flow, a friction factor up to 1.5 times as large when
-  the rods are centred and smaller when they lie against the tubing). For a very viscous
-  oil, where friction is a large part of the pressure, pass a measured or separately
-  computed `discharge_pressure`.
+  of the rods are left out. In the laminar flow of one phase the friction factor is that
+  of a concentric annulus, up to 1.5 times that of a pipe of the hydraulic diameter; the
+  rods are taken as centred, and where they lie against the tubing the friction is
+  lower than that (see `PipeSection.inner_string_eccentricity` for a traverse of your
+  own). For a very viscous oil, where friction is a large part of the pressure and the
+  couplings and the motion of the rods count, pass a measured or separately computed
+  `discharge_pressure`.
 
 ## Inflow performance and nodal analysis
 

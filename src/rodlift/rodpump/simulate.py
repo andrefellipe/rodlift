@@ -222,7 +222,10 @@ def discharge_pressure(
     The flow is that in the annulus between the tubing and the rods, one section for each
     section of the rod string: the velocities are those over the area of the annulus,
     and the correlation is evaluated with its hydraulic diameter (see
-    :class:`~rodlift.traverse.PipeSection`). The fluid is the produced one less the gas
+    :class:`~rodlift.traverse.PipeSection`). The rods are taken as centred in the tubing:
+    where one phase flows in laminar flow, the friction is that of a concentric annulus
+    (:func:`~rodlift.flow.friction.annulus_friction_geometry`). The fluid is the produced
+    one less the gas
     vented downhole (see :func:`~rodlift.rodpump.pump_fluid`), which needs the pump
     ``intake_pressure`` (Pa) when ``gas_separation_efficiency`` is positive. The traverse
     chooses its steps (see :func:`~rodlift.traverse.pressure_traverse`).
@@ -283,7 +286,7 @@ def discharge_pressure(
     ...     pump_temperature=340.0, surface_temperature=300.0,
     ... )
     >>> round(p / 1e6, 2)  # MPa
-    8.39
+    8.4
     """
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
