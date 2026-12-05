@@ -115,8 +115,10 @@ stroke.
 
 Each result reports its `status`: `"ok"` means that the pump's delivery and the inflow
 agree at the intake pressure returned, and anything else says why they do not (a
-pumped-off well, a pump that tags, a well that would flow). The function also passes on
-the warnings of the simulation at the point it returns.
+pumped-off well, a pump that tags, a well that would flow). `op.ok` is true for `"ok"`
+alone, and [Results that did not succeed](scope.md#results-that-did-not-succeed) lists
+the others. The function also passes on the warnings of the simulation at the point it
+returns.
 
 ## 4. Can the pumping unit carry it?
 

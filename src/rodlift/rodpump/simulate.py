@@ -63,6 +63,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import deprecated, keyword_only_fields, renamed_arguments
+from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
@@ -139,10 +140,11 @@ class RodPumpResult:
     pump_displacement
         Volume swept per unit time by the plunger stroke relative to the pump barrel
         (``pump_stroke``; tubing stretch removed), at pump conditions, m³/s. With free
-        gas in the pump only part of it admits fluid: see ``effective_pump_stroke``.
+        gas in the pump only part of it admits fluid: see ``effective_pump_stroke``. NaN
+        for a tagging pump.
     liquid_rate
         Stock-tank liquid rate delivered, m³/s: the liquid of the fluid that comes in
-        through the standing valve in a cycle, over the period.
+        through the standing valve in a cycle, over the period. NaN for a tagging pump.
     discharge_pressure
         Pump discharge pressure used, Pa.
     status
@@ -151,8 +153,10 @@ class RodPumpResult:
         valve were lower by the distance that the plunger would pass it
         (``-min_valve_spacing``), so the cards and the load envelope are those of the
         same pump with that much more valve spacing, a pump that just clears the
-        valve. ``pump_stroke``, ``pump_displacement`` and ``liquid_rate`` are 0, since
-        the pump as it is spaced cannot run like that, and a
+        valve. ``pump_stroke``, ``effective_pump_stroke``, ``pump_displacement`` and
+        ``liquid_rate`` are NaN, since the pump as it is spaced cannot run like that;
+        those of the pump that was simulated are ``respaced_pump_stroke``,
+        ``respaced_effective_pump_stroke`` and ``respaced_liquid_rate``. A
         :class:`~rodlift.exceptions.SimulationWarning` gives the distance. The first
         cycles of a run, which starts from rest, are not judged: they can reach lower
         than the periodic cycle does. ``"not_pumping"``
@@ -165,14 +169,27 @@ class RodPumpResult:
         since 0.4.0 the plunger equation is solved in closed form and the grid resolves
         a rod section of any length. Both values will be removed in rodlift 1.0.
     pump_stroke
-        Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m;
-        0 for a tagging pump. NaN for a result built without it.
+        Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m.
+        NaN for a tagging pump, and for a result built without it.
     effective_pump_stroke
         Part of ``pump_stroke`` in which the standing valve is open and the pump takes
         in fluid (net stroke), m. The rest goes into expanding the fluid left between
         the valves until the chamber is down to the intake pressure; with free gas in
-        the pump that can be a large part of the stroke. NaN for a result built without
-        it.
+        the pump that can be a large part of the stroke. NaN for a tagging pump, and for
+        a result built without it.
+    respaced_pump_stroke, respaced_effective_pump_stroke, respaced_liquid_rate
+        ``pump_stroke`` (m), ``effective_pump_stroke`` (m) and ``liquid_rate`` (m³/s) of
+        the pump that was simulated: for a tagging pump, the same pump with the valve
+        spacing that it lacks (``-min_valve_spacing`` more ``dead_space``), which is what
+        the pump would deliver once it is spaced again. Equal to ``pump_stroke``,
+        ``effective_pump_stroke`` and ``liquid_rate`` for a pump that does not tag. NaN
+        for a result built without them.
+
+    Notes
+    -----
+    ``ok`` and ``raise_for_status()`` are the same in every result of rodlift that has
+    a ``status``; "Results that did not succeed" in *Scope* has the list of the status
+    names and says which values are NaN for each.
     """
 
     _: KW_ONLY
@@ -193,6 +210,18 @@ class RodPumpResult:
     min_effective_load: FloatArray | None = None
     pump_stroke: float = math.nan
     effective_pump_stroke: float = math.nan
+    respaced_pump_stroke: float = math.nan
+    respaced_effective_pump_stroke: float = math.nan
+    respaced_liquid_rate: float = math.nan
+
+    @property
+    def ok(self) -> bool:
+        """Whether the run is a normal pumping cycle: ``status`` is ``"ok"``."""
+        return self.status == "ok"
+
+    def raise_for_status(self) -> None:
+        """Raise :class:`~rodlift.exceptions.StatusError` unless ``status`` is ``"ok"``."""
+        raise_for_status(self)
 
     @property
     def peak_polished_rod_load(self) -> float:
@@ -332,7 +361,7 @@ def discharge_pressure(
         reached = float(r.distance[-1] - r.distance[0])
         msg = (
             f"the tubing traverse from the wellhead stopped before the pump (status "
-            f"{r.status!r}, {reached:.4g} m of {depth:.4g} m, at {r.end_pressure:.4g} Pa): "
+            f"{r.status!r}, {reached:.4g} m of {depth:.4g} m, at {r.last_pressure:.4g} Pa): "
             "there is no discharge pressure for this rate and wellhead pressure"
         )
         if r.status == "out_of_correlation_domain":
@@ -1180,7 +1209,8 @@ def _warn_about_result(
             f"simulated, and would pass it by {-min_valve_spacing:.3g} m: the pump lacks "
             "that much valve spacing (dead_space). The contact is not modelled: the cards "
             "and the load envelope are those of the same pump with the standing valve "
-            "lower by that distance, and the pump displacement and the liquid rate are 0",
+            "lower by that distance, and the pump displacement and the liquid rate of the "
+            "pump as it is spaced have no value (NaN)",
             SimulationWarning,
             stacklevel=3,
         )
@@ -1463,16 +1493,20 @@ def simulate(
     card[1] += weight
     previous += weight
     prof = model.profiles(rods.weight_factor)
-    stroke = effective = rate = 0.0
-    if status == "ok":
-        stroke = float(run.stroke)
-        # The fluid comes in at the intake pressure, where the chamber grows by its
-        # volume; its stock-tank liquid is what the pump delivers in the cycle.
-        at_intake = model.tab_w[0]
-        effective = float(run.admitted * at_intake)
-        rate = float(run.admitted * model.liquid * pump.area / t_cycle)
-        if min(run.admitted, run.discharged) * at_intake <= _NO_FLOW * motion.stroke_length:
-            status, effective, rate = "not_pumping", 0.0, 0.0
+    # What the simulated pump does. The fluid comes in at the intake pressure, where the
+    # chamber grows by its volume; its stock-tank liquid is what the pump delivers in the
+    # cycle. A tagging run is that of the pump with the valve spacing that it lacks.
+    stroke = float(run.stroke)
+    at_intake = model.tab_w[0]
+    effective = float(run.admitted * at_intake)
+    rate = float(run.admitted * model.liquid * pump.area / t_cycle)
+    if min(run.admitted, run.discharged) * at_intake <= _NO_FLOW * motion.stroke_length:
+        effective = rate = 0.0
+        if status == "ok":
+            status = "not_pumping"
+    respaced = (stroke, effective, rate)
+    if status == "pump_tagging":  # the pump as it is spaced cannot run like that
+        stroke = effective = rate = math.nan
     free_gas = 0.0
     if status == "not_pumping":
         free_gas = free_gas_fraction(
@@ -1506,4 +1540,7 @@ def simulate(
         min_effective_load=prof["min_effective_load"],
         pump_stroke=stroke,
         effective_pump_stroke=effective,
+        respaced_pump_stroke=respaced[0],
+        respaced_effective_pump_stroke=respaced[1],
+        respaced_liquid_rate=respaced[2],
     )

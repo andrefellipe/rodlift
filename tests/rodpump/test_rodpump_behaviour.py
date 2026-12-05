@@ -364,7 +364,7 @@ def test_pump_tagging_detected() -> None:
     )
     assert r.status == "pump_tagging"
     assert r.min_valve_spacing < 0.0
-    assert r.pump_displacement == 0.0
+    assert math.isnan(r.pump_displacement)
 
 
 @pytest.mark.slow
@@ -440,7 +440,10 @@ def test_tagging_warns_and_keeps_the_cards_complete() -> None:
     assert np.all(np.isfinite(r.surface_load))
     assert np.all(np.isfinite(r.pump_position))
     assert np.isfinite(r.peak_polished_rod_load)
-    assert r.pump_stroke == r.pump_displacement == r.liquid_rate == 0.0
+    assert all(math.isnan(value) for value in (r.pump_stroke, r.pump_displacement, r.liquid_rate))
+    # This pump would not pump with more spacing either: its plunger stays on the fluid
+    # below it, and the travel is taken up by the stretch of the unanchored tubing.
+    assert r.respaced_pump_stroke == r.respaced_liquid_rate == 0.0
 
 
 @pytest.mark.parametrize(

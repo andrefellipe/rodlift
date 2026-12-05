@@ -224,7 +224,10 @@ def test_arrays_run_from_the_inlet_whichever_end_the_march_starts_at(
     at_start, at_end = (0, -1) if start == "inlet" else (-1, 0)
     assert r.distance[at_start] == pytest.approx(0.0 if start == "inlet" else length, abs=1e-9)
     assert r.pressure[at_start] == pressure
-    assert r.end_pressure == r.pressure[at_end]
+    assert r.last_pressure == r.pressure[at_end]
+    assert r.ok == (r.status == "ok")
+    # A pressure at the end of the pipe only for a traverse that reached it.
+    assert (r.end_pressure == r.last_pressure) if r.complete else math.isnan(r.end_pressure)
     if r.complete:
         assert r.distance[at_end] == pytest.approx(length if start == "inlet" else 0.0, abs=1e-9)
     # Segment arrays lie between the nodes: the temperature falls toward the outlet.

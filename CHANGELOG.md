@@ -6,7 +6,46 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`ok` and `raise_for_status()` on every result that has a `status`** (#83):
+  `TraverseResult`, `RodPumpResult`, `NodalResult` and `RodPumpOperatingPoint`. `ok` is
+  true when the status is `"ok"`, and `raise_for_status()` raises the new
+  `rodlift.exceptions.StatusError` when it is not, for code that prefers an exception to a
+  check: `pressure_traverse(...).raise_for_status()`. *Scope* lists every status name
+  under "Results that did not succeed"; a name means the same in every result.
+- **What a tagging pump would deliver with the valve spacing it lacks** (#129):
+  `RodPumpResult.respaced_liquid_rate`, `respaced_pump_stroke` and
+  `respaced_effective_pump_stroke`. The simulator has run that pump since 0.4.0, when
+  the plunger reaches the standing valve; its delivery is now reported. For a pump that
+  does not tag they are the rate and the strokes of the pump itself.
+
 ### Changed
+
+- **A value that has no meaning is NaN, not a number that looks like a result** (#83).
+  **No warning can announce this change: check code that reads these values without
+  checking the `status`.** What the calculation did reach is under a new name.
+
+    - `TraverseResult.end_pressure` is NaN for a traverse that stopped before the end of
+      the pipe (`below_atmospheric`, `out_of_correlation_domain`, `critical_flow`). It
+      was the pressure where the traverse stopped, which is now `last_pressure`.
+    - `RodPumpResult.liquid_rate`, `pump_displacement`, `pump_stroke` and
+      `effective_pump_stroke` are NaN for a pump that tags (`pump_tagging`). They were 0.
+    - `NodalResult.rate` and `pressure` are NaN when the curves were not found to meet
+      (`inflow_above_outflow`, `outflow_undefined`, `discontinuous`). They were the rate
+      at which the search ended, which is now `last_rate`, and the inflow pressure there.
+    - `RodPumpOperatingPoint.rate`, `intake_pressure` and `bottomhole_pressure` are NaN
+      when no balance was found (`not_converged`). They were those of the intake pressure
+      at which the search ended, which is now `last_intake_pressure`.
+
+- **`rod_pump_operating_point` finds the balance of a pump that tags** (#129). When the
+  plunger reaches the standing valve at the intake pressures where the pump would balance
+  the reservoir, the search ended at the highest pressure at which it tags, where the
+  plunger passes the valve by next to nothing. It now goes on below that pressure with the
+  delivery of the pump with the valve spacing that it lacks, and returns the point of
+  that pump, with the status `"pump_tagging"` as before: `intake_pressure` and `rate` are
+  what the well would produce with `-pump.min_valve_spacing` more `dead_space`, and that
+  number is the spacing to add. The warning gives it.
 
 - **Arrays along a well run one way: from the surface down, and from the inlet to the
   outlet** (#82). **No warning can announce this change: check code that indexes these

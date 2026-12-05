@@ -10,6 +10,7 @@ __all__ = [
     "RodliftError",
     "RodliftWarning",
     "SimulationWarning",
+    "StatusError",
     "UnitsWarning",
 ]
 
@@ -64,3 +65,28 @@ class CorrelationDomainError(RodliftError):
     For example accelerated (near-sonic) flow for the Olujić method, or a flow outside
     the friction-factor chart of the Guzhov method where it cannot be extrapolated.
     """
+
+
+class StatusError(RodliftError):
+    """A result whose ``status`` is not ``"ok"`` was asked to raise for it.
+
+    Raised by the ``raise_for_status()`` of a result, never by a calculation itself: a
+    calculation that ran and did not succeed returns its result with a ``status``.
+
+    Attributes
+    ----------
+    status
+        The status of the result, for example ``"not_converged"``.
+    """
+
+    def __init__(self, message: str, *, status: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+    def __reduce__(self) -> tuple[object, ...]:
+        return _rebuild_status_error, (str(self), self.status)
+
+
+def _rebuild_status_error(message: str, status: str) -> StatusError:
+    """Build a :class:`StatusError` again when it is unpickled."""
+    return StatusError(message, status=status)

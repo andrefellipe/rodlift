@@ -436,8 +436,11 @@ mostra, método por método, como cada um foi conferido.
   pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
   resultado só é `"ok"` onde os dois lados de fato coincidem; curvas que não se
   encontram, uma curva de pressão requerida que não pode ser calculada até o
-  cruzamento, uma bomba que bate e um poço que surgiria através da bomba são
-  sinalizados pelo seu próprio `status`, sem simulação adicional.
+  cruzamento e um poço que surgiria através da bomba são sinalizados pelo seu próprio
+  `status`, sem simulação adicional. Para uma bomba que bate onde equilibraria o
+  reservatório, o ponto devolvido é o da mesma bomba com o espaçamento entre as válvulas
+  que lhe falta, com o status `"pump_tagging"` e esse espaçamento
+  ([Resultados sem êxito](#resultados-sem-exito)).
 
 ## Comportamento numérico
 
@@ -455,6 +458,56 @@ mostra, método por método, como cada um foi conferido.
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem
   `SimulationWarning`.
+
+## Resultados sem êxito
+
+Um cálculo que foi executado e não teve êxito devolve o seu resultado, com um `status`
+que diz por quê. Ele não levanta exceção: uma exceção é para um dado de entrada que não
+pode descrever um poço (`InvalidInputError`). Quatro resultados têm um status:
+`TraverseResult`, `RodPumpResult`, `NodalResult` e `RodPumpOperatingPoint`. Cada um deles
+tem
+
+- `status`, um nome da lista abaixo: `"ok"` para um cálculo que teve êxito;
+- `ok`, verdadeiro quando o status é `"ok"`;
+- `raise_for_status()`, que levanta `StatusError` quando não é, para o código que prefere
+  uma exceção: `pressure_traverse(...).raise_for_status()`.
+
+Um valor que não tem significado com um status é NaN, para que não seja tomado por um
+resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:
+
+| Resultado | Status | NaN | No lugar |
+|---|---|---|---|
+| `TraverseResult` | `below_atmospheric`, `out_of_correlation_domain`, `critical_flow` | `end_pressure` | `last_pressure`, a pressão onde o perfil parou; os vetores guardam o trecho do tubo que foi calculado |
+| `RodPumpResult` | `pump_tagging` | `pump_stroke`, `effective_pump_stroke`, `pump_displacement`, `liquid_rate` | `respaced_pump_stroke`, `respaced_effective_pump_stroke`, `respaced_liquid_rate`: os da mesma bomba com o espaçamento entre as válvulas que lhe falta |
+| `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, a vazão em que a busca terminou |
+| `RodPumpOperatingPoint` | `not_converged` | `rate`, `intake_pressure`, `bottomhole_pressure` | `last_intake_pressure`, a pressão de sucção em que a busca terminou |
+
+Com qualquer outro status os valores têm significado, dado na documentação do resultado:
+um perfil `not_converged` chegou ao fim do tubo com a sua última estimativa, uma bomba
+`not_pumping` entrega vazão nula, um poço com `no_flow` tem vazão nula na pressão do
+reservatório, e o ponto de operação de uma bomba que bate é o da mesma bomba com o
+espaçamento entre as válvulas que lhe falta. A curva de `tubing_outflow` é NaN em uma
+vazão na qual o seu perfil não chega ao fundo do poço.
+
+Um nome significa o mesmo em todos os resultados que o têm:
+
+| Status | Significado |
+|---|---|
+| `ok` | O cálculo teve êxito |
+| `below_atmospheric` | A pressão cairia abaixo da atmosférica antes do fim do tubo |
+| `out_of_correlation_domain` | A correlação ou o modelo de fluido não pode ser avaliado em condições que o cálculo alcança |
+| `critical_flow` | O escoamento está no regime crítico (bloqueado) ou além dele |
+| `not_converged` | Uma iteração terminou sem atingir a sua tolerância |
+| `no_flow` | O poço não produz por surgência |
+| `inflow_above_outflow` | A curva de influxo fica acima da curva de pressão requerida em todas as vazões, até a vazão máxima do influxo |
+| `outflow_undefined` | A curva de pressão requerida termina ainda abaixo da curva de influxo |
+| `discontinuous` | Uma curva salta por cima da outra, de modo que não se encontram |
+| `pump_tagging` | O pistão alcança a válvula de pé: falta espaçamento entre as válvulas da bomba |
+| `not_pumping` | Nenhum fluido passa pelas válvulas da bomba |
+| `pumped_off` | A bomba poderia elevar mais do que o reservatório fornece na menor pressão de sucção permitida |
+| `flowing` | O poço surge através da bomba, o que o simulador não modela |
+| `plunger_not_converged` | Não é mais devolvido |
+| `under_resolved` | Não é mais devolvido |
 
 ## Estabilidade da API
 

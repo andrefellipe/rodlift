@@ -155,8 +155,9 @@ um aviso que indica o bloqueio de gás.
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
 posição, aqui 11,6 cm, e `min_valve_spacing` é a distância que resta. Com
 `dead_space=0.05` o pistão alcançaria a válvula de pé: o `status` é `"pump_tagging"`
-(batida da bomba), a vazão é nula e `min_valve_spacing` vale −0,040, o espaçamento entre
-as válvulas que falta à bomba (4,0 cm).
+(batida da bomba), a vazão não tem valor (NaN) e `min_valve_spacing` vale −0,040, o
+espaçamento entre as válvulas que falta à bomba (4,0 cm). `respaced_liquid_rate` é a
+vazão da bomba com esse espaçamento a mais.
 
 Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:
@@ -354,9 +355,11 @@ op.pump.peak_polished_rod_load   # N, a simulação no ponto de operação
 op.pump.effective_pump_stroke / op.pump.pump_stroke   # pouco gás livre aqui (cerca de 0.99)
 ```
 
-Confira `op.status`: qualquer outro valor significa que o ponto devolvido não é um
-equilíbrio entre a bomba e o reservatório (por exemplo `"pumped_off"`, `"pump_tagging"`,
-`"not_pumping"` ou `"flowing"`). Os avisos da simulação no ponto devolvido são repassados.
+Confira `op.status`, ou `op.ok`: qualquer outro valor significa que o ponto devolvido não
+é um equilíbrio entre a bomba como ela está e o reservatório (por exemplo `"pumped_off"`,
+`"pump_tagging"`, `"not_pumping"` ou `"flowing"`). `op.raise_for_status()` levanta então
+um `StatusError`, para o código que prefere uma exceção. Os avisos da simulação no ponto
+devolvido são repassados.
 
 Em um poço surgente, `operating_point` cruza a curva de influxo com a curva de pressão
 requerida pela coluna de produção, construída a partir de perfis de pressão:
@@ -379,7 +382,10 @@ r.rate * 86400, r.pressure       # m³/d e pressão de fluxo no fundo do poço, 
 
 Também aqui `r.status` só é `"ok"` quando há de fato uma interseção; `"no_flow"`,
 `"inflow_above_outflow"`, `"outflow_undefined"` (a curva de pressão requerida não pôde
-ser calculada até o cruzamento) e `"discontinuous"` dizem por que ela não existe.
+ser calculada até o cruzamento) e `"discontinuous"` dizem por que ela não existe. Com os
+três últimos `r.rate` e `r.pressure` são NaN, e `r.last_rate` é onde a busca terminou.
+[Resultados sem êxito](scope.md#resultados-sem-exito) lista todos os status e o que cada
+resultado informa com cada um.
 
 ## Próximos passos
 

@@ -35,6 +35,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import (
     check_pressure,
@@ -147,7 +148,7 @@ class TraverseResult:
         or ``"outlet"``. The march ends at the other one (:attr:`end`).
     pressure_error
         Estimate of the error of the pressure at the last computed node (the one of
-        :attr:`end_pressure`), Pa: the sum of the
+        :attr:`last_pressure`), Pa: the sum of the
         error estimates of the steps, when the traverse chose them (NaN with equal
         ``segments``). It is the error left by the step size, not that of the
         correlation.
@@ -167,6 +168,12 @@ class TraverseResult:
         flow-regime boundary; the step then ends at the jump). The last estimate is
         kept. A stop is also reported with a
         :class:`~rodlift.exceptions.RodliftWarning`.
+
+    Notes
+    -----
+    ``ok`` and ``raise_for_status()`` are the same in every result of rodlift that has
+    a ``status``; "Results that did not succeed" in *Scope* has the list of the status
+    names and says which values are NaN for each.
     """
 
     _: KW_ONLY
@@ -203,13 +210,33 @@ class TraverseResult:
         return self.status in ("ok", "not_converged")
 
     @property
+    def ok(self) -> bool:
+        """Whether the traverse reached the other end and converged: ``status`` is ``"ok"``."""
+        return self.status == "ok"
+
+    def raise_for_status(self) -> None:
+        """Raise :class:`~rodlift.exceptions.StatusError` unless ``status`` is ``"ok"``."""
+        raise_for_status(self)
+
+    @property
     def end_pressure(self) -> float:
+        """Pressure at the :attr:`end` of the pipe, Pa; NaN if the traverse stopped before it.
+
+        The last element of ``pressure`` for a traverse that started at the inlet, the
+        first for one that started at the outlet, when the traverse is :attr:`complete`.
+        A traverse that stopped early has no pressure at the end of the pipe: the
+        pressure where it stopped is :attr:`last_pressure`.
+        """
+        return self.last_pressure if self.complete else math.nan
+
+    @property
+    def last_pressure(self) -> float:
         """Pressure at the last computed node, Pa.
 
         The last node of the march: the last element of ``pressure`` for a traverse that
-        started at the inlet, the first for one that started at the outlet. This is the
-        pressure at the :attr:`end` of the pipe only when :attr:`complete`; otherwise it
-        is the pressure where the traverse stopped (see :attr:`status`).
+        started at the inlet, the first for one that started at the outlet. It is the
+        pressure at the :attr:`end` of the pipe when the traverse is :attr:`complete`,
+        and the pressure where the traverse stopped otherwise (see :attr:`status`).
         """
         return float(self.pressure[-1 if self.start == "inlet" else 0])
 

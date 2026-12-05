@@ -46,6 +46,11 @@
     "RodliftWarning"
    ]
   },
+  "StatusError": {
+   "bases": [
+    "RodliftError"
+   ]
+  },
   "UnitsWarning": {
    "bases": [
     "RodliftWarning"
@@ -871,14 +876,21 @@
    "fields": [
     "rate:float",
     "pressure:float",
-    "status:NodalStatus"
+    "status:NodalStatus",
+    "last_rate:float"
    ],
    "init": [
     "rate:KEYWORD_ONLY:float",
     "pressure:KEYWORD_ONLY:float",
-    "status:KEYWORD_ONLY:NodalStatus='ok'"
+    "status:KEYWORD_ONLY:NodalStatus='ok'",
+    "last_rate:KEYWORD_ONLY:float=nan"
    ],
-   "members": {}
+   "members": {
+    "ok": "property -> bool",
+    "raise_for_status": [
+     "-> None"
+    ]
+   }
   },
   "NodalStatus": {
    "literal": [
@@ -907,7 +919,8 @@
     "bottomhole_pressure:float",
     "slippage:float",
     "pump:RodPumpResult",
-    "status:OperatingPointStatus"
+    "status:OperatingPointStatus",
+    "last_intake_pressure:float"
    ],
    "init": [
     "rate:KEYWORD_ONLY:float",
@@ -915,9 +928,15 @@
     "bottomhole_pressure:KEYWORD_ONLY:float",
     "slippage:KEYWORD_ONLY:float",
     "pump:KEYWORD_ONLY:RodPumpResult",
-    "status:KEYWORD_ONLY:OperatingPointStatus='ok'"
+    "status:KEYWORD_ONLY:OperatingPointStatus='ok'",
+    "last_intake_pressure:KEYWORD_ONLY:float=nan"
    ],
-   "members": {}
+   "members": {
+    "ok": "property -> bool",
+    "raise_for_status": [
+     "-> None"
+    ]
+   }
   },
   "operating_point": [
    "inflow:POSITIONAL_OR_KEYWORD:InflowPerformance",
@@ -1713,7 +1732,10 @@
     "status:RodPumpStatus",
     "min_effective_load:FloatArray | None",
     "pump_stroke:float",
-    "effective_pump_stroke:float"
+    "effective_pump_stroke:float",
+    "respaced_pump_stroke:float",
+    "respaced_effective_pump_stroke:float",
+    "respaced_liquid_rate:float"
    ],
    "init": [
     "surface_position:KEYWORD_ONLY:FloatArray",
@@ -1732,11 +1754,18 @@
     "status:KEYWORD_ONLY:RodPumpStatus='ok'",
     "min_effective_load:KEYWORD_ONLY:FloatArray | None=None",
     "pump_stroke:KEYWORD_ONLY:float=nan",
-    "effective_pump_stroke:KEYWORD_ONLY:float=nan"
+    "effective_pump_stroke:KEYWORD_ONLY:float=nan",
+    "respaced_pump_stroke:KEYWORD_ONLY:float=nan",
+    "respaced_effective_pump_stroke:KEYWORD_ONLY:float=nan",
+    "respaced_liquid_rate:KEYWORD_ONLY:float=nan"
    ],
    "members": {
     "minimum_polished_rod_load": "property -> float",
-    "peak_polished_rod_load": "property -> float"
+    "ok": "property -> bool",
+    "peak_polished_rod_load": "property -> float",
+    "raise_for_status": [
+     "-> None"
+    ]
    }
   },
   "RodPumpStatus": {
@@ -2706,7 +2735,10 @@
     "status:RodPumpStatus",
     "min_effective_load:FloatArray | None",
     "pump_stroke:float",
-    "effective_pump_stroke:float"
+    "effective_pump_stroke:float",
+    "respaced_pump_stroke:float",
+    "respaced_effective_pump_stroke:float",
+    "respaced_liquid_rate:float"
    ],
    "init": [
     "surface_position:KEYWORD_ONLY:FloatArray",
@@ -2725,11 +2757,18 @@
     "status:KEYWORD_ONLY:RodPumpStatus='ok'",
     "min_effective_load:KEYWORD_ONLY:FloatArray | None=None",
     "pump_stroke:KEYWORD_ONLY:float=nan",
-    "effective_pump_stroke:KEYWORD_ONLY:float=nan"
+    "effective_pump_stroke:KEYWORD_ONLY:float=nan",
+    "respaced_pump_stroke:KEYWORD_ONLY:float=nan",
+    "respaced_effective_pump_stroke:KEYWORD_ONLY:float=nan",
+    "respaced_liquid_rate:KEYWORD_ONLY:float=nan"
    ],
    "members": {
     "minimum_polished_rod_load": "property -> float",
-    "peak_polished_rod_load": "property -> float"
+    "ok": "property -> bool",
+    "peak_polished_rod_load": "property -> float",
+    "raise_for_status": [
+     "-> None"
+    ]
    }
   },
   "RodPumpStatus": {
@@ -3088,7 +3127,12 @@
    "members": {
     "complete": "property -> bool",
     "end": "property -> Literal['inlet', 'outlet']",
-    "end_pressure": "property -> float"
+    "end_pressure": "property -> float",
+    "last_pressure": "property -> float",
+    "ok": "property -> bool",
+    "raise_for_status": [
+     "-> None"
+    ]
    }
   },
   "TraverseStatus": {
@@ -3242,7 +3286,12 @@
    "members": {
     "complete": "property -> bool",
     "end": "property -> Literal['inlet', 'outlet']",
-    "end_pressure": "property -> float"
+    "end_pressure": "property -> float",
+    "last_pressure": "property -> float",
+    "ok": "property -> bool",
+    "raise_for_status": [
+     "-> None"
+    ]
    }
   },
   "TraverseStatus": {

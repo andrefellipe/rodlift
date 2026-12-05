@@ -119,8 +119,9 @@ de pé abra; assim, a bomba admite fluido em 92 % do seu curso no último projet
 
 Cada resultado informa o seu `status`: `"ok"` significa que a vazão entregue pela bomba
 e o influxo coincidem na pressão de sucção devolvida, e qualquer outro valor diz por que
-não coincidem (poço em pump-off, bomba que bate, poço que surgiria). A função também
-repassa os avisos da simulação no ponto que devolve.
+não coincidem (poço em pump-off, bomba que bate, poço que surgiria). `op.ok` só é
+verdadeiro para `"ok"`, e [Resultados sem êxito](scope.md#resultados-sem-exito) lista os
+demais. A função também repassa os avisos da simulação no ponto que devolve.
 
 ## 4. A unidade de bombeio suporta?
 

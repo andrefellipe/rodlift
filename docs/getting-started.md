@@ -152,8 +152,9 @@ zero and a warning that names the gas lock.
 its stroke and the rod string at rest. In operation the plunger travels below that
 position, here by 11.6 cm, and `min_valve_spacing` is the distance left. With
 `dead_space=0.05` the plunger would reach the standing valve: the `status` is
-`"pump_tagging"`, the rate is zero, and `min_valve_spacing` is −0.040, the valve spacing
-that the pump lacks (4.0 cm).
+`"pump_tagging"`, the rate has no value (NaN), and `min_valve_spacing` is −0.040, the
+valve spacing that the pump lacks (4.0 cm). `respaced_liquid_rate` is the rate of the pump
+with that much more spacing.
 
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:
@@ -342,9 +343,11 @@ op.pump.peak_polished_rod_load   # N, the simulation at the operating point
 op.pump.effective_pump_stroke / op.pump.pump_stroke   # little free gas here (about 0.99)
 ```
 
-Check `op.status`: any other value means the point returned is not a balance of pump
-and reservoir (for example `"pumped_off"`, `"pump_tagging"`, `"not_pumping"` or
-`"flowing"`). The warnings of the simulation at the returned point are passed on.
+Check `op.status`, or `op.ok`: any other value means the point returned is not a balance
+of the pump as it is and the reservoir (for example `"pumped_off"`, `"pump_tagging"`,
+`"not_pumping"` or `"flowing"`). `op.raise_for_status()` raises a `StatusError` then, for
+code that prefers an exception. The warnings of the simulation at the returned point are
+passed on.
 
 For a flowing well, `operating_point` intersects the inflow curve with the tubing's
 outflow curve, built from pressure traverses:
@@ -367,7 +370,10 @@ r.rate * 86400, r.pressure       # m³/d and flowing bottomhole pressure, Pa
 
 Here too `r.status` is `"ok"` only for a true intersection; `"no_flow"`,
 `"inflow_above_outflow"`, `"outflow_undefined"` (the outflow curve could not be computed
-up to the crossing) and `"discontinuous"` say why there is none.
+up to the crossing) and `"discontinuous"` say why there is none. With the last three
+`r.rate` and `r.pressure` are NaN, and `r.last_rate` is where the search ended.
+[Results that did not succeed](scope.md#results-that-did-not-succeed) lists every status
+and what each result reports with it.
 
 ## Next steps
 

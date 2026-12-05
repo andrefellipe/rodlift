@@ -409,9 +409,12 @@ each one has been checked.
   well at the pump intake, with the pump at the perforations or a fixed pressure
   difference between them. A pumped-off well is reported, not simulated (the pump would
   run partly empty). A result is `"ok"` only where the two sides actually agree; curves
-  that do not meet, an outflow curve that cannot be computed up to the crossing, a pump
-  that tags and a well that would flow through the pump are reported by their own
-  `status`, not simulated further.
+  that do not meet, an outflow curve that cannot be computed up to the crossing and a
+  well that would flow through the pump are reported by their own `status`, not
+  simulated further. For a pump that tags where it would balance the reservoir, the
+  point returned is that of the same pump with the valve spacing that it lacks, with the
+  status `"pump_tagging"` and that spacing
+  ([Results that did not succeed](#results-that-did-not-succeed)).
 
 ## Numerical behaviour
 
@@ -425,6 +428,56 @@ each one has been checked.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
+
+## Results that did not succeed
+
+A calculation that ran and did not succeed returns its result, with a `status` that says
+why. It does not raise: an exception is for an input that cannot describe a well
+(`InvalidInputError`). Four results have a status: `TraverseResult`, `RodPumpResult`,
+`NodalResult` and `RodPumpOperatingPoint`. Each of them has
+
+- `status`, a name from the list below: `"ok"` for a calculation that succeeded;
+- `ok`, which is true when the status is `"ok"`;
+- `raise_for_status()`, which raises `StatusError` when it is not, for code that prefers
+  an exception: `pressure_traverse(...).raise_for_status()`.
+
+A value that has no meaning with a status is NaN, so that it cannot be taken for a
+result. What the calculation did reach is under a name that says so:
+
+| Result | Status | NaN | In its place |
+|---|---|---|---|
+| `TraverseResult` | `below_atmospheric`, `out_of_correlation_domain`, `critical_flow` | `end_pressure` | `last_pressure`, the pressure where the traverse stopped; the arrays hold the part of the pipe that was computed |
+| `RodPumpResult` | `pump_tagging` | `pump_stroke`, `effective_pump_stroke`, `pump_displacement`, `liquid_rate` | `respaced_pump_stroke`, `respaced_effective_pump_stroke`, `respaced_liquid_rate`: those of the same pump with the valve spacing that it lacks |
+| `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, the rate at which the search ended |
+| `RodPumpOperatingPoint` | `not_converged` | `rate`, `intake_pressure`, `bottomhole_pressure` | `last_intake_pressure`, the intake pressure at which the search ended |
+
+With every other status the values have a meaning, which the documentation of the result
+gives: a traverse that is `not_converged` reached the end of the pipe with its last
+estimate, a pump that is `not_pumping` delivers a rate of zero, a well with `no_flow`
+has a rate of zero at its reservoir pressure, and the operating point of a pump that
+tags is that of the same pump with the valve spacing that it lacks. The curve of
+`tubing_outflow` is NaN at a rate at which its traverse does not reach the bottom of the
+well.
+
+A name means the same in every result that has it:
+
+| Status | Meaning |
+|---|---|
+| `ok` | The calculation succeeded |
+| `below_atmospheric` | The pressure would fall below atmospheric before the end of the pipe |
+| `out_of_correlation_domain` | The correlation or the fluid model cannot be evaluated at conditions that the calculation reaches |
+| `critical_flow` | The flow is at or beyond critical (choked) flow |
+| `not_converged` | An iteration ended without reaching its tolerance |
+| `no_flow` | The well does not flow |
+| `inflow_above_outflow` | The inflow curve lies above the outflow curve at every rate up to the maximum rate of the inflow |
+| `outflow_undefined` | The outflow curve ends while it is still below the inflow curve |
+| `discontinuous` | One curve jumps past the other, so that they do not meet |
+| `pump_tagging` | The plunger reaches the standing valve: the pump lacks valve spacing |
+| `not_pumping` | No fluid goes through the valves of the pump |
+| `pumped_off` | The pump could lift more than the reservoir supplies at the lowest intake pressure allowed |
+| `flowing` | The well flows through the pump, which the simulator does not model |
+| `plunger_not_converged` | No longer returned |
+| `under_resolved` | No longer returned |
 
 ## Stability of the API
 

@@ -127,9 +127,12 @@ def test_outflow_that_cannot_be_computed_counts_as_too_high() -> None:
     # The outflow curve ends below the inflow curve: the end is not an intersection.
     r = operating_point(ipr, short)
     assert r.status == "outflow_undefined"
-    assert r.rate == pytest.approx(900 * BPD, rel=1e-5)
-    assert r.rate <= 900 * BPD  # the last rate with an outflow pressure
-    assert float(ipr.pressure(r.rate)) - short(r.rate) > 100 * PSI
+    assert not r.ok
+    assert math.isnan(r.rate)
+    assert math.isnan(r.pressure)
+    assert r.last_rate == pytest.approx(900 * BPD, rel=1e-5)
+    assert r.last_rate <= 900 * BPD  # the last rate with an outflow pressure
+    assert float(ipr.pressure(r.last_rate)) - short(r.last_rate) > 100 * PSI
 
 
 def test_end_of_the_outflow_curve_is_not_an_operating_point() -> None:
@@ -142,10 +145,13 @@ def test_end_of_the_outflow_curve_is_not_an_operating_point() -> None:
 
     r = operating_point(ipr, outflow)
     assert r.status == "outflow_undefined"
-    assert r.rate == pytest.approx(limit, rel=1e-6)
-    assert r.rate <= limit
-    assert r.pressure == pytest.approx(12e6, rel=1e-5)
-    assert r.pressure - outflow(r.rate) == pytest.approx(12e6 - (6e6 + 2e9 * limit), rel=1e-4)
+    assert math.isnan(r.rate)  # no operating point: only where the search ended
+    assert math.isnan(r.pressure)
+    assert r.last_rate == pytest.approx(limit, rel=1e-6)
+    assert r.last_rate <= limit
+    at_the_end = float(ipr.pressure(r.last_rate))
+    assert at_the_end == pytest.approx(12e6, rel=1e-5)
+    assert at_the_end - outflow(r.last_rate) == pytest.approx(12e6 - (6e6 + 2e9 * limit), rel=1e-4)
     # With the whole curve the two meet at 135.7 m³/d.
     whole = operating_point(ipr, lambda q: 6e6 + 2e9 * q)
     assert whole.status == "ok"
@@ -160,8 +166,9 @@ def test_inflow_above_outflow_everywhere() -> None:
     ipr = LinearIPR(2000 * PSI, 1.0 * BPD / PSI)
     r = operating_point(ipr, lambda q: -50 * PSI)
     assert r.status == "inflow_above_outflow"
-    assert r.rate == ipr.max_rate
-    assert r.pressure == pytest.approx(0.0, abs=1e-6)
+    assert math.isnan(r.rate)
+    assert math.isnan(r.pressure)
+    assert r.last_rate == ipr.max_rate
 
 
 def test_curves_that_jump_past_each_other() -> None:
@@ -174,7 +181,9 @@ def test_curves_that_jump_past_each_other() -> None:
 
     r = operating_point(ipr, outflow)
     assert r.status == "discontinuous"
-    assert r.rate == pytest.approx(800 * BPD, rel=1e-6)
+    assert math.isnan(r.rate)
+    assert math.isnan(r.pressure)
+    assert r.last_rate == pytest.approx(800 * BPD, rel=1e-6)
     # A jump smaller than the tolerance on the pressure is an intersection.
     small = 0.5 * 100 * 1e-6 * ipr.reservoir_pressure  # half the agreement required
 
@@ -277,47 +286,75 @@ DEAD_OIL = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4)
 
 @pytest.mark.slow
 def test_rod_pump_tagging_at_the_balance_is_not_ok() -> None:
-    """The reported case: the pump tags wherever it would balance the inflow.
+    """The reported case: the pump tags where it would balance the inflow (#129).
 
-    Above about 1.36 MPa of intake pressure the pump delivers 42 m³/d against an inflow
-    of 39 m³/d, and below it the plunger reaches the standing valve in the periodic
-    cycle. The search used to end on that jump and call it "ok". The pump of the report
-    had 50 cm between the valves; since #124, which compresses its gas-free oil as a
-    dead oil, the plunger clears the valve with 50 cm, and tags with 44 cm.
+    Below about 1.36 MPa of intake pressure the plunger reaches the standing valve in the
+    periodic cycle, and the pump delivers more than the reservoir supplies above it. The
+    search used to end on that limit and call it "ok", and later returned the limit,
+    where the plunger passes the valve by next to nothing. It now goes on below the
+    limit with the delivery of the pump that the simulator runs there, the same pump
+    with the valve spacing that it lacks, and returns the balance of that pump. The pump
+    of the report had 50 cm between the valves; since #124, which compresses its
+    gas-free oil as a dead oil, the plunger clears the valve with 50 cm, and tags with 44.
     """
-    ipr = VogelIPR(20e6, 40 / 86_400)
-    # 600 points per cycle (the default is 1,200 at 10 strokes/min) keep the test short:
-    # the runs below the tagging limit go on to the periodic cycle like the others.
+    ipr = VogelIPR(20e6, 41.7 / 86_400)
+    # 600 points per cycle (the default is 1,200 at 10 strokes/min) keep the test short.
     conditions = {**CONDITIONS, "damping_viscosity": 0.001, "points_per_cycle": 600}
     pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.44)
     motion = SurfaceMotion(stroke_length=3.0, strokes_per_minute=10.0)
     with pytest.warns(SimulationWarning, match="the plunger reaches the standing valve") as caught:
         r = rod_pump_operating_point(ipr, DEEP, TUBING, pump, motion, DEAD_OIL, **conditions)
-    # One warning, of the search: neither those of its thirty simulations nor that of
-    # the simulation returned, which is at the tagging limit and passes the valve by
-    # next to nothing.
+    # One warning, of the search: neither those of its simulations nor that of the
+    # simulation returned, which says less.
     assert len(caught) == 1
     message = str(caught[0].message)
-    assert "at the intake pressures at which the pump would balance the reservoir" in message
-    assert f"above {r.intake_pressure:.6g} Pa the pump delivers more" in message
-    assert "needs more valve spacing (dead_space)" in message
-    assert "would pass it by" not in message
+    lacking = -r.pump.min_valve_spacing
+    assert f"at the intake pressure of the point returned, {r.intake_pressure:.6g} Pa" in message
+    assert f"would pass it by {lacking:.3g} m" in message
+    assert "which balances the reservoir there" in message
     assert caught[0].filename == __file__
-    assert r.status == "pump_tagging"
-    assert r.pump.status == "pump_tagging"
-    assert r.pump.pump_displacement == 0.0
-    assert -1e-4 < r.pump.min_valve_spacing < 0.0  # a few hundredths of a millimetre
-    assert 1.3e6 < r.intake_pressure < 1.6e6
+    assert r.status == r.pump.status == "pump_tagging"
+    assert not r.ok
+    assert 0.3e6 < r.intake_pressure < 1.3e6  # below the tagging limit
+    assert r.last_intake_pressure == r.intake_pressure
+    assert 0.01 < lacking < 0.03
+    # The pump as it is spaced has no delivery; the pump with the spacing it lacks
+    # delivers what the reservoir supplies at the point.
+    own = (r.pump.liquid_rate, r.pump.pump_displacement, r.pump.pump_stroke)
+    assert all(math.isnan(value) for value in own)
     assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
-    # Just above it the pump runs and delivers clearly more than the inflow.
+    assert r.pump.respaced_liquid_rate == pytest.approx(r.rate, rel=2e-3)
+    # That pump, simulated: a millimetre more than it lacks, and the plunger clears the
+    # valve by that millimetre and delivers the same.
+    respaced = Pump(plunger_diameter=1.5 * IN, dead_space=0.44 + lacking + 1e-3)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RodliftWarning)
-        above = simulate(
-            DEEP, TUBING, pump, motion, DEAD_OIL, intake_pressure=r.intake_pressure + 5.0e4,
+        warnings.simplefilter("error", RodliftWarning)
+        again = simulate(
+            DEEP, TUBING, respaced, motion, DEAD_OIL, intake_pressure=r.intake_pressure,
             **conditions,
         )  # fmt: skip
-    assert above.status == "ok"
-    assert above.liquid_rate > 1.05 * r.rate
+    assert again.ok
+    assert again.min_valve_spacing == pytest.approx(1e-3, abs=1e-4)
+    assert again.liquid_rate == pytest.approx(r.pump.respaced_liquid_rate, rel=1e-4)
+    assert again.respaced_liquid_rate == again.liquid_rate
+
+
+def test_rod_pump_that_tags_and_would_be_pumped_off() -> None:
+    """A weaker reservoir: with the spacing it lacks, the pump of the case above could
+    lift more than the reservoir supplies at the lowest intake pressure allowed."""
+    ipr = VogelIPR(20e6, 40 / 86_400)
+    conditions = {**CONDITIONS, "damping_viscosity": 0.001, "points_per_cycle": 600}
+    pump = Pump(plunger_diameter=1.5 * IN, dead_space=0.44)
+    motion = SurfaceMotion(stroke_length=3.0, strokes_per_minute=10.0)
+    with pytest.warns(SimulationWarning, match="the plunger reaches the standing valve") as caught:
+        r = rod_pump_operating_point(ipr, DEEP, TUBING, pump, motion, DEAD_OIL, **conditions)
+    assert len(caught) == 1
+    assert "which could lift more than the reservoir supplies there" in str(caught[0].message)
+    assert r.status == r.pump.status == "pump_tagging"
+    assert r.intake_pressure == units.P_STANDARD  # the default minimum
+    assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
+    assert r.pump.respaced_liquid_rate > r.rate
+    assert -r.pump.min_valve_spacing == pytest.approx(0.027, abs=0.002)
 
 
 def test_rod_pump_that_would_flow_is_not_ok() -> None:
@@ -414,7 +451,8 @@ def _result(displacement: float, status: RodPumpStatus = "ok") -> RodPumpResult:
         surface_position=zeros, surface_load=zeros, pump_position=zeros, pump_load=zeros,
         depth=zeros, min_load=zeros, max_load=zeros, min_stress=zeros, max_stress=zeros,
         min_valve_spacing=0.0, pump_displacement=displacement, liquid_rate=displacement,
-        discharge_pressure=1.2e7, status=status,
+        discharge_pressure=1.2e7, status=status, respaced_liquid_rate=displacement,
+        respaced_effective_pump_stroke=displacement * MOTION.period / PUMP.area,
     )  # fmt: skip
 
 
@@ -449,7 +487,10 @@ def test_rod_pump_search_that_ends_on_a_jump(monkeypatch: pytest.MonkeyPatch) ->
 
     r, caught, _ = _search(monkeypatch, jump, ipr)
     assert r.status == "not_converged"
-    assert r.intake_pressure == pytest.approx(4e6, rel=1e-6)
+    assert not r.ok
+    # No balance: no rate and no pressures, only where the delivery jumps past the supply.
+    assert all(math.isnan(v) for v in (r.rate, r.intake_pressure, r.bottomhole_pressure))
+    assert r.last_intake_pressure == pytest.approx(4e6, rel=1e-6)
     assert [w.category for w in caught] == [ConvergenceWarning]
     assert "no pump intake pressure balances" in str(caught[0].message)
 

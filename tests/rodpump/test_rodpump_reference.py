@@ -189,10 +189,21 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
     assert r.min_valve_spacing == pytest.approx(out["min_valve_spacing"], rel=rtol, abs=1e-5)
     assert (r.min_valve_spacing < 0.0) == tagging
     if tagging:
-        assert r.pump_displacement == r.liquid_rate == 0.0
-        assert r.pump_stroke == r.effective_pump_stroke == 0.0
+        # The pump as it is spaced cannot run like that: its stroke and its delivery have
+        # no value (the reference gives zeros). Those of the pump with the spacing it
+        # lacks, which is the pump that was simulated, are under names of their own.
         assert out["pump_displacement"] == out["liquid_rate"] == 0.0
+        own = (r.pump_displacement, r.liquid_rate, r.pump_stroke, r.effective_pump_stroke)
+        assert all(math.isnan(value) for value in own)
+        assert 0.0 <= r.respaced_effective_pump_stroke <= r.respaced_pump_stroke
+        assert r.respaced_liquid_rate >= 0.0
+        assert (r.respaced_liquid_rate > 0.0) == (r.respaced_effective_pump_stroke > 0.0)
         return
+    assert (r.respaced_pump_stroke, r.respaced_effective_pump_stroke, r.respaced_liquid_rate) == (
+        r.pump_stroke,
+        r.effective_pump_stroke,
+        r.liquid_rate,
+    )
     assert r.pump_displacement == pytest.approx(out["pump_displacement"], rel=rtol)
     # Gross stroke: the displacement over the plunger area and the pumping speed. The
     # effective stroke is a difference of two valve spacings, and the rate follows it:
