@@ -245,7 +245,7 @@
   "patterns": "module",
   "pressure_gradient": [
    "state:POSITIONAL_OR_KEYWORD:rodlift.flow.state.FlowState",
-   "method:KEYWORD_ONLY:Union[Literal['poettmann_carpenter', 'baxendell_thomas', 'fancher_brown', 'hagedorn_brown', 'hagedorn_brown_modified', 'beggs_brill', 'beggs_brill_palmer', 'orkiszewski', 'orkiszewski_modified', 'duns_ros', 'chierici', 'aziz_govier_fogarasi', 'pearson', 'mukherjee_brill', 'hasan_kabir', 'dukler', 'dukler_eaton', 'dukler_hughmark', 'dukler_minami', 'eaton', 'lockhart_martinelli', 'olujic', 'guzhov', 'yocum', 'oliemans'], str, collections.abc.Callable[[rodlift.flow.state.FlowState], rodlift.flow.state.GradientResult]]='beggs_brill'",
+   "method:KEYWORD_ONLY:Literal['poettmann_carpenter', 'baxendell_thomas', 'fancher_brown', 'hagedorn_brown', 'hagedorn_brown_modified', 'beggs_brill', 'beggs_brill_palmer', 'orkiszewski', 'orkiszewski_modified', 'duns_ros', 'chierici', 'aziz_govier_fogarasi', 'pearson', 'mukherjee_brill', 'hasan_kabir', 'dukler', 'dukler_eaton', 'dukler_hughmark', 'dukler_minami', 'eaton', 'lockhart_martinelli', 'olujic', 'guzhov', 'yocum', 'oliemans'] | str | collections.abc.Callable[[rodlift.flow.state.FlowState], rodlift.flow.state.GradientResult]='beggs_brill'",
    "-> rodlift.flow.state.GradientResult"
   ],
   "register_correlation": [
