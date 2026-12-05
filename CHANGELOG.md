@@ -6,6 +6,53 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
+The API before 1.0. No equation changed but one (laminar friction in an annulus): this
+release settles how the library is called and what it returns, so that 1.0 can keep it.
+Results say when they did not succeed, carry what they were computed from, print short
+and turn into plain data; inputs are checked by name; warnings point at your line; a
+type checker follows a number or an array through 82 functions; and a correlation or a
+temperature profile of your own goes in without a fork.
+
+**Upgrading from 0.5.0.** Two changes cannot be announced by a warning, and code written
+for 0.5.0 runs on with other numbers until it is checked:
+
+- **Arrays along a well changed direction** (#82). The arrays by depth of a
+  `RodPumpResult` now start at the surface (`min_load[-1]` is the load at the pump, not
+  `min_load[0]`), and the arrays of a `TraverseResult` always run from the inlet to the
+  outlet, also with `start="outlet"` (the given pressure is `pressure[-1]`, not
+  `pressure[0]`).
+- **A value without meaning is NaN** (#83). `TraverseResult.end_pressure` of a traverse
+  that stopped early, the rates and strokes of a pump that tags, and the point of a
+  nodal search that found none are NaN, where they were the last number of the
+  calculation or 0. Check `result.ok`, or call `result.raise_for_status()`; what the
+  calculation reached is in `last_pressure`, `last_rate` and `last_intake_pressure`.
+
+The other changes say so when they meet old code:
+
+- **Errors.** The arrays of a result are read-only (`ValueError` on assignment: take a
+  copy). An input class given text, a boolean, a list or an array for a number raises
+  `InvalidInputError` by name. `torque_analysis`, `check_pumping_unit` and
+  `rod_string_loading` refuse another unit, speed or rod string than those of the
+  result. `rod_pump_operating_point` refuses an inflow curve whose water cut is not the
+  fluid's. A `FlowState` refuses NaN for an optional field, which is now `None`.
+- **Enumerations.** `FlowRegime` and `FlowPattern` have names for values (`"slug"`), not
+  numbers: `str()`, `format()` and `json` of a member change, and the numbers still
+  work with a `DeprecationWarning`.
+- **Warnings.** Every warning points at the line of your code that called rodlift, and
+  the text of the deprecation warnings changed. `operating_point` and
+  `rod_pump_operating_point` keep what the trial points said in `diagnostics` and warn
+  of the point returned only.
+- **Deprecations.** Fields and arguments by position where the order says nothing, and
+  the renamed arguments and attributes under *Deprecated*, warn and work until 2.0. What was deprecated up
+  to 0.5.0 is removed in 1.0.
+- **Private names.** Twelve undocumented helpers of the flow correlations and the
+  constants `G` and `P_ATM` of four modules have a leading underscore.
+- **Numbers.** The discharge pressure of a rod-pumped well with a viscous liquid in
+  laminar flow rises (#147), and `rod_pump_operating_point` returns another point for a
+  pump that tags (#129). Nothing else was meant to change a number.
+
 ### Added
 
 - **`ok` and `raise_for_status()` on every result that has a `status`** (#83):
@@ -1849,7 +1896,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/andrefellipe/rodlift/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/andrefellipe/rodlift/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/andrefellipe/rodlift/compare/v0.3.0...v0.3.1
