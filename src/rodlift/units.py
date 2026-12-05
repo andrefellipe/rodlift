@@ -33,9 +33,9 @@ Examples
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, overload
 
-from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 
 __all__ = [
     "BBL",
@@ -111,6 +111,10 @@ T_STANDARD: Final = (60.0 + 459.67) / 1.8
 # --------------------------------------------------------------------------- #
 # Pressure
 # --------------------------------------------------------------------------- #
+@overload
+def psi_to_pa(p: float) -> float: ...
+@overload
+def psi_to_pa(p: ArrayLike) -> FloatArray: ...
 def psi_to_pa(p: ArrayLike) -> FloatOrArray:
     """Convert psi to Pa.
 
@@ -133,6 +137,10 @@ def psi_to_pa(p: ArrayLike) -> FloatOrArray:
     return to_output(as_array(p) * PSI)
 
 
+@overload
+def pa_to_psi(p: float) -> float: ...
+@overload
+def pa_to_psi(p: ArrayLike) -> FloatArray: ...
 def pa_to_psi(p: ArrayLike) -> FloatOrArray:
     """Convert Pa to psi.
 
@@ -152,6 +160,10 @@ def pa_to_psi(p: ArrayLike) -> FloatOrArray:
 # --------------------------------------------------------------------------- #
 # Temperature
 # --------------------------------------------------------------------------- #
+@overload
+def degf_to_k(t: float) -> float: ...
+@overload
+def degf_to_k(t: ArrayLike) -> FloatArray: ...
 def degf_to_k(t: ArrayLike) -> FloatOrArray:
     """Convert °F to K.
 
@@ -174,6 +186,10 @@ def degf_to_k(t: ArrayLike) -> FloatOrArray:
     return to_output((as_array(t) + 459.67) / 1.8)
 
 
+@overload
+def k_to_degf(t: float) -> float: ...
+@overload
+def k_to_degf(t: ArrayLike) -> FloatArray: ...
 def k_to_degf(t: ArrayLike) -> FloatOrArray:
     """Convert K to °F.
 
@@ -190,6 +206,10 @@ def k_to_degf(t: ArrayLike) -> FloatOrArray:
     return to_output(as_array(t) * 1.8 - 459.67)
 
 
+@overload
+def degf_to_degr(t: float) -> float: ...
+@overload
+def degf_to_degr(t: ArrayLike) -> FloatArray: ...
 def degf_to_degr(t: ArrayLike) -> FloatOrArray:
     """Convert °F to °R.
 
@@ -206,6 +226,10 @@ def degf_to_degr(t: ArrayLike) -> FloatOrArray:
     return to_output(as_array(t) + 459.67)
 
 
+@overload
+def degr_to_k(t: float) -> float: ...
+@overload
+def degr_to_k(t: ArrayLike) -> FloatArray: ...
 def degr_to_k(t: ArrayLike) -> FloatOrArray:
     """Convert °R to K.
 
@@ -222,6 +246,10 @@ def degr_to_k(t: ArrayLike) -> FloatOrArray:
     return to_output(as_array(t) / 1.8)
 
 
+@overload
+def k_to_degr(t: float) -> float: ...
+@overload
+def k_to_degr(t: ArrayLike) -> FloatArray: ...
 def k_to_degr(t: ArrayLike) -> FloatOrArray:
     """Convert K to °R.
 
@@ -238,6 +266,10 @@ def k_to_degr(t: ArrayLike) -> FloatOrArray:
     return to_output(as_array(t) * 1.8)
 
 
+@overload
+def degc_to_k(t: float) -> float: ...
+@overload
+def degc_to_k(t: ArrayLike) -> FloatArray: ...
 def degc_to_k(t: ArrayLike) -> FloatOrArray:
     """Convert °C to K.
 
@@ -254,6 +286,10 @@ def degc_to_k(t: ArrayLike) -> FloatOrArray:
     return to_output(as_array(t) + 273.15)
 
 
+@overload
+def k_to_degc(t: float) -> float: ...
+@overload
+def k_to_degc(t: ArrayLike) -> FloatArray: ...
 def k_to_degc(t: ArrayLike) -> FloatOrArray:
     """Convert K to °C.
 
@@ -273,6 +309,10 @@ def k_to_degc(t: ArrayLike) -> FloatOrArray:
 # --------------------------------------------------------------------------- #
 # Length
 # --------------------------------------------------------------------------- #
+@overload
+def ft_to_m(x: float) -> float: ...
+@overload
+def ft_to_m(x: ArrayLike) -> FloatArray: ...
 def ft_to_m(x: ArrayLike) -> FloatOrArray:
     """Convert feet to metres.
 
@@ -289,6 +329,10 @@ def ft_to_m(x: ArrayLike) -> FloatOrArray:
     return to_output(as_array(x) * FT)
 
 
+@overload
+def m_to_ft(x: float) -> float: ...
+@overload
+def m_to_ft(x: ArrayLike) -> FloatArray: ...
 def m_to_ft(x: ArrayLike) -> FloatOrArray:
     """Convert metres to feet.
 
@@ -305,6 +349,10 @@ def m_to_ft(x: ArrayLike) -> FloatOrArray:
     return to_output(as_array(x) / FT)
 
 
+@overload
+def in_to_m(x: float) -> float: ...
+@overload
+def in_to_m(x: ArrayLike) -> FloatArray: ...
 def in_to_m(x: ArrayLike) -> FloatOrArray:
     """Convert inches to metres.
 
@@ -321,6 +369,10 @@ def in_to_m(x: ArrayLike) -> FloatOrArray:
     return to_output(as_array(x) * INCH)
 
 
+@overload
+def m_to_in(x: float) -> float: ...
+@overload
+def m_to_in(x: ArrayLike) -> FloatArray: ...
 def m_to_in(x: ArrayLike) -> FloatOrArray:
     """Convert metres to inches.
 
@@ -340,6 +392,10 @@ def m_to_in(x: ArrayLike) -> FloatOrArray:
 # --------------------------------------------------------------------------- #
 # Volume ratios
 # --------------------------------------------------------------------------- #
+@overload
+def scf_per_stb_to_m3_per_m3(r: float) -> float: ...
+@overload
+def scf_per_stb_to_m3_per_m3(r: ArrayLike) -> FloatArray: ...
 def scf_per_stb_to_m3_per_m3(r: ArrayLike) -> FloatOrArray:
     """Convert a gas-oil ratio from scf/STB to m³/m³.
 
@@ -362,6 +418,10 @@ def scf_per_stb_to_m3_per_m3(r: ArrayLike) -> FloatOrArray:
     return to_output(as_array(r) * SCF_PER_STB)
 
 
+@overload
+def m3_per_m3_to_scf_per_stb(r: float) -> float: ...
+@overload
+def m3_per_m3_to_scf_per_stb(r: ArrayLike) -> FloatArray: ...
 def m3_per_m3_to_scf_per_stb(r: ArrayLike) -> FloatOrArray:
     """Convert a gas-oil ratio from m³/m³ to scf/STB.
 
@@ -378,6 +438,10 @@ def m3_per_m3_to_scf_per_stb(r: ArrayLike) -> FloatOrArray:
     return to_output(as_array(r) / SCF_PER_STB)
 
 
+@overload
+def bbl_per_stb_to_m3_per_m3(b: float) -> float: ...
+@overload
+def bbl_per_stb_to_m3_per_m3(b: ArrayLike) -> FloatArray: ...
 def bbl_per_stb_to_m3_per_m3(b: ArrayLike) -> FloatOrArray:
     """Convert a liquid formation volume factor (bbl/STB is already a volume ratio).
 
@@ -394,6 +458,10 @@ def bbl_per_stb_to_m3_per_m3(b: ArrayLike) -> FloatOrArray:
     return to_output(as_array(b) * 1.0)
 
 
+@overload
+def ft3_per_scf_to_m3_per_m3(b: float) -> float: ...
+@overload
+def ft3_per_scf_to_m3_per_m3(b: ArrayLike) -> FloatArray: ...
 def ft3_per_scf_to_m3_per_m3(b: ArrayLike) -> FloatOrArray:
     """Convert a gas formation volume factor (ft³/scf is already a volume ratio).
 
@@ -413,6 +481,10 @@ def ft3_per_scf_to_m3_per_m3(b: ArrayLike) -> FloatOrArray:
 # --------------------------------------------------------------------------- #
 # Viscosity, compressibility, density, surface tension
 # --------------------------------------------------------------------------- #
+@overload
+def cp_to_pa_s(mu: float) -> float: ...
+@overload
+def cp_to_pa_s(mu: ArrayLike) -> FloatArray: ...
 def cp_to_pa_s(mu: ArrayLike) -> FloatOrArray:
     """Convert centipoise to Pa·s.
 
@@ -429,6 +501,10 @@ def cp_to_pa_s(mu: ArrayLike) -> FloatOrArray:
     return to_output(as_array(mu) * CP)
 
 
+@overload
+def pa_s_to_cp(mu: float) -> float: ...
+@overload
+def pa_s_to_cp(mu: ArrayLike) -> FloatArray: ...
 def pa_s_to_cp(mu: ArrayLike) -> FloatOrArray:
     """Convert Pa·s to centipoise.
 
@@ -445,6 +521,10 @@ def pa_s_to_cp(mu: ArrayLike) -> FloatOrArray:
     return to_output(as_array(mu) / CP)
 
 
+@overload
+def per_psi_to_per_pa(c: float) -> float: ...
+@overload
+def per_psi_to_per_pa(c: ArrayLike) -> FloatArray: ...
 def per_psi_to_per_pa(c: ArrayLike) -> FloatOrArray:
     """Convert a compressibility from 1/psi to 1/Pa.
 
@@ -461,6 +541,10 @@ def per_psi_to_per_pa(c: ArrayLike) -> FloatOrArray:
     return to_output(as_array(c) / PSI)
 
 
+@overload
+def per_pa_to_per_psi(c: float) -> float: ...
+@overload
+def per_pa_to_per_psi(c: ArrayLike) -> FloatArray: ...
 def per_pa_to_per_psi(c: ArrayLike) -> FloatOrArray:
     """Convert a compressibility from 1/Pa to 1/psi.
 
@@ -477,6 +561,10 @@ def per_pa_to_per_psi(c: ArrayLike) -> FloatOrArray:
     return to_output(as_array(c) * PSI)
 
 
+@overload
+def lbm_per_ft3_to_kg_per_m3(rho: float) -> float: ...
+@overload
+def lbm_per_ft3_to_kg_per_m3(rho: ArrayLike) -> FloatArray: ...
 def lbm_per_ft3_to_kg_per_m3(rho: ArrayLike) -> FloatOrArray:
     """Convert lbm/ft³ to kg/m³.
 
@@ -493,6 +581,10 @@ def lbm_per_ft3_to_kg_per_m3(rho: ArrayLike) -> FloatOrArray:
     return to_output(as_array(rho) * LBM_PER_FT3)
 
 
+@overload
+def kg_per_m3_to_lbm_per_ft3(rho: float) -> float: ...
+@overload
+def kg_per_m3_to_lbm_per_ft3(rho: ArrayLike) -> FloatArray: ...
 def kg_per_m3_to_lbm_per_ft3(rho: ArrayLike) -> FloatOrArray:
     """Convert kg/m³ to lbm/ft³.
 
@@ -509,6 +601,10 @@ def kg_per_m3_to_lbm_per_ft3(rho: ArrayLike) -> FloatOrArray:
     return to_output(as_array(rho) / LBM_PER_FT3)
 
 
+@overload
+def dyn_per_cm_to_n_per_m(sigma: float) -> float: ...
+@overload
+def dyn_per_cm_to_n_per_m(sigma: ArrayLike) -> FloatArray: ...
 def dyn_per_cm_to_n_per_m(sigma: ArrayLike) -> FloatOrArray:
     """Convert dyn/cm to N/m.
 
@@ -528,6 +624,10 @@ def dyn_per_cm_to_n_per_m(sigma: ArrayLike) -> FloatOrArray:
 # --------------------------------------------------------------------------- #
 # Oil gravity
 # --------------------------------------------------------------------------- #
+@overload
+def api_to_sg(api: float) -> float: ...
+@overload
+def api_to_sg(api: ArrayLike) -> FloatArray: ...
 def api_to_sg(api: ArrayLike) -> FloatOrArray:
     """Convert oil gravity in °API to specific gravity at 60 °F (water = 1).
 
@@ -550,6 +650,10 @@ def api_to_sg(api: ArrayLike) -> FloatOrArray:
     return to_output(141.5 / (131.5 + as_array(api)))
 
 
+@overload
+def sg_to_api(sg: float) -> float: ...
+@overload
+def sg_to_api(sg: ArrayLike) -> FloatArray: ...
 def sg_to_api(sg: ArrayLike) -> FloatOrArray:
     """Convert oil specific gravity at 60 °F (water = 1) to °API.
 

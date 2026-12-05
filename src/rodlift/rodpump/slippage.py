@@ -79,13 +79,13 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from typing import Final, Literal, TypeAlias
+from typing import Final, Literal, TypeAlias, overload
 
 import numpy as np
 
 from rodlift import units
 from rodlift._report import collect, report
-from rodlift._typing import ArrayLike, FloatOrArray, as_array
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_finite
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 
@@ -336,6 +336,32 @@ def _broadcast(
     return out
 
 
+@overload
+def plunger_slippage(
+    *,
+    plunger_diameter: float,
+    clearance: float,
+    plunger_length: float,
+    pressure_difference: float,
+    viscosity: float,
+    method: SlippageMethod = ...,
+    strokes_per_minute: float | None = ...,
+    stroke_length: float | None = ...,
+    eccentricity: float = ...,
+) -> float: ...
+@overload
+def plunger_slippage(
+    *,
+    plunger_diameter: ArrayLike,
+    clearance: ArrayLike,
+    plunger_length: ArrayLike,
+    pressure_difference: ArrayLike,
+    viscosity: ArrayLike,
+    method: SlippageMethod = ...,
+    strokes_per_minute: ArrayLike | None = ...,
+    stroke_length: ArrayLike | None = ...,
+    eccentricity: ArrayLike = ...,
+) -> FloatArray: ...
 def plunger_slippage(
     *,
     plunger_diameter: ArrayLike,
@@ -417,6 +443,32 @@ def plunger_slippage(
     )
 
 
+@overload
+def plunger_clearance(
+    slippage: float,
+    *,
+    plunger_diameter: float,
+    plunger_length: float,
+    pressure_difference: float,
+    viscosity: float,
+    method: SlippageMethod = ...,
+    strokes_per_minute: float | None = ...,
+    stroke_length: float | None = ...,
+    eccentricity: float = ...,
+) -> float: ...
+@overload
+def plunger_clearance(
+    slippage: ArrayLike,
+    *,
+    plunger_diameter: ArrayLike,
+    plunger_length: ArrayLike,
+    pressure_difference: ArrayLike,
+    viscosity: ArrayLike,
+    method: SlippageMethod = ...,
+    strokes_per_minute: ArrayLike | None = ...,
+    stroke_length: ArrayLike | None = ...,
+    eccentricity: ArrayLike = ...,
+) -> FloatArray: ...
 def plunger_clearance(
     slippage: ArrayLike,
     *,

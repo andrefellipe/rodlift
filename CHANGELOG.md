@@ -44,6 +44,14 @@ All notable changes to this project are documented here. The format follows
   traverse was some 10,000 characters). `TraverseResult.nodes()` and `.segments()` give
   its values as columns of one length, ready for a table.
 
+- **A number returns a `float` and an array returns an array, for a type checker too**
+  (#89). The 82 public functions and methods that take either now say so with
+  overloads, the unit converters among them, so `t: float = units.degf_to_k(180.0)` and
+  `BlackOil(gor=units.scf_per_stb_to_m3_per_m3(600), ...)` pass `mypy --strict`.
+  `FluidProperties` is generic: `fluid.properties(8e6, 350.0).rs` is a `float`. A class
+  that overrides `BlackOil.properties` with one signature is reported by a type checker
+  until it has the two overloads; nothing changes at run time.
+
 ### Changed
 
 - **The arrays of a result are read-only** (#90). An assignment to an array of a

@@ -25,7 +25,7 @@ References
 from __future__ import annotations
 
 import math
-from typing import Final, NamedTuple, cast
+from typing import Final, NamedTuple, cast, overload
 
 import numpy as np
 from numpy.typing import NDArray
@@ -335,6 +335,14 @@ def _dak_bracket(
     return lo.reshape(pr.shape), hi.reshape(pr.shape), found.reshape(pr.shape)
 
 
+@overload
+def z_factor_dranchuk_abou_kassem(
+    ppr: float, tpr: float, *, tolerance: float = ..., max_iterations: int = ...
+) -> float: ...
+@overload
+def z_factor_dranchuk_abou_kassem(
+    ppr: ArrayLike, tpr: ArrayLike, *, tolerance: float = ..., max_iterations: int = ...
+) -> FloatArray: ...
 @renamed_arguments(since="0.3.0", removal="1.0", tol="tolerance", max_iter="max_iterations")
 def z_factor_dranchuk_abou_kassem(
     ppr: ArrayLike, tpr: ArrayLike, *, tolerance: float = 1e-12, max_iterations: int = 100
@@ -454,6 +462,26 @@ def _dak_single(
     return None
 
 
+@overload
+def z_factor(
+    pressure: float,
+    temperature: float,
+    gas_sg: float,
+    *,
+    y_n2: float = ...,
+    y_co2: float = ...,
+    y_h2s: float = ...,
+) -> float: ...
+@overload
+def z_factor(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    y_n2: ArrayLike = ...,
+    y_co2: ArrayLike = ...,
+    y_h2s: ArrayLike = ...,
+) -> FloatArray: ...
 def z_factor(
     pressure: ArrayLike,
     temperature: ArrayLike,
@@ -523,6 +551,10 @@ def _z_factor(
     return z_factor_dranchuk_abou_kassem(p / ppc, t / tpc)
 
 
+@overload
+def gas_fvf(pressure: float, temperature: float, z: float) -> float: ...
+@overload
+def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatArray: ...
 def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatOrArray:
     """Gas formation volume factor, reservoir m³ per standard m³.
 
@@ -558,6 +590,12 @@ def _fvf_field(p: FloatOrArray, t: FloatOrArray, z: FloatOrArray) -> FloatOrArra
     return units.P_STANDARD / units.T_STANDARD * z * t / p
 
 
+@overload
+def gas_density(pressure: float, temperature: float, gas_sg: float, z: float) -> float: ...
+@overload
+def gas_density(
+    pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
+) -> FloatArray: ...
 def gas_density(
     pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
 ) -> FloatOrArray:
@@ -598,6 +636,12 @@ def _density_field(
     return p * AIR_MOLAR_MASS * sg / (z * R_GAS * t)
 
 
+@overload
+def gas_viscosity_lee(pressure: float, temperature: float, gas_sg: float, z: float) -> float: ...
+@overload
+def gas_viscosity_lee(
+    pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
+) -> FloatArray: ...
 def gas_viscosity_lee(
     pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
 ) -> FloatOrArray:

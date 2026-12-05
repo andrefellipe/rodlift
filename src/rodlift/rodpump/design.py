@@ -55,7 +55,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, Literal, TypeAlias
+from typing import TYPE_CHECKING, Final, Literal, TypeAlias, overload
 
 import numpy as np
 from numpy.typing import NDArray
@@ -125,6 +125,22 @@ SERVICE_FACTORS: Final[Mapping[str, Mapping[str, float]]] = MappingProxyType(
 Table 3.14, after Brown 1980). Field records of the well are a better guide."""
 
 
+@overload
+def goodman_allowable_stress(
+    min_stress: float,
+    tensile_strength: float,
+    *,
+    service_factor: float = ...,
+    method: GoodmanMethod = ...,
+) -> float: ...
+@overload
+def goodman_allowable_stress(
+    min_stress: ArrayLike,
+    tensile_strength: ArrayLike,
+    *,
+    service_factor: ArrayLike = ...,
+    method: GoodmanMethod = ...,
+) -> FloatArray: ...
 def goodman_allowable_stress(
     min_stress: ArrayLike,
     tensile_strength: ArrayLike,
@@ -421,6 +437,20 @@ _GEOMETRY_LETTERS: Final[Mapping[str, UnitGeometry | None]] = MappingProxyType(
 )
 
 
+@overload
+def critical_pumping_speed(
+    stroke_length: float,
+    geometry: UnitGeometry = ...,
+    *,
+    constant: float | None = ...,
+) -> float: ...
+@overload
+def critical_pumping_speed(
+    stroke_length: ArrayLike,
+    geometry: UnitGeometry = ...,
+    *,
+    constant: float | None = ...,
+) -> FloatArray: ...
 @renamed_arguments(since="0.6.0", removal="2.0", unit="geometry")
 def critical_pumping_speed(
     stroke_length: ArrayLike,
@@ -486,6 +516,10 @@ _RATING_SPEEDS: Final = (
 )
 
 
+@overload
+def reducer_rating_speed(torque_rating: float) -> float: ...
+@overload
+def reducer_rating_speed(torque_rating: ArrayLike) -> FloatArray: ...
 def reducer_rating_speed(torque_rating: ArrayLike) -> FloatOrArray:
     """Nominal pumping speed on which a reducer's torque rating is based, strokes/min.
 

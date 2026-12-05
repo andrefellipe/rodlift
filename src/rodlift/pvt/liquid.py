@@ -20,14 +20,14 @@ References
 from __future__ import annotations
 
 import math
-from typing import Final, Literal, TypeAlias
+from typing import Final, Literal, TypeAlias, overload
 
 import numpy as np
 
 from rodlift import units
 from rodlift._interp import interp1, interp1_point
 from rodlift._methods import resolve
-from rodlift._typing import ArrayLike, FloatOrArray, as_array, to_output
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_fraction
 from rodlift.exceptions import InvalidInputError
 
@@ -90,6 +90,22 @@ def _viscosity_point(method: str, mu_o: float, mu_w: float, fw: float) -> float:
     return float(beyond if fw > _WOELFLIN_INVERSION else emulsion)
 
 
+@overload
+def liquid_viscosity(
+    oil_viscosity: float,
+    water_viscosity: float,
+    water_fraction: float,
+    *,
+    method: LiquidViscosityMethod = ...,
+) -> float: ...
+@overload
+def liquid_viscosity(
+    oil_viscosity: ArrayLike,
+    water_viscosity: ArrayLike,
+    water_fraction: ArrayLike,
+    *,
+    method: LiquidViscosityMethod = ...,
+) -> FloatArray: ...
 def liquid_viscosity(
     oil_viscosity: ArrayLike,
     water_viscosity: ArrayLike,
@@ -221,6 +237,12 @@ def _surface_tension_point(pressure: float, temperature: float, api: float, fw: 
     return float(_mixed_tension_field(fw, s_o * 1.0e-3, s_w * 1.0e-3))
 
 
+@overload
+def gas_oil_surface_tension(pressure: float, temperature: float, api: float) -> float: ...
+@overload
+def gas_oil_surface_tension(
+    pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike
+) -> FloatArray: ...
 def gas_oil_surface_tension(
     pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike
 ) -> FloatOrArray:
@@ -271,6 +293,10 @@ def gas_oil_surface_tension(
     return units.dyn_per_cm_to_n_per_m(sigma)
 
 
+@overload
+def gas_water_surface_tension(pressure: float, temperature: float) -> float: ...
+@overload
+def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> FloatArray: ...
 def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     """Gas-water surface tension from Hough et al. [HoughRzasa1951]_, N/m.
 
@@ -296,6 +322,14 @@ def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> Fl
     return units.dyn_per_cm_to_n_per_m(_gas_water_field(tc, s74, s280))
 
 
+@overload
+def liquid_surface_tension(
+    pressure: float, temperature: float, api: float, water_fraction: float
+) -> float: ...
+@overload
+def liquid_surface_tension(
+    pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike, water_fraction: ArrayLike
+) -> FloatArray: ...
 def liquid_surface_tension(
     pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike, water_fraction: ArrayLike
 ) -> FloatOrArray:

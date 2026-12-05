@@ -125,6 +125,10 @@ strict = true
 warn_unreachable = true
 files = ["src", "tests", ".claude/hooks"]
 plugins = []
+# A vectorised function has an overload for numbers, which returns a float, and its own
+# signature, which returns an array: a number is also array-like, so the two overlap on
+# purpose (see FloatOrArray in src/rodlift/_typing.py).
+disable_error_code = ["overload-overlap"]
 
 [[tool.mypy.overrides]]
 module = ["hypothesis.*"]

@@ -121,7 +121,7 @@ class AirCounterbalance:
     @overload
     def effect(self, position_fraction: float) -> float: ...
     @overload
-    def effect(self, position_fraction: ArrayLike) -> FloatOrArray: ...
+    def effect(self, position_fraction: ArrayLike) -> FloatArray: ...
     def effect(self, position_fraction: ArrayLike) -> FloatOrArray:
         """Counterbalance effect at the polished rod, N, at a rod position (0 to 1).
 
@@ -195,7 +195,7 @@ def _counterbalance_torque(
 @overload
 def _counterbalance_torque(
     unit: PumpingUnit, counterbalance: Counterbalance, theta: ArrayLike, tf: FloatOrArray
-) -> FloatOrArray: ...
+) -> FloatArray: ...
 def _counterbalance_torque(
     unit: PumpingUnit, counterbalance: Counterbalance, theta: ArrayLike, tf: FloatOrArray
 ) -> FloatOrArray:
@@ -203,7 +203,8 @@ def _counterbalance_torque(
         fraction = unit.position(theta) / unit.stroke_length
         return -tf * counterbalance.effect(fraction)
     sign = -1.0 if unit.reverse_rotation else 1.0
-    angle = unit.api_crank_angle(theta) + counterbalance.phase
+    # Array-like is typed as an array; a number among it is a float at run time.
+    angle: FloatOrArray = unit.api_crank_angle(theta) + counterbalance.phase
     sin = math.sin(angle) if isinstance(angle, float) else np.sin(angle)
     return -sign * counterbalance.max_moment * sin
 
@@ -267,11 +268,14 @@ def gearbox_torque(
     require_finite("structural_unbalance", structural_unbalance)
     require_finite("beam_inertia", beam_inertia)
     f = to_output(as_array(load))
-    tf = unit.torque_factor(theta)
+    # Array-like is typed as an array; a number among it is a float at run time.
+    tf: FloatOrArray = unit.torque_factor(theta)
     su = 0.0 if isinstance(counterbalance, AirCounterbalance) else structural_unbalance
     rod = tf * (f - su)
-    articulating = tf * beam_inertia * unit.acceleration(theta) / unit.a**2 if beam_inertia else 0.0
-    cb = _counterbalance_torque(unit, counterbalance, theta, tf)
+    articulating: FloatOrArray = (
+        tf * beam_inertia * unit.acceleration(theta) / unit.a**2 if beam_inertia else 0.0
+    )
+    cb: FloatOrArray = _counterbalance_torque(unit, counterbalance, theta, tf)
     if isinstance(rod, float) and isinstance(cb, float) and isinstance(articulating, float):
         return TorqueComponents(
             rod=rod, counterbalance=cb, articulating=articulating, net=rod + cb + articulating

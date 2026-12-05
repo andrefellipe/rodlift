@@ -106,7 +106,10 @@ edit it.
       `ConvergenceWarning` when an iteration stops early. Do not clip inputs silently.
       The warning is a call of `report` ([Warnings](#warnings)).
 - [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
-      signatures.
+      signatures. A function that takes a number or an array has two overloads: every
+      array argument a `float`, which returns `float`, and its own signature, which
+      returns `FloatArray` (see `FloatOrArray` in `rodlift._typing`;
+      `tests/test_typing_overloads.py` holds every public function to it).
 - [ ] **Document.** Every public function and class has a numpydoc docstring with the
       unit of every parameter and return value. Export public names in the package
       `__init__.py` and its `__all__`; add new modules to the API pages in `docs/api/`
