@@ -1802,11 +1802,12 @@ a positive friction term always opposes the flow.</p>
 
 
 <a href="#rodlift.flow.state.FlowRegime" class="headerlink" title="Permanent link">&para;</a></h3>
-
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">FlowRegime</span><span class="p">(</span><span class="n">_value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span>
+</code></pre></div>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="enum.IntEnum">IntEnum</span></code></p>
+              Bases: <code><span title="rodlift._deprecate.FormerIntEnum">FormerIntEnum</span></code></p>
 
 
 
@@ -1844,7 +1845,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.UNKNOWN" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">UNKNOWN</span> <span class="o">=</span> <span class="mi">0</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">UNKNOWN</span> <span class="o">=</span> <span class="s1">'unknown'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -1869,7 +1870,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.LIQUID" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">LIQUID</span> <span class="o">=</span> <span class="mi">1</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">LIQUID</span> <span class="o">=</span> <span class="s1">'liquid'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -1894,7 +1895,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.BUBBLE" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">BUBBLE</span> <span class="o">=</span> <span class="mi">2</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">BUBBLE</span> <span class="o">=</span> <span class="s1">'bubble'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -1919,7 +1920,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.SLUG" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">SLUG</span> <span class="o">=</span> <span class="mi">3</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">SLUG</span> <span class="o">=</span> <span class="s1">'slug'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -1944,7 +1945,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.TRANSITION" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">TRANSITION</span> <span class="o">=</span> <span class="mi">4</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">TRANSITION</span> <span class="o">=</span> <span class="s1">'transition'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -1969,7 +1970,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.ANNULAR" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">ANNULAR</span> <span class="o">=</span> <span class="mi">5</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ANNULAR</span> <span class="o">=</span> <span class="s1">'annular'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -1994,7 +1995,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.STRATIFIED" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">STRATIFIED</span> <span class="o">=</span> <span class="mi">6</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">STRATIFIED</span> <span class="o">=</span> <span class="s1">'stratified'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -2019,7 +2020,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.GAS" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">GAS</span> <span class="o">=</span> <span class="mi">7</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">GAS</span> <span class="o">=</span> <span class="s1">'gas'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -2044,7 +2045,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.DISPERSED" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">DISPERSED</span> <span class="o">=</span> <span class="mi">8</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">DISPERSED</span> <span class="o">=</span> <span class="s1">'dispersed'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -2069,7 +2070,7 @@ a positive friction term always opposes the flow.</p>
   </span>
 
 <a href="#rodlift.flow.state.FlowRegime.CHURN" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">CHURN</span> <span class="o">=</span> <span class="mi">9</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">CHURN</span> <span class="o">=</span> <span class="s1">'churn'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

@@ -1706,7 +1706,7 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
     <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">bottom_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">bottomhole_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationName</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
     <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1793,7 +1793,7 @@ wellhead (outlet).</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>bottom_temperature</code>
+                <code>bottomhole_temperature</code>
             </td>
             <td>
                   <code><span title="float">float</span></code>
@@ -1902,7 +1902,7 @@ to the wellhead; NaN if the traverse cannot reach the bottom.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">fluid</span> <span class="o">=</span> <span class="n">BlackOil</span><span class="p">(</span><span class="n">api</span><span class="o">=</span><span class="mf">32.0</span><span class="p">,</span> <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span> <span class="n">gor</span><span class="o">=</span><span class="mf">80.0</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">outflow</span> <span class="o">=</span> <span class="n">tubing_outflow</span><span class="p">(</span>
 <span class="gp">... </span>    <span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span>
-<span class="gp">... </span>    <span class="n">bottom_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">bottomhole_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
 <span class="gp">... </span>    <span class="n">segments</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">outflow</span><span class="p">(</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">))</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa at 300 m³/d</span>

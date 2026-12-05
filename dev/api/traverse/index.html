@@ -937,6 +937,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        end
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.march.TraverseResult.complete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1561,6 +1572,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#rodlift.traverse.march.TraverseResult.end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        end
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.traverse.march.TraverseResult.complete" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2007,6 +2029,7 @@ segments remain available (<code>segments</code>).</p>
     <span class="n">status</span><span class="p">:</span> <span class="n">TraverseStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
     <span class="n">pattern</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FlowPattern</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">pressure_error</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">start</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"inlet"</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -2016,9 +2039,11 @@ segments remain available (<code>segments</code>).</p>
 
         <p>Result of :func:<code>pressure_traverse</code>.</p>
 <p>Node arrays have one more element than segment arrays. Distances are measured from
-the pipe <strong>inlet</strong>; arrays are ordered in the marching direction (from the end where
-the pressure was given). When the traverse chooses its steps the segments have
-different lengths, short ones around a change of flow regime.</p>
+the pipe <strong>inlet</strong>, and every array runs from the inlet toward the outlet, whichever
+end the pressure was given at (<code>start</code>): two traverses of one pipe line up. A
+traverse that stops early holds the part of the pipe next to its <code>start</code>. When the
+traverse chooses its steps the segments have different lengths, short ones around a
+change of flow regime.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -2128,13 +2153,26 @@ different lengths, short ones around a change of flow regime.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.start">start</span></code></td>
+            <td>
+                  <code><span title="typing.Literal">Literal</span>[&#39;inlet&#39;, &#39;outlet&#39;]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>End of the pipe where the pressure was given and the march began: <code>"inlet"</code>
+or <code>"outlet"</code>. The march ends at the other one (:attr:<code>end</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><span title="rodlift.traverse.march.TraverseResult.pressure_error">pressure_error</span></code></td>
             <td>
                   <code><span title="float">float</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Estimate of the error of the pressure at the last node, Pa: the sum of the
+                <p>Estimate of the error of the pressure at the last computed node (the one of
+:attr:<code>end_pressure</code>), Pa: the sum of the
 error estimates of the steps, when the traverse chose them (NaN with equal
 <code>segments</code>). It is the error left by the step size, not that of the
 correlation.</p>
@@ -2191,6 +2229,30 @@ kept. A stop is also reported with a
 
 
 
+<h4 id="rodlift.traverse.march.TraverseResult.end" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">end</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.traverse.march.TraverseResult.end" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">end</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s1">'inlet'</span><span class="p">,</span> <span class="s1">'outlet'</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>End of the pipe that the march goes toward: the one opposite to <code>start</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h4 id="rodlift.traverse.march.TraverseResult.complete" class="doc doc-heading">
             <span class="doc doc-object-name doc-attribute-name">complete</span>
 
@@ -2231,8 +2293,10 @@ kept. A stop is also reported with a
     <div class="doc doc-contents ">
 
         <p>Pressure at the last computed node, Pa.</p>
-<p>This is the pressure at the other end of the pipe only when :attr:<code>complete</code>;
-otherwise it is the pressure where the traverse stopped (see :attr:<code>status</code>).</p>
+<p>The last node of the march: the last element of <code>pressure</code> for a traverse that
+started at the inlet, the first for one that started at the outlet. This is the
+pressure at the :attr:<code>end</code> of the pipe only when :attr:<code>complete</code>; otherwise it
+is the pressure where the traverse stopped (see :attr:<code>status</code>).</p>
 
     </div>
 
@@ -2721,9 +2785,9 @@ of it at the median and above it in two (by up to 18 %). With the default of
               <div class="doc-md-description">
                 <p>Pressure (Pa) and temperature (K) at the segment ends, and the holdup, flow
 regime, pressure-gradient components (Pa/m), superficial velocities (m/s) and
-phase densities (kg/m³) in each segment, ordered in the marching direction.
-Check <code>status</code> (or <code>complete</code>): a traverse that stops early returns the
-part computed so far.</p>
+phase densities (kg/m³) in each segment, all from the inlet toward the outlet
+whichever end the march starts at. Check <code>status</code> (or <code>complete</code>): a
+traverse that stops early returns the part computed so far, next to <code>start</code>.</p>
               </div>
             </td>
           </tr>

@@ -1162,6 +1162,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1284,7 +1295,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deprecated" class="md-nav__link">
+  <a href="#deprecated_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Deprecated
@@ -1406,7 +1417,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deprecated_1" class="md-nav__link">
+  <a href="#deprecated_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Deprecated
@@ -1768,6 +1779,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1890,7 +1912,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deprecated" class="md-nav__link">
+  <a href="#deprecated_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Deprecated
@@ -2012,7 +2034,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deprecated_1" class="md-nav__link">
+  <a href="#deprecated_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Deprecated
@@ -2344,6 +2366,39 @@
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
+<p><strong>Arrays along a well run one way: from the surface down, and from the inlet to the
+  outlet</strong> (#82). <strong>No warning can announce this change: check code that indexes these
+  arrays.</strong></p>
+<ul>
+<li><code>RodPumpResult.depth</code>, <code>min_load</code>, <code>max_load</code>, <code>min_stress</code>, <code>max_stress</code> and
+  <code>min_effective_load</code> of <code>simulate</code> now start at the surface and end at the pump, as
+  the rod string is described and as <code>diagnose</code> reports. They started at the pump:
+  the load at the pump was <code>min_load[0]</code> and is now <code>min_load[-1]</code>.</li>
+<li>The arrays of a <code>TraverseResult</code> (<code>distance</code>, <code>pressure</code>, <code>temperature</code>, <code>holdup</code>,
+  <code>regime</code> and the others) now always run from the inlet of the pipe to its outlet.
+  With <code>start="outlet"</code> they ran from the outlet: the given pressure was
+  <code>pressure[0]</code> and is now <code>pressure[-1]</code>. A traverse from <code>start="inlet"</code> is as it
+  was, and so is <code>end_pressure</code>. The new field <code>start</code> and the property <code>end</code> say
+  which end is which, and a traverse that stops early holds the part of the pipe
+  next to its <code>start</code>.</li>
+</ul>
+</li>
+<li>
+<p><strong>Flow regimes and patterns have names for values</strong> (#85). <code>FlowRegime</code> and
+  <code>FlowPattern</code> are no longer integers: <code>FlowRegime.SLUG.value</code> is <code>"slug"</code>, and
+  <code>FlowRegime("slug")</code> gives the member. <code>str()</code> and <code>format()</code> of a member now give
+  <code>FlowRegime.SLUG</code> where they gave <code>3</code>, and <code>json</code> no longer writes a member as a
+  number: write its <code>value</code>. The numbers still work where a warning can say so (see
+  <em>Deprecated</em>).</p>
+</li>
+<li>
+<p><strong><code>CONVENTIONAL_UNIT_AVERAGE</code> has the names of the fields of <code>SurfaceMotion</code></strong> (#85), so
+  that <code>SurfaceMotion(..., **CONVENTIONAL_UNIT_AVERAGE)</code> works: its keys are
+  <code>cosine_coefficients</code>, <code>sine_coefficients</code> and <code>position_offset</code>. The keys <code>"a"</code>,
+  <code>"b"</code> and <code>"c0"</code> are still found, with a warning, but a loop over the keys gets the
+  new ones.</p>
+</li>
+<li>
 <p><strong>Deprecation warnings say when, and point at your line</strong> (#78). Every
   <code>DeprecationWarning</code> of rodlift now has the same text, with the release that deprecated
   the old form and the release that removes it: <em>"simulate(fluid_viscosity=...) is
@@ -2363,6 +2418,24 @@
   constants <code>G</code> and <code>P_ATM</code> of four modules. Code that imported one of them has to copy
   it: they were never part of the API, and they work in the units of their papers.</p>
 </li>
+</ul>
+<h3 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h3>
+<p>Each of these still works, with a <code>DeprecationWarning</code>, and will be removed in 2.0 (#85).</p>
+<ul>
+<li><code>critical_pumping_speed(unit=...)</code> and <code>check_pumping_unit(unit=...)</code>: use
+  <code>geometry=...</code>, the word that <code>PumpingUnit</code> uses. The type alias <code>CriticalSpeedUnit</code> is
+  <code>UnitGeometry</code>.</li>
+<li><code>UnitRating.geometry</code> and <code>UnitRating.reduction</code>, the letters of the API designation:
+  use <code>geometry_letter</code> and <code>reduction_letter</code>. <code>UnitRating.critical_speed_unit</code> is now
+  <code>unit_geometry</code>.</li>
+<li><code>tubing_outflow(bottom_temperature=...)</code>: use <code>bottomhole_temperature=...</code>.</li>
+<li><code>gas_column_pressure(steps=...)</code> and <code>pump_intake_pressure(steps=...)</code>: use
+  <code>segments=...</code>, as <code>pressure_traverse</code> does.</li>
+<li><code>SurfaceMotion(a=..., b=..., c0=...)</code> and the attributes of the same names: use
+  <code>cosine_coefficients</code>, <code>sine_coefficients</code> and <code>position_offset</code>.</li>
+<li>A <code>FlowRegime</code> or a <code>FlowPattern</code> as a number: <code>FlowRegime(3)</code>, <code>int(regime)</code>, a member
+  as an index, and a comparison with an integer such as <code>regime == 3</code>. Compare with the
+  member (<code>regime is FlowRegime.SLUG</code>) or use its <code>value</code>.</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3390,7 +3463,7 @@ wells without a rod pump are unchanged.</p>
   <code>pyproject.toml</code>, <code>uv.lock</code>, <code>CITATION.cff</code> and the changelog in step. CI no longer
   cancels the run of a commit of <code>main</code> when the next one is pushed.</li>
 </ul>
-<h3 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h3>
+<h3 id="deprecated_1">Deprecated<a class="headerlink" href="#deprecated_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>minimum_points_per_cycle</code>: a rod section of any length is now resolved at any
   <code>points_per_cycle</code>. Use <code>default_points_per_cycle</code>.</li>
@@ -3613,7 +3686,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   the gas flowing through it (<code>annulus_void_fraction</code>, Hasan, Kabir &amp; Rahman 1988). Matches
   Takacs' worked examples within 1 psi.</li>
 </ul>
-<h3 id="deprecated_1">Deprecated<a class="headerlink" href="#deprecated_1" title="Permanent link">&para;</a></h3>
+<h3 id="deprecated_2">Deprecated<a class="headerlink" href="#deprecated_2" title="Permanent link">&para;</a></h3>
 <p>These names keep working with a <code>DeprecationWarning</code> and will be removed in 1.0:</p>
 <ul>
 <li><code>simulate(fluid_viscosity=...)</code> and <code>rod_pump_operating_point(fluid_viscosity=...)</code>:

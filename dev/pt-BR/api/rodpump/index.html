@@ -1704,17 +1704,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rodlift.rodpump.design.CriticalSpeedUnit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CriticalSpeedUnit
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#rodlift.rodpump.design.RodStringLoading" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1766,10 +1755,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#rodlift.rodpump.design.UnitRating.critical_speed_unit" class="md-nav__link">
+  <a href="#rodlift.rodpump.design.UnitRating.unit_geometry" class="md-nav__link">
     <span class="md-ellipsis">
       
-        critical_speed_unit
+        unit_geometry
       
     </span>
   </a>
@@ -3176,17 +3165,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rodlift.rodpump.design.CriticalSpeedUnit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CriticalSpeedUnit
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#rodlift.rodpump.design.RodStringLoading" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3238,10 +3216,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#rodlift.rodpump.design.UnitRating.critical_speed_unit" class="md-nav__link">
+  <a href="#rodlift.rodpump.design.UnitRating.unit_geometry" class="md-nav__link">
     <span class="md-ellipsis">
       
-        critical_speed_unit
+        unit_geometry
       
     </span>
   </a>
@@ -3831,10 +3809,10 @@ positive, buoyancy included).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Depth of the points of the load envelope, m (pump end first): the two ends of
-every rod section and the centres of the grid cells between them. A change of
-rod diameter appears twice, with the loads just below and just above it (they
-differ by the fluid pressure on the shoulder).</p>
+                <p>Depth of the points of the load envelope, m, from the surface (0) down to the
+pump: the two ends of every rod section and the centres of the grid cells
+between them. A change of rod diameter appears twice, with the loads just above
+and just below it (they differ by the fluid pressure on the shoulder).</p>
               </div>
             </td>
           </tr>
@@ -3845,7 +3823,7 @@ differ by the fluid pressure on the shoulder).</p>
             <td>
               <div class="doc-md-description">
                 <p>Minimum and maximum axial load at each depth (pump end included) during the
-last cycle, N.</p>
+last cycle, N. Like every array along the string, in the order of <code>depth</code>.</p>
               </div>
             </td>
           </tr>
@@ -5167,18 +5145,22 @@ strokes/min, pumping a dead oil with 40 % water:</p>
   </span>
 
 <a href="#rodlift.rodpump.model.CONVENTIONAL_UNIT_AVERAGE" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">CONVENTIONAL_UNIT_AVERAGE</span><span class="p">:</span> <span class="n">Final</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="n">MappingProxyType</span><span class="p">(</span>
-        <span class="p">{</span><span class="s2">"a"</span><span class="p">:</span> <span class="n">_CONV_A</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">:</span> <span class="n">_CONV_B</span><span class="p">,</span> <span class="s2">"c0"</span><span class="p">:</span> <span class="n">_CONV_C0</span><span class="p">}</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">CONVENTIONAL_UNIT_AVERAGE</span><span class="p">:</span> <span class="n">Final</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">_Coefficients</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"cosine_coefficients"</span><span class="p">:</span> <span class="n">_CONV_A</span><span class="p">,</span>
+            <span class="s2">"sine_coefficients"</span><span class="p">:</span> <span class="n">_CONV_B</span><span class="p">,</span>
+            <span class="s2">"position_offset"</span><span class="p">:</span> <span class="n">_CONV_C0</span><span class="p">,</span>
+        <span class="p">}</span>
     <span class="p">)</span>
 <span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Default Fourier coefficients of :class:<code>SurfaceMotion</code>: the average set for
-conventional (Class I) pumping units of Laine, Cole &amp; Jennings [LaineColeJennings1989]_
-(summary table of average Fourier coefficients).</p>
+        <p>Default Fourier coefficients of :class:<code>SurfaceMotion</code>, under its field names: the
+average set for conventional (Class I) pumping units of Laine, Cole &amp; Jennings
+[LaineColeJennings1989]_ (summary table of average Fourier coefficients).</p>
 
     </div>
 
@@ -5786,9 +5768,9 @@ up the casing (0-1).</p>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">stroke_length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">strokes_per_minute</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">a</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">_CONV_A</span><span class="p">,</span>
-    <span class="n">b</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">_CONV_B</span><span class="p">,</span>
-    <span class="n">c0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_CONV_C0</span><span class="p">,</span>
+    <span class="n">cosine_coefficients</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">_CONV_A</span><span class="p">,</span>
+    <span class="n">sine_coefficients</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">_CONV_B</span><span class="p">,</span>
+    <span class="n">position_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_CONV_C0</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -5843,23 +5825,25 @@ With them the simulator reproduces Takacs' (2015) conventional-unit Examples 4.5
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="rodlift.rodpump.model.SurfaceMotion.a, b">a, b</span></code></td>
+            <td><code><span title="rodlift.rodpump.model.SurfaceMotion.cosine_coefficients, sine_coefficients">cosine_coefficients, sine_coefficients</span></code></td>
             <td>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Fourier coefficients (equal length).</p>
+                <p>Fourier coefficients <code>aₙ</code> and <code>bₙ</code> of the normalised velocity, dimensionless
+(equal length).</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="rodlift.rodpump.model.SurfaceMotion.c0">c0</span></code></td>
+            <td><code><span title="rodlift.rodpump.model.SurfaceMotion.position_offset">position_offset</span></code></td>
             <td>
                   <code><span title="float">float</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Position offset so that the stroke starts at the bottom.</p>
+                <p>The offset <code>c₀</code> of the position, as a fraction of the stroke, that puts the
+bottom of the stroke at zero.</p>
               </div>
             </td>
           </tr>
@@ -6039,7 +6023,7 @@ coefficients: position (m) half a turn after the bottom of the stroke and veloci
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Motion with the single harmonic <code>a = (0,)</code>, <code>b = (0.5,)</code> and <code>c0 = 0.5</code>.</p>
+                <p>Motion with the single harmonic <code>a₁ = 0</code>, <code>b₁ = 0.5</code> and the offset <code>c₀ = 0.5</code>.</p>
               </div>
             </td>
           </tr>
@@ -6288,7 +6272,7 @@ position with respect to the crank angle per unit stroke (upward positive).</p>
             <td>
               <div class="doc-md-description">
                 <p>Height of the polished rod above the bottom of the stroke, m (upward
-positive; 0 at <code>theta = 0</code> when <code>c0</code> is chosen accordingly).</p>
+positive; 0 at <code>theta = 0</code> when <code>position_offset</code> is chosen accordingly).</p>
               </div>
             </td>
           </tr>
@@ -9032,30 +9016,6 @@ Table 3.14, after Brown 1980). Field records of the well are a better guide.</p>
 
 </div>
 
-<div class="doc doc-object doc-attribute">
-
-
-
-<h3 id="rodlift.rodpump.design.CriticalSpeedUnit" class="doc doc-heading">
-            <span class="doc doc-object-name doc-attribute-name">CriticalSpeedUnit</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
-  </span>
-
-<a href="#rodlift.rodpump.design.CriticalSpeedUnit" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">CriticalSpeedUnit</span><span class="p">:</span> <span class="n">TypeAlias</span> <span class="o">=</span> <span class="n">UnitGeometry</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Unit geometry (as in :class:<code>PumpingUnit</code>) of the critical-speed constant of Takacs Eq. 5.4.</p>
-
-    </div>
-
-</div>
-
 
 
 <div class="doc doc-object doc-class">
@@ -9267,8 +9227,8 @@ the string is the hydrostatic pressure on the rod end and does not count.</p>
     <span class="n">torque_rating</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">structure_capacity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">max_stroke</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">geometry</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-    <span class="n">reduction</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">geometry_letter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">reduction_letter</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -9323,19 +9283,20 @@ the string is the hydrostatic pressure on the rod end and does not count.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="rodlift.rodpump.design.UnitRating.geometry">geometry</span></code></td>
+            <td><code><span title="rodlift.rodpump.design.UnitRating.geometry_letter">geometry_letter</span></code></td>
             <td>
                   <code><span title="str">str</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Geometry letter(s) of the designation (<code>"C"</code>, <code>"B"</code>, <code>"A"</code>, <code>"M"</code>,
-<code>"RM"</code>), or <code>""</code> when absent.</p>
+<code>"RM"</code>), or <code>""</code> when absent. The geometry that the letter stands for is
+:attr:<code>unit_geometry</code>.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="rodlift.rodpump.design.UnitRating.reduction">reduction</span></code></td>
+            <td><code><span title="rodlift.rodpump.design.UnitRating.reduction_letter">reduction_letter</span></code></td>
             <td>
                   <code><span title="str">str</span></code>
             </td>
@@ -9370,21 +9331,24 @@ the string is the hydrostatic pressure on the rod end and does not count.</p>
 
 
 
-<h4 id="rodlift.rodpump.design.UnitRating.critical_speed_unit" class="doc doc-heading">
-            <span class="doc doc-object-name doc-attribute-name">critical_speed_unit</span>
+<h4 id="rodlift.rodpump.design.UnitRating.unit_geometry" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">unit_geometry</span>
 
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-property"><code>property</code></small>
   </span>
 
-<a href="#rodlift.rodpump.design.UnitRating.critical_speed_unit" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">critical_speed_unit</span><span class="p">:</span> <span class="n">CriticalSpeedUnit</span> <span class="o">|</span> <span class="kc">None</span>
+<a href="#rodlift.rodpump.design.UnitRating.unit_geometry" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">unit_geometry</span><span class="p">:</span> <span class="n">UnitGeometry</span> <span class="o">|</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Unit type for :func:<code>critical_pumping_speed</code>, if the geometry letter gives one.</p>
+        <p>Geometry of the unit, as :class:<code>~rodlift.rodpump.PumpingUnit</code> names it.</p>
+<p><code>"class_i"</code>, <code>"class_iii"</code> or <code>"air_balanced"</code>, for
+:func:<code>critical_pumping_speed</code>; <code>None</code> if the designation has no geometry
+letter or one without a critical-speed constant (<code>"RM"</code>).</p>
 
     </div>
 
@@ -9942,7 +9906,7 @@ load becomes negative.</p>
 <a href="#rodlift.rodpump.design.critical_pumping_speed" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">critical_pumping_speed</span><span class="p">(</span>
     <span class="n">stroke_length</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-    <span class="n">unit</span><span class="p">:</span> <span class="n">CriticalSpeedUnit</span> <span class="o">=</span> <span class="s2">"class_i"</span><span class="p">,</span>
+    <span class="n">geometry</span><span class="p">:</span> <span class="n">UnitGeometry</span> <span class="o">=</span> <span class="s2">"class_i"</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">constant</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
@@ -9988,20 +9952,20 @@ a rod fall at about 70 % of free fall; viscous fluids or friction lower it, and
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>unit</code>
+                <code>geometry</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="CriticalSpeedUnit
+                  <code><a class="autorefs autorefs-internal" title="UnitGeometry
 
 
   
       module-attribute
-   (rodlift.rodpump.design.CriticalSpeedUnit)" href="#rodlift.rodpump.design.CriticalSpeedUnit">CriticalSpeedUnit</a></code>
+   (rodlift.rodpump.kinematics.UnitGeometry)" href="#rodlift.rodpump.kinematics.UnitGeometry">UnitGeometry</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Unit geometry: <code>"class_i"</code>, <code>"air_balanced"</code> or <code>"class_iii"</code> (as in
-:class:<code>~rodlift.rodpump.PumpingUnit</code>).</p>
+                <p>Geometry of the unit: <code>"class_i"</code>, <code>"air_balanced"</code> or <code>"class_iii"</code> (as
+in :class:<code>~rodlift.rodpump.PumpingUnit</code>).</p>
               </div>
             </td>
             <td>
@@ -10017,7 +9981,7 @@ a rod fall at about 70 % of free fall; viscous fluids or friction lower it, and
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>C</code> to use instead of the unit type's value (for a stroke in inches and a speed
+                <p><code>C</code> to use instead of the value of the geometry (for a stroke in inches and a speed
 in strokes/min, as in the formula above).</p>
               </div>
             </td>
@@ -10231,7 +10195,7 @@ converted to SI, with the geometry and reduction letters.</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">r</span> <span class="o">=</span> <span class="n">parse_unit_designation</span><span class="p">(</span><span class="s2">"M-320D-213-120"</span><span class="p">)</span>  <span class="c1"># Takacs Example 3.15</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">torque_rating</span> <span class="o">/</span> <span class="mf">0.1129848290276167</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">structure_capacity</span> <span class="o">/</span> <span class="mf">4.4482216152605</span><span class="p">)</span>
 <span class="go">(320000, 21300)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">max_stroke</span> <span class="o">/</span> <span class="mf">0.0254</span><span class="p">),</span> <span class="n">r</span><span class="o">.</span><span class="n">geometry</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">reduction</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">max_stroke</span> <span class="o">/</span> <span class="mf">0.0254</span><span class="p">),</span> <span class="n">r</span><span class="o">.</span><span class="n">geometry_letter</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">reduction_letter</span>
 <span class="go">(120, 'M', 'D')</span>
 </code></pre></div>
 
@@ -10254,7 +10218,7 @@ converted to SI, with the geometry and reduction letters.</p>
     <span class="n">torque</span><span class="p">:</span> <span class="n">TorqueAnalysis</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">strokes_per_minute</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">unit</span><span class="p">:</span> <span class="n">CriticalSpeedUnit</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">geometry</span><span class="p">:</span> <span class="n">UnitGeometry</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PumpingUnitCheck</span>
 </code></pre></div>
 
@@ -10355,20 +10319,20 @@ converted to SI, with the geometry and reduction letters.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>unit</code>
+                <code>geometry</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="CriticalSpeedUnit
+                  <code><a class="autorefs autorefs-internal" title="UnitGeometry
 
 
   
       module-attribute
-   (rodlift.rodpump.design.CriticalSpeedUnit)" href="#rodlift.rodpump.design.CriticalSpeedUnit">CriticalSpeedUnit</a> | None</code>
+   (rodlift.rodpump.kinematics.UnitGeometry)" href="#rodlift.rodpump.kinematics.UnitGeometry">UnitGeometry</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Unit type for the critical speed; by default from the designation's geometry
-letter.</p>
+                <p>Geometry of the unit for the critical speed (<code>"class_i"</code>, <code>"class_iii"</code> or
+<code>"air_balanced"</code>); by default from the geometry letter of the designation.</p>
               </div>
             </td>
             <td>
@@ -12870,7 +12834,7 @@ vertical depths; the temperature is linear from the surface to the pump.</p>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">bottom_temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
-    <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
+    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
     <span class="n">y_n2</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">y_co2</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">y_h2s</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
@@ -12880,7 +12844,7 @@ vertical depths; the temperature is linear from the surface to the pump.</p>
     <div class="doc doc-contents ">
 
         <p>Pressure at the bottom of a static gas column, Pa (absolute).</p>
-<p>Takacs (2015) Eq. 2.48 applied over <code>steps</code> equal depth steps, each with the
+<p>Takacs (2015) Eq. 2.48 applied over <code>segments</code> equal depth steps, each with the
 z-factor at its average pressure and temperature (see the module description).</p>
 
 
@@ -12977,7 +12941,7 @@ z-factor at its average pressure and temperature (see the module description).</
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>steps</code>
+                <code>segments</code>
             </td>
             <td>
                   <code><span title="int">int</span></code>
@@ -13081,7 +13045,7 @@ with z-factors read off the Standing-Katz chart):</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">gas_column_pressure</span><span class="p">(</span>
 <span class="gp">... </span>    <span class="mi">300</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">PSI</span><span class="p">,</span> <span class="mi">4500</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">FT</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">,</span>
 <span class="gp">... </span>    <span class="n">surface_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span> <span class="n">bottom_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degf_to_k</span><span class="p">(</span><span class="mi">180</span><span class="p">),</span>
-<span class="gp">... </span>    <span class="n">steps</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">segments</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">p</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">PSI</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
 <span class="go">332.6</span>
@@ -13300,7 +13264,7 @@ fraction 0-1 (an array when any argument is an array, broadcast together).</p>
     <span class="n">tubing_outer_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">casing_inner_diameter</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">surface_tension</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_DEFAULT_SURFACE_TENSION</span><span class="p">,</span>
-    <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
     <span class="n">y_n2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">y_co2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">y_h2s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
@@ -13312,7 +13276,7 @@ fraction 0-1 (an array when any argument is an array, broadcast together).</p>
         <p>Pump intake pressure from the dynamic fluid level in the casing annulus.</p>
 <p><code>p_intake = p_c + Δp_gas + Δp_liquid</code> (see the module description): the gas column
 from the surface to the fluid level by :func:<code>gas_column_pressure</code>, and the liquid
-column from the fluid level to the pump marched in <code>steps</code> (second-order
+column from the fluid level to the pump marched in <code>segments</code> steps (second-order
 Runge-Kutta) with the void fraction of :func:<code>annulus_void_fraction</code> when gas flows
 up the annulus. A fluid level at or below the pump gives the gas-column pressure at
 the pump depth.</p>
@@ -13507,7 +13471,7 @@ the pump depth.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>steps</code>
+                <code>segments</code>
             </td>
             <td>
                   <code><span title="int">int</span></code>
