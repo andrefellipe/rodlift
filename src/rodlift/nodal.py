@@ -377,7 +377,12 @@ class RodPumpOperatingPoint:
     status: OperatingPointStatus = "ok"
 
 
-@renamed_arguments(fluid_viscosity="damping_viscosity", liquid_viscosity="slippage_viscosity")
+@renamed_arguments(
+    since="0.3.0",
+    removal="1.0",
+    fluid_viscosity="damping_viscosity",
+    liquid_viscosity="slippage_viscosity",
+)
 def rod_pump_operating_point(
     inflow: InflowPerformance,
     rods: RodString,

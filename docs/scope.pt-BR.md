@@ -459,7 +459,13 @@ mostra, método por método, como cada um foi conferido.
 Até a versão 1.0, o rodlift ainda pode renomear ou remover funções e argumentos
 públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo menos uma
 versão e emite um `DeprecationWarning` que indica o substituto, e a mudança é listada em
-*Deprecated* no histórico de mudanças. A partir da 1.0, o projeto segue o versionamento
+*Deprecated* no histórico de mudanças. O aviso diz em que versão o nome foi descontinuado
+e em que versão será removido, e aponta para a linha do seu código que usa o nome. O que
+foi descontinuado até a 0.5.0 é removido na 1.0; o que a 0.6.0 descontinua continua
+funcionando em todas as versões 1.x e é removido na 2.0. O Python só mostra um
+`DeprecationWarning` para código executado como script;
+`python -W error::DeprecationWarning` transforma cada um deles em erro, o que encontra
+todos. A partir da 1.0, o projeto segue o versionamento
 semântico: mudanças incompatíveis só em uma nova versão principal. Os resultados podem
 mudar em qualquer versão quando um erro é corrigido ou uma equação é retificada; essas
 mudanças são listadas em *Fixed*.

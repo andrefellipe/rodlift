@@ -8,6 +8,7 @@ from typing import Final
 
 import numpy as np
 
+from rodlift._deprecate import deprecated
 from rodlift._typing import FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_finite, require_fraction
 from rodlift.exceptions import InvalidInputError, RodliftWarning
@@ -31,6 +32,13 @@ def _f(x: FloatOrArray) -> float:
     return float(x)
 
 
+@deprecated(
+    since="0.4.0",
+    removal="1.0",
+    instead="simulate() compresses the fluid in the pump chamber at its intake composition "
+    "and no longer uses it; rodlift.pvt.oil.oil_compressibility() gives the compressibility "
+    "of the oil",
+)
 def liquid_compressibility(
     fluid: BlackOil,
     pressure: float,
@@ -68,14 +76,6 @@ def liquid_compressibility(
         Isothermal compressibility of the liquid at ``pressure`` and ``temperature``,
         1/Pa (an oil compressibility below zero is taken as zero).
     """
-    warnings.warn(
-        "liquid_compressibility() is deprecated: since 0.4.0 simulate() compresses the "
-        "fluid in the pump chamber at its intake composition and no longer uses it; "
-        "rodlift.pvt.oil.oil_compressibility() gives the compressibility of the oil. It "
-        "will be removed in rodlift 1.0",
-        DeprecationWarning,
-        stacklevel=2,
-    )
     props = fluid.properties(pressure, temperature)
     co = _f(
         _oil.oil_compressibility(

@@ -44,7 +44,7 @@ from typing import Literal, TypeAlias, overload
 
 import numpy as np
 
-from rodlift._deprecate import renamed_arguments, renamed_attribute
+from rodlift._deprecate import renamed_field
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
 from rodlift.exceptions import InvalidInputError
@@ -146,11 +146,8 @@ class AirCounterbalance:
 Counterbalance: TypeAlias = CrankCounterbalance | AirCounterbalance
 
 
-AirCounterbalance.__init__ = renamed_arguments(  # type: ignore[method-assign]
-    pressure_bottom="bottom_pressure", pressure_top="top_pressure"
-)(AirCounterbalance.__init__)
-renamed_attribute(AirCounterbalance, "pressure_bottom", "bottom_pressure")
-renamed_attribute(AirCounterbalance, "pressure_top", "top_pressure")
+renamed_field(AirCounterbalance, "pressure_bottom", "bottom_pressure", since="0.3.0", removal="1.0")
+renamed_field(AirCounterbalance, "pressure_top", "top_pressure", since="0.3.0", removal="1.0")
 
 
 @dataclass(frozen=True, slots=True, eq=False)

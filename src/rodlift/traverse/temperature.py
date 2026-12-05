@@ -30,7 +30,16 @@ TemperatureModel: TypeAlias = Literal["linear", "shiu_beggs"]
 Ramey-type transient profile with Shiu & Beggs' relaxation distance."""
 
 
-@keyword_only_after(1, "diameter", "api", "gas_sg", "liquid_density", "wellhead_pressure")
+@keyword_only_after(
+    1,
+    "diameter",
+    "api",
+    "gas_sg",
+    "liquid_density",
+    "wellhead_pressure",
+    since="0.3.0",
+    removal="1.0",
+)
 def shiu_beggs_relaxation_distance(
     mass_rate: float,
     *,

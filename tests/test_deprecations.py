@@ -1,22 +1,24 @@
 """Deprecated names still work until 1.0, with a DeprecationWarning."""
 
 # These tests call the old, untyped forms on purpose.
-# mypy: disable-error-code="call-arg, misc, attr-defined"
+# mypy: disable-error-code="call-arg, misc, attr-defined, arg-type"
 
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from typing import Any
 
 import pytest
 
+from rodlift._deprecate import message
 from rodlift.exceptions import InvalidInputError, RodliftError, RodliftWarning, SimulationWarning
 from rodlift.inflow import LinearIPR
 from rodlift.nodal import rod_pump_operating_point
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, Correlations
 from rodlift.pvt.gas import z_factor_dranchuk_abou_kassem
-from rodlift.pvt.oil import oil_compressibility
+from rodlift.pvt.oil import oil_compressibility, solution_gor
 from rodlift.rodpump import (
     AirCounterbalance,
     Pump,
@@ -44,6 +46,11 @@ CONDITIONS: dict[str, Any] = {
 }
 
 
+def _text(old: str, instead: str) -> str:
+    """Pattern for the warning of a form deprecated in 0.3.0 and removed in 1.0."""
+    return re.escape(message(old, instead, since="0.3.0", removal="1.0"))
+
+
 def _quiet(func: Any, *args: Any, **kwargs: Any) -> Any:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
@@ -55,7 +62,10 @@ def test_simulate_fluid_viscosity() -> None:
         simulate, RODS, TUBING, PUMP, MOTION, FLUID, intake_pressure=1.5e6,
         damping_viscosity=0.01, cycles=2, **CONDITIONS,
     )  # fmt: skip
-    with pytest.warns(DeprecationWarning, match="'fluid_viscosity' is renamed 'damping_viscosity'"):
+    with pytest.warns(
+        DeprecationWarning,
+        match=_text("simulate(fluid_viscosity=...)", "use damping_viscosity=..."),
+    ):
         old = _quiet(
             simulate, RODS, TUBING, PUMP, MOTION, FLUID, intake_pressure=1.5e6,
             fluid_viscosity=0.01, cycles=2, **CONDITIONS,
@@ -85,9 +95,11 @@ def test_operating_point_viscosities() -> None:
             rod_pump_operating_point, ipr, RODS, TUBING, PUMP, MOTION, FLUID,
             fluid_viscosity=0.01, liquid_viscosity=0.002, **kw,
         )  # fmt: skip
-    assert {str(w.message).split(";")[0] for w in record} == {
-        "rod_pump_operating_point(): 'fluid_viscosity' is renamed 'damping_viscosity'",
-        "rod_pump_operating_point(): 'liquid_viscosity' is renamed 'slippage_viscosity'",
+    assert {str(w.message) for w in record} == {
+        "rod_pump_operating_point(fluid_viscosity=...) is deprecated since rodlift 0.3.0 and "
+        "will be removed in rodlift 1.0: use damping_viscosity=...",
+        "rod_pump_operating_point(liquid_viscosity=...) is deprecated since rodlift 0.3.0 and "
+        "will be removed in rodlift 1.0: use slippage_viscosity=...",
     }
     assert old.rate == new.rate
 
@@ -125,10 +137,15 @@ def test_liquid_compressibility() -> None:
 
 def test_z_factor_tolerance_names() -> None:
     new = z_factor_dranchuk_abou_kassem(2.0, 1.5, tolerance=1e-10, max_iterations=50)
-    with pytest.warns(DeprecationWarning, match="'tol' is renamed 'tolerance'"):
+    with pytest.warns(
+        DeprecationWarning,
+        match=_text("z_factor_dranchuk_abou_kassem(tol=...)", "use tolerance=..."),
+    ):
         old = z_factor_dranchuk_abou_kassem(2.0, 1.5, tol=1e-10)
     assert old == new
-    with pytest.warns(DeprecationWarning, match="'max_iter' is renamed 'max_iterations'"):
+    with pytest.warns(
+        DeprecationWarning, match=r"\(max_iter=\.\.\.\) is deprecated .*: use max_iterations=\.\.\."
+    ):
         z_factor_dranchuk_abou_kassem(2.0, 1.5, max_iter=50)
 
 
@@ -140,7 +157,9 @@ def test_flow_state_props() -> None:
 
     section = PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.062)
     new = flow_state(fluid, properties, rates, section, 5e6, 340.0)
-    with pytest.warns(DeprecationWarning, match="'props' is renamed 'properties'"):
+    with pytest.warns(
+        DeprecationWarning, match=_text("flow_state(props=...)", "use properties=...")
+    ):
         old = flow_state(
             fluid, props=properties, rates=rates, section=section, pressure=5e6, temperature=340.0
         )
@@ -151,19 +170,27 @@ def test_air_counterbalance_pressures() -> None:
     new = AirCounterbalance(
         area_factor=0.03, unbalance_pressure=5e5, bottom_pressure=2e6, top_pressure=1.8e6
     )
-    with pytest.warns(DeprecationWarning, match="'pressure_bottom' is renamed 'bottom_pressure'"):
+    with pytest.warns(
+        DeprecationWarning,
+        match=_text("AirCounterbalance(pressure_bottom=...)", "use bottom_pressure=..."),
+    ):
         old = AirCounterbalance(
             area_factor=0.03, unbalance_pressure=5e5, pressure_bottom=2e6, top_pressure=1.8e6
         )
     assert old == new
-    with pytest.warns(DeprecationWarning, match="pressure_top is renamed top_pressure"):
+    with pytest.warns(
+        DeprecationWarning, match=_text("AirCounterbalance.pressure_top", "use top_pressure")
+    ):
         assert new.pressure_top == new.top_pressure
 
 
 def test_shiu_beggs_positional_arguments() -> None:
     kw = {"diameter": 0.062, "api": 32.0, "gas_sg": 0.75, "liquid_density": 870.0}
     new = shiu_beggs_relaxation_distance(5.0, **kw)
-    with pytest.warns(DeprecationWarning, match="pass diameter, api, gas_sg, liquid_density"):
+    with pytest.warns(
+        DeprecationWarning,
+        match="with diameter, api, gas_sg, liquid_density by position is deprecated",
+    ):
         old = shiu_beggs_relaxation_distance(5.0, 0.062, 32.0, 0.75, 870.0)
     assert old == new
     with pytest.raises(TypeError, match="takes 6 arguments"):
@@ -200,5 +227,13 @@ def test_warnings_point_at_the_caller() -> None:
         )
         _ = cb.pressure_top
         minimum_points_per_cycle(RODS, MOTION)
-    assert len(record) == 6
+        Correlations(oil_compressibility="vasquez_beggs")
+        solution_gor(2e7, 350.0, 30.0, 0.7, method="vasquez_beggs")
+        # A function that is wrapped twice, and one that warns from the function it calls.
+        ipr = LinearIPR(6.0e6, 40 / 86_400 / 2.0e6)
+        _quiet(
+            rod_pump_operating_point, ipr, RODS, TUBING, PUMP, MOTION, FLUID,
+            fluid_viscosity=0.01, points_per_cycle=200, **CONDITIONS,
+        )  # fmt: skip
+    assert len(record) == 9
     assert {w.filename for w in record} == {__file__}

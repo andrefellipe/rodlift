@@ -234,10 +234,29 @@ fails when the lists of a page do not come out as they are written (`mkdocs_hook
 `tests/test_public_api.py` compares every public name and argument with
 `tests/public_api.json`, so no change to the API goes unnoticed. To rename or remove
 something, keep the old form working with a `DeprecationWarning` for at least one
-release (`renamed_arguments`, `keyword_only_after` and `renamed_attribute` in
-`rodlift._deprecate`), test it in `tests/test_deprecations.py`, list it under
-*Deprecated* in the changelog, and update the snapshot with
+release, test it in `tests/test_deprecations.py`, list it under *Deprecated* in the
+changelog, and update the snapshot with
 `UPDATE_API_SNAPSHOT=1 uv run pytest tests/test_public_api.py`.
+
+The warning comes from a helper of `rodlift._deprecate`, never from a `warnings.warn` of
+your own (a test fails on one). Each helper takes the release that deprecates the old form
+(`since`) and the release that removes it (`removal`), writes the same text for all of
+them, and points the warning at the user's line:
+
+| The change | The helper |
+|---|---|
+| a keyword argument is renamed | `renamed_arguments` |
+| arguments become keyword-only | `keyword_only_after` |
+| fields of a dataclass become keyword-only | `keyword_only_fields` |
+| a field of a dataclass is renamed | `renamed_field` |
+| an attribute or a property is renamed | `renamed_attribute` |
+| a method is renamed | `renamed_method` |
+| a function or a class goes away | `deprecated` |
+| a function, a class or a constant is renamed, moved or removed | `deprecated_names` |
+| a value of an argument is renamed | `warn_deprecated` |
+
+What 0.6.0 deprecates is removed in 2.0 (`since="0.6.0", removal="2.0"`); the forms
+deprecated before it are removed in 1.0.
 - Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ## Continuous integration
