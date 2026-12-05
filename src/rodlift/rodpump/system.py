@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from rodlift.exceptions import InvalidInputError
-from rodlift.flow import CorrelationName
+from rodlift.flow import CorrelationMethod
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.intake import WATER_COMPRESSIBILITY
 from rodlift.rodpump.kinematics import PolishedRodMotion
@@ -104,7 +104,7 @@ class SimulationOptions:
     cycles: int | None = None
     damping_factor: float = 0.05
     water_compressibility: float = WATER_COMPRESSIBILITY
-    tubing_correlation: CorrelationName = "hagedorn_brown_modified"
+    tubing_correlation: CorrelationMethod = "hagedorn_brown_modified"
     tubing_roughness: float = 1.83e-4
 
 

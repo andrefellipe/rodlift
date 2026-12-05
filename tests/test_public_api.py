@@ -68,7 +68,12 @@ def _annotation(value: Any) -> str:
         return ""
     if isinstance(value, typing.ForwardRef):  # a NamedTuple, before Python 3.14
         return value.__forward_arg__
-    return value if isinstance(value, str) else inspect.formatannotation(value)
+    if isinstance(value, str):
+        return value
+    if typing.get_origin(value) in (typing.Union, types.UnionType):
+        # Written the same by every Python: 3.14 prints Union[A, B] as A | B.
+        return " | ".join(_annotation(member) for member in typing.get_args(value))
+    return inspect.formatannotation(value)
 
 
 def _signature(obj: Any) -> list[str] | str:

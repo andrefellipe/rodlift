@@ -115,7 +115,7 @@ def test_inputs_are_validated() -> None:
     with pytest.raises(ValueError, match="x must be finite"):
         require_finite("x", [1.0, math.nan])
     with pytest.raises(ValueError, match="nope"):
-        pressure_gradient(single, method="nope")  # type: ignore[arg-type]
+        pressure_gradient(single, method="nope")
     with pytest.raises(ValueError, match="length"):
         PipeSection(length=math.nan, inclination=0.0, diameter=0.1)
     with pytest.raises(ValueError, match="oil rate"):

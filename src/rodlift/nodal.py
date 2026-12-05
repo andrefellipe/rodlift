@@ -49,7 +49,7 @@ from rodlift.exceptions import (
     SimulationWarning,
     UnitsWarning,
 )
-from rodlift.flow import CorrelationName
+from rodlift.flow import CorrelationMethod
 from rodlift.inflow import InflowPerformance
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.kinematics import PolishedRodMotion
@@ -154,7 +154,7 @@ def tubing_outflow(
     wellhead_pressure: float,
     bottomhole_temperature: float,
     surface_temperature: float,
-    method: CorrelationName = "hagedorn_brown_modified",
+    method: CorrelationMethod = "hagedorn_brown_modified",
     segments: int | None = None,
 ) -> Callable[[float], float]:
     """Outflow curve of a flowing well: bottomhole pressure needed for a liquid rate.

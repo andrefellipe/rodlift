@@ -506,6 +506,24 @@ mostra, método por método, como cada um foi conferido.
   fluido. `pressure_traverse` recebe uma vazão de líquido, com a fração de água do
   fluido, ou `rates` de óleo e de água, cuja fração de água é então a da corrente.
 
+## A sua própria correlação e o seu perfil de temperatura
+
+- **Uma correlação de gradiente de pressão sua** é uma função de um `FlowState` que
+  devolve um `GradientResult`, em unidades SI. Passe-a como `method=` onde quer que uma
+  correlação seja escolhida pelo nome, ou dê a ela um nome com
+  `rodlift.flow.register_correlation`, que também recebe as inclinações de tubo para as
+  quais ela foi feita e os campos opcionais do estado que ela lê. O pacote a chama apenas
+  para estados bifásicos, confere o que o estado contém antes da chamada e o que a
+  função devolve depois dela, e integra, avisa e informa com ela como com uma das suas.
+  O registro pertence ao programa em execução.
+- **Um perfil de temperatura seu** é uma função da distância desde a entrada do tubo (m)
+  que devolve a temperatura do fluido ali (K):
+  `pressure_traverse(..., temperature_profile=f)` no lugar das duas temperaturas. Um
+  perfil medido, interpolado, é um deles; um `TemperatureProfile` construído à mão é
+  outro.
+- **O fluido é um `BlackOil`.** Um modelo de fluido seu não é um ponto de extensão da
+  versão 1.0: uma tabela de dados de laboratório entra por `PVTTable`.
+
 ## Resultados sem êxito
 
 Um cálculo que foi executado e não teve êxito devolve o seu resultado, com um `status`

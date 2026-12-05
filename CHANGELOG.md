@@ -44,6 +44,18 @@ All notable changes to this project are documented here. The format follows
   traverse was some 10,000 characters). `TraverseResult.nodes()` and `.segments()` give
   its values as columns of one length, ready for a table.
 
+- **Your own pressure-gradient correlation** (#79). A function of a `FlowState` that
+  returns a `GradientResult` is accepted as `method=` by `pressure_gradient`,
+  `pressure_traverse`, `tubing_outflow` and `discharge_pressure`, and as
+  `tubing_correlation` of `SimulationOptions`. `rodlift.flow.register_correlation(name,
+  function, inclination=..., required_inputs=..., segment_ends=...)` gives it a name,
+  the inclinations it was made for and the inputs it needs; `unregister_correlation`
+  removes it. `available_correlations()` lists the registered names after the package's
+  own.
+- **Your own temperature profile** (#79). `pressure_traverse(...,
+  temperature_profile=f)` takes a function of the distance from the inlet (m) that
+  returns the temperature (K), in place of `inlet_temperature` and
+  `outlet_temperature`: a measured log, or a `TemperatureProfile` built by hand.
 - **A number returns a `float` and an array returns an array, for a type checker too**
   (#89). The 82 public functions and methods that take either now say so with
   overloads, the unit converters among them, so `t: float = units.degf_to_k(180.0)` and

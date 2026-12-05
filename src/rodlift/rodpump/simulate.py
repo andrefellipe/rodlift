@@ -68,7 +68,7 @@ from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
-from rodlift.flow import CorrelationName
+from rodlift.flow import CorrelationMethod
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
@@ -273,7 +273,7 @@ def discharge_pressure(
     surface_temperature: float,
     gas_separation_efficiency: float = 0.0,
     intake_pressure: float | None = None,
-    method: CorrelationName = "hagedorn_brown_modified",
+    method: CorrelationMethod = "hagedorn_brown_modified",
     roughness: float = 1.83e-4,
 ) -> float:
     """Pump discharge pressure from a flowing traverse down the tubing-rod annulus, Pa.

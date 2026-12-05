@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import importlib
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, Literal, TypeAlias, get_args
@@ -27,11 +27,14 @@ from rodlift.flow.state import FlowState, GradientResult
 __all__ = [
     "CorrelationFunction",
     "CorrelationLimits",
+    "CorrelationMethod",
     "CorrelationName",
     "available_correlations",
     "correlation_limits",
     "get_correlation",
+    "register_correlation",
     "required_inputs",
+    "unregister_correlation",
 ]
 
 CorrelationFunction = Callable[[FlowState], GradientResult]
@@ -63,7 +66,12 @@ CorrelationName: TypeAlias = Literal[
     "yocum",
     "oliemans",
 ]
-"""Names of the registered correlations."""
+"""Names of the correlations of the package."""
+
+CorrelationMethod: TypeAlias = CorrelationName | str | CorrelationFunction
+"""How a correlation is chosen: one of the names of the package, the name that a
+correlation of yours was registered under (:func:`register_correlation`), or a function
+``f(state: FlowState) -> GradientResult``."""
 
 # name -> (module, function)
 _REGISTRY: Final[dict[str, tuple[str, str]]] = {
@@ -116,69 +124,11 @@ _HOW_TO_GIVE: Final[Mapping[str, str]] = MappingProxyType(
         "gas_liquid_ratio": (
             "gas_liquid_ratio, the producing gas-liquid ratio in m³/m³ at standard conditions"
         ),
+        "liquid_sg_standard": (
+            "liquid_sg_standard, the specific gravity of the stock-tank liquid (water = 1)"
+        ),
     }
 )
-
-
-def required_inputs(name: CorrelationName) -> tuple[str, ...]:
-    """Optional fields of :class:`~rodlift.flow.FlowState` that a correlation needs.
-
-    Every correlation needs the fields of a state that have no default. A few need more:
-    this function names them. :func:`~rodlift.traverse.pressure_traverse` builds complete
-    states; the list matters for a state built by hand.
-
-    Parameters
-    ----------
-    name
-        Correlation name; see :func:`available_correlations`.
-
-    Returns
-    -------
-    tuple of str
-        Names of the fields, empty for most correlations.
-
-    Raises
-    ------
-    InvalidInputError
-        If the name is unknown (the message lists the valid names).
-
-    Examples
-    --------
-    >>> from rodlift.flow import required_inputs
-    >>> required_inputs("olujic")
-    ('temperature', 'z', 'gas_sg')
-    >>> required_inputs("beggs_brill")
-    ()
-    """
-    if name not in _REGISTRY:
-        msg = f"unknown correlation {name!r}; valid: {', '.join(_REGISTRY)}"
-        raise InvalidInputError(msg)
-    return _REQUIRED_INPUTS.get(name, ())
-
-
-def _check_inputs(name: str, state: FlowState) -> None:
-    """Refuse a state that lacks what the correlation ``name`` needs, by name.
-
-    Called once for every evaluation of a correlation in two-phase flow, before the
-    correlation itself: no correlation checks its own optional inputs.
-    """
-    missing = [field for field in _REQUIRED_INPUTS.get(name, ()) if getattr(state, field) is None]
-    if missing:
-        msg = (
-            f"{name} needs {' and '.join(missing)} of the FlowState, not given (None). "
-            f"Build the state with {'; '.join(_HOW_TO_GIVE[field] for field in missing)}. "
-            "pressure_traverse builds complete states from a BlackOil."
-        )
-        raise InvalidInputError(msg)
-    if name in _END_STATE_METHODS:
-        has_end = state.upstream is not None or state.downstream is not None
-        if has_end != (state.segment_length is not None):
-            msg = (
-                f"the acceleration term of {name} is computed across a segment: give "
-                "segment_length together with upstream or downstream (the states at its "
-                "ends), or none of the three for an acceleration term of zero"
-            )
-            raise InvalidInputError(msg)
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,6 +210,325 @@ _LIMITS: Final[dict[str, CorrelationLimits]] = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class _Entry:
+    """A correlation with what the package knows of it (internal)."""
+
+    name: str
+    function: CorrelationFunction
+    limits: CorrelationLimits
+    required_inputs: tuple[str, ...]
+    segment_ends: bool
+    outside: str  # what to say of it outside its inclinations
+    builtin: bool
+
+    def inclination_message(self, inclination: float) -> str | None:
+        """What to say at a pipe inclination, or None inside the range.
+
+        The text is the same for every inclination outside the range, so that a traverse
+        says it once.
+        """
+        return None if self.limits.covers_inclination(inclination) else self.outside
+
+    def check(self, state: FlowState) -> None:
+        """Refuse a state that lacks what the correlation needs, by name."""
+        _check_state(self.name, self.required_inputs, state, segment_ends=self.segment_ends)
+
+    def evaluate(self, state: FlowState) -> GradientResult:
+        """The gradient of a two-phase state.
+
+        A correlation of the package checks the state itself (it can be called on its
+        own); one of the user's is checked here, and so is what it returns.
+        """
+        if self.builtin:
+            return self.function(state)
+        self.check(state)
+        result: object = self.function(state)  # of the user's: checked, whatever its type
+        if not isinstance(result, GradientResult):
+            msg = (
+                f"the correlation {self.name} returned {type(result).__name__}, not a "
+                "rodlift.flow.GradientResult"
+            )
+            raise InvalidInputError(msg)
+        return result
+
+
+def _outside_text(name: str, limits: CorrelationLimits) -> str:
+    low, high = (math.degrees(angle) for angle in limits.inclination)
+    return (
+        f"{name} was developed for {limits.developed_for} and is used here outside its "
+        f"range of pipe inclinations, {low:g}° to {high:g}° from the horizontal in the "
+        "direction of flow"
+    )
+
+
+# The correlations that a program registered, by name, and the entries of the package's
+# own, made when first asked for (their modules are imported on demand).
+_REGISTERED: Final[dict[str, _Entry]] = {}
+_BUILTIN: Final[dict[str, _Entry]] = {}
+
+
+def _valid_names() -> str:
+    return ", ".join([*_REGISTRY, *_REGISTERED])
+
+
+def _builtin(name: str) -> _Entry:
+    entry = _BUILTIN.get(name)
+    if entry is None:
+        module_name, func_name = _REGISTRY[name]
+        module = importlib.import_module(f"{__name__}.{module_name}")
+        limits = _LIMITS[name]
+        entry = _BUILTIN[name] = _Entry(
+            name,
+            getattr(module, func_name),
+            limits,
+            _REQUIRED_INPUTS.get(name, ()),
+            name in _END_STATE_METHODS,
+            _outside_text(name, limits),
+            builtin=True,
+        )
+    return entry
+
+
+def _entry(method: CorrelationMethod) -> _Entry:
+    """The correlation that ``method`` names, or is (internal)."""
+    if isinstance(method, str):
+        if method in _REGISTRY:
+            return _builtin(method)
+        if method in _REGISTERED:
+            return _REGISTERED[method]
+        msg = f"unknown correlation {method!r}; valid: {_valid_names()}"
+        raise InvalidInputError(msg)
+    given: object = method  # checked at run time, whatever its type
+    if not callable(given):
+        msg = (
+            "method must be the name of a correlation or a function of a FlowState, got "
+            f"{type(method).__name__}"
+        )
+        raise InvalidInputError(msg)
+    for entry in _REGISTERED.values():
+        if entry.function is method:
+            return entry
+    name = getattr(method, "__name__", None)
+    if name in _REGISTRY and _builtin(name).function is method:
+        return _builtin(name)
+    # A function that was not registered: used at any inclination, with a complete state.
+    label = name if isinstance(name, str) else type(method).__name__
+    return _Entry(label, method, _ANY, (), False, "", builtin=False)
+
+
+def _check_state(
+    name: str, required: tuple[str, ...], state: FlowState, *, segment_ends: bool
+) -> None:
+    """Refuse a state that lacks what the correlation ``name`` needs, by name."""
+    missing = [field for field in required if getattr(state, field) is None]
+    if missing:
+        msg = (
+            f"{name} needs {' and '.join(missing)} of the FlowState, not given (None). "
+            f"Build the state with {'; '.join(_HOW_TO_GIVE[field] for field in missing)}. "
+            "pressure_traverse builds complete states from a BlackOil."
+        )
+        raise InvalidInputError(msg)
+    if segment_ends:
+        has_end = state.upstream is not None or state.downstream is not None
+        if has_end != (state.segment_length is not None):
+            msg = (
+                f"the acceleration term of {name} is computed across a segment: give "
+                "segment_length together with upstream or downstream (the states at its "
+                "ends), or none of the three for an acceleration term of zero"
+            )
+            raise InvalidInputError(msg)
+
+
+def _check_inputs(name: str, state: FlowState) -> None:
+    """Refuse a state that lacks what the correlation ``name`` of the package needs.
+
+    Called once for every evaluation of a correlation in two-phase flow, before the
+    correlation itself: no correlation checks its own optional inputs.
+    """
+    _check_state(
+        name, _REQUIRED_INPUTS.get(name, ()), state, segment_ends=name in _END_STATE_METHODS
+    )
+
+
+def register_correlation(
+    name: str,
+    function: CorrelationFunction,
+    *,
+    inclination: tuple[float, float] = (-math.pi / 2, math.pi / 2),
+    developed_for: str = "flow at any inclination",
+    required_inputs: Sequence[str] = (),
+    segment_ends: bool = False,
+    replace: bool = False,
+) -> None:
+    """Register a pressure-gradient correlation of your own under a name.
+
+    The name is then accepted wherever a correlation is chosen: ``method=`` of
+    :func:`rodlift.flow.pressure_gradient`, of
+    :func:`rodlift.traverse.pressure_traverse`, of :func:`rodlift.nodal.tubing_outflow`
+    and of :func:`rodlift.rodpump.discharge_pressure`, and ``tubing_correlation`` of
+    :class:`rodlift.rodpump.SimulationOptions`. A function can also be passed there as
+    it is, without a name: it is then used at any inclination and with whatever the
+    state holds.
+
+    The function is called for two-phase states only: a state of one phase, or nearly
+    so, goes to :func:`rodlift.flow.single_phase_gradient`, as for every correlation.
+    The registry belongs to the running program: register at start-up, in the process
+    that computes.
+
+    Parameters
+    ----------
+    name
+        Name of the correlation: letters, digits and underscores. Not one of the
+        package's own.
+    function
+        ``f(state: FlowState) -> GradientResult``: the friction, elevation and
+        acceleration components of the pressure loss per unit length in the direction of
+        flow (Pa/m), the liquid holdup and the flow regime, from a state in SI units.
+    inclination
+        Lowest and highest pipe inclination in which the correlation is used without a
+        :class:`~rodlift.exceptions.CorrelationRangeWarning`, rad from the horizontal in
+        the direction of flow. Default: every inclination.
+    developed_for
+        The flow that the method was developed for, in a few words: part of that
+        warning.
+    required_inputs
+        Optional fields of :class:`~rodlift.flow.FlowState` that the function reads
+        (``"temperature"``, ``"z"``, ``"gas_sg"``, ``"gas_liquid_ratio"``,
+        ``"liquid_sg_standard"``): a state without one of them is refused by name before
+        the function is called.
+    segment_ends
+        Whether the function reads ``upstream``, ``downstream`` and ``segment_length``
+        of the state. A traverse then gives it the states at the two ends of every
+        segment.
+    replace
+        Register over a name that was registered before. Without it, a name that is
+        taken is refused.
+
+    Raises
+    ------
+    InvalidInputError
+        If the name is not an identifier, is one of the package's own, or is taken; if
+        ``function`` is not callable; or if the range of inclinations or a required
+        input is not valid.
+
+    Examples
+    --------
+    A homogeneous model with no slip between the phases and no friction:
+
+    >>> import math
+    >>> from rodlift.flow import (
+    ...     FlowState, GradientResult, pressure_gradient, register_correlation,
+    ...     unregister_correlation,
+    ... )
+    >>> def no_slip(state: FlowState) -> GradientResult:
+    ...     elevation = state.rho_ns * 9.80665 * math.sin(state.inclination)
+    ...     return GradientResult(
+    ...         friction=0.0, elevation=elevation, acceleration=0.0,
+    ...         holdup=state.no_slip_holdup,
+    ...     )
+    >>> register_correlation("no_slip", no_slip)
+    >>> state = FlowState(vsl=1.0, vsg=2.0, rho_l=850.0, rho_g=60.0, mu_l=2e-3,
+    ...                   mu_g=1.5e-5, sigma=0.025, diameter=0.0762, pressure=8e6)
+    >>> round(pressure_gradient(state, method="no_slip").total)  # Pa/m
+    3171
+    >>> round(pressure_gradient(state, method=no_slip).total)  # the function itself
+    3171
+    >>> unregister_correlation("no_slip")
+    """
+    if not (isinstance(name, str) and name.isidentifier()):
+        msg = f"the name of a correlation is letters, digits and underscores, got {name!r}"
+        raise InvalidInputError(msg)
+    if name in _REGISTRY:
+        msg = f"{name} is a correlation of rodlift: register yours under another name"
+        raise InvalidInputError(msg)
+    if name in _REGISTERED and not replace:
+        msg = f"a correlation is already registered as {name!r}: pass replace=True to replace it"
+        raise InvalidInputError(msg)
+    given: object = function  # checked at run time, whatever its type
+    if not callable(given):
+        msg = f"function must be callable, got {type(function).__name__}"
+        raise InvalidInputError(msg)
+    low, high = (float(angle) for angle in inclination)
+    if not -math.pi / 2 - _ANGLE_SLACK <= low <= high <= math.pi / 2 + _ANGLE_SLACK:
+        msg = (
+            "inclination must be a lowest and a highest angle within [-pi/2, pi/2] rad, "
+            f"got {inclination!r}"
+        )
+        raise InvalidInputError(msg)
+    required = tuple(required_inputs)
+    unknown = [field for field in required if field not in _HOW_TO_GIVE]
+    if unknown:
+        msg = (
+            f"required_inputs must be among {', '.join(_HOW_TO_GIVE)}; got "
+            f"{', '.join(map(repr, unknown))}"
+        )
+        raise InvalidInputError(msg)
+    limits = CorrelationLimits((low, high), developed_for)
+    _REGISTERED[name] = _Entry(
+        name,
+        function,
+        limits,
+        required,
+        bool(segment_ends),
+        _outside_text(name, limits),
+        builtin=False,
+    )
+
+
+def unregister_correlation(name: str) -> None:
+    """Remove a correlation that :func:`register_correlation` registered.
+
+    Parameters
+    ----------
+    name
+        The name it was registered under.
+
+    Raises
+    ------
+    InvalidInputError
+        If no correlation of yours is registered under that name (those of the package
+        cannot be removed).
+    """
+    if name not in _REGISTERED:
+        msg = f"no correlation was registered as {name!r}"
+        raise InvalidInputError(msg)
+    del _REGISTERED[name]
+
+
+def required_inputs(name: str) -> tuple[str, ...]:
+    """Optional fields of :class:`~rodlift.flow.FlowState` that a correlation needs.
+
+    Every correlation needs the fields of a state that have no default. A few need more:
+    this function names them. :func:`~rodlift.traverse.pressure_traverse` builds complete
+    states; the list matters for a state built by hand.
+
+    Parameters
+    ----------
+    name
+        Correlation name; see :func:`available_correlations`.
+
+    Returns
+    -------
+    tuple of str
+        Names of the fields, empty for most correlations.
+
+    Raises
+    ------
+    InvalidInputError
+        If the name is unknown (the message lists the valid names).
+
+    Examples
+    --------
+    >>> from rodlift.flow import required_inputs
+    >>> required_inputs("olujic")
+    ('temperature', 'z', 'gas_sg')
+    >>> required_inputs("beggs_brill")
+    ()
+    """
+    return _entry(name).required_inputs
+
+
 def correlation_limits(name: str) -> CorrelationLimits:
     """Pipe inclinations in which the correlation ``name`` is used without a warning.
 
@@ -308,31 +577,7 @@ def correlation_limits(name: str) -> CorrelationLimits:
     >>> limits.covers_inclination(-math.pi / 2)  # an injection well
     False
     """
-    if name not in _LIMITS:
-        msg = f"unknown correlation {name!r}; valid: {', '.join(_REGISTRY)}"
-        raise InvalidInputError(msg)
-    return _LIMITS[name]
-
-
-def _outside_text(name: str, limits: CorrelationLimits) -> str:
-    low, high = (math.degrees(angle) for angle in limits.inclination)
-    return (
-        f"{name} was developed for {limits.developed_for} and is used here outside its "
-        f"range of pipe inclinations, {low:g}° to {high:g}° from the horizontal in the "
-        "direction of flow"
-    )
-
-
-_OUTSIDE: Final = {name: _outside_text(name, limits) for name, limits in _LIMITS.items()}
-
-
-def _inclination_message(name: str, inclination: float) -> str | None:
-    """What to say of a correlation used at a pipe inclination, or None inside its range.
-
-    The text is the same for every inclination outside the range, so that a traverse
-    says it once.
-    """
-    return None if _LIMITS[name].covers_inclination(inclination) else _OUTSIDE[name]
+    return _entry(name).limits
 
 
 def get_correlation(name: str) -> CorrelationFunction:
@@ -354,17 +599,14 @@ def get_correlation(name: str) -> CorrelationFunction:
     InvalidInputError
         If the name is unknown (the message lists the valid names).
     """
-    if name not in _REGISTRY:
-        msg = f"unknown correlation {name!r}; valid: {', '.join(_REGISTRY)}"
-        raise InvalidInputError(msg)
-    module_name, func_name = _REGISTRY[name]
-    module = importlib.import_module(f"{__name__}.{module_name}")
-    func: CorrelationFunction = getattr(module, func_name)
-    return func
+    return _entry(name).function
 
 
-def available_correlations() -> list[CorrelationName]:
-    """Names of all correlations, in the order of the documentation.
+def available_correlations() -> list[str]:
+    """Names of all correlations.
+
+    Those of the package, in the order of the documentation, then those that the program
+    registered (:func:`register_correlation`).
 
     Returns
     -------
@@ -372,4 +614,4 @@ def available_correlations() -> list[CorrelationName]:
         The names accepted by :func:`get_correlation` and by the ``method`` argument of
         :func:`rodlift.flow.pressure_gradient`.
     """
-    return list(get_args(CorrelationName))
+    return [*get_args(CorrelationName), *_REGISTERED]
