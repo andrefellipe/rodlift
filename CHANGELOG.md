@@ -72,6 +72,7 @@ Each of these still works, with a `DeprecationWarning`, and will be removed in 2
 - A `FlowRegime` or a `FlowPattern` as a number: `FlowRegime(3)`, `int(regime)`, a member
   as an index, and a comparison with an integer such as `regime == 3`. Compare with the
   member (`regime is FlowRegime.SLUG`) or use its `value`.
+
 ### Fixed
 
 - **Laminar friction in an annulus** (#147). A viscous liquid in the annulus between the
