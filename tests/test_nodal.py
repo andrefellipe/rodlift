@@ -11,9 +11,11 @@ import pytest
 
 import rodlift.nodal
 from rodlift import units
+from rodlift._report import report
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationRangeWarning,
+    Diagnostic,
     InvalidInputError,
     RodliftWarning,
     SimulationWarning,
@@ -596,9 +598,9 @@ def test_rod_pump_warnings_of_the_returned_simulation_only(
     def model(p: float) -> RodPumpResult:
         # Displacement rising with the intake pressure: 30 m³/d at 4 MPa, like the inflow.
         for _ in range(3):
-            warnings.warn(f"trial at {p:.9g} Pa", SimulationWarning, stacklevel=1)
-        warnings.warn("range", CorrelationRangeWarning, stacklevel=1)
-        warnings.warn("units", UnitsWarning, stacklevel=1)
+            report(f"trial at {p:.9g} Pa", SimulationWarning)
+        report("range", CorrelationRangeWarning)
+        report("units", UnitsWarning)
         return _result((10 + 5 * p / 1e6) * q)
 
     r, caught, tried = _search(monkeypatch, model, ipr)
@@ -611,6 +613,15 @@ def test_rod_pump_warnings_of_the_returned_simulation_only(
         (CorrelationRangeWarning, "range"),
     ]
     assert caught[0].filename == __file__  # attributed to the call, not to rodlift
+    # What every simulation of the search reported is kept, each distinct thing once, in
+    # the order of the search: the lowest intake pressure first.
+    assert r.diagnostics == (
+        *((SimulationWarning, f"trial at {p:.9g} Pa") for p in tried[:1]),
+        (CorrelationRangeWarning, "range"),
+        *((SimulationWarning, f"trial at {p:.9g} Pa") for p in tried[1:]),
+    )
+    assert all(isinstance(d, Diagnostic) for d in r.diagnostics)
+    assert r.diagnostics[1].message == "range"
 
 
 def test_rod_pump_invalid_inputs() -> None:

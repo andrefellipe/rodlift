@@ -14,8 +14,7 @@ Examples
 4622
 """
 
-import warnings
-
+from rodlift._report import report
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import friction, holdup, oil_water, patterns
 from rodlift.flow._field import is_two_phase
@@ -26,6 +25,7 @@ from rodlift.flow.correlations import (
     available_correlations,
     correlation_limits,
     get_correlation,
+    required_inputs,
 )
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -44,6 +44,7 @@ __all__ = [
     "oil_water",
     "patterns",
     "pressure_gradient",
+    "required_inputs",
     "single_phase_gradient",
 ]
 
@@ -112,7 +113,7 @@ def pressure_gradient(
     """
     result, outside = _gradient(state, method)
     if outside is not None:
-        warnings.warn(outside, CorrelationRangeWarning, stacklevel=2)
+        report(outside, CorrelationRangeWarning)
     return result
 
 

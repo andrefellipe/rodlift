@@ -46,13 +46,13 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from dataclasses import KW_ONLY, dataclass
 from typing import Final, TypeAlias
 
 import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
+from rodlift._report import collect, report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import check_pressure, check_temperature, require_finite
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
@@ -85,15 +85,14 @@ of nitrogen, carbon dioxide and hydrogen sulfide."""
 
 
 def _checked_gas(
-    gas_sg: ArrayLike, y_n2: ArrayLike, y_co2: ArrayLike, y_h2s: ArrayLike, *, stacklevel: int
+    gas_sg: ArrayLike,
+    y_n2: ArrayLike,
+    y_co2: ArrayLike,
+    y_h2s: ArrayLike,
 ) -> _Gas:
-    """The gas of a public function, checked once (:func:`rodlift.pvt.gas.z_factor`).
-
-    ``stacklevel`` counts from this function, as that of :func:`warnings.warn` does: 3
-    is the line that called the public function.
-    """
+    """The gas of a public function, checked once (:func:`rodlift.pvt.gas.z_factor`)."""
     gas = (as_array(gas_sg), as_array(y_n2), as_array(y_co2), as_array(y_h2s))
-    _gas._check_composition(*gas, stacklevel=stacklevel + 1)
+    _gas._check_composition(*gas)
     return gas
 
 
@@ -106,10 +105,13 @@ def _z(pressure: ArrayLike, temperature: ArrayLike, gas: _Gas) -> FloatArray:
     """
     ppc, tpc = _gas._pseudo_critical(*gas)
     ppr, tpr = as_array(pressure) / ppc, as_array(temperature) / tpc
-    with warnings.catch_warnings():
-        if np.all((tpr > 1.0) & (tpr <= 3.0) & (ppr < 30.0)):
-            warnings.simplefilter("ignore", CorrelationRangeWarning)
-        return np.asarray(_gas.z_factor_dranchuk_abou_kassem(ppr, tpr), dtype=float)
+    with collect() as said:
+        z = np.asarray(_gas.z_factor_dranchuk_abou_kassem(ppr, tpr), dtype=float)
+    low_pressure_only = bool(np.all((tpr > 1.0) & (tpr <= 3.0) & (ppr < 30.0)))
+    for category, message in said:
+        if not (low_pressure_only and issubclass(category, CorrelationRangeWarning)):
+            report(message, category)
+    return z
 
 
 @renamed_arguments(since="0.6.0", removal="2.0", steps="segments")
@@ -173,13 +175,13 @@ def gas_column_pressure(
         raise InvalidInputError(msg)
     p0, h = as_array(surface_pressure), as_array(height)
     t0, t1 = as_array(surface_temperature), as_array(bottom_temperature)
-    check_pressure("surface_pressure", p0, stacklevel=_CALLER)
-    check_temperature("surface_temperature", t0, stacklevel=_CALLER)
-    check_temperature("bottom_temperature", t1, stacklevel=_CALLER)
+    check_pressure("surface_pressure", p0)
+    check_temperature("surface_temperature", t0)
+    check_temperature("bottom_temperature", t1)
     if np.any(~(h >= 0.0)):
         msg = "height must be non-negative"
         raise InvalidInputError(msg)
-    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=_CALLER)
+    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s)
     return to_output(_gas_column(p0, h, gas, t0, t1, segments))
 
 
@@ -384,9 +386,9 @@ def pump_intake_pressure(
     if segments < 1:
         msg = "segments must be at least 1"
         raise InvalidInputError(msg)
-    check_pressure("casing_pressure", casing_pressure, stacklevel=_CALLER)
-    check_temperature("surface_temperature", surface_temperature, stacklevel=_CALLER)
-    check_temperature("pump_temperature", pump_temperature, stacklevel=_CALLER)
+    check_pressure("casing_pressure", casing_pressure)
+    check_temperature("surface_temperature", surface_temperature)
+    check_temperature("pump_temperature", pump_temperature)
     d_t = d_c = area = math.nan
     if annular_gas_rate > 0.0:
         if tubing_outer_diameter is None or casing_inner_diameter is None:
@@ -401,7 +403,7 @@ def pump_intake_pressure(
     def temperature(z: float) -> float:
         return surface_temperature + (pump_temperature - surface_temperature) * z / pump_depth
 
-    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s, stacklevel=_CALLER)
+    gas = _checked_gas(gas_sg, y_n2, y_co2, y_h2s)
     level = min(fluid_level, pump_depth)
     p_level = float(
         _gas_column(

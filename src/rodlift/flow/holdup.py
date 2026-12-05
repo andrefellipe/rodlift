@@ -47,7 +47,6 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Callable
 from typing import Final, Literal, TypeAlias
 
@@ -55,6 +54,7 @@ import numpy as np
 
 from rodlift._interp import interp1, interp2
 from rodlift._methods import resolve
+from rodlift._report import report
 from rodlift.exceptions import ConvergenceWarning
 from rodlift.flow._field import G_FT, RE_FIELD, FieldState, to_field
 from rodlift.flow.friction import moody_friction_factor
@@ -103,7 +103,7 @@ def _hughmark(s: FieldState) -> float:
         if abs(new - hl) <= 1.0e-12:
             return new
         hl = new
-    warnings.warn("Hughmark holdup iteration did not converge", ConvergenceWarning, stacklevel=3)
+    report("Hughmark holdup iteration did not converge", ConvergenceWarning)
     return hl
 
 
@@ -339,7 +339,7 @@ def _dukler(s: FieldState) -> float:
         if abs(new - hl) <= 1.0e-12 or new >= 1.0:
             return new
         hl = new
-    warnings.warn("Dukler holdup iteration did not converge", ConvergenceWarning, stacklevel=3)
+    report("Dukler holdup iteration did not converge", ConvergenceWarning)
     return hl
 
 

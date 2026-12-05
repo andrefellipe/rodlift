@@ -22,7 +22,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 import rodlift
-from rodlift import _deprecate
+from rodlift import _report
 from rodlift._deprecate import (
     deprecated,
     deprecated_names,
@@ -380,10 +380,10 @@ def test_a_script_gets_the_warning_and_no_other() -> None:
 
 
 def test_what_counts_as_inside_the_package() -> None:
-    assert _deprecate._inside("rodlift")
-    assert _deprecate._inside("rodlift.rodpump.simulate")
-    assert not _deprecate._inside("rodlift_tools")
-    assert not _deprecate._inside("__main__")
+    assert _report.inside("rodlift")
+    assert _report.inside("rodlift.rodpump.simulate")
+    assert not _report.inside("rodlift_tools")
+    assert not _report.inside("__main__")
 
 
 def test_a_warning_from_the_top_of_the_stack_still_has_a_place() -> None:

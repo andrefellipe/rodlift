@@ -25,11 +25,13 @@ from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import _interp, _validate
+from rodlift._report import report
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationRangeWarning,
     InvalidInputError,
     RodliftError,
+    RodliftWarning,
     UnitsWarning,
 )
 from rodlift.pvt import BlackOil, Correlations, FluidProperties, PVTTable, gas, liquid, oil, water
@@ -398,11 +400,11 @@ def test_a_property_that_is_not_finite_is_left_to_the_arrays(
 
 
 def test_a_warning_of_the_gas_is_left_to_the_arrays(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The arrays issue those of the gas from their own lines; the floats issue none."""
+    """What the gas reports is left to the arrays; the floats report none of it."""
     lee = gas._lee_field
 
     def warned(*args: Any) -> Any:
-        warnings.warn("a gas outside its data", CorrelationRangeWarning, stacklevel=2)
+        report("a gas outside its data", CorrelationRangeWarning)
         return lee(*args)
 
     monkeypatch.setattr(gas, "_lee_field", warned)
@@ -435,14 +437,14 @@ def test_a_kernel_refuses_a_method_that_it_does_not_know() -> None:
     """The public functions check the name; the kernels are not left without an answer."""
     with pytest.raises(InvalidInputError, match="unknown dead-oil viscosity method: 'other'"):
         oil._dead_viscosity_field(
-            "other", 150.0, 30.0, pour_point=None, reference=None, kinematic=False, stacklevel=2
+            "other", 150.0, 30.0, pour_point=None, reference=None, kinematic=False
         )
 
 
 def test_viscosity_from_a_point_without_one_says_that_it_did_not_converge() -> None:
     """The warning of the one-point method names the line that it is told to name."""
     with pytest.warns(ConvergenceWarning, match="Singh viscosity iteration") as caught:
-        nu = oil._singh_kinematic(np.array(math.nan), np.array(37.8), 60.0, stacklevel=2)
+        nu = oil._singh_kinematic(np.array(math.nan), np.array(37.8), 60.0)
     assert math.isnan(float(nu))
     assert [w.filename for w in caught] == [__file__]
 
@@ -450,7 +452,7 @@ def test_viscosity_from_a_point_without_one_says_that_it_did_not_converge() -> N
 def test_viscosity_between_two_points_says_that_it_did_not_converge() -> None:
     """And so does the warning of the method of two points."""
     with pytest.warns(ConvergenceWarning, match="ASTM D341 inversion") as caught:
-        nu = oil._astm_nu_from_z(np.array(math.nan), stacklevel=2)
+        nu = oil._astm_nu_from_z(np.array(math.nan))
     assert math.isnan(float(nu))
     assert [w.filename for w in caught] == [__file__]
 
@@ -773,3 +775,18 @@ def test_a_traverse_is_the_same_with_and_without_the_paths_on_floats(
     for name in ("pressure", "temperature", "holdup", "friction", "vsl", "vsg"):
         np.testing.assert_array_equal(getattr(quick, name), getattr(slow, name), err_msg=name)
     assert quick.regime == slow.regime
+
+
+def test_a_report_of_another_kind_is_left_to_the_arrays(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The floats pass on the ranges of the compressibility and viscosities, nothing else."""
+    single_water = BlackOil._single_water
+
+    def warned(self: BlackOil, *args: float) -> tuple[float, float, float]:
+        report("water that needs a look", RodliftWarning)
+        return single_water(self, *args)
+
+    assert taken(GASSY, 3.0e6, 330.0)
+    monkeypatch.setattr(BlackOil, "_single_water", warned)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # nothing is issued by the path that gives up
+        assert GASSY._single_state(3.0e6, 330.0) is None

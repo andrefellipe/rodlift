@@ -24,6 +24,7 @@ from rodlift.flow._field import (
     FieldState,
     kinetic_acceleration,
 )
+from rodlift.flow.correlations import _check_inputs
 from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.single_phase import single_phase_gradient
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -112,11 +113,13 @@ def two_phase(
     liquid is passed to :func:`rodlift.flow.single_phase_gradient`.
     (:func:`rodlift.flow.pressure_gradient` also does so for nearly single-phase flow.)
     """
+    name = func.__name__
 
     @functools.wraps(func)
     def wrapper(state: FlowState) -> GradientResult:
         if state.vsg <= 0.0 or state.vsl <= 0.0:
             return single_phase_gradient(state)
+        _check_inputs(name, state)
         return func(state)
 
     return wrapper

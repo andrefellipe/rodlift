@@ -63,14 +63,13 @@ def _segment_ends(state: FlowState) -> tuple[FieldState, FieldState, float] | No
     """Upstream and downstream end states (field units) and segment length, ft (internal).
 
     A missing end is replaced by the mid-segment state over half the segment length.
-    Returns ``None`` when the segment length is not a positive number or both ends
-    are missing; the acceleration term is then taken as zero.
+    Returns ``None`` when the state has no segment (neither a length nor an end): the
+    acceleration term is then zero. A state with a length and no end, or the reverse,
+    was refused before it got here (:func:`rodlift.flow.correlations._check_inputs`).
     """
     length = state.segment_length
-    if not (math.isfinite(length) and length > 0.0):
-        return None
     up, down = state.upstream, state.downstream
-    if up is None and down is None:
+    if length is None or (up is None and down is None):
         return None
     if up is None or down is None:
         length /= 2.0

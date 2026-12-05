@@ -78,13 +78,13 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Callable
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift import units
+from rodlift._report import collect, report
 from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import require_finite
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
@@ -160,7 +160,9 @@ def _check(
 
 
 def _warn_range(
-    diameter: float, clearance: float, strokes_per_minute: float, *, stacklevel: int
+    diameter: float,
+    clearance: float,
+    strokes_per_minute: float,
 ) -> None:
     for name, value, (lo, hi), unit in (
         ("plunger_diameter", diameter / units.INCH, _PATTERSON_DIAMETER, units.INCH),
@@ -168,11 +170,10 @@ def _warn_range(
         ("strokes_per_minute", strokes_per_minute, _PATTERSON_SPEED, 1.0),
     ):
         if not lo / unit <= value <= hi / unit:
-            warnings.warn(
+            report(
                 f"{name} = {value:.4g} is outside the tested range {lo / unit:g}-{hi / unit:g}"
                 f"{' in' if unit != 1.0 else ''} of the Patterson (2007) equation",
                 CorrelationRangeWarning,
-                stacklevel=stacklevel + 1,
             )
 
 
@@ -243,7 +244,7 @@ def _slippage_one(
     speed = 1.0
     if method == "patterson_2007":
         assert strokes_per_minute is not None  # checked above
-        _warn_range(plunger_diameter, clearance, strokes_per_minute, stacklevel=4)
+        _warn_range(plunger_diameter, clearance, strokes_per_minute)
         speed = 1.0 + 0.14 * strokes_per_minute
     k, a_d, b_c = _POWER_LAWS[method]
     bpd = (
@@ -286,8 +287,7 @@ def _clearance_one(
         raise InvalidInputError(msg)
 
     def residual(c: float) -> float:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", CorrelationRangeWarning)
+        with collect():  # the trials of the search say nothing: the result is checked
             q = _slippage_one(
                 plunger_diameter=plunger_diameter,
                 clearance=c,
@@ -316,7 +316,7 @@ def _clearance_one(
     c = math.sqrt(lo * hi)
     if method == "patterson_2007":
         assert strokes_per_minute is not None
-        _warn_range(plunger_diameter, c, strokes_per_minute, stacklevel=4)
+        _warn_range(plunger_diameter, c, strokes_per_minute)
     return c
 
 

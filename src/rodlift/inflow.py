@@ -51,7 +51,6 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import KW_ONLY, dataclass
 from typing import Protocol, overload
@@ -59,6 +58,7 @@ from typing import Protocol, overload
 import numpy as np
 
 from rodlift._deprecate import keyword_only_after, keyword_only_fields
+from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
@@ -451,13 +451,12 @@ class VogelIPR:
         require_finite("flow_efficiency", flow_efficiency, positive=True)
         equivalent = 1.0 - flow_efficiency * (1.0 - x)
         if equivalent < -1e-12:
-            warnings.warn(
+            report(
                 f"the test pressure is {x:.3g} of the reservoir pressure, and Standing's "
                 f"curve for a flow efficiency of {flow_efficiency:.3g} has no values below "
                 f"{1.0 - 1.0 / flow_efficiency:.3g} of it; the rate is held at its maximum "
                 "there, so the fitted maximum rate is the test rate",
                 CorrelationRangeWarning,
-                stacklevel=3,  # the wrapper that takes the pressure by position is a frame
             )
         u = _vogel(max(equivalent, 0.0))
         return cls(reservoir_pressure, rate / u, flow_efficiency=flow_efficiency)

@@ -16,8 +16,9 @@ from __future__ import annotations
 
 import importlib
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Final, Literal, TypeAlias, get_args
 
 from rodlift.exceptions import InvalidInputError
@@ -30,6 +31,7 @@ __all__ = [
     "available_correlations",
     "correlation_limits",
     "get_correlation",
+    "required_inputs",
 ]
 
 CorrelationFunction = Callable[[FlowState], GradientResult]
@@ -91,6 +93,92 @@ _REGISTRY: Final[dict[str, tuple[str, str]]] = {
     "yocum": ("yocum", "yocum"),
     "oliemans": ("oliemans", "oliemans"),
 }
+
+# What each correlation needs of the optional fields of a FlowState, next to the list of
+# the correlations: a name that is not here needs none of them.
+_REQUIRED_INPUTS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {
+        # The band of its friction chart is chosen by the producing gas-liquid ratio.
+        "fancher_brown": ("gas_liquid_ratio",),
+        # The speed of sound in the gas, for the limit of accelerated flow.
+        "olujic": ("temperature", "z", "gas_sg"),
+    }
+)
+_END_STATE_METHODS: Final = frozenset(
+    {"dukler", "dukler_eaton", "dukler_hughmark", "dukler_minami", "eaton"}
+)
+"""Correlations whose acceleration term is computed from the states at both segment ends."""
+_HOW_TO_GIVE: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "temperature": "temperature, K",
+        "z": "z, the compressibility factor of the gas (rodlift.pvt.z_factor)",
+        "gas_sg": "gas_sg, the specific gravity of the free gas (air = 1)",
+        "gas_liquid_ratio": (
+            "gas_liquid_ratio, the producing gas-liquid ratio in m³/m³ at standard conditions"
+        ),
+    }
+)
+
+
+def required_inputs(name: CorrelationName) -> tuple[str, ...]:
+    """Optional fields of :class:`~rodlift.flow.FlowState` that a correlation needs.
+
+    Every correlation needs the fields of a state that have no default. A few need more:
+    this function names them. :func:`~rodlift.traverse.pressure_traverse` builds complete
+    states; the list matters for a state built by hand.
+
+    Parameters
+    ----------
+    name
+        Correlation name; see :func:`available_correlations`.
+
+    Returns
+    -------
+    tuple of str
+        Names of the fields, empty for most correlations.
+
+    Raises
+    ------
+    InvalidInputError
+        If the name is unknown (the message lists the valid names).
+
+    Examples
+    --------
+    >>> from rodlift.flow import required_inputs
+    >>> required_inputs("olujic")
+    ('temperature', 'z', 'gas_sg')
+    >>> required_inputs("beggs_brill")
+    ()
+    """
+    if name not in _REGISTRY:
+        msg = f"unknown correlation {name!r}; valid: {', '.join(_REGISTRY)}"
+        raise InvalidInputError(msg)
+    return _REQUIRED_INPUTS.get(name, ())
+
+
+def _check_inputs(name: str, state: FlowState) -> None:
+    """Refuse a state that lacks what the correlation ``name`` needs, by name.
+
+    Called once for every evaluation of a correlation in two-phase flow, before the
+    correlation itself: no correlation checks its own optional inputs.
+    """
+    missing = [field for field in _REQUIRED_INPUTS.get(name, ()) if getattr(state, field) is None]
+    if missing:
+        msg = (
+            f"{name} needs {' and '.join(missing)} of the FlowState, not given (None). "
+            f"Build the state with {'; '.join(_HOW_TO_GIVE[field] for field in missing)}. "
+            "pressure_traverse builds complete states from a BlackOil."
+        )
+        raise InvalidInputError(msg)
+    if name in _END_STATE_METHODS:
+        has_end = state.upstream is not None or state.downstream is not None
+        if has_end != (state.segment_length is not None):
+            msg = (
+                f"the acceleration term of {name} is computed across a segment: give "
+                "segment_length together with upstream or downstream (the states at its "
+                "ends), or none of the three for an acceleration term of zero"
+            )
+            raise InvalidInputError(msg)
 
 
 @dataclass(frozen=True, slots=True)

@@ -31,6 +31,10 @@ states = st.builds(
     pressure=_log_uniform(2e5, 4e7),
     inclination=st.floats(-math.pi / 2, math.pi / 2),
     gas_liquid_ratio=_log_uniform(1.0, 1e4),
+    # What the method of Olujić needs for the speed of sound in the gas.
+    temperature=st.floats(270.0, 420.0),
+    z=st.floats(0.6, 1.1),
+    gas_sg=st.floats(0.55, 1.3),
 )
 
 

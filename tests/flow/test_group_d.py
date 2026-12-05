@@ -7,6 +7,7 @@ import dataclasses
 import math
 import warnings
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import pytest
@@ -15,12 +16,16 @@ from hypothesis import strategies as st
 
 from rodlift import units as u
 from rodlift._interp import interp2
-from rodlift.exceptions import CorrelationRangeWarning, RodliftWarning
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError, RodliftWarning
 from rodlift.flow import (
+    CorrelationName,
     FlowRegime,
     FlowState,
+    GradientResult,
+    available_correlations,
     get_correlation,
     pressure_gradient,
+    required_inputs,
     single_phase_gradient,
 )
 from rodlift.flow import holdup as hu
@@ -251,8 +256,16 @@ def test_acceleration_needs_segment_ends(name: str) -> None:
     # same friction and holdup with or without the ends
     assert r.friction == func(mid).friction
     assert r.holdup == func(mid).holdup
-    # no length -> no acceleration
-    assert func(dataclasses.replace(seg, segment_length=math.nan)).acceleration == 0.0
+    # A length without an end, or ends without a length, is not a segment: refused by
+    # name, where the acceleration used to be zero without a word.
+    for half in (
+        dataclasses.replace(seg, segment_length=None),
+        dataclasses.replace(mid, segment_length=100.0),
+    ):
+        with pytest.raises(InvalidInputError, match=f"the acceleration term of {name} is"):
+            func(half)
+    with pytest.raises(InvalidInputError, match="segment_length must be positive and finite"):
+        dataclasses.replace(seg, segment_length=math.nan)
 
 
 @pytest.mark.parametrize("name", WITH_ACCELERATION)
@@ -737,3 +750,66 @@ def test_eaton_above_its_friction_chart_uses_the_end_of_the_curve() -> None:
     # The last point of the curve of the 4 in. pipe, which this one is.
     f = 10.0**-1.9130 / (s.mass_flow_liquid / (s.mass_flow_liquid + s.mass_flow_gas)) ** 0.1
     assert r.friction == pytest.approx(f * s.rho_ns * s.vm**2 / (2.0 * s.diameter), rel=1e-5)
+
+
+# --------------------------------------------------------------------------- #
+# What a correlation needs of the optional fields of the state (#84)
+# --------------------------------------------------------------------------- #
+def _with(state: FlowState, **changes: float) -> FlowState:
+    """The state with some of its optional numbers given, by name."""
+    fields: dict[str, Any] = dict(changes)
+    return dataclasses.replace(state, **fields)
+
+
+def test_optional_fields_are_none_when_not_given() -> None:
+    state = _state()
+    optional = ("temperature", "gas_sg", "z", "gas_liquid_ratio", "liquid_sg_standard")
+    assert all(getattr(state, name) is None for name in (*optional, "segment_length"))
+    for name in (*optional, "segment_length"):
+        for bad in (math.nan, math.inf, -1.0):
+            with pytest.raises(InvalidInputError, match=f"{name} must be"):
+                _with(state, **{name: bad})
+    assert dataclasses.replace(state, gas_liquid_ratio=0.0).gas_liquid_ratio == 0.0
+    with pytest.raises(InvalidInputError, match="temperature must be positive"):
+        dataclasses.replace(state, temperature=0.0)
+
+
+def test_required_inputs() -> None:
+    needing = {name: required_inputs(name) for name in available_correlations()}
+    assert {name: fields for name, fields in needing.items() if fields} == {
+        "fancher_brown": ("gas_liquid_ratio",),
+        "olujic": ("temperature", "z", "gas_sg"),
+    }
+    with pytest.raises(InvalidInputError, match="unknown correlation 'nobody'"):
+        required_inputs("nobody")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("name", ["fancher_brown", "olujic"])
+@pytest.mark.parametrize("through", ["pressure_gradient", "the correlation"])
+def test_a_missing_input_is_named(name: CorrelationName, through: str) -> None:
+    """One message, whichever way it is reached: what is missing, and how to give it."""
+    state = _state(inclination=math.pi / 2)
+    needed = required_inputs(name)
+
+    def evaluate(s: FlowState) -> GradientResult:
+        if through == "pressure_gradient":
+            return pressure_gradient(s, method=name)
+        return get_correlation(name)(s)
+
+    with pytest.raises(InvalidInputError) as caught:
+        evaluate(state)
+    message = str(caught.value)
+    assert message.startswith(f"{name} needs {' and '.join(needed)} of the FlowState")
+    assert "pressure_traverse builds complete states from a BlackOil" in message
+    # All but the last: only that one is named.
+    given = {"temperature": 330.0, "z": 0.9, "gas_sg": 0.7, "gas_liquid_ratio": 100.0}
+    partial = _with(state, **{field: given[field] for field in needed[:-1]})
+    with pytest.raises(InvalidInputError, match=f"^{name} needs {needed[-1]} of the FlowState"):
+        evaluate(partial)
+    complete = _with(state, **{field: given[field] for field in needed})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        assert math.isfinite(evaluate(complete).total)
+    # One phase alone does not use the correlation, and needs none of it.
+    liquid = dataclasses.replace(state, vsg=0.0)
+    assert math.isfinite(evaluate(liquid).total)

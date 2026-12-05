@@ -145,6 +145,15 @@ class FieldGradient:
     critical_flow: bool = False  # the kinetic-energy group reached its cap
 
 
+def _or_nan(value: float | None) -> float:
+    """An optional input of the state as a number: NaN when it was not given.
+
+    A correlation that needs it was checked before it gets here
+    (:func:`rodlift.flow.correlations._check_inputs`).
+    """
+    return math.nan if value is None else value
+
+
 def to_field(s: FlowState) -> FieldState:
     """Convert a :class:`FlowState` to oilfield units."""
     ft = units.FT
@@ -162,13 +171,13 @@ def to_field(s: FlowState) -> FieldState:
         eps=s.roughness / ft,
         theta=s.inclination,
         p=s.pressure / units.PSI,
-        t=s.temperature * 1.8 - 459.67,
+        t=math.nan if s.temperature is None else s.temperature * 1.8 - 459.67,
         vso=vso / ft,
         vsw=vsw / ft,
-        gas_sg=s.gas_sg,
-        z=s.z,
-        glr=s.gas_liquid_ratio / units.SCF_PER_STB,
-        liquid_sg=s.liquid_sg_standard,
+        gas_sg=_or_nan(s.gas_sg),
+        z=_or_nan(s.z),
+        glr=_or_nan(s.gas_liquid_ratio) / units.SCF_PER_STB,
+        liquid_sg=_or_nan(s.liquid_sg_standard),
         flow_area=None if s.flow_area is None else s.flow_area / ft**2,
     )
 

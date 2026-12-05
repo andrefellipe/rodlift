@@ -483,7 +483,7 @@ def test_trube_route_brill_beggs_example_2_2() -> None:
     1.92e-5, 8 % below the book: the book takes p_b at 60 °F from Lasater and rodlift,
     like Trube, from Standing (1,885 psia), so that Tr = 0.756.
     """
-    tpc = oil._trube_tpc(np.array(0.79), np.array(2150.0), stacklevel=2)
+    tpc = oil._trube_tpc(np.array(0.79), np.array(2150.0))
     assert float(tpc) == pytest.approx(860.0, abs=3.0)
     chart = (oil._TRUBE_TR, oil._TRUBE_LOGPR, oil._TRUBE_LOGCR)
     cr = 10.0 ** float(interp2(0.767, np.log10(4.48), *chart))

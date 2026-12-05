@@ -517,11 +517,13 @@ def test_traverse_says_what_the_fluid_reported_before_it_stopped() -> None:
         )  # fmt: skip
     assert r.status == "below_atmospheric"
     said = [(w.category, str(w.message)[:22]) for w in record]
+    # In the order in which each was first said: the fluid, then the stop.
     assert said == [
-        (RodliftWarning, "traverse stopped 605.5"),
         (CorrelationRangeWarning, "Beggs-Robinson dead-oi"),
         (CorrelationRangeWarning, "Van Wingen water visco"),
+        (RodliftWarning, "traverse stopped 605.5"),
     ]
+    assert {w.filename for w in record} == {__file__}
 
 
 def test_traverse_passes_on_a_warning_that_is_not_of_the_package(

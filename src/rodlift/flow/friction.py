@@ -14,11 +14,11 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from typing import Final, overload
 
 import numpy as np
 
+from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError
 
@@ -46,7 +46,7 @@ def _colebrook(re: float, ed: float) -> float:
         x -= step
         if abs(step) <= 1.0e-13 * abs(x):
             return 1.0 / x**2
-    warnings.warn("Colebrook iteration did not converge", ConvergenceWarning, stacklevel=3)
+    report("Colebrook iteration did not converge", ConvergenceWarning)
     return 1.0 / x**2
 
 
@@ -67,7 +67,7 @@ def _colebrook_array(re: FloatArray, ed: FloatArray) -> FloatArray:
         x[active] = xx
         active = active[np.abs(step) > 1.0e-13 * np.abs(xx)]
     if active.size:
-        warnings.warn("Colebrook iteration did not converge", ConvergenceWarning, stacklevel=4)
+        report("Colebrook iteration did not converge", ConvergenceWarning)
     out: FloatArray = 1.0 / x**2
     return out
 

@@ -86,7 +86,6 @@ References
 from __future__ import annotations
 
 import math
-import warnings
 from dataclasses import dataclass
 from typing import Final, Literal, TypeAlias
 
@@ -95,6 +94,7 @@ import numpy as np
 from rodlift import units
 from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
+from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift.exceptions import (
     ConvergenceWarning,
@@ -246,11 +246,10 @@ def _rs_field(
         sgo = 141.5 / (131.5 + api)
         pf = p * sg / (t + 459.67)
         if np.any(pf > _LASATER_PF[-1]):
-            warnings.warn(
+            report(
                 "Lasater: p·γg/T beyond the end of the chart (6.7, gas mole fraction 0.85); "
                 "the solution GOR is held at the chart's last value",
                 CorrelationRangeWarning,
-                stacklevel=3,
             )
         pf = np.clip(pf, 0.0, _LASATER_PF[-1])
         yg = np.where(pf < 0.17, pf / 3.4, interp1(pf, _LASATER_PF, _LASATER_YG))
@@ -354,12 +353,11 @@ def _pb_field(
         sgo = 141.5 / (131.5 + api)
         yg = rs / (rs + 132755.0 * sgo / _lasater_mo(api))
         if np.any(yg > _LASATER_YG[-1]):
-            warnings.warn(
+            report(
                 "Lasater: gas mole fraction beyond the end of the chart (0.85); the bubble "
                 "point is held at the chart's last value and the solution GOR below it "
                 "does not reach the producing GOR",
                 CorrelationRangeWarning,
-                stacklevel=3,
             )
         yg = np.clip(yg, 0.0, _LASATER_YG[-1])
         pf = np.where(yg < 0.05, 3.4 * yg, interp1(yg, _LASATER_YG, _LASATER_PF))
@@ -742,12 +740,15 @@ _TRUBE_LOGCR: Final = np.array(
 ).T  # shape (len(_TRUBE_TR), len(_TRUBE_LOGPR))
 
 
-def _trube_tpc(sg60: FloatArray, pb60: FloatArray, *, stacklevel: int) -> FloatArray:
+def _trube_tpc(
+    sg60: FloatArray,
+    pb60: FloatArray,
+) -> FloatArray:
     """Pseudo-critical temperature [°R] from Trube's Fig. 2.
 
     Uses gravity and bubble point at 60 °F, interpolated linearly in gravity between the
     printed lines; Fig. 3 (gravity only) outside the gravity range of Fig. 2 or without
-    a bubble point. ``stacklevel`` is that of the warning, counted from here.
+    a bubble point.
     """
     sg60, pb60 = np.broadcast_arrays(as_array(sg60), as_array(pb60))
     fig3 = interp1(sg60, _TRUBE_SG, _TRUBE_TPC)
@@ -762,22 +763,24 @@ def _trube_tpc(sg60: FloatArray, pb60: FloatArray, *, stacklevel: int) -> FloatA
         | (pb60 > np.maximum(_TRUBE2_PB_MAX[i], _TRUBE2_PB_MAX[i + 1]))
     )
     if np.any(outside_lines):
-        warnings.warn(
+        report(
             "bubble-point pressure outside Trube's Fig. 2; the lines are extrapolated",
             CorrelationRangeWarning,
-            stacklevel=stacklevel,
         )
     return np.asarray(np.where(inside, t_lo + w * (t_hi - t_lo), fig3))
 
 
 def _trube_state(
-    t: FloatArray, api: FloatArray, sg: FloatArray, rs: FloatArray, *, stacklevel: int
+    t: FloatArray,
+    api: FloatArray,
+    sg: FloatArray,
+    rs: FloatArray,
 ) -> tuple[FloatArray, FloatArray]:
     """Reduced temperature and pseudo-critical pressure (psia) of Trube's charts.
 
     ``t`` in °F, ``rs`` in scf/STB. Neither depends on the pressure: the compressibility
     of the undersaturated oil at any pressure ``p`` is ``cr(tr, p/ppc)/ppc``, with ``cr``
-    read from Trube's Fig. 1. ``stacklevel`` is that of the warnings, counted from here.
+    read from Trube's Fig. 1.
     """
     sgo = 141.5 / (131.5 + api)
     # Apparent liquid density of the dissolved gas (Katz), lbm/ft³.
@@ -788,17 +791,15 @@ def _trube_state(
     tpc = _trube_tpc(
         sg60,
         _pb_field("standing", rs, np.full_like(sg60, 60.0), api, sg, _DEFAULT_SEPARATOR),
-        stacklevel=stacklevel + 1,
     )
     ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
     bad = ~(ppc > 0.0)
     if np.any(bad):
         # Far beyond the chart (heavy, gas-poor oils) the extrapolated pseudo-critical
         # pressure turns negative: use the chart's end instead.
-        warnings.warn(
+        report(
             "Trube: pseudo-critical properties far outside the chart; clamped to its end",
             CorrelationRangeWarning,
-            stacklevel=stacklevel,
         )
         tpc = np.where(bad, np.clip(tpc, np.min(_TRUBE_TPC), np.max(_TRUBE_TPC)), tpc)
         ppc = interp1(tpc, _TRUBE_TPC, _TRUBE_PPC)
@@ -816,7 +817,6 @@ def _compression_field(
     floor: FloatArray | float = 0.0,
     method: OilCompressibilityMethod,
     separator: Separator,
-    stacklevel: int,
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
     """Oil compressibility at ``p`` (1/psi, as fitted) and its integral from ``p_ref``.
 
@@ -830,11 +830,10 @@ def _compression_field(
     lines, is integrated cell by cell (:func:`rodlift._interp.loglog_integral`). The
     third value is the lowest pressure of the correlation, psia: that of Vazquez and
     Beggs' data, and the pseudo-critical pressure for Trube, whose chart starts at a
-    pseudo-reduced pressure of 1. ``stacklevel`` is that of the warnings, counted from
-    here.
+    pseudo-reduced pressure of 1.
     """
     if method == "trube":
-        tr, ppc = _trube_state(t, api, sg, rs, stacklevel=stacklevel + 1)
+        tr, ppc = _trube_state(t, api, sg, rs)
         cr = 10.0 ** interp2(tr, np.log10(p / ppc), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
         co = np.asarray(cr / ppc)
         if p_ref is None:
@@ -855,12 +854,11 @@ def _compression_field(
         # published value is returned; BlackOil and the pump model do not take it below
         # the compressibility of the gas-free oil.
         if np.any(co < 0.0):
-            warnings.warn(
+            report(
                 "Vazquez-Beggs oil compressibility is negative here (heavy, cool, gas-poor "
                 "oil outside the correlation's data); BlackOil does not take it below that "
                 "of the gas-free oil",
                 CorrelationRangeWarning,
-                stacklevel=stacklevel,
             )
         if p_ref is None:
             return co, np.zeros(co.shape), lowest
@@ -934,8 +932,7 @@ def _undersaturated_compression(
         dead_l = co[live]
         c_l, i_l, low_l = _compression_field(
             p_l, t_l, api_l, sg_l, rs_l, ref_l, floor=dead_l, method=method,
-            separator=separator, stacklevel=3,
-        )  # fmt: skip
+            separator=separator, )  # fmt: skip
         # low_l is well above atmospheric pressure (Trube's pseudo-critical pressures are
         # above 200 psia).
         w_l = np.clip((pb_l - _P_ATM_PSI) / (low_l - _P_ATM_PSI), 0.0, 1.0)
@@ -1016,7 +1013,6 @@ def oil_compressibility(
         None,
         method=method,
         separator=separator,
-        stacklevel=3,  # the caller of this function
     )
     return units.per_psi_to_per_pa(co)
 
@@ -1157,7 +1153,9 @@ def _astm_dz(nu: FloatArray) -> FloatArray:
     return np.asarray(1.0 + c - d + e - f + g - h)
 
 
-def _astm_nu_from_z(z: FloatArray, *, stacklevel: int) -> FloatArray:
+def _astm_nu_from_z(
+    z: FloatArray,
+) -> FloatArray:
     """Invert ``Z(ν)`` by Newton's method (ν in cSt)."""
     nu = np.maximum(z - 0.7, 0.21)
     for _ in range(100):
@@ -1166,7 +1164,7 @@ def _astm_nu_from_z(z: FloatArray, *, stacklevel: int) -> FloatArray:
         if np.all(np.abs(nu_new - nu) <= 1e-12 * np.maximum(nu, 1.0)):
             return np.asarray(nu_new)
         nu = nu_new
-    warnings.warn("ASTM D341 inversion did not converge", ConvergenceWarning, stacklevel=stacklevel)
+    report("ASTM D341 inversion did not converge", ConvergenceWarning)
     return np.asarray(nu)
 
 
@@ -1176,29 +1174,25 @@ def _astm_d341_interp(
     nu2: FloatArray,
     t2_r: FloatOrArray,
     t_r: FloatOrArray,
-    *,
-    stacklevel: int,
 ) -> FloatArray:
-    """Kinematic viscosity at ``t_r`` from two points, ASTM D341 (absolute temperatures).
-
-    ``stacklevel`` is that of the warnings, counted from here.
-    """
+    """Kinematic viscosity at ``t_r`` from two points, ASTM D341 (absolute temperatures)."""
     if np.any(np.minimum(nu1, nu2) < 0.21):
-        warnings.warn(
+        report(
             "ASTM D341 is defined for kinematic viscosities of 0.21 cSt and above",
             CorrelationRangeWarning,
-            stacklevel=stacklevel,
         )
     ll1 = np.log10(np.log10(_astm_z(nu1)))
     ll2 = np.log10(np.log10(_astm_z(nu2)))
     b = (ll1 - ll2) / (np.log10(t2_r) - np.log10(t1_r))
     a = ll1 + b * np.log10(t1_r)
     z = 10.0 ** (10.0 ** (a - b * np.log10(t_r)))
-    return _astm_nu_from_z(np.asarray(z), stacklevel=stacklevel + 1)
+    return _astm_nu_from_z(np.asarray(z))
 
 
 def _singh_kinematic(
-    nu1: FloatArray, t1_c: FloatOrArray, t_c: FloatOrArray, *, stacklevel: int = 3
+    nu1: FloatArray,
+    t1_c: FloatOrArray,
+    t_c: FloatOrArray,
 ) -> FloatArray:
     """One-point kinematic viscosity (cSt) of Puttagunta et al., temperatures in °C.
 
@@ -1220,17 +1214,19 @@ def _singh_kinematic(
         if done:
             break
     else:
-        warnings.warn("Singh viscosity iteration did not converge", ConvergenceWarning, stacklevel)
+        report("Singh viscosity iteration did not converge", ConvergenceWarning)
     s = ss * b + is_
     return np.asarray(10.0 ** (b * (310.93 / (t_c + 273.15)) ** s - c))
 
 
-def _clamp_api(api: FloatOrArray, name: str, *, stacklevel: int) -> FloatArray:
+def _clamp_api(
+    api: FloatOrArray,
+    name: str,
+) -> FloatArray:
     if np.any(api < 10.0):
-        warnings.warn(
+        report(
             f"{name} dead-oil viscosity is not valid below 10 °API; 11 °API is used instead",
             CorrelationRangeWarning,
-            stacklevel=stacklevel,
         )
     return np.asarray(np.where(api < 10.0, 11.0, api))
 
@@ -1393,7 +1389,6 @@ def dead_oil_viscosity(
         pour_point=pour_point,
         reference=reference,
         kinematic=kinematic,
-        stacklevel=3,  # the caller of this function
     )
     return units.cp_to_pa_s(mu_cp)
 
@@ -1406,12 +1401,10 @@ def _dead_viscosity_field(
     pour_point: ArrayLike | None,
     reference: tuple[tuple[float, float], ...] | None,
     kinematic: bool,
-    stacklevel: int,
 ) -> FloatOrArray:
     """Dead-oil viscosity, cP, at ``t`` in °F (see :func:`dead_oil_viscosity`).
 
     For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
-    ``stacklevel`` is that of the warnings, counted from here.
     """
     if method in ("astm_d341", "singh"):
         reference = _points_used(method, reference)
@@ -1428,28 +1421,23 @@ def _dead_viscosity_field(
         nu1, t1 = to_cst(*reference[0])
         if method == "astm_d341":
             nu2, t2 = to_cst(*reference[1])
-            nu = _astm_d341_interp(
-                nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67, stacklevel=stacklevel + 1
-            )
+            nu = _astm_d341_interp(nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67)
         else:
-            nu = _singh_kinematic(
-                nu1, (t1 - 32.0) / 1.8, (t - 32.0) / 1.8, stacklevel=stacklevel + 1
-            )
+            nu = _singh_kinematic(nu1, (t1 - 32.0) / 1.8, (t - 32.0) / 1.8)
         return nu * sgo_t
     if method == "beal":
-        a_api = _clamp_api(api, "Beal", stacklevel=stacklevel + 1)
+        a_api = _clamp_api(api, "Beal")
         a = 10.0 ** (0.43 + 8.33 / a_api)
         return (0.32 + 1.8e7 / a_api**4.53) * (360.0 / (t + 200.0)) ** a
     if method in _FAHRENHEIT_METHODS:
-        a_api = _clamp_api(api, _FAHRENHEIT_METHODS[method], stacklevel=stacklevel + 1)
+        a_api = _clamp_api(api, _FAHRENHEIT_METHODS[method])
         mu_cp = _fahrenheit_viscosity(method, t, a_api)
         if method == "beggs_robinson" and np.any((t < _BR_T_MIN) | (t > _BR_T_MAX)):
-            warnings.warn(
+            report(
                 "Beggs-Robinson dead-oil viscosity evaluated outside 70 to 295 °F (294.3 "
                 "to 419.3 K), the temperatures of its data; below them it rises steeply "
                 "(thousands of Pa·s for a heavy oil at 10 °C)",
                 CorrelationRangeWarning,
-                stacklevel=stacklevel,
             )
         return mu_cp
     if method == "egbogah_ng_pour_point":
@@ -1521,25 +1509,24 @@ def live_oil_viscosity(
     method = resolve("live-oil viscosity", method, LiveOilViscosityMethod)
     mu_od = as_array(units.pa_s_to_cp(dead_viscosity))
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
-    # stacklevel: the caller of this function
-    return units.cp_to_pa_s(_live_viscosity_field(method, mu_od, rs_f, stacklevel=3))
+    return units.cp_to_pa_s(_live_viscosity_field(method, mu_od, rs_f))
 
 
 def _live_viscosity_field(
-    method: str, mu_od: FloatOrArray, rs: FloatOrArray, *, stacklevel: int
+    method: str,
+    mu_od: FloatOrArray,
+    rs: FloatOrArray,
 ) -> FloatArray:
     """Gas-saturated oil viscosity, cP, from that of the dead oil in cP and Rs in scf/STB.
 
     For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
-    ``stacklevel`` is that of the warning, counted from here.
     """
     if method == "chew_connally":
         if np.any(rs > _CC_RS_MAX):
-            warnings.warn(
+            report(
                 "Chew & Connally used above Rs = 1600 scf/STB (the end of its table); "
                 "A and b are extrapolated",
                 CorrelationRangeWarning,
-                stacklevel=stacklevel,
             )
         rs_t = np.minimum(rs, _CC_RS_LIMIT)
         a = interp1(rs_t, _CC_RS, _CC_A)

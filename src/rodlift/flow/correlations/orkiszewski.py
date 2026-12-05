@@ -21,10 +21,10 @@ from __future__ import annotations
 
 import dataclasses
 import math
-import warnings
 from typing import Final, Literal
 
 from rodlift._interp import interp1, interp2
+from rodlift._report import report
 from rodlift.exceptions import ConvergenceWarning
 from rodlift.flow._field import (
     G_FT,
@@ -112,10 +112,9 @@ def _bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chie
             return vbc
         vb = 0.5 * (vbc + vb)
         if it == _MAX_ITER:
-            warnings.warn(
+            report(
                 "bubble-rise velocity did not converge; using the last average",
                 ConvergenceWarning,
-                stacklevel=3,
             )
     return vb
 
