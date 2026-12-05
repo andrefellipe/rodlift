@@ -1388,7 +1388,7 @@
     <span class="o">*</span><span class="p">,</span>
     <span class="n">laminar_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
     <span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
 </code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">moody_friction_factor</span><span class="p">(</span>
     <span class="n">reynolds</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -1524,7 +1524,7 @@ number and the relative roughness on its hydraulic diameter, the value of
     <span class="n">relative_roughness</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">laminar_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
 </code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">fanning_friction_factor</span><span class="p">(</span>
     <span class="n">reynolds</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -1564,7 +1564,7 @@ value; pass <code>laminar_limit</code> explicitly to make the two agree.</p>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
 </code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">smooth_pipe_fanning</span><span class="p">(</span>
     <span class="n">reynolds</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">laminar_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
 </code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">smooth_pipe_fanning</span><span class="p">(</span>
     <span class="n">reynolds</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">laminar_limit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2300.0</span>
@@ -1598,7 +1598,7 @@ and returns a <code>float</code> for scalar input.</p>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
 </code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">annulus_friction_geometry</span><span class="p">(</span>
     <span class="n">diameter_ratio</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">eccentricity</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
 </code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">annulus_friction_geometry</span><span class="p">(</span>
     <span class="n">diameter_ratio</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">eccentricity</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="mf">0.0</span>

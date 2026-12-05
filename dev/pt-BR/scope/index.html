@@ -1887,6 +1887,14 @@ e nenhuma recuperação de pressão nas descidas.</p>
   hastes. <code>torque_analysis</code>, <code>check_pumping_unit</code> e <code>rod_string_loading</code> os leem do
   resultado, e recusam uma unidade de bombeio, uma velocidade ou uma coluna de hastes
   que não seja a do resultado.</li>
+<li><strong>Tipos que acompanham os valores.</strong> O pacote é tipado, e um script que o usa passa em
+  <code>mypy --strict</code>: uma função que recebe um número ou um array devolve um <code>float</code> para
+  números e um array para um array, tanto para o verificador de tipos quanto na
+  execução, e <code>fluid.properties(p, t)</code> é um <code>FluidProperties[float]</code> ou um
+  <code>FluidProperties[FloatArray]</code>. Um verificador de tipos toma por array um valor que ele
+  não sabe ser um número: anote como <code>float</code> o que é um. Uma classe sua que sobrescreve
+  <code>BlackOil.properties</code> precisa das mesmas duas sobrecargas, ou de um
+  <code># type: ignore[override]</code>.</li>
 <li><strong>Um poço como um só objeto.</strong> <code>simulate</code> e <code>rod_pump_operating_point</code> recebem as
   hastes, a coluna de produção, a bomba, o movimento e o fluido um a um, ou um
   <code>RodPumpSystem</code> que contém os cinco. As escolhas numéricas (pontos por ciclo, número

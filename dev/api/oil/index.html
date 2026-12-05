@@ -1969,6 +1969,26 @@ normalisation a no-op.</p>
 
 
 <a href="#rodlift.pvt.oil.solution_gor" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">solution_gor</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">SolutionGORMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">solution_gor</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">SolutionGORMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">solution_gor</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -2158,6 +2178,26 @@ GOR; :class:<code>rodlift.pvt.BlackOil</code> applies that limit.</p>
 
 
 <a href="#rodlift.pvt.oil.bubble_point_pressure" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">bubble_point_pressure</span><span class="p">(</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">BubblePointMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">bubble_point_pressure</span><span class="p">(</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">BubblePointMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">bubble_point_pressure</span><span class="p">(</span>
     <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -2337,6 +2377,26 @@ correlation.</p>
 
 
 <a href="#rodlift.pvt.oil.saturated_oil_fvf" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">saturated_oil_fvf</span><span class="p">(</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">OilFVFMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">saturated_oil_fvf</span><span class="p">(</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">OilFVFMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">saturated_oil_fvf</span><span class="p">(</span>
     <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -2522,6 +2582,28 @@ per standard m³ of stock-tank oil.</p>
 
 
 <a href="#rodlift.pvt.oil.oil_compressibility" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">oil_compressibility</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">OilCompressibilityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">oil_compressibility</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">OilCompressibilityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="n">Separator</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">oil_compressibility</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -2756,6 +2838,14 @@ of this function 19 % above to 9 % below.</p>
 
 
 <a href="#rodlift.pvt.oil.dead_oil_compressibility" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_compressibility</span><span class="p">(</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_compressibility</span><span class="p">(</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_compressibility</span><span class="p">(</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
@@ -2883,6 +2973,12 @@ the mean compressibility could fall by about 0.00073 % per kPa.</p>
 
 
 <a href="#rodlift.pvt.oil.dissolved_gas_sg_katz" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dissolved_gas_sg_katz</span><span class="p">(</span><span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">dissolved_gas_sg_katz</span><span class="p">(</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">dissolved_gas_sg_katz</span><span class="p">(</span>
     <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
@@ -2977,6 +3073,26 @@ The caller is responsible for any lower bound (see :class:<code>rodlift.pvt.Blac
 
 
 <a href="#rodlift.pvt.oil.dead_oil_viscosity" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_viscosity</span><span class="p">(</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">DeadOilViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">pour_point</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">reference</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">kinematic</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_viscosity</span><span class="p">(</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">DeadOilViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">pour_point</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">reference</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">kinematic</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">dead_oil_viscosity</span><span class="p">(</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -3235,6 +3351,20 @@ written in the temperature in °F.</p>
 
 
 <a href="#rodlift.pvt.oil.live_oil_viscosity" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">live_oil_viscosity</span><span class="p">(</span>
+    <span class="n">dead_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">LiveOilViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">live_oil_viscosity</span><span class="p">(</span>
+    <span class="n">dead_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">LiveOilViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">live_oil_viscosity</span><span class="p">(</span>
     <span class="n">dead_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">rs</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -3378,6 +3508,22 @@ NaN where <code>rs</code> is NaN).</p>
 
 
 <a href="#rodlift.pvt.oil.undersaturated_oil_viscosity" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">undersaturated_oil_viscosity</span><span class="p">(</span>
+    <span class="n">saturated_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">bubble_point</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">UndersaturatedViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">undersaturated_oil_viscosity</span><span class="p">(</span>
+    <span class="n">saturated_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">bubble_point</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">UndersaturatedViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">undersaturated_oil_viscosity</span><span class="p">(</span>
     <span class="n">saturated_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>

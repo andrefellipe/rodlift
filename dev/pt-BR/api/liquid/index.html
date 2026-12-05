@@ -1428,6 +1428,22 @@
 
 
 <a href="#rodlift.pvt.liquid.liquid_viscosity" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">liquid_viscosity</span><span class="p">(</span>
+    <span class="n">oil_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">water_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">water_fraction</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">LiquidViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">liquid_viscosity</span><span class="p">(</span>
+    <span class="n">oil_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">water_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">water_fraction</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">LiquidViscosityMethod</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">liquid_viscosity</span><span class="p">(</span>
     <span class="n">oil_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">water_viscosity</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -1577,6 +1593,16 @@
 
 
 <a href="#rodlift.pvt.liquid.gas_oil_surface_tension" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_oil_surface_tension</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_oil_surface_tension</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_oil_surface_tension</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -1709,6 +1735,14 @@ surface tension, so it is kept at this small value and not taken to zero.</p>
 
 
 <a href="#rodlift.pvt.liquid.gas_water_surface_tension" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_water_surface_tension</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_water_surface_tension</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_water_surface_tension</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
@@ -1802,6 +1836,20 @@ surface tension, so it is kept at this small value and not taken to zero.</p>
 
 
 <a href="#rodlift.pvt.liquid.liquid_surface_tension" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">liquid_surface_tension</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">water_fraction</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">liquid_surface_tension</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">api</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">water_fraction</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">liquid_surface_tension</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>

@@ -1817,6 +1817,22 @@ the gravity of the hydrocarbons alone as <code>gas_sg</code>.</p>
 
 
 <a href="#rodlift.pvt.gas.z_factor_dranchuk_abou_kassem" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">z_factor_dranchuk_abou_kassem</span><span class="p">(</span>
+    <span class="n">ppr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">tpr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">z_factor_dranchuk_abou_kassem</span><span class="p">(</span>
+    <span class="n">ppr</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">tpr</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">z_factor_dranchuk_abou_kassem</span><span class="p">(</span>
     <span class="n">ppr</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">tpr</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -1985,6 +2001,26 @@ ideal gas (z → 1) as the pressure tends to zero, so it stays accurate there.</
 
 
 <a href="#rodlift.pvt.gas.z_factor" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">z_factor</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">y_n2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_co2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_h2s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">z_factor</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">y_n2</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_co2</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_h2s</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">z_factor</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -2206,6 +2242,16 @@ than methane) and :func:<code>z_factor_dranchuk_abou_kassem</code>.</p>
 
 
 <a href="#rodlift.pvt.gas.gas_fvf" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_fvf</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">z</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_fvf</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_fvf</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -2325,6 +2371,20 @@ than methane) and :func:<code>z_factor_dranchuk_abou_kassem</code>.</p>
 
 
 <a href="#rodlift.pvt.gas.gas_density" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_density</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_density</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_density</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
@@ -2460,6 +2520,20 @@ than methane) and :func:<code>z_factor_dranchuk_abou_kassem</code>.</p>
 
 
 <a href="#rodlift.pvt.gas.gas_viscosity_lee" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_viscosity_lee</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_viscosity_lee</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">gas_viscosity_lee</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>

@@ -1885,34 +1885,39 @@ with a negative compressibility where Bo rises.</p>
 <a href="#rodlift.pvt.black_oil.FluidProperties" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">FluidProperties</span><span class="p">(</span>
     <span class="o">*</span><span class="p">,</span>
-    <span class="n">bubble_point</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">rs</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">bo</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">oil_compressibility</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">dead_oil_viscosity</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">oil_viscosity</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">oil_density</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">rw</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">bw</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">water_viscosity</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">water_density</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">free_gas_sg</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">dissolved_gas_sg</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">z</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">bg</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">gas_viscosity</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">gas_density</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
+    <span class="n">bubble_point</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">rs</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">bo</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">oil_compressibility</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">dead_oil_viscosity</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">oil_viscosity</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">oil_density</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">rw</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">bw</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">water_viscosity</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">water_density</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">free_gas_sg</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">dissolved_gas_sg</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">bg</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">gas_viscosity</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">gas_density</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
+              Bases: <code><span title="rodlift._results.Result">Result</span></code>, <code><span title="typing.Generic">Generic</span>[<span title="rodlift._typing.ValueT_co">ValueT_co</span>]</code></p>
 
 
 
         <p>Phase properties at one or more (pressure, temperature) states. SI units.</p>
 <p>A state whose pressure or temperature is NaN or infinite has NaN in every field.</p>
+<p>Every field is a <code>float</code> for one state and an array for an array of states. For a
+type checker the class is generic in the two: <code>FluidProperties[float]</code> is what
+:meth:<code>BlackOil.properties</code> returns for two numbers, and
+<code>FluidProperties[FloatArray]</code> for an array; <code>FluidProperties</code> alone holds one or
+the other.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -1928,7 +1933,7 @@ with a negative compressibility where Bo rises.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.bubble_point">bubble_point</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1939,7 +1944,7 @@ with a negative compressibility where Bo rises.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.rs">rs</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1950,7 +1955,7 @@ with a negative compressibility where Bo rises.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.bo">bo</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1961,7 +1966,7 @@ with a negative compressibility where Bo rises.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.oil_compressibility">oil_compressibility</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1988,7 +1993,7 @@ is saturated.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.oil_density">oil_density</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -1999,7 +2004,7 @@ is saturated.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.rw">rw</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2010,7 +2015,7 @@ is saturated.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.bw">bw</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2021,7 +2026,7 @@ is saturated.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.water_viscosity">water_viscosity</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2032,7 +2037,7 @@ is saturated.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.water_density">water_density</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2055,7 +2060,7 @@ gas.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.z">z</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2066,7 +2071,7 @@ gas.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.bg">bg</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2077,7 +2082,7 @@ gas.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.gas_viscosity">gas_viscosity</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2088,7 +2093,7 @@ gas.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.black_oil.FluidProperties.gas_density">gas_density</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2486,6 +2491,10 @@ not at each evaluation.</p>
 
 
 <a href="#rodlift.pvt.black_oil.BlackOil.bubble_point" class="headerlink" title="Permanent link">&para;</a></h4>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">bubble_point</span><span class="p">(</span><span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">bubble_point</span><span class="p">(</span><span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">bubble_point</span><span class="p">(</span><span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
 </code></pre></div>
 
@@ -2572,6 +2581,14 @@ gives less (e.g. Standing's at a few scf/STB, where it turns negative). With a
 
 
 <a href="#rodlift.pvt.black_oil.BlackOil.properties" class="headerlink" title="Permanent link">&para;</a></h4>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">properties</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FluidProperties</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">properties</span><span class="p">(</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FluidProperties</span><span class="p">[</span><span class="n">FloatArray</span><span class="p">]</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">properties</span><span class="p">(</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">temperature</span><span class="p">:</span> <span class="n">ArrayLike</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FluidProperties</span>

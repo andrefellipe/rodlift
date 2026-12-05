@@ -1336,10 +1336,21 @@
   the correlation and roughness of the tubing traverse, which it could not pass on.</li>
 <li><strong><code>pressure_traverse(..., rates=Rates(oil=..., water=...))</code></strong> (#86), in place of
   <code>liquid_rate</code>: the stream has the water cut of the rates.</li>
-<li><strong>Results that are easy to use</strong> (#90). Every result has <code>to_dict()</code>, plain data
+<li>
+<p><strong>Results that are easy to use</strong> (#90). Every result has <code>to_dict()</code>, plain data
   ready for <code>json.dumps</code>. A result with arrays prints in a few lines (<code>repr</code> of a
   traverse was some 10,000 characters). <code>TraverseResult.nodes()</code> and <code>.segments()</code> give
-  its values as columns of one length, ready for a table.</li>
+  its values as columns of one length, ready for a table.</p>
+</li>
+<li>
+<p><strong>A number returns a <code>float</code> and an array returns an array, for a type checker too</strong>
+  (#89). The 82 public functions and methods that take either now say so with
+  overloads, the unit converters among them, so <code>t: float = units.degf_to_k(180.0)</code> and
+  <code>BlackOil(gor=units.scf_per_stb_to_m3_per_m3(600), ...)</code> pass <code>mypy --strict</code>.
+  <code>FluidProperties</code> is generic: <code>fluid.properties(8e6, 350.0).rs</code> is a <code>float</code>. A class
+  that overrides <code>BlackOil.properties</code> with one signature is reported by a type checker
+  until it has the two overloads; nothing changes at run time.</p>
+</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>

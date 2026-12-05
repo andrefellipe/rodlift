@@ -1853,6 +1853,14 @@ which counts the rises and no recovery of pressure in the descents.</p>
   string. <code>torque_analysis</code>, <code>check_pumping_unit</code> and <code>rod_string_loading</code> read them
   from the result, and refuse a pumping unit, a speed or a rod string that is not the
   one of the result.</li>
+<li><strong>Types that follow the values.</strong> The package is typed, and a script that uses it
+  passes <code>mypy --strict</code>: a function that takes a number or an array returns a <code>float</code>
+  for numbers and an array for an array, for the type checker as at run time, and
+  <code>fluid.properties(p, t)</code> is a <code>FluidProperties[float]</code> or a
+  <code>FluidProperties[FloatArray]</code>. A type checker takes a value that it does not know to
+  be a number for an array: annotate as <code>float</code> what is one. A class of your own that
+  overrides <code>BlackOil.properties</code> needs the same two overloads, or a
+  <code># type: ignore[override]</code>.</li>
 <li><strong>A well as one object.</strong> <code>simulate</code> and <code>rod_pump_operating_point</code> take the rods, the
   tubing, the pump, the motion and the fluid one by one, or a <code>RodPumpSystem</code> that holds
   the five. The numerical choices (points of a cycle, number of cycles, damping factor,
