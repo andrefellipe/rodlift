@@ -64,7 +64,7 @@ def _f(x: FloatOrArray) -> float:
     return float(x)
 
 
-@renamed_arguments(props="properties")
+@renamed_arguments(since="0.3.0", removal="1.0", props="properties")
 def flow_state(
     fluid: BlackOil,
     properties: FluidProperties,

@@ -6,7 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Deprecation warnings say when, and point at your line** (#78). Every
+  `DeprecationWarning` of rodlift now has the same text, with the release that deprecated
+  the old form and the release that removes it: *"simulate(fluid_viscosity=...) is
+  deprecated since rodlift 0.3.0 and will be removed in rodlift 1.0: use
+  damping_viscosity=..."*. Each one points at the line of your code that used the old
+  form, however many functions of rodlift lie between that line and the warning, so
+  Python shows it once for each such line. The forms that are deprecated did not change;
+  code that matches the text of a warning has to follow the new text.
+
 ### Internal
+
+- **Deprecation helpers for the API changes of 0.6.0** (#78). `rodlift._deprecate` now
+  also covers a function or a class that goes away, a function, a class or a constant
+  that is renamed or moved, a renamed method, a renamed field of a dataclass, and fields
+  of a dataclass that become keyword-only. What 0.6.0 deprecates will be removed in 2.0.
 
 - **Instructions and shared settings for AI agents** (#182). `AGENTS.md` gives an agent
   the rules of the project on one page: the commands that must pass, how the work is

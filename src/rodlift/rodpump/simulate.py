@@ -62,7 +62,7 @@ from typing import Final, Literal, TypeAlias
 import numpy as np
 
 from rodlift import units
-from rodlift._deprecate import renamed_arguments
+from rodlift._deprecate import deprecated, renamed_arguments
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
@@ -418,6 +418,12 @@ def default_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
     return min(points, _MAX_POINTS_PER_CYCLE)
 
 
+@deprecated(
+    since="0.4.0",
+    removal="1.0",
+    instead="simulate() resolves a rod section of any length; use "
+    "default_points_per_cycle() for the number it chooses",
+)
 def minimum_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
     """Smallest ``points_per_cycle`` that :func:`simulate` accepts for this rod string.
 
@@ -440,13 +446,6 @@ def minimum_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
         Smallest number of time steps per cycle that gives the rod string the two grid
         cells the scheme needs (at least 2); far fewer than an accurate run takes.
     """
-    warnings.warn(
-        "minimum_points_per_cycle() is deprecated: since 0.4.0 simulate() resolves a rod "
-        "section of any length; use default_points_per_cycle() for the number it chooses. "
-        "It will be removed in rodlift 1.0",
-        DeprecationWarning,
-        stacklevel=2,
-    )
     return _minimum_points(rods, motion.period)
 
 
@@ -1233,7 +1232,7 @@ def _warn_about_result(
             )
 
 
-@renamed_arguments(fluid_viscosity="damping_viscosity")
+@renamed_arguments(since="0.3.0", removal="1.0", fluid_viscosity="damping_viscosity")
 def simulate(
     rods: RodString,
     tubing: Tubing,

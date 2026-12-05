@@ -333,7 +333,7 @@ def _dak_bracket(
     return lo.reshape(pr.shape), hi.reshape(pr.shape), found.reshape(pr.shape)
 
 
-@renamed_arguments(tol="tolerance", max_iter="max_iterations")
+@renamed_arguments(since="0.3.0", removal="1.0", tol="tolerance", max_iter="max_iterations")
 def z_factor_dranchuk_abou_kassem(
     ppr: ArrayLike, tpr: ArrayLike, *, tolerance: float = 1e-12, max_iterations: int = 100
 ) -> FloatOrArray:

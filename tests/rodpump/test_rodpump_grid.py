@@ -237,7 +237,8 @@ def test_default_points_per_cycle_is_the_smallest_that_meets_its_rules(
 
 def test_minimum_points_per_cycle_is_deprecated() -> None:
     with pytest.warns(
-        DeprecationWarning, match=r"use default_points_per_cycle\(\).* removed in rodlift 1\.0"
+        DeprecationWarning,
+        match=r"since rodlift 0\.4\.0 .* in rodlift 1\.0: .*use default_points_per_cycle\(\)",
     ):
         n = minimum_points_per_cycle(WELLS[TWO_TAPERS].rods, MOTION)
     # Two cells in 1,500 m: 2 a T / L = 51.3 steps per cycle.

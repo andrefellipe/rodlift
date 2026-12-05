@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import warnings
 from collections.abc import Iterable
 from typing import Any, Final, TypeVar, cast, get_args
 
+from rodlift._deprecate import warn_deprecated
 from rodlift.exceptions import InvalidInputError
 
 _M = TypeVar("_M", bound=str)
@@ -23,7 +23,7 @@ def valid_names(options: Any) -> tuple[str, ...]:
     return tuple(args) if args else tuple(cast("Iterable[str]", options))
 
 
-def resolve(kind: str, method: _M, options: Any, *, stacklevel: int = 3) -> _M:
+def resolve(kind: str, method: _M, options: Any) -> _M:
     """Canonical method name.
 
     A deprecated spelling (see :data:`ALIASES`) is replaced with a
@@ -33,10 +33,8 @@ def resolve(kind: str, method: _M, options: Any, *, stacklevel: int = 3) -> _M:
     valid = valid_names(options)
     name: str = method
     if name in ALIASES and ALIASES[name] in valid:
-        warnings.warn(
-            f"{kind} method {name!r} is deprecated; use {ALIASES[name]!r}",
-            DeprecationWarning,
-            stacklevel=stacklevel,
+        warn_deprecated(
+            f"the {kind} method {name!r}", f"use {ALIASES[name]!r}", since="0.1.0", removal="1.0"
         )
         return cast("_M", ALIASES[name])
     if name not in valid:

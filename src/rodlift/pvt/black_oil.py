@@ -183,9 +183,7 @@ class Correlations:
         }
         for name, (kind, literal) in options.items():
             # Unknown names fail here, not at the first evaluation; old spellings warn.
-            object.__setattr__(
-                self, name, resolve(kind, getattr(self, name), literal, stacklevel=4)
-            )
+            object.__setattr__(self, name, resolve(kind, getattr(self, name), literal))
 
 
 @dataclass(frozen=True, slots=True, eq=False)
