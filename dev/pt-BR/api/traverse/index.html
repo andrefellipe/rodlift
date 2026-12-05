@@ -2036,6 +2036,7 @@ segments remain available (<code>segments</code>).</p>
 
 <a href="#rodlift.traverse.march.TraverseResult" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">TraverseResult</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">distance</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">elevation</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
@@ -3359,6 +3360,7 @@ kept as a tuple.</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">vertical_well</span><span class="p">(</span>
     <span class="n">depth</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.572e-05</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Pipe</span>
 </code></pre></div>
@@ -3490,6 +3492,7 @@ the bottom of the well and whose outlet is the wellhead.</p>
     <span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">4.572e-05</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Pipe</span>
 </code></pre></div>
@@ -3712,6 +3715,7 @@ Ramey-type transient profile with Shiu &amp; Beggs' relaxation distance.</p>
 
 <a href="#rodlift.traverse.temperature.TemperatureProfile" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">TemperatureProfile</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">inlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">outlet_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">length</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -3719,7 +3723,6 @@ Ramey-type transient profile with Shiu &amp; Beggs' relaxation distance.</p>
     <span class="n">relaxation_distance</span><span class="p">:</span> <span class="nb">float</span>
     <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
     <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
     <span class="n">sections</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>

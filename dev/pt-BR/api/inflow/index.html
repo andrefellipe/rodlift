@@ -2484,7 +2484,7 @@ from the reservoir properties (Darcy's law).</p>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearIPR</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ipr</span> <span class="o">=</span> <span class="n">LinearIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span><span class="mf">20e6</span><span class="p">,</span> <span class="mi">100</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="mf">12e6</span><span class="p">)</span>  <span class="c1"># 100 m³/d at 12 MPa</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ipr</span> <span class="o">=</span> <span class="n">LinearIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span><span class="mf">20e6</span><span class="p">,</span> <span class="mi">100</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">12e6</span><span class="p">)</span>  <span class="c1"># 100 m³/d at 12 MPa</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">ipr</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="mf">8e6</span><span class="p">))</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># m³/d</span>
 <span class="go">150.0</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">ipr</span><span class="o">.</span><span class="n">pressure</span><span class="p">(</span><span class="mi">150</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">))</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa</span>
@@ -2551,7 +2551,10 @@ from the reservoir properties (Darcy's law).</p>
 
 <a href="#rodlift.inflow.LinearIPR.from_test" class="headerlink" title="Permanent link">&para;</a></h4>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_test</span><span class="p">(</span>
-    <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LinearIPR</span>
 </code></pre></div>
 
@@ -2830,6 +2833,7 @@ reservoir pressure.</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">VogelIPR</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">max_rate_undamaged</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">flow_efficiency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
@@ -2903,7 +2907,7 @@ normalisation), m³/s.</p>
     <p>A well tested at 100 m³/d of oil with a flowing bottomhole pressure of 12 MPa, in a
 reservoir at 20 MPa:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">VogelIPR</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">ipr</span> <span class="o">=</span> <span class="n">VogelIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span><span class="mf">20e6</span><span class="p">,</span> <span class="mi">100</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="mf">12e6</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ipr</span> <span class="o">=</span> <span class="n">VogelIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span><span class="mf">20e6</span><span class="p">,</span> <span class="mi">100</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">12e6</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">ipr</span><span class="o">.</span><span class="n">max_rate</span><span class="p">)</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># m³/d</span>
 <span class="go">168.9</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">ipr</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="mf">8e6</span><span class="p">))</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># m³/d at 8 MPa</span>
@@ -2972,8 +2976,8 @@ reservoir at 20 MPa:</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_test</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">flow_efficiency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">VogelIPR</span>
 </code></pre></div>
@@ -3298,6 +3302,7 @@ reservoir pressure.</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">FetkovichIPR</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">max_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
@@ -3393,8 +3398,8 @@ Fetkovich's form of Vogel's curve, and his tests gave <code>n</code> between abo
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_test</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FetkovichIPR</span>
 </code></pre></div>
@@ -3531,6 +3536,7 @@ pressure.</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_tests</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">rates</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">pressures</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FetkovichIPR</span>
 </code></pre></div>
@@ -3809,6 +3815,7 @@ reservoir pressure.</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">CompositeIPR</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">productivity_index</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">bubble_point</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">water_cut</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
 <span class="p">)</span>
@@ -4030,8 +4037,8 @@ above the bubble point: 8 % in its oil term at three times the bubble point and
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_test</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">bubble_point</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">water_cut</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CompositeIPR</span>
@@ -4347,6 +4354,7 @@ reservoir pressure.</p>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">WigginsIPR</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">max_oil_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">max_water_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
@@ -4455,6 +4463,7 @@ with <code>x = p_wf/p_r</code> [Wiggins1994]_; :meth:<code>rate</code> returns t
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_test</span><span class="p">(</span>
     <span class="n">reservoir_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">oil_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">water_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WigginsIPR</span>

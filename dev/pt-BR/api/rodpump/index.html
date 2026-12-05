@@ -3744,6 +3744,7 @@ full of liquid.</p>
 
 <a href="#rodlift.rodpump.simulate.RodPumpResult" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">RodPumpResult</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">surface_position</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">surface_load</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">pump_position</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
@@ -5297,6 +5298,7 @@ average set for conventional (Class I) pumping units of Laine, Cole &amp; Jennin
 <a href="#rodlift.rodpump.model.RodString" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">RodString</span><span class="p">(</span>
     <span class="n">sections</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">RodSection</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">polished_rod_diameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">density</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_STEEL_RHO</span><span class="p">,</span>
     <span class="n">elastic_modulus</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">_STEEL_E</span><span class="p">,</span>
@@ -7746,6 +7748,7 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
 
 <a href="#rodlift.rodpump.torque.TorqueComponents" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">TorqueComponents</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">rod</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
     <span class="n">counterbalance</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
     <span class="n">articulating</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
@@ -7862,6 +7865,7 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
 
 <a href="#rodlift.rodpump.torque.TorqueAnalysis" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">TorqueAnalysis</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">theta</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">rod</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">counterbalance</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
@@ -9036,6 +9040,7 @@ Table 3.14, after Brown 1980). Field records of the well are a better guide.</p>
 
 <a href="#rodlift.rodpump.design.RodStringLoading" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">RodStringLoading</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">top_depth</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">max_stress</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">min_stress</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
@@ -9383,6 +9388,7 @@ letter or one without a critical-speed constant (<code>"RM"</code>).</p>
 
 <a href="#rodlift.rodpump.design.PumpingUnitCheck" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">PumpingUnitCheck</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">torque_loading_percent</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">structure_loading_percent</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">stroke_loading_percent</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -10485,6 +10491,7 @@ constant over the cycle.</p>
 
 <a href="#rodlift.rodpump.diagnose.DiagnosticResult" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">DiagnosticResult</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">pump_position</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">pump_load</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
     <span class="n">depth</span><span class="p">:</span> <span class="n">FloatArray</span><span class="p">,</span>
@@ -12733,6 +12740,7 @@ vertical depths; the temperature is linear from the surface to the pump.</p>
 
 <a href="#rodlift.rodpump.annulus.AnnulusPressure" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">AnnulusPressure</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">fluid_level_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">gradient_correction</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>

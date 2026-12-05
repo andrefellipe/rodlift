@@ -1417,7 +1417,10 @@ procedure for flowing and rod-pumped wells.</p>
 
 <a href="#rodlift.nodal.NodalResult" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">NodalResult</span><span class="p">(</span>
-    <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">status</span><span class="p">:</span> <span class="n">NodalStatus</span> <span class="o">=</span> <span class="s2">"ok"</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">NodalStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1530,6 +1533,7 @@ is not an intersection of the curves:</p>
 
 <a href="#rodlift.nodal.RodPumpOperatingPoint" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">RodPumpOperatingPoint</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">bottomhole_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -2067,7 +2071,7 @@ rate of 0 and the reservoir pressure; for <code>"outflow_undefined"</code> and
 with the rate:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearIPR</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.nodal</span><span class="w"> </span><span class="kn">import</span> <span class="n">operating_point</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">inflow</span> <span class="o">=</span> <span class="n">LinearIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span><span class="mf">20e6</span><span class="p">,</span> <span class="mi">100</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="mf">12e6</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">inflow</span> <span class="o">=</span> <span class="n">LinearIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span><span class="mf">20e6</span><span class="p">,</span> <span class="mi">100</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">12e6</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">point</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">inflow</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="mf">6e6</span> <span class="o">+</span> <span class="mf">2e9</span> <span class="o">*</span> <span class="n">q</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">point</span><span class="o">.</span><span class="n">status</span>
 <span class="go">'ok'</span>
