@@ -68,7 +68,7 @@ from rodlift._deprecate import (
     renamed_field,
 )
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_finite
+from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.diagnose import DiagnosticResult
 from rodlift.rodpump.kinematics import UnitGeometry
@@ -508,9 +508,9 @@ class UnitRating:
     reduction_letter: str = ""
 
     def __post_init__(self) -> None:
-        require_finite("torque_rating", self.torque_rating, positive=True)
-        require_finite("structure_capacity", self.structure_capacity, positive=True)
-        require_finite("max_stroke", self.max_stroke, positive=True)
+        require_number("torque_rating", self.torque_rating, positive=True)
+        require_number("structure_capacity", self.structure_capacity, positive=True)
+        require_number("max_stroke", self.max_stroke, positive=True)
 
     @property
     def unit_geometry(self) -> UnitGeometry | None:

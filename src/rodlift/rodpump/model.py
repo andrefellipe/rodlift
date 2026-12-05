@@ -19,7 +19,7 @@ import numpy as np
 
 from rodlift._deprecate import renamed_field, warn_deprecated
 from rodlift._typing import ArrayLike, FloatOrArray, as_array
-from rodlift._validate import require_finite
+from rodlift._validate import as_sections, require_number
 from rodlift.exceptions import InvalidInputError
 
 __all__ = [
@@ -51,8 +51,8 @@ class RodSection:
     diameter: float
 
     def __post_init__(self) -> None:
-        require_finite("rod section length", self.length, positive=True)
-        require_finite("rod section diameter", self.diameter, positive=True)
+        require_number("rod section length", self.length, positive=True)
+        require_number("rod section diameter", self.diameter, positive=True)
 
     @property
     def area(self) -> float:
@@ -62,12 +62,13 @@ class RodSection:
 
 @dataclass(frozen=True, slots=True)
 class RodString:
-    """A rod string of up to four sections, listed from the **surface down** to the pump.
+    """A rod string of one or more sections, listed from the **surface down** to the pump.
 
     Attributes
     ----------
     sections
-        Rod sections, top (polished rod end) first.
+        Rod sections, top (polished rod end) first: any number of them. A list is taken
+        and kept as a tuple.
     polished_rod_diameter
         Polished-rod diameter, m (buoyancy correction at the wellhead).
     density
@@ -88,13 +89,14 @@ class RodString:
     weight_factor: float = 1.0868
 
     def __post_init__(self) -> None:
-        if not 1 <= len(self.sections) <= 4:
-            msg = "a rod string needs one to four sections"
+        object.__setattr__(self, "sections", as_sections("sections", self.sections, RodSection))
+        if not self.sections:
+            msg = "a rod string needs at least one section"
             raise InvalidInputError(msg)
-        require_finite("polished_rod_diameter", self.polished_rod_diameter, positive=True)
-        require_finite("rod density", self.density, positive=True)
-        require_finite("rod elastic_modulus", self.elastic_modulus, positive=True)
-        require_finite("weight_factor", self.weight_factor, positive=True)
+        require_number("polished_rod_diameter", self.polished_rod_diameter, positive=True)
+        require_number("rod density", self.density, positive=True)
+        require_number("rod elastic_modulus", self.elastic_modulus, positive=True)
+        require_number("weight_factor", self.weight_factor, positive=True)
 
     @property
     def length(self) -> float:
@@ -130,7 +132,7 @@ class Tubing:
         if not 0 < self.inner_diameter < self.outer_diameter < math.inf:
             msg = "tubing needs 0 < inner_diameter < outer_diameter (finite)"
             raise InvalidInputError(msg)
-        require_finite("tubing elastic_modulus", self.elastic_modulus, positive=True)
+        require_number("tubing elastic_modulus", self.elastic_modulus, positive=True)
 
     @property
     def flow_area(self) -> float:
@@ -174,8 +176,8 @@ class Pump:
     gas_separation_efficiency: float = 0.0
 
     def __post_init__(self) -> None:
-        require_finite("plunger_diameter", self.plunger_diameter, positive=True)
-        require_finite("dead_space", self.dead_space, positive=True)
+        require_number("plunger_diameter", self.plunger_diameter, positive=True)
+        require_number("dead_space", self.dead_space, positive=True)
         if not 0.0 <= self.gas_separation_efficiency <= 1.0:
             msg = "gas_separation_efficiency must be in [0, 1]"
             raise InvalidInputError(msg)
@@ -292,8 +294,8 @@ class SurfaceMotion:
     position_offset: float = _CONV_C0
 
     def __post_init__(self) -> None:
-        require_finite("stroke_length", self.stroke_length, positive=True)
-        require_finite("strokes_per_minute", self.strokes_per_minute, positive=True)
+        require_number("stroke_length", self.stroke_length, positive=True)
+        require_number("strokes_per_minute", self.strokes_per_minute, positive=True)
         coefficients = (*self.cosine_coefficients, *self.sine_coefficients, self.position_offset)
         if not all(math.isfinite(c) for c in coefficients):
             msg = "Fourier coefficients must be finite"

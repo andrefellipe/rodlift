@@ -19,7 +19,7 @@ from typing import Literal, TypeAlias
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_after
-from rodlift._validate import require_finite
+from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.traverse.geometry import Pipe
 
@@ -200,10 +200,10 @@ class TemperatureProfile:
     sections: tuple[tuple[float, float], ...] | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
-        require_finite("inlet_temperature", self.inlet_temperature, positive=True)
-        require_finite("outlet_temperature", self.outlet_temperature, positive=True)
-        require_finite("length", self.length, positive=True)
-        require_finite("rise", self.rise)
+        require_number("inlet_temperature", self.inlet_temperature, positive=True)
+        require_number("outlet_temperature", self.outlet_temperature, positive=True)
+        require_number("length", self.length, positive=True)
+        require_number("rise", self.rise)
         count = 1
         if self.sections is not None:
             sections = tuple((float(length), float(rise)) for length, rise in self.sections)

@@ -5,16 +5,62 @@ from __future__ import annotations
 import math
 import operator
 import warnings
+from collections.abc import Iterable
+from typing import TypeVar
 
 import numpy as np
 
 from rodlift._typing import ArrayLike
 from rodlift.exceptions import InvalidInputError, UnitsWarning
 
+T = TypeVar("T")
+
 _P_MIN = 5.0e3  # Pa absolute; lower values are almost certainly psi or bar
 _P_MAX = 1.0e9  # Pa
 _T_MIN = 200.0  # K; lower values are almost certainly °C or °F
 _T_MAX = 700.0  # K
+
+
+def _numbers_only(name: str, value: object) -> None:
+    """Raise InvalidInputError for text: NumPy would read ``"32"`` as the number 32."""
+    if isinstance(value, (str, bytes)) or np.asarray(value).dtype.kind in "USO":
+        msg = f"{name} must be a number, got {value!r}"
+        raise InvalidInputError(msg)
+
+
+def require_number(name: str, value: object, *, positive: bool = False) -> None:
+    """Raise InvalidInputError unless ``value`` is one finite real number.
+
+    For the fields of the input classes and the scalar arguments of the functions that
+    work on one well: a list, an array, a string or a boolean is refused here, with the
+    name of the argument, where it would otherwise fail later with a ``TypeError`` or be
+    stored as it came.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+        msg = f"{name} must be one number, got {value!r}"
+        raise InvalidInputError(msg)
+    require_finite(name, float(value), positive=positive)
+
+
+def as_sections(name: str, sections: object, kind: type[T]) -> tuple[T, ...]:
+    """The sections of a rod string or of a pipe as a tuple, each one checked.
+
+    A list or another sequence is taken, so that the object that holds them can be
+    hashed and compared; anything that is not a section is refused, a single section
+    given without its tuple too.
+    """
+    if isinstance(sections, kind):
+        msg = f"{name} is a sequence of {kind.__name__}; put the single one in a tuple"
+        raise InvalidInputError(msg)
+    if isinstance(sections, (str, bytes)) or not isinstance(sections, Iterable):
+        msg = f"{name} must be a sequence of {kind.__name__}, got {sections!r}"
+        raise InvalidInputError(msg)
+    result = tuple(sections)
+    for item in result:
+        if not isinstance(item, kind):
+            msg = f"{name} must hold {kind.__name__} objects, got {item!r}"
+            raise InvalidInputError(msg)
+    return result
 
 
 def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> None:
@@ -23,6 +69,7 @@ def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> No
     Arrays are checked element by element.
     """
     if not isinstance(value, float) and np.ndim(value) != 0:
+        _numbers_only(name, value)
         v = np.asarray(value, dtype=float)
         if not np.all(np.isfinite(v)):
             msg = f"{name} must be finite"
@@ -31,6 +78,8 @@ def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> No
             msg = f"{name} must be positive, got {float(np.min(v))!r}"
             raise InvalidInputError(msg)
         return
+    if not isinstance(value, float):
+        _numbers_only(name, value)
     scalar = value if isinstance(value, float) else float(np.asarray(value, dtype=float))
     if not math.isfinite(scalar):
         msg = f"{name} must be finite, got {value!r}"

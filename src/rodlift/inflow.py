@@ -59,7 +59,7 @@ from typing import Protocol, overload
 import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_finite
+from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
@@ -285,7 +285,7 @@ class LinearIPR:
 
     def __post_init__(self) -> None:
         _check_reservoir(self.reservoir_pressure)
-        require_finite("productivity_index", self.productivity_index, positive=True)
+        require_number("productivity_index", self.productivity_index, positive=True)
 
     @classmethod
     def from_test(cls, reservoir_pressure: float, rate: float, pressure: float) -> LinearIPR:
@@ -401,8 +401,8 @@ class VogelIPR:
 
     def __post_init__(self) -> None:
         _check_reservoir(self.reservoir_pressure)
-        require_finite("max_rate_undamaged", self.max_rate_undamaged, positive=True)
-        require_finite("flow_efficiency", self.flow_efficiency, positive=True)
+        require_number("max_rate_undamaged", self.max_rate_undamaged, positive=True)
+        require_number("flow_efficiency", self.flow_efficiency, positive=True)
 
     @classmethod
     def from_test(
@@ -533,8 +533,8 @@ class FetkovichIPR:
 
     def __post_init__(self) -> None:
         _check_reservoir(self.reservoir_pressure)
-        require_finite("max_rate", self.max_rate, positive=True)
-        require_finite("exponent", self.exponent, positive=True)
+        require_number("max_rate", self.max_rate, positive=True)
+        require_number("exponent", self.exponent, positive=True)
 
     @classmethod
     def from_test(
@@ -672,9 +672,9 @@ class CompositeIPR:
 
     def __post_init__(self) -> None:
         _check_reservoir(self.reservoir_pressure)
-        require_finite("productivity_index", self.productivity_index, positive=True)
-        require_finite("bubble_point", self.bubble_point, positive=True)
-        require_finite("water_cut", self.water_cut)
+        require_number("productivity_index", self.productivity_index, positive=True)
+        require_number("bubble_point", self.bubble_point, positive=True)
+        require_number("water_cut", self.water_cut)
         if not 0.0 <= self.water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {self.water_cut!r}"
             raise InvalidInputError(msg)
@@ -850,8 +850,8 @@ class WigginsIPR:
 
     def __post_init__(self) -> None:
         _check_reservoir(self.reservoir_pressure)
-        require_finite("max_oil_rate", self.max_oil_rate)
-        require_finite("max_water_rate", self.max_water_rate)
+        require_number("max_oil_rate", self.max_oil_rate)
+        require_number("max_water_rate", self.max_water_rate)
         if self.max_oil_rate < 0.0 or self.max_water_rate < 0.0 or self.max_rate == 0.0:
             msg = "the maximum rates must be >= 0 and not both zero"
             raise InvalidInputError(msg)

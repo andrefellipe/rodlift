@@ -25,6 +25,7 @@ from rodlift.rodpump import (
     discharge_pressure,
     free_gas_fraction,
     pump_fluid,
+    rod_string_loading,
     simulate,
 )
 from rodlift.rodpump.damping import annulus_k1, annulus_k2
@@ -71,13 +72,8 @@ def run(**kw: Any) -> RodPumpResult:
 def test_validation() -> None:
     with pytest.raises(ValueError, match="positive"):
         RodSection(length=0.0, diameter=0.02)
-    with pytest.raises(ValueError, match="one to four"):
+    with pytest.raises(ValueError, match="at least one section"):
         RodString((), polished_rod_diameter=0.03)
-    with pytest.raises(ValueError, match="one to four"):
-        RodString(
-            tuple(RodSection(length=100.0, diameter=0.02) for _ in range(5)),
-            polished_rod_diameter=0.03,
-        )
     with pytest.raises(ValueError, match="inner_diameter"):
         Tubing(inner_diameter=0.08, outer_diameter=0.07)
     with pytest.raises(ValueError, match="efficiency"):
@@ -696,3 +692,26 @@ def test_simulation_takes_its_discharge_pressure_from_that_traverse() -> None:
         wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
     )  # fmt: skip
     assert r.discharge_pressure == expected
+
+
+def test_a_rod_string_of_six_sections() -> None:
+    """No limit on the number of sections (#91): six tapers, and one section cut in six."""
+    six = tapered((300.0, 1.0), (300.0, 0.875), (300.0, 0.75), (300.0, 0.875), (200.0, 1.0),
+                  (100.0, 1.5))  # fmt: skip
+    r = run(rods=six)
+    assert r.status == "ok"
+    assert r.depth[0] == 0.0
+    assert r.depth[-1] == pytest.approx(1500.0)
+    # The envelope repeats the depth of each of the five changes of diameter.
+    assert int(np.count_nonzero(np.diff(r.depth) == 0.0)) == 5
+    loading = rod_string_loading(r, six)
+    assert np.shape(loading.loading_percent) == (6,)
+    assert np.all(np.isfinite(loading.loading_percent))
+    # The same rods described as one section and as six pieces of it: the same well.
+    whole = run(rods=tapered((1500.0, 0.875)), points_per_cycle=1200)
+    pieces = run(rods=tapered(*[(250.0, 0.875)] * 6), points_per_cycle=1200)
+    assert pieces.peak_polished_rod_load == pytest.approx(whole.peak_polished_rod_load, rel=2e-3)
+    assert pieces.minimum_polished_rod_load == pytest.approx(
+        whole.minimum_polished_rod_load, rel=5e-3
+    )
+    assert pieces.pump_displacement == pytest.approx(whole.pump_displacement, rel=1e-3)
