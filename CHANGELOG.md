@@ -8,6 +8,34 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Arrays along a well run one way: from the surface down, and from the inlet to the
+  outlet** (#82). **No warning can announce this change: check code that indexes these
+  arrays.**
+
+    - `RodPumpResult.depth`, `min_load`, `max_load`, `min_stress`, `max_stress` and
+      `min_effective_load` of `simulate` now start at the surface and end at the pump, as
+      the rod string is described and as `diagnose` reports. They started at the pump:
+      the load at the pump was `min_load[0]` and is now `min_load[-1]`.
+    - The arrays of a `TraverseResult` (`distance`, `pressure`, `temperature`, `holdup`,
+      `regime` and the others) now always run from the inlet of the pipe to its outlet.
+      With `start="outlet"` they ran from the outlet: the given pressure was
+      `pressure[0]` and is now `pressure[-1]`. A traverse from `start="inlet"` is as it
+      was, and so is `end_pressure`. The new field `start` and the property `end` say
+      which end is which, and a traverse that stops early holds the part of the pipe
+      next to its `start`.
+
+- **Flow regimes and patterns have names for values** (#85). `FlowRegime` and
+  `FlowPattern` are no longer integers: `FlowRegime.SLUG.value` is `"slug"`, and
+  `FlowRegime("slug")` gives the member. `str()` and `format()` of a member now give
+  `FlowRegime.SLUG` where they gave `3`, and `json` no longer writes a member as a
+  number: write its `value`. The numbers still work where a warning can say so (see
+  *Deprecated*).
+- **`CONVENTIONAL_UNIT_AVERAGE` has the names of the fields of `SurfaceMotion`** (#85), so
+  that `SurfaceMotion(..., **CONVENTIONAL_UNIT_AVERAGE)` works: its keys are
+  `cosine_coefficients`, `sine_coefficients` and `position_offset`. The keys `"a"`,
+  `"b"` and `"c0"` are still found, with a warning, but a loop over the keys gets the
+  new ones.
+
 - **Deprecation warnings say when, and point at your line** (#78). Every
   `DeprecationWarning` of rodlift now has the same text, with the release that deprecated
   the old form and the release that removes it: *"simulate(fluid_viscosity=...) is
@@ -25,6 +53,25 @@ All notable changes to this project are documented here. The format follows
   `bubble_rise_velocity` of `rodlift.flow.correlations.orkiszewski`, and so do the
   constants `G` and `P_ATM` of four modules. Code that imported one of them has to copy
   it: they were never part of the API, and they work in the units of their papers.
+
+### Deprecated
+
+Each of these still works, with a `DeprecationWarning`, and will be removed in 2.0 (#85).
+
+- `critical_pumping_speed(unit=...)` and `check_pumping_unit(unit=...)`: use
+  `geometry=...`, the word that `PumpingUnit` uses. The type alias `CriticalSpeedUnit` is
+  `UnitGeometry`.
+- `UnitRating.geometry` and `UnitRating.reduction`, the letters of the API designation:
+  use `geometry_letter` and `reduction_letter`. `UnitRating.critical_speed_unit` is now
+  `unit_geometry`.
+- `tubing_outflow(bottom_temperature=...)`: use `bottomhole_temperature=...`.
+- `gas_column_pressure(steps=...)` and `pump_intake_pressure(steps=...)`: use
+  `segments=...`, as `pressure_traverse` does.
+- `SurfaceMotion(a=..., b=..., c0=...)` and the attributes of the same names: use
+  `cosine_coefficients`, `sine_coefficients` and `position_offset`.
+- A `FlowRegime` or a `FlowPattern` as a number: `FlowRegime(3)`, `int(regime)`, a member
+  as an index, and a comparison with an integer such as `regime == 3`. Compare with the
+  member (`regime is FlowRegime.SLUG`) or use its `value`.
 
 ### Internal
 

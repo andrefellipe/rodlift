@@ -162,7 +162,7 @@ def test_outflow_reports_unit_mistakes() -> None:
             Pipe.vertical_well(2000.0, 0.062),
             fluid,
             wellhead_pressure=200.0,  # psi typed as Pa
-            bottom_temperature=360.0,
+            bottomhole_temperature=360.0,
             surface_temperature=300.0,
         )
     assert VogelIPR(2e7, 1e-3).max_rate > 0.0

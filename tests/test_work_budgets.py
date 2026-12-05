@@ -149,7 +149,7 @@ def test_operating_point_outflow_evaluations() -> None:
                 Pipe.vertical_well(2000.0, 0.062),
                 BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2),
                 wellhead_pressure=1.0e6,
-                bottom_temperature=360.0,
+                bottomhole_temperature=360.0,
                 surface_temperature=300.0,
             )
         )

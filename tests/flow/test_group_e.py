@@ -50,9 +50,11 @@ def oil_gas(vsl: float, vsg: float, deg: float = 90.0, d: float = 0.0762) -> Flo
 
 
 def test_pattern_codes() -> None:
-    assert [p.value for p in P] == list(range(7))
-    assert P.STRATIFIED_SMOOTH.value == 1
-    assert P.BUBBLE.value == 6
+    assert [p.value for p in P] == [p.name.lower() for p in P]
+    assert P("stratified_smooth") is P.STRATIFIED_SMOOTH
+    # The numbers of 0.5.0, which the reference files hold, are the places in the class.
+    assert list(P).index(P.STRATIFIED_SMOOTH) == 1
+    assert list(P).index(P.BUBBLE) == 6
 
 
 def test_single_phase_limits() -> None:

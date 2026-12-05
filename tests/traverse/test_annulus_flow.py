@@ -162,8 +162,8 @@ def test_sections_of_different_strings_are_marched_in_turn() -> None:
     assert r.status == "ok"
     at_change = int(np.argmin(np.abs(r.distance - 300.0)))
     assert r.distance[at_change] == pytest.approx(300.0, abs=1e-9)
-    # Results are listed from the wellhead down: thin string first, thick one after it.
-    above, below = r.vsl[at_change - 1], r.vsl[at_change]
+    # Results are listed from the inlet up: thick string first, thin one after it.
+    below, above = r.vsl[at_change - 1], r.vsl[at_change]
     areas = (TUBING**2 - (0.75 * IN) ** 2) / (TUBING**2 - (1.5 * IN) ** 2)
     assert below / above == pytest.approx(areas, rel=1e-3)
 
@@ -244,4 +244,4 @@ def test_annulus_traverse_runs_with_every_correlation(
     liquid = (oil * np.asarray(properties.bo) + water * np.asarray(properties.bw)) / ring.area
     np.testing.assert_allclose(r.vsl, liquid, rtol=0.05)
     assert np.all(np.isfinite(r.pressure))
-    assert np.all(np.diff(r.pressure) > 0.0) or r.status != "ok"
+    assert np.all(np.diff(r.pressure) < 0.0) or r.status != "ok"  # listed from the bottom up

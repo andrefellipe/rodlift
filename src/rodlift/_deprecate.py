@@ -31,13 +31,15 @@ a value of an argument     :func:`warn_deprecated`, as ``rodlift._methods`` does
 from __future__ import annotations
 
 import dataclasses
+import enum
 import functools
 import importlib
 import inspect
+import numbers
 import sys
 import warnings
 from collections.abc import Callable, Mapping
-from typing import Any, ParamSpec, TypeVar
+from typing import Any, ParamSpec, Self, TypeVar
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -47,12 +49,13 @@ _PACKAGE = __name__.partition(".")[0]
 
 
 def _inside(module: str) -> bool:
-    """Whether a module is part of rodlift.
+    """Whether a module is part of rodlift, or the machinery of one of its classes.
 
     Judged by the name of the module and not by its file: the ``__init__`` that
     ``dataclass`` writes for a class of rodlift has no file, and it is not the user's line.
+    Nor is the line of ``enum`` that looks a value up for ``FlowRegime(3)``.
     """
-    return module == _PACKAGE or module.startswith(_PACKAGE + ".")
+    return module in (_PACKAGE, "enum") or module.startswith(_PACKAGE + ".")
 
 
 def message(old: str, instead: str, *, since: str, removal: str) -> str:
@@ -247,6 +250,90 @@ def deprecated(*, since: str, removal: str, instead: str) -> Callable[[T], T]:
         return wrapper  # type: ignore[return-value]
 
     return decorate
+
+
+class FormerIntEnum(enum.Enum):
+    """An enumeration with names for values, which was an ``IntEnum`` up to 0.5.0.
+
+    The value of a member is its name in lower case, and the number that it had is its
+    place in the class, from 0. What a program did with the number still works,
+    with a warning: ``Class(number)``, ``int(member)``, a member as an index, and a
+    comparison with an integer. A member is hashed as its number was, so that it is
+    still found in a dictionary or a set of numbers.
+
+    ``str(member)`` and ``format(member)`` cannot warn: they gave the number and now
+    give ``Class.NAME``.
+    """
+
+    _number: int
+    _since: str
+    _removal: str
+
+    def __init_subclass__(cls, *, since: str, removal: str, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        cls._since, cls._removal = since, removal
+
+    def __init__(self, _value: str) -> None:
+        self._number = len(type(self).__members__)  # the members before this one
+
+    def _warn(self, old: str, instead: str) -> None:
+        cls = type(self)
+        warn_deprecated(old, instead, since=cls._since, removal=cls._removal)
+
+    @classmethod
+    def _missing_(cls, value: object) -> Self | None:
+        if not isinstance(value, numbers.Integral):
+            return None
+        for member in cls:
+            if member._number == value:
+                member._warn(
+                    f"{cls.__name__}({int(value)})",
+                    f"use {cls.__name__}.{member.name} or {cls.__name__}({member.value!r})",
+                )
+                return member
+        return None
+
+    def __int__(self) -> int:
+        self._warn(
+            f"the number of a {type(self).__name__}", "use the member, its name or its value"
+        )
+        return self._number
+
+    __index__ = __int__
+
+    def __hash__(self) -> int:
+        return hash(self._number)
+
+    def _compared(self, other: object) -> int | None:
+        """The number to compare ``other`` by, or ``None`` if it is not a number."""
+        if isinstance(other, enum.Enum) or not isinstance(other, numbers.Integral):
+            return None
+        name = type(self).__name__
+        self._warn(f"the comparison of a {name} with an integer", f"compare it with a {name}")
+        return int(other)
+
+    def __eq__(self, other: object) -> bool:
+        number = self._compared(other)
+        return self is other if number is None else self._number == number
+
+    def __ne__(self, other: object) -> bool:
+        return not self == other
+
+    def __lt__(self, other: object) -> bool:
+        number = self._compared(other)
+        return NotImplemented if number is None else self._number < number
+
+    def __le__(self, other: object) -> bool:
+        number = self._compared(other)
+        return NotImplemented if number is None else self._number <= number
+
+    def __gt__(self, other: object) -> bool:
+        number = self._compared(other)
+        return NotImplemented if number is None else self._number > number
+
+    def __ge__(self, other: object) -> bool:
+        number = self._compared(other)
+        return NotImplemented if number is None else self._number >= number
 
 
 def deprecated_names(

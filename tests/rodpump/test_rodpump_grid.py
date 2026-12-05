@@ -691,22 +691,22 @@ def test_load_envelope_at_its_ends_and_at_the_changes_of_diameter(name: str) -> 
     assert r.min_effective_load is not None
     envelopes = (r.min_load, r.max_load, r.min_stress, r.max_stress, r.min_effective_load)
     assert all(x.shape == r.depth.shape for x in envelopes)
-    assert np.all(np.diff(r.depth) <= 0.0)  # from the pump upward
+    assert np.all(np.diff(r.depth) >= 0.0)  # from the surface down
 
     # The pump end: the extremes of the pump card.
-    assert r.depth[0] == rods.length
-    assert r.max_load[0] == np.max(r.pump_load)
-    assert r.min_load[0] == np.min(r.pump_load)
+    assert r.depth[-1] == rods.length
+    assert r.max_load[-1] == np.max(r.pump_load)
+    assert r.min_load[-1] == np.min(r.pump_load)
     # The top of the string, just below the polished rod, which is thicker: its load is
     # the polished-rod load plus the wellhead pressure on the shoulder between them.
     polished_rod_area = math.pi * rods.polished_rod_diameter**2 / 4.0
     shoulder = (wellhead - P_ATM) * (polished_rod_area - sections[0].area)
     assert shoulder > 250.0
-    assert r.depth[-1] == 0.0
-    assert r.max_load[-1] - r.peak_polished_rod_load == pytest.approx(shoulder, rel=1e-9)
-    assert r.min_load[-1] - r.minimum_polished_rod_load == pytest.approx(shoulder, rel=1e-9)
+    assert r.depth[0] == 0.0
+    assert r.max_load[0] - r.peak_polished_rod_load == pytest.approx(shoulder, rel=1e-9)
+    assert r.min_load[0] - r.minimum_polished_rod_load == pytest.approx(shoulder, rel=1e-9)
 
-    # Every change of diameter appears twice, first with the rod below it, and the two
+    # Every change of diameter appears twice, first with the rod above it, and the two
     # loads differ by the fluid pressure on the shoulder (gauge, on the linear profile
     # from the wellhead to the discharge pressure).
     twice = np.flatnonzero(np.diff(r.depth) == 0.0)
@@ -715,18 +715,17 @@ def test_load_envelope_at_its_ends_and_at_the_changes_of_diameter(name: str) -> 
     cells = _cells(rods, well.motion.period, len(r.surface_load))
     assert len(r.depth) == cells + 2 * len(sections)
     junctions = np.cumsum([s.length for s in sections])[:-1]
-    for i, depth, upper, lower in zip(
-        twice[::-1], junctions, sections[:-1], sections[1:], strict=True
-    ):
+    for j, depth, upper, lower in zip(twice, junctions, sections[:-1], sections[1:], strict=True):
+        i = int(j)
         assert r.depth[i] == r.depth[i + 1] == pytest.approx(depth, rel=1e-12)
         pressure = wellhead + (r.discharge_pressure - wellhead) * depth / rods.length
         force = (pressure - P_ATM) * (upper.area - lower.area)
         assert abs(force) > 500.0
-        assert r.max_load[i] - r.max_load[i + 1] == pytest.approx(force, rel=1e-9)
-        assert r.min_load[i] - r.min_load[i + 1] == pytest.approx(force, rel=1e-9)
+        assert r.max_load[i + 1] - r.max_load[i] == pytest.approx(force, rel=1e-9)
+        assert r.min_load[i + 1] - r.min_load[i] == pytest.approx(force, rel=1e-9)
         for stress, load in ((r.max_stress, r.max_load), (r.min_stress, r.min_load)):
-            assert stress[i] == pytest.approx(load[i] / lower.area, rel=1e-12)
-            assert stress[i + 1] == pytest.approx(load[i + 1] / upper.area, rel=1e-12)
+            assert stress[i] == pytest.approx(load[i] / upper.area, rel=1e-12)
+            assert stress[i + 1] == pytest.approx(load[i + 1] / lower.area, rel=1e-12)
 
 
 @pytest.mark.slow
@@ -734,12 +733,12 @@ def test_rod_string_loading_takes_the_load_on_each_section_own_side() -> None:
     """At the top of the sinker bars the load is 11.9 kN lower than in the rods above them."""
     well = WELLS[SINKER_BARS]
     r, _ = default_run(SINKER_BARS)
-    # The lower point of each pair at a change of diameter.
-    top_of_bars, top_of_rods = (int(i) for i in np.flatnonzero(np.diff(r.depth) == 0.0))
+    # The lower point of each pair at a change of diameter: the second of the two.
+    top_of_rods, top_of_bars = (int(i) + 1 for i in np.flatnonzero(np.diff(r.depth) == 0.0))
     assert r.depth[top_of_bars] == pytest.approx(1400.0)
     assert r.depth[top_of_rods] == pytest.approx(700.0)
-    assert r.max_load[top_of_bars + 1] - r.max_load[top_of_bars] == pytest.approx(11_941.0, abs=1.0)
-    assert r.max_load[top_of_rods + 1] - r.max_load[top_of_rods] == pytest.approx(-765.0, abs=1.0)
+    assert r.max_load[top_of_bars - 1] - r.max_load[top_of_bars] == pytest.approx(11_941.0, abs=1.0)
+    assert r.max_load[top_of_rods - 1] - r.max_load[top_of_rods] == pytest.approx(-765.0, abs=1.0)
     check = rod_string_loading(r, well.rods)
     _, rods_above, bars = well.rods.sections
     # Each section is most loaded at its top, where the envelope has two points: the
@@ -749,7 +748,7 @@ def test_rod_string_loading_takes_the_load_on_each_section_own_side() -> None:
     assert check.max_stress[1] == r.max_load[top_of_rods] / rods_above.area
     assert check.min_stress[1] == r.min_load[top_of_rods] / rods_above.area
     # With the load above the shoulder the sinker bars would seem 1.6 times as loaded.
-    assert r.max_load[top_of_bars + 1] / bars.area > 1.5 * check.max_stress[2]
+    assert r.max_load[top_of_bars - 1] / bars.area > 1.5 * check.max_stress[2]
 
 
 # --------------------------------------------------------------------------- #

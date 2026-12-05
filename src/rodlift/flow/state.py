@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from enum import IntEnum
 
+from rodlift._deprecate import FormerIntEnum
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
@@ -21,28 +21,28 @@ __all__ = ["FlowRegime", "FlowState", "GradientResult"]
 _ANGLE_SLACK = 1e-6
 
 
-class FlowRegime(IntEnum):
+class FlowRegime(FormerIntEnum, since="0.6.0", removal="2.0"):
     """Flow regime reported by a correlation."""
 
-    UNKNOWN = 0
+    UNKNOWN = "unknown"
     """The correlation does not identify a regime."""
-    LIQUID = 1
+    LIQUID = "liquid"
     """Single-phase liquid."""
-    BUBBLE = 2
+    BUBBLE = "bubble"
     """Bubble or distributed flow."""
-    SLUG = 3
+    SLUG = "slug"
     """Slug or intermittent flow."""
-    TRANSITION = 4
+    TRANSITION = "transition"
     """Transition between slug and mist/annular."""
-    ANNULAR = 5
+    ANNULAR = "annular"
     """Mist, segregated or annular flow."""
-    STRATIFIED = 6
+    STRATIFIED = "stratified"
     """Stratified flow."""
-    GAS = 7
+    GAS = "gas"
     """Gas, alone or carrying traces of liquid without slip."""
-    DISPERSED = 8
+    DISPERSED = "dispersed"
     """Dispersed bubble flow."""
-    CHURN = 9
+    CHURN = "churn"
     """Churn flow."""
 
 

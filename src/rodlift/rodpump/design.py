@@ -55,12 +55,18 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final, Literal, TypeAlias
+from typing import TYPE_CHECKING, Final, Literal, TypeAlias
 
 import numpy as np
 from numpy.typing import NDArray
 
 from rodlift import units
+from rodlift._deprecate import (
+    deprecated_names,
+    renamed_arguments,
+    renamed_attribute,
+    renamed_field,
+)
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_finite
 from rodlift.exceptions import InvalidInputError
@@ -73,7 +79,6 @@ from rodlift.rodpump.torque import TorqueAnalysis
 __all__ = [
     "ROD_GRADE_TENSILE_STRENGTH",
     "SERVICE_FACTORS",
-    "CriticalSpeedUnit",
     "GoodmanMethod",
     "PumpingUnitCheck",
     "RodStringLoading",
@@ -238,7 +243,7 @@ def _section_of_each_point(depth: FloatArray, sections: int) -> NDArray[np.intp]
     repeats = np.flatnonzero(np.diff(depth) == 0.0)
     if len(repeats) != sections - 1 or len(depth) < 2:
         return None
-    upward = depth[0] > depth[-1]  # pump end first
+    upward = depth[0] > depth[-1]  # pump end first: an envelope in the order of 0.5.0
     owner = np.zeros(len(depth), dtype=np.intp)
     for i in repeats:
         owner[i + 1 :] += 1
@@ -369,22 +374,20 @@ def rod_string_loading(
 # --------------------------------------------------------------------------- #
 # Pumping unit
 # --------------------------------------------------------------------------- #
-CriticalSpeedUnit: TypeAlias = UnitGeometry
-"""Unit geometry (as in :class:`PumpingUnit`) of the critical-speed constant of Takacs Eq. 5.4."""
-
 _CRITICAL_C: Final[Mapping[str, float]] = MappingProxyType(
     {"class_i": 0.7, "air_balanced": 0.63, "class_iii": 0.56}
 )
 
 # Geometry letters of the designation (Takacs §3.7.4) and their Eq. 5.4 unit type.
-_GEOMETRY_LETTERS: Final[Mapping[str, CriticalSpeedUnit | None]] = MappingProxyType(
+_GEOMETRY_LETTERS: Final[Mapping[str, UnitGeometry | None]] = MappingProxyType(
     {"B": "class_i", "C": "class_i", "A": "air_balanced", "M": "class_iii", "RM": None}
 )
 
 
+@renamed_arguments(since="0.6.0", removal="2.0", unit="geometry")
 def critical_pumping_speed(
     stroke_length: ArrayLike,
-    unit: CriticalSpeedUnit = "class_i",
+    geometry: UnitGeometry = "class_i",
     *,
     constant: float | None = None,
 ) -> FloatOrArray:
@@ -401,11 +404,11 @@ def critical_pumping_speed(
     ----------
     stroke_length
         Polished-rod stroke, m.
-    unit
-        Unit geometry: ``"class_i"``, ``"air_balanced"`` or ``"class_iii"`` (as in
-        :class:`~rodlift.rodpump.PumpingUnit`).
+    geometry
+        Geometry of the unit: ``"class_i"``, ``"air_balanced"`` or ``"class_iii"`` (as
+        in :class:`~rodlift.rodpump.PumpingUnit`).
     constant
-        ``C`` to use instead of the unit type's value (for a stroke in inches and a speed
+        ``C`` to use instead of the value of the geometry (for a stroke in inches and a speed
         in strokes/min, as in the formula above).
 
     Returns
@@ -419,10 +422,10 @@ def critical_pumping_speed(
     15.65
     """
     if constant is None:
-        if unit not in _CRITICAL_C:
-            msg = f"unknown unit {unit!r}; valid: {', '.join(_CRITICAL_C)}"
+        if geometry not in _CRITICAL_C:
+            msg = f"unknown geometry {geometry!r}; valid: {', '.join(_CRITICAL_C)}"
             raise InvalidInputError(msg)
-        c = _CRITICAL_C[unit]
+        c = _CRITICAL_C[geometry]
     else:
         require_finite("constant", constant, positive=True)
         c = constant
@@ -490,18 +493,19 @@ class UnitRating:
         Maximum polished-rod load allowed on the structure, N.
     max_stroke
         Longest polished-rod stroke available, m.
-    geometry
+    geometry_letter
         Geometry letter(s) of the designation (``"C"``, ``"B"``, ``"A"``, ``"M"``,
-        ``"RM"``), or ``""`` when absent.
-    reduction
+        ``"RM"``), or ``""`` when absent. The geometry that the letter stands for is
+        :attr:`unit_geometry`.
+    reduction_letter
         Letter for the gear reduction (``"D"`` for double reduction), or ``""``.
     """
 
     torque_rating: float
     structure_capacity: float
     max_stroke: float
-    geometry: str = ""
-    reduction: str = ""
+    geometry_letter: str = ""
+    reduction_letter: str = ""
 
     def __post_init__(self) -> None:
         require_finite("torque_rating", self.torque_rating, positive=True)
@@ -509,9 +513,19 @@ class UnitRating:
         require_finite("max_stroke", self.max_stroke, positive=True)
 
     @property
-    def critical_speed_unit(self) -> CriticalSpeedUnit | None:
-        """Unit type for :func:`critical_pumping_speed`, if the geometry letter gives one."""
-        return _GEOMETRY_LETTERS.get(self.geometry)
+    def unit_geometry(self) -> UnitGeometry | None:
+        """Geometry of the unit, as :class:`~rodlift.rodpump.PumpingUnit` names it.
+
+        ``"class_i"``, ``"class_iii"`` or ``"air_balanced"``, for
+        :func:`critical_pumping_speed`; ``None`` if the designation has no geometry
+        letter or one without a critical-speed constant (``"RM"``).
+        """
+        return _GEOMETRY_LETTERS.get(self.geometry_letter)
+
+
+renamed_field(UnitRating, "geometry", "geometry_letter", since="0.6.0", removal="2.0")
+renamed_field(UnitRating, "reduction", "reduction_letter", since="0.6.0", removal="2.0")
+renamed_attribute(UnitRating, "critical_speed_unit", "unit_geometry", since="0.6.0", removal="2.0")
 
 
 _DESIGNATION = re.compile(
@@ -547,7 +561,7 @@ def parse_unit_designation(designation: str) -> UnitRating:
     >>> r = parse_unit_designation("M-320D-213-120")  # Takacs Example 3.15
     >>> round(r.torque_rating / 0.1129848290276167), round(r.structure_capacity / 4.4482216152605)
     (320000, 21300)
-    >>> round(r.max_stroke / 0.0254), r.geometry, r.reduction
+    >>> round(r.max_stroke / 0.0254), r.geometry_letter, r.reduction_letter
     (120, 'M', 'D')
     """
     m = _DESIGNATION.match(designation.strip().upper().replace("–", "-"))
@@ -562,8 +576,8 @@ def parse_unit_designation(designation: str) -> UnitRating:
         torque_rating=float(m.group("torque")) * 1000.0 * _INLBF,
         structure_capacity=float(m.group("structure")) * 100.0 * _LBF,
         max_stroke=float(m.group("stroke")) * units.INCH,
-        geometry=geometry,
-        reduction=m.group("red"),
+        geometry_letter=geometry,
+        reduction_letter=m.group("red"),
     )
 
 
@@ -619,13 +633,14 @@ class PumpingUnitCheck:
         return all(w for w, v in zip(within, values, strict=True) if not math.isnan(v))
 
 
+@renamed_arguments(since="0.6.0", removal="2.0", unit="geometry")
 def check_pumping_unit(
     rating: UnitRating | str,
     result: RodPumpResult,
     torque: TorqueAnalysis | None = None,
     *,
     strokes_per_minute: float | None = None,
-    unit: CriticalSpeedUnit | None = None,
+    geometry: UnitGeometry | None = None,
 ) -> PumpingUnitCheck:
     """Compare a simulated card (and its torque analysis) with a pumping unit's ratings.
 
@@ -639,9 +654,9 @@ def check_pumping_unit(
         Result of :func:`~rodlift.rodpump.torque_analysis` for the card, if available.
     strokes_per_minute
         Pumping speed, strokes/min, for the speed check.
-    unit
-        Unit type for the critical speed; by default from the designation's geometry
-        letter.
+    geometry
+        Geometry of the unit for the critical speed (``"class_i"``, ``"class_iii"`` or
+        ``"air_balanced"``); by default from the geometry letter of the designation.
 
     Returns
     -------
@@ -658,7 +673,7 @@ def check_pumping_unit(
     """
     if isinstance(rating, str):
         rating = parse_unit_designation(rating)
-    kind = unit if unit is not None else rating.critical_speed_unit
+    kind = geometry if geometry is not None else rating.unit_geometry
     stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
     if torque is None:
         torque_pct = math.nan
@@ -680,4 +695,15 @@ def check_pumping_unit(
         critical_speed=critical,
         rating_speed=rating_speed,
         speed_loading_percent=speed_pct,
+    )
+
+
+if TYPE_CHECKING:
+    CriticalSpeedUnit: TypeAlias = UnitGeometry
+else:
+    __getattr__ = deprecated_names(
+        __name__,
+        since="0.6.0",
+        removal="2.0",
+        renamed={"CriticalSpeedUnit": "rodlift.rodpump.UnitGeometry"},
     )

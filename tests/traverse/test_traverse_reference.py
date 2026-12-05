@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from refdata import ReferenceBlackOil, load_reference, tolerance
+from refdata import PATTERNS, ReferenceBlackOil, load_reference, tolerance
 from rodlift import units as u
 from rodlift.exceptions import RodliftWarning
 from rodlift.pvt import Correlations, Separator
@@ -90,11 +90,13 @@ def test_traverse_matches_reference(case: dict[str, Any]) -> None:
         # it reached the end barely above atmospheric.
         assert r.status == "below_atmospheric" or r.end_pressure < 3 * u.P_STANDARD
     n = min(len(nodes), len(r.pressure))
+    # The reference lists its nodes as it marches; the result runs from the inlet.
+    march = slice(None) if r.start == "inlet" else slice(None, None, -1)
     if n < 2:
         return
     rtol, atol = tolerance("traverse")
     p_ref = np.array([nd["p"] for nd in nodes[:n]]) + P_ATM
-    p_got = u.pa_to_psi(r.pressure[:n])
+    p_got = u.pa_to_psi(r.pressure[march][:n])
     # Pressure: relative to the total pressure change, so that accumulated float32
     # differences over the traverse are judged against the quantity of interest.
     dp_total = max(abs(p_ref[-1] - p_ref[0]), 1.0)
@@ -103,10 +105,12 @@ def test_traverse_matches_reference(case: dict[str, Any]) -> None:
         f"pressure: max error {err.max():.4g} psi of total change {dp_total:.4g} psi"
     )
     t_ref = np.array([nd["t"] for nd in nodes[:n]])
-    np.testing.assert_allclose(u.k_to_degf(r.temperature[:n]), t_ref, atol=1e-3, err_msg="T")
+    np.testing.assert_allclose(u.k_to_degf(r.temperature[march][:n]), t_ref, atol=1e-3, err_msg="T")
     hl_ref = np.array([nd["hl"] for nd in nodes[1:n]])
-    np.testing.assert_allclose(r.holdup[: n - 1], hl_ref, atol=50 * rtol, err_msg="holdup")
+    np.testing.assert_allclose(r.holdup[march][: n - 1], hl_ref, atol=50 * rtol, err_msg="holdup")
     assert r.pattern is not None
     pat_ref = [nd["pattern"] for nd in nodes[1:n]]
-    mismatched = sum(int(a) != b for a, b in zip(r.pattern[: n - 1], pat_ref, strict=True))
+    mismatched = sum(
+        a is not PATTERNS[b] for a, b in zip(r.pattern[march][: n - 1], pat_ref, strict=True)
+    )
     assert mismatched <= 1, f"flow pattern differs in {mismatched} segments"

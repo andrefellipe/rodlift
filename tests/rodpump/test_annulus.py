@@ -28,7 +28,7 @@ WATER = 998.8  # kg/m³: Takacs' 0.433 psi/ft water gradient
 
 
 def gas_dp_psi(
-    p_psia: float, h_ft: float, sg: float, t0_f: float, t1_f: float, steps: int = 20
+    p_psia: float, h_ft: float, sg: float, t0_f: float, t1_f: float, segments: int = 20
 ) -> float:
     p = gas_column_pressure(
         p_psia * PSI,
@@ -36,7 +36,7 @@ def gas_dp_psi(
         sg,
         surface_temperature=F(t0_f),
         bottom_temperature=F(t1_f),
-        steps=steps,
+        segments=segments,
     )
     return float(p) / PSI - p_psia
 
@@ -49,10 +49,10 @@ def test_takacs_examples_2_10_and_2_11() -> None:
     steps): 332.5 psia. rodlift uses the Dranchuk & Abou-Kassem z-factor (z = 0.954 at the
     average conditions), within 0.2 psi.
     """
-    assert gas_dp_psi(300.0, 4500.0, 0.7, 100.0, 180.0, steps=1) + 300 == pytest.approx(
+    assert gas_dp_psi(300.0, 4500.0, 0.7, 100.0, 180.0, segments=1) + 300 == pytest.approx(
         332.7, abs=0.25
     )
-    assert gas_dp_psi(300.0, 4500.0, 0.7, 100.0, 180.0, steps=10) + 300 == pytest.approx(
+    assert gas_dp_psi(300.0, 4500.0, 0.7, 100.0, 180.0, segments=10) + 300 == pytest.approx(
         332.5, abs=0.1
     )
 
@@ -84,10 +84,10 @@ def test_gas_column_identities() -> None:
     )
     # Converges with the number of steps; ideal-gas limit at low pressure is barometric.
     a = gas_column_pressure(
-        p0, 1500.0, 0.7, surface_temperature=320.0, bottom_temperature=320.0, steps=40
+        p0, 1500.0, 0.7, surface_temperature=320.0, bottom_temperature=320.0, segments=40
     )
     b = gas_column_pressure(
-        p0, 1500.0, 0.7, surface_temperature=320.0, bottom_temperature=320.0, steps=80
+        p0, 1500.0, 0.7, surface_temperature=320.0, bottom_temperature=320.0, segments=80
     )
     assert a == pytest.approx(b, rel=1e-8)
     low = gas_column_pressure(
@@ -271,7 +271,7 @@ def test_intake_identities() -> None:
     assert pumped_off.intake_pressure == pumped_off.fluid_level_pressure
     assert math.isnan(pumped_off.gradient_correction)
     gas_only = gas_column_pressure(
-        1.0e6, 1500.0, 0.7, surface_temperature=300.0, bottom_temperature=340.0, steps=50
+        1.0e6, 1500.0, 0.7, surface_temperature=300.0, bottom_temperature=340.0, segments=50
     )
     assert pumped_off.intake_pressure == pytest.approx(gas_only, rel=1e-9)
     with pytest.raises(ValueError, match="needs tubing_outer_diameter"):
@@ -295,7 +295,7 @@ def test_intake_pressure_properties(pc: float, dpc: float, level: float, q: floa
         "pump_temperature": 340.0,
         "tubing_outer_diameter": 2.875 * IN,
         "casing_inner_diameter": 6.276 * IN,
-        "steps": 20,
+        "segments": 20,
     }
     base = pump_intake_pressure(pc, level, 1500.0, annular_gas_rate=q, **kw)  # type: ignore[arg-type]
     higher = pump_intake_pressure(pc + dpc, level, 1500.0, annular_gas_rate=q, **kw)  # type: ignore[arg-type]
@@ -313,9 +313,9 @@ def test_intake_pressure_properties(pc: float, dpc: float, level: float, q: floa
 
 
 def test_input_checks() -> None:
-    with pytest.raises(ValueError, match="steps"):
+    with pytest.raises(ValueError, match="segments"):
         gas_column_pressure(
-            1e6, 500.0, 0.7, surface_temperature=300.0, bottom_temperature=320.0, steps=0
+            1e6, 500.0, 0.7, surface_temperature=300.0, bottom_temperature=320.0, segments=0
         )
     flow = {"tubing_outer_diameter": 0.073, "casing_inner_diameter": 0.15, **AIR_WATER}
     with pytest.raises(ValueError, match="superficial velocities"):
@@ -331,8 +331,8 @@ def test_input_checks() -> None:
             pump_intake_pressure(**{**well, **bad})
     with pytest.raises(ValueError, match="liquid_density > 0"):
         pump_intake_pressure(**{**well, "annular_gas_rate": -1.0})
-    with pytest.raises(ValueError, match="steps"):
-        pump_intake_pressure(**well, steps=0)
+    with pytest.raises(ValueError, match="segments"):
+        pump_intake_pressure(**well, segments=0)
     with pytest.raises(ValueError, match="needs tubing_outer_diameter"):
         pump_intake_pressure(**well, annular_gas_rate=1e-3)
     with pytest.raises(ValueError, match="tubing_outer_diameter < casing_inner_diameter"):
@@ -365,7 +365,7 @@ def test_annulus_gas_is_checked_once_at_the_line_of_the_caller() -> None:
         "annular_gas_rate": 0.05, "tubing_outer_diameter": 0.073, "casing_inner_diameter": 0.15,
     }  # fmt: skip
     with pytest.warns(CorrelationRangeWarning, match=r"gravity of 0\.149, below that of") as record:
-        p = gas_column_pressure(2e6, 1000.0, 0.56, y_co2=0.3, steps=20, **column)
+        p = gas_column_pressure(2e6, 1000.0, 0.56, y_co2=0.3, segments=20, **column)
     assert [w.filename for w in record] == [__file__]
     assert float(p) == pytest.approx(2.1254e6, rel=1e-4)  # the value is as before
     with pytest.warns(CorrelationRangeWarning, match="hydrocarbon part of the gas") as record:

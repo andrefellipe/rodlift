@@ -97,6 +97,7 @@ result = pressure_traverse(
 )
 result.end_pressure   # pressão de fluxo no fundo do poço, Pa
 result.holdup         # holdup de líquido em cada segmento
+result.pressure       # Pa nas extremidades dos segmentos, da entrada (fundo) à saída (cabeça)
 ```
 
 ## Uma simulação de bombeio mecânico
@@ -368,7 +369,7 @@ well = Pipe.vertical_well(depth=2000.0, diameter=2.441 * IN)
 oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
 outflow = tubing_outflow(
     well, oil, wellhead_pressure=1.0e6,
-    bottom_temperature=360.0, surface_temperature=300.0,
+    bottomhole_temperature=360.0, surface_temperature=300.0,
 )
 r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
 r.status                         # "ok": as duas curvas se encontram nesta vazão

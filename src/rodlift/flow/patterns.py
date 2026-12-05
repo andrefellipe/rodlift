@@ -59,9 +59,9 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import IntEnum
 from typing import Final, NamedTuple
 
+from rodlift._deprecate import FormerIntEnum
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import fanning_friction_factor, smooth_pipe_fanning
 from rodlift.flow.state import FlowState
@@ -89,19 +89,19 @@ _DOWNWARD_HORIZONTAL_LIMIT: Final = -10.0
 _SHELTERING: Final = 0.01
 
 
-class FlowPattern(IntEnum):
+class FlowPattern(FormerIntEnum, since="0.6.0", removal="2.0"):
     """Flow pattern predicted by the mechanistic map."""
 
-    SINGLE_PHASE = 0
+    SINGLE_PHASE = "single_phase"
     """Liquid or gas only (no-slip holdup ≤ 0.001 or ≥ 0.999)."""
-    STRATIFIED_SMOOTH = 1
-    STRATIFIED_WAVY = 2
-    ANNULAR = 3
+    STRATIFIED_SMOOTH = "stratified_smooth"
+    STRATIFIED_WAVY = "stratified_wavy"
+    ANNULAR = "annular"
     """Annular or annular-mist flow."""
-    SLUG = 4
+    SLUG = "slug"
     """Slug (intermittent) flow, including elongated bubbles and churn flow."""
-    DISPERSED_BUBBLE = 5
-    BUBBLE = 6
+    DISPERSED_BUBBLE = "dispersed_bubble"
+    BUBBLE = "bubble"
 
 
 @dataclass(frozen=True, slots=True)

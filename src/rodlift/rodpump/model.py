@@ -10,13 +10,14 @@ References
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Final, overload
 
 import numpy as np
 
+from rodlift._deprecate import renamed_field, warn_deprecated
 from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import require_finite
 from rodlift.exceptions import InvalidInputError
@@ -191,12 +192,51 @@ _CONV_A = (0.0078489, 0.012368, -0.017086, -0.002505, -0.000555, -0.000123)
 _CONV_B = (0.4973054, 0.0630766, 0.0071585, 0.0014288, -0.000832, -0.000070)
 _CONV_C0 = 0.5314016
 
-CONVENTIONAL_UNIT_AVERAGE: Final[Mapping[str, object]] = MappingProxyType(
-    {"a": _CONV_A, "b": _CONV_B, "c0": _CONV_C0}
+_COEFFICIENT_NAMES: Final[Mapping[str, str]] = MappingProxyType(
+    {"a": "cosine_coefficients", "b": "sine_coefficients", "c0": "position_offset"}
 )
-"""Default Fourier coefficients of :class:`SurfaceMotion`: the average set for
-conventional (Class I) pumping units of Laine, Cole & Jennings [LaineColeJennings1989]_
-(summary table of average Fourier coefficients)."""
+"""Names of the coefficients of :class:`SurfaceMotion` up to 0.5.0, and their names now."""
+
+
+class _Coefficients(Mapping[str, Any]):
+    """A set of coefficients under the field names of :class:`SurfaceMotion`.
+
+    A key of 0.5.0 (``"a"``, ``"b"``, ``"c0"``) is still found, with a warning; the
+    keys listed are the current ones, so that ``SurfaceMotion(**coefficients)`` is silent.
+    """
+
+    def __init__(self, values: Mapping[str, Any]) -> None:
+        self._values = MappingProxyType(dict(values))
+
+    def __getitem__(self, key: str) -> Any:
+        if key in _COEFFICIENT_NAMES:
+            new = _COEFFICIENT_NAMES[key]
+            warn_deprecated(
+                f"the key {key!r} of the coefficients", f"use {new!r}", since="0.6.0", removal="2.0"
+            )
+            return self._values[new]
+        return self._values[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._values)
+
+    def __len__(self) -> int:
+        return len(self._values)
+
+    def __repr__(self) -> str:
+        return repr(dict(self._values))
+
+
+CONVENTIONAL_UNIT_AVERAGE: Final[Mapping[str, Any]] = _Coefficients(
+    {
+        "cosine_coefficients": _CONV_A,
+        "sine_coefficients": _CONV_B,
+        "position_offset": _CONV_C0,
+    }
+)
+"""Default Fourier coefficients of :class:`SurfaceMotion`, under its field names: the
+average set for conventional (Class I) pumping units of Laine, Cole & Jennings
+[LaineColeJennings1989]_ (summary table of average Fourier coefficients)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -222,10 +262,12 @@ class SurfaceMotion:
         Polished-rod stroke, m.
     strokes_per_minute
         Pumping speed, strokes per minute.
-    a, b
-        Fourier coefficients (equal length).
-    c0
-        Position offset so that the stroke starts at the bottom.
+    cosine_coefficients, sine_coefficients
+        Fourier coefficients ``aₙ`` and ``bₙ`` of the normalised velocity, dimensionless
+        (equal length).
+    position_offset
+        The offset ``c₀`` of the position, as a fraction of the stroke, that puts the
+        bottom of the stroke at zero.
 
     Examples
     --------
@@ -245,17 +287,18 @@ class SurfaceMotion:
 
     stroke_length: float
     strokes_per_minute: float
-    a: tuple[float, ...] = field(default=_CONV_A)
-    b: tuple[float, ...] = field(default=_CONV_B)
-    c0: float = _CONV_C0
+    cosine_coefficients: tuple[float, ...] = field(default=_CONV_A)
+    sine_coefficients: tuple[float, ...] = field(default=_CONV_B)
+    position_offset: float = _CONV_C0
 
     def __post_init__(self) -> None:
         require_finite("stroke_length", self.stroke_length, positive=True)
         require_finite("strokes_per_minute", self.strokes_per_minute, positive=True)
-        if not all(math.isfinite(c) for c in (*self.a, *self.b, self.c0)):
+        coefficients = (*self.cosine_coefficients, *self.sine_coefficients, self.position_offset)
+        if not all(math.isfinite(c) for c in coefficients):
             msg = "Fourier coefficients must be finite"
             raise InvalidInputError(msg)
-        if len(self.a) != len(self.b):
+        if len(self.cosine_coefficients) != len(self.sine_coefficients):
             msg = "Fourier coefficient lists must have equal length"
             raise InvalidInputError(msg)
 
@@ -273,7 +316,7 @@ class SurfaceMotion:
         Returns
         -------
         SurfaceMotion
-            Motion with the single harmonic ``a = (0,)``, ``b = (0.5,)`` and ``c0 = 0.5``.
+            Motion with the single harmonic ``a₁ = 0``, ``b₁ = 0.5`` and the offset ``c₀ = 0.5``.
 
         Examples
         --------
@@ -290,9 +333,9 @@ class SurfaceMotion:
         return cls(
             stroke_length=stroke_length,
             strokes_per_minute=strokes_per_minute,
-            a=(0.0,),
-            b=(0.5,),
-            c0=0.5,
+            cosine_coefficients=(0.0,),
+            sine_coefficients=(0.5,),
+            position_offset=0.5,
         )
 
     @property
@@ -314,7 +357,9 @@ class SurfaceMotion:
         t: Any = float(x) if x.ndim == 0 else x
         cos: Callable[[Any], Any] = math.cos if x.ndim == 0 else np.cos
         sin: Callable[[Any], Any] = math.sin if x.ndim == 0 else np.sin
-        terms = enumerate(zip(self.a, self.b, strict=True), start=1)
+        terms = enumerate(
+            zip(self.cosine_coefficients, self.sine_coefficients, strict=True), start=1
+        )
         if integral:
             total = sum(bn / n * cos(n * t) - an / n * sin(n * t) for n, (an, bn) in terms)
         else:
@@ -380,6 +425,11 @@ class SurfaceMotion:
         -------
         float or ndarray
             Height of the polished rod above the bottom of the stroke, m (upward
-            positive; 0 at ``theta = 0`` when ``c0`` is chosen accordingly).
+            positive; 0 at ``theta = 0`` when ``position_offset`` is chosen accordingly).
         """
-        return self.stroke_length * (self.c0 - self._series(theta, integral=True))
+        return self.stroke_length * (self.position_offset - self._series(theta, integral=True))
+
+
+renamed_field(SurfaceMotion, "a", "cosine_coefficients", since="0.6.0", removal="2.0")
+renamed_field(SurfaceMotion, "b", "sine_coefficients", since="0.6.0", removal="2.0")
+renamed_field(SurfaceMotion, "c0", "position_offset", since="0.6.0", removal="2.0")

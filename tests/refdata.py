@@ -16,9 +16,16 @@ import numpy.typing as npt
 from rodlift import units
 from rodlift._typing import ArrayLike, FloatArray, as_array, to_output
 from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.flow import FlowRegime
+from rodlift.flow.patterns import FlowPattern
 from rodlift.pvt import BlackOil, FluidProperties, oil
 
 REFERENCE_DIR = Path(__file__).parent / "reference"
+
+PATTERNS = tuple(FlowPattern)
+"""The flow pattern of each number of the reference files (its place in the class)."""
+REGIMES = tuple(FlowRegime)
+"""The flow regime of each number that the classes had up to 0.5.0."""
 
 
 @cache

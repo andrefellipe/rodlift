@@ -165,20 +165,21 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
         r.pump_position, out["pump_position"], rtol=0, atol=rtol * stroke + atol
     )
     np.testing.assert_allclose(r.pump_load, out["pump_load"], rtol=0, atol=rtol * load_scale)
-    # The envelope starts with the pump end, which the reference profile leaves out.
-    assert r.depth[0] > r.depth[1]
-    assert r.min_load[0] == pytest.approx(np.min(r.pump_load), rel=1e-9, abs=1e-6)
-    assert r.max_load[0] == pytest.approx(np.max(r.pump_load), rel=1e-9, abs=1e-6)
+    # The envelope runs from the surface down and ends with the pump end. The reference
+    # profile runs from the pump up and leaves the pump end out: ``[-2::-1]`` of ours.
+    assert r.depth[-1] > r.depth[-2]
+    assert r.min_load[-1] == pytest.approx(np.min(r.pump_load), rel=1e-9, abs=1e-6)
+    assert r.max_load[-1] == pytest.approx(np.max(r.pump_load), rel=1e-9, abs=1e-6)
     # Same points in both: the depths differ only by the single precision of the reference
     # data (about 0.1 mm at 2 km), so they get an absolute tolerance in metres.
-    np.testing.assert_allclose(r.depth[1:], out["depth"], rtol=0, atol=1e-3, err_msg="depth")
+    np.testing.assert_allclose(r.depth[-2::-1], out["depth"], rtol=0, atol=1e-3, err_msg="depth")
     for key in ("min_load", "max_load"):
-        np.testing.assert_allclose(getattr(r, key)[1:], out[key], rtol=0,
+        np.testing.assert_allclose(getattr(r, key)[-2::-1], out[key], rtol=0,
                                    atol=rtol * load_scale + atol, err_msg=key)  # fmt: skip
     for key in ("min_stress", "max_stress"):
         scale = float(np.max(np.abs(out["max_stress"])))
         np.testing.assert_allclose(
-            getattr(r, key)[1:], out[key], rtol=0, atol=rtol * scale, err_msg=key
+            getattr(r, key)[-2::-1], out[key], rtol=0, atol=rtol * scale, err_msg=key
         )
     # The smallest valve spacing of the last cycle, negative when the plunger passes the
     # standing valve (and then the distance passed). A minimum over the steps of a

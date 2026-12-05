@@ -111,12 +111,13 @@ class NodalResult:
     status: NodalStatus = "ok"
 
 
+@renamed_arguments(since="0.6.0", removal="2.0", bottom_temperature="bottomhole_temperature")
 def tubing_outflow(
     pipe: Pipe,
     fluid: BlackOil,
     *,
     wellhead_pressure: float,
-    bottom_temperature: float,
+    bottomhole_temperature: float,
     surface_temperature: float,
     method: CorrelationName = "hagedorn_brown_modified",
     segments: int | None = None,
@@ -136,7 +137,7 @@ def tubing_outflow(
         Produced black-oil fluid (GOR and water cut define the stream).
     wellhead_pressure
         Flowing wellhead pressure, Pa (absolute).
-    bottom_temperature, surface_temperature
+    bottomhole_temperature, surface_temperature
         Surrounding (geothermal) temperatures at the bottom of the well and at the
         wellhead, K.
     method
@@ -163,7 +164,7 @@ def tubing_outflow(
     >>> fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
     >>> outflow = tubing_outflow(
     ...     well, fluid, wellhead_pressure=1.5e6,
-    ...     bottom_temperature=units.degc_to_k(80), surface_temperature=units.degc_to_k(30),
+    ...     bottomhole_temperature=units.degc_to_k(80), surface_temperature=units.degc_to_k(30),
     ...     segments=40,
     ... )
     >>> round(float(outflow(300 / 86400)) / 1e6, 2)  # MPa at 300 m³/d
@@ -171,9 +172,11 @@ def tubing_outflow(
     """
     require_finite("wellhead_pressure", wellhead_pressure, positive=True)
     # Unit mistakes are reported once here; the traverses' own warnings are silenced.
-    check_pressure("wellhead_pressure", wellhead_pressure)
-    check_temperature("bottom_temperature", bottom_temperature)
-    check_temperature("surface_temperature", surface_temperature)
+    # One level more than usual: the decorator that still accepts ``bottom_temperature``
+    # is a frame of its own (until the warnings find the caller by themselves, #88).
+    check_pressure("wellhead_pressure", wellhead_pressure, stacklevel=4)
+    check_temperature("bottomhole_temperature", bottomhole_temperature, stacklevel=4)
+    check_temperature("surface_temperature", surface_temperature, stacklevel=4)
 
     def outflow(rate: float) -> float:
         with warnings.catch_warnings():
@@ -184,7 +187,7 @@ def tubing_outflow(
                 liquid_rate=rate,
                 pressure=wellhead_pressure,
                 start="outlet",
-                inlet_temperature=bottom_temperature,
+                inlet_temperature=bottomhole_temperature,
                 outlet_temperature=surface_temperature,
                 method=method,
                 segments=segments,
