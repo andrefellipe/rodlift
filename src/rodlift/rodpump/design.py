@@ -53,7 +53,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal, TypeAlias
 
@@ -63,6 +63,7 @@ from numpy.typing import NDArray
 from rodlift import units
 from rodlift._deprecate import (
     deprecated_names,
+    keyword_only_fields,
     renamed_arguments,
     renamed_attribute,
     renamed_field,
@@ -177,6 +178,7 @@ def goodman_allowable_stress(
     return to_output(sf * (t / k + m * s_min))
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class RodStringLoading:
     """Goodman check of a rod string, one entry per section (**top first**). SI units.
@@ -203,6 +205,7 @@ class RodStringLoading:
         the string is the hydrostatic pressure on the rod end and does not count.
     """
 
+    _: KW_ONLY
     top_depth: FloatArray
     max_stress: FloatArray
     min_stress: FloatArray
@@ -581,6 +584,7 @@ def parse_unit_designation(designation: str) -> UnitRating:
     )
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class PumpingUnitCheck:
     """Loading of a pumping unit relative to its ratings (percent where stated).
@@ -603,6 +607,7 @@ class PumpingUnitCheck:
         Pumping speed, percent of the lower of the two speeds (NaN without a speed).
     """
 
+    _: KW_ONLY
     torque_loading_percent: float
     structure_loading_percent: float
     stroke_loading_percent: float

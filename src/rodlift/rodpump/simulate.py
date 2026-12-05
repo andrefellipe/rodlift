@@ -55,14 +55,14 @@ import math
 import warnings
 from collections import deque
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from itertools import pairwise
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
 
 from rodlift import units
-from rodlift._deprecate import deprecated, renamed_arguments
+from rodlift._deprecate import deprecated, keyword_only_fields, renamed_arguments
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
@@ -95,6 +95,7 @@ _G: float = 9.80665
 _P_ATM: float = units.P_STANDARD
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class RodPumpResult:
     """Result of :func:`simulate` (last simulated cycle). SI units.
@@ -174,6 +175,7 @@ class RodPumpResult:
         it.
     """
 
+    _: KW_ONLY
     surface_position: FloatArray
     surface_load: FloatArray
     pump_position: FloatArray

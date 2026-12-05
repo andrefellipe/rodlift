@@ -123,7 +123,7 @@ def test_inputs_are_validated() -> None:
     with pytest.raises(ValueError, match="water_cut"):
         Rates.from_liquid(1e-3, water_cut=2.0)
     with pytest.raises(ValueError, match="inlet_temperature"):
-        TemperatureProfile(-5.0, 300.0, 100.0)
+        TemperatureProfile(inlet_temperature=-5.0, outlet_temperature=300.0, length=100.0)
     with pytest.raises(ValueError, match="vsg"):
         flanigan_factor(-1.0)
     with pytest.raises(ValueError, match="mass_rate"):

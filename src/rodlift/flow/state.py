@@ -10,9 +10,9 @@ a positive friction term always opposes the flow.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 
-from rodlift._deprecate import FormerIntEnum
+from rodlift._deprecate import FormerIntEnum, keyword_only_fields
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
@@ -217,6 +217,7 @@ class FlowState:
         return self.rho_g * self.vsg * self.area
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class GradientResult:
     """Pressure gradient and holdup returned by a flow correlation.
@@ -238,6 +239,7 @@ class GradientResult:
         the segment ends.
     """
 
+    _: KW_ONLY
     friction: float
     elevation: float
     acceleration: float

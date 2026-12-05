@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 from functools import lru_cache
 
+from rodlift._deprecate import keyword_only_after
 from rodlift._validate import as_sections, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import annulus_friction_geometry
@@ -154,7 +155,8 @@ class Pipe:
             raise InvalidInputError(msg)
 
     @classmethod
-    def vertical_well(cls, depth: float, diameter: float, roughness: float = 4.572e-5) -> Pipe:
+    @keyword_only_after(3, "roughness", since="0.6.0", removal="2.0")
+    def vertical_well(cls, depth: float, diameter: float, *, roughness: float = 4.572e-5) -> Pipe:
         """A vertical well of ``depth`` metres, flow upward.
 
         Parameters
@@ -190,11 +192,13 @@ class Pipe:
         )
 
     @classmethod
+    @keyword_only_after(4, "roughness", since="0.6.0", removal="2.0")
     def straight(
         cls,
         length: float,
         inclination: float,
         diameter: float,
+        *,
         roughness: float = 4.572e-5,
     ) -> Pipe:
         """A single straight section.

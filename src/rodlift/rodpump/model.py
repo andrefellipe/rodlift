@@ -11,13 +11,13 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 from types import MappingProxyType
 from typing import Any, Final, overload
 
 import numpy as np
 
-from rodlift._deprecate import renamed_field, warn_deprecated
+from rodlift._deprecate import keyword_only_fields, renamed_field, warn_deprecated
 from rodlift._typing import ArrayLike, FloatOrArray, as_array
 from rodlift._validate import as_sections, require_number
 from rodlift.exceptions import InvalidInputError
@@ -60,6 +60,7 @@ class RodSection:
         return math.pi * self.diameter**2 / 4.0
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class RodString:
     """A rod string of one or more sections, listed from the **surface down** to the pump.
@@ -83,6 +84,7 @@ class RodString:
     """
 
     sections: tuple[RodSection, ...]
+    _: KW_ONLY
     polished_rod_diameter: float
     density: float = _STEEL_RHO
     elastic_modulus: float = _STEEL_E

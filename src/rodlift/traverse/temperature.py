@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 from typing import Literal, TypeAlias
 
 from rodlift import units
-from rodlift._deprecate import keyword_only_after
+from rodlift._deprecate import keyword_only_after, keyword_only_fields
 from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.traverse.geometry import Pipe
@@ -123,6 +123,7 @@ def shiu_beggs_relaxation_distance(
     return float(a_ft * units.FT)
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class TemperatureProfile:
     """Surrounding and flowing temperatures as functions of distance from the pipe inlet.
@@ -192,6 +193,7 @@ class TemperatureProfile:
     58.57
     """
 
+    _: KW_ONLY
     inlet_temperature: float
     outlet_temperature: float
     length: float
@@ -272,11 +274,11 @@ class TemperatureProfile:
             The profile, with the ``length``, ``rise`` and ``sections`` of the pipe.
         """
         return cls(
-            inlet_temperature,
-            outlet_temperature,
-            pipe.length,
-            pipe.rise,
-            tuple(relaxation_distance)
+            inlet_temperature=inlet_temperature,
+            outlet_temperature=outlet_temperature,
+            length=pipe.length,
+            rise=pipe.rise,
+            relaxation_distance=tuple(relaxation_distance)
             if isinstance(relaxation_distance, Iterable)
             else relaxation_distance,
             sections=tuple((s.length, s.rise) for s in pipe.sections),

@@ -121,7 +121,9 @@ def reference_discharge_pressure(
     )
     depth = rods.length
     traverse = pressure_traverse(
-        Pipe.vertical_well(depth, tubing.inner_diameter - rods.sections[-1].diameter, 1.83e-4),
+        Pipe.vertical_well(
+            depth, tubing.inner_diameter - rods.sections[-1].diameter, roughness=1.83e-4
+        ),
         in_tubing,
         liquid_rate=apparent * (1.0 - float(alpha)),
         pressure=x["wellhead_p"],

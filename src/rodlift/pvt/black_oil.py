@@ -41,12 +41,13 @@ from __future__ import annotations
 
 import math
 import warnings
-from dataclasses import dataclass, field, fields
+from dataclasses import KW_ONLY, dataclass, field, fields
 from typing import Final
 
 import numpy as np
 
 from rodlift import units
+from rodlift._deprecate import keyword_only_fields
 from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
@@ -136,6 +137,7 @@ def _in_situ_density(
     return (WATER_DENSITY_STANDARD * sg + AIR_DENSITY_STANDARD * gas * gas_sg) / fvf
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class Correlations:
     """Choice of correlation for each black-oil property.
@@ -163,6 +165,7 @@ class Correlations:
         (:func:`rodlift.pvt.oil.undersaturated_oil_viscosity`).
     """
 
+    _: KW_ONLY
     solution_gor: _oil.SolutionGORMethod = "standing"
     oil_fvf: _oil.OilFVFMethod = "standing"
     oil_compressibility: _oil.OilCompressibilityMethod = "vazquez_beggs"
@@ -187,6 +190,7 @@ class Correlations:
             object.__setattr__(self, name, resolve(kind, getattr(self, name), literal))
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class PVTTable:
     """Laboratory PVT data used instead of the Rs and Bo correlations.
@@ -225,6 +229,7 @@ class PVTTable:
         Saturation pressure of the sample, Pa.
     """
 
+    _: KW_ONLY
     pressure: tuple[float, ...]
     rs: tuple[float, ...]
     bo: tuple[float, ...]
@@ -266,10 +271,11 @@ class PVTTable:
                 "whose volume factor falls with pressure: check the bubble point and the "
                 "rows, and give the table a row at the bubble point",
                 RodliftWarning,
-                stacklevel=3,
+                stacklevel=4,  # the wrapper that takes the fields by position is a frame
             )
 
 
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False)
 class FluidProperties:
     """Phase properties at one or more (pressure, temperature) states. SI units.
@@ -318,6 +324,7 @@ class FluidProperties:
         Free-gas density, kg/m³.
     """
 
+    _: KW_ONLY
     bubble_point: FloatOrArray
     rs: FloatOrArray
     bo: FloatOrArray
@@ -337,6 +344,11 @@ class FluidProperties:
     gas_density: FloatOrArray
 
 
+_PROPERTY_FIELDS: Final = tuple(f.name for f in fields(FluidProperties))
+"""The fields of :class:`FluidProperties`, in the order the path for one state computes them."""
+
+
+@keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
 class BlackOil:
     """A produced black-oil fluid.
@@ -431,6 +443,7 @@ class BlackOil:
     0.1
     """
 
+    _: KW_ONLY
     api: float
     gas_sg: float
     gor: float
@@ -467,7 +480,7 @@ class BlackOil:
         if self._produces_gas:
             composition = (as_array(x) for x in (self.gas_sg, *impurities))
             sg_hc = as_array(_gas._hydrocarbon_sg(*composition))
-            _gas._check_hydrocarbon_sg(sg_hc, stacklevel=4)
+            _gas._check_hydrocarbon_sg(sg_hc, stacklevel=5)
         self._check_viscosity_data()
         if self.pvt_table is not None:
             tab = self.pvt_table
@@ -478,7 +491,7 @@ class BlackOil:
                     f"the producing GOR is {self.gor:.6g} m³/m³; Rs is limited to the "
                     "range from 0 to the producing GOR",
                     RodliftWarning,
-                    stacklevel=3,
+                    stacklevel=4,
                 )
 
     def _check_viscosity_data(self) -> None:
@@ -901,7 +914,7 @@ class BlackOil:
                 return None
             for w in caught[: from_water if self.water_cut > 0.0 else from_oil]:
                 warnings.warn(w.message, w.category, stacklevel=3)
-        return FluidProperties(*values)
+        return FluidProperties(**dict(zip(_PROPERTY_FIELDS, values, strict=True)))
 
     def _single_saturation(self, p: float, t_f: float) -> tuple[float, float]:
         """Bubble point (Pa) and gas in solution on the saturation curve (m³/m³).

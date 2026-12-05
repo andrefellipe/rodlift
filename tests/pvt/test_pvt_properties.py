@@ -384,10 +384,10 @@ def _monotone_tables(draw: st.DrawFn) -> PVTTable:
         # With a bubble point below the last row, Bo rises above it: reported, and used.
         warnings.simplefilter("ignore", RodliftWarning)
         return PVTTable(
-            tuple(pressure.tolist()),
-            tuple(np.maximum(rs, 0.0).tolist()),
-            tuple(bo.tolist()),
-            bubble_point,
+            pressure=tuple(pressure.tolist()),
+            rs=tuple(np.maximum(rs, 0.0).tolist()),
+            bo=tuple(bo.tolist()),
+            bubble_point=bubble_point,
         )
 
 

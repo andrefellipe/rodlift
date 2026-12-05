@@ -184,12 +184,12 @@
     "critical_flow:bool"
    ],
    "init": [
-    "friction:POSITIONAL_OR_KEYWORD:float",
-    "elevation:POSITIONAL_OR_KEYWORD:float",
-    "acceleration:POSITIONAL_OR_KEYWORD:float",
-    "holdup:POSITIONAL_OR_KEYWORD:float",
-    "regime:POSITIONAL_OR_KEYWORD:FlowRegime=FlowRegime.UNKNOWN",
-    "critical_flow:POSITIONAL_OR_KEYWORD:bool=False"
+    "friction:KEYWORD_ONLY:float",
+    "elevation:KEYWORD_ONLY:float",
+    "acceleration:KEYWORD_ONLY:float",
+    "holdup:KEYWORD_ONLY:float",
+    "regime:KEYWORD_ONLY:FlowRegime=FlowRegime.UNKNOWN",
+    "critical_flow:KEYWORD_ONLY:bool=False"
    ],
    "members": {
     "total": "property -> float"
@@ -541,11 +541,11 @@
     "vsg_bubble:float"
    ],
    "init": [
-    "vsg_annular:POSITIONAL_OR_KEYWORD:float",
-    "vsg_annular_min:POSITIONAL_OR_KEYWORD:float",
-    "vsl_dispersed:POSITIONAL_OR_KEYWORD:float",
-    "vsg_dispersed:POSITIONAL_OR_KEYWORD:float",
-    "vsg_bubble:POSITIONAL_OR_KEYWORD:float"
+    "vsg_annular:KEYWORD_ONLY:float",
+    "vsg_annular_min:KEYWORD_ONLY:float",
+    "vsl_dispersed:KEYWORD_ONLY:float",
+    "vsg_dispersed:KEYWORD_ONLY:float",
+    "vsg_bubble:KEYWORD_ONLY:float"
    ],
    "members": {}
   },
@@ -658,12 +658,12 @@
     "critical_flow:bool"
    ],
    "init": [
-    "friction:POSITIONAL_OR_KEYWORD:float",
-    "elevation:POSITIONAL_OR_KEYWORD:float",
-    "acceleration:POSITIONAL_OR_KEYWORD:float",
-    "holdup:POSITIONAL_OR_KEYWORD:float",
-    "regime:POSITIONAL_OR_KEYWORD:FlowRegime=FlowRegime.UNKNOWN",
-    "critical_flow:POSITIONAL_OR_KEYWORD:bool=False"
+    "friction:KEYWORD_ONLY:float",
+    "elevation:KEYWORD_ONLY:float",
+    "acceleration:KEYWORD_ONLY:float",
+    "holdup:KEYWORD_ONLY:float",
+    "regime:KEYWORD_ONLY:FlowRegime=FlowRegime.UNKNOWN",
+    "critical_flow:KEYWORD_ONLY:bool=False"
    ],
    "members": {
     "total": "property -> float"
@@ -681,15 +681,15 @@
    "init": [
     "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
     "productivity_index:POSITIONAL_OR_KEYWORD:float",
-    "bubble_point:POSITIONAL_OR_KEYWORD:float",
-    "water_cut:POSITIONAL_OR_KEYWORD:float=0.0"
+    "bubble_point:KEYWORD_ONLY:float",
+    "water_cut:KEYWORD_ONLY:float=0.0"
    ],
    "members": {
     "bubble_point_rate": "property -> float",
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
-     "pressure:POSITIONAL_OR_KEYWORD:float",
+     "pressure:KEYWORD_ONLY:float",
      "bubble_point:KEYWORD_ONLY:float",
      "water_cut:KEYWORD_ONLY:float=0.0",
      "-> CompositeIPR"
@@ -716,20 +716,20 @@
    "init": [
     "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
     "max_rate:POSITIONAL_OR_KEYWORD:float",
-    "exponent:POSITIONAL_OR_KEYWORD:float=1.0"
+    "exponent:KEYWORD_ONLY:float=1.0"
    ],
    "members": {
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
-     "pressure:POSITIONAL_OR_KEYWORD:float",
+     "pressure:KEYWORD_ONLY:float",
      "exponent:KEYWORD_ONLY:float=1.0",
      "-> FetkovichIPR"
     ],
     "from_tests": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rates:POSITIONAL_OR_KEYWORD:Sequence[float]",
-     "pressures:POSITIONAL_OR_KEYWORD:Sequence[float]",
+     "pressures:KEYWORD_ONLY:Sequence[float]",
      "-> FetkovichIPR"
     ],
     "pressure": [
@@ -773,7 +773,7 @@
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
-     "pressure:POSITIONAL_OR_KEYWORD:float",
+     "pressure:KEYWORD_ONLY:float",
      "-> LinearIPR"
     ],
     "max_rate": "property -> float",
@@ -796,13 +796,13 @@
    "init": [
     "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
     "max_rate_undamaged:POSITIONAL_OR_KEYWORD:float",
-    "flow_efficiency:POSITIONAL_OR_KEYWORD:float=1.0"
+    "flow_efficiency:KEYWORD_ONLY:float=1.0"
    ],
    "members": {
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
-     "pressure:POSITIONAL_OR_KEYWORD:float",
+     "pressure:KEYWORD_ONLY:float",
      "flow_efficiency:KEYWORD_ONLY:float=1.0",
      "-> VogelIPR"
     ],
@@ -826,14 +826,14 @@
    "init": [
     "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
     "max_oil_rate:POSITIONAL_OR_KEYWORD:float",
-    "max_water_rate:POSITIONAL_OR_KEYWORD:float=0.0"
+    "max_water_rate:KEYWORD_ONLY:float=0.0"
    ],
    "members": {
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "oil_rate:POSITIONAL_OR_KEYWORD:float",
-     "water_rate:POSITIONAL_OR_KEYWORD:float",
-     "pressure:POSITIONAL_OR_KEYWORD:float",
+     "water_rate:KEYWORD_ONLY:float",
+     "pressure:KEYWORD_ONLY:float",
      "-> WigginsIPR"
     ],
     "max_rate": "property -> float",
@@ -874,9 +874,9 @@
     "status:NodalStatus"
    ],
    "init": [
-    "rate:POSITIONAL_OR_KEYWORD:float",
-    "pressure:POSITIONAL_OR_KEYWORD:float",
-    "status:POSITIONAL_OR_KEYWORD:NodalStatus='ok'"
+    "rate:KEYWORD_ONLY:float",
+    "pressure:KEYWORD_ONLY:float",
+    "status:KEYWORD_ONLY:NodalStatus='ok'"
    ],
    "members": {}
   },
@@ -910,12 +910,12 @@
     "status:OperatingPointStatus"
    ],
    "init": [
-    "rate:POSITIONAL_OR_KEYWORD:float",
-    "intake_pressure:POSITIONAL_OR_KEYWORD:float",
-    "bottomhole_pressure:POSITIONAL_OR_KEYWORD:float",
-    "slippage:POSITIONAL_OR_KEYWORD:float",
-    "pump:POSITIONAL_OR_KEYWORD:RodPumpResult",
-    "status:POSITIONAL_OR_KEYWORD:OperatingPointStatus='ok'"
+    "rate:KEYWORD_ONLY:float",
+    "intake_pressure:KEYWORD_ONLY:float",
+    "bottomhole_pressure:KEYWORD_ONLY:float",
+    "slippage:KEYWORD_ONLY:float",
+    "pump:KEYWORD_ONLY:RodPumpResult",
+    "status:KEYWORD_ONLY:OperatingPointStatus='ok'"
    ],
    "members": {}
   },
@@ -977,20 +977,20 @@
     "pvt_table:PVTTable | None"
    ],
    "init": [
-    "api:POSITIONAL_OR_KEYWORD:float",
-    "gas_sg:POSITIONAL_OR_KEYWORD:float",
-    "gor:POSITIONAL_OR_KEYWORD:float",
-    "water_cut:POSITIONAL_OR_KEYWORD:float=0.0",
-    "water_sg:POSITIONAL_OR_KEYWORD:float=1.07",
-    "y_n2:POSITIONAL_OR_KEYWORD:float=0.0",
-    "y_co2:POSITIONAL_OR_KEYWORD:float=0.0",
-    "y_h2s:POSITIONAL_OR_KEYWORD:float=0.0",
-    "separator:POSITIONAL_OR_KEYWORD:_oil.Separator=_HAS_DEFAULT_FACTORY_CLASS",
-    "correlations:POSITIONAL_OR_KEYWORD:Correlations=_HAS_DEFAULT_FACTORY_CLASS",
-    "pour_point:POSITIONAL_OR_KEYWORD:float | None=None",
-    "viscosity_reference:POSITIONAL_OR_KEYWORD:tuple[tuple[float, float], ...] | None=None",
-    "viscosity_reference_kinematic:POSITIONAL_OR_KEYWORD:bool=False",
-    "pvt_table:POSITIONAL_OR_KEYWORD:PVTTable | None=None"
+    "api:KEYWORD_ONLY:float",
+    "gas_sg:KEYWORD_ONLY:float",
+    "gor:KEYWORD_ONLY:float",
+    "water_cut:KEYWORD_ONLY:float=0.0",
+    "water_sg:KEYWORD_ONLY:float=1.07",
+    "y_n2:KEYWORD_ONLY:float=0.0",
+    "y_co2:KEYWORD_ONLY:float=0.0",
+    "y_h2s:KEYWORD_ONLY:float=0.0",
+    "separator:KEYWORD_ONLY:_oil.Separator=_HAS_DEFAULT_FACTORY_CLASS",
+    "correlations:KEYWORD_ONLY:Correlations=_HAS_DEFAULT_FACTORY_CLASS",
+    "pour_point:KEYWORD_ONLY:float | None=None",
+    "viscosity_reference:KEYWORD_ONLY:tuple[tuple[float, float], ...] | None=None",
+    "viscosity_reference_kinematic:KEYWORD_ONLY:bool=False",
+    "pvt_table:KEYWORD_ONLY:PVTTable | None=None"
    ],
    "members": {
     "bubble_point": [
@@ -1015,12 +1015,12 @@
     "undersaturated_oil_viscosity:_oil.UndersaturatedViscosityMethod"
    ],
    "init": [
-    "solution_gor:POSITIONAL_OR_KEYWORD:_oil.SolutionGORMethod='standing'",
-    "oil_fvf:POSITIONAL_OR_KEYWORD:_oil.OilFVFMethod='standing'",
-    "oil_compressibility:POSITIONAL_OR_KEYWORD:_oil.OilCompressibilityMethod='vazquez_beggs'",
-    "dead_oil_viscosity:POSITIONAL_OR_KEYWORD:_oil.DeadOilViscosityMethod='beggs_robinson'",
-    "live_oil_viscosity:POSITIONAL_OR_KEYWORD:_oil.LiveOilViscosityMethod='beggs_robinson'",
-    "undersaturated_oil_viscosity:POSITIONAL_OR_KEYWORD:_oil.UndersaturatedViscosityMethod='vazquez_beggs'"
+    "solution_gor:KEYWORD_ONLY:_oil.SolutionGORMethod='standing'",
+    "oil_fvf:KEYWORD_ONLY:_oil.OilFVFMethod='standing'",
+    "oil_compressibility:KEYWORD_ONLY:_oil.OilCompressibilityMethod='vazquez_beggs'",
+    "dead_oil_viscosity:KEYWORD_ONLY:_oil.DeadOilViscosityMethod='beggs_robinson'",
+    "live_oil_viscosity:KEYWORD_ONLY:_oil.LiveOilViscosityMethod='beggs_robinson'",
+    "undersaturated_oil_viscosity:KEYWORD_ONLY:_oil.UndersaturatedViscosityMethod='vazquez_beggs'"
    ],
    "members": {}
   },
@@ -1045,23 +1045,23 @@
     "gas_density:FloatOrArray"
    ],
    "init": [
-    "bubble_point:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "rs:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "bo:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "oil_compressibility:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "dead_oil_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "oil_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "oil_density:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "rw:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "bw:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "water_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "water_density:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "free_gas_sg:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "dissolved_gas_sg:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "z:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "bg:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "gas_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "gas_density:POSITIONAL_OR_KEYWORD:FloatOrArray"
+    "bubble_point:KEYWORD_ONLY:FloatOrArray",
+    "rs:KEYWORD_ONLY:FloatOrArray",
+    "bo:KEYWORD_ONLY:FloatOrArray",
+    "oil_compressibility:KEYWORD_ONLY:FloatOrArray",
+    "dead_oil_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "oil_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "oil_density:KEYWORD_ONLY:FloatOrArray",
+    "rw:KEYWORD_ONLY:FloatOrArray",
+    "bw:KEYWORD_ONLY:FloatOrArray",
+    "water_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "water_density:KEYWORD_ONLY:FloatOrArray",
+    "free_gas_sg:KEYWORD_ONLY:FloatOrArray",
+    "dissolved_gas_sg:KEYWORD_ONLY:FloatOrArray",
+    "z:KEYWORD_ONLY:FloatOrArray",
+    "bg:KEYWORD_ONLY:FloatOrArray",
+    "gas_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "gas_density:KEYWORD_ONLY:FloatOrArray"
    ],
    "members": {}
   },
@@ -1073,10 +1073,10 @@
     "bubble_point:float"
    ],
    "init": [
-    "pressure:POSITIONAL_OR_KEYWORD:tuple[float, ...]",
-    "rs:POSITIONAL_OR_KEYWORD:tuple[float, ...]",
-    "bo:POSITIONAL_OR_KEYWORD:tuple[float, ...]",
-    "bubble_point:POSITIONAL_OR_KEYWORD:float"
+    "pressure:KEYWORD_ONLY:tuple[float, ...]",
+    "rs:KEYWORD_ONLY:tuple[float, ...]",
+    "bo:KEYWORD_ONLY:tuple[float, ...]",
+    "bubble_point:KEYWORD_ONLY:float"
    ],
    "members": {}
   },
@@ -1116,20 +1116,20 @@
     "pvt_table:PVTTable | None"
    ],
    "init": [
-    "api:POSITIONAL_OR_KEYWORD:float",
-    "gas_sg:POSITIONAL_OR_KEYWORD:float",
-    "gor:POSITIONAL_OR_KEYWORD:float",
-    "water_cut:POSITIONAL_OR_KEYWORD:float=0.0",
-    "water_sg:POSITIONAL_OR_KEYWORD:float=1.07",
-    "y_n2:POSITIONAL_OR_KEYWORD:float=0.0",
-    "y_co2:POSITIONAL_OR_KEYWORD:float=0.0",
-    "y_h2s:POSITIONAL_OR_KEYWORD:float=0.0",
-    "separator:POSITIONAL_OR_KEYWORD:_oil.Separator=_HAS_DEFAULT_FACTORY_CLASS",
-    "correlations:POSITIONAL_OR_KEYWORD:Correlations=_HAS_DEFAULT_FACTORY_CLASS",
-    "pour_point:POSITIONAL_OR_KEYWORD:float | None=None",
-    "viscosity_reference:POSITIONAL_OR_KEYWORD:tuple[tuple[float, float], ...] | None=None",
-    "viscosity_reference_kinematic:POSITIONAL_OR_KEYWORD:bool=False",
-    "pvt_table:POSITIONAL_OR_KEYWORD:PVTTable | None=None"
+    "api:KEYWORD_ONLY:float",
+    "gas_sg:KEYWORD_ONLY:float",
+    "gor:KEYWORD_ONLY:float",
+    "water_cut:KEYWORD_ONLY:float=0.0",
+    "water_sg:KEYWORD_ONLY:float=1.07",
+    "y_n2:KEYWORD_ONLY:float=0.0",
+    "y_co2:KEYWORD_ONLY:float=0.0",
+    "y_h2s:KEYWORD_ONLY:float=0.0",
+    "separator:KEYWORD_ONLY:_oil.Separator=_HAS_DEFAULT_FACTORY_CLASS",
+    "correlations:KEYWORD_ONLY:Correlations=_HAS_DEFAULT_FACTORY_CLASS",
+    "pour_point:KEYWORD_ONLY:float | None=None",
+    "viscosity_reference:KEYWORD_ONLY:tuple[tuple[float, float], ...] | None=None",
+    "viscosity_reference_kinematic:KEYWORD_ONLY:bool=False",
+    "pvt_table:KEYWORD_ONLY:PVTTable | None=None"
    ],
    "members": {
     "bubble_point": [
@@ -1154,12 +1154,12 @@
     "undersaturated_oil_viscosity:_oil.UndersaturatedViscosityMethod"
    ],
    "init": [
-    "solution_gor:POSITIONAL_OR_KEYWORD:_oil.SolutionGORMethod='standing'",
-    "oil_fvf:POSITIONAL_OR_KEYWORD:_oil.OilFVFMethod='standing'",
-    "oil_compressibility:POSITIONAL_OR_KEYWORD:_oil.OilCompressibilityMethod='vazquez_beggs'",
-    "dead_oil_viscosity:POSITIONAL_OR_KEYWORD:_oil.DeadOilViscosityMethod='beggs_robinson'",
-    "live_oil_viscosity:POSITIONAL_OR_KEYWORD:_oil.LiveOilViscosityMethod='beggs_robinson'",
-    "undersaturated_oil_viscosity:POSITIONAL_OR_KEYWORD:_oil.UndersaturatedViscosityMethod='vazquez_beggs'"
+    "solution_gor:KEYWORD_ONLY:_oil.SolutionGORMethod='standing'",
+    "oil_fvf:KEYWORD_ONLY:_oil.OilFVFMethod='standing'",
+    "oil_compressibility:KEYWORD_ONLY:_oil.OilCompressibilityMethod='vazquez_beggs'",
+    "dead_oil_viscosity:KEYWORD_ONLY:_oil.DeadOilViscosityMethod='beggs_robinson'",
+    "live_oil_viscosity:KEYWORD_ONLY:_oil.LiveOilViscosityMethod='beggs_robinson'",
+    "undersaturated_oil_viscosity:KEYWORD_ONLY:_oil.UndersaturatedViscosityMethod='vazquez_beggs'"
    ],
    "members": {}
   },
@@ -1184,23 +1184,23 @@
     "gas_density:FloatOrArray"
    ],
    "init": [
-    "bubble_point:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "rs:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "bo:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "oil_compressibility:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "dead_oil_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "oil_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "oil_density:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "rw:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "bw:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "water_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "water_density:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "free_gas_sg:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "dissolved_gas_sg:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "z:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "bg:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "gas_viscosity:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "gas_density:POSITIONAL_OR_KEYWORD:FloatOrArray"
+    "bubble_point:KEYWORD_ONLY:FloatOrArray",
+    "rs:KEYWORD_ONLY:FloatOrArray",
+    "bo:KEYWORD_ONLY:FloatOrArray",
+    "oil_compressibility:KEYWORD_ONLY:FloatOrArray",
+    "dead_oil_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "oil_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "oil_density:KEYWORD_ONLY:FloatOrArray",
+    "rw:KEYWORD_ONLY:FloatOrArray",
+    "bw:KEYWORD_ONLY:FloatOrArray",
+    "water_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "water_density:KEYWORD_ONLY:FloatOrArray",
+    "free_gas_sg:KEYWORD_ONLY:FloatOrArray",
+    "dissolved_gas_sg:KEYWORD_ONLY:FloatOrArray",
+    "z:KEYWORD_ONLY:FloatOrArray",
+    "bg:KEYWORD_ONLY:FloatOrArray",
+    "gas_viscosity:KEYWORD_ONLY:FloatOrArray",
+    "gas_density:KEYWORD_ONLY:FloatOrArray"
    ],
    "members": {}
   },
@@ -1212,10 +1212,10 @@
     "bubble_point:float"
    ],
    "init": [
-    "pressure:POSITIONAL_OR_KEYWORD:tuple[float, ...]",
-    "rs:POSITIONAL_OR_KEYWORD:tuple[float, ...]",
-    "bo:POSITIONAL_OR_KEYWORD:tuple[float, ...]",
-    "bubble_point:POSITIONAL_OR_KEYWORD:float"
+    "pressure:KEYWORD_ONLY:tuple[float, ...]",
+    "rs:KEYWORD_ONLY:tuple[float, ...]",
+    "bo:KEYWORD_ONLY:tuple[float, ...]",
+    "bubble_point:KEYWORD_ONLY:float"
    ],
    "members": {}
   },
@@ -1508,9 +1508,9 @@
     "gradient_correction:float"
    ],
    "init": [
-    "intake_pressure:POSITIONAL_OR_KEYWORD:float",
-    "fluid_level_pressure:POSITIONAL_OR_KEYWORD:float",
-    "gradient_correction:POSITIONAL_OR_KEYWORD:float"
+    "intake_pressure:KEYWORD_ONLY:float",
+    "fluid_level_pressure:KEYWORD_ONLY:float",
+    "gradient_correction:KEYWORD_ONLY:float"
    ],
    "members": {}
   },
@@ -1564,17 +1564,17 @@
     "min_effective_load:FloatArray | None"
    ],
    "init": [
-    "pump_position:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pump_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "depth:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "damping_coefficient:POSITIONAL_OR_KEYWORD:float",
-    "polished_rod_power:POSITIONAL_OR_KEYWORD:float",
-    "pump_power:POSITIONAL_OR_KEYWORD:float",
-    "min_effective_load:POSITIONAL_OR_KEYWORD:FloatArray | None=None"
+    "pump_position:KEYWORD_ONLY:FloatArray",
+    "pump_load:KEYWORD_ONLY:FloatArray",
+    "depth:KEYWORD_ONLY:FloatArray",
+    "min_load:KEYWORD_ONLY:FloatArray",
+    "max_load:KEYWORD_ONLY:FloatArray",
+    "min_stress:KEYWORD_ONLY:FloatArray",
+    "max_stress:KEYWORD_ONLY:FloatArray",
+    "damping_coefficient:KEYWORD_ONLY:float",
+    "polished_rod_power:KEYWORD_ONLY:float",
+    "pump_power:KEYWORD_ONLY:float",
+    "min_effective_load:KEYWORD_ONLY:FloatArray | None=None"
    ],
    "members": {
     "pump_stroke": "property -> float"
@@ -1683,12 +1683,12 @@
     "speed_loading_percent:float"
    ],
    "init": [
-    "torque_loading_percent:POSITIONAL_OR_KEYWORD:float",
-    "structure_loading_percent:POSITIONAL_OR_KEYWORD:float",
-    "stroke_loading_percent:POSITIONAL_OR_KEYWORD:float",
-    "critical_speed:POSITIONAL_OR_KEYWORD:float",
-    "rating_speed:POSITIONAL_OR_KEYWORD:float",
-    "speed_loading_percent:POSITIONAL_OR_KEYWORD:float"
+    "torque_loading_percent:KEYWORD_ONLY:float",
+    "structure_loading_percent:KEYWORD_ONLY:float",
+    "stroke_loading_percent:KEYWORD_ONLY:float",
+    "critical_speed:KEYWORD_ONLY:float",
+    "rating_speed:KEYWORD_ONLY:float",
+    "speed_loading_percent:KEYWORD_ONLY:float"
    ],
    "members": {
     "ok": "property -> bool"
@@ -1716,23 +1716,23 @@
     "effective_pump_stroke:float"
    ],
    "init": [
-    "surface_position:POSITIONAL_OR_KEYWORD:FloatArray",
-    "surface_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pump_position:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pump_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "depth:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_valve_spacing:POSITIONAL_OR_KEYWORD:float",
-    "pump_displacement:POSITIONAL_OR_KEYWORD:float",
-    "liquid_rate:POSITIONAL_OR_KEYWORD:float",
-    "discharge_pressure:POSITIONAL_OR_KEYWORD:float",
-    "status:POSITIONAL_OR_KEYWORD:RodPumpStatus='ok'",
-    "min_effective_load:POSITIONAL_OR_KEYWORD:FloatArray | None=None",
-    "pump_stroke:POSITIONAL_OR_KEYWORD:float=nan",
-    "effective_pump_stroke:POSITIONAL_OR_KEYWORD:float=nan"
+    "surface_position:KEYWORD_ONLY:FloatArray",
+    "surface_load:KEYWORD_ONLY:FloatArray",
+    "pump_position:KEYWORD_ONLY:FloatArray",
+    "pump_load:KEYWORD_ONLY:FloatArray",
+    "depth:KEYWORD_ONLY:FloatArray",
+    "min_load:KEYWORD_ONLY:FloatArray",
+    "max_load:KEYWORD_ONLY:FloatArray",
+    "min_stress:KEYWORD_ONLY:FloatArray",
+    "max_stress:KEYWORD_ONLY:FloatArray",
+    "min_valve_spacing:KEYWORD_ONLY:float",
+    "pump_displacement:KEYWORD_ONLY:float",
+    "liquid_rate:KEYWORD_ONLY:float",
+    "discharge_pressure:KEYWORD_ONLY:float",
+    "status:KEYWORD_ONLY:RodPumpStatus='ok'",
+    "min_effective_load:KEYWORD_ONLY:FloatArray | None=None",
+    "pump_stroke:KEYWORD_ONLY:float=nan",
+    "effective_pump_stroke:KEYWORD_ONLY:float=nan"
    ],
    "members": {
     "minimum_polished_rod_load": "property -> float",
@@ -1771,10 +1771,10 @@
    ],
    "init": [
     "sections:POSITIONAL_OR_KEYWORD:tuple[RodSection, ...]",
-    "polished_rod_diameter:POSITIONAL_OR_KEYWORD:float",
-    "density:POSITIONAL_OR_KEYWORD:float=7850.0",
-    "elastic_modulus:POSITIONAL_OR_KEYWORD:float=206842718795.0508",
-    "weight_factor:POSITIONAL_OR_KEYWORD:float=1.0868"
+    "polished_rod_diameter:KEYWORD_ONLY:float",
+    "density:KEYWORD_ONLY:float=7850.0",
+    "elastic_modulus:KEYWORD_ONLY:float=206842718795.0508",
+    "weight_factor:KEYWORD_ONLY:float=1.0868"
    ],
    "members": {
     "length": "property -> float",
@@ -1792,13 +1792,13 @@
     "in_compression:tuple[bool, ...]"
    ],
    "init": [
-    "top_depth:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "allowable_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "loading_percent:POSITIONAL_OR_KEYWORD:FloatArray",
-    "actual_service_factor:POSITIONAL_OR_KEYWORD:FloatArray",
-    "in_compression:POSITIONAL_OR_KEYWORD:tuple[bool, ...]"
+    "top_depth:KEYWORD_ONLY:FloatArray",
+    "max_stress:KEYWORD_ONLY:FloatArray",
+    "min_stress:KEYWORD_ONLY:FloatArray",
+    "allowable_stress:KEYWORD_ONLY:FloatArray",
+    "loading_percent:KEYWORD_ONLY:FloatArray",
+    "actual_service_factor:KEYWORD_ONLY:FloatArray",
+    "in_compression:KEYWORD_ONLY:tuple[bool, ...]"
    ],
    "members": {
     "ok": "property -> bool",
@@ -1866,14 +1866,14 @@
     "cyclic_load_factor:float"
    ],
    "init": [
-    "theta:POSITIONAL_OR_KEYWORD:FloatArray",
-    "rod:POSITIONAL_OR_KEYWORD:FloatArray",
-    "counterbalance:POSITIONAL_OR_KEYWORD:FloatArray",
-    "articulating:POSITIONAL_OR_KEYWORD:FloatArray",
-    "net:POSITIONAL_OR_KEYWORD:FloatArray",
-    "peak:POSITIONAL_OR_KEYWORD:float",
-    "minimum:POSITIONAL_OR_KEYWORD:float",
-    "cyclic_load_factor:POSITIONAL_OR_KEYWORD:float"
+    "theta:KEYWORD_ONLY:FloatArray",
+    "rod:KEYWORD_ONLY:FloatArray",
+    "counterbalance:KEYWORD_ONLY:FloatArray",
+    "articulating:KEYWORD_ONLY:FloatArray",
+    "net:KEYWORD_ONLY:FloatArray",
+    "peak:KEYWORD_ONLY:float",
+    "minimum:KEYWORD_ONLY:float",
+    "cyclic_load_factor:KEYWORD_ONLY:float"
    ],
    "members": {}
   },
@@ -1885,10 +1885,10 @@
     "net:FloatOrArray"
    ],
    "init": [
-    "rod:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "counterbalance:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "articulating:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "net:POSITIONAL_OR_KEYWORD:FloatOrArray"
+    "rod:KEYWORD_ONLY:FloatOrArray",
+    "counterbalance:KEYWORD_ONLY:FloatOrArray",
+    "articulating:KEYWORD_ONLY:FloatOrArray",
+    "net:KEYWORD_ONLY:FloatOrArray"
    ],
    "members": {}
   },
@@ -2202,9 +2202,9 @@
     "gradient_correction:float"
    ],
    "init": [
-    "intake_pressure:POSITIONAL_OR_KEYWORD:float",
-    "fluid_level_pressure:POSITIONAL_OR_KEYWORD:float",
-    "gradient_correction:POSITIONAL_OR_KEYWORD:float"
+    "intake_pressure:KEYWORD_ONLY:float",
+    "fluid_level_pressure:KEYWORD_ONLY:float",
+    "gradient_correction:KEYWORD_ONLY:float"
    ],
    "members": {}
   },
@@ -2301,12 +2301,12 @@
     "speed_loading_percent:float"
    ],
    "init": [
-    "torque_loading_percent:POSITIONAL_OR_KEYWORD:float",
-    "structure_loading_percent:POSITIONAL_OR_KEYWORD:float",
-    "stroke_loading_percent:POSITIONAL_OR_KEYWORD:float",
-    "critical_speed:POSITIONAL_OR_KEYWORD:float",
-    "rating_speed:POSITIONAL_OR_KEYWORD:float",
-    "speed_loading_percent:POSITIONAL_OR_KEYWORD:float"
+    "torque_loading_percent:KEYWORD_ONLY:float",
+    "structure_loading_percent:KEYWORD_ONLY:float",
+    "stroke_loading_percent:KEYWORD_ONLY:float",
+    "critical_speed:KEYWORD_ONLY:float",
+    "rating_speed:KEYWORD_ONLY:float",
+    "speed_loading_percent:KEYWORD_ONLY:float"
    ],
    "members": {
     "ok": "property -> bool"
@@ -2324,13 +2324,13 @@
     "in_compression:tuple[bool, ...]"
    ],
    "init": [
-    "top_depth:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "allowable_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "loading_percent:POSITIONAL_OR_KEYWORD:FloatArray",
-    "actual_service_factor:POSITIONAL_OR_KEYWORD:FloatArray",
-    "in_compression:POSITIONAL_OR_KEYWORD:tuple[bool, ...]"
+    "top_depth:KEYWORD_ONLY:FloatArray",
+    "max_stress:KEYWORD_ONLY:FloatArray",
+    "min_stress:KEYWORD_ONLY:FloatArray",
+    "allowable_stress:KEYWORD_ONLY:FloatArray",
+    "loading_percent:KEYWORD_ONLY:FloatArray",
+    "actual_service_factor:KEYWORD_ONLY:FloatArray",
+    "in_compression:KEYWORD_ONLY:tuple[bool, ...]"
    ],
    "members": {
     "ok": "property -> bool",
@@ -2421,17 +2421,17 @@
     "min_effective_load:FloatArray | None"
    ],
    "init": [
-    "pump_position:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pump_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "depth:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "damping_coefficient:POSITIONAL_OR_KEYWORD:float",
-    "polished_rod_power:POSITIONAL_OR_KEYWORD:float",
-    "pump_power:POSITIONAL_OR_KEYWORD:float",
-    "min_effective_load:POSITIONAL_OR_KEYWORD:FloatArray | None=None"
+    "pump_position:KEYWORD_ONLY:FloatArray",
+    "pump_load:KEYWORD_ONLY:FloatArray",
+    "depth:KEYWORD_ONLY:FloatArray",
+    "min_load:KEYWORD_ONLY:FloatArray",
+    "max_load:KEYWORD_ONLY:FloatArray",
+    "min_stress:KEYWORD_ONLY:FloatArray",
+    "max_stress:KEYWORD_ONLY:FloatArray",
+    "damping_coefficient:KEYWORD_ONLY:float",
+    "polished_rod_power:KEYWORD_ONLY:float",
+    "pump_power:KEYWORD_ONLY:float",
+    "min_effective_load:KEYWORD_ONLY:FloatArray | None=None"
    ],
    "members": {
     "pump_stroke": "property -> float"
@@ -2618,10 +2618,10 @@
    ],
    "init": [
     "sections:POSITIONAL_OR_KEYWORD:tuple[RodSection, ...]",
-    "polished_rod_diameter:POSITIONAL_OR_KEYWORD:float",
-    "density:POSITIONAL_OR_KEYWORD:float=7850.0",
-    "elastic_modulus:POSITIONAL_OR_KEYWORD:float=206842718795.0508",
-    "weight_factor:POSITIONAL_OR_KEYWORD:float=1.0868"
+    "polished_rod_diameter:KEYWORD_ONLY:float",
+    "density:KEYWORD_ONLY:float=7850.0",
+    "elastic_modulus:KEYWORD_ONLY:float=206842718795.0508",
+    "weight_factor:KEYWORD_ONLY:float=1.0868"
    ],
    "members": {
     "length": "property -> float",
@@ -2709,23 +2709,23 @@
     "effective_pump_stroke:float"
    ],
    "init": [
-    "surface_position:POSITIONAL_OR_KEYWORD:FloatArray",
-    "surface_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pump_position:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pump_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "depth:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_load:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "max_stress:POSITIONAL_OR_KEYWORD:FloatArray",
-    "min_valve_spacing:POSITIONAL_OR_KEYWORD:float",
-    "pump_displacement:POSITIONAL_OR_KEYWORD:float",
-    "liquid_rate:POSITIONAL_OR_KEYWORD:float",
-    "discharge_pressure:POSITIONAL_OR_KEYWORD:float",
-    "status:POSITIONAL_OR_KEYWORD:RodPumpStatus='ok'",
-    "min_effective_load:POSITIONAL_OR_KEYWORD:FloatArray | None=None",
-    "pump_stroke:POSITIONAL_OR_KEYWORD:float=nan",
-    "effective_pump_stroke:POSITIONAL_OR_KEYWORD:float=nan"
+    "surface_position:KEYWORD_ONLY:FloatArray",
+    "surface_load:KEYWORD_ONLY:FloatArray",
+    "pump_position:KEYWORD_ONLY:FloatArray",
+    "pump_load:KEYWORD_ONLY:FloatArray",
+    "depth:KEYWORD_ONLY:FloatArray",
+    "min_load:KEYWORD_ONLY:FloatArray",
+    "max_load:KEYWORD_ONLY:FloatArray",
+    "min_stress:KEYWORD_ONLY:FloatArray",
+    "max_stress:KEYWORD_ONLY:FloatArray",
+    "min_valve_spacing:KEYWORD_ONLY:float",
+    "pump_displacement:KEYWORD_ONLY:float",
+    "liquid_rate:KEYWORD_ONLY:float",
+    "discharge_pressure:KEYWORD_ONLY:float",
+    "status:KEYWORD_ONLY:RodPumpStatus='ok'",
+    "min_effective_load:KEYWORD_ONLY:FloatArray | None=None",
+    "pump_stroke:KEYWORD_ONLY:float=nan",
+    "effective_pump_stroke:KEYWORD_ONLY:float=nan"
    ],
    "members": {
     "minimum_polished_rod_load": "property -> float",
@@ -2870,14 +2870,14 @@
     "cyclic_load_factor:float"
    ],
    "init": [
-    "theta:POSITIONAL_OR_KEYWORD:FloatArray",
-    "rod:POSITIONAL_OR_KEYWORD:FloatArray",
-    "counterbalance:POSITIONAL_OR_KEYWORD:FloatArray",
-    "articulating:POSITIONAL_OR_KEYWORD:FloatArray",
-    "net:POSITIONAL_OR_KEYWORD:FloatArray",
-    "peak:POSITIONAL_OR_KEYWORD:float",
-    "minimum:POSITIONAL_OR_KEYWORD:float",
-    "cyclic_load_factor:POSITIONAL_OR_KEYWORD:float"
+    "theta:KEYWORD_ONLY:FloatArray",
+    "rod:KEYWORD_ONLY:FloatArray",
+    "counterbalance:KEYWORD_ONLY:FloatArray",
+    "articulating:KEYWORD_ONLY:FloatArray",
+    "net:KEYWORD_ONLY:FloatArray",
+    "peak:KEYWORD_ONLY:float",
+    "minimum:KEYWORD_ONLY:float",
+    "cyclic_load_factor:KEYWORD_ONLY:float"
    ],
    "members": {}
   },
@@ -2889,10 +2889,10 @@
     "net:FloatOrArray"
    ],
    "init": [
-    "rod:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "counterbalance:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "articulating:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "net:POSITIONAL_OR_KEYWORD:FloatOrArray"
+    "rod:KEYWORD_ONLY:FloatOrArray",
+    "counterbalance:KEYWORD_ONLY:FloatOrArray",
+    "articulating:KEYWORD_ONLY:FloatOrArray",
+    "net:KEYWORD_ONLY:FloatOrArray"
    ],
    "members": {}
   },
@@ -2954,14 +2954,14 @@
      "length:POSITIONAL_OR_KEYWORD:float",
      "inclination:POSITIONAL_OR_KEYWORD:float",
      "diameter:POSITIONAL_OR_KEYWORD:float",
-     "roughness:POSITIONAL_OR_KEYWORD:float=4.572e-05",
+     "roughness:KEYWORD_ONLY:float=4.572e-05",
      "-> Pipe"
     ],
     "uphill_rise": "property -> float",
     "vertical_well": [
      "depth:POSITIONAL_OR_KEYWORD:float",
      "diameter:POSITIONAL_OR_KEYWORD:float",
-     "roughness:POSITIONAL_OR_KEYWORD:float=4.572e-05",
+     "roughness:KEYWORD_ONLY:float=4.572e-05",
      "-> Pipe"
     ]
    }
@@ -3023,11 +3023,11 @@
     "sections:tuple[tuple[float, float], ...] | None"
    ],
    "init": [
-    "inlet_temperature:POSITIONAL_OR_KEYWORD:float",
-    "outlet_temperature:POSITIONAL_OR_KEYWORD:float",
-    "length:POSITIONAL_OR_KEYWORD:float",
-    "rise:POSITIONAL_OR_KEYWORD:float=0.0",
-    "relaxation_distance:POSITIONAL_OR_KEYWORD:float | tuple[float, ...] | None=None",
+    "inlet_temperature:KEYWORD_ONLY:float",
+    "outlet_temperature:KEYWORD_ONLY:float",
+    "length:KEYWORD_ONLY:float",
+    "rise:KEYWORD_ONLY:float=0.0",
+    "relaxation_distance:KEYWORD_ONLY:float | tuple[float, ...] | None=None",
     "sections:KEYWORD_ONLY:tuple[tuple[float, float], ...] | None=None"
    ],
    "members": {
@@ -3066,24 +3066,24 @@
     "start:Literal['inlet', 'outlet']"
    ],
    "init": [
-    "distance:POSITIONAL_OR_KEYWORD:FloatArray",
-    "elevation:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pressure:POSITIONAL_OR_KEYWORD:FloatArray",
-    "temperature:POSITIONAL_OR_KEYWORD:FloatArray",
-    "holdup:POSITIONAL_OR_KEYWORD:FloatArray",
-    "regime:POSITIONAL_OR_KEYWORD:tuple[FlowRegime, ...]",
-    "friction:POSITIONAL_OR_KEYWORD:FloatArray",
-    "elevation_gradient:POSITIONAL_OR_KEYWORD:FloatArray",
-    "acceleration:POSITIONAL_OR_KEYWORD:FloatArray",
-    "vsl:POSITIONAL_OR_KEYWORD:FloatArray",
-    "vsg:POSITIONAL_OR_KEYWORD:FloatArray",
-    "rho_l:POSITIONAL_OR_KEYWORD:FloatArray",
-    "rho_g:POSITIONAL_OR_KEYWORD:FloatArray",
-    "iterations:POSITIONAL_OR_KEYWORD:tuple[int, ...]",
-    "status:POSITIONAL_OR_KEYWORD:TraverseStatus='ok'",
-    "pattern:POSITIONAL_OR_KEYWORD:tuple[FlowPattern, ...] | None=None",
-    "pressure_error:POSITIONAL_OR_KEYWORD:float=nan",
-    "start:POSITIONAL_OR_KEYWORD:Literal['inlet', 'outlet']='inlet'"
+    "distance:KEYWORD_ONLY:FloatArray",
+    "elevation:KEYWORD_ONLY:FloatArray",
+    "pressure:KEYWORD_ONLY:FloatArray",
+    "temperature:KEYWORD_ONLY:FloatArray",
+    "holdup:KEYWORD_ONLY:FloatArray",
+    "regime:KEYWORD_ONLY:tuple[FlowRegime, ...]",
+    "friction:KEYWORD_ONLY:FloatArray",
+    "elevation_gradient:KEYWORD_ONLY:FloatArray",
+    "acceleration:KEYWORD_ONLY:FloatArray",
+    "vsl:KEYWORD_ONLY:FloatArray",
+    "vsg:KEYWORD_ONLY:FloatArray",
+    "rho_l:KEYWORD_ONLY:FloatArray",
+    "rho_g:KEYWORD_ONLY:FloatArray",
+    "iterations:KEYWORD_ONLY:tuple[int, ...]",
+    "status:KEYWORD_ONLY:TraverseStatus='ok'",
+    "pattern:KEYWORD_ONLY:tuple[FlowPattern, ...] | None=None",
+    "pressure_error:KEYWORD_ONLY:float=nan",
+    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'"
    ],
    "members": {
     "complete": "property -> bool",
@@ -3160,14 +3160,14 @@
      "length:POSITIONAL_OR_KEYWORD:float",
      "inclination:POSITIONAL_OR_KEYWORD:float",
      "diameter:POSITIONAL_OR_KEYWORD:float",
-     "roughness:POSITIONAL_OR_KEYWORD:float=4.572e-05",
+     "roughness:KEYWORD_ONLY:float=4.572e-05",
      "-> Pipe"
     ],
     "uphill_rise": "property -> float",
     "vertical_well": [
      "depth:POSITIONAL_OR_KEYWORD:float",
      "diameter:POSITIONAL_OR_KEYWORD:float",
-     "roughness:POSITIONAL_OR_KEYWORD:float=4.572e-05",
+     "roughness:KEYWORD_ONLY:float=4.572e-05",
      "-> Pipe"
     ]
    }
@@ -3220,24 +3220,24 @@
     "start:Literal['inlet', 'outlet']"
    ],
    "init": [
-    "distance:POSITIONAL_OR_KEYWORD:FloatArray",
-    "elevation:POSITIONAL_OR_KEYWORD:FloatArray",
-    "pressure:POSITIONAL_OR_KEYWORD:FloatArray",
-    "temperature:POSITIONAL_OR_KEYWORD:FloatArray",
-    "holdup:POSITIONAL_OR_KEYWORD:FloatArray",
-    "regime:POSITIONAL_OR_KEYWORD:tuple[FlowRegime, ...]",
-    "friction:POSITIONAL_OR_KEYWORD:FloatArray",
-    "elevation_gradient:POSITIONAL_OR_KEYWORD:FloatArray",
-    "acceleration:POSITIONAL_OR_KEYWORD:FloatArray",
-    "vsl:POSITIONAL_OR_KEYWORD:FloatArray",
-    "vsg:POSITIONAL_OR_KEYWORD:FloatArray",
-    "rho_l:POSITIONAL_OR_KEYWORD:FloatArray",
-    "rho_g:POSITIONAL_OR_KEYWORD:FloatArray",
-    "iterations:POSITIONAL_OR_KEYWORD:tuple[int, ...]",
-    "status:POSITIONAL_OR_KEYWORD:TraverseStatus='ok'",
-    "pattern:POSITIONAL_OR_KEYWORD:tuple[FlowPattern, ...] | None=None",
-    "pressure_error:POSITIONAL_OR_KEYWORD:float=nan",
-    "start:POSITIONAL_OR_KEYWORD:Literal['inlet', 'outlet']='inlet'"
+    "distance:KEYWORD_ONLY:FloatArray",
+    "elevation:KEYWORD_ONLY:FloatArray",
+    "pressure:KEYWORD_ONLY:FloatArray",
+    "temperature:KEYWORD_ONLY:FloatArray",
+    "holdup:KEYWORD_ONLY:FloatArray",
+    "regime:KEYWORD_ONLY:tuple[FlowRegime, ...]",
+    "friction:KEYWORD_ONLY:FloatArray",
+    "elevation_gradient:KEYWORD_ONLY:FloatArray",
+    "acceleration:KEYWORD_ONLY:FloatArray",
+    "vsl:KEYWORD_ONLY:FloatArray",
+    "vsg:KEYWORD_ONLY:FloatArray",
+    "rho_l:KEYWORD_ONLY:FloatArray",
+    "rho_g:KEYWORD_ONLY:FloatArray",
+    "iterations:KEYWORD_ONLY:tuple[int, ...]",
+    "status:KEYWORD_ONLY:TraverseStatus='ok'",
+    "pattern:KEYWORD_ONLY:tuple[FlowPattern, ...] | None=None",
+    "pressure_error:KEYWORD_ONLY:float=nan",
+    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'"
    ],
    "members": {
     "complete": "property -> bool",
@@ -3326,11 +3326,11 @@
     "sections:tuple[tuple[float, float], ...] | None"
    ],
    "init": [
-    "inlet_temperature:POSITIONAL_OR_KEYWORD:float",
-    "outlet_temperature:POSITIONAL_OR_KEYWORD:float",
-    "length:POSITIONAL_OR_KEYWORD:float",
-    "rise:POSITIONAL_OR_KEYWORD:float=0.0",
-    "relaxation_distance:POSITIONAL_OR_KEYWORD:float | tuple[float, ...] | None=None",
+    "inlet_temperature:KEYWORD_ONLY:float",
+    "outlet_temperature:KEYWORD_ONLY:float",
+    "length:KEYWORD_ONLY:float",
+    "rise:KEYWORD_ONLY:float=0.0",
+    "relaxation_distance:KEYWORD_ONLY:float | tuple[float, ...] | None=None",
     "sections:KEYWORD_ONLY:tuple[tuple[float, float], ...] | None=None"
    ],
    "members": {

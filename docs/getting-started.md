@@ -314,7 +314,8 @@ water (a constant productivity index above the bubble point, Vogel's curve below
 from rodlift.inflow import CompositeIPR
 
 ipr = CompositeIPR.from_test(
-    8.0e6, 30 / 86400, 5.0e6,    # reservoir pressure (Pa), test rate (m³/s), test pressure (Pa)
+    8.0e6, 30 / 86400,           # reservoir pressure (Pa), test rate (m³/s)
+    pressure=5.0e6,              # flowing pressure of the test (Pa)
     bubble_point=6.0e6, water_cut=0.4,
 )
 ipr.rate(3.0e6) * 86400          # m³/d at 3 MPa (about 45.8)
