@@ -272,19 +272,22 @@ designação API de uma unidade de bombeio:
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
 
 rods_check = rod_string_loading(
-    result, rods, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+    result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
 rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (67, 61)
 rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
 rods_check.ok                # True: dentro da tensão admissível, e sem seção em compressão
 
-unit_check = check_pumping_unit("C-228D-213-86", result, strokes_per_minute=8.0)
+unit_check = check_pumping_unit("C-228D-213-86", result)
 unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56.7)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
 ```
 
 Passe um resultado de `torque_analysis` como terceiro argumento para verificar também o
-torque no redutor.
+torque no redutor. O resultado de `simulate` sabe para qual coluna de hastes, qual
+movimento e qual velocidade de bombeio ele foi calculado, de modo que nenhuma das duas
+funções os pede de novo; uma coluna ou uma velocidade que não seja a do resultado é
+recusada.
 
 A verificação de Goodman usa a tensão real nas hastes. Já a compressão é avaliada pela
 carga *efetiva*, a carga real mais a pressão local do fluido multiplicada pela área da

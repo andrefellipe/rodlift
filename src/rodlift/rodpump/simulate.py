@@ -56,13 +56,14 @@ from collections import deque
 from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
 from itertools import pairwise
-from typing import Final, Literal, TypeAlias
+from typing import Final, Literal, TypeAlias, overload
 
 import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import deprecated, keyword_only_fields, renamed_arguments
 from rodlift._report import report
+from rodlift._results import Result, read_only
 from rodlift._status import raise_for_status
 from rodlift._typing import FloatArray
 from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
@@ -78,6 +79,7 @@ from rodlift.rodpump.intake import (
 )
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
+from rodlift.rodpump.system import RodPumpSystem, SimulationOptions, _as_options, _as_system
 from rodlift.traverse import Pipe, PipeSection, pressure_traverse
 
 __all__ = [
@@ -97,8 +99,8 @@ _P_ATM: float = units.P_STANDARD
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
-class RodPumpResult:
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
+class RodPumpResult(Result):
     """Result of :func:`simulate` (last simulated cycle). SI units.
 
     Attributes
@@ -184,6 +186,23 @@ class RodPumpResult:
         the pump would deliver once it is spaced again. Equal to ``pump_stroke``,
         ``effective_pump_stroke`` and ``liquid_rate`` for a pump that does not tag. NaN
         for a result built without them.
+    crank_angle
+        Angle of the motion at each point of the cards, rad: the argument that
+        :class:`~rodlift.rodpump.PolishedRodMotion` takes, from just after the bottom of
+        the stroke to 2π, in equal steps. ``None`` for a result built without it.
+    time
+        Time of each point of the cards in the cycle, s: the crank turns at a constant
+        speed, so it is ``crank_angle`` over 2π times the period. ``None`` for a result
+        built without it.
+    strokes_per_minute
+        Pumping speed of the motion, strokes/min. NaN for a result built without it.
+    stroke_length
+        Stroke length of the motion, m. NaN for a result built without it.
+    motion
+        The polished-rod motion that was simulated (a pumping unit, or a measured
+        motion). ``None`` for a result built without it.
+    rods
+        The rod string that was simulated. ``None`` for a result built without it.
 
     Notes
     -----
@@ -213,6 +232,15 @@ class RodPumpResult:
     respaced_pump_stroke: float = math.nan
     respaced_effective_pump_stroke: float = math.nan
     respaced_liquid_rate: float = math.nan
+    crank_angle: FloatArray | None = None
+    time: FloatArray | None = None
+    strokes_per_minute: float = math.nan
+    stroke_length: float = math.nan
+    motion: PolishedRodMotion | None = None
+    rods: RodString | None = None
+
+    def __post_init__(self) -> None:
+        read_only(self)
 
     @property
     def ok(self) -> bool:
@@ -1264,7 +1292,59 @@ def _warn_about_result(
             )
 
 
-@renamed_arguments(since="0.3.0", removal="1.0", fluid_viscosity="damping_viscosity")
+def _apparent_discharge_pressure(
+    well: RodPumpSystem,
+    options: SimulationOptions,
+    *,
+    intake_pressure: float,
+    wellhead_pressure: float,
+    pump_temperature: float,
+    surface_temperature: float,
+) -> float:
+    """Discharge pressure for the apparent liquid rate of the pump, Pa.
+
+    The rate is the full plunger displacement (polished-rod stroke) less the free gas at
+    the intake: an estimate made before the plunger stroke is known.
+    """
+    pump, motion = well.pump, well.motion
+    es = pump.gas_separation_efficiency
+    alpha0 = free_gas_fraction(
+        well.fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es
+    )
+    q_apparent = pump.area * motion.stroke_length * motion.strokes_per_minute / 60.0
+    return _tubing_discharge_pressure(
+        well.rods,
+        well.tubing,
+        well.fluid,
+        liquid_rate=q_apparent * (1.0 - alpha0),
+        wellhead_pressure=wellhead_pressure,
+        pump_temperature=pump_temperature,
+        surface_temperature=surface_temperature,
+        gas_separation_efficiency=es,
+        intake_pressure=intake_pressure,
+        method=options.tubing_correlation,
+        roughness=options.tubing_roughness,
+    )
+
+
+@overload
+def simulate(
+    system: RodPumpSystem,
+    /,
+    *,
+    intake_pressure: float,
+    wellhead_pressure: float,
+    pump_temperature: float,
+    surface_temperature: float,
+    damping_viscosity: float,
+    discharge_pressure: float | None = None,
+    points_per_cycle: int | None = None,
+    cycles: int | None = None,
+    damping_factor: float = 0.05,
+    water_compressibility: float = WATER_COMPRESSIBILITY,
+    options: SimulationOptions | None = None,
+) -> RodPumpResult: ...
+@overload
 def simulate(
     rods: RodString,
     tubing: Tubing,
@@ -1282,6 +1362,27 @@ def simulate(
     cycles: int | None = None,
     damping_factor: float = 0.05,
     water_compressibility: float = WATER_COMPRESSIBILITY,
+    options: SimulationOptions | None = None,
+) -> RodPumpResult: ...
+@renamed_arguments(since="0.3.0", removal="1.0", fluid_viscosity="damping_viscosity")
+def simulate(
+    rods: RodString | RodPumpSystem,
+    tubing: Tubing | None = None,
+    pump: Pump | None = None,
+    motion: PolishedRodMotion | None = None,
+    fluid: BlackOil | None = None,
+    *,
+    intake_pressure: float,
+    wellhead_pressure: float,
+    pump_temperature: float,
+    surface_temperature: float,
+    damping_viscosity: float,
+    discharge_pressure: float | None = None,
+    points_per_cycle: int | None = None,
+    cycles: int | None = None,
+    damping_factor: float = 0.05,
+    water_compressibility: float = WATER_COMPRESSIBILITY,
+    options: SimulationOptions | None = None,
 ) -> RodPumpResult:
     """Simulate the rod string, pump and surface motion and return dynamometer cards.
 
@@ -1296,7 +1397,9 @@ def simulate(
     Parameters
     ----------
     rods, tubing, pump, motion
-        System description (see :mod:`rodlift.rodpump.model`).
+        System description (see :mod:`rodlift.rodpump.model`). In place of the five
+        parts, the first argument may be a :class:`~rodlift.rodpump.RodPumpSystem`
+        that holds them: ``simulate(system, intake_pressure=...)``.
     fluid
         Produced fluid (water cut, GOR and correlations).
     intake_pressure
@@ -1335,6 +1438,12 @@ def simulate(
         Gibbs' dimensionless damping factor.
     water_compressibility
         Isothermal compressibility of the water in the pump chamber, 1/Pa.
+    options
+        The numerical choices as one object, :class:`~rodlift.rodpump.SimulationOptions`:
+        ``points_per_cycle``, ``cycles``, ``damping_factor`` and
+        ``water_compressibility``, in place of the keywords of those names (which are
+        then left out), and the correlation and the roughness of the tubing traverse
+        that gives the discharge pressure when it is omitted.
 
     Returns
     -------
@@ -1352,7 +1461,8 @@ def simulate(
         For non-physical inputs; when ``points_per_cycle`` is too small to divide the
         rod string into two grid cells; and when the discharge pressure has to be
         computed but the tubing traverse cannot reach the pump (see
-        :func:`discharge_pressure`).
+        :func:`discharge_pressure`). Also when a system is given together with one of
+        its parts, or ``options`` together with one of the keywords that it holds.
 
     Warns
     -----
@@ -1402,6 +1512,21 @@ def simulate(
     >>> round(result.peak_polished_rod_load / 1e3, 1)  # kN
     38.8
     """
+    well = _as_system(rods, tubing, pump, motion, fluid)
+    rods, tubing, pump, motion, fluid = well.rods, well.tubing, well.pump, well.motion, well.fluid
+    options = _as_options(
+        options,
+        points_per_cycle=points_per_cycle,
+        cycles=cycles,
+        damping_factor=damping_factor,
+        water_compressibility=water_compressibility,
+    )
+    points_per_cycle, cycles, damping_factor, water_compressibility = (
+        options.points_per_cycle,
+        options.cycles,
+        options.damping_factor,
+        options.water_compressibility,
+    )
     _check_rods_fit(rods, tubing)
     _check_inputs(
         points_per_cycle=points_per_cycle,
@@ -1439,24 +1564,16 @@ def simulate(
         raise InvalidInputError(msg)
     dt = t_cycle / points_per_cycle
 
-    if discharge_pressure is None:
-        alpha0 = free_gas_fraction(
-            fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es
-        )
-        q_apparent = pump.area * motion.stroke_length * motion.strokes_per_minute / 60.0
-        pd = _tubing_discharge_pressure(
-            rods,
-            tubing,
-            fluid,
-            liquid_rate=q_apparent * (1.0 - alpha0),
+    pd = discharge_pressure
+    if pd is None:
+        pd = _apparent_discharge_pressure(
+            well,
+            options,
+            intake_pressure=intake_pressure,
             wellhead_pressure=wellhead_pressure,
             pump_temperature=pump_temperature,
             surface_temperature=surface_temperature,
-            gas_separation_efficiency=es,
-            intake_pressure=intake_pressure,
         )
-    else:
-        pd = discharge_pressure
     if intake_pressure >= pd:
         report(
             f"pump intake pressure ({intake_pressure:.4g} Pa) is not below the discharge "
@@ -1515,6 +1632,8 @@ def simulate(
         min_valve_spacing=float(run.min_valve_spacing),
         drift=None if run.settled else float(run.change),
     )
+    # The angles that _run_cycles gave to the motion, one for each point of the cards.
+    crank_angle = 2.0 * math.pi * np.arange(1, points_per_cycle + 1) / points_per_cycle
     return RodPumpResult(
         surface_position=card[0].copy(),
         surface_load=card[1].copy(),
@@ -1536,4 +1655,10 @@ def simulate(
         respaced_pump_stroke=respaced[0],
         respaced_effective_pump_stroke=respaced[1],
         respaced_liquid_rate=respaced[2],
+        crank_angle=crank_angle,
+        time=crank_angle * (t_cycle / (2.0 * math.pi)),
+        strokes_per_minute=motion.strokes_per_minute,
+        stroke_length=motion.stroke_length,
+        motion=motion,
+        rods=rods,
     )

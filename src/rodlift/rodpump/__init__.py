@@ -54,6 +54,7 @@ from rodlift.rodpump.simulate import (
     simulate,
 )
 from rodlift.rodpump.slippage import SlippageMethod, plunger_clearance, plunger_slippage
+from rodlift.rodpump.system import RodPumpSystem, SimulationOptions
 from rodlift.rodpump.torque import (
     AirCounterbalance,
     Counterbalance,
@@ -85,9 +86,11 @@ __all__ = [
     "PumpingUnitCheck",
     "RodPumpResult",
     "RodPumpStatus",
+    "RodPumpSystem",
     "RodSection",
     "RodString",
     "RodStringLoading",
+    "SimulationOptions",
     "SlippageMethod",
     "SurfaceMotion",
     "TorqueAnalysis",

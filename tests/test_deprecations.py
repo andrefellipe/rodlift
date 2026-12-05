@@ -1,7 +1,7 @@
 """Deprecated names still work until 1.0, with a DeprecationWarning."""
 
 # These tests call the old, untyped forms on purpose.
-# mypy: disable-error-code="call-arg, misc, attr-defined, arg-type"
+# mypy: disable-error-code="call-arg, misc, attr-defined, arg-type, call-overload"
 
 from __future__ import annotations
 

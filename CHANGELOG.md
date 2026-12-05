@@ -28,7 +28,37 @@ All notable changes to this project are documented here. The format follows
   that a correlation needs (`temperature`, `z` and `gas_sg` for `olujic`,
   `gas_liquid_ratio` for `fancher_brown`).
 
+- **A rod-pump result carries what was simulated** (#80). `RodPumpResult` has the
+  `crank_angle` and the `time` of every point of its cards, the `strokes_per_minute`,
+  the `stroke_length`, the `motion` and the `rods`. `rod_string_loading(result)` and
+  `check_pumping_unit(rating, result)` no longer need the rod string and the speed.
+- **A well as one object, and the numerical options as another** (#86). `simulate` and
+  `rod_pump_operating_point` accept a `RodPumpSystem` (rods, tubing, pump, motion and
+  fluid) in place of the five arguments, and a `SimulationOptions`. Through the options,
+  `rod_pump_operating_point` now reaches the number of cycles, the damping factor and
+  the correlation and roughness of the tubing traverse, which it could not pass on.
+- **`pressure_traverse(..., rates=Rates(oil=..., water=...))`** (#86), in place of
+  `liquid_rate`: the stream has the water cut of the rates.
+- **Results that are easy to use** (#90). Every result has `to_dict()`, plain data
+  ready for `json.dumps`. A result with arrays prints in a few lines (`repr` of a
+  traverse was some 10,000 characters). `TraverseResult.nodes()` and `.segments()` give
+  its values as columns of one length, ready for a table.
+
 ### Changed
+
+- **The arrays of a result are read-only** (#90). An assignment to an array of a
+  `TraverseResult`, a `RodPumpResult`, a `DiagnosticResult`, a `TorqueAnalysis`, a
+  `RodStringLoading` or of the `FluidProperties` of an array of states raises
+  `ValueError`. Take a copy to change it: `result.pressure.copy()`.
+- **A card is not analysed with another unit, speed or rod string** (#80).
+  `torque_analysis` refuses a pumping unit that is not the one the result was simulated
+  with; it used to accept any unit of the same stroke, and gave a peak torque that was
+  off. `check_pumping_unit` takes the speed from the result, so `speed_loading_percent`
+  is no longer NaN when `strokes_per_minute` is left out, and it refuses another speed.
+  `rod_string_loading` refuses another rod string.
+- **The inflow curve and the fluid agree on the water cut** (#86).
+  `rod_pump_operating_point` refuses a `CompositeIPR` whose `water_cut` is not that of
+  the fluid: nothing compared the two.
 
 - **Warnings point at your line, and filters are left alone** (#88). Every warning of
   rodlift is now issued at the line of your code that called the library, also from
