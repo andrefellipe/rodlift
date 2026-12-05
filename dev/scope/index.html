@@ -1800,6 +1800,14 @@ which counts the rises and no recovery of pressure in the descents.</p>
 <li>What the fluid model reports of one state of a traverse (a temperature outside the
   data of a correlation, for example) it reports of most of them: <code>pressure_traverse</code>
   issues each distinct warning of the fluid once, at the line that called it.</li>
+<li>Every warning of rodlift is issued at the line of your code that called the library,
+  so Python's default filter shows it once for each such line. The library does not
+  change the warning filters, which belong to the whole process: calculations in several
+  threads keep their warnings apart.</li>
+<li>A search that runs a calculation many times (<code>operating_point</code>,
+  <code>rod_pump_operating_point</code>) issues as warnings only what concerns the point it
+  returns. What the trial points reported is in the <code>diagnostics</code> of the result, each
+  distinct category and message once.</li>
 <li>Inputs that look like the wrong units (for example °C instead of K) emit a
   <code>UnitsWarning</code>; non-physical inputs raise <code>InvalidInputError</code>, a subclass of
   <code>ValueError</code>. Rod-pump simulations that need attention emit <code>SimulationWarning</code>.</li>

@@ -1536,6 +1536,7 @@ procedure for flowing and rod-pumped wells.</p>
     <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">status</span><span class="p">:</span> <span class="n">NodalStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
     <span class="n">last_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">diagnostics</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1615,6 +1616,21 @@ NaN, and <code>last_rate</code> is where the search ended:</p>
 does not flow, and what <code>status</code> says otherwise. The pressure of the inflow
 curve there is <code>inflow.pressure(last_rate)</code>. NaN for a result built without
 it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.NodalResult.diagnostics">diagnostics</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="Diagnostic (rodlift.exceptions.Diagnostic)" href="../exceptions/#rodlift.exceptions.Diagnostic">Diagnostic</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the outflow curve reported at the rates of the search, each distinct
+:class:<code>~rodlift.exceptions.Diagnostic</code> once, in the order of the search: for a
+curve of :func:<code>tubing_outflow</code>, what its pressure traverses reported (a
+traverse that stopped, an input outside the range of a correlation). None of
+it is issued as a warning.</p>
               </div>
             </td>
           </tr>
@@ -1723,6 +1739,7 @@ names and says which values are NaN for each.</p>
     <span class="n">pump</span><span class="p">:</span> <span class="n">RodPumpResult</span><span class="p">,</span>
     <span class="n">status</span><span class="p">:</span> <span class="n">OperatingPointStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
     <span class="n">last_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">diagnostics</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1860,6 +1877,21 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
                 <p>Intake pressure at which the search ended, Pa: <code>intake_pressure</code> when a point
 was found, and the pressure at which the delivery jumps past the supply when
 none was. NaN for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.diagnostics">diagnostics</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="Diagnostic (rodlift.exceptions.Diagnostic)" href="../exceptions/#rodlift.exceptions.Diagnostic">Diagnostic</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the simulations of the search reported, each distinct
+:class:<code>~rodlift.exceptions.Diagnostic</code> once, in the order of the search. Only
+what the simulation returned (<code>pump</code>) reported is issued as warnings; the rest
+is here alone. A search tries intake pressures far from the operating point, so
+most of it says nothing about the point.</p>
               </div>
             </td>
           </tr>
@@ -2829,7 +2861,7 @@ reach the pump.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="RodliftWarning (rodlift.exceptions.RodliftWarning)" href="../exceptions/#rodlift.exceptions.RodliftWarning">RodliftWarning</a></code>
+                  <code>RodliftWarning</code>
             </td>
             <td>
               <div class="doc-md-description">

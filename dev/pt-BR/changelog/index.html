@@ -1305,14 +1305,46 @@
   <code>rodlift.exceptions.StatusError</code> when it is not, for code that prefers an exception to a
   check: <code>pressure_traverse(...).raise_for_status()</code>. <em>Scope</em> lists every status name
   under "Results that did not succeed"; a name means the same in every result.</li>
-<li><strong>What a tagging pump would deliver with the valve spacing it lacks</strong> (#129):
+<li>
+<p><strong>What a tagging pump would deliver with the valve spacing it lacks</strong> (#129):
   <code>RodPumpResult.respaced_liquid_rate</code>, <code>respaced_pump_stroke</code> and
   <code>respaced_effective_pump_stroke</code>. The simulator has run that pump since 0.4.0, when
   the plunger reaches the standing valve; its delivery is now reported. For a pump that
-  does not tag they are the rate and the strokes of the pump itself.</li>
+  does not tag they are the rate and the strokes of the pump itself.</p>
+</li>
+<li>
+<p><strong><code>diagnostics</code> on <code>RodPumpOperatingPoint</code> and <code>NodalResult</code></strong> (#88): what the
+  simulations, or the outflow curve, reported at the trial points of the search, each
+  distinct <code>rodlift.exceptions.Diagnostic</code> (a category and a message) once. Only what
+  concerns the point returned is issued as warnings.</p>
+</li>
+<li><strong><code>rodlift.flow.required_inputs(name)</code></strong> (#84): the optional fields of a <code>FlowState</code>
+  that a correlation needs (<code>temperature</code>, <code>z</code> and <code>gas_sg</code> for <code>olujic</code>,
+  <code>gas_liquid_ratio</code> for <code>fancher_brown</code>).</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Warnings point at your line, and filters are left alone</strong> (#88). Every warning of
+  rodlift is now issued at the line of your code that called the library, also from
+  <code>simulate</code>, <code>z_factor</code> and the other functions where it pointed into the package, so
+  Python's default filter shows it once for each such line. rodlift no longer changes the
+  process-wide warning filters while it works, which lost or leaked warnings when two
+  threads ran calculations at once. A traverse reports what the fluid and the
+  correlation said in the order in which they first said it, the stop of the traverse
+  last.</li>
+<li><strong><code>operating_point</code> keeps what the outflow curve reports instead of warning</strong> (#88). A
+  curve of your own that issued rodlift's warnings at every trial rate now leaves them,
+  once each, in the <code>diagnostics</code> of the result.</li>
+<li>
+<p><strong>The optional fields of <code>FlowState</code> are <code>None</code> when not given</strong> (#84), no longer NaN:
+  <code>temperature</code>, <code>gas_sg</code>, <code>z</code>, <code>gas_liquid_ratio</code>, <code>liquid_sg_standard</code> and
+  <code>segment_length</code>. A NaN given for one of them is refused. A correlation that lacks an
+  input says which, and how to give it: <code>olujic</code> without <code>temperature</code>, <code>z</code> and <code>gas_sg</code>
+  used to report accelerated flow, the wrong cause. For the correlations of Dukler and of
+  Eaton, a <code>segment_length</code> without <code>upstream</code> or <code>downstream</code>, or the reverse, is
+  refused, where the acceleration term used to be zero without a word; with none of the
+  three it is zero, as documented.</p>
+</li>
 <li>
 <p><strong>A value that has no meaning is NaN, not a number that looks like a result</strong> (#83).
   <strong>No warning can announce this change: check code that reads these values without

@@ -1092,6 +1092,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.exceptions.Diagnostic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagnostic
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.exceptions.RodliftError" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1351,6 +1362,17 @@
     <span class="md-ellipsis">
       
         UnitsWarning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.exceptions.Diagnostic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagnostic
       
     </span>
   </a>
@@ -1626,6 +1648,95 @@ absolute pressure below 5 kPa (psi or bar passed instead of pascal).</p>
 
 
 
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.exceptions.Diagnostic" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Diagnostic</span>
+
+
+<a href="#rodlift.exceptions.Diagnostic" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.NamedTuple">NamedTuple</span></code></p>
+
+
+
+        <p>Something a calculation reported about its result, kept instead of warned.</p>
+<p>A function that runs another many times (the search of an operating point runs dozens
+of simulations) issues as warnings only what concerns the result that it returns.
+What the other runs reported is kept in the <code>diagnostics</code> of its result, each
+distinct report once, in the order in which it was first made.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.exceptions.Diagnostic.category">category</span></code></td>
+            <td>
+                  <code><span title="type">type</span>[<span title="Warning">Warning</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The class of the warning that the report would have been, for example
+:class:<code>CorrelationRangeWarning</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.exceptions.Diagnostic.message">message</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its text.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
 
     </div>
 

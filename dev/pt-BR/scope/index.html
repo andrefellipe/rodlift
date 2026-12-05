@@ -1831,6 +1831,14 @@ e nenhuma recuperação de pressão nas descidas.</p>
   temperatura fora dos dados de uma correlação, por exemplo) ele informa sobre a maioria
   deles: <code>pressure_traverse</code> emite cada aviso distinto do fluido uma só vez, na linha
   que o chamou.</li>
+<li>Todo aviso do rodlift é emitido na linha do seu código que chamou a biblioteca, de
+  modo que o filtro padrão do Python o mostra uma vez para cada uma dessas linhas. A
+  biblioteca não altera os filtros de avisos, que pertencem ao processo inteiro:
+  cálculos em várias threads mantêm seus avisos separados.</li>
+<li>Uma busca que executa um cálculo muitas vezes (<code>operating_point</code>,
+  <code>rod_pump_operating_point</code>) emite como avisos apenas o que diz respeito ao ponto que
+  ela retorna. O que os pontos de tentativa informaram fica em <code>diagnostics</code> do
+  resultado, cada categoria e mensagem distintas uma só vez.</li>
 <li>Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
   <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem

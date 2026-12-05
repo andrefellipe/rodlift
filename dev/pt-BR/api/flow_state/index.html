@@ -2118,16 +2118,16 @@ a positive friction term always opposes the flow.</p>
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">101325.0</span><span class="p">,</span>
-    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">vso</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">vsw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-    <span class="n">z</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-    <span class="n">gas_liquid_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-    <span class="n">liquid_sg_standard</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">gas_liquid_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">liquid_sg_standard</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">upstream</span><span class="p">:</span> <span class="n">FlowState</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">downstream</span><span class="p">:</span> <span class="n">FlowState</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">segment_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">segment_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">flow_area</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">16.0</span><span class="p">,</span>
 <span class="p">)</span>
@@ -2240,11 +2240,13 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.state.FlowState.temperature">temperature</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Temperature, K (needed only by a few correlations).</p>
+                <p>Temperature, K. Optional, as every field from here on: <code>None</code> when not given.
+:func:<code>rodlift.flow.required_inputs</code> says which of them a correlation needs,
+and a correlation that lacks one says so by name.</p>
               </div>
             </td>
           </tr>
@@ -2261,7 +2263,7 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.state.FlowState.gas_sg">gas_sg</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2272,7 +2274,7 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.state.FlowState.z">z</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2283,7 +2285,7 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.state.FlowState.gas_liquid_ratio">gas_liquid_ratio</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2295,12 +2297,12 @@ the total mass per stock-tank barrel).</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.state.FlowState.liquid_sg_standard">liquid_sg_standard</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific gravity of the stock-tank liquid (oil/water mix, water = 1), for the
-same correlations.</p>
+                <p>Specific gravity of the stock-tank liquid (oil/water mix, water = 1). No
+correlation needs it.</p>
               </div>
             </td>
           </tr>
@@ -2310,19 +2312,22 @@ same correlations.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>States at the two ends of the segment, used by correlations that compute the
-acceleration term from the change in kinetic energy across a segment.</p>
+                <p>States at the two ends of the segment, used by the correlations that compute the
+acceleration term from the change in kinetic energy across a segment (those of
+Dukler and of Eaton). One of the two may be left out: the state itself then
+stands for it, over half the segment. With neither and no <code>segment_length</code>
+those correlations give an acceleration term of zero.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.state.FlowState.segment_length">segment_length</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Length of that segment, m.</p>
+                <p>Length of that segment, m. Given together with <code>upstream</code> or <code>downstream</code>.</p>
               </div>
             </td>
           </tr>

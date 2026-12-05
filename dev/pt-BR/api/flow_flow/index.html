@@ -1063,6 +1063,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.required_inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        required_inputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.single_phase_gradient" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1892,6 +1903,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.flow.required_inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        required_inputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.flow.single_phase_gradient" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2472,16 +2494,16 @@ flow (<code>+π/2</code> is vertical upward flow, <code>−π/2</code> vertical 
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">inclination</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
     <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">101325.0</span><span class="p">,</span>
-    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">vso</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">vsw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-    <span class="n">z</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-    <span class="n">gas_liquid_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-    <span class="n">liquid_sg_standard</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">z</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">gas_liquid_ratio</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">liquid_sg_standard</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">upstream</span><span class="p">:</span> <span class="n">FlowState</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">downstream</span><span class="p">:</span> <span class="n">FlowState</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">segment_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">segment_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">flow_area</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">friction_geometry</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">16.0</span><span class="p">,</span>
 <span class="p">)</span>
@@ -2594,11 +2616,13 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.FlowState.temperature">temperature</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Temperature, K (needed only by a few correlations).</p>
+                <p>Temperature, K. Optional, as every field from here on: <code>None</code> when not given.
+:func:<code>rodlift.flow.required_inputs</code> says which of them a correlation needs,
+and a correlation that lacks one says so by name.</p>
               </div>
             </td>
           </tr>
@@ -2615,7 +2639,7 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.FlowState.gas_sg">gas_sg</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2626,7 +2650,7 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.FlowState.z">z</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2637,7 +2661,7 @@ its hydraulic diameter, with <code>flow_area</code> given.</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.FlowState.gas_liquid_ratio">gas_liquid_ratio</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -2649,12 +2673,12 @@ the total mass per stock-tank barrel).</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.FlowState.liquid_sg_standard">liquid_sg_standard</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Specific gravity of the stock-tank liquid (oil/water mix, water = 1), for the
-same correlations.</p>
+                <p>Specific gravity of the stock-tank liquid (oil/water mix, water = 1). No
+correlation needs it.</p>
               </div>
             </td>
           </tr>
@@ -2664,19 +2688,22 @@ same correlations.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>States at the two ends of the segment, used by correlations that compute the
-acceleration term from the change in kinetic energy across a segment.</p>
+                <p>States at the two ends of the segment, used by the correlations that compute the
+acceleration term from the change in kinetic energy across a segment (those of
+Dukler and of Eaton). One of the two may be left out: the state itself then
+stands for it, over half the segment. With neither and no <code>segment_length</code>
+those correlations give an acceleration term of zero.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.flow.FlowState.segment_length">segment_length</span></code></td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Length of that segment, m.</p>
+                <p>Length of that segment, m. Given together with <code>upstream</code> or <code>downstream</code>.</p>
               </div>
             </td>
           </tr>
@@ -3346,6 +3373,120 @@ components (Pa/m), liquid holdup and flow regime at the local flow conditions.</
           </tr>
       </tbody>
     </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.flow.required_inputs" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">required_inputs</span>
+
+
+<a href="#rodlift.flow.required_inputs" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">required_inputs</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n">CorrelationName</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Optional fields of :class:<code>~rodlift.flow.FlowState</code> that a correlation needs.</p>
+<p>Every correlation needs the fields of a state that have no default. A few need more:
+this function names them. :func:<code>~rodlift.traverse.pressure_traverse</code> builds complete
+states; the list matters for a state built by hand.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationName
+
+
+  
+      module-attribute
+   (rodlift.flow.correlations.CorrelationName)" href="../flow_correlations/#rodlift.flow.correlations.CorrelationName">CorrelationName</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Correlation name; see :func:<code>available_correlations</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>tuple of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Names of the fields, empty for most correlations.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the name is unknown (the message lists the valid names).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.flow</span><span class="w"> </span><span class="kn">import</span> <span class="n">required_inputs</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">required_inputs</span><span class="p">(</span><span class="s2">"olujic"</span><span class="p">)</span>
+<span class="go">('temperature', 'z', 'gas_sg')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">required_inputs</span><span class="p">(</span><span class="s2">"beggs_brill"</span><span class="p">)</span>
+<span class="go">()</span>
+</code></pre></div>
 
 
     </div>
