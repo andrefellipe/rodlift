@@ -1147,6 +1147,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1195,7 +1212,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -1245,7 +1262,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal_1" class="md-nav__link">
+  <a href="#internal_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -1725,6 +1742,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1773,7 +1807,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -1823,7 +1857,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal_1" class="md-nav__link">
+  <a href="#internal_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -2285,6 +2319,22 @@
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Instructions and shared settings for AI agents</strong> (#182). <code>AGENTS.md</code> gives an agent
+  the rules of the project on one page: the commands that must pass, how the work is
+  organised, what a change needs before it is ready, and what only a maintainer does. It
+  is a summary of <code>CONTRIBUTING.md</code>, and a test fails when the two stop matching. For
+  Claude Code, <code>.claude/settings.json</code> refuses the plain forms of the commands that are a
+  maintainer's (merging a pull request, pushing to <code>main</code> or pushing a tag, publishing a
+  release or the package, changing the settings of the repository, handling credentials)
+  and starts a hook that reads every shell command for them, also where one command holds
+  another, and that refuses a push or a command of <code>gh</code> which leaves to the shell what it
+  does. The hook reads the usual ways of writing a command, not every one that a shell
+  accepts. They catch slips; what
+  protects the project is the ruleset of <code>main</code> and the approval of each release on
+  GitHub. The library is unchanged.</li>
+</ul>
 <h2 id="050-2026-12-04"><a href="https://github.com/andrefellipe/rodlift/compare/v0.4.0...v0.5.0">0.5.0</a> - 2026-12-04<a class="headerlink" href="#050-2026-12-04" title="Permanent link">&para;</a></h2>
 <p>Traverses, flow correlations and fluid properties, after a review of each against its
 sources. A traverse now chooses its own steps, the tubing above a rod pump is the
@@ -3075,7 +3125,7 @@ its authors expected a considerable error, and <code>eaton</code> in a pipe outs
 <li><code>TraverseResult.pressure_error</code>: the estimate of the error of the end pressure that
   the step size leaves, Pa (NaN with equal segments).</li>
 </ul>
-<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<h3 id="internal_1">Internal<a class="headerlink" href="#internal_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>A test that failed on some CI machines</strong> (#171). A test of the integral of Trube's
   chart with a floor compared two numbers that are equal up to rounding, <code>475</code> and the
@@ -3275,7 +3325,7 @@ wells without a rod pump are unchanged.</p>
   the slippage. No result changes: the review of 0.3.0 had taken this for an error. The
   handbook's Examples 4.14 (leakage) and 4.15 (free gas) are now tests.</li>
 </ul>
-<h3 id="internal_1">Internal<a class="headerlink" href="#internal_1" title="Permanent link">&para;</a></h3>
+<h3 id="internal_2">Internal<a class="headerlink" href="#internal_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Release checks</strong> (#136). The release workflow now refuses a tag that does not match
   <code>CITATION.cff</code> and a dated changelog section, or that is not on <code>main</code>, and installs
