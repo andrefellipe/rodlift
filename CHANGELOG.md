@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Measured viscosities below the range of ASTM D341** (#203). The method `astm_d341`
+  draws its line through two measured points with an equation that ends at 0.21 cSt
+  (2.1 × 10⁻⁷ m²/s; ASTM D341-17, X1.4.2). A point below that was reported with a
+  `CorrelationRangeWarning` and then used all the same: the dead-oil viscosity was NaN,
+  with a `RuntimeWarning` of NumPy and a `ConvergenceWarning`. Such a point is now
+  refused with `InvalidInputError` when the fluid is created, and by
+  `rodlift.pvt.oil.dead_oil_viscosity`, in a message that gives the limit. Two points
+  inside the range, followed to a temperature at which their line passes below 0.21 cSt,
+  give the value of the equation as before (it tends to 0.2062 cSt), now with a
+  `CorrelationRangeWarning`, which was not issued there. No number changes.
 - **A flow beyond the end of a chart is now reported** (#201, #217). Eight
   pressure-gradient methods and three holdup functions gave a flow outside one of
   their charts the number of the end of the chart, or of a straight line beyond it,
@@ -27,7 +37,6 @@ All notable changes to this project are documented here. The format follows
       `hagedorn_brown_modified`, the default of the nodal and rod-pump functions,
       gives a bottomhole pressure 8 % higher at the median and more than twice as high
       in 16 %. At the rates of rod pumping, use `hagedorn_brown_modified`.
-
     *Scope and limitations* says what each method does at each end, how often the ends
     were met in 200 wells and 200 level lines, and which charts are still extended
     with nothing said (the holdup curve of Lockhart & Martinelli and Chawla's charts).
