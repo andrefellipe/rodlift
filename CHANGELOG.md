@@ -6,6 +6,42 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- **Where the pressure-gradient correlations jump, and what they do as the flow stops**
+  (#97). *Scope and limitations* gains four entries, with numbers measured on all 25
+  methods, and *Validation* says how they are tested:
+    - *Steps at flow-pattern boundaries.* Along lines of constant velocity in a well, a
+      level line and a descending line, the 13 methods with more than one flow pattern
+      cross a boundary 178 times. The total gradient changes by more than 10 % at 49 of
+      them and by more than half at 15, and the largest step of each method is listed.
+      Another 45 steps of 1 % or more are inside one pattern, most of them where a
+      friction factor goes from laminar to turbulent.
+    - *The liquid end over a range of pipes and fluids.* With a part in a thousand of
+      gas, eight methods stay within 0.7 % of the friction of the liquid alone in 6,000
+      flows drawn at random. The entry says where the others leave it: the friction
+      factor of a smooth pipe in a rough one, the laminar limits of 2,000, 2,100 and
+      2,300, `duns_ros` at low Reynolds numbers, `lockhart_martinelli` and
+      `dukler_minami`.
+    - *Rates that go to zero.* What is left of the gradient is a weight at the holdup
+      of the method. The entry says which methods go to a full pipe and which do not,
+      and that the friction of `poettmann_carpenter`, `fancher_brown` and `yocum` does
+      not vanish.
+    - *Stratified flow of Mukherjee & Brill.* Its friction is about four times that of
+      the liquid alone in a slow level pipe that is all but full, and tens of kPa/m in
+      a descent with little liquid: in a descending line, compare the method with
+      `beggs_brill_palmer`.
+
+### Internal
+
+- **Limits and jump scans for every correlation** (#97). Each method is tested against
+  the Darcy–Weisbach gradient of the liquid beyond the limit at which single-phase flow
+  takes over, and against the liquid alone just before it over a range of velocities,
+  pipes and fluids; as both rates go to zero; and along lines of constant velocity,
+  where a walk finds every jump of the gradient and compares its place and size with
+  `tests/flow/pattern_jumps.json`. A change of a method that moves a jump fails a test,
+  and `CONTRIBUTING.md` says how to write the file again.
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this
