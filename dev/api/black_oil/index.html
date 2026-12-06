@@ -2308,7 +2308,8 @@ free gas has the same fractions at every pressure.</p>
 different temperatures for the method <code>"astm_d341"</code>, one for <code>"singh"</code>
 (see :func:<code>rodlift.pvt.oil.dead_oil_viscosity</code>). The method is chosen in
 <code>correlations</code>; measured points are refused with a method that would not use
-them, so that they are never ignored silently.</p>
+them, so that they are never ignored silently, and <code>"astm_d341"</code> refuses a
+point below 0.21 cSt (2.1 × 10⁻⁷ m²/s), where its equation ends.</p>
               </div>
             </td>
           </tr>
@@ -2366,7 +2367,8 @@ non-hydrocarbon components alone weigh as much as the gas or more
 (<code>0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s &gt;= gas_sg</code>); or if
 <code>viscosity_reference</code> or <code>pour_point</code> does not match the dead-oil viscosity
 method of <code>correlations</code> (missing where the method needs it, or given where
-the method would not use it).</p>
+the method would not use it); or if a point of <code>viscosity_reference</code> is below
+0.21 cSt (2.1 × 10⁻⁷ m²/s) with the method <code>"astm_d341"</code>.</p>
               </div>
             </td>
           </tr>

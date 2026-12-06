@@ -3172,7 +3172,11 @@ The caller is responsible for any lower bound (see :class:<code>rodlift.pvt.Blac
                 <ul>
 <li><code>"astm_d341"</code> – interpolation/extrapolation between two measured points
   with the ASTM D341 viscosity-temperature equation [ASTMD341]_. Requires
-  <code>reference</code> with two points.</li>
+  <code>reference</code> with two points of 0.21 cSt (2.1 × 10⁻⁷ m²/s) or more, the lowest
+  kinematic viscosity of the equation (X1.4.2 of the standard). The line through
+  the points is followed beyond them. Where it passes below 0.21 cSt the equation
+  is at its end: the viscosity hardly falls further (it tends to 0.2062 cSt), and
+  the value is returned with a warning.</li>
 <li><code>"beal"</code> – Beal's chart [Beal1946]_ as fitted by Standing [Standing1977]_.</li>
 <li><code>"beggs_robinson"</code> – [BeggsRobinson1975]<em>, fitted to 460 dead-oil
   viscosities measured between 70 and 295 °F (294.3 to 419.3 K) on oils of 16 to
@@ -3287,7 +3291,8 @@ Viscosities are dynamic in Pa·s, or kinematic in m²/s when <code>kinematic=Tru
               <div class="doc-md-description">
                 <p>For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
 API &lt; 10; the value 11 °API is used instead. For Beggs-Robinson also outside
-the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K).</p>
+the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K). For
+<code>"astm_d341"</code> where the result is below 0.21 cSt, the end of its equation.</p>
               </div>
             </td>
           </tr>
@@ -3310,7 +3315,8 @@ the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If required inputs are missing, or the temperature is not above the pour point.</p>
+                <p>If required inputs are missing, or the temperature is not above the pour point.
+For <code>"astm_d341"</code>, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s).</p>
               </div>
             </td>
           </tr>
