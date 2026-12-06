@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 import tracemalloc
 from typing import Any
 
@@ -170,6 +171,77 @@ def test_measured_points_are_checked(points: tuple[tuple[float, ...], ...]) -> N
         _fluid("astm_d341", viscosity_reference=points)
     with pytest.raises(InvalidInputError, match="reference viscosity point"):
         oil.dead_oil_viscosity(330.0, 30.0, method="astm_d341", reference=points)  # type: ignore[call-overload]
+
+
+# ASTM D341-17, X1.4.2: the complete equation applies from 2 × 10⁷ down to 0.21 cSt.
+ASTM_LOWEST = 0.21e-6  # m²/s
+
+
+def test_astm_d341_refuses_a_point_below_its_equation() -> None:
+    """It used to warn and go on: NaN with a warning of NumPy and one of the inversion."""
+    points = ((300.0, 0.5e-6), (350.0, 0.2e-6))
+    said = r"at 350 K has a kinematic viscosity of 0\.2 cSt \(2e-07 m²/s\), below 0\.21 cSt"
+    with pytest.raises(InvalidInputError, match=said) as error:
+        _fluid("astm_d341", viscosity_reference=points, viscosity_reference_kinematic=True)
+    assert "'astm_d341' cannot use it" in str(error.value)
+    with pytest.raises(InvalidInputError, match=said):
+        oil.dead_oil_viscosity(330.0, 30.0, method="astm_d341", reference=points, kinematic=True)
+    # The first point is judged like the second, wherever it is in temperature.
+    with pytest.raises(InvalidInputError, match=r"at 350 K has a kinematic viscosity of 0\.1 cSt"):
+        _fluid(
+            "astm_d341",
+            viscosity_reference=((350.0, 0.1e-6), (300.0, 0.5e-6)),
+            viscosity_reference_kinematic=True,
+        )
+
+
+def _in_cst(viscosity: float, api: float, temperature: float) -> float:
+    """Kinematic viscosity, cSt, of ``viscosity`` in Pa·s of an oil at ``temperature`` in K."""
+    sg = oil._sg_at_temperature(141.5 / (131.5 + api), temperature * 1.8 - 459.67)
+    return viscosity / 1.0e-3 / float(sg)
+
+
+def test_astm_d341_judges_a_dynamic_viscosity_by_its_kinematic_one() -> None:
+    """A point in Pa·s is divided by the density of the oil at its temperature."""
+    points = ((300.0, 4.0e-4), (350.0, 1.7e-4))
+    light, heavy = 45.0, 20.0  # °API: the second point is 0.223 and 0.190 cSt
+    in_cst = _in_cst(1.7e-4, heavy, 350.0)
+    assert in_cst < 0.21 < _in_cst(1.7e-4, light, 350.0)
+    accepted = oil.dead_oil_viscosity(350.0, light, method="astm_d341", reference=points)
+    assert accepted == pytest.approx(1.7e-4, rel=1e-9)
+    assert BlackOil(
+        api=light,
+        gas_sg=0.7,
+        gor=0.0,
+        correlations=Correlations(dead_oil_viscosity="astm_d341"),
+        viscosity_reference=points,
+    ).properties(1.0e7, 350.0).dead_oil_viscosity == pytest.approx(1.7e-4, rel=1e-9)
+    said = re.escape(f"kinematic viscosity of {in_cst:.6g} cSt")
+    with pytest.raises(InvalidInputError, match=said):
+        BlackOil(
+            api=heavy,
+            gas_sg=0.7,
+            gor=0.0,
+            correlations=Correlations(dead_oil_viscosity="astm_d341"),
+            viscosity_reference=points,
+        )
+    # With several gravities the point is refused for the one that it does not suit.
+    with pytest.raises(InvalidInputError, match=said):
+        oil.dead_oil_viscosity(
+            330.0, np.array([light, heavy, math.nan]), method="astm_d341", reference=points
+        )
+
+
+def test_astm_d341_takes_a_point_at_the_end_of_its_equation() -> None:
+    """0.21 cSt itself is inside, as SI writes it: the point is returned without a word."""
+    points = ((300.0, 0.5e-6), (350.0, ASTM_LOWEST))
+    fluid = _fluid("astm_d341", viscosity_reference=points, viscosity_reference_kinematic=True)
+    viscosity = float(fluid.properties(1.0e7, 350.0).dead_oil_viscosity)
+    assert _in_cst(viscosity, 30.0, 350.0) == pytest.approx(0.21, rel=1e-9)
+    # The singh method has no such limit in its equation, and is not given one here.
+    _fluid(
+        "singh", viscosity_reference=((310.93, 0.5e-6),), viscosity_reference_kinematic=True
+    ).properties(1.0e7, 350.0)
 
 
 def test_function_takes_data_that_its_method_does_not_use() -> None:
