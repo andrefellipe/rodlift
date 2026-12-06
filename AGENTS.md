@@ -43,6 +43,10 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   exact identities and limits, and properties with Hypothesis
   ([Tests](CONTRIBUTING.md#tests)). Warnings are errors in the test suite.
 - A test covers every line that the change adds or alters (the `codecov/patch` check).
+- A method that another open-source package has in the same form is compared with it in
+  `tests/crosscheck`. `uv run pytest` skips those tests and the job `crosscheck` runs
+  them: run them yourself when you change such a method
+  ([Tests](CONTRIBUTING.md#tests)).
 - The public API is typed, documented with the unit of every parameter, and exported. A
   change to it is deliberate and updates `tests/public_api.json`
   ([Changing the public API](CONTRIBUTING.md#changing-the-public-api)).
