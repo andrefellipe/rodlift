@@ -41,6 +41,7 @@ from __future__ import annotations
 import math
 
 from rodlift import units
+from rodlift._report import once
 from rodlift.exceptions import CorrelationDomainError
 from rodlift.flow._field import (
     GC,
@@ -119,6 +120,7 @@ def _acceleration(state: FlowState, method: str) -> float:
     return (_momentum_flux(down, method) - _momentum_flux(up, method)) / (144.0 * GC * length)
 
 
+@once  # the holdup is read at the state and at the two ends of its segment
 def _dukler(state: FlowState, method: str) -> GradientResult:
     s = to_field(state)
     lam = s.lam
@@ -154,6 +156,12 @@ def dukler(state: FlowState) -> GradientResult:
     CorrelationDomainError
         If the holdup correlation gives 0 or 1 at the state or at a segment end that is
         not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the flow is beyond an end of Dukler's holdup chart, at the state or at an end of
+        its segment (see :func:`rodlift.flow.holdup.dukler`).
     """
     return _dukler(state, "dukler")
 
@@ -170,6 +178,12 @@ def dukler_eaton(state: FlowState) -> GradientResult:
     CorrelationDomainError
         If the holdup correlation gives 0 or 1 at the state or at a segment end that is
         not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the flow is beyond an end of Eaton's holdup chart, at the state or at an end of
+        its segment (see :func:`rodlift.flow.holdup.eaton`).
     """
     return _dukler(state, "eaton")
 
@@ -186,6 +200,12 @@ def dukler_hughmark(state: FlowState) -> GradientResult:
     CorrelationDomainError
         If the holdup correlation gives 0 or 1 at the state or at a segment end that is
         not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the flow is beyond an end of Hughmark's curve, at the state or at an end of
+        its segment (see :func:`rodlift.flow.holdup.hughmark`).
     """
     return _dukler(state, "hughmark")
 

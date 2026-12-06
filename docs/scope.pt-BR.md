@@ -136,9 +136,10 @@ mostra, método por método, como cada um foi conferido.
     alto demais para uma descida, e superestimam a pressão que a descida devolve. Para
     um tubo descendente use `beggs_brill`, `beggs_brill_palmer` ou `mukherjee_brill`,
     cujos ensaios incluíram o escoamento descendente, com a ressalva de Brill & Beggs de
-    que a previsão do escoamento descendente é "um tanto questionável". Para um duto em
-    terreno acidentado use um tubo horizontal com `flanigan_rise`, que conta as subidas
-    e nenhuma recuperação de pressão nas descidas.
+    que a previsão do escoamento descendente é "um tanto questionável" (e veja
+    *Escoamento estratificado de Mukherjee & Brill*, abaixo). Para um duto em terreno
+    acidentado use um tubo horizontal com `flanigan_rise`, que conta as subidas e
+    nenhuma recuperação de pressão nas descidas.
 
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
@@ -157,6 +158,31 @@ mostra, método por método, como cada um foi conferido.
   descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
   100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
   `beggs_brill`, 2,5 MPa com `beggs_brill_palmer` e 0,3 MPa com `mukherjee_brill`.
+- **Escoamento estratificado de Mukherjee & Brill.** No escoamento estratificado, que o
+  método tem em tubos horizontais e descendentes, o gradiente vem dos balanços de
+  quantidade de movimento das duas camadas somados, com a tensão na parede de cada
+  camada como `f ρ v²/2`, em que `f` é o fator de Moody da camada e a velocidade do
+  líquido é `v_sL/H_L` (Brill & Mukherjee 1999, Eqs. 4.144 e 4.152 a 4.157). Duas coisas
+  decorrem disso, nenhuma com aviso:
+    - *Um tubo quase cheio de líquido.* A tensão na parede de um tubo com um fator de
+      Moody é `f ρ v²/8`, de modo que o atrito do método é cerca de quatro vezes o do
+      líquido sozinho: de 3,8 a 4,7 vezes em tubos horizontais com uma parte de gás em
+      mil, onde o método tem escoamento estratificado em um escoamento a cada cinco,
+      todos mais lentos que 0,18 m/s (*O lado do líquido em uma faixa de tubos e
+      fluidos*, abaixo).
+    - *Uma descida com pouco líquido.* O holdup da correlação é pequeno nessa condição,
+      a velocidade da camada de líquido sai alta, e o atrito com ela. Em uma linha de
+      100 mm que desce a 30°, com o líquido a 0,03 m/s, a camada tem 7,5 m/s e o atrito
+      é de 2,8 kPa/m com o gás a 0,1 m/s; com o gás a 6,4 m/s são 66 m/s e 87 kPa/m, e
+      logo acima o escoamento anular assume com 0,07 kPa/m. Com menos líquido o atrito
+      cresce ainda mais: o gradiente passa de 10⁸ Pa/m com o líquido entre 0,0003 e
+      0,0046 m/s e o gás a 0,1 m/s, e abaixo disso o método levanta
+      `CorrelationDomainError`. Com o líquido a 3 m/s o atrito é de 4 a 5 kPa/m, quatro
+      vezes o do `beggs_brill_palmer`.
+
+    Em uma linha descendente, compare o gradiente do `mukherjee_brill` com o do
+    `beggs_brill_palmer` antes de confiar nele.
+
 - **Não há modelo de escoamento crítico.** Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por `1 − E_k`, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética `E_k` é limitado a 0,95. Um gradiente calculado
@@ -183,6 +209,53 @@ mostra, método por método, como cada um foi conferido.
   de Moody do tubo na sua rugosidade, como Payne et al. (1979) recomendaram depois de
   ensaios em um tubo de aço, e encontra o atrito do líquido sozinho. Para um tubo de
   aço, prefira-o.
+- **Degraus nas fronteiras entre padrões de escoamento.** Um método que distingue
+  padrões de escoamento é um conjunto de equações em cada padrão, e os conjuntos não
+  foram feitos para coincidir: em uma fronteira o gradiente muda de uma vez. A suíte de
+  testes percorre cada método ao longo de seis linhas de velocidade constante (o líquido
+  a 0,03, 0,3 e 3 m/s com o gás de 10⁻⁵ a 50 m/s, e o gás a 0,1, 1 e 10 m/s com o
+  líquido de 10⁻⁵ a 10 m/s) com um óleo de 850 kg/m³ e 2 mPa·s em um poço vertical de
+  62 mm a 5 MPa, em uma linha horizontal de 150 mm e em uma linha de 100 mm que desce a
+  30°, as duas a 2 MPa, cada método nos tubos da sua faixa de inclinações. Os 13 métodos
+  com mais de um padrão cruzam uma fronteira 178 vezes. Em 72 delas o gradiente total
+  muda menos de 1 % do maior dos seus dois valores, em 49 mais de 10 %, e em 15 mais da
+  metade (na descida, onde o atrito e o peso têm sinais opostos, como fração da soma dos
+  seus módulos). O maior degrau de cada método:
+    - 7,5 % no `duns_ros`, 11 % no `olujic`, 16 % no `guzhov`, no `orkiszewski` e no
+      `orkiszewski_modified`, e 19 % no `chierici`;
+    - 28 % no `beggs_brill_palmer` e 38 % no `beggs_brill`, os dois no poço, e 39 % no
+      `aziz_govier_fogarasi`, de golfadas para anular-névoa com o líquido a 3 m/s;
+    - 68 % no `pearson`, de golfadas para anular, e 77 % no `hagedorn_brown_modified`,
+      onde o escoamento em bolhas de Griffith assume no lugar das cartas;
+    - 79 % no `hasan_kabir`, do regime agitado (churn) para o anular, cujo termo de peso
+      é o do núcleo de gás com as suas gotas e deixa o filme de fora;
+    - no `mukherjee_brill`, 21 % no poço, 69 % na linha horizontal e todo o gradiente na
+      descida (*Escoamento estratificado de Mukherjee & Brill*, acima).
+
+    Dentro de um mesmo padrão, e nos métodos com um só, o gradiente tem degraus
+    próprios: 45 de 1 % ou mais nas mesmas linhas (os menores não são procurados). Em 27
+    deles um número de Reynolds passa por um limite. O fator de atrito da mistura, de
+    uma camada ou de uma fase passa de laminar a turbulento em 2.000, 2.100 ou 2.300, o
+    que dá de 35 a 42 % do atrito de um escoamento lento na linha horizontal em dez
+    métodos, ou uma fase do `lockhart_martinelli` muda de classe em 1.000, com até 36 %.
+    Os outros 18 ficam onde dois trechos de uma carta ou de uma equação se encontram:
+    todo o atrito onde a carta de Eaton começa (*A carta de atrito de Eaton com pouco
+    gás*, abaixo), metade dele no `yocum` com um número de Froude ao quadrado de 4, 8 %
+    no `orkiszewski` com uma velocidade da mistura de 10 ft/s, e de 1 a 4 % no
+    escoamento anular do `aziz_govier_fogarasi` e do `hasan_kabir` e no
+    `dukler_hughmark`. O `orkiszewski_modified` não tem degrau em 10 ft/s; tem um de
+    49 % onde a sua massa específica de golfadas encontra a massa específica sem
+    escorregamento e o seu atrito passa a ser o da mistura sem escorregamento (Brill &
+    Mukherjee 1999, Eqs. 4.83 e 4.84).
+
+    Um perfil de pressão que cruza um deles tem um gradiente diferente de cada lado, e
+    uma pequena mudança de uma vazão pode deslocar o cruzamento ao longo do tubo. A
+    posição e o tamanho de cada degrau, e dos 220 pontos em que o escoamento monofásico
+    assume nessas linhas (116 deles com mais de 10 %; veja os itens seguintes), estão em
+    [`tests/flow/pattern_jumps.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json),
+    que um teste compara com o código, de modo que uma mudança de um método que desloque
+    um deles é vista.
+
 - **Onde o escoamento monofásico assume.** Um escoamento com fração de líquido sem
   escorregamento de pelo menos 0,999, ou de no máximo 0,001, é calculado como o
   escoamento do líquido sozinho, ou do gás com o líquido que ele carrega (*Gás com
@@ -227,12 +300,51 @@ mostra, método por método, como cada um foi conferido.
     - *Carta de holdup de Eaton* (`eaton`, `dukler_eaton`): termina em um holdup de
       0,968. O tubo nunca fica cheio, de modo que o termo hidrostático de um tubo
       ascendente fica 3 % abaixo nesse ponto, e o atrito de Dukler de 4 a 6 % acima.
+      Os dois métodos avisam que a carta terminou (*Os fins das cartas*, abaixo).
     - *`eaton`, atrito.* Na reta da sua carta, 41 e 180 vezes o atrito do líquido nos
       dois escoamentos que chegam a ela nesse ponto (*A carta de atrito de Eaton com
       pouco gás*, abaixo).
     - *`hagedorn_brown`.* As cartas de holdup originais dão de 0,82 a 0,97 nesse
-      ponto, e um gradiente total até 17 % abaixo. O `hagedorn_brown_modified`, que
-      não deixa o holdup abaixo do valor sem escorregamento, coincide com o líquido.
+      ponto, abaixo do holdup sem escorregamento, o que o método avisa, e um gradiente
+      total até 17 % abaixo. O `hagedorn_brown_modified`, que não deixa o holdup
+      abaixo do valor sem escorregamento, coincide com o líquido (*O método original
+      de Hagedorn & Brown em poços lentos*, abaixo).
+- **O lado do líquido em uma faixa de tubos e fluidos.** Os quatro escoamentos do item
+  acima são em tubos lisos. Em 6.000 escoamentos sorteados (velocidades da mistura de
+  0,02 a 10 m/s, tubos de 40 a 300 mm com rugosidade de 1 a 300 µm, líquidos de 0,3 a
+  200 mPa·s e de 650 a 1.100 kg/m³, gases de 2 a 200 kg/m³), com a mesma parte de gás em
+  mil, oito daqueles 17 métodos ficam com o líquido sozinho em toda ela:
+  `hagedorn_brown_modified`, `orkiszewski`, `orkiszewski_modified`, `chierici`,
+  `aziz_govier_fogarasi`, `hasan_kabir`, `guzhov` e `oliemans`, com o gradiente de
+  atrito de um tubo horizontal a 0,7 % ou menos e o gradiente total na inclinação mais
+  íngreme da sua faixa a 0,3 % ou menos. O `beggs_brill_palmer` fica a 2 % e a 0,2 %. O
+  atrito do `lockhart_martinelli` fica até 17 % acima do atrito do líquido sozinho, mais
+  de 5 % acima em um escoamento a cada onze: a forma de Chisholm leva o seu
+  multiplicador a 1 com o inverso do parâmetro de Martinelli, que é de 150 a 8.200
+  nesses escoamentos. Os demais se afastam do líquido sozinho em uma parte da faixa:
+    - *Fatores de atrito de tubo liso.* O atrito de Dukler (`dukler`, `dukler_hughmark`,
+      `dukler_minami`) e o método de Griffith, Lau, Hon & Pearson usam o fator de atrito
+      de um tubo liso, como o `beggs_brill`. Nos tubos rugosos da amostra o seu atrito
+      chega a 39 % do atrito do líquido sozinho (uma rugosidade relativa de 0,004 com
+      número de Reynolds de 10⁶ dá 41 %).
+    - *O limite laminar.* O fator de Moody do líquido sozinho é laminar até um número de
+      Reynolds de 2.100. O atrito de Dukler é laminar até 2.300, com 57 a 62 % do atrito
+      do líquido sozinho entre os dois; o `beggs_brill` é turbulento a partir de 2.000,
+      com 154 a 161 % entre os dois. A cerca de uma parte em mil de 2.100, qualquer
+      método, inclusive os oito acima, pode ficar do outro lado do limite em relação ao
+      líquido sozinho.
+    - *`duns_ros`.* O método tem uma curva de atrito própria em números de Reynolds
+      baixos, que deixa a reta laminar antes de 2.100: até 1,7 vez o atrito do líquido
+      sozinho logo abaixo de 2.100, de 0,93 a 1,05 vez daí até 4.000, e a 3 % ou menos
+      acima.
+    - *`mukherjee_brill` em um tubo horizontal lento.* O método fica em escoamento
+      estratificado nessa condição, com cerca de quatro vezes o atrito do líquido
+      sozinho (*Escoamento estratificado de Mukherjee & Brill*, acima). Em um tubo
+      vertical coincide com o líquido a 0,2 % ou menos.
+    - *`dukler_minami`.* Mais de 5 % acima do atrito do líquido sozinho em um escoamento
+      a cada seis, todos a 2 m/s ou menos, e até 11 vezes esse atrito: o seu holdup fica
+      muito mais perto de 1 do que o holdup sem escorregamento, e a massa específica da
+      mistura de Dukler divide o termo do gás pela fração de gás no tubo.
 - **Gás com traços de líquido.** Com fração de líquido sem escorregamento de 0,001 ou
   menos, o gás e o líquido que ele carrega são calculados como um só fluido, sem
   escorregamento, qualquer que seja a correlação: a massa específica e a velocidade da
@@ -259,6 +371,99 @@ mostra, método por método, como cada um foi conferido.
       o líquido. Um poço de gás lento o bastante para acumular líquido é calculado como
       se elevasse todo ele, e a pressão de fundo calculada fica baixa demais. O rodlift
       não foi feito para poços de gás.
+- **Vazões que tendem a zero.** Nenhum método é um modelo de um tubo em repouso, onde
+  gás e líquido se separam, e um escoamento com as duas velocidades nulas é recusado. Um
+  poço que produz pouco chega perto disso. Quando as duas vazões tendem a zero em uma
+  razão fixa (frações de líquido sem escorregamento de 0,1, 0,5 e 0,9 em um tubo de
+  62 mm na inclinação mais íngreme de cada método), o que resta do gradiente é um peso,
+  o do líquido e do gás com o holdup do método. O atrito e a aceleração somem com a
+  velocidade em 22 dos 25 métodos (cerca de um milionésimo do peso do líquido, no
+  máximo, com velocidade da mistura de 10⁻⁴ m/s), e o holdup segue um de quatro
+  caminhos:
+    - *Tubo cheio*, o gás subindo através de líquido parado: `hagedorn_brown_modified`,
+      `beggs_brill`, `orkiszewski`, `orkiszewski_modified`, `duns_ros`, `chierici`,
+      `aziz_govier_fogarasi`, `pearson`, `hasan_kabir`, `dukler_minami` e `guzhov` (que
+      não tem valor com nove partes de gás em dez); também o `mukherjee_brill`, devagar
+      (de 0,97 a 0,99 a 10⁻⁸ m/s).
+    - *Um valor abaixo do tubo cheio*: o fim da carta de holdup, 0,968, no `eaton` e no
+      `dukler_eaton`, qualquer que seja a razão; e um valor que a razão entre as vazões
+      define, com partes iguais de gás e de líquido 0,92 no `beggs_brill_palmer`, 0,91
+      no `dukler`, 0,94 no `dukler_hughmark`, 0,62 no `lockhart_martinelli` e no
+      `oliemans`, e 0,53 no `olujic`.
+    - *O holdup sem escorregamento*, nos métodos que não têm um holdup próprio:
+      `poettmann_carpenter`, `baxendell_thomas`, `fancher_brown` e `yocum`.
+    - *0,049 no `hagedorn_brown`*, o primeiro ponto da sua carta de holdup, qualquer que
+      seja a razão: menos líquido do que entra, o que o método avisa. O
+      `hagedorn_brown_modified` não fica abaixo do holdup sem escorregamento.
+
+    Em três métodos o atrito não some, porque uma carta é prolongada além do seu fim. O
+    fator de perda de energia do `poettmann_carpenter` e do `fancher_brown` é prolongado
+    ao longo do último segmento da sua carta, com um `CorrelationRangeWarning`, e sobe
+    mais depressa do que o quadrado da velocidade cai: com partes iguais de gás e de
+    líquido, o termo de atrito do `poettmann_carpenter` é 0,14 do peso do líquido a
+    0,01 m/s e 0,86 a 10⁻⁸ m/s, e o do `fancher_brown` é 2,8 vezes esse peso a 0,01 m/s
+    e 12.000 vezes a 10⁻⁴ m/s. (O `baxendell_thomas` também é prolongado, com menos
+    inclinação, e vai ao repouso.) O atrito do `yocum` fica entre 0,6 e 4,3 % do peso do
+    líquido qualquer que seja a velocidade: no primeiro segmento da sua carta, e abaixo
+    dele, onde o método avisa, o fator varia quase com o inverso do quadrado da
+    velocidade.
+
+- **Os fins das cartas.** Uma carta termina onde terminaram os dados dos seus autores, e
+  um escoamento pode estar além dela. O que o rodlift faz nesse caso está na descrição
+  de cada método, e estes métodos também avisam, com um `CorrelationRangeWarning` que
+  nomeia a carta e o seu fim com as mesmas palavras para todo escoamento nessa
+  condição, de modo que um perfil de pressão avisa uma só vez:
+    - *Mantido no valor do fim.* A carta de holdup de Eaton (`eaton`, `dukler_eaton`):
+      holdup de 0,009 abaixo de um grupo de holdup de 0,001 e de 0,968 acima de 10. A
+      curva do fator de escoamento de Hughmark (`dukler_hughmark`): 0,11 abaixo de
+      `Z` = 1 e 0,98 acima de 100. As três cartas de Hagedorn & Brown
+      (`hagedorn_brown`, e `hagedorn_brown_modified` fora do escoamento em bolhas):
+      fora de números de viscosidade do líquido de 0,002 a 0,49, fora de abscissas da
+      carta de holdup de 2,3×10⁻⁶ a 5,2×10⁻³, e acima de uma abscissa da correção
+      secundária de 0,089.
+    - *Prolongado em linha reta.* A carta de holdup de Dukler (`dukler`): abaixo de um
+      número de Reynolds de 100, acima de 10⁷, onde é lida a sua curva de número de
+      Reynolds infinito, e abaixo de uma fração de líquido sem escorregamento de
+      0,001. O multiplicador de atrito de Thom no método de Griffith, Lau, Hon &
+      Pearson (`pearson`): com um líquido menos de 5,3 ou mais de 794 vezes mais denso
+      que o gás. A carta de atrito de Yocum (`yocum`): abaixo de um número de Froude
+      ao quadrado, `v_m²/(g d)`, de 0,02.
+
+    A curva de holdup de Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) não
+    é uma delas. Ela termina em um parâmetro de Martinelli de 10, com holdup de 0,57, e
+    o seu último segmento é prolongado sem aviso, até o tubo cheio em um parâmetro
+    de 48. Também não o são as duas cartas do holdup de Chawla, prolongadas em linha
+    reta.
+
+- **Com que frequência se chega a um fim.** Contado em 200 poços verticais e 200 linhas
+  horizontais sorteados, que a suíte de testes guarda: poços de 800 a 3.500 m com
+  colunas de 2⅜ a 4½ pol., de 0,3 a 4 MPa na cabeça e de 5 a 800 m³/d de líquido em
+  coluna de 2⅞ pol. (na proporção da área nas outras); linhas de 200 m a 10 km, de 2 a
+  12 pol., com 0,2 a 3 MPa na saída e de 20 a 1.500 m³/d em uma linha de 4 pol.; óleos
+  de 15 a 45 °API com 10 a 600 m³/m³ de gás e até 95 % de água.
+    - *Linhas.* O início da carta de Yocum em 26 das 200 (13 %), linhas lentas com
+      pouco gás. O fim da carta de holdup de Eaton em 18 com o `eaton` (9 %) e em 15
+      com o `dukler_eaton`, linhas com pouco gás. A carta de Dukler abaixo de um
+      número de Reynolds de 100 em 10 (5 %) e a curva de Hughmark abaixo de `Z` = 1 em
+      4 (2 %), linhas lentas de óleo pesado. Os outros fins em nenhuma.
+    - *Poços.* O início da carta de Thom em 24 dos 200 (12 %), onde o gás é denso no
+      fundo. Os dois métodos de Hagedorn & Brown percorrem 195 dos poços (nos outros
+      cinco o escoamento na cabeça é crítico para eles). O original sai da carta do
+      número de viscosidade em 35 deles (18 %), da carta de holdup pelo seu fim em 49
+      (25 %) e da carta da correção secundária em 1; o modificado em 22, nenhum e 1.
+- **O método original de Hagedorn & Brown em poços lentos.** O holdup das suas cartas
+  fica com frequência abaixo do holdup sem escorregamento, o que o escoamento
+  ascendente não permite: o líquido andaria mais depressa que o gás. Brill & Mukherjee
+  (1999, p. 30) o substituem nesse caso pelo holdup sem escorregamento, que é o que o
+  `hagedorn_brown_modified` faz (ele também usa o holdup de Griffith no escoamento em
+  bolhas). O `hagedorn_brown` é o método como foi publicado, e avisa onde isso
+  acontece, com um `CorrelationRangeWarning`: em 170 dos 195 poços da amostra acima
+  (87 %). A pressão de fundo do método modificado nunca fica abaixo da do original
+  neles: 8 % acima na mediana, mais de 10 % acima em 86 poços (44 %) e mais que o dobro
+  em 32 (16 %), 8,8 MPa contra 2,1 MPa em um poço de 15 m³/d com coluna de 4½ pol.
+  Quanto mais lento o poço, maior a diferença: mediana de cerca de 60 % nos poços com
+  menos de 20 m³/d (como em coluna de 2⅞ pol.) e de 2 % nos de mais de 150 m³/d. Nas
+  vazões do bombeio mecânico, use o `hagedorn_brown_modified`.
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &
