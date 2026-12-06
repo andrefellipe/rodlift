@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A flow beyond the end of a chart is now reported** (#201, #217). Eight
+  pressure-gradient methods and three holdup functions gave a flow outside one of
+  their charts the number of the end of the chart, or of a straight line beyond it,
+  with nothing said. They now give a `CorrelationRangeWarning` that names the chart
+  and its end, once for a traverse. No number changes; code that turns warnings into
+  errors may meet the new ones.
+    - *Held at the value of the end*: Eaton's holdup chart (`eaton`, `dukler_eaton`
+      and the holdup `eaton`), Hughmark's curve (`dukler_hughmark` and the holdup
+      `hughmark`) and the three charts of Hagedorn & Brown (`hagedorn_brown`, and
+      `hagedorn_brown_modified` outside bubble flow).
+    - *Extended in a straight line*: Dukler's holdup chart (`dukler` and the holdup
+      `dukler`), Thom's friction multiplier in `pearson`, and Yocum's friction chart
+      (`yocum`).
+    - *The original method of Hagedorn & Brown* also warns where the holdup of its
+      charts is below the no-slip holdup, which upward flow does not allow. In a
+      sample of 200 wells that is the case in 87 % of them, and
+      `hagedorn_brown_modified`, the default of the nodal and rod-pump functions,
+      gives a bottomhole pressure 8 % higher at the median and more than twice as high
+      in 16 %. At the rates of rod pumping, use `hagedorn_brown_modified`.
+
+    *Scope and limitations* says what each method does at each end, how often the ends
+    were met in 200 wells and 200 level lines, and which charts are still extended
+    with nothing said (the holdup curve of Lockhart & Martinelli and Chawla's charts).
+
 ### Documentation
 
 - **Where the pressure-gradient correlations jump, and what they do as the flow stops**

@@ -12,6 +12,8 @@ import math
 from typing import Final
 
 from rodlift._interp import interp2
+from rodlift._report import report
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
@@ -38,6 +40,11 @@ _FROUDE_REYNOLDS: Final = 4.0
 """Froude number squared above which the friction factor is Reynolds-number controlled."""
 _LOG_FROUDE: Final = tuple(math.log10(x) for x in _FROUDE)
 _LOG_F: Final = (tuple(math.log10(x) for x in _F_8IN), tuple(math.log10(x) for x in _F_6IN))
+_BELOW_CHART: Final = (
+    "Yocum's friction chart starts at a Froude number squared of 0.02 (Fig. 7 of the paper), "
+    "and that of this flow is lower: the lines of the chart are extended, and the friction "
+    "that they give falls little or not at all as the flow slows"
+)
 
 
 def _yocum(s: FieldState) -> FieldGradient:
@@ -45,6 +52,9 @@ def _yocum(s: FieldState) -> FieldGradient:
         # Eq. 9: Reynolds number of the total mass flux with the liquid viscosity.
         f = moody_friction_factor(RE_FIELD * s.rho_ns * s.vm * s.d / s.mu_l, s.ed)
     else:
+        if s.froude < _FROUDE[0]:
+            # The same text for every state, so that a traverse says it once.
+            report(_BELOW_CHART, CorrelationRangeWarning)
         curve = 6.0 if s.d * 12.0 <= 6.0 else 8.0
         log_froude = math.log10(s.froude)
         log_f = float(interp2(curve, log_froude, _DIAMETERS_IN, _LOG_FROUDE, _LOG_F))
@@ -71,5 +81,13 @@ def yocum(state: FlowState) -> GradientResult:
 
     The correlation predicts neither holdup nor flow pattern: the no-slip holdup is
     reported, the elevation term uses the no-slip density and acceleration is neglected.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the square of the Froude number is below 0.02, where the lines of the chart
+        start: they are extended as straight lines in log-log coordinates, the friction
+        factor rises as the flow slows, and the friction gradient that results falls
+        little (the 8-in. line) or not at all (the 6-in. line) with the velocity.
     """
     return to_result(_yocum(to_field(state)))

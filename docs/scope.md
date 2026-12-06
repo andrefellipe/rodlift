@@ -291,13 +291,16 @@ each one has been checked.
       considerable error there.
     - *Eaton's holdup chart* (`eaton`, `dukler_eaton`) ends at a holdup of 0.968: the
       pipe is never full, so the hydrostatic term of a rising pipe is 3 % low there,
-      and Dukler's friction 4 to 6 % high.
+      and Dukler's friction 4 to 6 % high. The two methods say that the chart has
+      ended (*The ends of the charts*, below).
     - *`eaton`, friction.* On the straight line of its chart, 41 and 180 times the
       friction of the liquid in the two flows that reach it there (*Eaton's friction
       chart with little gas*, below).
-    - *`hagedorn_brown`.* The original holdup charts give 0.82 to 0.97 there, and a
-      total gradient up to 17 % low. `hagedorn_brown_modified`, which does not let the
-      holdup below the no-slip one, meets the liquid.
+    - *`hagedorn_brown`.* The original holdup charts give 0.82 to 0.97 there, below
+      the no-slip holdup, which the method says, and a total gradient up to 17 % low.
+      `hagedorn_brown_modified`, which does not let the holdup below the no-slip one,
+      meets the liquid (*The original method of Hagedorn & Brown in slow wells*,
+      below).
 - **The liquid end over a range of pipes and fluids.** The four flows of the entry
   above are in smooth pipes. In 6,000 flows drawn at random (mixture velocities of 0.02
   to 10 m/s, pipes of 40 to 300 mm with a roughness of 1 to 300 µm, liquids of 0.3 to
@@ -379,8 +382,8 @@ each one has been checked.
     - *The no-slip holdup*, in the methods that have none of their own:
       `poettmann_carpenter`, `baxendell_thomas`, `fancher_brown` and `yocum`.
     - *0.049 in `hagedorn_brown`*, the first point of its holdup chart, whatever the
-      ratio: less liquid than flows in. `hagedorn_brown_modified` does not go below
-      the no-slip holdup.
+      ratio: less liquid than flows in, which the method says.
+      `hagedorn_brown_modified` does not go below the no-slip holdup.
 
     In three methods the friction does not vanish, because a chart is continued beyond
     its end. The energy-loss factor of `poettmann_carpenter` and of `fancher_brown` is
@@ -390,10 +393,64 @@ each one has been checked.
     0.01 m/s and 0.86 at 10⁻⁸ m/s, and that of `fancher_brown` is 2.8 times that weight
     at 0.01 m/s and 12,000 times at 10⁻⁴ m/s. (`baxendell_thomas` is continued too,
     less steeply, and goes to rest.) The friction of `yocum` stays at 0.6 to 4.3 % of
-    the weight of the liquid whatever the velocity, with no warning: on the first
-    segment of its chart, and below it, the factor is nearly as the inverse of the
+    the weight of the liquid whatever the velocity: on the first segment of its chart,
+    and below it, where the method warns, the factor is nearly as the inverse of the
     velocity squared.
 
+- **The ends of the charts.** A chart ends where the data of its authors ended, and a
+  flow can be beyond it. What rodlift does there is in the description of each method,
+  and these methods also say it, with a `CorrelationRangeWarning` that names the chart
+  and its end in the same words for every such flow, so that a traverse says it once:
+    - *Held at the value of the end.* Eaton's holdup chart (`eaton`, `dukler_eaton`):
+      a holdup of 0.009 below a holdup group of 0.001 and of 0.968 above one of 10.
+      Hughmark's curve of the flow factor (`dukler_hughmark`): 0.11 below `Z` = 1 and
+      0.98 above 100. The three charts of Hagedorn & Brown (`hagedorn_brown`, and
+      `hagedorn_brown_modified` outside bubble flow): outside liquid viscosity
+      numbers of 0.002 to 0.49, outside abscissas of the holdup chart of 2.3×10⁻⁶ to
+      5.2×10⁻³, and above an abscissa of the secondary correction of 0.089.
+    - *Extended in a straight line.* Dukler's holdup chart (`dukler`): below a
+      Reynolds number of 100, above 10⁷, where its curve of an infinite Reynolds
+      number is read, and below a no-slip liquid fraction of 0.001. Thom's friction
+      multiplier in the Griffith, Lau, Hon & Pearson method (`pearson`): with a liquid
+      less than 5.3 or more than 794 times as dense as the gas. Yocum's friction chart
+      (`yocum`): below a Froude number squared, `v_m²/(g d)`, of 0.02.
+
+    The holdup curve of Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) is
+    not one of them. It ends at a Martinelli parameter of 10 with a holdup of 0.57, and
+    its last segment is continued with nothing said, to a full pipe at a parameter
+    of 48. Nor are the two charts of Chawla's holdup, which are extended in straight
+    lines.
+
+- **How often an end is met.** Counted in 200 vertical wells and 200 level lines drawn
+  at random, which the test suite keeps: wells of 800 to 3,500 m with tubing of 2⅜ to
+  4½ in., 0.3 to 4 MPa at the wellhead and 5 to 800 m³/d of liquid in tubing of 2⅞ in.
+  (in proportion to the area in the others); lines of 200 m to 10 km of 2 to 12 in.,
+  with 0.2 to 3 MPa at the outlet and 20 to 1,500 m³/d in a line of 4 in.; oils of 15
+  to 45 °API with 10 to 600 m³/m³ of gas and up to 95 % of water.
+    - *Lines.* The start of Yocum's chart in 26 of the 200 (13 %), slow lines with
+      little gas. The end of Eaton's holdup chart in 18 with `eaton` (9 %) and in 15
+      with `dukler_eaton`, lines with little gas. Dukler's chart below a Reynolds
+      number of 100 in 10 (5 %) and Hughmark's curve below `Z` = 1 in 4 (2 %), slow
+      lines of heavy oil. The other ends in none.
+    - *Wells.* The start of Thom's chart in 24 of the 200 (12 %), where the gas is
+      dense at the bottom. The two methods of Hagedorn & Brown march 195 of the wells
+      (in the other five the flow at the wellhead is critical for them). The original
+      one leaves the chart of the viscosity number in 35 of them (18 %), the holdup
+      chart at its end in 49 (25 %) and the chart of the secondary correction in 1;
+      the modified one in 22, none and 1.
+- **The original method of Hagedorn & Brown in slow wells.** The holdup of its charts
+  is "often" below the no-slip holdup, which upward flow does not allow: the liquid
+  would travel faster than the gas. Brill & Mukherjee (1999, p. 30) replace it there
+  with the no-slip holdup, which is what `hagedorn_brown_modified` does (it also takes
+  Griffith's holdup in bubble flow). `hagedorn_brown` is the method as published, and
+  says so where it happens, with a `CorrelationRangeWarning`: in 170 of the 195 wells
+  of the sample above (87 %). The bottomhole pressure of the modified method is never
+  below that of the original in them: 8 % above it at the median, more than 10 % above
+  in 86 wells (44 %) and more than twice it in 32 (16 %), 8.8 MPa against 2.1 MPa in a
+  well of 15 m³/d in tubing of 4½ in. The slower the well, the larger the difference:
+  a median of about 60 % in the wells under 20 m³/d (as in tubing of 2⅞ in.) and of
+  2 % in those over 150 m³/d. At the rates of rod pumping, use
+  `hagedorn_brown_modified`.
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)

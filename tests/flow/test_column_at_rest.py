@@ -208,22 +208,24 @@ def test_baxendell_thomas_below_its_chart_goes_to_rest() -> None:
 
 
 def test_friction_of_yocum_does_not_depend_on_the_velocity_near_rest() -> None:
-    """Between 0.5 and 5 % of the weight of the liquid, with no warning.
+    """Between 0.5 and 5 % of the weight of the liquid, which the method says.
 
     Below a Froude number squared of 4 the friction factor is read from the chart of the
     author against that number. On the first segment of the chart, which is continued
     below its first point, the factor is nearly as the inverse of the velocity squared,
     so the friction term stays: 0.6 to 4.3 % for the three liquid fractions, a sixth to
-    a fifth more at 10⁻⁸ m/s than at 0.01 m/s. That end of the chart is one of those
-    that are to warn (#201).
+    a fifth more at 10⁻⁸ m/s than at 0.01 m/s. Below the first point of the chart, a
+    Froude number squared of 0.02 (0.11 m/s in this pipe), the method warns (#201).
     """
     for fraction in FRACTIONS:
         values = [_resistance("yocum", velocity, fraction) for velocity in (1e-2, 1e-4, 1e-6, 1e-8)]
         assert all(0.005 < value < 0.05 for value in values)
         assert max(values) / min(values) < 1.25
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
+    assert math.sqrt(0.02 * G * 0.062) == pytest.approx(0.11, abs=0.005)
+    with pytest.warns(CorrelationRangeWarning, match="falls little or not at all") as said:
         pressure_gradient(_state("yocum", 1e-6, 0.5), method="yocum")
+    assert len(said) == 1
+    pressure_gradient(_state("yocum", 0.12, 0.5), method="yocum")  # on the chart: nothing said
 
 
 @pytest.mark.parametrize("name", FULL_PIPE)

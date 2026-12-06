@@ -300,12 +300,15 @@ mostra, método por método, como cada um foi conferido.
     - *Carta de holdup de Eaton* (`eaton`, `dukler_eaton`): termina em um holdup de
       0,968. O tubo nunca fica cheio, de modo que o termo hidrostático de um tubo
       ascendente fica 3 % abaixo nesse ponto, e o atrito de Dukler de 4 a 6 % acima.
+      Os dois métodos avisam que a carta terminou (*Os fins das cartas*, abaixo).
     - *`eaton`, atrito.* Na reta da sua carta, 41 e 180 vezes o atrito do líquido nos
       dois escoamentos que chegam a ela nesse ponto (*A carta de atrito de Eaton com
       pouco gás*, abaixo).
     - *`hagedorn_brown`.* As cartas de holdup originais dão de 0,82 a 0,97 nesse
-      ponto, e um gradiente total até 17 % abaixo. O `hagedorn_brown_modified`, que
-      não deixa o holdup abaixo do valor sem escorregamento, coincide com o líquido.
+      ponto, abaixo do holdup sem escorregamento, o que o método avisa, e um gradiente
+      total até 17 % abaixo. O `hagedorn_brown_modified`, que não deixa o holdup
+      abaixo do valor sem escorregamento, coincide com o líquido (*O método original
+      de Hagedorn & Brown em poços lentos*, abaixo).
 - **O lado do líquido em uma faixa de tubos e fluidos.** Os quatro escoamentos do item
   acima são em tubos lisos. Em 6.000 escoamentos sorteados (velocidades da mistura de
   0,02 a 10 m/s, tubos de 40 a 300 mm com rugosidade de 1 a 300 µm, líquidos de 0,3 a
@@ -390,8 +393,8 @@ mostra, método por método, como cada um foi conferido.
     - *O holdup sem escorregamento*, nos métodos que não têm um holdup próprio:
       `poettmann_carpenter`, `baxendell_thomas`, `fancher_brown` e `yocum`.
     - *0,049 no `hagedorn_brown`*, o primeiro ponto da sua carta de holdup, qualquer que
-      seja a razão: menos líquido do que entra. O `hagedorn_brown_modified` não fica
-      abaixo do holdup sem escorregamento.
+      seja a razão: menos líquido do que entra, o que o método avisa. O
+      `hagedorn_brown_modified` não fica abaixo do holdup sem escorregamento.
 
     Em três métodos o atrito não some, porque uma carta é prolongada além do seu fim. O
     fator de perda de energia do `poettmann_carpenter` e do `fancher_brown` é prolongado
@@ -401,9 +404,66 @@ mostra, método por método, como cada um foi conferido.
     0,01 m/s e 0,86 a 10⁻⁸ m/s, e o do `fancher_brown` é 2,8 vezes esse peso a 0,01 m/s
     e 12.000 vezes a 10⁻⁴ m/s. (O `baxendell_thomas` também é prolongado, com menos
     inclinação, e vai ao repouso.) O atrito do `yocum` fica entre 0,6 e 4,3 % do peso do
-    líquido qualquer que seja a velocidade, sem aviso: no primeiro segmento da sua
-    carta, e abaixo dele, o fator varia quase com o inverso do quadrado da velocidade.
+    líquido qualquer que seja a velocidade: no primeiro segmento da sua carta, e abaixo
+    dele, onde o método avisa, o fator varia quase com o inverso do quadrado da
+    velocidade.
 
+- **Os fins das cartas.** Uma carta termina onde terminaram os dados dos seus autores, e
+  um escoamento pode estar além dela. O que o rodlift faz nesse caso está na descrição
+  de cada método, e estes métodos também avisam, com um `CorrelationRangeWarning` que
+  nomeia a carta e o seu fim com as mesmas palavras para todo escoamento nessa
+  condição, de modo que um perfil de pressão avisa uma só vez:
+    - *Mantido no valor do fim.* A carta de holdup de Eaton (`eaton`, `dukler_eaton`):
+      holdup de 0,009 abaixo de um grupo de holdup de 0,001 e de 0,968 acima de 10. A
+      curva do fator de escoamento de Hughmark (`dukler_hughmark`): 0,11 abaixo de
+      `Z` = 1 e 0,98 acima de 100. As três cartas de Hagedorn & Brown
+      (`hagedorn_brown`, e `hagedorn_brown_modified` fora do escoamento em bolhas):
+      fora de números de viscosidade do líquido de 0,002 a 0,49, fora de abscissas da
+      carta de holdup de 2,3×10⁻⁶ a 5,2×10⁻³, e acima de uma abscissa da correção
+      secundária de 0,089.
+    - *Prolongado em linha reta.* A carta de holdup de Dukler (`dukler`): abaixo de um
+      número de Reynolds de 100, acima de 10⁷, onde é lida a sua curva de número de
+      Reynolds infinito, e abaixo de uma fração de líquido sem escorregamento de
+      0,001. O multiplicador de atrito de Thom no método de Griffith, Lau, Hon &
+      Pearson (`pearson`): com um líquido menos de 5,3 ou mais de 794 vezes mais denso
+      que o gás. A carta de atrito de Yocum (`yocum`): abaixo de um número de Froude
+      ao quadrado, `v_m²/(g d)`, de 0,02.
+
+    A curva de holdup de Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) não
+    é uma delas. Ela termina em um parâmetro de Martinelli de 10, com holdup de 0,57, e
+    o seu último segmento é prolongado sem aviso, até o tubo cheio em um parâmetro
+    de 48. Também não o são as duas cartas do holdup de Chawla, prolongadas em linha
+    reta.
+
+- **Com que frequência se chega a um fim.** Contado em 200 poços verticais e 200 linhas
+  horizontais sorteados, que a suíte de testes guarda: poços de 800 a 3.500 m com
+  colunas de 2⅜ a 4½ pol., de 0,3 a 4 MPa na cabeça e de 5 a 800 m³/d de líquido em
+  coluna de 2⅞ pol. (na proporção da área nas outras); linhas de 200 m a 10 km, de 2 a
+  12 pol., com 0,2 a 3 MPa na saída e de 20 a 1.500 m³/d em uma linha de 4 pol.; óleos
+  de 15 a 45 °API com 10 a 600 m³/m³ de gás e até 95 % de água.
+    - *Linhas.* O início da carta de Yocum em 26 das 200 (13 %), linhas lentas com
+      pouco gás. O fim da carta de holdup de Eaton em 18 com o `eaton` (9 %) e em 15
+      com o `dukler_eaton`, linhas com pouco gás. A carta de Dukler abaixo de um
+      número de Reynolds de 100 em 10 (5 %) e a curva de Hughmark abaixo de `Z` = 1 em
+      4 (2 %), linhas lentas de óleo pesado. Os outros fins em nenhuma.
+    - *Poços.* O início da carta de Thom em 24 dos 200 (12 %), onde o gás é denso no
+      fundo. Os dois métodos de Hagedorn & Brown percorrem 195 dos poços (nos outros
+      cinco o escoamento na cabeça é crítico para eles). O original sai da carta do
+      número de viscosidade em 35 deles (18 %), da carta de holdup pelo seu fim em 49
+      (25 %) e da carta da correção secundária em 1; o modificado em 22, nenhum e 1.
+- **O método original de Hagedorn & Brown em poços lentos.** O holdup das suas cartas
+  fica com frequência abaixo do holdup sem escorregamento, o que o escoamento
+  ascendente não permite: o líquido andaria mais depressa que o gás. Brill & Mukherjee
+  (1999, p. 30) o substituem nesse caso pelo holdup sem escorregamento, que é o que o
+  `hagedorn_brown_modified` faz (ele também usa o holdup de Griffith no escoamento em
+  bolhas). O `hagedorn_brown` é o método como foi publicado, e avisa onde isso
+  acontece, com um `CorrelationRangeWarning`: em 170 dos 195 poços da amostra acima
+  (87 %). A pressão de fundo do método modificado nunca fica abaixo da do original
+  neles: 8 % acima na mediana, mais de 10 % acima em 86 poços (44 %) e mais que o dobro
+  em 32 (16 %), 8,8 MPa contra 2,1 MPa em um poço de 15 m³/d com coluna de 4½ pol.
+  Quanto mais lento o poço, maior a diferença: mediana de cerca de 60 % nos poços com
+  menos de 20 m³/d (como em coluna de 2⅞ pol.) e de 2 % nos de mais de 150 m³/d. Nas
+  vazões do bombeio mecânico, use o `hagedorn_brown_modified`.
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &
