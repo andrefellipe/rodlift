@@ -403,7 +403,8 @@ class BlackOil:
         different temperatures for the method ``"astm_d341"``, one for ``"singh"``
         (see :func:`rodlift.pvt.oil.dead_oil_viscosity`). The method is chosen in
         ``correlations``; measured points are refused with a method that would not use
-        them, so that they are never ignored silently.
+        them, so that they are never ignored silently, and ``"astm_d341"`` refuses a
+        point below 0.21 cSt (2.1 × 10⁻⁷ m²/s), where its equation ends.
     viscosity_reference_kinematic
         Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
     pvt_table
@@ -420,7 +421,8 @@ class BlackOil:
         (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``); or if
         ``viscosity_reference`` or ``pour_point`` does not match the dead-oil viscosity
         method of ``correlations`` (missing where the method needs it, or given where
-        the method would not use it).
+        the method would not use it); or if a point of ``viscosity_reference`` is below
+        0.21 cSt (2.1 × 10⁻⁷ m²/s) with the method ``"astm_d341"``.
 
     Warns
     -----
@@ -537,6 +539,10 @@ class BlackOil:
             raise InvalidInputError(msg)
         if self.viscosity_reference is not None:
             _oil._check_reference_points(self.viscosity_reference)
+            if method == "astm_d341":
+                _oil._check_astm_points(
+                    self.viscosity_reference, self.api, self.viscosity_reference_kinematic
+                )
         if self.viscosity_reference_kinematic and self.viscosity_reference is None:
             msg = "viscosity_reference_kinematic is set, but there is no viscosity_reference"
             raise InvalidInputError(msg)
