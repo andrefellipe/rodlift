@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, RodliftWarning
 from rodlift.flow import CorrelationName, FlowRegime, available_correlations
 from rodlift.pvt import BlackOil
-from rodlift.traverse import Pipe, TraverseResult, pressure_traverse
+from rodlift.traverse import Pipe, PipeSection, TraverseResult, pressure_traverse
 
 REGIMES = tuple(FlowRegime)
 
@@ -217,8 +217,8 @@ def test_arrays_run_from_the_inlet_whichever_end_the_march_starts_at(
         )  # fmt: skip
     assert r.start == start
     assert r.end == ("outlet" if start == "inlet" else "inlet")
-    # Not strictly: the adaptive march can end with a segment of no length.
-    assert np.all(np.diff(r.distance) >= 0.0)
+    # Every segment has a length (the example above ended with two that had none).
+    assert np.all(np.diff(r.distance) > 0.0)
     assert r.distance[-1] > r.distance[0] or len(r.distance) == 1  # stopped at its start
     assert np.all(np.diff(r.elevation) >= 0.0)
     at_start, at_end = (0, -1) if start == "inlet" else (-1, 0)
@@ -233,6 +233,73 @@ def test_arrays_run_from_the_inlet_whichever_end_the_march_starts_at(
     # Segment arrays lie between the nodes: the temperature falls toward the outlet.
     assert len(r.holdup) == len(r.regime) == len(r.iterations) == len(r.distance) - 1
     assert np.all(np.diff(r.temperature) <= 0.0)
+
+
+SLOPES = (0.0, math.pi / 6, 1.2, math.pi / 2)
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    lengths=st.lists(st.floats(20.0, 900.0), min_size=1, max_size=4),
+    slopes=st.lists(st.sampled_from(SLOPES), min_size=4, max_size=4),
+    gor=st.floats(0.0, 300.0),
+    rate=st.floats(20.0 / 86400, 400.0 / 86400),
+    pressure=st.floats(0.12e6, 2.0e7),
+    start=st.sampled_from(["inlet", "outlet"]),
+    method=st.sampled_from(["hagedorn_brown", "beggs_brill", "duns_ros"]),
+)
+@example(  # one section, from the inlet: the example of the test above
+    lengths=[372.7002816705896], slopes=[0.0] * 4, gor=2.0, rate=0.0002516119975157936,
+    pressure=120000.0, start="inlet", method="hagedorn_brown",
+)  # fmt: skip
+@example(  # three sections, from the outlet
+    lengths=[745.5374406632867, 20.0, 215.0], slopes=[math.pi / 6, 1.2, 1.2, 0.0], gor=1.0,
+    rate=0.001953125, pressure=4934852.0, start="outlet", method="duns_ros",
+)  # fmt: skip
+@example(  # two sections: the end of the one marched first was a node to 6e-14 m only
+    lengths=[20.44945294037487, 236.0], slopes=[math.pi / 6, 0.0, 0.0, 0.0], gor=0.0,
+    rate=0.00390625, pressure=120000.0, start="outlet", method="hagedorn_brown",
+)  # fmt: skip
+def test_every_step_that_a_traverse_chooses_has_a_length(
+    lengths: list[float],
+    slopes: list[float],
+    gor: float,
+    rate: float,
+    pressure: float,
+    start: Literal["inlet", "outlet"],
+    method: CorrelationName,
+) -> None:
+    """The nodes move on at every step, and every end of a pipe section is one of them.
+
+    The steps of a section were added up, and their sum can miss the length of the
+    section by its rounding: what was left, 6e-14 m in the first example, was marched as
+    one more step. Two segments of no length at the end of a section, in 37 of 1,500
+    traverses drawn at random.
+    """
+    pipe = Pipe(
+        tuple(
+            PipeSection(length=length, inclination=slope, diameter=0.062)
+            for length, slope in zip(lengths, slopes, strict=False)
+        )
+    )
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=gor, water_cut=0.2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = pressure_traverse(
+            pipe, fluid, liquid_rate=rate, pressure=pressure, start=start, method=method,
+            inlet_temperature=330.0, outlet_temperature=300.0,
+        )  # fmt: skip
+    distance = np.asarray(r.distance)
+    assert np.all(np.diff(distance) > 0.0)
+    ends = [0.0]
+    for length in lengths:
+        ends.append(ends[-1] + length)
+    # To the last bit, also where the march went on into the next section.
+    assert {end for end in ends if distance[0] <= end <= distance[-1]} <= set(distance.tolist())
+    assert distance[0 if start == "inlet" else -1] == ends[0 if start == "inlet" else -1]
+    if r.complete:
+        assert (distance[0], distance[-1]) == (ends[0], ends[-1])
+        assert len(distance) >= 2 * len(lengths) + 1  # each step is solved as two halves
 
 
 def test_two_traverses_of_one_well_line_up() -> None:

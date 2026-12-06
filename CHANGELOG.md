@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A traverse could end a pipe section with segments of no length** (#197). A traverse
+  that chooses its own steps (`segments=None`, the default) added up the steps of a
+  section, and the sum can miss the length of the section by its rounding. What was
+  left, 6 × 10⁻¹⁴ m in one example, was marched as one more step: two more nodes at the
+  same distance, with gradients and holdups of a point, in 37 of 1,500 traverses drawn
+  at random. Code that divides by the length of a segment divided by zero. The last
+  step of a section now ends at the end of the section itself: every segment has a
+  length, and every end of a section is a node to the last bit. The pressures are the
+  same (in 4 of the 1,500 they moved in the last digits, by 1.3 × 10⁻¹² at most).
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this
