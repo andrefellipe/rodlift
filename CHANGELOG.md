@@ -17,8 +17,8 @@ All notable changes to this project are documented here. The format follows
       the examples of every property test (`HYPOTHESIS_EXAMPLES_FACTOR`).
     - *The pre-commit hooks* run on every pull request, and the one for large files
       looks at every file and not only at one that a commit adds.
-    - *The workflows* are checked by zizmor, actionlint and shellcheck, the code by
-      CodeQL, and the repository by the OpenSSF Scorecard.
+    - *The workflows* are checked by zizmor, actionlint and shellcheck, and the
+      repository by the OpenSSF Scorecard.
     - *The tools.* Every workflow installs the uv that its pinned action knows,
       `pyproject.toml` asks for uv 0.7.0 or newer, and the build backend is
       `hatchling>=1.27,<2`.

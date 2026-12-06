@@ -337,14 +337,16 @@ not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
 problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
 runner failures* workflow); jobs whose own steps failed are never re-run.
 
-Three more workflows do not decide a merge:
+Two more workflows do not decide a merge:
 
-- **CodeQL** scans the Python code and the workflows, on every pull request, on `main`
-  and once a week.
 - **Scorecard** computes the [OpenSSF Scorecard](https://scorecard.dev/) of the
   repository, on `main` and once a week.
 - **Weekly** runs the tests with the newest NumPy, pre-releases included, and with fifty
   times the examples of every property test. What it finds gets an issue.
+
+CodeQL scans the Python code and the workflows on every pull request and once a week.
+It has no workflow file: it is the default setup of code scanning, in the settings of
+the repository.
 
 Every workflow installs the uv that its pinned `setup-uv` action knows
 (`version: "latest-known"`), so uv moves with the monthly update of the actions and not

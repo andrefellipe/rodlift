@@ -46,6 +46,9 @@ def test_every_workflow_installs_the_uv_that_its_action_knows() -> None:
 
 def test_the_hooks_run_the_locked_ruff() -> None:
     lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    if "resolution-mode" in lock.get("options", {}):
+        # The lowest-deps job resolves the lock file again, for the oldest versions.
+        pytest.skip("the lock file was resolved again, in another mode")
     (ruff,) = [package for package in lock["package"] if package["name"] == "ruff"]
     hooks = (ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
     revisions = re.findall(
