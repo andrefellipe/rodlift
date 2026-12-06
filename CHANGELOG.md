@@ -39,6 +39,17 @@ All notable changes to this project are documented here. The format follows
   in the cases that move most). The rod-pump reference data were regenerated with the
   same rule in the reference implementation.
 
+### Documentation
+
+- **Where the default run of `simulate` can stop before a pump tags** (#160). *Scope and
+  limitations* named this limit of the stop rule; it now gives its measured extent. In
+  some pumps with much free gas, a dead space up to 0.05 % below the one at which the
+  plunger starts to tag (0.04 mm in the well that was studied) ends the default run at
+  cycle 8 with the status `"ok"` and a peak polished-rod load of 57.9 kN, where the
+  periodic cycle tags and has 61.9 kN. The rule is unchanged: stricter rules were
+  measured, and none of them closes that band. For a pump that close to tagging, give
+  `cycles`.
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this
