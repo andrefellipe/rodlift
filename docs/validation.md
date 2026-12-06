@@ -1,6 +1,6 @@
 # Validation
 
-rodlift is validated in three complementary ways.
+rodlift is validated in four complementary ways.
 
 ## Reference data
 
@@ -63,3 +63,30 @@ Property-based tests (Hypothesis) check, among others, that
 - one pressure and temperature given as plain numbers, which are evaluated without
   arrays, have the values of the same state in an array, to the last bit, with the same
   warnings and the same errors, for every correlation of the black-oil model.
+
+## Limits and jumps of the flow correlations
+
+The published examples test each of the 25 pressure-gradient correlations at a few
+operating points. Three sets of tests look at where the methods end and at what lies
+between those points. What they found is in
+[Scope and limitations](scope.md#multiphase-flow-and-traverses).
+
+- **Single-phase limits.** Beyond the liquid fractions at which single-phase flow takes
+  over, every method gives the Darcy–Weisbach gradient of the liquid alone, or of the
+  gas with the liquid that it carries, whatever the pipe, the fluids and the
+  inclination. Just before the liquid end, the friction and the total gradient of each
+  method are compared with those of the liquid alone over a range of velocities, pipes
+  and fluids (`tests/flow/test_liquid_end.py`, `tests/flow/test_gas_end.py`).
+- **A column at rest.** As both rates go to zero at a fixed ratio, the gradient that is
+  left is the weight of the liquid and the gas at the holdup of the method, for all 25
+  methods, and friction and acceleration vanish in 22 of them
+  (`tests/flow/test_column_at_rest.py`).
+- **Jumps.** Each method is walked along lines of constant liquid or gas velocity in a
+  vertical well, a level line and a descending line. The walk finds every boundary
+  between two flow patterns and every jump of 1 % or more of the gradient inside a
+  pattern: 178 boundaries, 45 jumps inside a pattern and 220 handovers to single-phase
+  flow. Their positions and sizes are stored in
+  [`tests/flow/pattern_jumps.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json),
+  and a test compares the file with the code, so that a change of a method that moves
+  a jump, or changes its size, does not pass unseen
+  (`tests/flow/test_pattern_jumps.py`).
