@@ -58,6 +58,14 @@ mostra, método por método, como cada um foi conferido.
   viscosidades medidas. As três correlações escritas em °F (Beggs e Robinson, Glasø,
   Egbogah e Ng) não têm valor finito a 0 °F (−17,8 °C) e abaixo disso, e a de Beggs e
   Robinson até cerca de 2 °F; nesses casos elas levantam `CorrelationDomainError`.
+- **Viscosidades medidas de um óleo pouco viscoso.** O método `astm_d341` traça a reta
+  da ASTM D341-17 por duas viscosidades medidas. A equação da norma vale de 2 × 10⁷ até
+  0,21 cSt (2,1 × 10⁻⁷ m²/s) e não tem valor de 0,2062 cSt para baixo: um ponto medido
+  abaixo de 0,21 cSt é recusado com `InvalidInputError` quando o fluido é criado. Dois
+  pontos dentro da faixa ainda podem ser seguidos até uma temperatura em que a reta
+  deles passa abaixo de 0,21 cSt. O resultado é então o da equação no seu fim, que quase
+  não cai mais com a temperatura (tende a 0,2062 cSt), e vem com um
+  `CorrelationRangeWarning`.
 - **Gás com N₂, CO₂ ou H₂S.** `gas_sg` é a densidade relativa de todo o gás produzido,
   com esses componentes. O modelo não acompanha a composição do gás: o gás livre tem as
   frações deles do gás produzido em qualquer pressão, e nunca é mais leve que o metano
