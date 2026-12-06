@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- **Minami & Brill's holdup is checked against the paper itself** (#229). The
+  general correlation of `liquid_holdup(method="minami_brill")` and of
+  `dukler_minami` was cited as two later papers reproduce it. Its equation and its
+  group were read in Minami & Brill (1987), and fifteen of the runs that the paper
+  tabulates are a test: rodlift gives the holdup that the paper prints for each of
+  them within 0.0005. The docstring now has the ranges of the data behind the
+  equation, outside which rodlift does not warn. No result of rodlift changes.
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this

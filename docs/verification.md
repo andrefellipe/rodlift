@@ -43,7 +43,7 @@ Every method is also checked against the reference implementation
 | `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
-| `dukler_minami` | 📗 | Dukler part as above; Minami & Brill (1987) general holdup apud García et al. (2005) and Mathure (2010) |
+| `dukler_minami` | ✅ | Case II friction as above; the general holdup of Minami & Brill (1987), checked against the paper (`minami_brill`, below) |
 | `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
 | `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples. Eaton's friction chart against Fig. 4.1: its first point, the straight line to 7×10⁴ and the end of a curve |
 | `guzhov` | 📗 | Brill & Beggs (1991), worked example; holdup equation also apud Carraretto et al. (2020), *Fluids* 5(3), 101 |
@@ -56,7 +56,7 @@ Every method is also checked against the reference implementation
 |---|---|---|
 | `chawla` | ✅ | Chawla (1968, 1969): both charts |
 | `lockhart_martinelli`, `eaton`, `dukler`, `hughmark`, `beggs_brill` | 📗 | Brill & Beggs (1991) |
-| `minami_brill` | 📗 | Minami & Brill (1987) apud García et al. (2005), Mathure (2010) (general correlation; the wet-gas one is not implemented) |
+| `minami_brill` | ✅ | Minami & Brill (1987): the general correlation (Eq. 5) on the group of Eq. 1, checked on the page, and the holdup that Tables 1 and 2 print for fifteen of the runs of the paper, within 0.0005. The paper does not define the dimensionless numbers or the base pressure of the group: they are those of `eaton`. Also in García et al. (2005) and Mathure (2010). The wet-gas correlation of the paper (Eqs. 2 and 3) is not implemented |
 
 ### Fluid properties
 
