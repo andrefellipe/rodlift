@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
+  `effective_pump_stroke` are those of the last period of the polished rod, and the
+  second is a part of the first in the cycle that repeats. A run ends within a
+  tolerance of that cycle, or after the `cycles` asked for, and the plunger of a tagging
+  pump, which takes in fluid from the first millimetre that it rises, can then start
+  its next upstroke before the period ends: `respaced_effective_pump_stroke` is above
+  `respaced_pump_stroke`, by 0.14 mm at most in the runs examined that ended by
+  themselves and by up to 11 mm in runs of one to six cycles from rest. The API
+  reference and the *Verification* page say so now. No number of the library changes.
+
+### Internal
+
+- **A test that failed by chance** (#214). A property test of the rod pump asked that no
+  pump takes in more fluid than its stroke sweeps, in runs of one to six cycles from
+  rest, where that does not hold: about one pump in 4,000 drawn at random failed it,
+  and with it the checks of a pull request that had not touched the pump. It asks now
+  what holds for any cycle (a pump takes in no more than its plunger rises, all the
+  rises of the cycle added), and the examples found are kept. The test of the
+  reference wells, which run a fixed number of cycles, no longer compares the two
+  strokes.
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this

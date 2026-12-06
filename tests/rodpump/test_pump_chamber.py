@@ -25,7 +25,7 @@ from typing import Any, cast
 
 import numpy as np
 import pytest
-from hypothesis import assume, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
@@ -108,6 +108,7 @@ class Trace:
     """Chamber state after every time step of a run, and the model that produced it."""
 
     model: Any = None
+    rest: float = math.nan  # valve spacing with the string at rest, before the first step, m
     spacing: list[float] = field(default_factory=list)  # valve spacing, m
     pressure: list[float] = field(default_factory=list)  # chamber pressure, Pa
     charge: list[float] = field(default_factory=list)  # chamber content after the step
@@ -125,6 +126,12 @@ class Trace:
         """Volume of the chamber fluid relative to its volume at the discharge pressure."""
         return np.asarray(np.interp(pressure, self.model.tab_p, self.model.tab_w), dtype=float)
 
+    def rises(self, points: int) -> float:
+        """All the rises of the plunger in the last cycle, added, m (its falls left out)."""
+        start = self.spacing[-points - 1] if len(self.spacing) > points else self.rest
+        travel = np.diff(np.asarray([start, *self.spacing[-points:]]))
+        return float(np.sum(travel[travel > 0.0]))
+
 
 def recording(monkeypatch: pytest.MonkeyPatch) -> Trace:
     """Make the simulator record the chamber state of its model at every step."""
@@ -134,6 +141,7 @@ def recording(monkeypatch: pytest.MonkeyPatch) -> Trace:
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, **kwargs)
             trace.model = self
+            trace.rest = self.stv
 
         def step(self, p0: float, p1: float, p2: float) -> None:
             before = self.charge
@@ -1069,7 +1077,12 @@ def test_plunger_that_reaches_the_standing_valve_in_the_periodic_cycle(
     # value. Those of the pump that was simulated are under names of their own.
     own = (result.pump_stroke, result.effective_pump_stroke)
     assert all(math.isnan(value) for value in (*own, result.pump_displacement, result.liquid_rate))
-    assert result.respaced_pump_stroke >= result.respaced_effective_pump_stroke > 0.0
+    # With no fluid left between its valves, the simulated pump takes in over its whole
+    # stroke: the two are equal in the cycle that repeats, and the run ends within a
+    # tolerance of it.
+    assert result.respaced_effective_pump_stroke == pytest.approx(
+        result.respaced_pump_stroke, rel=TOL
+    )
     assert result.respaced_liquid_rate > 0.0
     assert not result.ok
     with pytest.raises(StatusError, match="RodPumpResult has the status 'pump_tagging'"):
@@ -1147,7 +1160,85 @@ def test_chamber_of_a_plunger_that_passes_the_standing_valve(
     assert np.all(charge[emptying] <= before[emptying])
 
 
+def _started(
+    patch: pytest.MonkeyPatch,
+    *,
+    gor: float,
+    dead_space: float,
+    strokes_per_minute: float,
+    cycles: int,
+    intake: float = 4.0e5,
+    anchored: bool = True,
+) -> tuple[RodPumpResult, Trace]:
+    """A run of a given number of cycles from rest, 200 points in each, and its chamber."""
+    return traced(
+        patch,
+        fluid=BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=0.3),
+        pump=Pump(plunger_diameter=1.75 * IN, dead_space=dead_space),
+        motion=SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute),
+        tubing=ANCHORED if anchored else FREE,
+        intake_pressure=intake,
+        points_per_cycle=200,
+        cycles=cycles,
+    )
+
+
+@pytest.mark.parametrize(
+    ("strokes_per_minute", "cycles", "excess"), [(14.0, 2, 9.2e-3), (12.0, 5, 0.9e-3)]
+)
+def test_cycle_that_does_not_repeat_can_take_in_more_than_its_stroke(
+    strokes_per_minute: float, cycles: int, excess: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The strokes are those of a period of the polished rod, not of a stroke of the plunger.
+
+    The stroke is the range of the plunger positions in the period, which runs from one
+    bottom of the polished-rod stroke to the next, and the effective stroke is the fluid
+    taken in during it. The plunger turns close to both ends of the period. A pump with
+    no room between its valves is empty when it turns, and it takes in fluid from the
+    first millimetre that its plunger rises.
+
+    In a cycle that repeats, the period holds what one upstroke takes in, wherever it is
+    cut. In a cycle that does not, the plunger turns lower or higher, sooner or later
+    than it did a period before, and the period can hold the start of the next upstroke
+    besides the whole of its own, or an upstroke that starts below the lowest point of
+    the period (where the plunger is when the period starts is not a point of it). The
+    pump then takes in more fluid than its stroke sweeps: 9.2 mm and 0.9 mm more in
+    these two runs (issue #214). Never more than its plunger rises in the period, all
+    the rises added.
+    """
+    result, trace = _started(
+        monkeypatch,
+        gor=5.0,
+        dead_space=0.25,
+        strokes_per_minute=strokes_per_minute,
+        cycles=cycles,
+    )
+    stroke, taken_in = result.respaced_pump_stroke, result.respaced_effective_pump_stroke
+    assert result.status == "pump_tagging"
+    assert taken_in - stroke == pytest.approx(excess, rel=0.15)
+    assert taken_in <= trace.rises(200) * (1.0 + 1e-12)
+
+
+# The examples: the first four take in more than their stroke (issue #214), and the
+# last one more than its stroke and the distance that its plunger ends the cycle above
+# where it started, a bound that does not hold either.
 @settings(max_examples=40, deadline=None)
+@example(gor=5.0, dead_space=0.25, strokes_per_minute=14.0, intake=4.0e5, anchored=True, cycles=2)
+@example(gor=5.0, dead_space=0.25, strokes_per_minute=12.0, intake=4.0e5, anchored=True, cycles=5)
+@example(
+    gor=9.625, dead_space=0.125, strokes_per_minute=9.65625, intake=4.0e5, anchored=True, cycles=6
+)
+@example(
+    gor=5.0, dead_space=0.0625, strokes_per_minute=13.125, intake=4.0e5, anchored=True, cycles=4
+)
+@example(
+    gor=7.173153263895357,
+    dead_space=0.13278059168328826,
+    strokes_per_minute=11.904510089106022,
+    intake=567428.276887058,
+    anchored=True,
+    cycles=6,
+)
 @given(
     gor=st.one_of(st.just(0.0), st.floats(5.0, 200.0)),
     dead_space=st.floats(0.002, 0.4),
@@ -1165,15 +1256,16 @@ def test_tagging_is_reported_for_any_pump_whose_plunger_passes_the_valve(
     cycles: int,
 ) -> None:
     """Whatever the pump and the number of cycles, the result is complete and consistent."""
-    result = run(
-        fluid=BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=0.3),
-        pump=Pump(plunger_diameter=1.75 * IN, dead_space=dead_space),
-        motion=SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute),
-        tubing=ANCHORED if anchored else FREE,
-        intake_pressure=intake,
-        points_per_cycle=200,
-        cycles=cycles,
-    )
+    with pytest.MonkeyPatch.context() as patch:
+        result, trace = _started(
+            patch,
+            gor=gor,
+            dead_space=dead_space,
+            strokes_per_minute=strokes_per_minute,
+            cycles=cycles,
+            intake=intake,
+            anchored=anchored,
+        )
     assert result.status in ("ok", "not_pumping", "pump_tagging")
     # Tagging is a plunger below the standing valve in the last cycle, and nothing else.
     assert (result.min_valve_spacing < 0.0) == (result.status == "pump_tagging")
@@ -1188,8 +1280,10 @@ def test_tagging_is_reported_for_any_pump_whose_plunger_passes_the_valve(
         result.respaced_effective_pump_stroke,
         result.respaced_liquid_rate,
     )
-    # To rounding: a pump with no room between the valves takes in over its whole stroke.
-    assert respaced[0] * (1.0 + 1e-12) >= respaced[1] >= 0.0
+    # A pump takes in fluid only while its plunger rises: no more than all the rises of
+    # the cycle, added. That is not its stroke where the cycle does not repeat (see
+    # test_cycle_that_does_not_repeat_can_take_in_more_than_its_stroke).
+    assert trace.rises(200) * (1.0 + 1e-12) >= respaced[1] >= 0.0
     assert (respaced[2] > 0.0) == (respaced[1] > 0.0)
     if result.status == "pump_tagging":
         own = (result.pump_stroke, result.effective_pump_stroke)
@@ -1198,7 +1292,6 @@ def test_tagging_is_reported_for_any_pump_whose_plunger_passes_the_valve(
         )
     else:
         assert respaced == (result.pump_stroke, result.effective_pump_stroke, result.liquid_rate)
-        assert result.pump_stroke >= result.effective_pump_stroke >= 0.0
     # The chamber pressure stays between the intake and the discharge pressure.
     assert float(np.ptp(result.pump_load)) <= (DISCHARGE - intake) * PUMP.area * (1.0 + 1e-9)
 
