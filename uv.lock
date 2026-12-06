@@ -1536,6 +1536,9 @@ lint = [
     { name = "mypy" },
     { name = "ruff" },
 ]
+pre-commit = [
+    { name = "pre-commit" },
+]
 test = [
     { name = "hypothesis" },
     { name = "pytest" },
@@ -1568,6 +1571,7 @@ lint = [
     { name = "mypy", specifier = ">=1.13" },
     { name = "ruff", specifier = ">=0.8" },
 ]
+pre-commit = [{ name = "pre-commit", specifier = ">=4.0" }]
 test = [
     { name = "hypothesis", specifier = ">=6.120" },
     { name = "pytest", specifier = ">=8.3" },
