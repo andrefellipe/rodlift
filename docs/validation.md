@@ -39,8 +39,13 @@ agreement is expected to a few parts in 10⁵.
 Worked examples from the books and papers that reproduce the methods are part of the
 test suite; the [verification page](verification.md) lists them method by method.
 
-- Multiphase flow and fluid properties: Brill & Mukherjee (1999) and Brill & Beggs
-  (1991) (`tests/flow/test_published_examples.py`).
+- Multiphase flow: Brill & Mukherjee (1999) and Brill & Beggs (1991)
+  (`tests/flow/test_published_examples.py`).
+- Fluid properties: Example B.1 of Brill & Mukherjee (1999) and Examples 2.1 to 2.7 of
+  Brill & Beggs (1991). The correlations that the first works no example for (Glasø,
+  Kartoatmodjo & Schmidt, Beal) are evaluated as it prints them, beside rodlift
+  (`tests/pvt/test_pvt_published_examples.py`, and `test_pvt_properties.py` for
+  Example 2.2).
 - Rod pump: Takacs (2015), *Sucker-Rod Pumping Handbook*, Example 4.12 (predicted
   surface and pump cards) and the API RP 11L Examples 4.5 and 4.6
   (`tests/rodpump/test_rodpump_published_examples.py`).
