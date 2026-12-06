@@ -6,6 +6,50 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A valve that opened or closed changed the rod-fluid damping only from the next time
+  step on** (#159). The damping around the rods has two values, for the travelling valve
+  open and closed, and a whole time step had the one of the valve at its start, wherever
+  in the step the valve opened or closed. With a viscous oil the two values are far
+  apart, and the results jumped when an input moved a valve event to another time step:
+  over 41 discharge pressures within 1 % (a 1,500 m well with 0.15 Pa·s around the rods)
+  the liquid rate left a smooth curve by up to 12 times the difference between two
+  neighbouring runs. A cycle could also differ from the one before by a step of the
+  other damping, for ever: of 4,000 random wells, 20 were not periodic after 100 cycles,
+  and in 11 of them this was the cause (seven took turns between exactly two cycles, up
+  to 0.3 % apart in the measure of the stop rule). The damping of a step is now that of
+  each valve state for the time that it lasts. The event lies where the slack of the
+  plunger (how far above its fluid the plunger would stand with the travelling valve
+  open) is zero, the slack taken as linear in time between two time levels. The scan
+  above now stays within 0.02 of a difference from a smooth curve, and the 11 runs are
+  periodic in 5 to 14 cycles. The other 9 still take 100 cycles and warn: five tag, two
+  deliver nothing, and two have much free gas and cycles that take turns; eight of the
+  nine do the same with a quarter of the time step. **Every rod-pump result changes**, a
+  little with the default time step: in the 3,979 wells that settle before and after,
+  the peak polished-rod load moves by 0.0003 % of the load range (median), 0.02 % or
+  less in 99 of 100 and 0.09 % at most; the minimum load by 0.06 % or less in 99 of 100
+  and 0.3 % at most; the liquid rate by 0.05 % or less in 99 of 100 (1.5 % in a well
+  that delivers 0.014 m³/d). With a viscous oil the plunger stroke and the liquid rate
+  are also closer to their values on a fine grid (0.15 Pa·s, 77 % of free gas at the
+  intake: 0.0002 % off for the rate, where it was 0.017 %). A time step much longer than
+  the default (`points_per_cycle`) moves more: in the 69 cases of the reference data,
+  with steps of 17 to 115 ms, the loads of a card change by up to 2 % of their range,
+  which is less than the distance of such a card from the card of a fine grid (2 to 5 %
+  in the cases that move most). The rod-pump reference data were regenerated with the
+  same rule in the reference implementation.
+
+### Documentation
+
+- **Where the default run of `simulate` can stop before a pump tags** (#160). *Scope and
+  limitations* named this limit of the stop rule; it now gives its measured extent. In
+  some pumps with much free gas, a dead space up to 0.05 % below the one at which the
+  plunger starts to tag (0.04 mm in the well that was studied) ends the default run at
+  cycle 8 with the status `"ok"` and a peak polished-rod load of 57.9 kN, where the
+  periodic cycle tags and has 61.9 kN. The rule is unchanged: stricter rules were
+  measured, and none of them closes that band. For a pump that close to tagging, give
+  `cycles`.
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this
