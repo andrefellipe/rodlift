@@ -72,6 +72,16 @@ SEGMENTS = 30
     rate=0.0034853639980282677,
     wellhead=1_094_430.0,
 )
+# beggs_brill: the segment at the wellhead holds the Reynolds number of 2000 at which the
+# friction factor of the method jumps. Slug flow in both marches, a holdup of 0.3324 down
+# and 0.3315 up, and a friction of 843 Pa/m down (laminar) and 1,298 Pa/m up: the way up
+# ends 4,535 Pa below the 500 kPa that the way down started from.
+@example(
+    pipe=Pipe.straight(300.0, 1.0, 0.095703125),
+    fluid=BlackOil(api=21.0, gas_sg=1.0, gor=25.3125, water_cut=0.0, water_sg=1.07),
+    rate=0.005787037037037036,
+    wellhead=500_000.0,
+)
 def test_down_then_up_recovers_the_wellhead_pressure(
     method: CorrelationName, pipe: Pipe, fluid: BlackOil, rate: float, wellhead: float
 ) -> None:
@@ -124,11 +134,24 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     up_regimes = np.asarray([REGIMES.index(r) for r in up.regime])
     two_solutions = regimes != up_regimes
     assert int(np.count_nonzero(two_solutions)) <= int(np.count_nonzero(np.diff(regimes))) + 1
+    # The friction factor jumps where the flow turns turbulent, with the same pattern and
+    # hardly any change of holdup: that of Beggs and Brill is 64/Re up to a Reynolds number
+    # of 2000 and the factor of a smooth pipe above it, 0.032 and 0.049 there. The segment
+    # that holds this jump has two solutions as well. It is known by a friction gradient
+    # that differs between the marches by more than a quarter with the same pattern, and
+    # there is at most one for each such jump along the well, and one more for a jump at
+    # its end.
+    friction, up_friction = np.asarray(down.friction), np.asarray(up.friction)
+    turning = ~two_solutions & (
+        np.abs(friction - up_friction) > 0.25 * np.minimum(friction, up_friction)
+    )
+    along = np.abs(np.diff(friction)) > 0.25 * np.minimum(friction[1:], friction[:-1])
+    assert int(np.count_nonzero(turning)) <= int(np.count_nonzero(along)) + 1
     tolerance = (
         1e-3 * wellhead
         + head * float(np.sum(jumps[jumps > 0.05]))
         + step * float(switches.sum())
-        + step * float(np.sum(np.abs(gradient - up_gradient)[two_solutions]))
+        + step * float(np.sum(np.abs(gradient - up_gradient)[two_solutions | turning]))
     )
     assert up.end_pressure == pytest.approx(wellhead, abs=tolerance)
 

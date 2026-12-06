@@ -18,6 +18,15 @@ All notable changes to this project are documented here. The format follows
   length, and every end of a section is a node to the last bit. The pressures are the
   same (in 4 of the 1,500 they moved in the last digits, by 1.3 × 10⁻¹² at most).
 
+### Documentation
+
+- **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
+  down and one from its end pressure back up can differ by more than the tolerance of
+  the solver when the segments are equal: where the gradient jumps with the pressure,
+  the equation of the segment that holds the jump has two solutions. Besides a change
+  of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
+  turbulent, at a Reynolds number of 2,000. No result changes.
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this
