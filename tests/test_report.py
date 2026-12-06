@@ -192,12 +192,9 @@ def test_a_holdup_iteration_that_stops_says_so(name: str, monkeypatch: pytest.Mo
 
 
 def test_astm_d341_below_its_viscosities_says_so() -> None:
-    # Only the report and its place are tested. The double logarithm of the standard has
-    # no value there, and the inversion that follows says so too.
-    with np.errstate(invalid="ignore"), pytest.warns(RodliftWarning) as record:
-        oil._astm_d341_interp(np.array([0.5]), 500.0, np.array([0.2]), 560.0, 530.0)
-    assert [(w.category, w.filename) for w in record] == [
-        (CorrelationRangeWarning, __file__),
-        (ConvergenceWarning, __file__),
-    ]
-    assert "0.21 cSt and above" in str(record[0].message)
+    # Only the report and its place are tested: two points in the range of the standard,
+    # followed to a temperature at which their line is below it.
+    with pytest.warns(RodliftWarning) as record:
+        oil._astm_d341_interp(np.array([0.5]), 500.0, np.array([0.25]), 560.0, 600.0)
+    assert [(w.category, w.filename) for w in record] == [(CorrelationRangeWarning, __file__)]
+    assert "below 0.21 cSt" in str(record[0].message)
