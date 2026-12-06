@@ -1218,6 +1218,14 @@ def _sg_at_temperature(sgo: FloatOrArray, t: FloatOrArray) -> FloatArray:
     return np.asarray(sgo * np.exp(-alpha * dt * (1.0 + 0.8 * alpha * dt)))
 
 
+_ASTM_NU_MIN: Final = 0.21 * (1.0 - 1e-9)
+"""Lowest kinematic viscosity, cSt, of the complete equation of ASTM D341 ([ASTMD341]_,
+X1.4.2: it applies from 2 × 10⁷ down to 0.21 cSt), with room for the rounding of a viscosity
+that was converted from m²/s or returned by the inversion of the equation. Just below the
+limit ``Z`` falls steeply: it is 1 at 0.2062 cSt, where its double logarithm ends, and
+negative at 0.2 cSt."""
+
+
 def _astm_z(nu: FloatArray) -> FloatArray:
     """ASTM D341 ``Z(ν) = ν + 0.7 + C − D + E − F + G − H`` (Eq. X1.2).
 
@@ -1265,18 +1273,67 @@ def _astm_d341_interp(
     t2_r: FloatOrArray,
     t_r: FloatOrArray,
 ) -> FloatArray:
-    """Kinematic viscosity at ``t_r`` from two points, ASTM D341 (absolute temperatures)."""
-    if np.any(np.minimum(nu1, nu2) < 0.21):
-        report(
-            "ASTM D341 is defined for kinematic viscosities of 0.21 cSt and above",
-            CorrelationRangeWarning,
-        )
+    """Kinematic viscosity at ``t_r`` from two points, ASTM D341 (absolute temperatures).
+
+    The two points are at 0.21 cSt or above (``_refuse_below_astm``), so the double
+    logarithm has a value at both. The straight line through them is followed beyond
+    them too. On the side of the low viscosities ``Z`` tends to 1 and the viscosity to
+    0.2062 cSt, below the 0.21 cSt at which the equation ends: a value below that limit
+    is the one of the equation, returned with a warning.
+    """
     ll1 = np.log10(np.log10(_astm_z(nu1)))
     ll2 = np.log10(np.log10(_astm_z(nu2)))
     b = (ll1 - ll2) / (np.log10(t2_r) - np.log10(t1_r))
     a = ll1 + b * np.log10(t1_r)
     z = 10.0 ** (10.0 ** (a - b * np.log10(t_r)))
-    return _astm_nu_from_z(np.asarray(z))
+    nu = _astm_nu_from_z(np.asarray(z))
+    if np.any(nu < _ASTM_NU_MIN):
+        report(
+            "ASTM D341 dead-oil viscosity evaluated below 0.21 cSt (2.1e-07 m²/s), where "
+            "its equation ends; from there it hardly falls with the temperature (it tends "
+            "to 0.2062 cSt)",
+            CorrelationRangeWarning,
+        )
+    return nu
+
+
+def _reference_cst(point: tuple[float, float], sgo: FloatOrArray, kinematic: bool) -> FloatArray:
+    """Kinematic viscosity, cSt, of a measured point ``(temperature in K, viscosity)``.
+
+    A dynamic viscosity (Pa·s) is divided by the density of the oil at the temperature
+    of the point, from its specific gravity ``sgo`` at 60 °F.
+    """
+    t_ref_k, visc = point
+    if kinematic:
+        return as_array(visc * 1.0e6)
+    t_ref_f = as_array(units.k_to_degf(t_ref_k))
+    return as_array(visc / units.CP / _sg_at_temperature(sgo, t_ref_f))
+
+
+def _refuse_below_astm(point: tuple[float, float], nu: FloatArray) -> None:
+    """Refuse a measured point whose kinematic viscosity ``nu``, cSt, ASTM D341 cannot use.
+
+    Below 0.21 cSt the equation does not apply ([ASTMD341]_, X1.4.2), and from 0.2062 cSt
+    down its double logarithm has no value: no line passes through such a point.
+    """
+    below = nu < _ASTM_NU_MIN
+    if np.any(below):
+        lowest = float(np.min(nu[below]))
+        msg = (
+            f"the reference point at {point[0]:g} K has a kinematic viscosity of "
+            f"{lowest:.6g} cSt ({lowest * 1.0e-6:.6g} m²/s), below 0.21 cSt (2.1e-07 m²/s), "
+            "where the equation of ASTM D341 ends: the method 'astm_d341' cannot use it"
+        )
+        raise InvalidInputError(msg)
+
+
+def _check_astm_points(
+    reference: tuple[tuple[float, float], ...], api: float, kinematic: bool
+) -> None:
+    """Refuse the measured points of a fluid that ASTM D341 cannot use, when it is built."""
+    sgo = 141.5 / (131.5 + api)
+    for point in reference:
+        _refuse_below_astm(point, _reference_cst(point, sgo, kinematic))
 
 
 def _singh_kinematic(
@@ -1436,7 +1493,11 @@ def dead_oil_viscosity(
     method
         * ``"astm_d341"`` – interpolation/extrapolation between two measured points
           with the ASTM D341 viscosity-temperature equation [ASTMD341]_. Requires
-          ``reference`` with two points.
+          ``reference`` with two points of 0.21 cSt (2.1 × 10⁻⁷ m²/s) or more, the lowest
+          kinematic viscosity of the equation (X1.4.2 of the standard). The line through
+          the points is followed beyond them. Where it passes below 0.21 cSt the equation
+          is at its end: the viscosity hardly falls further (it tends to 0.2062 cSt), and
+          the value is returned with a warning.
         * ``"beal"`` – Beal's chart [Beal1946]_ as fitted by Standing [Standing1977]_.
         * ``"beggs_robinson"`` – [BeggsRobinson1975]_, fitted to 460 dead-oil
           viscosities measured between 70 and 295 °F (294.3 to 419.3 K) on oils of 16 to
@@ -1469,12 +1530,14 @@ def dead_oil_viscosity(
     CorrelationRangeWarning
         For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
         API < 10; the value 11 °API is used instead. For Beggs-Robinson also outside
-        the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K).
+        the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K). For
+        ``"astm_d341"`` where the result is below 0.21 cSt, the end of its equation.
 
     Raises
     ------
     InvalidInputError
         If required inputs are missing, or the temperature is not above the pour point.
+        For ``"astm_d341"``, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s).
     CorrelationDomainError
         For Beggs-Robinson, Egbogah-Ng and Glasø where they have no finite value: at
         and below 0 °F (255.37 K), and for the first two just above it. They are
@@ -1520,17 +1583,13 @@ def _dead_viscosity_field(
         reference = _points_used(method, reference)
         sgo = 141.5 / (131.5 + api)
         sgo_t = _sg_at_temperature(sgo, t)
-
-        def to_cst(t_ref_k: float, visc: float) -> tuple[FloatArray, FloatArray]:
-            t_ref_f = as_array(units.k_to_degf(t_ref_k))
-            if kinematic:
-                return as_array(visc * 1.0e6), t_ref_f
-            # dynamic Pa·s -> cP -> cSt using SG at the reference temperature
-            return as_array(visc / units.CP / _sg_at_temperature(sgo, t_ref_f)), t_ref_f
-
-        nu1, t1 = to_cst(*reference[0])
+        nu1 = _reference_cst(reference[0], sgo, kinematic)
+        t1 = as_array(units.k_to_degf(reference[0][0]))
         if method == "astm_d341":
-            nu2, t2 = to_cst(*reference[1])
+            nu2 = _reference_cst(reference[1], sgo, kinematic)
+            t2 = as_array(units.k_to_degf(reference[1][0]))
+            _refuse_below_astm(reference[0], nu1)
+            _refuse_below_astm(reference[1], nu2)
             nu = _astm_d341_interp(nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67)
         else:
             nu = _singh_kinematic(nu1, (t1 - 32.0) / 1.8, (t - 32.0) / 1.8)

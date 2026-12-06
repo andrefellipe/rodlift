@@ -144,6 +144,66 @@ def test_astm_d341_reproduces_reference_points() -> None:
         assert mu == pytest.approx(mu_ref, rel=1e-9)
 
 
+def test_astm_d341_ends_where_its_double_logarithm_does() -> None:
+    """The numbers of the messages: Z is 1 at 0.2062 cSt, below the 0.21 cSt of X1.4.2."""
+    assert float(oil._astm_z(np.array(0.20619459))) == pytest.approx(1.0, abs=1e-6)
+    assert float(oil._astm_z(np.array(0.21))) > 1.0 > float(oil._astm_z(np.array(0.206)))
+    assert float(oil._astm_z(np.array(0.2))) < 0.0
+    assert 0.21 * (1.0 - 1e-8) < oil._ASTM_NU_MIN < 0.21  # room for a rounded 0.21e-6 m²/s
+
+
+def test_astm_d341_followed_below_its_equation_has_a_value_and_says_so() -> None:
+    """Two points in range, read far above them: the value of the equation, and a warning.
+
+    Before, nothing was said of a result below 0.21 cSt, and a point below it gave NaN.
+    """
+    t_r = np.array([560.0, 580.0, 600.0, 900.0, 5000.0, 1.0e300])
+    with pytest.warns(CorrelationRangeWarning, match=r"below 0\.21 cSt \(2\.1e-07 m²/s\)") as said:
+        nu = oil._astm_d341_interp(np.array(0.5), 500.0, np.array(0.25), 560.0, t_r)
+    assert len(said) == 1  # and no warning of NumPy or of the inversion
+    assert "0.2062 cSt" in str(said[0].message)
+    assert nu[0] == pytest.approx(0.25, rel=1e-9)
+    assert nu[1] > 0.21 > nu[2]
+    assert np.all(np.diff(nu) <= 0.0)
+    assert nu[-1] == pytest.approx(0.20619459, rel=1e-7)  # Z = 1
+    # Above the limit nothing is said (a warning is an error in these tests).
+    assert oil._astm_d341_interp(np.array(0.5), 500.0, np.array(0.25), 560.0, t_r[:2]).shape == (2,)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    nu_cold=st.floats(0.21, 2.0e7),
+    fraction=st.floats(0.0, 1.0),
+    t_cold=st.floats(400.0, 800.0),
+    span=st.floats(1.0, 400.0),
+    above=st.floats(0.0, 3000.0),
+    further=st.floats(0.0, 3000.0),
+)
+@example(nu_cold=0.21, fraction=0.0, t_cold=500.0, span=60.0, above=0.0, further=0.0)
+@example(nu_cold=0.21, fraction=1.0, t_cold=500.0, span=60.0, above=60.0, further=3000.0)
+@example(nu_cold=2.0e7, fraction=1.0, t_cold=400.0, span=1.0, above=3000.0, further=3000.0)
+def test_astm_d341_has_a_value_from_the_colder_point_up(
+    nu_cold: float, fraction: float, t_cold: float, span: float, above: float, further: float
+) -> None:
+    """Points in the range of the standard: a finite viscosity that does not rise with T.
+
+    The viscosities are in cSt between 0.21 and 2 × 10⁷ (ASTM D341-17, X1.4.2) and the
+    temperatures in °R. The only thing said is that the result is below 0.21 cSt, and it
+    is said exactly then.
+    """
+    nu_hot = 0.21 * (nu_cold / 0.21) ** (1.0 - fraction)
+    t_r = np.array([t_cold + above, t_cold + above + further])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        nu = oil._astm_d341_interp(np.array(nu_cold), t_cold, np.array(nu_hot), t_cold + span, t_r)
+    assert np.all(np.isfinite(nu))
+    assert np.all(nu > 0.2061)
+    assert nu[0] <= nu_cold * (1.0 + 1e-9)
+    assert nu[1] <= nu[0] * (1.0 + 1e-9)
+    below = bool(np.any(nu < oil._ASTM_NU_MIN))
+    assert [w.category for w in caught] == [CorrelationRangeWarning] * below
+
+
 def test_undersaturated_viscosity_unchanged_below_bubble_point() -> None:
     mu = oil.undersaturated_oil_viscosity(2e-3, [5e6, 15e6], 10e6, method="beal")
     assert np.asarray(mu)[0] == 2e-3
