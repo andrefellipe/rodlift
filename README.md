@@ -3,6 +3,7 @@
 **Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python.**
 
 [![CI](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml/badge.svg)](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/andrefellipe/rodlift/graph/badge.svg)](https://codecov.io/gh/andrefellipe/rodlift)
 [![PyPI](https://img.shields.io/pypi/v/rodlift.svg)](https://pypi.org/project/rodlift/)
 [![Python](https://img.shields.io/pypi/pyversions/rodlift.svg)](https://pypi.org/project/rodlift/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/andrefellipe/rodlift/blob/main/LICENSE)
