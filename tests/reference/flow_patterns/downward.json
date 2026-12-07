@@ -17,6 +17,9 @@
   "vsg_dispersed": "m/s"
  },
  "source": "reference implementation (single precision)",
+ "generated": "2026-12-07",
+ "generator": "a518348afe1ebab2",
+ "seed": 302,
  "function": "flow.patterns.flow_pattern",
  "rough_wall": false,
  "gravity": 9.80665,

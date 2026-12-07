@@ -96,6 +96,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **Reference data that say where they come from** (#101). Each of the 44 files of
+  `tests/reference/` now has, beside its source, the date on which it was generated, a
+  hash of the generator and the seed of its input cases; *Validation* explains the
+  fields. The files were generated again for it, and every number in them is the one that
+  was there.
 - **A test that failed by chance** (#214). A property test of the rod pump asked that no
   pump takes in more fluid than its stroke sweeps, in runs of one to six cycles from
   rest, where that does not hold: about one pump in 4,000 drawn at random failed it,

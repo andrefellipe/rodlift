@@ -17,6 +17,9 @@
   "bg": "ft3/scf"
  },
  "source": "reference implementation (single precision)",
+ "generated": "2026-12-07",
+ "generator": "a518348afe1ebab2",
+ "seed": 20261128,
  "function": "oil.dead_oil_viscosity / live / undersaturated",
  "notes": "vis1/vis2 are dynamic viscosities (cP) at t1/t2",
  "n_cases": 840,
