@@ -24,7 +24,8 @@ The strongest evidence each method has, from best to weakest:
   or charts have not been checked against a publication.
 
 Every method is also checked against the reference implementation
-([Validation](validation.md)).
+([Validation](validation.md)). Those that another open-source package has in the same
+form are compared with that package as well ([Public cross-checks](#public-cross-checks)).
 
 ### Pressure-gradient correlations
 
@@ -104,6 +105,92 @@ Every method is also checked against the reference implementation
 | Pumping-unit ratings (`parse_unit_designation`, `critical_pumping_speed`, `reducer_rating_speed`, `check_pumping_unit`) | ✅ / 📗 | API Spec 11E (1994) Table 2 designations and §4.4.3 rating speeds (the 1824 size, printed there as 1,842,000 in-lb, follows the standard's size tables); Takacs (2015) §3.7.4 and Example 3.15; critical speed Eq. 5.4 with its three constants (from a manufacturer's catalogue, apud Takacs), consistent with Byrd's Table 5.5 (same N·√S law, C = 0.735–0.755); Example 4.12 end to end (peak polished-rod load at 86 % of the 21,300 lbf structure rating, the balanced conventional unit torque-overloaded as Takacs finds) |
 | Pump intake pressure from a fluid level (`pump_intake_pressure`, `gas_column_pressure`, `annulus_void_fraction`) | ✅ / 📗 | Static gas column: Takacs (2015) Eqs. 2.47–2.48 and Examples 2.10–2.11 (within 0.2 psi), the gas-chart Examples 6.2 and 6.3 (within chart reading); intake pressure: Takacs Examples 4.23 and 6.10 (Example 6.10's printed sum omits the casinghead pressure; with it, 889.5 psi, matched within 1 psi). Gassy liquid column: Hasan, Kabir & Rahman (1988) Eqs. 27–29 checked on the page (the bubbly/slug transition of about 0.4 ft/s for air–water, the fitted 0.793 ft/s constant), and their field example (Table 2) within 2 % with an assumed gas gravity, temperatures and tubing size, which the paper does not give |
 | Default polished-rod motion (`CONVENTIONAL_UNIT_AVERAGE`) | ✅ | Laine, Cole & Jennings (1989), SPE 19724: all 13 average coefficients for conventional units and the Fourier form; with them the simulator also reproduces the conventional-unit examples above. `SurfaceMotion.harmonic` gives simple harmonic motion |
+
+## Public cross-checks
+
+The reference implementation is not public. Where another open-source package has a
+method in the same form, the tests of
+[`tests/crosscheck/`](https://github.com/andrefellipe/rodlift/tree/main/tests/crosscheck)
+compare rodlift with it, on random states over the ranges that each test names. Anyone
+can run them:
+
+```bash
+uv run --group crosscheck pytest tests/crosscheck
+```
+
+The packages are [fluids](https://github.com/CalebBell/fluids) (MIT licence),
+[neftpy](https://github.com/unifloc/neftpy) (BSD 3-Clause) and
+[petropt](https://pypi.org/project/petropt/) (MIT), in the versions of `uv.lock`: 1.3.1,
+0.2 and 1.0.1 when the checks were written. They are the work of other authors. Only
+packages under a permissive licence are used.
+
+| Method | In rodlift | Compared with | Largest relative difference that the test accepts |
+|---|---|---|---|
+| Friction factor: Colebrook's equation, above a Reynolds number of 2100 and below a relative roughness of 0.05 | `moody_friction_factor` | fluids: `friction_factor` (Clamond's iteration) and `Colebrook` (a closed form, or a search on the equation where that form overflows) | 10⁻¹² and 10⁻¹⁰ |
+| Beggs & Brill, pressure gradient in a horizontal pipe: the revised map of flow patterns, the holdup of each pattern and of the transition, the two-phase friction factor, the acceleration | `pressure_gradient(method="beggs_brill_palmer")` | fluids: `Beggs_Brill` | 10⁻¹⁰ |
+| Beggs & Brill, liquid holdup in an inclined pipe, uphill and downhill: the inclination factor | The same, its holdup divided by the factor of Payne et al. | fluids: `Beggs_Brill`, the holdup taken from two of its pressure drops in laminar flow | 0.001 in the holdup: two printed constants (below) |
+| z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | neftpy: `unf_zfactor_DAK` (bisection in z); petropt: `dranchuk_z_factor` (Newton's method in the density) | 10⁻⁹ |
+| Gas density at a given z-factor | `gas_density` | neftpy: `unf_rho_gas_z_kgm3` | 10⁻⁹, at the same molar mass (below) |
+| Gas viscosity of Lee, Gonzalez & Eakin | `gas_viscosity_lee` | neftpy: `unf_mu_gas_Lee_z_cP` | 10⁻⁸, at the same molar mass |
+| Bubble point of Glasø, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
+| Bubble point of Standing, above 14.7 psia | `bubble_point_pressure` | petropt: `standing_bubble_point` | 10⁻¹⁰ |
+| Solution gas-oil ratio of Standing | `solution_gor` | petropt: `standing_bubble_point`, which gives back the pressure, and `standing_rs` | 10⁻¹⁰, and 1.5 × 10⁻⁴: a rounded exponent (below) |
+| Oil formation volume factor of Standing and of Glasø | `saturated_oil_fvf` | neftpy: `unf_bo_saturated_Standing_m3m3`, `unf_bo_saturated_Glaso_m3m3` | 10⁻¹² |
+| Oil compressibility of Vazquez & Beggs | `oil_compressibility` | neftpy: `unf_compressibility_oil_VB_1Mpa` | 10⁻⁹ |
+| Oil viscosity of Beggs & Robinson, without gas and with it | `dead_oil_viscosity`, `live_oil_viscosity` | neftpy: `unf_viscosity_deadoil_Beggs_cP`, `unf_viscosity_saturatedoil_Beggs_cP` | 10⁻¹⁰ |
+| Oil viscosity above the bubble point, Vazquez & Beggs, up to three times the bubble point | `undersaturated_oil_viscosity` | neftpy: `unf_viscosity_undersaturatedoil_VB_cP` | 5 × 10⁻⁵: rounded constants (below) |
+
+Where a difference is not that of rounding, or a test leaves some flows out, the two
+packages follow different rules:
+
+- **Two printed constants of Beggs & Brill.** rodlift has 0.333 in the inclination factor
+  and 1.938 in the liquid velocity number, as Brill & Mukherjee (1999) print them
+  (Eq. 4.116 and p. 30). fluids has one third and the value that follows from the units,
+  1.93773. As printed, the two constants move the holdups that the test compares by up
+  to 0.00054 and 0.00033. With the values of fluids put into a copy of rodlift, the
+  holdups of 74,000 random inclined flows agreed with those of fluids to 4 × 10⁻¹³.
+- **Holdup factors of Payne et al.** `beggs_brill_palmer` multiplies the holdup of an
+  inclined pipe by 0.924 uphill, where it does not take it below the no-slip holdup, and
+  by 0.685 downhill. fluids does not: the holdups are compared before the factor, and the
+  pressure gradients in a horizontal pipe, which has no factor.
+- **A holdup above 1.** In a slow flow with much liquid the holdup equations of Beggs &
+  Brill give more than 1 for a horizontal pipe. rodlift holds the holdup at 1, and fluids
+  goes on with the value. These flows are left out.
+- **Laminar flow.** The friction factor is 64/Re up to a Reynolds number of 2100 in
+  rodlift and of 2040 in fluids. Flows between the two are left out.
+- **Critical flow.** rodlift holds the kinetic-energy group of Beggs & Brill at 0.95 and
+  reports critical flow; fluids has no such limit. These flows are left out.
+- **Two limits that overlap.** For a no-slip holdup of 0.0100 to 0.0101 at a Froude
+  number near 79, the published limits of the transition and of the distributed pattern
+  both hold. rodlift takes the distributed pattern there and fluids the transition, and
+  the pressure gradients were 7 % apart in the one flow of a trial that fell there. These
+  flows are left out.
+- **One phase.** With a no-slip holdup of 0.001 or less, or of 0.999 or more, rodlift
+  takes the flow as that of one phase, whatever the method. These flows are left out.
+- **The molar mass of air.** 28.97 g/mol in rodlift and 28.966 in neftpy: 0.014 % in the
+  density of a gas of the same specific gravity. The gas density and viscosity are
+  compared at the same molar mass.
+- **The exponent of Standing's solution gas-oil ratio.** The correlation is written for
+  the bubble point, with the gas-oil ratio to the power 0.83. rodlift inverts it with the
+  power 1/0.83 = 1.204819, and petropt with 1.2048: its ratio is lower by up to 0.014 %.
+- **The exponent of Vazquez & Beggs' viscosity.** rodlift has it as
+  `2.6 p^1.187 10^(−3.9e-5 p − 5)` and neftpy as `2.6 p^1.187 exp(−11.513 − 8.98e-5 p)`,
+  with p in psia: one expression with its constants rounded in two ways, up to 0.0075 %
+  apart, which is 0.0044 % of the viscosity at three times the bubble point.
+
+Not compared:
+
+- **Hagedorn & Brown.** No package under a permissive licence was found that has the
+  method in working order.
+- **`beggs_brill`.** fluids has the revised map of flow patterns and the friction factor
+  of the pipe as it is, which are those of `beggs_brill_palmer`; the original map and the
+  smooth-pipe friction factor of `beggs_brill` have no counterpart in it.
+- **Other forms of a correlation.** Standing's oil formation volume factor in petropt
+  (another published form of it), Standing's bubble point and solution gas-oil ratio in
+  neftpy (restated in metric units, with rounded constants), its pseudo-critical
+  properties (rounded: 1.6 % in the pressure), its second forms of the viscosities of
+  Beggs & Robinson and of Lee et al., and the Lockhart & Martinelli of fluids (Chisholm's
+  constants, where rodlift has fits of the original curves).
 
 ## Confirmed
 
