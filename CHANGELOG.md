@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Measured viscosities that rise with the temperature** (#213). The method
+  `astm_d341` followed two measured points of which the hotter was the more viscous, and
+  returned an oil that thickens as it is heated, with no error and no warning. Such
+  points, and two points of equal viscosity, are now refused with `InvalidInputError`
+  when the fluid is created, and by `rodlift.pvt.oil.dead_oil_viscosity`, in a message
+  that gives both points in cSt and names the likely causes (a viscosity in another
+  unit, or two values exchanged). Points that fall with the temperature give the same
+  numbers as before.
 - **Measured viscosities below the range of ASTM D341** (#203). The method `astm_d341`
   draws its line through two measured points with an equation that ends at 0.21 cSt
   (2.1 × 10⁻⁷ m²/s; ASTM D341-17, X1.4.2). A point below that was reported with a
@@ -36,9 +44,6 @@ All notable changes to this project are documented here. The format follows
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a

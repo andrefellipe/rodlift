@@ -66,6 +66,13 @@ mostra, método por método, como cada um foi conferido.
   deles passa abaixo de 0,21 cSt. O resultado é então o da equação no seu fim, que quase
   não cai mais com a temperatura (tende a 0,2062 cSt), e vem com um
   `CorrelationRangeWarning`.
+- **Viscosidades medidas que não caem com a temperatura.** Dois pontos medidos em que o
+  mais quente não é o menos viscoso são recusados com `InvalidInputError` pelo
+  `astm_d341`, quando o fluido é criado: a reta deles subiria com a temperatura, ou
+  seria horizontal, e a causa provável é uma viscosidade em outra unidade ou dois
+  valores trocados. Os pontos são comparados como viscosidades cinemáticas, em que a
+  reta é traçada, de modo que duas viscosidades dinâmicas que caem menos do que a massa
+  específica do óleo também são recusadas.
 - **Gás com N₂, CO₂ ou H₂S.** `gas_sg` é a densidade relativa de todo o gás produzido,
   com esses componentes. O modelo não acompanha a composição do gás: o gás livre tem as
   frações deles do gás produzido em qualquer pressão, e nunca é mais leve que o metano
