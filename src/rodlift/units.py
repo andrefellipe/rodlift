@@ -15,12 +15,20 @@ compressibility        1/Pa             1/psi
 density                kg/m³            lbm/ft³
 surface tension        N/m              dyn/cm
 length                 m                ft, in
+force                  N                lbf
+torque                 N·m              in·lbf
+liquid rate            m³/s             m³/d, bbl/d
+gas rate               m³/s (standard)  m³/d, scf/d
 =====================  ===============  ==========================
 
 Dimensionless inputs keep their customary definitions: oil gravity in °API, gas
 specific gravity relative to air, water specific gravity relative to pure water.
 
 All functions accept scalars or array-likes and are exact inverses of each other.
+
+The factors themselves are constants of the module (``PSI``, ``INCH``, ``LBF``,
+``BBL_PER_DAY`` and the others listed below). Each is the value of one unit in SI:
+multiply by it to go to SI and divide by it to come back.
 
 Examples
 --------
@@ -29,6 +37,10 @@ Examples
 101325.4
 >>> round(units.degf_to_k(60.0), 4)
 288.7056
+>>> round(150.0 * units.BBL_PER_DAY / units.M3_PER_DAY, 2)  # 150 bbl/d in m³/d
+23.85
+>>> round(40_000.0 / units.LBF)  # 40 kN in lbf
+8992
 """
 
 from __future__ import annotations
@@ -39,17 +51,23 @@ from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_ou
 
 __all__ = [
     "BBL",
+    "BBL_PER_DAY",
     "CP",
     "FT",
     "FT3",
     "INCH",
+    "IN_LBF",
+    "LBF",
     "LBM",
     "LBM_PER_FT3",
+    "M3_PER_DAY",
     "PSI",
     "P_STANDARD",
+    "SCF_PER_DAY",
     "SCF_PER_STB",
     "T_STANDARD",
     "api_to_sg",
+    "bbl_per_day_to_m3_per_s",
     "bbl_per_stb_to_m3_per_m3",
     "cp_to_pa_s",
     "degc_to_k",
@@ -59,20 +77,29 @@ __all__ = [
     "dyn_per_cm_to_n_per_m",
     "ft3_per_scf_to_m3_per_m3",
     "ft_to_m",
+    "in_lbf_to_n_m",
     "in_to_m",
     "k_to_degc",
     "k_to_degf",
     "k_to_degr",
     "kg_per_m3_to_lbm_per_ft3",
+    "lbf_to_n",
     "lbm_per_ft3_to_kg_per_m3",
+    "m3_per_day_to_m3_per_s",
     "m3_per_m3_to_scf_per_stb",
+    "m3_per_s_to_bbl_per_day",
+    "m3_per_s_to_m3_per_day",
+    "m3_per_s_to_scf_per_day",
     "m_to_ft",
     "m_to_in",
+    "n_m_to_in_lbf",
+    "n_to_lbf",
     "pa_s_to_cp",
     "pa_to_psi",
     "per_pa_to_per_psi",
     "per_psi_to_per_pa",
     "psi_to_pa",
+    "scf_per_day_to_m3_per_s",
     "scf_per_stb_to_m3_per_m3",
     "sg_to_api",
 ]
@@ -90,7 +117,11 @@ BBL: Final = 42.0 * 231.0 * INCH**3
 """One US oil barrel (42 US gallons) in cubic metres."""
 LBM: Final = 0.45359237
 """One pound-mass in kilograms."""
-PSI: Final = LBM * 9.80665 / INCH**2
+LBF: Final = LBM * 9.80665
+"""One pound-force in newtons: the weight of one pound-mass at standard gravity."""
+IN_LBF: Final = LBF * INCH
+"""One inch pound-force (in·lbf), the oilfield unit of torque, in newton metres."""
+PSI: Final = LBF / INCH**2
 """One pound-force per square inch in pascals."""
 CP: Final = 1.0e-3
 """One centipoise in pascal-seconds."""
@@ -98,6 +129,13 @@ LBM_PER_FT3: Final = LBM / FT3
 """One lbm/ft³ in kg/m³."""
 SCF_PER_STB: Final = FT3 / BBL
 """One scf/STB in m³/m³."""
+_DAY: Final = 86_400.0  # s
+M3_PER_DAY: Final = 1.0 / _DAY
+"""One cubic metre per day in m³/s."""
+BBL_PER_DAY: Final = BBL / _DAY
+"""One barrel per day in m³/s."""
+SCF_PER_DAY: Final = FT3 / _DAY
+"""One standard cubic foot per day in standard m³/s."""
 
 # --------------------------------------------------------------------------- #
 # Standard conditions (petroleum industry, US): 14.696 psia and 60 °F.
@@ -387,6 +425,251 @@ def m_to_in(x: ArrayLike) -> FloatOrArray:
         Length, in.
     """
     return to_output(as_array(x) / INCH)
+
+
+# --------------------------------------------------------------------------- #
+# Force and torque
+# --------------------------------------------------------------------------- #
+@overload
+def lbf_to_n(force: float) -> float: ...
+@overload
+def lbf_to_n(force: ArrayLike) -> FloatArray: ...
+def lbf_to_n(force: ArrayLike) -> FloatOrArray:
+    """Convert pounds-force to newtons.
+
+    Parameters
+    ----------
+    force
+        Force, lbf (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Force, N.
+
+    Examples
+    --------
+    >>> from rodlift.units import lbf_to_n
+    >>> round(lbf_to_n(21_300.0))  # the structure of a C-228D-213-86 unit
+    94747
+    """
+    return to_output(as_array(force) * LBF)
+
+
+@overload
+def n_to_lbf(force: float) -> float: ...
+@overload
+def n_to_lbf(force: ArrayLike) -> FloatArray: ...
+def n_to_lbf(force: ArrayLike) -> FloatOrArray:
+    """Convert newtons to pounds-force.
+
+    Parameters
+    ----------
+    force
+        Force, N (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Force, lbf.
+    """
+    return to_output(as_array(force) / LBF)
+
+
+@overload
+def in_lbf_to_n_m(torque: float) -> float: ...
+@overload
+def in_lbf_to_n_m(torque: ArrayLike) -> FloatArray: ...
+def in_lbf_to_n_m(torque: ArrayLike) -> FloatOrArray:
+    """Convert inch pounds-force to newton metres.
+
+    Parameters
+    ----------
+    torque
+        Torque, in·lbf (scalar or array). The rating of a speed reducer is given in
+        thousands of them: 228 for a C-228D-213-86 unit.
+
+    Returns
+    -------
+    float or ndarray
+        Torque, N·m.
+
+    Examples
+    --------
+    >>> from rodlift.units import in_lbf_to_n_m
+    >>> round(in_lbf_to_n_m(228_000.0))
+    25761
+    """
+    return to_output(as_array(torque) * IN_LBF)
+
+
+@overload
+def n_m_to_in_lbf(torque: float) -> float: ...
+@overload
+def n_m_to_in_lbf(torque: ArrayLike) -> FloatArray: ...
+def n_m_to_in_lbf(torque: ArrayLike) -> FloatOrArray:
+    """Convert newton metres to inch pounds-force.
+
+    Parameters
+    ----------
+    torque
+        Torque, N·m (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Torque, in·lbf.
+    """
+    return to_output(as_array(torque) / IN_LBF)
+
+
+# --------------------------------------------------------------------------- #
+# Volumetric rate
+# --------------------------------------------------------------------------- #
+@overload
+def m3_per_day_to_m3_per_s(rate: float) -> float: ...
+@overload
+def m3_per_day_to_m3_per_s(rate: ArrayLike) -> FloatArray: ...
+def m3_per_day_to_m3_per_s(rate: ArrayLike) -> FloatOrArray:
+    """Convert cubic metres per day to cubic metres per second.
+
+    Parameters
+    ----------
+    rate
+        Volumetric rate of liquid or of gas, m³/d (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Volumetric rate, m³/s.
+
+    Examples
+    --------
+    >>> from rodlift.units import m3_per_day_to_m3_per_s
+    >>> m3_per_day_to_m3_per_s(43.2)
+    0.0005
+    """
+    return to_output(as_array(rate) / _DAY)
+
+
+@overload
+def m3_per_s_to_m3_per_day(rate: float) -> float: ...
+@overload
+def m3_per_s_to_m3_per_day(rate: ArrayLike) -> FloatArray: ...
+def m3_per_s_to_m3_per_day(rate: ArrayLike) -> FloatOrArray:
+    """Convert cubic metres per second to cubic metres per day.
+
+    Parameters
+    ----------
+    rate
+        Volumetric rate of liquid or of gas, m³/s (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Volumetric rate, m³/d.
+    """
+    return to_output(as_array(rate) * _DAY)
+
+
+@overload
+def bbl_per_day_to_m3_per_s(rate: float) -> float: ...
+@overload
+def bbl_per_day_to_m3_per_s(rate: ArrayLike) -> FloatArray: ...
+def bbl_per_day_to_m3_per_s(rate: ArrayLike) -> FloatOrArray:
+    """Convert barrels per day to cubic metres per second.
+
+    Parameters
+    ----------
+    rate
+        Volumetric rate of liquid, bbl/d (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Volumetric rate, m³/s.
+
+    Examples
+    --------
+    >>> from rodlift.units import bbl_per_day_to_m3_per_s
+    >>> round(bbl_per_day_to_m3_per_s(150.0), 7)
+    0.000276
+    """
+    return to_output(as_array(rate) * BBL_PER_DAY)
+
+
+@overload
+def m3_per_s_to_bbl_per_day(rate: float) -> float: ...
+@overload
+def m3_per_s_to_bbl_per_day(rate: ArrayLike) -> FloatArray: ...
+def m3_per_s_to_bbl_per_day(rate: ArrayLike) -> FloatOrArray:
+    """Convert cubic metres per second to barrels per day.
+
+    Parameters
+    ----------
+    rate
+        Volumetric rate of liquid, m³/s (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Volumetric rate, bbl/d.
+    """
+    return to_output(as_array(rate) / BBL_PER_DAY)
+
+
+@overload
+def scf_per_day_to_m3_per_s(rate: float) -> float: ...
+@overload
+def scf_per_day_to_m3_per_s(rate: ArrayLike) -> FloatArray: ...
+def scf_per_day_to_m3_per_s(rate: ArrayLike) -> FloatOrArray:
+    """Convert standard cubic feet per day to standard cubic metres per second.
+
+    The two volumes are at the same standard conditions, those of rodlift
+    (:data:`P_STANDARD` and :data:`T_STANDARD`): the volume and the time are converted,
+    and no correction is made from one definition of standard conditions to another.
+
+    Parameters
+    ----------
+    rate
+        Gas rate at standard conditions, scf/d (scalar or array). A rate in Mscf/d is a
+        thousand times that number.
+
+    Returns
+    -------
+    float or ndarray
+        Gas rate at standard conditions, m³/s.
+
+    Examples
+    --------
+    >>> from rodlift.units import scf_per_day_to_m3_per_s
+    >>> round(scf_per_day_to_m3_per_s(50_000.0), 5)  # 50 Mscf/d
+    0.01639
+    """
+    return to_output(as_array(rate) * SCF_PER_DAY)
+
+
+@overload
+def m3_per_s_to_scf_per_day(rate: float) -> float: ...
+@overload
+def m3_per_s_to_scf_per_day(rate: ArrayLike) -> FloatArray: ...
+def m3_per_s_to_scf_per_day(rate: ArrayLike) -> FloatOrArray:
+    """Convert standard cubic metres per second to standard cubic feet per day.
+
+    The two volumes are at the same standard conditions (see
+    :func:`scf_per_day_to_m3_per_s`).
+
+    Parameters
+    ----------
+    rate
+        Gas rate at standard conditions, m³/s (scalar or array).
+
+    Returns
+    -------
+    float or ndarray
+        Gas rate at standard conditions, scf/d.
+    """
+    return to_output(as_array(rate) / SCF_PER_DAY)
 
 
 # --------------------------------------------------------------------------- #
