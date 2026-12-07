@@ -62,7 +62,7 @@ from typing import Final
 import numpy as np
 
 from rodlift._interp import interp2
-from rodlift._report import report
+from rodlift._report import once, report
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
@@ -149,6 +149,7 @@ def _acceleration(state: FlowState, s: FieldState, q_m: float) -> float:
 
 
 @two_phase
+@once  # the holdup is read at the state and at the two ends of its segment
 def eaton(state: FlowState) -> GradientResult:
     """Eaton et al. method for horizontal pipelines [Eaton1967]_.
 
@@ -163,6 +164,8 @@ def eaton(state: FlowState) -> GradientResult:
         to be too high), or above the chart (over 2×10⁶: the end of the curve is used).
         If the pipe is smaller than 2 in. or larger than 17 in., the diameters of the
         tests (with a margin of 5 %): the chart is read on the curve of the nearest.
+        If the flow is beyond an end of the holdup chart, at the state or at an end of
+        its segment (see :func:`rodlift.flow.holdup.eaton`).
     """
     s = to_field(state)
     if not _D_FT[0] * (1.0 - _D_SLACK) <= s.d <= _D_FT[-1] * (1.0 + _D_SLACK):
