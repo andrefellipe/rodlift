@@ -123,8 +123,9 @@ uv run --group crosscheck pytest tests/crosscheck
 The packages are [fluids](https://github.com/CalebBell/fluids) (MIT licence),
 [neftpy](https://github.com/unifloc/neftpy) (BSD 3-Clause) and
 [petropt](https://pypi.org/project/petropt/) (MIT), in the versions of `uv.lock`: 1.3.1,
-0.2 and 1.0.1 when the checks were written. They are the work of other authors. Only
-packages under a permissive licence are used.
+0.2 and 1.0.1 when the checks were written. They are the work of other authors. These
+tests use only packages under a permissive licence; a package under the GPL is compared
+apart from them ([below](#a-package-under-the-gpl)).
 
 | Method | In rodlift | Compared with | Largest relative difference that the test accepts |
 |---|---|---|---|
@@ -193,6 +194,65 @@ Not compared:
   properties (rounded: 1.6 % in the pressure), its second forms of the viscosities of
   Beggs & Robinson and of Lee et al., and the Lockhart & Martinelli of fluids (Chisholm's
   constants, where rodlift has fits of the original curves).
+
+### A package under the GPL
+
+[pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) (GPL-3.0-or-later), the work
+of another author, has some of the same methods. It is compared in
+[`crosscheck_gpl/`](https://github.com/andrefellipe/rodlift/tree/main/crosscheck_gpl),
+which is not in the distributions of rodlift: the package is not a dependency, it is not
+in `uv.lock`, and a workflow of its own installs it for the run, every week. Only its
+public functions are called. The version was 3.10.2 when the checks were written, and
+they pass with its compiled functions and with those in Python. To run them:
+
+```bash
+uv pip install -r crosscheck_gpl/requirements.txt
+uv run --no-sync pytest crosscheck_gpl
+```
+
+| Method | In rodlift | Compared with | Largest relative difference that the test accepts |
+|---|---|---|---|
+| z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | `gas.gas_z`, given the pseudo-critical properties (Newton's method in the density, to a step of 10⁻⁶) | 10⁻⁵; 2.1 × 10⁻⁶ was the most in a trial of 4,000 states |
+| Gas viscosity of Lee, Gonzalez & Eakin | `gas_viscosity_lee` | `gas.gas_ug`, given the z-factor | 9 % below to 3 % above: another set of constants (below) |
+| Bubble point of Standing, above 14.7 psia | `bubble_point_pressure` | `oil.oil_pbub` | 10⁻¹⁰ |
+| Solution gas-oil ratio of Standing | `solution_gor` | `oil.oil_rs`, given the bubble point of the correlation | 10⁻¹⁰ |
+| Oil formation volume factor of Standing, at 1 or above | `saturated_oil_fvf` | `oil.oil_bo`, below the bubble point | 10⁻¹² |
+| Oil viscosity of Beggs & Robinson with its gas, above 0.01 cp | `dead_oil_viscosity`, `live_oil_viscosity` | `oil.oil_viso`, below the bubble point | 10⁻¹⁰ |
+| Productivity index of radial flow | `radial_productivity_index` | `oil.oil_rate_radial` | 0.027 % above, within 10⁻⁶: a rounded constant (below) |
+| Vogel's curve, and a straight line above the bubble point with Vogel's curve below it | `VogelIPR`, `CompositeIPR` without water | `oil.oil_rate_radial` with its Vogel option | 10⁻⁹ |
+
+- **Two sets of constants of Lee, Gonzalez & Eakin.** rodlift has the rounded set (9.4,
+  0.02, 209, 19, 3.5, 986, 0.01, 2.4, 0.2) and pyResToolbox the set that McCain (1990)
+  gives in *The Properties of Petroleum Fluids* (Eqs. B-26 to B-29). With McCain's
+  constants at rodlift's density of the gas, the test gets the number of pyResToolbox to
+  10⁻⁵. Between the two sets, rodlift was 7.9 % below to 2.1 % above in a trial of
+  6,000 gases with a specific gravity of 0.56 to 1.2, at 290 to 420 K and 0.3 to 40 MPa;
+  the largest differences are those of a heavy gas at a high density, and below
+  100 kg/m³ rodlift was 2.9 % below to 2.1 % above.
+- **The constant of the productivity index.** pyResToolbox has the constant of the
+  oil-field form rounded to 0.00708, and rodlift has SI units throughout: 0.0070819 in
+  those units, 0.027 % more. pyResToolbox has the pseudo-steady state, with
+  ln(r_e/r_w) − 0.75 + S; rodlift has the steady state, and is given a skin of S − 0.75.
+- **Limits.** pyResToolbox returns no less than the standard pressure for a bubble point
+  and no less than 0.01 cp for a viscosity, and rodlift holds the oil formation volume
+  factor at 1. The states at those limits are left out.
+
+Not compared with it:
+
+- **Pseudo-critical properties.** pyResToolbox has those of Sutton and of Piper, McCain
+  & Corredor, and rodlift those of Standing.
+- **Hagedorn & Brown and Beggs & Brill.** They are inside its calculation of a well,
+  with its own fluid properties, and no public function gives the pressure gradient of
+  a flow at one state.
+- **The oil above the bubble point.** Its viscosity there is that of Petrosky & Farshad
+  and its formation volume factor comes from another compressibility; rodlift has the
+  methods of Vazquez & Beggs and of Trube there.
+
+[vkopey/PU](https://github.com/vkopey/PU) (GPL-3.0), models of sucker-rod pumping, was
+read as well. It is a set of scripts for Python 2, not a package that can be installed.
+Its simulation models the rod string with abstract automata and its other formulas are
+approximate peak loads: neither is a method of rodlift, and nothing is compared. The rod
+pump and the pumping unit have no public cross-check.
 
 ## Confirmed
 
