@@ -109,6 +109,26 @@ jobs:
       - run: uv sync --no-default-groups --group test --resolution lowest-direct  # re-resolves on purpose
       - run: uv run --no-sync pytest  # --no-sync: keep the lowest versions installed above
 
+  # rodlift compared with other open-source packages that have some of the same published
+  # methods (tests/crosscheck). One job, with the versions of the lock file: the numbers
+  # do not depend on the platform, and the other jobs skip these tests.
+  crosscheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-default-groups --group test --group crosscheck
+      # A test module skips itself where its package cannot be imported. Here that is a failure.
+      - run: >-
+          uv run --no-sync python -c
+          "import fluids.friction, fluids.two_phase, neftpy.upvt_gas, neftpy.upvt_oil, petropt.correlations"
+      - run: uv run --no-sync pytest tests/crosscheck  # --no-sync: only the two groups above
+
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -140,7 +160,7 @@ jobs:
   # Single required check for branch protection: passes only if every job above passed.
   all-green:
     if: always()
-    needs: [lint, test, test-macos, lowest-deps, docs, build]
+    needs: [lint, test, test-macos, lowest-deps, crosscheck, docs, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
