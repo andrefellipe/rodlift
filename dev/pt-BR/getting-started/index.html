@@ -1473,9 +1473,9 @@ calculado em uma única chamada:</p>
 <span class="n">result</span> <span class="o">=</span> <span class="n">pressure_traverse</span><span class="p">(</span>
     <span class="n">well</span><span class="p">,</span>
     <span class="n">fluid</span><span class="p">,</span>
-    <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span>           <span class="c1"># 300 m³/d de líquido em condições de tanque, em m³/s</span>
-    <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span>                    <span class="c1"># pressão na cabeça do poço, Pa</span>
-    <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>                    <span class="c1"># marcha para baixo, contra o escoamento</span>
+    <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span>  <span class="c1"># 300 m³/d de líquido em condições de tanque, em m³/s</span>
+    <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span>                      <span class="c1"># pressão na cabeça do poço, Pa</span>
+    <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>                      <span class="c1"># marcha para baixo, contra o escoamento</span>
     <span class="n">inlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span>
     <span class="n">outlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
     <span class="n">method</span><span class="o">=</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
@@ -1487,10 +1487,11 @@ calculado em uma única chamada:</p>
 </code></pre></div>
 <h2 id="uma-simulacao-de-bombeio-mecanico">Uma simulação de bombeio mecânico<a class="headerlink" href="#uma-simulacao-de-bombeio-mecanico" title="Permanent link">&para;</a></h2>
 <p>Cartas dinamométricas preditivas, de superfície e de fundo:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pump</span><span class="p">,</span> <span class="n">RodSection</span><span class="p">,</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">SurfaceMotion</span><span class="p">,</span> <span class="n">Tubing</span><span class="p">,</span> <span class="n">simulate</span>
 
-<span class="n">IN</span> <span class="o">=</span> <span class="mf">0.0254</span>
+<span class="n">IN</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">INCH</span>  <span class="c1"># uma polegada, em metros</span>
 <span class="n">rods</span> <span class="o">=</span> <span class="n">RodString</span><span class="p">(</span>
     <span class="p">(</span>  <span class="c1"># a seção de cima vem primeiro</span>
         <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">600.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
@@ -1514,7 +1515,7 @@ calculado em uma única chamada:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">surface_load</span>   <span class="c1"># carta de superfície (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span>         <span class="c1"># carta de fundo (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>                  <span class="c1"># N</span>
-<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d produzidos (cerca de 21.9)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>          <span class="c1"># m³/d produzidos (cerca de 21.9)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># curso do pistão na camisa, m (cerca de 2.3)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># a parte dele em que a bomba admite fluido, m (cerca de 2.1)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># menor distância entre as válvulas, m (cerca de 0.38)</span>
@@ -1576,13 +1577,12 @@ passe-a como o movimento:</p>
 <p>Com o contrabalanceio da unidade, obtém-se o torque no redutor ao longo do ciclo:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">CrankCounterbalance</span><span class="p">,</span> <span class="n">optimum_counterbalance</span><span class="p">,</span> <span class="n">torque_analysis</span>
 
-<span class="n">INLB</span> <span class="o">=</span> <span class="mf">0.112984829</span>  <span class="c1"># N·m por in-lb</span>
 <span class="n">torque</span> <span class="o">=</span> <span class="n">torque_analysis</span><span class="p">(</span>
-    <span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">CrankCounterbalance</span><span class="p">(</span><span class="n">max_moment</span><span class="o">=</span><span class="mi">250_000</span> <span class="o">*</span> <span class="n">INLB</span><span class="p">),</span>
-    <span class="n">structural_unbalance</span><span class="o">=</span><span class="mi">450</span> <span class="o">*</span> <span class="mf">4.448</span><span class="p">,</span>  <span class="c1"># N</span>
+    <span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">CrankCounterbalance</span><span class="p">(</span><span class="n">max_moment</span><span class="o">=</span><span class="mi">250_000</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span><span class="p">),</span>
+    <span class="n">structural_unbalance</span><span class="o">=</span><span class="mi">450</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">LBF</span><span class="p">,</span>  <span class="c1"># 450 lbf, em N</span>
 <span class="p">)</span>
-<span class="n">torque</span><span class="o">.</span><span class="n">peak</span> <span class="o">/</span> <span class="n">INLB</span>                      <span class="c1"># pico do torque líquido, in-lb</span>
-<span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">/</span> <span class="n">INLB</span>   <span class="c1"># momento que iguala os picos, in-lb</span>
+<span class="n">torque</span><span class="o">.</span><span class="n">peak</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>              <span class="c1"># pico do torque líquido, in·lbf</span>
+<span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>   <span class="c1"># momento que iguala os picos, in·lbf</span>
 </code></pre></div>
 <p>No sentido inverso, <code>diagnose</code> calcula a carta de fundo a partir de uma carta de
 superfície, por exemplo uma carta medida, dada como posição e carga igualmente
@@ -1665,7 +1665,7 @@ pelo gás que borbulha através dela:</p>
     <span class="n">casing_pressure</span><span class="o">=</span><span class="mf">4.0e5</span><span class="p">,</span> <span class="n">fluid_level</span><span class="o">=</span><span class="mf">900.0</span><span class="p">,</span> <span class="n">pump_depth</span><span class="o">=</span><span class="mf">1300.0</span><span class="p">,</span>  <span class="c1"># Pa (absoluta), m, m</span>
     <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">liquid_density</span><span class="o">=</span><span class="mf">870.0</span><span class="p">,</span>
     <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span> <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span>
-    <span class="n">annular_gas_rate</span><span class="o">=</span><span class="mi">2000</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span>  <span class="c1"># m³/s padrão ventilados na cabeça do revestimento</span>
+    <span class="n">annular_gas_rate</span><span class="o">=</span><span class="mi">2000</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span>  <span class="c1"># m³/s padrão ventilados na cabeça do revestimento</span>
     <span class="n">tubing_outer_diameter</span><span class="o">=</span><span class="mf">2.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">casing_inner_diameter</span><span class="o">=</span><span class="mf">6.184</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">pip</span><span class="o">.</span><span class="n">intake_pressure</span>       <span class="c1"># Pa (cerca de 3.01e6)</span>
@@ -1679,12 +1679,12 @@ acima do ponto de bolha e curva de Vogel abaixo dele):</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompositeIPR</span>
 
 <span class="n">ipr</span> <span class="o">=</span> <span class="n">CompositeIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span>
-    <span class="mf">8.0e6</span><span class="p">,</span> <span class="mi">30</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span>           <span class="c1"># pressão do reservatório (Pa), vazão do teste (m³/s)</span>
-    <span class="n">pressure</span><span class="o">=</span><span class="mf">5.0e6</span><span class="p">,</span>              <span class="c1"># pressão de fluxo do teste (Pa)</span>
+    <span class="mf">8.0e6</span><span class="p">,</span> <span class="mi">30</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span>  <span class="c1"># pressão do reservatório (Pa), vazão do teste (m³/s)</span>
+    <span class="n">pressure</span><span class="o">=</span><span class="mf">5.0e6</span><span class="p">,</span>                <span class="c1"># pressão de fluxo do teste (Pa)</span>
     <span class="n">bubble_point</span><span class="o">=</span><span class="mf">6.0e6</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">ipr</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="mf">3.0e6</span><span class="p">)</span> <span class="o">*</span> <span class="mi">86400</span>          <span class="c1"># m³/d a 3 MPa (cerca de 45.8)</span>
-<span class="n">ipr</span><span class="o">.</span><span class="n">max_rate</span> <span class="o">*</span> <span class="mi">86400</span>             <span class="c1"># m³/d com pressão de fluxo nula</span>
+<span class="n">ipr</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="mf">3.0e6</span><span class="p">)</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>   <span class="c1"># m³/d a 3 MPa (cerca de 45.8)</span>
+<span class="n">ipr</span><span class="o">.</span><span class="n">max_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>      <span class="c1"># m³/d com pressão de fluxo nula</span>
 </code></pre></div>
 <p>O poço com bombeio mecânico da seção anterior produz no ponto em que a vazão entregue
 pela bomba, descontado o escorregamento no pistão, iguala o influxo;
@@ -1699,7 +1699,7 @@ canhoneados, a menos que se informe <code>pressure_below_pump</code>):</p>
     <span class="n">plunger_clearance</span><span class="o">=</span><span class="mf">0.006</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">plunger_length</span><span class="o">=</span><span class="mi">48</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": a vazão da bomba e o influxo coincidem aqui</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (cerca de 37.5)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>       <span class="c1"># m³/d (cerca de 37.5)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span>               <span class="c1"># Pa</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, a simulação no ponto de operação</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># pouco gás livre aqui (cerca de 0.99)</span>
@@ -1721,9 +1721,9 @@ requerida pela coluna de produção, construída a partir de perfis de pressão:
     <span class="n">well</span><span class="p">,</span> <span class="n">oil</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
     <span class="n">bottomhole_temperature</span><span class="o">=</span><span class="mf">360.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">),</span> <span class="n">outflow</span><span class="p">)</span>
-<span class="n">r</span><span class="o">.</span><span class="n">status</span>                         <span class="c1"># "ok": as duas curvas se encontram nesta vazão</span>
-<span class="n">r</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">pressure</span>       <span class="c1"># m³/d e pressão de fluxo no fundo do poço, Pa</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">),</span> <span class="n">outflow</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">status</span>                               <span class="c1"># "ok": as duas curvas se encontram nesta vazão</span>
+<span class="n">r</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">pressure</span>  <span class="c1"># m³/d e pressão de fluxo no fundo do poço, Pa</span>
 </code></pre></div>
 <p>Também aqui <code>r.status</code> só é <code>"ok"</code> quando há de fato uma interseção; <code>"no_flow"</code>,
 <code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> (a curva de pressão requerida não pôde

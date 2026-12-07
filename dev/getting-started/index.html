@@ -1468,9 +1468,9 @@ single call:</p>
 <span class="n">result</span> <span class="o">=</span> <span class="n">pressure_traverse</span><span class="p">(</span>
     <span class="n">well</span><span class="p">,</span>
     <span class="n">fluid</span><span class="p">,</span>
-    <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span>           <span class="c1"># 300 m³/d of stock-tank liquid, in m³/s</span>
-    <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span>                    <span class="c1"># wellhead pressure, Pa</span>
-    <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>                    <span class="c1"># march down, against the flow</span>
+    <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span>  <span class="c1"># 300 m³/d of stock-tank liquid, in m³/s</span>
+    <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span>                      <span class="c1"># wellhead pressure, Pa</span>
+    <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>                      <span class="c1"># march down, against the flow</span>
     <span class="n">inlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span>
     <span class="n">outlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
     <span class="n">method</span><span class="o">=</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
@@ -1482,10 +1482,11 @@ single call:</p>
 </code></pre></div>
 <h2 id="a-sucker-rod-pumping-simulation">A sucker-rod pumping simulation<a class="headerlink" href="#a-sucker-rod-pumping-simulation" title="Permanent link">&para;</a></h2>
 <p>Predictive surface and downhole dynamometer cards:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pump</span><span class="p">,</span> <span class="n">RodSection</span><span class="p">,</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">SurfaceMotion</span><span class="p">,</span> <span class="n">Tubing</span><span class="p">,</span> <span class="n">simulate</span>
 
-<span class="n">IN</span> <span class="o">=</span> <span class="mf">0.0254</span>
+<span class="n">IN</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">INCH</span>  <span class="c1"># one inch, in metres</span>
 <span class="n">rods</span> <span class="o">=</span> <span class="n">RodString</span><span class="p">(</span>
     <span class="p">(</span>  <span class="c1"># top section first</span>
         <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mf">600.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
@@ -1509,7 +1510,7 @@ single call:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">surface_load</span>   <span class="c1"># surface card (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span>         <span class="c1"># downhole card (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>                  <span class="c1"># N</span>
-<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">*</span> <span class="mi">86400</span>                     <span class="c1"># m³/d delivered (about 21.9)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>          <span class="c1"># m³/d delivered (about 21.9)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># plunger stroke in the barrel, m (about 2.3)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># the part of it that takes in fluid, m (about 2.1)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># smallest distance between the valves, m (about 0.38)</span>
@@ -1571,13 +1572,12 @@ motion:</p>
 <p>With the unit's counterbalance, the gearbox torque over the cycle follows:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">CrankCounterbalance</span><span class="p">,</span> <span class="n">optimum_counterbalance</span><span class="p">,</span> <span class="n">torque_analysis</span>
 
-<span class="n">INLB</span> <span class="o">=</span> <span class="mf">0.112984829</span>  <span class="c1"># N·m per in-lb</span>
 <span class="n">torque</span> <span class="o">=</span> <span class="n">torque_analysis</span><span class="p">(</span>
-    <span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">CrankCounterbalance</span><span class="p">(</span><span class="n">max_moment</span><span class="o">=</span><span class="mi">250_000</span> <span class="o">*</span> <span class="n">INLB</span><span class="p">),</span>
-    <span class="n">structural_unbalance</span><span class="o">=</span><span class="mi">450</span> <span class="o">*</span> <span class="mf">4.448</span><span class="p">,</span>  <span class="c1"># N</span>
+    <span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">CrankCounterbalance</span><span class="p">(</span><span class="n">max_moment</span><span class="o">=</span><span class="mi">250_000</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span><span class="p">),</span>
+    <span class="n">structural_unbalance</span><span class="o">=</span><span class="mi">450</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">LBF</span><span class="p">,</span>  <span class="c1"># 450 lbf, in N</span>
 <span class="p">)</span>
-<span class="n">torque</span><span class="o">.</span><span class="n">peak</span> <span class="o">/</span> <span class="n">INLB</span>                      <span class="c1"># peak net torque, in-lb</span>
-<span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">/</span> <span class="n">INLB</span>   <span class="c1"># moment for equal peaks, in-lb</span>
+<span class="n">torque</span><span class="o">.</span><span class="n">peak</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>              <span class="c1"># peak net torque, in·lbf</span>
+<span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>   <span class="c1"># moment for equal peaks, in·lbf</span>
 </code></pre></div>
 <p>Going the other way, <code>diagnose</code> computes the pump card from a surface card, for
 example a measured one, given as position and load equally spaced in time over one
@@ -1653,7 +1653,7 @@ gas column and the annular liquid column, lightened by the gas bubbling through 
     <span class="n">casing_pressure</span><span class="o">=</span><span class="mf">4.0e5</span><span class="p">,</span> <span class="n">fluid_level</span><span class="o">=</span><span class="mf">900.0</span><span class="p">,</span> <span class="n">pump_depth</span><span class="o">=</span><span class="mf">1300.0</span><span class="p">,</span>  <span class="c1"># Pa (absolute), m, m</span>
     <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">liquid_density</span><span class="o">=</span><span class="mf">870.0</span><span class="p">,</span>
     <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span> <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span>
-    <span class="n">annular_gas_rate</span><span class="o">=</span><span class="mi">2000</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span>  <span class="c1"># standard m³/s vented at the casinghead</span>
+    <span class="n">annular_gas_rate</span><span class="o">=</span><span class="mi">2000</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span>  <span class="c1"># standard m³/s vented at the casinghead</span>
     <span class="n">tubing_outer_diameter</span><span class="o">=</span><span class="mf">2.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">casing_inner_diameter</span><span class="o">=</span><span class="mf">6.184</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">pip</span><span class="o">.</span><span class="n">intake_pressure</span>       <span class="c1"># Pa (about 3.01e6)</span>
@@ -1666,12 +1666,12 @@ water (a constant productivity index above the bubble point, Vogel's curve below
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompositeIPR</span>
 
 <span class="n">ipr</span> <span class="o">=</span> <span class="n">CompositeIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span>
-    <span class="mf">8.0e6</span><span class="p">,</span> <span class="mi">30</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span>           <span class="c1"># reservoir pressure (Pa), test rate (m³/s)</span>
-    <span class="n">pressure</span><span class="o">=</span><span class="mf">5.0e6</span><span class="p">,</span>              <span class="c1"># flowing pressure of the test (Pa)</span>
+    <span class="mf">8.0e6</span><span class="p">,</span> <span class="mi">30</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span>  <span class="c1"># reservoir pressure (Pa), test rate (m³/s)</span>
+    <span class="n">pressure</span><span class="o">=</span><span class="mf">5.0e6</span><span class="p">,</span>                <span class="c1"># flowing pressure of the test (Pa)</span>
     <span class="n">bubble_point</span><span class="o">=</span><span class="mf">6.0e6</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">ipr</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="mf">3.0e6</span><span class="p">)</span> <span class="o">*</span> <span class="mi">86400</span>          <span class="c1"># m³/d at 3 MPa (about 45.8)</span>
-<span class="n">ipr</span><span class="o">.</span><span class="n">max_rate</span> <span class="o">*</span> <span class="mi">86400</span>             <span class="c1"># m³/d at zero flowing pressure</span>
+<span class="n">ipr</span><span class="o">.</span><span class="n">rate</span><span class="p">(</span><span class="mf">3.0e6</span><span class="p">)</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>   <span class="c1"># m³/d at 3 MPa (about 45.8)</span>
+<span class="n">ipr</span><span class="o">.</span><span class="n">max_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>      <span class="c1"># m³/d at zero flowing pressure</span>
 </code></pre></div>
 <p>The rod-pumped well of the previous section produces where the pump's delivery, less
 plunger slippage, equals the inflow; <code>rod_pump_operating_point</code> finds that pump intake
@@ -1685,7 +1685,7 @@ pressure (the pump is set at the perforations unless <code>pressure_below_pump</
     <span class="n">plunger_clearance</span><span class="o">=</span><span class="mf">0.006</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">plunger_length</span><span class="o">=</span><span class="mi">48</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": the pump's delivery and the inflow agree here</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span>                  <span class="c1"># m³/d (about 37.5)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>       <span class="c1"># m³/d (about 37.5)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span>               <span class="c1"># Pa</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, the simulation at the operating point</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># little free gas here (about 0.99)</span>
@@ -1707,9 +1707,9 @@ outflow curve, built from pressure traverses:</p>
     <span class="n">well</span><span class="p">,</span> <span class="n">oil</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
     <span class="n">bottomhole_temperature</span><span class="o">=</span><span class="mf">360.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">),</span> <span class="n">outflow</span><span class="p">)</span>
-<span class="n">r</span><span class="o">.</span><span class="n">status</span>                         <span class="c1"># "ok": the two curves meet at this rate</span>
-<span class="n">r</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">pressure</span>       <span class="c1"># m³/d and flowing bottomhole pressure, Pa</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">),</span> <span class="n">outflow</span><span class="p">)</span>
+<span class="n">r</span><span class="o">.</span><span class="n">status</span>                               <span class="c1"># "ok": the two curves meet at this rate</span>
+<span class="n">r</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">pressure</span>  <span class="c1"># m³/d and flowing bottomhole pressure, Pa</span>
 </code></pre></div>
 <p>Here too <code>r.status</code> is <code>"ok"</code> only for a true intersection; <code>"no_flow"</code>,
 <code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> (the outflow curve could not be computed

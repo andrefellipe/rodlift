@@ -1269,11 +1269,41 @@ densidade relativa da água em relação à água pura.</p>
 <td>N/m</td>
 <td>dyn/cm</td>
 </tr>
+<tr>
+<td>comprimento, diâmetro</td>
+<td>m</td>
+<td>ft, in</td>
+</tr>
+<tr>
+<td>força, carga</td>
+<td>N</td>
+<td>lbf</td>
+</tr>
+<tr>
+<td>torque</td>
+<td>N·m</td>
+<td>in·lbf</td>
+</tr>
+<tr>
+<td>vazão de líquido</td>
+<td>m³/s</td>
+<td>m³/d, bbl/d</td>
+</tr>
+<tr>
+<td>vazão de gás em condições padrão</td>
+<td>m³/s</td>
+<td>m³/d, scf/d</td>
+</tr>
 </tbody>
 </table>
 <p>As condições padrão são 14,696 psia (101 325 Pa) e 60 °F (288,71 K).</p>
 <p>Use os conversores de <a href="../api/units/"><code>rodlift.units</code></a>, por exemplo
-<code>units.psi_to_pa</code>, <code>units.degf_to_k</code> e <code>units.scf_per_stb_to_m3_per_m3</code>.</p>
+<code>units.psi_to_pa</code>, <code>units.degf_to_k</code>, <code>units.lbf_to_n</code> e
+<code>units.bbl_per_day_to_m3_per_s</code>. Cada fator é também uma constante do módulo, o valor de
+uma unidade em SI (<code>units.PSI</code>, <code>units.INCH</code>, <code>units.LBF</code>, <code>units.IN_LBF</code>,
+<code>units.M3_PER_DAY</code>, <code>units.BBL_PER_DAY</code> e outras): multiplique por ela para ir ao SI e
+divida por ela para voltar, como em <code>150 * units.BBL_PER_DAY</code> e
+<code>rate / units.M3_PER_DAY</code>.</p>
 <h2 id="nomes-dos-argumentos-e-dos-resultados">Nomes dos argumentos e dos resultados<a class="headerlink" href="#nomes-dos-argumentos-e-dos-resultados" title="Permanent link">&para;</a></h2>
 <p>Os nomes dos argumentos são escritos por extenso, em inglês (<code>intake_pressure</code>,
 <code>surface_temperature</code>, <code>tolerance</code>, <code>max_iterations</code>), com o qualificador na frente:

@@ -1267,11 +1267,41 @@ specific gravity relative to pure water.</p>
 <td>N/m</td>
 <td>dyn/cm</td>
 </tr>
+<tr>
+<td>length, diameter</td>
+<td>m</td>
+<td>ft, in</td>
+</tr>
+<tr>
+<td>force, load</td>
+<td>N</td>
+<td>lbf</td>
+</tr>
+<tr>
+<td>torque</td>
+<td>N·m</td>
+<td>in·lbf</td>
+</tr>
+<tr>
+<td>liquid rate</td>
+<td>m³/s</td>
+<td>m³/d, bbl/d</td>
+</tr>
+<tr>
+<td>gas rate at standard conditions</td>
+<td>m³/s</td>
+<td>m³/d, scf/d</td>
+</tr>
 </tbody>
 </table>
 <p>Standard conditions are 14.696 psia (101 325 Pa) and 60 °F (288.71 K).</p>
 <p>Use the converters in <a href="../api/units/"><code>rodlift.units</code></a>, for example
-<code>units.psi_to_pa</code>, <code>units.degf_to_k</code> and <code>units.scf_per_stb_to_m3_per_m3</code>.</p>
+<code>units.psi_to_pa</code>, <code>units.degf_to_k</code>, <code>units.lbf_to_n</code> and
+<code>units.bbl_per_day_to_m3_per_s</code>. Each factor is also a constant of the module, the value
+of one unit in SI (<code>units.PSI</code>, <code>units.INCH</code>, <code>units.LBF</code>, <code>units.IN_LBF</code>,
+<code>units.M3_PER_DAY</code>, <code>units.BBL_PER_DAY</code> and others): multiply by it to go to SI and
+divide by it to come back, as in <code>150 * units.BBL_PER_DAY</code> and
+<code>rate / units.M3_PER_DAY</code>.</p>
 <h2 id="names-of-arguments-and-results">Names of arguments and results<a class="headerlink" href="#names-of-arguments-and-results" title="Permanent link">&para;</a></h2>
 <p>Arguments are spelled out (<code>intake_pressure</code>, <code>surface_temperature</code>, <code>tolerance</code>,
 <code>max_iterations</code>), with the qualifier first: <code>wellhead_pressure</code>, <code>casing_pressure</code>,
