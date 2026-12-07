@@ -174,7 +174,7 @@ op.rate / BPD                    # bbl/d (cerca de 183.2)
 op.intake_pressure / PSI         # psi (cerca de 531)
 op.slippage / BPD                # escorregamento no pistão, bbl/d (cerca de 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10349)
+result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10350)
 result.effective_pump_stroke / result.pump_stroke   # parte do curso em que a bomba admite fluido (cerca de 94.5 %)
 ```
 
