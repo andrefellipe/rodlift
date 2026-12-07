@@ -69,6 +69,9 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   of the path on arrays to the last bit
   ([Fluid properties at one state](CONTRIBUTING.md#fluid-properties-at-one-state)).
 - **Speed is guarded by counting work**, not by timing it (`tests/test_work_budgets.py`).
+- **A new property test runs with fifty times its examples** before the pull request, as
+  the weekly run of the CI does: `HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`
+  ([Tests](CONTRIBUTING.md#tests)).
 - **Reference data are not edited by hand.** A maintainer regenerates the files of
   `tests/reference/`.
 - **The jumps of the flow correlations are a file** (`tests/flow/pattern_jumps.json`)
