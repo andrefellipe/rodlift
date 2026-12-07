@@ -106,3 +106,31 @@ Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
 - uma pressão e uma temperatura dadas como números simples, que são calculadas sem
   arrays, têm os valores do mesmo estado em um array, até o último bit, com os mesmos
   avisos e os mesmos erros, em todas as correlações do modelo black-oil.
+
+## Limites e saltos das correlações de escoamento
+
+Os exemplos publicados testam cada uma das 25 correlações de gradiente de pressão em
+poucos pontos de operação. Três conjuntos de testes olham para onde os métodos terminam
+e para o que há entre esses pontos. O que eles encontraram está em
+[Escopo e limitações](scope.md#escoamento-multifasico-e-perfis-de-pressao).
+
+- **Limites monofásicos.** Além das frações de líquido em que o escoamento monofásico
+  assume, cada método fornece o gradiente de Darcy–Weisbach do líquido sozinho, ou do
+  gás com o líquido que ele carrega, quaisquer que sejam o tubo, os fluidos e a
+  inclinação. Logo antes do lado do líquido, o atrito e o gradiente total de cada
+  método são comparados com os do líquido sozinho em uma faixa de velocidades, tubos e
+  fluidos (`tests/flow/test_liquid_end.py`, `tests/flow/test_gas_end.py`).
+- **Uma coluna em repouso.** Quando as duas vazões tendem a zero em uma razão fixa, o
+  gradiente que resta é o peso do líquido e do gás com o holdup do método, nos 25
+  métodos, e o atrito e a aceleração somem em 22 deles
+  (`tests/flow/test_column_at_rest.py`).
+- **Saltos.** Cada método é percorrido ao longo de linhas de velocidade constante do
+  líquido ou do gás em um poço vertical, em uma linha horizontal e em uma linha
+  descendente. A varredura encontra cada fronteira entre dois padrões de escoamento e
+  cada salto de 1 % ou mais do gradiente dentro de um padrão: 178 fronteiras, 45 saltos
+  dentro de um padrão e 220 passagens para o escoamento monofásico. As posições e os
+  tamanhos ficam guardados em
+  [`tests/flow/pattern_jumps.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json),
+  e um teste compara o arquivo com o código, de modo que uma mudança de um método que
+  desloque um salto, ou mude o seu tamanho, não passa despercebida
+  (`tests/flow/test_pattern_jumps.py`).
