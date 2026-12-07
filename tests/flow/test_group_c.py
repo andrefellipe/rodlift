@@ -168,13 +168,28 @@ def test_pearson_report_worked_example() -> None:
     """TR-81 appendix, well M-3, first step: 80° from horizontal, D = 0.2493 ft (from the
     report's flow area), j_f = 1.021 ft/s (Q_f/A; the printed 1.205 is a slip),
     j_g = 0.2299 ft/s, ρ_f = 44.2, ρ_g = 10.02 lbm/ft³. Report: slug flow, α = 8.52 %
-    (with K2 = 0.44 read at 80°; rodlift's K2 curve gives 0.48)."""
+    (with K2 = 0.44 read at 80°; rodlift's K2 curve gives 0.48).
+
+    The liquid of the example is 4.416 times as dense as the gas (p. 78), which is beyond
+    the end of the chart of the multiplier as it is drawn, near 5.3 (Fig. 6): the method
+    says so. The report reads 1.3 there for 4.8 % of gas by mass, and a friction of
+    6.9×10⁻⁴ psi/ft; the line through the last two columns of the chart gives 1.02, and
+    5.5×10⁻⁴ psi/ft, two parts in a thousand of the gradient of the example."""
     s = field_state(
         1.021, 0.2299, angle_deg=80.0, dia_in=0.2493 * 12.0, denl=44.2, deng=10.02, visl=0.752
     )
-    r = pearson(s)
+    with pytest.warns(CorrelationRangeWarning, match="the gas of this flow is denser") as said:
+        r = pearson(s)
+    assert len(said) == 1
     assert r.regime == FlowRegime.SLUG
     assert 1.0 - r.holdup == pytest.approx(0.0852, rel=0.05)
+    assert s.rho_l / s.rho_g == pytest.approx(4.416, abs=0.01)
+    g = s.rho_l * s.vsl + s.rho_g * s.vsg
+    assert g * s.diameter / s.mu_l == pytest.approx(23400.0, rel=1e-3)  # Re of p. 78
+    liquid_alone = 0.184 * 23400.0**-0.2 * g**2 / (2.0 * s.rho_l * s.diameter)
+    assert r.friction / liquid_alone == pytest.approx(1.015, abs=0.002)
+    assert r.friction / u.PSI * u.FT == pytest.approx(5.5e-4, rel=0.01)
+    assert r.friction / r.total == pytest.approx(0.002, abs=0.0005)
 
 
 LAMINAR_SLUG = "liquid of this slug flow is laminar"

@@ -192,6 +192,15 @@ week and shows each time beside that of the last run and the median of the runs 
 machine, run it on the first with `--output before.json` and on the second with
 `--history before.json`. A claim about speed in a pull request comes with such a table.
 
+`tests/flow/pattern_jumps.json` holds the jumps of the pressure-gradient correlations:
+the place and the size of every step of a method along lines of constant velocity, at
+its flow-pattern boundaries and inside a pattern (`tests/flow/test_pattern_jumps.py`
+says how they are found). A change that moves a jump, or changes its size, fails that
+test. If your change does so on purpose, or adds a correlation, write the file again
+with `UPDATE_JUMP_SNAPSHOT=1 uv run pytest tests/flow/test_pattern_jumps.py`, read the
+difference, and say in the pull request which jumps changed and why. Do not edit the
+file by hand.
+
 ## Code style
 
 - `ruff format` formats the code and `ruff check` lints it; both run in CI. Lines are
