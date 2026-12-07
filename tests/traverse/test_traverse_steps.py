@@ -232,6 +232,8 @@ def test_march_still_halves_a_step_with_two_smallest_steps_left(
     assert result.status == "critical_flow"
 
 
+# In the pipe of 2 mm the flow is beyond the charts of the method, which it reports.
+@pytest.mark.filterwarnings("ignore:Hagedorn & Brown:rodlift.exceptions.CorrelationRangeWarning")
 def test_traverse_returns_when_the_flow_ends_in_a_very_short_last_section(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

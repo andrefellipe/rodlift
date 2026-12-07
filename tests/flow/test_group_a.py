@@ -12,7 +12,7 @@ import pytest
 
 from rodlift import units as u
 from rodlift.exceptions import CorrelationRangeWarning
-from rodlift.flow import FlowRegime, FlowState, get_correlation
+from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation
 from rodlift.flow.correlations.hagedorn_brown import hagedorn_brown, hagedorn_brown_modified
 from rodlift.flow.correlations.poettmann_carpenter import (
     baxendell_thomas,
@@ -131,10 +131,18 @@ GRID = [
 ]
 
 
+def _whatever_it_says(method: Any, s: FlowState) -> GradientResult:
+    """The method without what it says of its charts (``tests/flow/test_chart_ends.py``)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        result: GradientResult = method(s)
+    return result
+
+
 @pytest.mark.parametrize("s", GRID)
 def test_hagedorn_brown_bounds(s: FlowState) -> None:
-    orig = hagedorn_brown(s)
-    mod = hagedorn_brown_modified(s)
+    orig = _whatever_it_says(hagedorn_brown, s)
+    mod = _whatever_it_says(hagedorn_brown_modified, s)
     assert 0.0 < orig.holdup <= 1.0
     assert s.no_slip_holdup <= mod.holdup <= 1.0
     assert orig.friction > 0.0
@@ -146,7 +154,12 @@ def test_hagedorn_brown_bounds(s: FlowState) -> None:
 
 
 def test_original_holdup_can_fall_below_no_slip() -> None:
-    assert any(hagedorn_brown(s).holdup < s.no_slip_holdup for s in GRID)
+    below = [s for s in GRID if _whatever_it_says(hagedorn_brown, s).holdup < s.no_slip_holdup]
+    assert len(below) == 9  # of the 48 flows of the grid
+    for s in below:
+        with pytest.warns(CorrelationRangeWarning, match="below the no-slip holdup") as said:
+            hagedorn_brown(s)
+        assert said[0].filename == __file__
 
 
 def test_modified_bubble_flow() -> None:
@@ -164,7 +177,10 @@ def test_modified_bubble_flow() -> None:
 
 
 def test_hagedorn_brown_holdup_decreases_with_gas_rate() -> None:
-    holdups = [hagedorn_brown(_state(vsl=0.3, vsg=v)).holdup for v in (1.0, 3.0, 10.0, 30.0)]
+    holdups = [
+        _whatever_it_says(hagedorn_brown, _state(vsl=0.3, vsg=v)).holdup
+        for v in (1.0, 3.0, 10.0, 30.0)
+    ]
     assert all(a > b for a, b in itertools.pairwise(holdups))
 
 
