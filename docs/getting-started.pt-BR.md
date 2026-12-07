@@ -395,3 +395,8 @@ resultado informa com cada um.
 [Projeto de um poço com bombeio mecânico](well-design.md) reúne essas peças para um
 poço, do teste de produção até a bomba, a coluna de hastes e a unidade de bombeio
 verificadas.
+
+As equações por trás dos cálculos desta página, com as suas hipóteses e a exatidão dos
+métodos numéricos, estão nas páginas de teoria (em inglês):
+[propriedades dos fluidos](theory/fluid-properties.md) e
+[gradiente de pressão e perfil de pressão](theory/pressure-gradient.md).

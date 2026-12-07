@@ -30,15 +30,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **Theory pages: fluid properties, and pressure gradient and traverse** (#92). Two
+  pages state the equations that the library computes, with their sources, their
+  assumptions, the numerical methods and their accuracy. *Fluid properties*: the
+  black-oil model, the pseudo-critical properties and the compressibility factor of the
+  gas with the way its equation is solved, the oil below and above the bubble point, the
+  balance that gives the gravity of the free and of the dissolved gas, the water and the
+  liquid of oil and water. *Pressure gradient and traverse*: the local flow from the
+  rates and the fluid, the three parts of the gradient, the friction factor, the
+  temperature models, how a segment is solved, how the traverse chooses its steps from
+  an error estimate, and where it stops. Each page checks some of its equations against
+  a result in code, and says what the model does not do. The formulas are now rendered:
+  the site loaded KaTeX and never called it.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a
