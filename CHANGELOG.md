@@ -159,6 +159,20 @@ All notable changes to this project are documented here. The format follows
       the liquid alone in a slow level pipe that is all but full, and tens of kPa/m in
       a descent with little liquid: in a descending line, compare the method with
       `beggs_brill_palmer`.
+- **Checks that anyone can run** (#96). The reference data of rodlift come from an
+  implementation that is not public. rodlift is now also compared with three open-source
+  packages that have some of its methods in the same form:
+  [fluids](https://github.com/CalebBell/fluids) for the friction factor and the method
+  of Beggs & Brill, [neftpy](https://github.com/unifloc/neftpy) and
+  [petropt](https://pypi.org/project/petropt/) for the z-factor and for correlations of
+  Standing, Glasø, Vazquez & Beggs, Beggs & Robinson and Lee et al. Ten of the thirteen
+  comparisons agree to eight digits or more. In the other three, one of the two packages
+  has a rounded constant: 0.015 % at most in two properties of the oil, and less than
+  0.001 in the liquid holdup of Beggs & Brill in an inclined pipe. The *Verification*
+  page has the numbers and the reasons under *Public cross-checks*, with the flows in
+  which rodlift and fluids follow different rules of Beggs & Brill, and the methods for
+  which no package was found (Hagedorn & Brown among them). Run the comparisons with
+  `uv run --group crosscheck pytest tests/crosscheck`.
 
 ### Internal
 
