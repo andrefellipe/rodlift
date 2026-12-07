@@ -22,9 +22,8 @@ from rodlift.inflow import VogelIPR
 from rodlift.pvt import BlackOil
 
 IN, PSI = units.INCH, units.PSI
-BPD = units.BBL / 86_400  # m³/s por bbl/d
-LBF = 4.4482216152605  # N por lbf
-INLB = LBF * IN  # N·m por in·lbf
+BPD = units.BBL_PER_DAY  # m³/s por bbl/d
+LBF = units.LBF  # N por lbf
 
 fluid = BlackOil(api=32.0, gas_sg=0.75, gor=60.0, water_cut=0.5)  # RGO em m³/m³
 ipr = VogelIPR.from_test(1500 * PSI, 150 * BPD, pressure=800 * PSI)

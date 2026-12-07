@@ -84,9 +84,9 @@ fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
 result = pressure_traverse(
     well,
     fluid,
-    liquid_rate=300 / 86400,           # 300 m³/d of stock-tank liquid, in m³/s
-    pressure=1.5e6,                    # wellhead pressure, Pa
-    start="outlet",                    # march down, against the flow
+    liquid_rate=300 * units.M3_PER_DAY,  # 300 m³/d of stock-tank liquid, in m³/s
+    pressure=1.5e6,                      # wellhead pressure, Pa
+    start="outlet",                      # march down, against the flow
     inlet_temperature=units.degc_to_k(80),
     outlet_temperature=units.degc_to_k(30),
     method="hagedorn_brown_modified",
@@ -102,10 +102,11 @@ result.pressure       # Pa at the segment ends, from the inlet (bottom) to the o
 Predictive surface and downhole dynamometer cards:
 
 ```python
+from rodlift import units
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
 
-IN = 0.0254
+IN = units.INCH  # one inch, in metres
 rods = RodString(
     (  # top section first
         RodSection(length=600.0, diameter=0.875 * IN),
@@ -129,7 +130,7 @@ result = simulate(
 result.surface_position, result.surface_load   # surface card (m, N)
 result.pump_position, result.pump_load         # downhole card (m, N)
 result.peak_polished_rod_load                  # N
-result.liquid_rate * 86400                     # m³/d delivered (about 21.9)
+result.liquid_rate / units.M3_PER_DAY          # m³/d delivered (about 21.9)
 result.pump_stroke                             # plunger stroke in the barrel, m (about 2.3)
 result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
 result.min_valve_spacing                       # smallest distance between the valves, m (about 0.38)
@@ -203,13 +204,12 @@ displacement.
     ```python
     from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
 
-    INLB = 0.112984829  # N·m per in-lb
     torque = torque_analysis(
-        result, unit, CrankCounterbalance(max_moment=250_000 * INLB),
-        structural_unbalance=450 * 4.448,  # N
+        result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
+        structural_unbalance=450 * units.LBF,  # 450 lbf, in N
     )
-    torque.peak / INLB                      # peak net torque, in-lb
-    optimum_counterbalance(result, unit) / INLB   # moment for equal peaks, in-lb
+    torque.peak / units.IN_LBF              # peak net torque, in·lbf
+    optimum_counterbalance(result, unit) / units.IN_LBF   # moment for equal peaks, in·lbf
     ```
 
     Going the other way, `diagnose` computes the pump card from a surface card, for
@@ -301,7 +301,7 @@ pip = pump_intake_pressure(
     casing_pressure=4.0e5, fluid_level=900.0, pump_depth=1300.0,  # Pa (absolute), m, m
     gas_sg=0.7, liquid_density=870.0,
     surface_temperature=300.0, pump_temperature=340.0,
-    annular_gas_rate=2000 / 86400,  # standard m³/s vented at the casinghead
+    annular_gas_rate=2000 * units.M3_PER_DAY,  # standard m³/s vented at the casinghead
     tubing_outer_diameter=2.875 * IN, casing_inner_diameter=6.184 * IN,
 )
 pip.intake_pressure       # Pa (about 3.01e6)
@@ -318,12 +318,12 @@ water (a constant productivity index above the bubble point, Vogel's curve below
 from rodlift.inflow import CompositeIPR
 
 ipr = CompositeIPR.from_test(
-    8.0e6, 30 / 86400,           # reservoir pressure (Pa), test rate (m³/s)
-    pressure=5.0e6,              # flowing pressure of the test (Pa)
+    8.0e6, 30 * units.M3_PER_DAY,  # reservoir pressure (Pa), test rate (m³/s)
+    pressure=5.0e6,                # flowing pressure of the test (Pa)
     bubble_point=6.0e6, water_cut=0.4,
 )
-ipr.rate(3.0e6) * 86400          # m³/d at 3 MPa (about 45.8)
-ipr.max_rate * 86400             # m³/d at zero flowing pressure
+ipr.rate(3.0e6) / units.M3_PER_DAY   # m³/d at 3 MPa (about 45.8)
+ipr.max_rate / units.M3_PER_DAY      # m³/d at zero flowing pressure
 ```
 
 The rod-pumped well of the previous section produces where the pump's delivery, less
@@ -340,7 +340,7 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": the pump's delivery and the inflow agree here
-op.rate * 86400                  # m³/d (about 37.5)
+op.rate / units.M3_PER_DAY       # m³/d (about 37.5)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, the simulation at the operating point
 op.pump.effective_pump_stroke / op.pump.pump_stroke   # little free gas here (about 0.99)
@@ -366,9 +366,9 @@ outflow = tubing_outflow(
     well, oil, wellhead_pressure=1.0e6,
     bottomhole_temperature=360.0, surface_temperature=300.0,
 )
-r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
-r.status                         # "ok": the two curves meet at this rate
-r.rate * 86400, r.pressure       # m³/d and flowing bottomhole pressure, Pa
+r = operating_point(VogelIPR(22e6, 250 * units.M3_PER_DAY), outflow)
+r.status                               # "ok": the two curves meet at this rate
+r.rate / units.M3_PER_DAY, r.pressure  # m³/d and flowing bottomhole pressure, Pa
 ```
 
 Here too `r.status` is `"ok"` only for a true intersection; `"no_flow"`,
