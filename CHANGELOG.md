@@ -152,6 +152,7 @@ All notable changes to this project are documented here. The format follows
   which rodlift and fluids follow different rules of Beggs & Brill, and the methods for
   which no package was found (Hagedorn & Brown among them). Run the comparisons with
   `uv run --group crosscheck pytest tests/crosscheck`.
+<<<<<<< HEAD
 - **What the tests would notice** (#98). A test that runs a correlation does not always
   look at its numbers. Every constant of the fluid properties and of the flow
   correlations, 3,165 numbers of equations and points of digitised charts, was changed
@@ -170,6 +171,21 @@ All notable changes to this project are documented here. The format follows
   and why: the constants that the monograph rounds (Kartoatmodjo & Schmidt, 0.08 % at
   most), and the pseudo-critical pressure of a sour gas, which Example 2.5 reads for the
   gravity of the whole gas and rodlift mixes from its components (z = 0.795 for 0.788).
+=======
+- **A check against a package under the GPL** (#252). rodlift is also compared with
+  [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) (GPL-3.0-or-later), apart
+  from the test suite: the comparisons are in `crosscheck_gpl/`, outside the
+  distributions of rodlift, the package is not a dependency and is not in `uv.lock`, and
+  a workflow of its own installs it for the run, every week. Six of the eight
+  comparisons agree to five digits or more, and five of them to nine or more: the
+  z-factor, Standing's bubble point, solution gas-oil ratio and oil formation volume
+  factor, the oil viscosity of Beggs & Robinson, and Vogel's curve alone and below a
+  straight line. The productivity index of
+  radial flow is 0.027 % above, by a rounded constant of the other package. The gas
+  viscosity of Lee et al. is up to 7.9 % below and 2.1 % above: the correlation is in
+  print with two sets of constants, and the two packages have one each. The
+  *Verification* page has the numbers under *A package under the GPL*.
+>>>>>>> origin/main
 
 ### Internal
 
