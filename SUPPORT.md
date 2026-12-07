@@ -11,7 +11,7 @@ best-effort basis: there is no guaranteed time for an answer and no paid support
 | A result that looks wrong, an error that should not happen, a mistake in the documentation | [Issues](https://github.com/andrefellipe/rodlift/issues), with the bug form |
 | A method that you would like to see | [Issues](https://github.com/andrefellipe/rodlift/issues), with the feature form, and the publication that defines it |
 | A security problem | A private report, as [SECURITY.md](SECURITY.md) says. Not a public issue |
-| Behaviour that breaks the code of conduct | The private channels of the [code of conduct](CODE_OF_CONDUCT.md) |
+| Behaviour that breaks the code of conduct | The e-mail address in the [code of conduct](CODE_OF_CONDUCT.md). Not a public issue |
 
 Before you ask, look at [Scope and limitations](https://rodlift.andrefellipelabs.com/scope/)
 and at [Verification status](https://rodlift.andrefellipelabs.com/verification/): many

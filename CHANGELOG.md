@@ -37,7 +37,8 @@ All notable changes to this project are documented here. The format follows
   minor release, listed under *Changed*. The contributing guide says how pull requests
   are reviewed and merged (with a merge commit, not squashed, as has been the practice)
   and adds `test/` and `refactor/` to the kinds of branch. The roadmap of the README
-  and of the home page points at the milestones.
+  and of the home page points at the milestones. `CODE_OF_CONDUCT.md` holds the
+  Contributor Covenant 2.1 in full, with the e-mail address for reports.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
