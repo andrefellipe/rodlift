@@ -168,14 +168,79 @@ def test_minami_brill_goes_on_to_a_full_pipe() -> None:
     assert z > 100.0
     assert hu._eaton_abscissa(to_field(s)) == 10.0
     expected = 1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
-    assert hu.minami_brill(s) == pytest.approx(expected, rel=1e-14)
-    assert 0.9999 < hu.minami_brill(s) < 1.0
+    with pytest.warns(CorrelationRangeWarning, match="below the gas velocity numbers"):
+        holdup = hu.minami_brill(s)
+    assert holdup == pytest.approx(expected, rel=1e-14)
+    assert 0.9999 < holdup < 1.0
     at_the_end_of_the_chart = 1.0 - math.exp(-(((math.log(10.0) + 9.21) / 8.7115) ** 4.3374))
     assert at_the_end_of_the_chart == pytest.approx(0.965, abs=5e-4)
     # The start of the chart still bounds the group: the equation needs ln Z > -9.21.
     assert hu._eaton_group(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
 
 
+_SLOW_GAS = "ignore:Minami & Brill holdup below:rodlift.exceptions.CorrelationRangeWarning"
+
+
+def test_minami_brill_warns_below_the_gas_velocities_of_its_data() -> None:
+    """Gas velocity numbers of the data: 1.85 to 152.32 (Minami & Brill 1987; #218).
+
+    The number that comes out is that of the equation, on both sides of the limit.
+    """
+    slow, fast = _state(vsl=0.5, vsg=0.1), _state(vsl=0.5, vsg=2.0)
+    assert to_field(slow).n_gv < 1.85 < to_field(fast).n_gv
+    with pytest.warns(CorrelationRangeWarning, match="below the gas velocity numbers") as caught:
+        below = hu.minami_brill(slow)
+    assert len(caught) == 1
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        above = hu.minami_brill(fast)
+    for state, holdup in ((slow, below), (fast, above)):
+        z = hu._eaton_group(to_field(state))
+        expected = 1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
+        assert holdup == pytest.approx(expected, rel=1e-14)
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    vsl=st.floats(math.log(1e-3), math.log(10.0)).map(math.exp),
+    vsg=st.floats(math.log(1e-4), math.log(50.0)).map(math.exp),
+    p=st.floats(math.log(2e5), math.log(2e7)).map(math.exp),
+)
+def test_minami_brill_warns_only_below_the_gas_velocities_of_its_data(
+    vsl: float, vsg: float, p: float
+) -> None:
+    state = _state(vsl, vsg, p)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        hu.minami_brill(state)
+    said = [w for w in caught if "below the gas velocity numbers" in str(w.message)]
+    assert len(said) == (1 if to_field(state).n_gv < 1.85 else 0)
+    assert all(w.category is CorrelationRangeWarning for w in said)
+
+
+def test_dukler_minami_warns_where_its_friction_leaves_that_of_the_liquid() -> None:
+    """The flow of #218: next to the liquid end, 5.6 times the friction of the liquid.
+
+    The holdup of Minami & Brill is within 2.4e-8 of 1 there, where the gas is 0.11 % of
+    the flow, and Dukler's density divides by what is left for the gas.
+    """
+
+    def flow(vsl: float, vsg: float) -> FlowState:
+        return FlowState(
+            vsl=vsl, vsg=vsg, rho_l=850.0, rho_g=160.0, mu_l=2e-3, mu_g=1.3e-5, sigma=0.025,
+            diameter=0.2, roughness=4.6e-5, inclination=0.0, pressure=5.0e6,
+            temperature=330.0, gas_sg=0.7, z=0.9, gas_liquid_ratio=100.0,
+            liquid_sg_standard=0.85,
+        )  # fmt: skip
+
+    liquid = single_phase_gradient(flow(0.03, 0.0)).friction
+    with pytest.warns(CorrelationRangeWarning, match="below the gas velocity numbers"):
+        two_phase = pressure_gradient(flow(0.03 * 0.9989, 0.03 * 0.0011), method="dukler_minami")
+    assert two_phase.friction / liquid == pytest.approx(5.6, abs=0.05)
+    assert 1.0 - two_phase.holdup == pytest.approx(2.4e-8, rel=0.05)
+
+
+@pytest.mark.filterwarnings(_SLOW_GAS)
 @settings(max_examples=300, deadline=None)
 @given(
     vsl=st.floats(math.log(1e-3), math.log(10.0)).map(math.exp),

@@ -202,5 +202,13 @@ def dukler_minami(state: FlowState) -> GradientResult:
     CorrelationDomainError
         If the holdup correlation gives 0 or 1 at the state or at a segment end that is
         not single phase (the slip density divides by ``H_L`` and ``1 − H_L``).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the gas velocity number is below 1.85, the lowest of the data of the holdup.
+        Next to the liquid end of a slow flow the holdup is then so close to 1 that the
+        gas term of ``ρ_k`` takes over, and the friction is several times that of the
+        liquid alone.
     """
     return _dukler(state, "minami_brill")

@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **`dukler_minami` with next to no gas in a slow flow** (#218). Just before the flow
+  becomes that of the liquid, the method gave a friction several times that of the
+  liquid, with no warning: 5.6 times in a level pipe of 200 mm at 0.03 m/s with 0.11 %
+  of gas. The holdup of Minami & Brill is fitted to gas velocity numbers of 1.85 to
+  152.32. Below 1.85, `liquid_holdup(method="minami_brill")` and `dukler_minami` now
+  issue a `CorrelationRangeWarning`. No number changes. The warning is also issued in
+  slow flows in which the result is sound: it says that the holdup is beyond its data.
 - **Measured viscosities below the range of ASTM D341** (#203). The method `astm_d341`
   draws its line through two measured points with an equation that ends at 0.21 cSt
   (2.1 × 10⁻⁷ m²/s; ASTM D341-17, X1.4.2). A point below that was reported with a

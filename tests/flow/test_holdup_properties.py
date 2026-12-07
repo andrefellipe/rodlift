@@ -50,6 +50,10 @@ CHAWLA_ABOVE_ONE = FlowState(
 METHODS = list(HOLDUP_METHODS)
 
 
+# The states go below the gas velocities of the data of Minami & Brill, which it reports.
+@pytest.mark.filterwarnings(
+    "ignore:Minami & Brill holdup below:rodlift.exceptions.CorrelationRangeWarning"
+)
 @pytest.mark.parametrize("method", METHODS)
 @settings(max_examples=60, deadline=None)
 @given(state=states)
