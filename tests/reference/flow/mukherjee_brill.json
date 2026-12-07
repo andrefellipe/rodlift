@@ -23,6 +23,9 @@
   "total": "psi/ft"
  },
  "source": "reference implementation (single precision)",
+ "generated": "2026-12-07",
+ "generator": "a518348afe1ebab2",
+ "seed": 22,
  "correlation": "mukherjee_brill",
  "skipped_cases": 2,
  "n_cases": 298,
