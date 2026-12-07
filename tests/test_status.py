@@ -64,6 +64,8 @@ def test_one_list_of_status_names() -> None:
         MEANINGS["new"] = "a status of one's own"  # type: ignore[index]
 
 
+# A source distribution holds the tests without the documentation.
+@pytest.mark.skipif(not DOCS.is_dir(), reason="no docs folder")
 @pytest.mark.parametrize("page", ["scope.md", "scope.pt-BR.md"])
 def test_the_documentation_lists_the_same_names(page: str) -> None:
     text = (DOCS / page).read_text(encoding="utf-8")
