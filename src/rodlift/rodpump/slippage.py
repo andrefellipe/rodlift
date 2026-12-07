@@ -95,7 +95,7 @@ SlippageMethod: TypeAlias = Literal[
     "patterson_2007", "patterson_2000", "robinson_reekstin", "laminar"
 ]
 
-_BPD: Final = units.BBL / 86_400.0  # m³/s per bbl/d
+_BPD: Final = units.BBL_PER_DAY  # m³/s per bbl/d
 
 # Leading constant K and exponents (diameter, clearance) of q = K D^a Δp C^b / (μ L), with
 # q in bbl/d, D, C, L in inches, Δp in psi and μ in cP.
