@@ -177,15 +177,23 @@ class RodPumpResult(Result):
         Part of ``pump_stroke`` in which the standing valve is open and the pump takes
         in fluid (net stroke), m. The rest goes into expanding the fluid left between
         the valves until the chamber is down to the intake pressure; with free gas in
-        the pump that can be a large part of the stroke. NaN for a tagging pump, and for
-        a result built without it.
+        the pump that can be a large part of the stroke. It is counted as the fluid
+        that comes in during the last cycle, as a length of the pump chamber at the
+        intake pressure. NaN for a tagging pump, and for a result built without it.
     respaced_pump_stroke, respaced_effective_pump_stroke, respaced_liquid_rate
         ``pump_stroke`` (m), ``effective_pump_stroke`` (m) and ``liquid_rate`` (m³/s) of
         the pump that was simulated: for a tagging pump, the same pump with the valve
         spacing that it lacks (``-min_valve_spacing`` more ``dead_space``), which is what
         the pump would deliver once it is spaced again. Equal to ``pump_stroke``,
         ``effective_pump_stroke`` and ``liquid_rate`` for a pump that does not tag. NaN
-        for a result built without them.
+        for a result built without them. For a tagging pump, the pump that was
+        simulated has no fluid left between its valves and takes in over its whole
+        stroke: the two strokes are equal in the cycle that repeats. Where the last
+        cycle does not repeat the one before (``cycles`` given, or within the tolerance
+        of a run that ended by itself), they differ, and the effective stroke can be
+        the larger one: both belong to one period of the polished rod, in which the
+        plunger of such a cycle can take in the first fluid of its next upstroke
+        besides that of its own.
     crank_angle
         Angle of the motion at each point of the cards, rad: the argument that
         :class:`~rodlift.rodpump.PolishedRodMotion` takes, from just after the bottom of

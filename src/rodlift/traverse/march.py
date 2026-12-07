@@ -805,7 +805,10 @@ def _march_adaptive(
     centimetres, and grow again after it. A step that cannot be solved (critical flow,
     a pressure below atmospheric, a state outside the correlation or the fluid model) is
     halved too, so that the traverse stops where the pipe does not allow the flow, not
-    where a long step overshot. A step never straddles two pipe sections.
+    where a long step overshot. A step never straddles two pipe sections, and the last
+    one of a section ends at the end of the section itself, not at the sum of the steps:
+    that sum can fall short of the length by its rounding, which would be marched as
+    one more step, of no length.
     """
     march = _March.at(start)
     march.error = 0.0
@@ -822,7 +825,8 @@ def _march_adaptive(
             return _stopped(march, start, "out_of_correlation_domain", str(exc))
         while done < span:
             step = min(max(step, smallest), span - done)
-            if span - done - step < smallest:  # no sliver left for a last step
+            last = span - done - step < smallest  # no sliver left for a step of its own
+            if last:
                 step = span - done
             p0, t0 = march.nodes["pressure"][-1], march.nodes["temperature"][-1]
 
@@ -831,7 +835,8 @@ def _march_adaptive(
                 s = s0 + fraction * (s1 - s0)  # noqa: B023 - used inside this iteration only
                 return s, z0 + fraction * (z1 - z0), profile(s)  # noqa: B023
 
-            mid, end = node((done + 0.5 * step) / span), node((done + step) / span)
+            mid = node((done + 0.5 * step) / span)
+            end = (s1, z1, profile(s1)) if last else node((done + step) / span)
             solved, first, stop, reason = _solve_step(
                 marcher, p0, (t0, mid[2], end[2]), sec, step, gradient * step
             )
@@ -861,7 +866,7 @@ def _march_adaptive(
             march.append((mid[0], mid[1], first.p_end, mid[2]), first)
             march.append((end[0], end[1], second.p_end, end[2]), second)
             march.error += error
-            done += step
+            done = span if last else done + step
             gradient = second.dp / (0.5 * step)
             g_start = g_end
             grow = _SAFETY * (allowed / error) ** (1.0 / 3.0) if error > 0.0 else 4.0
