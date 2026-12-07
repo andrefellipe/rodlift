@@ -1344,6 +1344,22 @@ uma concordância de algumas partes em 10⁵.</p>
 </tr>
 </tbody>
 </table>
+<p>Cada arquivo diz, nas primeiras linhas, de onde vem:</p>
+<ul>
+<li><code>source</code>: a implementação de referência, e se ela rodou em precisão simples;</li>
+<li><code>generated</code>: a data em que o arquivo foi escrito;</li>
+<li><code>generator</code>: os 16 primeiros dígitos de um hash SHA-256 de tudo aquilo de que os
+  números dependem, isto é, a implementação de referência com as correções aplicadas a
+  ela e o programa que sorteia os casos e a executa. Dois arquivos com o mesmo hash vêm
+  do mesmo estado da referência;</li>
+<li><code>seed</code>: a semente do gerador aleatório (<code>default_rng</code>, do NumPy) que sorteou os casos
+  de entrada. Os arquivos de propriedades de fluidos têm a mesma semente, porque são
+  sorteados um após o outro de uma única sequência; cada um dos demais tem a sua.</li>
+</ul>
+<p>As entradas de cada caso estão no próprio arquivo, de modo que uma comparação não precisa
+do hash nem da semente. Eles dizem qual estado da referência produziu o arquivo, e que os
+casos foram sorteados, não escolhidos. Os arquivos não são editados à mão: um mantenedor
+os regenera, e <code>tests/test_reference_provenance.py</code> confere que cada um tem esses campos.</p>
 <h2 id="exemplos-resolvidos-publicados">Exemplos resolvidos publicados<a class="headerlink" href="#exemplos-resolvidos-publicados" title="Permanent link">&para;</a></h2>
 <p>Exemplos resolvidos dos livros e artigos que reproduzem os métodos fazem parte da suíte
 de testes; a <a href="../verification/">página de verificação</a> os lista método por método.</p>

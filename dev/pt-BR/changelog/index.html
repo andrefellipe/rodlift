@@ -1477,14 +1477,23 @@
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>A test that failed by chance</strong> (#214). A property test of the rod pump asked that no
+<li>
+<p><strong>Reference data that say where they come from</strong> (#101). Each of the 44 files of
+  <code>tests/reference/</code> now has, beside its source, the date on which it was generated, a
+  hash of the generator and the seed of its input cases; <em>Validation</em> explains the
+  fields. The files were generated again for it, and every number in them is the one that
+  was there.</p>
+</li>
+<li>
+<p><strong>A test that failed by chance</strong> (#214). A property test of the rod pump asked that no
   pump takes in more fluid than its stroke sweeps, in runs of one to six cycles from
   rest, where that does not hold: about one pump in 4,000 drawn at random failed it,
   and with it the checks of a pull request that had not touched the pump. It asks now
   what holds for any cycle (a pump takes in no more than its plunger rises, all the
   rises of the cycle added), and the examples found are kept. The test of the
   reference wells, which run a fixed number of cycles, no longer compares the two
-  strokes.</li>
+  strokes.</p>
+</li>
 </ul>
 <h2 id="060-2026-12-05"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0">0.6.0</a> - 2026-12-05<a class="headerlink" href="#060-2026-12-05" title="Permanent link">&para;</a></h2>
 <p>The API before 1.0. No equation changed but one (laminar friction in an annulus): this
