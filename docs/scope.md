@@ -396,10 +396,25 @@ each one has been checked.
   close to gas lock, or to the dead space at which its plunger starts to tag, and a run
   that is not periodic after 100 cycles ends with a `ConvergenceWarning` (2 in 1,000
   random wells, most of them tagging or gas-locked). The rule knows only the cycles of
-  the run: within about 0.1 % of the dead space at which the plunger starts to tag, a
-  pump can stay close to one cycle for a hundred cycles, changing by a part or two in
-  ten thousand in each, and then leave it for another, and a default run can stop
-  there with no warning.
+  the run, and next to the dead space at which the plunger starts to tag that is not
+  always enough. In some pumps with much free gas (12 of 257 random wells with a
+  gas-oil ratio of 50 m³/m³ or more) the cycle that tags is another cycle, not the
+  continuation of the one that does not. Just below that dead space such a run first
+  comes close to the cycle of a pump that does not tag, changes by one to four parts in
+  ten thousand in each of the next 50 to 300 cycles, and then goes over to the cycle
+  that tags. A default run can stop on the way, with the status `"ok"` and no warning.
+  In the well where this was studied (1,473 m, unanchored tubing, a 2¼ in plunger,
+  0.26 MPa at the intake) it does so for dead spaces up to 0.05 % below the limit, a
+  band of 0.04 mm: the run stops at cycle 8 with a peak polished-rod load of 57.9 kN,
+  where the periodic cycle has 61.9 kN and a plunger that passes the standing valve by
+  14 mm. From 0.07 % below the limit on, the default run reaches the periodic cycle.
+  No rule that reads the last cycles closes the band: the nearer the dead space is to
+  the limit, the longer the run stays near the first cycle, without bound. Stricter
+  rules were measured; they cured a part of the cases at 2 to 26 % more cycles in
+  random wells, and the rule was kept. Away from the band it holds: in 3,084 runs of
+  the 257 wells, with dead spaces 0.02 % to 20 % above the one at which 60 cycles first
+  tag, none that stopped without a warning was more than five times the tolerance from
+  its cycle after 500 cycles. For a pump that close to tagging, give `cycles`.
 - **Discharge pressure.** When it is not given, the pump discharge pressure comes from a
   pressure traverse of the annulus between the tubing and the rods, one section for each
   section of the rod string. The velocities are those over the area of the annulus, and

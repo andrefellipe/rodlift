@@ -1839,3 +1839,64 @@ def test_run_that_does_not_settle_in_time_says_so(monkeypatch: pytest.MonkeyPatc
     assert "did not become periodic in 20 cycles" in message
     assert "pass cycles to run longer" in message
     assert 0.01 < abs(stopped.liquid_rate / result.liquid_rate - 1.0) < 0.1
+
+
+TAGGING_LIMIT = 77.1604e-3
+"""Dead space, m, below which the periodic cycle of the pump of ``_next_to_tagging`` tags
+(bisection with runs of 600 cycles)."""
+
+
+def _next_to_tagging(
+    below: float, **kw: Any
+) -> tuple[RodPumpResult, list[warnings.WarningMessage]]:
+    """A 1,473 m well with 0.26 MPa at the intake, its dead space ``below`` the tagging limit.
+
+    ``below`` is a fraction of the limit. The well is that of issue #160.
+    """
+    rods = RodString(
+        (RodSection(length=1473.15, diameter=0.625 * IN),), polished_rod_diameter=1.5 * IN
+    )
+    fluid = BlackOil(api=34.0, gas_sg=0.934, gor=72.3, water_cut=0.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = simulate(
+            rods,
+            FREE,
+            Pump(plunger_diameter=2.25 * IN, dead_space=TAGGING_LIMIT * (1.0 - below)),
+            SurfaceMotion(stroke_length=2.4564, strokes_per_minute=7.7066),
+            fluid,
+            intake_pressure=0.26e6,
+            wellhead_pressure=2.99e6,
+            pump_temperature=312.0,
+            surface_temperature=300.0,
+            damping_viscosity=0.00734,
+            discharge_pressure=14.76e6,
+            **kw,
+        )
+    return result, [w for w in caught if issubclass(w.category, ConvergenceWarning)]
+
+
+def test_default_run_next_to_the_tagging_limit_can_stop_before_the_pump_tags() -> None:
+    """The limit of the stop rule that *Scope and limitations* describes (issue #160).
+
+    Just below the limit the run first comes close to the cycle of a pump that does not
+    tag, and passes the rule there, at cycle 8; it would go over to the cycle that tags
+    in cycle 53. No rule that reads the last cycles closes that band, 0.04 mm wide, so
+    the rule was kept and the documentation says what happens. A change that makes the
+    first run tag is good news, and the text of *Scope and limitations* is then to be
+    brought up to date.
+    """
+    stopped, caught = _next_to_tagging(5e-4)
+    assert caught == []
+    assert stopped.status == "ok"
+    assert stopped.peak_polished_rod_load == pytest.approx(57.87e3, abs=0.03e3)
+    periodic, _ = _next_to_tagging(5e-4, cycles=70)
+    assert periodic.status == "pump_tagging"
+    assert periodic.peak_polished_rod_load == pytest.approx(61.89e3, abs=0.03e3)
+    assert periodic.min_valve_spacing == pytest.approx(-13.6e-3, abs=0.2e-3)
+    # A little farther from the limit the default run goes on, and reaches that cycle.
+    for below in (7e-4, 1e-3):
+        farther, caught = _next_to_tagging(below)
+        assert caught == []
+        assert farther.status == "pump_tagging"
+        assert farther.peak_polished_rod_load == pytest.approx(61.89e3, abs=0.03e3)
