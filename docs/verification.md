@@ -216,12 +216,12 @@ A constant is *held* when a test of the first kind fails at both sizes.
 |---|---:|---:|---:|---:|---:|
 | `pvt/black_oil.py` | 30 | 22 | 0 | 0 | 8 |
 | `pvt/gas.py` | 79 | 74 | 0 | 2 | 3 |
-| `pvt/liquid.py` | 91 | 54 | 32 | 3 | 2 |
+| `pvt/liquid.py` | 91 | 48 | 38 | 3 | 2 |
 | `pvt/oil.py` | 693 | 321 | 188 | 58 | 126 |
-| `pvt/water.py` | 133 | 47 | 82 | 0 | 4 |
+| `pvt/water.py` | 133 | 39 | 90 | 0 | 4 |
 | **Fluid properties** | 1,026 | 518 | 302 | 63 | 143 |
 | `flow/correlations/__init__.py` | 11 | 10 | 0 | 0 | 1 |
-| `flow/correlations/_common.py` | 26 | 8 | 16 | 1 | 1 |
+| `flow/correlations/_common.py` | 26 | 7 | 17 | 1 | 1 |
 | `flow/correlations/aziz_govier_fogarasi.py` | 42 | 5 | 24 | 3 | 10 |
 | `flow/correlations/beggs_brill.py` | 75 | 61 | 4 | 6 | 4 |
 | `flow/correlations/chierici.py` | 34 | 2 | 22 | 2 | 8 |
@@ -229,7 +229,7 @@ A constant is *held* when a test of the first kind fails at both sizes.
 | `flow/correlations/duns_ros.py` | 619 | 7 | 391 | 43 | 178 |
 | `flow/correlations/eaton.py` | 84 | 24 | 58 | 1 | 1 |
 | `flow/correlations/guzhov.py` | 88 | 9 | 73 | 0 | 6 |
-| `flow/correlations/hagedorn_brown.py` | 172 | 61 | 110 | 1 | 0 |
+| `flow/correlations/hagedorn_brown.py` | 172 | 58 | 113 | 1 | 0 |
 | `flow/correlations/hasan_kabir.py` | 58 | 26 | 21 | 10 | 1 |
 | `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 15 | 5 | 0 |
 | `flow/correlations/mukherjee_brill.py` | 84 | 9 | 47 | 11 | 17 |
@@ -240,20 +240,20 @@ A constant is *held* when a test of the first kind fails at both sizes.
 | `flow/correlations/poettmann_carpenter.py` | 200 | 2 | 172 | 7 | 19 |
 | `flow/correlations/yocum.py` | 71 | 4 | 24 | 1 | 42 |
 | **Flow correlations** | 2,139 | 285 | 1,313 | 108 | 433 |
-| **All** | 3,165 | 803 | 1,615 | 171 | 576 |
+| **All** | 3,165 | 785 | 1,633 | 171 | 576 |
 
 About a quarter of the constants are held by a test: half of those of the fluid
 properties and about one in eight of those of the flow correlations. Half of all the
 constants are held by the reference data only. Two constants in three (2,046) are in
 tables of eight numbers or more, which are the digitised charts and the tables of
-coefficients, and there the tests look least: one in ten is held (205), and 572 can be
+coefficients, and there the tests look least: one in ten is held (190), and 572 can be
 changed at one of the two sizes without a test failing. A test reads a chart at a few
 points, and a point away from them moves unseen. Most of the constants that no test
 notices are in the method of Duns & Ros, which is mostly charts (221 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S
 columns of Griffith et al. (`pearson`, 64) and in the C₂ chart of Griffith & Wallis
 (`orkiszewski`, 51). Of the other 1,119 constants, which are the numbers of the
-equations, 598 are held.
+equations, 595 are held.
 
 The table is that of the run made for version 0.7.0. The list of the constants that are
 not held is

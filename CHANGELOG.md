@@ -100,9 +100,9 @@ All notable changes to this project are documented here. The format follows
 - **What the tests would notice** (#98). A test that runs a correlation does not always
   look at its numbers. Every constant of the fluid properties and of the flow
   correlations, 3,165 numbers of equations and points of digitised charts, was changed
-  by 10 % and by 1 %, one at a time, to see whether a test fails. 803 are held by a
+  by 10 % and by 1 %, one at a time, to see whether a test fails. 785 are held by a
   test that anyone can check against its source (a published example, an identity, a
-  property, another package); 1,615 more by the reference data only; and for 747 no
+  property, another package); 1,633 more by the reference data only; and for 747 no
   test fails at one of the two sizes, most of them points of a chart where no test
   looks. The *Verification* page has the numbers by module under *Constants that the
   tests hold*. No result of rodlift changes.
