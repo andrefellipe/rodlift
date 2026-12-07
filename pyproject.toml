@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
@@ -56,6 +56,7 @@ docs = [
     "mike>=2.1",
     "matplotlib>=3.8",
 ]
+pre-commit = ["pre-commit>=4.0"]
 # Open-source packages that have some of the same published methods: the tests of
 # tests/crosscheck compare rodlift with them, and are skipped where they are not installed
 # (`uv run --group crosscheck pytest tests/crosscheck`). Not part of `dev`. neftpy imports
@@ -66,10 +67,13 @@ dev = [
     { include-group = "test" },
     { include-group = "lint" },
     { include-group = "docs" },
-    "pre-commit>=4.0",
+    { include-group = "pre-commit" },
 ]
 
 [tool.uv]
+# The oldest uv that reads the lock file and runs the commands of the project and of its
+# workflows. CI installs a pinned version (see .github/workflows/ci.yml).
+required-version = ">=0.7.0"
 default-groups = ["dev"]
 
 [tool.hatch.build.targets.sdist]
