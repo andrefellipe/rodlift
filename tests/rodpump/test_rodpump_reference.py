@@ -195,7 +195,12 @@ def test_rodpump_matches_reference(case: dict[str, Any]) -> None:
         assert out["pump_displacement"] == out["liquid_rate"] == 0.0
         own = (r.pump_displacement, r.liquid_rate, r.pump_stroke, r.effective_pump_stroke)
         assert all(math.isnan(value) for value in own)
-        assert 0.0 <= r.respaced_effective_pump_stroke <= r.respaced_pump_stroke
+        # The fluid taken in is not compared with the stroke here: the runs have the
+        # cycle count of the reference, their last cycle need not repeat the one
+        # before, and the pump can then take in more than its stroke sweeps (issue
+        # #214). test_pump_chamber.py holds what bounds it.
+        assert r.respaced_pump_stroke > 0.0
+        assert r.respaced_effective_pump_stroke >= 0.0
         assert r.respaced_liquid_rate >= 0.0
         assert (r.respaced_liquid_rate > 0.0) == (r.respaced_effective_pump_stroke > 0.0)
         return
