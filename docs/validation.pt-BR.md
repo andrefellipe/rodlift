@@ -100,6 +100,25 @@ example.minimum_polished_rod_load / LBF / 1000   # milhares de lbf (cerca de 6.2
 A figura é desenhada a partir de `example` quando a documentação é gerada, nas unidades
 do manual, com as duas cargas dele em linhas tracejadas.
 
+## Outros pacotes de código aberto
+
+Onde outro pacote de código aberto tem um método na mesma forma, o rodlift é comparado
+com ele: o fator de atrito e o método de Beggs & Brill com o
+[fluids](https://github.com/CalebBell/fluids); o fator z e correlações das propriedades
+do gás e do óleo com o [neftpy](https://github.com/unifloc/neftpy) e o
+[petropt](https://pypi.org/project/petropt/). Ao contrário dos dados de referência,
+essas verificações não dependem de nada que não seja público, e qualquer pessoa pode
+executá-las:
+
+```bash
+uv run --group crosscheck pytest tests/crosscheck
+```
+
+A maioria concorda em oito dígitos ou mais. Onde dois pacotes não concordam, a razão é
+conhecida e está escrita: uma constante que um deles arredonda, um limite que só um
+deles aplica. A [página de verificação](verification.md#public-cross-checks) traz a
+tabela, as razões e os métodos para os quais nenhum pacote foi encontrado.
+
 ## Invariantes físicos
 
 Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
