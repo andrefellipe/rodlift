@@ -14,6 +14,10 @@ concurrency:
 permissions:
   contents: read
 
+# uv: every job installs the newest version that the pinned release of setup-uv knows
+# ("latest-known"), with the checksum that the action holds for it. The version of uv
+# moves when Dependabot moves the action, and not on the day of a release of uv.
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -24,6 +28,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
+          version: "latest-known"
           python-version: "3.12"
       - run: uv sync --locked --no-default-groups --group lint --group test
       - run: uv run ruff format --check src tests .claude/hooks
@@ -45,6 +50,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
+          version: "latest-known"
           python-version: ${{ matrix.python }}
       - run: uv sync --locked --no-default-groups --group test
       - run: uv run pytest --cov --cov-report=xml
@@ -70,6 +76,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"
       - name: Python 3.11
         if: ${{ !cancelled() }}
         env:
@@ -105,6 +113,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
+          version: "latest-known"
           python-version: "3.11"
       - run: uv sync --no-default-groups --group test --resolution lowest-direct  # re-resolves on purpose
       - run: uv run --no-sync pytest  # --no-sync: keep the lowest versions installed above
@@ -121,6 +130,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
+          version: "latest-known"
           python-version: "3.12"
       - run: uv sync --locked --no-default-groups --group test --group crosscheck
       # A test module skips itself where its package cannot be imported. Here that is a failure.
@@ -138,6 +148,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
+          version: "latest-known"
           python-version: "3.12"
       - run: uv sync --locked --no-default-groups --group docs
       - run: uv run mkdocs build --strict
@@ -150,17 +161,76 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"
+          python-version: "3.12"
       - run: uv build
       - run: uvx twine==7.0.0 check --strict dist/*
+      # What a user installs is the wheel, and what a packager tests is the sdist: the
+      # tests that the sdist holds run from it against the installed wheel, with the
+      # locked test tools. The source tree of the sdist is put aside, so that the tests
+      # and the doctests (--pyargs) find the package in the wheel and nowhere else.
+      - name: The tests of the sdist pass against the wheel
+        run: |
+          uv export --quiet --locked --no-emit-project --no-default-groups --group test \
+            --output-file "$RUNNER_TEMP/requirements.txt"
+          uv venv "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv" --requirements "$RUNNER_TEMP/requirements.txt"
+          uv pip install --python "$RUNNER_TEMP/venv" --no-deps dist/*.whl
+          mkdir "$RUNNER_TEMP/sdist"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/sdist" --strip-components=1
+          cd "$RUNNER_TEMP/sdist"
+          mv src "$RUNNER_TEMP/src-of-the-sdist"
+          "$RUNNER_TEMP/venv/bin/python" -c "import rodlift; print(rodlift.__version__, rodlift.__file__)"
+          "$RUNNER_TEMP/venv/bin/pytest" tests --pyargs rodlift
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist
           path: dist/
 
+  # The hooks of .pre-commit-config.yaml, on every file: a contributor who has not
+  # installed them meets them here.
+  pre-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"
+          python-version: "3.12"
+      - run: uv run --locked --only-group pre-commit pre-commit run --all-files --show-diff-on-failure
+
+  # The workflows themselves: zizmor for what is unsafe in them (with the audits that
+  # ask GitHub: a commit that is not in the repository of its action, an action with a
+  # known vulnerability), actionlint for what is wrong in them, and shellcheck, through
+  # actionlint, for the scripts of the steps. The three are pinned, so that a finding
+  # comes with a change and not with a day.
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"
+          python-version: "3.12"
+      - name: zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}  # read-only: for the audits that ask GitHub
+        run: uvx zizmor==1.33.1 .github/workflows
+      # shellcheck comes into the environment of actionlint, which finds it on the PATH.
+      - name: actionlint, with shellcheck
+        run: uvx --from actionlint-py==1.7.12.25 --with shellcheck-py==0.11.0.1 actionlint -pyflakes=
+
   # Single required check for branch protection: passes only if every job above passed.
   all-green:
     if: always()
-    needs: [lint, test, test-macos, lowest-deps, crosscheck, docs, build]
+    needs: [lint, test, test-macos, lowest-deps, crosscheck, docs, build, pre-commit, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
