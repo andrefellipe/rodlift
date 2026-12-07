@@ -30,6 +30,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **Theory pages: rod string and pump, and pumping unit and torque** (#92). *Rod string
+  and pump* states the wave equation and what it is solved for, the staggered grid with
+  its integrals over rod sections of any length, the stability limit that sets the
+  number of cells, the three states of the pump chamber and the volume law of the fluid
+  between the valves, the weights of the fluid load in time, the two parts of the
+  damping, the rule by which a run decides that its cycle repeats, and the accuracy of
+  the default grid. *Pumping unit and torque* states the Fourier series of the
+  polished-rod motion, the linkage of the three geometries with its torque factor, the
+  net torque at the gearbox with crank and air counterbalance, the two ways of
+  balancing, the modified Goodman diagram and the critical pumping speed. Both check
+  equations against a simulated card in code and say what the model leaves out.
 - **Theory pages: fluid properties, and pressure gradient and traverse** (#92). Two
   pages state the equations that the library computes, with their sources, their
   assumptions, the numerical methods and their accuracy. *Fluid properties*: the

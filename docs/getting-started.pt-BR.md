@@ -398,5 +398,7 @@ verificadas.
 
 As equações por trás dos cálculos desta página, com as suas hipóteses e a exatidão dos
 métodos numéricos, estão nas páginas de teoria (em inglês):
-[propriedades dos fluidos](theory/fluid-properties.md) e
-[gradiente de pressão e perfil de pressão](theory/pressure-gradient.md).
+[propriedades dos fluidos](theory/fluid-properties.md),
+[gradiente de pressão e perfil de pressão](theory/pressure-gradient.md),
+[coluna de hastes e bomba](theory/rod-pump.md) e
+[unidade de bombeio e torque](theory/pumping-unit.md).
