@@ -14,7 +14,11 @@ from the kinetic-energy group ``E_k = ρ_s v_m v_sg / (g_c p)`` [BrillMukherjee1
 
 The chart curves are tabulated and interpolated linearly (``CN_L`` log-log, ``H_L/ψ``
 against the logarithm of its abscissa, ``ψ`` linear); outside the charts the end values
-are used.
+are used, with a ``CorrelationRangeWarning``. The curves ([BrillBeggs1991]_, Figs. 3.6
+to 3.8; [BrillMukherjee1999]_, Figs. 4.2 to 4.4) run from a liquid viscosity number of
+0.002 to 0.49 (``CN_L``), from an abscissa of 2.3×10⁻⁶ to 5.2×10⁻³ (``H_L/ψ``, from
+0.049 to 0.966) and up to an abscissa of 0.089 (``ψ``, 1 below 0.011 and 1.81 at the
+end).
 
 References
 ----------
@@ -35,6 +39,8 @@ import math
 from collections.abc import Sequence
 from typing import Final
 
+from rodlift._report import report
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
     RE_FIELD,
@@ -90,6 +96,32 @@ _HL_Y: Final = (
 )  # fmt: skip
 _P_ATM: Final = 14.7  # psia, reference pressure of the holdup chart
 
+# What is said at the ends of the charts and of a holdup that upward flow does not allow:
+# the same words for every state, so that a traverse says each of them once.
+_OUTSIDE_VISCOSITY_NUMBERS: Final = (
+    "Hagedorn & Brown: the chart of the coefficient CN_L covers liquid viscosity numbers "
+    "from 0.002 to 0.49, and that of this flow is outside them: the coefficient of the "
+    "nearest end of the chart is used"
+)
+_ABOVE_SECONDARY_CHART: Final = (
+    "Hagedorn & Brown: the chart of the secondary correction ends at an abscissa of 0.089, "
+    "and that of this flow is above it: the correction of the end of the chart, 1.81, is used"
+)
+_BELOW_HOLDUP_CHART: Final = (
+    "Hagedorn & Brown: the holdup chart starts at an abscissa of 2.3e-6, and that of this "
+    "flow is below it: the value of the start of the chart, 0.049, is used, whatever the "
+    "share of the liquid in the flow"
+)
+_ABOVE_HOLDUP_CHART: Final = (
+    "Hagedorn & Brown: the holdup chart ends at an abscissa of 5.2e-3, and that of this flow "
+    "is above it: the value of the end of the chart, 0.966, is used, however little the gas"
+)
+_BELOW_NO_SLIP: Final = (
+    "Hagedorn & Brown: the holdup of the charts is below the no-slip holdup in this flow, "
+    "which upward flow does not allow (Brill & Mukherjee 1999); the method is kept as "
+    "published, and hagedorn_brown_modified takes the no-slip holdup there"
+)
+
 
 def _interp_clamped(xs: Sequence[float], ys: Sequence[float], x: float) -> float:
     """Piecewise-linear interpolation, constant beyond the end points."""
@@ -107,11 +139,21 @@ def _interp_clamped(xs: Sequence[float], ys: Sequence[float], x: float) -> float
 def _holdup(s: FieldState) -> float:
     """Hagedorn & Brown chart holdup ``ψ (H_L/ψ)``, not limited."""
     n_l, n_lv, n_gv, n_d = s.n_l, s.n_lv, s.n_gv, s.n_d
-    cnl = 10.0 ** _interp_clamped(_CNL_X, _CNL_Y, math.log10(n_l))
+    log_nl = math.log10(n_l)
+    if not _CNL_X[0] <= log_nl <= _CNL_X[-1]:
+        report(_OUTSIDE_VISCOSITY_NUMBERS, CorrelationRangeWarning)
+    cnl = 10.0 ** _interp_clamped(_CNL_X, _CNL_Y, log_nl)
     xb = n_gv * n_l**0.38 / n_d**2.14
+    if xb > _PSI_X[-1]:
+        report(_ABOVE_SECONDARY_CHART, CorrelationRangeWarning)
     psi = 1.0 if xb <= _PSI_X[0] else _interp_clamped(_PSI_X, _PSI_Y, xb)
     xa = (n_lv / n_gv**0.575) * (s.p / _P_ATM) ** 0.1 * (cnl / n_d) * 1.0e5
-    hl_psi = _interp_clamped(_HL_X, _HL_Y, math.log10(xa))
+    log_xa = math.log10(xa)
+    if log_xa < _HL_X[0]:
+        report(_BELOW_HOLDUP_CHART, CorrelationRangeWarning)
+    elif log_xa > _HL_X[-1]:
+        report(_ABOVE_HOLDUP_CHART, CorrelationRangeWarning)
+    hl_psi = _interp_clamped(_HL_X, _HL_Y, log_xa)
     return float(hl_psi * psi)
 
 
@@ -125,6 +167,8 @@ def _hagedorn_brown(s: FieldState, *, modified: bool) -> FieldGradient:
     hl = min(_holdup(s), 1.0)
     if modified:
         hl = max(hl, s.lam)
+    elif hl < s.lam:
+        report(_BELOW_NO_SLIP, CorrelationRangeWarning)
 
     rho_s = s.rho_l * hl + s.rho_g * (1.0 - hl)
     elevation = rho_s * math.sin(s.theta) / 144.0
@@ -153,6 +197,17 @@ def hagedorn_brown(state: FlowState) -> GradientResult:
     Developed for vertical upward flow; for an inclined pipe only the elevation term
     uses the inclination. Single-phase states are delegated to
     :func:`rodlift.flow.single_phase_gradient`.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the holdup of the charts is below the no-slip holdup, which upward flow does
+        not allow: "liquid cannot travel faster than the gas phase", and the value "must
+        be replaced with one that is physically possible" ([BrillMukherjee1999]_, p. 30).
+        The method is kept as published; :func:`hagedorn_brown_modified` takes the
+        no-slip holdup there.
+        If a chart is left at one of its ends (see the module description): the value
+        of that end is used.
     """
     if state.vsl == 0.0 or state.vsg == 0.0:
         return single_phase_gradient(state)
@@ -171,6 +226,12 @@ def hagedorn_brown_modified(state: FlowState) -> GradientResult:
       [BrillMukherjee1999]_ and the regime is reported as unknown.
 
     Otherwise identical to :func:`hagedorn_brown`.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        Outside bubble flow, if a chart is left at one of its ends (see the module
+        description): the value of that end is used.
     """
     if state.vsl == 0.0 or state.vsg == 0.0:
         return single_phase_gradient(state)
