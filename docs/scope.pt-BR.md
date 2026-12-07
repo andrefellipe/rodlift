@@ -403,7 +403,11 @@ mostra, método por método, como cada um foi conferido.
   uma malha muito mais fina (até 1 % na carga mínima, nos poços testados), e o curso do
   pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
   solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
-  na proporção do passo de tempo.
+  na proporção do passo de tempo. Uma válvula abre ou fecha dentro de um passo de tempo,
+  e o amortecimento entre as hastes e o fluido, que difere entre os dois estados da
+  válvula de passeio, é o de cada estado pelo tempo que ele dura: um resultado muda sem
+  salto quando um dado de entrada desloca um evento de válvula para outro passo de
+  tempo.
 - **Ciclo periódico.** Uma simulação parte da coluna de hastes em repouso e, salvo
   quando `cycles` é informado, prossegue até o ciclo se repetir: até que ele difira do
   anterior em menos de 0,1 % (as cargas na superfície em relação à diferença entre a
@@ -411,15 +415,30 @@ mostra, método por método, como cada um foi conferido.
   em relação ao curso da haste polida) e que os ciclos seguintes somem menos de 0,1 % a
   mais, caso as diferenças continuem a diminuir tão lentamente quanto no mais lento dos
   últimos cinco ciclos. Metade dos poços testados leva 6 ciclos ou menos, e nove em cada
-  dez, 15 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
+  dez, 12 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
   bloqueio de gás, ou do espaçamento (`dead_space`) em que o pistão passa a alcançar a
   válvula de pé, e uma simulação que não é periódica depois de 100 ciclos termina com um
-  `ConvergenceWarning` (7 em cada 1.000 poços aleatórios, a maioria com batida da bomba
-  ou bloqueio de gás). A regra só conhece os ciclos já simulados: a cerca de 0,1 % do
-  espaçamento em que o pistão passa a alcançar a válvula de pé, uma bomba pode
-  permanecer perto de um ciclo por uma centena de ciclos, mudando uma ou duas partes em
-  dez mil a cada um, e depois trocá-lo por outro, e uma simulação padrão pode parar ali
-  sem aviso.
+  `ConvergenceWarning` (2 em cada 1.000 poços aleatórios, a maioria com batida da bomba
+  ou bloqueio de gás). A regra só conhece os ciclos já simulados, e junto do
+  espaçamento em que o pistão passa a alcançar a válvula de pé isso nem sempre basta. Em
+  algumas bombas com muito gás livre (12 de 257 poços aleatórios com razão gás-óleo de
+  50 m³/m³ ou mais) o ciclo com batida é outro ciclo, e não a continuação do ciclo sem
+  batida. Logo abaixo desse espaçamento, a simulação primeiro se aproxima do ciclo de
+  uma bomba que não bate, muda de uma a quatro partes em dez mil em cada um dos 50 a
+  300 ciclos seguintes e então passa ao ciclo com batida. Uma simulação padrão pode
+  parar no caminho, com o status `"ok"` e sem aviso. No poço em que isso foi estudado
+  (1.473 m, coluna de produção não ancorada, pistão de 2¼ in, 0,26 MPa na sucção) isso
+  acontece para espaçamentos até 0,05 % abaixo do limite, uma faixa de 0,04 mm: a
+  simulação para no ciclo 8 com pico de carga na haste polida de 57,9 kN, enquanto o
+  ciclo periódico tem 61,9 kN e um pistão que passa 14 mm da válvula de pé. A partir de
+  0,07 % abaixo do limite, a simulação padrão chega ao ciclo periódico. Nenhuma regra
+  que leia os últimos ciclos fecha essa faixa: quanto mais perto do limite está o
+  espaçamento, mais tempo a simulação fica junto do primeiro ciclo, sem limite. Regras
+  mais rigorosas foram medidas; curaram parte dos casos com 2 a 26 % mais ciclos em
+  poços aleatórios, e a regra foi mantida. Fora da faixa ela vale: em 3.084 simulações
+  dos 257 poços, com espaçamentos de 0,02 % a 20 % acima daquele em que 60 ciclos passam
+  a bater, nenhuma das que pararam sem aviso ficou a mais de cinco vezes a tolerância do
+  seu ciclo depois de 500 ciclos. Para uma bomba tão perto da batida, informe `cycles`.
 - **Pressão de descarga.** Quando não é informada, a pressão de descarga da bomba vem de
   um perfil de pressão no anular entre a coluna de produção e as hastes, com um trecho
   para cada seção da coluna de hastes. As velocidades são as da área do anular, e a
