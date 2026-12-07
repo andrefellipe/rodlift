@@ -19,6 +19,25 @@ All notable changes to this project are documented here. The format follows
   give the value of the equation as before (it tends to 0.2062 cSt), now with a
   `CorrelationRangeWarning`, which was not issued there. No number changes.
 
+### Documentation
+
+- **Mukherjee & Brill's method is compared with the paper itself** (#235). The four
+  flow-pattern transitions, the holdup equation with its 18 coefficients, the
+  friction of bubble, slug and annular flow and the model of stratified flow of
+  `mukherjee_brill` are those of Mukherjee & Brill (1985), and tests now hold every
+  constant of the method against its pages, with the worked example of Brill &
+  Mukherjee (1999, Example 4.8). Two things in stratified flow are now said where
+  they were not: rodlift adds the momentum balances of the two layers in a pipe of
+  any diameter, where the paper chose the balance of the gas for its tests in a
+  small pipe, and the wall shear is as the paper prints it, four times that of
+  single-phase flow. Both decide what the method gives in a steep descent:
+  *Verification* has an example under *Modelling choices*. And with little liquid
+  in a descending pipe the stratified flow of `mukherjee_brill` is not physical, a
+  layer of liquid at hundreds of metres per second and a friction to match, with
+  no warning: *Scope* now says so, with an example. The docstring said that
+  horizontal flow uses the downhill holdup coefficients; it uses those of uphill
+  flow, as the paper has it. No result of rodlift changes.
+
 ## [0.6.0] - 2026-12-05
 
 The API before 1.0. No equation changed but one (laminar friction in an annulus): this

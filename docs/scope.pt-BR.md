@@ -165,6 +165,20 @@ mostra, método por método, como cada um foi conferido.
   descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
   100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
   `beggs_brill`, 2,5 MPa com `beggs_brill_palmer` e 0,3 MPa com `mukherjee_brill`.
+  O último é a resposta do modelo de escoamento estratificado desse método, que as
+  suas fontes deixam em aberto de duas maneiras: a mesma linha termina com 4,1 MPa
+  ou com 2,2 MPa nas outras leituras delas (*Mukherjee & Brill, stratified flow* em
+  [Modelling choices](verification.md#modelling-choices)).
+- **Mukherjee & Brill em uma descida com pouco líquido.** No escoamento
+  estratificado, `mukherjee_brill` dá à camada de líquido a velocidade superficial
+  dividida pelo holdup, e o atrito de uma camada com essa velocidade. Com pouco
+  líquido em um tubo descendente o holdup do método é muito pequeno, e o resultado
+  não é físico: em um tubo de 100 mm a 30° abaixo da horizontal, com líquido a
+  0,02 m/s e gás a 5 m/s, o holdup é 0,00008, a camada corre a 250 m/s e a pressão
+  cai 0,68 MPa em um metro. Com líquido a 0,05 m/s e gás a 3 m/s a camada corre a
+  15 m/s e a pressão cai 9 kPa em um metro. Nenhum aviso é emitido. Compare com
+  `beggs_brill` em uma linha assim; a entrada de *Modelling choices* citada acima
+  dá a razão.
 - **Não há modelo de escoamento crítico.** Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por `1 − E_k`, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética `E_k` é limitado a 0,95. Um gradiente calculado

@@ -159,7 +159,20 @@ each one has been checked.
   The methods for descending pipes are far apart in a steep
   descent: a line of 100 mm that falls 1,500 m at 30°, with 2 MPa at its inlet, ends at
   3.5 MPa with `beggs_brill`, 2.5 MPa with `beggs_brill_palmer` and 0.3 MPa with
-  `mukherjee_brill`.
+  `mukherjee_brill`. The last is the answer of that method's model of stratified
+  flow, which its sources leave open in two ways: the same line ends at 4.1 MPa or
+  at 2.2 MPa with the other readings of them (*Mukherjee & Brill, stratified flow*
+  under [Modelling choices](verification.md#modelling-choices)).
+- **Mukherjee & Brill in a descent with little liquid.** In stratified flow
+  `mukherjee_brill` gives the layer of liquid its superficial velocity over the
+  holdup, and the friction of a layer at that velocity. With little liquid in a
+  descending pipe the holdup of the method is very small, and the result is not
+  physical: in a pipe of 100 mm at 30° below the horizontal, with liquid at 0.02 m/s
+  and gas at 5 m/s, the holdup is 0.00008, the layer runs at 250 m/s and the pressure
+  falls by 0.68 MPa in a metre. With liquid at 0.05 m/s and gas at 3 m/s the layer
+  runs at 15 m/s and the pressure falls by 9 kPa in a metre. No warning is issued.
+  Compare with `beggs_brill` in such a line; the entry of *Modelling choices* named
+  above has the reason.
 - **No critical-flow model.** In the correlations that include the acceleration term,
   the gradient is divided by `1 − E_k`, which vanishes at critical (choked) flow; the
   kinetic-energy group `E_k` is capped at 0.95. A gradient computed at the cap is not a
