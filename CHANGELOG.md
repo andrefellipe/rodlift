@@ -30,15 +30,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **Figures in the guides, drawn from their examples** (#93). *Getting started* now shows
+  what its examples compute: the pressure along the well for four correlations, the
+  surface and pump cards, the gearbox torque over the cycle with its two parts, and the
+  inflow and outflow curves with the operating point. *Validation* shows the cards of
+  Example 4.12 of Takacs (2015) beside the two loads that the handbook gives, with the
+  code that computes them. The figures are not files of the repository: each one is drawn
+  when the documentation is built, from the variables of the example above it, so a figure
+  always shows the result of the version that the page describes. They follow the light
+  and the dark scheme of the site, and the Portuguese pages have them with Portuguese
+  labels.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a

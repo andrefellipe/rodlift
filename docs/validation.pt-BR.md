@@ -45,6 +45,44 @@ de testes; a [página de verificação](verification.md) os lista método por m�
   de superfície e de fundo previstas) e os Exemplos 4.5 e 4.6, da API RP 11L
   (`tests/rodpump/test_rodpump_published_examples.py`).
 
+O Exemplo 4.12 do manual é um poço de 6.000 ft com três diâmetros de hastes, pistão de
+1,75 in e curso de 88 in a 8 ciclos por minuto, bombeando água. Ele traz uma carga máxima
+na haste polida de 18.263 lbf, e a sua Fig. 4.11 mostra uma carga mínima de cerca de
+6.200 lbf. O mesmo poço no rodlift:
+
+```python
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
+
+IN, FT, LBF = 0.0254, 0.3048, 4.4482216152605
+rods = RodString(
+    (
+        RodSection(length=2268 * FT, diameter=0.875 * IN),
+        RodSection(length=2226 * FT, diameter=0.75 * IN),
+        RodSection(length=1506 * FT, diameter=0.625 * IN),
+    ),
+    polished_rod_diameter=1.25 * IN,
+)
+example = simulate(
+    rods,
+    Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+    Pump(plunger_diameter=1.75 * IN, dead_space=0.5),
+    SurfaceMotion(stroke_length=88 * IN, strokes_per_minute=8.0),
+    BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99, water_sg=1.0),  # água
+    intake_pressure=101_325.0, wellhead_pressure=101_325.0,
+    pump_temperature=300.0, surface_temperature=300.0,
+    damping_viscosity=0.0, damping_factor=0.2,
+)
+published_peak, published_minimum = 18_263, 6_200  # lbf
+example.peak_polished_rod_load / LBF / 1000      # milhares de lbf (cerca de 18.3)
+example.minimum_polished_rod_load / LBF / 1000   # milhares de lbf (cerca de 6.2)
+```
+
+<!-- figure: handbook -->
+
+A figura é desenhada a partir de `example` quando a documentação é gerada, nas unidades
+do manual, com as duas cargas dele em linhas tracejadas.
+
 ## Invariantes físicos
 
 Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que

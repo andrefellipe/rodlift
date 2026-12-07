@@ -100,6 +100,27 @@ result.holdup         # holdup de líquido em cada segmento
 result.pressure       # Pa nas extremidades dos segmentos, da entrada (fundo) à saída (cabeça)
 ```
 
+As correlações não concordam quanto a essa pressão, e vale a pena saber em quanto
+diferem para o poço em estudo. O mesmo perfil com quatro delas:
+
+```python
+methods = ("hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski")
+profiles = {
+    method: pressure_traverse(
+        well, fluid, liquid_rate=300 / 86400, pressure=1.5e6, start="outlet",
+        inlet_temperature=units.degc_to_k(80), outlet_temperature=units.degc_to_k(30),
+        method=method, temperature_model="shiu_beggs",
+    )
+    for method in methods
+}
+[p.end_pressure for p in profiles.values()]   # Pa, uma para cada correlação
+```
+
+<!-- figure: traverse -->
+
+As figuras desta página são desenhadas a partir das variáveis dos seus exemplos quando a
+documentação é gerada: esta, a partir de `profiles`.
+
 ## Uma simulação de bombeio mecânico
 
 Cartas dinamométricas preditivas, de superfície e de fundo:
@@ -137,6 +158,8 @@ result.pump_stroke                             # curso do pistão na camisa, m (
 result.effective_pump_stroke                   # a parte dele em que a bomba admite fluido, m (cerca de 2.1)
 result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.38)
 ```
+
+<!-- figure: cards -->
 
 A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
 volume admitido é gás livre, que precisa ser comprimido antes que a válvula de passeio
@@ -214,6 +237,12 @@ deslocamento.
     torque.peak / INLB                      # pico do torque líquido, in-lb
     optimum_counterbalance(result, unit) / INLB   # momento que iguala os picos, in-lb
     ```
+
+    <!-- figure: torque -->
+
+    A figura mostra `torque.net` e as suas duas parcelas ao longo de uma volta da
+    manivela: o torque da carga das hastes (`torque.rod`) e o dos contrapesos, que se
+    opõe a ele.
 
     No sentido inverso, `diagnose` calcula a carta de fundo a partir de uma carta de
     superfície, por exemplo uma carta medida, dada como posição e carga igualmente
@@ -378,10 +407,13 @@ outflow = tubing_outflow(
     well, oil, wellhead_pressure=1.0e6,
     bottomhole_temperature=360.0, surface_temperature=300.0,
 )
-r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
+inflow = VogelIPR(22e6, 250 / 86400)
+r = operating_point(inflow, outflow)
 r.status                         # "ok": as duas curvas se encontram nesta vazão
 r.rate * 86400, r.pressure       # m³/d e pressão de fluxo no fundo do poço, Pa
 ```
+
+<!-- figure: nodal -->
 
 Também aqui `r.status` só é `"ok"` quando há de fato uma interseção; `"no_flow"`,
 `"inflow_above_outflow"`, `"outflow_undefined"` (a curva de pressão requerida não pôde

@@ -97,6 +97,27 @@ result.holdup         # liquid holdup per segment
 result.pressure       # Pa at the segment ends, from the inlet (bottom) to the outlet (wellhead)
 ```
 
+The correlations do not agree on that pressure, and it is worth knowing by how much for
+the well at hand. The same traverse with four of them:
+
+```python
+methods = ("hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski")
+profiles = {
+    method: pressure_traverse(
+        well, fluid, liquid_rate=300 / 86400, pressure=1.5e6, start="outlet",
+        inlet_temperature=units.degc_to_k(80), outlet_temperature=units.degc_to_k(30),
+        method=method, temperature_model="shiu_beggs",
+    )
+    for method in methods
+}
+[p.end_pressure for p in profiles.values()]   # Pa, one for each correlation
+```
+
+<!-- figure: traverse -->
+
+The figures of this page are drawn from the variables of its examples when the
+documentation is built: this one from `profiles`.
+
 ## A sucker-rod pumping simulation
 
 Predictive surface and downhole dynamometer cards:
@@ -134,6 +155,8 @@ result.pump_stroke                             # plunger stroke in the barrel, m
 result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
 result.min_valve_spacing                       # smallest distance between the valves, m (about 0.38)
 ```
+
+<!-- figure: cards -->
 
 The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
 of the volume it takes in is free gas, which has to be compressed before the travelling
@@ -211,6 +234,12 @@ displacement.
     torque.peak / INLB                      # peak net torque, in-lb
     optimum_counterbalance(result, unit) / INLB   # moment for equal peaks, in-lb
     ```
+
+    <!-- figure: torque -->
+
+    The figure shows `torque.net` with its two parts over one turn of the crank: the
+    torque of the rod load (`torque.rod`) and that of the counterweights, which opposes
+    it.
 
     Going the other way, `diagnose` computes the pump card from a surface card, for
     example a measured one, given as position and load equally spaced in time over one
@@ -366,10 +395,13 @@ outflow = tubing_outflow(
     well, oil, wellhead_pressure=1.0e6,
     bottomhole_temperature=360.0, surface_temperature=300.0,
 )
-r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
+inflow = VogelIPR(22e6, 250 / 86400)
+r = operating_point(inflow, outflow)
 r.status                         # "ok": the two curves meet at this rate
 r.rate * 86400, r.pressure       # m³/d and flowing bottomhole pressure, Pa
 ```
+
+<!-- figure: nodal -->
 
 Here too `r.status` is `"ok"` only for a true intersection; `"no_flow"`,
 `"inflow_above_outflow"`, `"outflow_undefined"` (the outflow curve could not be computed
