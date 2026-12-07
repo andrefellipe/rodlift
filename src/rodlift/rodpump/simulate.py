@@ -33,6 +33,14 @@ the lowest node, a half cell on which the fluid load acts; that load enters the 
 of motion implicitly, so that the time step is not limited by the stiffness of a chamber
 full of liquid.
 
+The damping coefficient ``c`` has two values, for the two states of the travelling valve
+(:mod:`rodlift.rodpump.damping`). The valve opens and closes inside a time step: where
+the slack of the plunger (how far above its fluid the plunger would stand with the valve
+open, the fluid at the discharge pressure), taken as linear in time between two time
+levels, is zero. The damping of a step is that of each state for the time that it lasts,
+so that a result changes without a jump when a valve event moves from one time step to
+another.
+
 .. [#stability] With one rod material, the largest natural frequency ``ω`` of a cell of
    length ``h`` satisfies ``ω² = (1/S)(1/m₋ + 1/m₊) ≤ 4 a² / h²`` (``S`` = its compliance,
    ``m₋`` and ``m₊`` = its contributions to the masses of its two nodes), by the
@@ -689,6 +697,7 @@ class _RodModel:
         # closed the plunger carries the fluid column, which moves with it (the
         # "upstroke" coefficients); with the valve open the rods move through fluid that
         # only they displace (the "downstroke" coefficients).
+        self._mass, self._d_up, self._d_down = mass, d_up, d_down
         self._up = self._node_coefficients(mass, d_up)
         self._down = self._node_coefficients(mass, d_down)
 
@@ -709,6 +718,11 @@ class _RodModel:
         self.vp = 0.0  # plunger velocity at the last half time level
         self.pb = float(pressure[-1])  # at rest the travelling valve is open
         self.valve_open = True  # the travelling valve, after the last step
+        # What the last step found for the travelling valve (see ``step``): the slack of
+        # the plunger, m, and the part of the second half of that step, in steps, during
+        # which the valve was open.
+        self.slack = 0.0
+        self.open_after = 0.5
         self.stv = pump.dead_space - (pd - self.pb) * self.stretch
         self.u_pump = 0.0
         # Fluid in the chamber, measured by the length of chamber that it fills at the
@@ -812,8 +826,10 @@ class _RodModel:
             tab_w[low] + weight * (tab_w[high] - tab_w[low]),
         )
 
-    def _plunger(self, rhs: float, ahead: float) -> tuple[float, float, float]:
-        """Plunger velocity, valve spacing and chamber pressure one time step ahead.
+    def _plunger(
+        self, rhs: float, ahead: float
+    ) -> tuple[float, float, float, float, float, bool, float]:
+        """The plunger and its chamber one time step ahead.
 
         ``rhs`` and ``ahead`` are the right-hand side and the coefficient of the equation
         of motion of the plunger node, ``ahead · v = rhs − w (pd − p) ap``, with ``p``
@@ -822,8 +838,15 @@ class _RodModel:
         among them: the travelling valve open (chamber at the discharge pressure, fluid
         leaving), the standing valve open (chamber at the intake pressure, fluid coming
         in), or both closed, the fluid then filling the chamber at the pressure that
-        its volume law gives. The chamber content, its bottom and the fluid counted
-        through the valves are updated.
+        its volume law gives.
+
+        Returns the plunger velocity, the valve spacing, the chamber pressure, the
+        chamber content, the chamber bottom, whether the travelling valve is open, and
+        the slack of the plunger: how far above its fluid the plunger would stand with
+        the travelling valve open, the fluid at the discharge pressure (m). The valve is
+        open where there is no slack, and what is below zero is the travel of the
+        plunger that passes fluid through the valve. Nothing of the model is changed:
+        ``step`` may solve a step twice.
         """
         dt, pd, ap, charge, floor = self.dt, self.pd, self.ap, self.charge, self.floor
         tab_p, tab_w = self.tab_p, self.tab_w
@@ -835,16 +858,15 @@ class _RodModel:
         vp = (rhs - w_ahead * (pd - highest) * ap) / ahead
         # The tubing shortens as the rods take the fluid load.
         length = reach + dt * vp - (pd - highest) * self.stretch
-        if len(tab_p) == 1 or length - floor <= charge:
+        slack = length - floor - charge
+        if len(tab_p) == 1 or slack <= 0.0:
             # Travelling valve open: the fluid would not fit at the discharge pressure.
             # Below the standing valve the chamber is empty and its bottom goes down
             # with the plunger; above it the bottom is the valve.
             pb = highest
             floor = min(length, 0.0)
-            filled = length - floor
-            self.valve_open = True
+            return vp, length, pb, length - floor, floor, True, slack
         else:
-            self.valve_open = False
             vp = (rhs - w_ahead * (pd - self.psuc) * ap) / ahead
             length = reach + dt * vp - (pd - self.psuc) * self.stretch
             if length - floor >= charge * tab_w[0]:
@@ -860,13 +882,20 @@ class _RodModel:
                 length = floor + charge * expansion
                 vp = (length + (pd - pb) * self.stretch - reach) / dt
                 filled = charge
-        if filled > charge:
-            self.admitted += filled - charge
-        else:
-            self.discharged += charge - filled
-        self.charge = filled
-        self.floor = floor
-        return vp, length, pb
+        return vp, length, pb, filled, floor, False, slack
+
+    def _mixed(self, open_part: float) -> tuple[FloatArray, FloatArray, float, float, float]:
+        """Node coefficients of a step during a part of which the travelling valve is open.
+
+        ``open_part`` is that part, from 0 to 1. The rod-fluid damping of the step is the
+        mean over it of the damping of the two valve states.
+        """
+        if open_part >= 1.0:
+            return self._down
+        if open_part <= 0.0:
+            return self._up
+        damping = self._d_up + open_part * (self._d_down - self._d_up)
+        return self._node_coefficients(self._mass, damping)
 
     def step(self, p0: float, p1: float, p2: float) -> None:
         """Advance one time step.
@@ -878,29 +907,72 @@ class _RodModel:
         dt, n, v, f = self.dt, self.cells, self.v, self.f
         # The rod-fluid damping switches with the travelling valve, not with the
         # direction of the plunger: while the rods take up the fluid load the plunger is
-        # held by its chamber, at rest or all but, and the valve is closed.
-        keep, gain, ahead, behind, top_damping = self._down if self.valve_open else self._up
+        # held by its chamber, at rest or all but, and the valve is closed. The damping
+        # of a step acts from half a step before the time level at which the step starts
+        # to half a step after it, and it is that of the two valve states in proportion
+        # to the time that each lasts: ``open_part`` of it with the valve open.
+        was_open = self.valve_open
+        open_part = self.open_after + (0.5 if was_open else 0.0)
+        open_after = 0.5 if was_open else 0.0
+        if open_part >= 1.0:
+            keep, gain, ahead, behind, top_damping = self._down
+        elif open_part <= 0.0:
+            keep, gain, ahead, behind, top_damping = self._up
+        else:
+            keep, gain, ahead, behind, top_damping = self._mixed(open_part)
+
+        # Plunger node: half a cell, pulled up by the load of the first cell and down by
+        # the fluid load on the plunger. That load is taken implicitly, as a weighted
+        # mean of its values one step ahead, now, and one and two steps back (see
+        # _LOAD_WEIGHTS). It is solved before the other nodes, which it does not need:
+        # it says whether the travelling valve opens or closes in this step.
+        _, w_now, w_before, w_earlier = _LOAD_WEIGHTS
+        pull = float(f[0])
+        loads = (
+            w_now * self.fluid_load
+            + w_before * self.fluid_load_before
+            + w_earlier * self.fluid_load_earlier
+        )
+        vp, stv, pb, filled, floor, is_open, slack = self._plunger(
+            behind * self.vp + pull - loads, ahead
+        )
+        if is_open != was_open:
+            # The valve changes state between this time level and the next: where the
+            # slack of the plunger, taken as linear in time between the two, is zero.
+            # Where the chamber fluid gives, the slack of a closed valve is what the
+            # plunger still has to go down before the valve opens; where it does not, it
+            # is in proportion to the fluid load that the rods still carry; and with the
+            # valve open it is the travel of the plunger in a step. So one rule places
+            # the opening and the closing. A cycle then follows the one before without a
+            # jump when a valve event moves from one time step to the next, and the time
+            # for which a valve is open, or closed, goes to nothing with the slack that
+            # the plunger has in it.
+            crossing = self.slack / (self.slack - slack)
+            if was_open:
+                open_part = self.open_after + min(crossing, 0.5)
+                open_after = max(crossing - 0.5, 0.0)
+            else:
+                open_part = self.open_after + max(0.5 - crossing, 0.0)
+                open_after = min(1.0 - crossing, 0.5)
+            # The plunger again, with the damping of the step as it now is.
+            keep, gain, ahead, behind, top_damping = self._mixed(open_part)
+            vp, stv, pb, filled, floor, is_open, slack = self._plunger(
+                behind * self.vp + pull - loads, ahead
+            )
+        self.stv, self.pb, self.floor, self.valve_open = stv, pb, floor, is_open
+        self.slack, self.open_after = slack, open_after
+        if filled > self.charge:
+            self.admitted += filled - self.charge
+        else:
+            self.discharged += self.charge - filled
+        self.charge = filled
+
         inner = v[1:n]
         inner *= keep
         inner += gain * (f[1:] - f[:-1])
         v[n] = (p1 - p0) / dt
 
-        # Plunger node: half a cell, pulled up by the load of the first cell and down by
-        # the fluid load on the plunger. That load is taken implicitly, as a weighted
-        # mean of its values one step ahead, now, and one and two steps back (see
-        # _LOAD_WEIGHTS).
         now = self.fluid_load
-        _, w_now, w_before, w_earlier = _LOAD_WEIGHTS
-        rhs = (
-            behind * self.vp
-            + float(f[0])
-            - (
-                w_now * now
-                + w_before * self.fluid_load_before
-                + w_earlier * self.fluid_load_earlier
-            )
-        )
-        vp, self.stv, self.pb = self._plunger(rhs, ahead)
         self.u_pump += dt * vp
         self.fluid_load_earlier, self.fluid_load_before = self.fluid_load_before, now
         self.fluid_load = (self.pd - self.pb) * self.ap
