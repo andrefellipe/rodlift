@@ -1,0 +1,62 @@
+name: Weekly
+
+# What a pull request does not run, once a week:
+#   - the tests with the newest NumPy, pre-releases included, which say ahead of a
+#     release of NumPy what it will break;
+#   - the tests with fifty times the examples of every property test, which meet the
+#     cases that the runs of a pull request seldom draw (tests/conftest.py).
+# A failure here is a finding and not a broken pull request: it gets an issue. GitHub
+# sends the notice of a failed scheduled run to whoever created this file or last changed
+# the schedule below, and switches the schedule off when the repository has had no
+# activity for 60 days.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"  # Mondays, 05:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/weekly.yml]  # a change to this file is tried in its pull request
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  numpy-prerelease:
+    name: tests (newest NumPy, pre-releases included)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"  # as in ci.yml
+          python-version: "3.13"
+      - run: uv sync --locked --no-default-groups --group test
+      - name: The newest NumPy in place of the locked one
+        run: |
+          uv pip install --upgrade --prerelease allow numpy
+          uv run --no-sync python -c "import numpy; print('NumPy', numpy.__version__)"
+      - run: uv run --no-sync pytest  # --no-sync: keep the NumPy installed above
+
+  more-examples:
+    name: tests (fifty times the examples)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"  # as in ci.yml
+          python-version: "3.12"
+      - run: uv sync --locked --no-default-groups --group test
+      - run: uv run pytest
+        env:
+          HYPOTHESIS_EXAMPLES_FACTOR: "50"
