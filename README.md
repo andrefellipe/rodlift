@@ -46,9 +46,9 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
   `rodlift.units`.
 - **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow
   correlations evaluate one `FlowState` at a time.
-- **Typed** (`py.typed`, mypy-strict) and validated against published worked examples
-  and a separately maintained reference implementation; every method cites its original
-  publication.
+- **Typed** (`py.typed`, mypy-strict) and validated against published worked examples,
+  a separately maintained reference implementation and other open-source packages; every
+  method cites its original publication.
 
 ## Installation
 
