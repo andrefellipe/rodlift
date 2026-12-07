@@ -11,9 +11,11 @@ programs written inside companies and universities, which cannot be read, tested
 built upon by someone else.
 
 Open-source packages exist for parts of the chain, above all for fluid properties and
-for some pressure-gradient correlations ([below](#other-open-source-tools)). We found
-none that has the rod pump as a predictive model joined to the fluid, the tubing and
-the reservoir, with tests that say where each number comes from.
+for some pressure-gradient correlations, and one project has models of the rod pumping
+system itself, as a set of scripts ([below](#other-open-source-tools)). In the search
+described there we found no package that can be installed, joins a predictive model of
+the rod pump to the fluid, the tubing and the reservoir, and has tests that say where
+each number comes from.
 
 rodlift is that chain as a library:
 
@@ -57,7 +59,7 @@ or a tool is missing, please
 | [pvtlib](https://github.com/equinor/pvtlib) 1.17.0 | Gas viscosity; thermodynamics, fluid mechanics and metering | MIT | Python | Yes |
 | [psapy](https://github.com/orkahub/production_systems_analysis) 0.5 | Fluid properties, two pressure-gradient correlations, Vogel's curve | MIT | Python | One test module |
 | [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) | Fluid properties and nodal analysis, within a toolbox for reservoir engineering | GPL-3.0-or-later | Python, with Rust sources | Yes |
-| [PU](https://github.com/vkopey/PU) | Models of rod pumping systems in Python, Modelica and MapleSim | GPL-3.0 | Python, Modelica | None in the repository |
+| [PU](https://github.com/vkopey/PU) | Models of rod pumping systems in Python, Modelica and MapleSim: a set of scripts, not a package that can be installed | GPL-3.0 | Python 2, Modelica | None in the repository |
 | **rodlift** | Fluid properties, 25 pressure-gradient correlations, traverses, inflow and nodal analysis, the rod pump (predictive and diagnostic), pumping-unit kinematics, torque and design checks | Apache-2.0 | Python | Yes: published examples, reference data, identities and property-based tests |
 
 Two things follow for a user:
@@ -65,8 +67,9 @@ Two things follow for a user:
 - **For fluid properties and friction factors alone**, the packages above are
   alternatives, and some have more correlations of a kind than rodlift. rodlift has the
   ones that the rest of its chain needs.
-- **For the well as a system** (traverse, inflow, pump, unit) we know of no other open
-  package under a permissive licence.
+- **For the well as a system** (traverse, inflow, pump, unit) we found no other open
+  package under a permissive licence. Under the GPL, pyResToolbox has nodal analysis
+  and PU has models of the pumping system.
 
 Commercial programs for rod pumping and nodal analysis are the tools of the industry.
 rodlift is not compared with them here: their methods and results cannot be read or run

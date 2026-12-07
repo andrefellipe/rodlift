@@ -11,10 +11,12 @@ planilhas e em programas escritos dentro de empresas e universidades, que outra 
 não pode ler, testar nem usar como base.
 
 Existem pacotes de código aberto para partes da cadeia, sobretudo para propriedades de
-fluidos e para algumas correlações de gradiente de pressão
-([abaixo](#outras-ferramentas-de-codigo-aberto)). Não encontramos nenhum que tenha o
-bombeio mecânico como modelo preditivo ligado ao fluido, à coluna de produção e ao
-reservatório, com testes que digam de onde vem cada número.
+fluidos e para algumas correlações de gradiente de pressão, e um projeto tem modelos do
+próprio sistema de bombeio mecânico, na forma de um conjunto de scripts
+([abaixo](#outras-ferramentas-de-codigo-aberto)). Na busca descrita ali, não encontramos
+nenhum pacote que possa ser instalado, ligue um modelo preditivo do bombeio mecânico ao
+fluido, à coluna de produção e ao reservatório, e tenha testes que digam de onde vem
+cada número.
 
 O rodlift é essa cadeia na forma de uma biblioteca:
 
@@ -60,7 +62,7 @@ linha estiver errada ou faltar uma ferramenta,
 | [pvtlib](https://github.com/equinor/pvtlib) 1.17.0 | Viscosidade do gás; termodinâmica, mecânica dos fluidos e medição | MIT | Python | Sim |
 | [psapy](https://github.com/orkahub/production_systems_analysis) 0.5 | Propriedades de fluidos, duas correlações de gradiente de pressão, curva de Vogel | MIT | Python | Um módulo de teste |
 | [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) | Propriedades de fluidos e análise nodal, em um conjunto de ferramentas de engenharia de reservatórios | GPL-3.0-or-later | Python, com fontes em Rust | Sim |
-| [PU](https://github.com/vkopey/PU) | Modelos de sistemas de bombeio mecânico em Python, Modelica e MapleSim | GPL-3.0 | Python, Modelica | Nenhum no repositório |
+| [PU](https://github.com/vkopey/PU) | Modelos de sistemas de bombeio mecânico em Python, Modelica e MapleSim: um conjunto de scripts, não um pacote que possa ser instalado | GPL-3.0 | Python 2, Modelica | Nenhum no repositório |
 | **rodlift** | Propriedades de fluidos, 25 correlações de gradiente de pressão, perfis de pressão, influxo e análise nodal, o bombeio mecânico (preditivo e diagnóstico), cinemática da unidade de bombeio, torque e verificações de projeto | Apache-2.0 | Python | Sim: exemplos publicados, dados de referência, identidades e testes baseados em propriedades |
 
 Duas consequências para quem usa:
@@ -69,7 +71,8 @@ Duas consequências para quem usa:
   alternativas, e alguns têm mais correlações de um tipo do que o rodlift. O rodlift tem
   as que o resto da sua cadeia precisa.
 - **Para o poço como um sistema** (perfil de pressão, influxo, bomba, unidade) não
-  conhecemos outro pacote aberto com licença permissiva.
+  encontramos outro pacote aberto com licença permissiva. Sob a GPL, o pyResToolbox tem
+  análise nodal e o PU tem modelos do sistema de bombeio.
 
 Os programas comerciais de bombeio mecânico e de análise nodal são as ferramentas da
 indústria. O rodlift não é comparado com eles aqui: os seus métodos e resultados não
