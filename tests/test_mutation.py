@@ -1,0 +1,969 @@
+"""The tool of ``tests/mutation.py``: what it finds, what it changes, and what it concludes.
+
+The tool decides which constants of the package no test holds. A fault in it would say
+that every constant is held, or that none is, so its parts are tested here on small sources
+whose answers are known, and the whole of it on a project of a few functions.
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import textwrap
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+import mutation
+from mutation import A_TEST, NONE, NOT_TRIED, REFERENCE_DATA, Literal, Verdict
+
+SOURCE = textwrap.dedent(
+    '''\
+    """A module with a table, a formula and a class."""
+
+    _TABLE = (
+        1.5, -2.5,
+        1.5, 0.0,
+    )
+    _LOW, _HIGH = 0.25, 4.0
+
+
+    def formula(x, exponent=0.83):
+        if x > 10.0:
+            return 0
+        return (
+            _TABLE[0] * x**exponent
+            + 1e-3
+        )
+
+
+    class Pipe:
+        roughness: float = 4.5e-05
+
+        def area(self):
+            return 0.785 * self.diameter**2
+    '''
+)
+
+
+def _literals() -> dict[str, Literal]:
+    return {literal.name: literal for literal in mutation.find_literals(SOURCE, "src/toy/a.py")}
+
+
+# --------------------------------------------------------------------------- #
+# The constants
+# --------------------------------------------------------------------------- #
+
+
+def test_literals_are_named_by_their_scope_and_their_value() -> None:
+    # Zero and the integers are left out. A value written twice in a scope is numbered in
+    # the order of the source.
+    assert list(_literals()) == [
+        "_TABLE: 1.5",
+        "_TABLE: 2.5",
+        "_TABLE: 1.5 (2)",
+        "_HIGH, _LOW: 0.25",
+        "_HIGH, _LOW: 4.0",
+        "formula: 0.83",
+        "formula: 10.0",
+        "formula: 0.001",
+        "Pipe: 4.5e-05",
+        "Pipe.area: 0.785",
+    ]
+
+
+def test_a_literal_knows_what_runs_it() -> None:
+    literals = _literals()
+    # In a function: the lines of its statement, without the statements inside it.
+    assert literals["formula: 10.0"].lines == (11,)
+    assert literals["formula: 0.001"].lines == (13, 14, 15, 16)
+    # A default: the lines of the function, where it is read. Its signature shows it too.
+    assert literals["formula: 0.83"].lines == (11, 12, 13, 14, 15, 16)
+    assert [name for name, literal in literals.items() if literal.in_signature] == ["formula: 0.83"]
+    # At import: no line, and the names that the statement gives to the value.
+    table = literals["_TABLE: 2.5"]
+    assert (table.lines, table.names, table.attributes) == ((), ("_TABLE",), ())
+    assert literals["_HIGH, _LOW: 4.0"].names == ("_HIGH", "_LOW")
+    # In the body of a class: the class, and the attribute, which is read through objects.
+    roughness = literals["Pipe: 4.5e-05"]
+    assert (roughness.lines, roughness.names, roughness.attributes) == (
+        (),
+        ("Pipe",),
+        ("roughness",),
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "factor", "line", "expected"),
+    [
+        ("_TABLE: 2.5", 1.1, 4, "    1.5, -2.75,"),
+        ("_TABLE: 1.5 (2)", 2.0, 5, "    3.0, 0.0,"),
+        ("formula: 0.001", 10.0, 15, "        + 0.01"),
+        ("Pipe: 4.5e-05", 2.0, 20, "    roughness: float = 9e-05"),
+    ],
+)
+def test_a_change_is_made_in_one_literal_only(
+    name: str, factor: float, line: int, expected: str
+) -> None:
+    changed = mutation.mutate(SOURCE.encode(), _literals()[name], factor).decode().split("\n")
+    original = SOURCE.split("\n")
+    assert changed[line - 1] == expected
+    assert [n for n, (a, b) in enumerate(zip(changed, original, strict=True), 1) if a != b] == [
+        line
+    ]
+
+
+def test_a_change_counts_the_columns_in_bytes() -> None:
+    # The place of a literal is given in bytes of UTF-8, and names can have Greek letters.
+    source = "def f(γ):\n    return γ * 0.5 + 1_000.0\n"
+    half, thousand = mutation.find_literals(source, "src/toy/b.py")
+    assert mutation.mutate(source.encode(), half, 3.0).decode() == source.replace("0.5", "1.5")
+    assert mutation.mutate(source.encode(), thousand, 0.5).decode() == source.replace(
+        "1_000.0", "500.0"
+    )
+
+
+def test_a_whole_number_of_a_table_is_one_of_its_numbers() -> None:
+    source = (
+        "_CURVE = [810.2, 828, -3, 0]\n"
+        "_POINTS = (878, 728)\n"
+        "_ONE = (5,)\n"
+        "_BUBBLE, _SLUG = 1, 2\n"
+        "_HALF, _TWICE = 0.5, 2\n\n"
+        "def f(x):\n"
+        "    return x[(1, 2)] ** 2 + sum([0.5, 4])\n"
+    )
+    literals = mutation.find_literals(source, "src/toy/b.py")
+    # Not the single number of ``_ONE``, nor a whole number that has a name of its own (a
+    # label, a count), nor the indices and the exponent in the function.
+    assert [literal.name for literal in literals] == [
+        "_CURVE: 810.2",
+        "_CURVE: 828.0",
+        "_CURVE: 3.0",
+        "_POINTS: 878.0",
+        "_POINTS: 728.0",
+        "_HALF, _TWICE: 0.5",
+        "f: 0.5",
+        "f: 4.0",
+    ]
+    changed = mutation.mutate(source.encode(), literals[1], 1.5).decode()
+    assert changed.startswith("_CURVE = [810.2, 1242.0, -3, 0]\n")
+
+
+def test_a_change_is_refused_where_the_literal_is_not() -> None:
+    literal = _literals()["formula: 10.0"]
+    with pytest.raises(ValueError, match=r"is not 10\.0"):
+        mutation.mutate(SOURCE.replace("10.0", "20.0").encode(), literal, 1.1)
+
+
+# --------------------------------------------------------------------------- #
+# The readers of a constant that runs at import
+# --------------------------------------------------------------------------- #
+
+PACKAGE = {
+    "src/toy/__init__.py": "from toy.a import LIMIT\n",
+    "src/toy/a.py": textwrap.dedent(
+        """\
+        _RAW = (1.0, 2.0)
+        _TABLE = tuple(2.0 * value for value in _RAW)
+        LIMIT = 30.0
+        _LOOSE = 7.0
+        print(_LOOSE)
+
+
+        def first():
+            return _TABLE[0]
+
+
+        def other():
+            return 3.0
+
+
+        class Pipe:
+            roughness: float = 4.5e-05
+        """
+    ),
+    "src/toy/b.py": textwrap.dedent(
+        """\
+        from toy.a import _RAW as raw
+        from toy import LIMIT
+
+
+        def second():
+            return raw[1]
+
+
+        def allowed(x):
+            return x < LIMIT
+        """
+    ),
+    "src/toy/c.py": textwrap.dedent(
+        """\
+        _RAW = (5.0, 6.0)
+
+
+        def third(pipe):
+            return _RAW[0] * pipe.roughness
+        """
+    ),
+    "src/toy/d.py": textwrap.dedent(
+        """\
+        from toy.a import LIMIT, Pipe
+
+
+        def flow(pipe: Pipe) -> float:
+            return 1.0
+
+
+        def twice(pipe):
+            return 2.0 * flow(pipe)
+
+
+        def made():
+            return Pipe()
+        """
+    ),
+}
+
+
+TESTS = {
+    # Reads a table of ``a`` by its name, and runs no line that reads it.
+    "tests/test_table.py": (
+        "from toy import a\n\n\ndef test_table():\n    assert a._RAW[0] == 1.0\n"
+    ),
+    # The same name, of another module: this file does not import ``a``.
+    "tests/test_other.py": (
+        "from toy import c\n\n\ndef test_other():\n    assert c._RAW[0] == 5.0\n"
+    ),
+    # A name that ``b`` took from ``a`` under another name, read outside any test.
+    "tests/test_alias.py": "from toy.b import raw\n\nFIRST = raw[0]\n",
+    # An attribute of a class, read through an object that the file was given.
+    "tests/test_pipe.py": "def test_pipe(pipe):\n    assert pipe.roughness > 0.0\n",
+    # A variable that has the name of that attribute, in a file that knows no pipe.
+    "tests/test_rough.py": "def test_rough():\n    roughness = 1.0\n    assert roughness > 0.0\n",
+}
+
+
+def _readers(name: str, tests: dict[str, str] | None = None) -> dict[str, list[int]] | None:
+    modules = {mutation.module_name(path): path for path in PACKAGE}
+    statements = {path: mutation.find_statements(source, path) for path, source in PACKAGE.items()}
+    everything = {**PACKAGE, **(tests or {})}
+    imports = {
+        path: mutation.find_imports(source, path, modules) for path, source in everything.items()
+    }
+    (literal,) = [
+        literal
+        for literal in mutation.find_literals(PACKAGE["src/toy/a.py"], "src/toy/a.py")
+        if literal.name == name
+    ]
+    in_tests = {
+        path: mutation.find_statements(source, path) for path, source in (tests or {}).items()
+    }
+    found = mutation.readers(literal, statements, imports, in_tests)
+    return None if found is None else {path: sorted(lines) for path, lines in found.items()}
+
+
+def test_a_table_is_read_where_its_name_is_and_where_it_is_passed_on() -> None:
+    # ``_RAW`` goes into ``_TABLE`` at import, and into ``b`` under another name. The ``_RAW``
+    # of ``c``, which does not import ``a``, is another table.
+    assert _readers("_RAW: 2.0") == {"src/toy/a.py": [9], "src/toy/b.py": [6]}
+    # The factor of the second table is read through that table only.
+    assert _readers("_TABLE: 2.0") == {"src/toy/a.py": [9]}
+
+
+def test_a_name_that_a_package_passes_on_is_followed() -> None:
+    # ``b`` takes ``LIMIT`` from the package, which took it from ``a``.
+    assert _readers("LIMIT: 30.0") == {"src/toy/b.py": [10]}
+
+
+def test_an_attribute_of_a_class_is_read_in_every_module() -> None:
+    # ``c`` does not import ``a``: it is given a pipe, and reads its roughness. ``d`` makes a
+    # pipe, which has the value. The annotation of ``flow`` in ``d`` is not a reading: it
+    # does not make readers of ``flow`` and of those who call it.
+    assert _readers("Pipe: 4.5e-05") == {"src/toy/c.py": [5], "src/toy/d.py": [13]}
+
+
+def test_a_name_does_not_carry_the_value_of_another_of_the_same_import() -> None:
+    # ``d`` imports ``LIMIT`` and ``Pipe`` in one statement and reads only the second.
+    assert "src/toy/d.py" not in (_readers("LIMIT: 30.0") or {})
+
+
+def test_a_file_of_tests_that_has_the_name_in_it_reads_the_constant() -> None:
+    # With no line: such a file is tried whole.
+    assert _readers("_RAW: 2.0", TESTS) == {
+        "src/toy/a.py": [9],
+        "src/toy/b.py": [6],
+        "tests/test_table.py": [],
+        "tests/test_alias.py": [],
+    }
+    # ``test_rough.py`` has a variable of the name of the attribute, and reads no pipe.
+    assert _readers("Pipe: 4.5e-05", TESTS) == {
+        "src/toy/c.py": [5],
+        "src/toy/d.py": [13],
+        "tests/test_pipe.py": [],
+    }
+    assert _readers("LIMIT: 30.0", TESTS) == {"src/toy/b.py": [10]}
+
+
+def test_the_readers_of_a_value_without_a_name_cannot_be_told() -> None:
+    # ``print(_LOOSE)`` runs at import and assigns nothing: what it does with the value is
+    # not followed, and the tool falls back on every test of the module.
+    assert _readers("_LOOSE: 7.0") is None
+
+
+def test_the_tests_of_a_literal_are_those_that_run_it_the_quickest_first() -> None:
+    literal = _literals()["formula: 10.0"]
+    lines = {
+        "src/toy/a.py": {
+            11: {"test:t.py::slow", "test:t.py::quick[a]", "test:t.py::quick[é]", "collect:u.py"},
+            12: {"test:w.py::test_w"},
+        }
+    }
+    seconds = {
+        "t.py::slow": 2.0,
+        "t.py::quick[a]": 0.1,
+        "t.py::quick[é]": 0.2,
+        "t.py::unaware": 0.01,
+        "u.py::test_u": 1.0,
+        "u.py::test_quick": 0.5,
+        "w.py::test_w": 0.01,
+    }
+    assert mutation.tests_of(literal, lines, {}, {}, seconds, {}) == [
+        # Those that run the line. A case that pytest might not take on the command line
+        # stands for all the cases of its function.
+        "t.py::quick[a]",
+        "t.py::quick",
+        "t.py::slow",
+        # Those of a file that runs the line while it is collected: any of them can use a
+        # value of the file. Not the test of ``t.py`` that does not run the line.
+        "u.py::test_quick",
+        "u.py::test_u",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("where", "expected"),
+    [
+        ("d/v.py", ["d/v.py::Group::test_g", "d/v.py::test_v"]),
+        ("d/v.py::Group", ["d/v.py::Group::test_g"]),
+        ("d", ["d/v.py::Group::test_g", "d/v.py::test_v", "d/x.py::test_x"]),
+        ("", ["d/v.py::Group::test_g", "d/v.py::test_v", "d/x.py::test_x", "da/y.py::test_y"]),
+    ],
+)
+def test_a_fixture_that_tests_share_selects_the_tests_that_can_ask_for_it(
+    where: str, expected: list[str]
+) -> None:
+    # A fixture of a file, of a class, of a directory, and one that every test can ask for.
+    # The line ran while the fixture was set up, for the first test that asked.
+    literal = _literals()["formula: 10.0"]
+    lines = {"src/toy/a.py": {11: {f"shared:{where}"}}}
+    seconds = dict.fromkeys(
+        ["d/v.py::Group::test_g", "d/v.py::test_v", "d/x.py::test_x", "da/y.py::test_y"], 0.1
+    )
+    assert mutation.tests_of(literal, lines, {}, {}, seconds, {}) == expected
+
+
+def test_a_file_that_reads_a_constant_by_its_name_is_tried_whole() -> None:
+    modules = {mutation.module_name(path): path for path in PACKAGE}
+    statements = {path: mutation.find_statements(source, path) for path, source in PACKAGE.items()}
+    tests = {path: mutation.find_statements(source, path) for path, source in TESTS.items()}
+    imports = {
+        path: mutation.find_imports(source, path, modules)
+        for path, source in {**PACKAGE, **TESTS}.items()
+    }
+    literals = {
+        literal.name: literal
+        for literal in mutation.find_literals(PACKAGE["src/toy/a.py"], "src/toy/a.py")
+    }
+    lines = {"src/toy/a.py": {9: {"test:tests/test_first.py::test_first"}}}
+    seconds = {
+        "tests/test_first.py::test_first": 0.1,
+        "tests/test_table.py::test_table": 0.2,
+        "tests/test_table.py::test_more": 0.3,
+        "tests/test_other.py::test_other": 0.1,
+    }
+    assert mutation.tests_of(literals["_RAW: 2.0"], lines, statements, imports, seconds, tests) == [
+        "tests/test_first.py::test_first",
+        "tests/test_table.py::test_table",
+        "tests/test_table.py::test_more",
+    ]
+    # The readers of ``_LOOSE`` cannot be told: every test of a line of its module, and every
+    # file of tests that imports the module.
+    assert mutation.tests_of(
+        literals["_LOOSE: 7.0"], lines, statements, imports, seconds, tests
+    ) == [
+        "tests/test_first.py::test_first",
+        "tests/test_table.py::test_table",
+        "tests/test_table.py::test_more",
+    ]
+
+
+def test_a_file_of_tests_that_reads_signatures_is_tried_whole_for_a_default() -> None:
+    # A test can look at a default without running a line of its function: in the signature.
+    # The default of a field of a class is in the signature of the class.
+    sources = {
+        "tests/test_api.py": (
+            "import inspect\n\n\ndef test_api(thing):\n    assert inspect.signature(thing)\n"
+        ),
+        "tests/test_old.py": (
+            "def test_old(thing):\n    assert thing.__defaults__\n\n\ndef test_more():\n    pass\n"
+        ),
+        "tests/test_values.py": "def test_values(thing):\n    assert thing(1.0) > 0.0\n",
+    }
+    tests = {path: mutation.find_statements(source, path) for path, source in sources.items()}
+    statements = {"src/toy/a.py": mutation.find_statements(SOURCE, "src/toy/a.py")}
+    seconds = {
+        "tests/test_api.py::test_api": 0.3,
+        "tests/test_old.py::test_old": 0.2,
+        "tests/test_old.py::test_more": 0.1,
+        "tests/test_values.py::test_values": 0.05,
+    }
+    runs = {"test:tests/test_values.py::test_values"}
+    lines = {"src/toy/a.py": {11: runs, 13: runs}}
+    literals = _literals()
+    of_signatures = [
+        "tests/test_old.py::test_more",
+        "tests/test_old.py::test_old",
+        "tests/test_api.py::test_api",
+    ]
+    assert mutation.tests_of(literals["formula: 0.83"], lines, statements, {}, seconds, tests) == [
+        "tests/test_values.py::test_values",
+        *of_signatures,
+    ]
+    assert (
+        mutation.tests_of(literals["Pipe: 4.5e-05"], lines, statements, {}, seconds, tests)
+        == of_signatures
+    )
+    # A number of the body of the function is in no signature.
+    assert mutation.tests_of(literals["formula: 10.0"], lines, statements, {}, seconds, tests) == [
+        "tests/test_values.py::test_values"
+    ]
+
+
+# --------------------------------------------------------------------------- #
+# The record
+# --------------------------------------------------------------------------- #
+
+FILE = "src/toy/a.py"
+
+
+def _verdict(name: str, *outcomes: str) -> Verdict:
+    return Verdict(FILE, name, _literals()[name].line, outcomes)
+
+
+def test_the_record_lists_what_no_test_holds_and_is_read_back(tmp_path: Path) -> None:
+    verdicts = [
+        _verdict("formula: 0.83", A_TEST, A_TEST),
+        _verdict("formula: 10.0", A_TEST, NONE),
+        _verdict("_TABLE: 1.5 (2)", REFERENCE_DATA, REFERENCE_DATA),
+        _verdict("Pipe.area: 0.785", NONE, NOT_TRIED),
+    ]
+    record = mutation.updated({}, verdicts, {FILE: list(_literals()), "src/toy/held.py": []})
+    assert record == {
+        FILE: {
+            "formula: 10.0": "10 %: a test, 1 %: none",
+            "_TABLE: 1.5 (2)": "10 %: reference data, 1 %: reference data",
+            "Pipe.area: 0.785": "10 %: none, 1 %: not tried",
+        },
+        "src/toy/held.py": {},
+    }
+    mutation.write_record(tmp_path / "record.json", record)
+    assert mutation.read_record(tmp_path / "record.json") == record
+    assert mutation.read_record(tmp_path / "absent.json") == {}
+
+
+def test_a_run_of_some_constants_keeps_what_the_record_says_of_the_others() -> None:
+    recorded = {
+        FILE: {
+            "formula: 10.0": "10 %: a test, 1 %: none",  # judged again below: held now
+            "_TABLE: 2.5": "10 %: none, 1 %: not tried",  # not judged in this run: kept
+            "formula: 99.0": "10 %: none, 1 %: not tried",  # no longer in the source: dropped
+        },
+        "src/toy/removed.py": {"f: 1.0": "10 %: none, 1 %: not tried"},
+    }
+    verdicts = [
+        _verdict("formula: 10.0", A_TEST, A_TEST),
+        _verdict("formula: 0.83", NONE, NOT_TRIED),
+    ]
+    assert mutation.updated(recorded, verdicts, {FILE: list(_literals())}) == {
+        FILE: {
+            "_TABLE: 2.5": "10 %: none, 1 %: not tried",
+            "formula: 0.83": "10 %: none, 1 %: not tried",
+        }
+    }
+
+
+def test_a_constant_held_less_well_than_the_record_says_is_named() -> None:
+    recorded = {
+        FILE: {
+            "formula: 10.0": "10 %: a test, 1 %: none",
+            "_TABLE: 2.5": "10 %: none, 1 %: not tried",
+            "formula: 99.0": "10 %: none, 1 %: not tried",
+        }
+    }
+    verdicts = [
+        _verdict("formula: 0.83", A_TEST, REFERENCE_DATA),  # was held: worse
+        _verdict("formula: 10.0", NONE, NOT_TRIED),  # the larger change is no longer seen: worse
+        _verdict("_TABLE: 2.5", A_TEST, NONE),  # better
+        _verdict("formula: 0.001", A_TEST, A_TEST),  # held, as before: not named
+    ]
+    worse, better = mutation.compare(verdicts, recorded, {FILE: list(_literals())})
+    assert [text.partition(" (in")[0] for text in worse] == [
+        "src/toy/a.py: formula: 0.83: 10 %: a test, 1 %: reference data",
+        "src/toy/a.py: formula: 10.0: 10 %: none, 1 %: not tried",
+    ]
+    assert better == [
+        "src/toy/a.py: _TABLE: 2.5: 10 %: a test, 1 %: none"
+        " (in the record: 10 %: none, 1 %: not tried)",
+        "src/toy/a.py: formula: 99.0: no longer in the source",
+    ]
+
+
+def test_the_verdicts_of_a_run_are_written_and_read_back(tmp_path: Path) -> None:
+    # A long run is made in parts, and the report from what each part wrote.
+    first = [Verdict(FILE, "formula: 10.0", 11, (A_TEST, NONE), ("tests/t.py::test_a", None))]
+    second = [Verdict(FILE, "_TABLE: 2.5", 4, (NONE, NOT_TRIED))]
+    mutation.write_verdicts(tmp_path / "1.json", first)
+    mutation.write_verdicts(tmp_path / "2.json", second)
+    assert mutation.read_verdicts([tmp_path / "1.json", tmp_path / "2.json"]) == [*second, *first]
+
+
+def test_the_report_counts_each_constant_once() -> None:
+    verdicts = [
+        _verdict("formula: 0.83", A_TEST, A_TEST),
+        _verdict("formula: 10.0", A_TEST, NONE),
+        _verdict("_TABLE: 1.5 (2)", A_TEST, REFERENCE_DATA),
+        _verdict("Pipe.area: 0.785", NONE, NOT_TRIED),
+    ]
+    rows = list(mutation.report(verdicts))
+    assert rows[2] == "| src/toy/a.py | 4 | 1 | 1 | 1 | 1 |"
+    assert rows[-1] == "| All | 4 | 1 | 1 | 1 | 1 |"
+
+
+def test_the_report_of_earlier_runs_checks_the_record_and_writes_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "src/toy").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / FILE).write_text(SOURCE, encoding="utf-8")
+    monkeypatch.setattr(mutation, "ROOT", tmp_path)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    details, summary = tmp_path / "details.json", tmp_path / "summary.md"
+    verdicts = [_verdict("formula: 10.0", A_TEST, NONE), _verdict("formula: 0.83", A_TEST, A_TEST)]
+    mutation.write_verdicts(details, verdicts)
+
+    # No record yet: every constant counts as held, and one is not.
+    assert mutation.main(["--from", str(details), "--check", "--summary", str(summary)]) == 1
+    printed = capsys.readouterr().out
+    assert "### Held less well than the record says: 1" in printed
+    assert "- `src/toy/a.py: formula: 10.0: 10 %: a test, 1 %: none" in printed
+    assert summary.read_text(encoding="utf-8") == printed
+    # Without --check the same finding is a report and not a failure.
+    assert mutation.main(["--from", str(details)]) == 0
+
+    assert mutation.main(["--from", str(details), "--update"]) == 0
+    record = mutation.read_record(tmp_path / mutation.RECORD)
+    assert record == {FILE: {"formula: 10.0": "10 %: a test, 1 %: none"}}
+    assert mutation.main(["--from", str(details), "--check"]) == 0
+    assert "was not tried again" not in capsys.readouterr().out
+    # The report of a run that trusted the record says so.
+    assert mutation.main(["--from", str(details), "--check", "--trust-record"]) == 0
+    assert "was not tried again" in capsys.readouterr().out
+
+
+def test_a_part_of_a_run_is_given_as_a_number_of_a_number() -> None:
+    assert mutation._part("2/4") == (2, 4)
+    for wrong in ("0/4", "5/4"):
+        with pytest.raises(argparse.ArgumentTypeError, match="is not a part"):
+            mutation._part(wrong)
+
+
+# --------------------------------------------------------------------------- #
+# The whole of it, on a project of a few functions
+# --------------------------------------------------------------------------- #
+
+PROJECT = {
+    "src/toy/__init__.py": "",
+    "src/toy/formula.py": textwrap.dedent(
+        """\
+        _SCALE = 2.5
+        _UNUSED = 9.0
+        _PINNED = 1.25
+
+
+        def area(x):
+            return _SCALE * x + 0.5
+
+
+        def volume(x):
+            return 4.0 * x
+
+
+        def never_run(x):
+            return 7.0 * x
+
+
+        def length(x):
+            return 3.0 * x
+
+
+        def weight(x):
+            return 6.0 * x
+
+
+        def height(x):
+            return 8.0 * x
+
+
+        def depth(x):
+            return 5.0 * x
+
+
+        def thickness(x):
+            return 2.0 * x
+
+
+        def width(x, factor=1.5):
+            return factor * x
+        """
+    ),
+    "tests/refdata.py": "AREA_OF_TWO = 5.5\n",
+    "tests/conftest.py": textwrap.dedent(
+        """\
+        import pytest
+
+        from toy.formula import depth
+
+
+        @pytest.fixture(scope="session")
+        def the_depth():
+            return depth(1.0)
+        """
+    ),
+    "tests/test_formula.py": textwrap.dedent(
+        """\
+        import pytest
+
+        from toy.formula import area, volume
+
+
+        def test_area_to_five_per_cent():
+            assert area(2.0) == pytest.approx(5.5, rel=0.05)
+
+
+        def test_volume_is_positive(the_depth):
+            assert volume(2.0) > 0.0
+        """
+    ),
+    "tests/test_reference.py": textwrap.dedent(
+        """\
+        import refdata
+
+        from toy.formula import area
+
+
+        def test_area_is_that_of_the_reference_data():
+            assert area(2.0) == refdata.AREA_OF_TWO
+        """
+    ),
+    # A constant that no function reads, and a test that looks at it.
+    "tests/test_names.py": textwrap.dedent(
+        """\
+        import pytest
+
+        from toy import formula
+
+
+        def test_the_constant_itself():
+            assert formula._PINNED == pytest.approx(1.25, rel=0.05)
+        """
+    ),
+    # A default that no test uses, and a test that looks at it in the signature.
+    "tests/test_signatures.py": textwrap.dedent(
+        """\
+        import inspect
+
+        import pytest
+
+        from toy.formula import width
+
+
+        def test_the_default_of_width():
+            default = inspect.signature(width).parameters["factor"].default
+            assert default == pytest.approx(1.5, rel=0.05)
+        """
+    ),
+    # A value that one test leaves in a name of the module for another: the selection does
+    # not see it, and the run of every test does.
+    "tests/test_state.py": textwrap.dedent(
+        """\
+        import pytest
+
+        from toy.formula import thickness
+
+        STATE = {}
+
+
+        def test_a_fills():
+            STATE["thickness"] = thickness(1.0)
+
+
+        def test_b_reads():
+            assert STATE.get("thickness", 2.0) == pytest.approx(2.0, rel=0.05)
+        """
+    ),
+    # Four values that a test uses and does not compute: one of the collection of the file,
+    # one of a fixture of the module, one of a cache, and one of a fixture of all the tests,
+    # which a test of another file is the first to ask for.
+    "tests/test_shared.py": textwrap.dedent(
+        """\
+        import functools
+
+        import pytest
+
+        from toy.formula import height, length, weight
+
+        LENGTH = length(1.0)
+
+
+        @pytest.fixture(scope="module")
+        def the_weight():
+            return weight(1.0)
+
+
+        @functools.cache
+        def the_height():
+            return height(1.0)
+
+
+        def test_the_first_to_ask(the_weight):
+            assert the_height() > 0.0
+
+
+        def test_length():
+            assert LENGTH == pytest.approx(3.0, rel=0.05)
+
+
+        def test_weight(the_weight):
+            assert the_weight == pytest.approx(6.0, rel=0.05)
+
+
+        def test_height():
+            assert the_height() == pytest.approx(8.0, rel=0.05)
+
+
+        def test_depth(the_depth):
+            assert the_depth == pytest.approx(5.0, rel=0.05)
+        """
+    ),
+}
+
+
+# A test that passes in the project and fails in a copy of it. No constant is its business,
+# and it is not in the directory of the fixture that all the other tests can ask for.
+NOT_IN_A_COPY = "checks/test_place.py"
+PROJECT[NOT_IN_A_COPY] = textwrap.dedent(
+    """\
+    from pathlib import Path
+
+
+    def test_the_project_is_where_it_was_written():
+        assert not Path(__file__).resolve().parent.parent.name.startswith("copy")
+    """
+)
+
+
+@pytest.fixture
+def project(tmp_path: Path) -> Path:
+    for name, content in PROJECT.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(content, encoding="utf-8")
+    return tmp_path
+
+
+TRUTH = {
+    # 2.75 x 2 + 0.5 is 9 % above 5.5 and the first test sees it; 2.525 x 2 + 0.5 is 1 %
+    # above, and only the exact comparison with the reference data does.
+    "_SCALE: 2.5": "10 %: a test, 1 %: reference data",
+    # No function reads this name, so no test is run.
+    "_UNUSED: 9.0": "10 %: none, 1 %: not tried",
+    # 0.55 and 0.505 move the area by less than 1 %.
+    "area: 0.5": "10 %: reference data, 1 %: reference data",
+    # A test runs the line and does not look at the number.
+    "volume: 4.0": "10 %: none, 1 %: not tried",
+    # No test runs the line.
+    "never_run: 7.0": "10 %: none, 1 %: not tried",
+    # The tests that look at these four numbers, to 5 %, do not run their lines: the file
+    # does while it is collected, a fixture of the module does for the first test that asks
+    # for it, that same test fills the cache, and a test of another file is the first to ask
+    # for the fixture of all the tests.
+    "length: 3.0": "10 %: a test, 1 %: none",
+    "weight: 6.0": "10 %: a test, 1 %: none",
+    "height: 8.0": "10 %: a test, 1 %: none",
+    "depth: 5.0": "10 %: a test, 1 %: none",
+    # No function reads this name, and a test looks at it, to 5 %.
+    "_PINNED: 1.25": "10 %: a test, 1 %: none",
+    # One test computes the value and leaves it in a name of its module, and another looks
+    # at it: the selection does not see that (``test_every_test_...`` below).
+    "thickness: 2.0": "10 %: none, 1 %: not tried",
+    # No test runs the function, and a test looks at its default, to 5 %, in the signature.
+    "width: 1.5": "10 %: a test, 1 %: none",
+}
+
+
+def test_the_verdicts_on_a_project_whose_answers_are_known(project: Path) -> None:
+    literals = mutation.find_literals(PROJECT["src/toy/formula.py"], "src/toy/formula.py")
+    verdicts = mutation.run(project, literals, jobs=3, progress=False)
+    assert {verdict.constant: verdict.text for verdict in verdicts} == TRUTH
+    killers = {verdict.constant: verdict.killers for verdict in verdicts}
+    assert killers["_SCALE: 2.5"] == (
+        "tests/test_formula.py::test_area_to_five_per_cent",
+        "tests/test_reference.py::test_area_is_that_of_the_reference_data",
+    )
+    shared = (
+        "length: 3.0",
+        "weight: 6.0",
+        "height: 8.0",
+        "depth: 5.0",
+        "_PINNED: 1.25",
+        "width: 1.5",
+    )
+    assert [killers[name][0] for name in shared] == [
+        "tests/test_shared.py::test_length",
+        "tests/test_shared.py::test_weight",
+        "tests/test_shared.py::test_height",
+        "tests/test_shared.py::test_depth",
+        "tests/test_names.py::test_the_constant_itself",
+        "tests/test_signatures.py::test_the_default_of_width",
+    ]
+    # The project itself is as it was: the changes were made in copies.
+    assert (project / "src/toy/formula.py").read_text(encoding="utf-8") == PROJECT[
+        "src/toy/formula.py"
+    ]
+
+
+def test_a_run_that_trusts_the_record_tries_only_what_can_have_got_worse(project: Path) -> None:
+    file = "src/toy/formula.py"
+    literals = mutation.find_literals(PROJECT[file], file)
+    record = {
+        file: {
+            # Less than the tests do: what the record says no test notices is not tried, and
+            # what it says only the reference data notice is tried on those tests alone.
+            "_SCALE: 2.5": "10 %: reference data, 1 %: none",
+            "length: 3.0": "10 %: none, 1 %: not tried",
+            # As the tests do: the tests against the reference data are run, and no other.
+            "area: 0.5": "10 %: reference data, 1 %: reference data",
+            # More than the tests do: found out.
+            "never_run: 7.0": "10 %: reference data, 1 %: reference data",
+            "weight: 6.0": "10 %: a test, 1 %: reference data",
+            "_UNUSED: 9.0": "10 %: none, 1 %: not tried",
+            "height: 8.0": "10 %: a test, 1 %: none",
+            "depth: 5.0": "10 %: a test, 1 %: none",
+            "_PINNED: 1.25": "10 %: a test, 1 %: none",
+            "thickness: 2.0": "10 %: none, 1 %: not tried",
+            "width: 1.5": "10 %: a test, 1 %: none",
+        }
+        # "volume: 4.0" is not listed, which says that a test holds it at both sizes.
+    }
+    verdicts = mutation.run(project, literals, jobs=3, progress=False, trusted=record)
+    assert {verdict.constant: verdict.text for verdict in verdicts} == {
+        **TRUTH,
+        "_SCALE: 2.5": "10 %: reference data, 1 %: none",
+        "length: 3.0": "10 %: none, 1 %: not tried",
+    }
+    existing = {file: [literal.name for literal in literals]}
+    worse, better = mutation.compare(verdicts, record, existing)
+    assert [text.partition(": 10 %")[0] for text in worse] == [
+        f"{file}: volume: 4.0",
+        f"{file}: never_run: 7.0",
+        f"{file}: weight: 6.0",
+    ]
+    assert better == []
+
+
+def test_tests_that_gave_no_result_are_run_again_alone(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The copies work together, and the limit comes from a run alone: slow is not a verdict."""
+    file = "src/toy/formula.py"
+    literals = mutation.find_literals(PROJECT[file], file)
+    really_fails = mutation.fails
+    slow = itertools.count()
+
+    def fails_when_the_machine_is_busy(
+        tree: Path, tests: Sequence[str], timeout: float
+    ) -> str | None:
+        changed = (tree / file).read_text(encoding="utf-8") != PROJECT[file]
+        if tests and changed and next(slow) < 6:
+            return f"{mutation.NO_RESULT} {timeout:.0f} s"
+        return really_fails(tree, tests, timeout)
+
+    monkeypatch.setattr(mutation, "fails", fails_when_the_machine_is_busy)
+    verdicts = mutation.run(project, literals, jobs=3, progress=False)
+    assert next(slow) > 6  # the first six runs of tests on a change gave no result
+    assert {verdict.constant: verdict.text for verdict in verdicts} == TRUTH
+    assert not any(verdict.unfinished for verdict in verdicts)
+
+
+def test_tests_that_do_not_end_twice_count_as_a_test_that_notices(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    file = "src/toy/formula.py"
+    literals = mutation.find_literals(PROJECT[file], file)
+    really_fails = mutation.fails
+    tried: list[float] = []
+
+    def fails_unless_it_loops(tree: Path, tests: Sequence[str], timeout: float) -> str | None:
+        # As if 4.4 in place of 4.0 kept ``volume`` from returning.
+        if tests and "return 4.4 * x" in (tree / file).read_text(encoding="utf-8"):
+            tried.append(timeout)
+            return f"{mutation.NO_RESULT} {timeout:.0f} s"
+        return really_fails(tree, tests, timeout)
+
+    monkeypatch.setattr(mutation, "fails", fails_unless_it_loops)
+    verdicts = mutation.run(project, literals, jobs=3, progress=False)
+    assert len(tried) == 2  # with the other copies at work, and alone
+    assert {verdict.constant: verdict.text for verdict in verdicts} == {
+        **TRUTH,
+        "volume: 4.0": "10 %: a test, 1 %: none",
+    }
+    assert [verdict.constant for verdict in verdicts if verdict.unfinished] == ["volume: 4.0"]
+
+
+def test_the_report_names_the_changes_whose_tests_did_not_end(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "src/toy").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / FILE).write_text(SOURCE, encoding="utf-8")
+    monkeypatch.setattr(mutation, "ROOT", tmp_path)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    details = tmp_path / "details.json"
+    line = _literals()["formula: 10.0"].line
+    ended = Verdict(FILE, "formula: 0.83", line, (A_TEST, A_TEST), ("tests/t.py::test_a",) * 2)
+    did_not = Verdict(FILE, "formula: 10.0", line, (A_TEST, NONE), ("no result in 60 s", None))
+    assert (ended.unfinished, did_not.unfinished) == (False, True)
+
+    mutation.write_verdicts(details, [ended])
+    assert mutation.main(["--from", str(details)]) == 0
+    assert "did not end" not in capsys.readouterr().out
+    mutation.write_verdicts(details, [ended, did_not])
+    assert mutation.main(["--from", str(details)]) == 0
+    printed = capsys.readouterr().out
+    assert "### The tests did not end: 1" in printed
+    assert "- `src/toy/a.py: formula: 10.0`" in printed
+
+
+def test_every_test_finds_what_the_selection_does_not_see(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    literals = mutation.find_literals(PROJECT["src/toy/formula.py"], "src/toy/formula.py")
+    verdicts = mutation.run(project, literals, jobs=3, progress=False, every_test=True)
+    assert {verdict.constant: verdict.text for verdict in verdicts} == {
+        **TRUTH,
+        "thickness: 2.0": "10 %: a test, 1 %: none",
+    }
+    # A test that cannot pass in a copy of the project is left out, and said to be.
+    said = capsys.readouterr().err
+    assert f"left out: {NOT_IN_A_COPY}::test_the_project_is_where_it_was_written" in said

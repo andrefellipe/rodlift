@@ -1679,6 +1679,7 @@ crosscheck = [
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 dev = [
+    { name = "coverage" },
     { name = "hypothesis" },
     { name = "mike" },
     { name = "mkdocs-material" },
@@ -1701,6 +1702,7 @@ lint = [
     { name = "ruff" },
 ]
 test = [
+    { name = "coverage" },
     { name = "hypothesis" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -1718,6 +1720,7 @@ crosscheck = [
     { name = "scipy", specifier = ">=1.11" },
 ]
 dev = [
+    { name = "coverage", specifier = ">=7.5" },
     { name = "hypothesis", specifier = ">=6.120" },
     { name = "mike", specifier = ">=2.1" },
     { name = "mkdocs-material", specifier = ">=9.5" },
@@ -1740,6 +1743,7 @@ lint = [
     { name = "ruff", specifier = ">=0.8" },
 ]
 test = [
+    { name = "coverage", specifier = ">=7.5" },
     { name = "hypothesis", specifier = ">=6.120" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-cov", specifier = ">=6.0" },

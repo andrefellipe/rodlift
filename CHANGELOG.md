@@ -35,6 +35,34 @@ All notable changes to this project are documented here. The format follows
   which rodlift and fluids follow different rules of Beggs & Brill, and the methods for
   which no package was found (Hagedorn & Brown among them). Run the comparisons with
   `uv run --group crosscheck pytest tests/crosscheck`.
+- **What the tests would notice** (#98). A test that runs a correlation does not always
+  look at its numbers. Every constant of the fluid properties and of the flow
+  correlations, 3,165 numbers of equations and points of digitised charts, was changed
+  by 10 % and by 1 %, one at a time, to see whether a test fails. 803 are held by a
+  test that anyone can check against its source (a published example, an identity, a
+  property, another package); 1,615 more by the reference data only; and for 747 no
+  test fails at one of the two sizes, most of them points of a chart where no test
+  looks. The *Verification* page has the numbers by module under *Constants that the
+  tests hold*. No result of rodlift changes.
+- **Worked examples of fluid properties** (#98). Thirty-five tests from Brill & Mukherjee
+  (1999), Appendix B, and Brill & Beggs (1991), Chapter 2: Example B.1 step by step, the
+  equations of Glasø, of Kartoatmodjo & Schmidt and of Beal as the monograph prints them,
+  its table of the critical properties of nitrogen, carbon dioxide and hydrogen sulfide,
+  and Examples 2.1 and 2.3 to 2.7. They hold 27 constants that only the reference data
+  held, or no test. The *Verification* page says where an example and rodlift differ,
+  and why: the constants that the monograph rounds (Kartoatmodjo & Schmidt, 0.08 % at
+  most), and the pseudo-critical pressure of a sour gas, which Example 2.5 reads for the
+  gravity of the whole gas and rodlift mixes from its components (z = 0.795 for 0.788).
+
+### Internal
+
+- **Mutation testing of the constants** (#98). `tests/mutation.py` changes each constant
+  of `rodlift.pvt` and of `rodlift.flow.correlations` in a copy of the project and runs
+  the tests that can notice it; `tests/mutation_record.json` lists the constants that no
+  test holds. The *Mutation* workflow repeats the run every week and fails when a
+  constant is held less well than the record says. `coverage` is named in the `test`
+  group, and the tests have a Hypothesis profile `mutation` with fixed examples.
+  *Tests* in `CONTRIBUTING.md` says how to run the tool on one module.
 
 ## [0.6.0] - 2026-12-05
 

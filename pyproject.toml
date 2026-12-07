@@ -47,7 +47,8 @@ Issues = "https://github.com/andrefellipe/rodlift/issues"
 Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-test = ["pytest>=8.3", "pytest-cov>=6.0", "hypothesis>=6.120"]
+# coverage comes with pytest-cov, and is named because tests/mutation.py reads its data.
+test = ["pytest>=8.3", "pytest-cov>=6.0", "coverage>=7.5", "hypothesis>=6.120"]
 lint = ["ruff>=0.8", "mypy>=1.13"]
 docs = ["mkdocs-material>=9.5", "mkdocstrings[python]>=0.27", "mkdocs-static-i18n>=1.3", "mike>=2.1"]
 # Open-source packages that have some of the same published methods: the tests of

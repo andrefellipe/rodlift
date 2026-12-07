@@ -68,6 +68,7 @@ edit it.
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `tests/crosscheck/` | Comparisons with other open-source packages (see [Tests](#tests)) |
+| `tests/mutation.py`, `tests/mutation_contexts.py`, `tests/mutation_record.json` | The check that the tests notice a changed constant, its plugin for pytest, and the constants that the tests do not hold (see [Tests](#tests)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
@@ -185,6 +186,34 @@ states that it leaves out, and explains every difference that is not rounding, i
 test and under *Public cross-checks* on the verification page. A new package joins the
 group only under a permissive licence (MIT, BSD, Apache), and after its source has been
 read: it runs on the machine of everyone who runs these tests.
+
+**Mutation testing.** A test that runs a line does not always look at its numbers.
+`tests/mutation.py` changes every constant of `rodlift.pvt` and of
+`rodlift.flow.correlations`, one at a time, by 10 % and by 1 %, and runs the tests that
+can notice it: those that run the constant, those that use a value which their file or a
+shared fixture computed with it, and those of a file of tests that reads it by its name.
+A constant is *held* when a test fails at both sizes, and that test is not one against
+the reference data. The constants that are not held are listed in
+`tests/mutation_record.json`, each with what happened: `a test`, `reference data` (only a
+test against `tests/reference/` fails) or `none`. A change can keep a loop from ending:
+tests that give no result in four times their usual time are run again with nothing else
+at work, and when they do not end then either the change counts as one that a test
+notices, and the report names it. When you add a constant, or change the tests of a
+correlation, run the tool on that module:
+
+```bash
+uv run --group crosscheck python tests/mutation.py --only pvt/gas.py --check
+```
+
+It fails when a constant is held less well than the record says, and names it. Add the
+test that is missing: a published example that would be wrong with the constant 1 % off
+holds it best. Where there is no such example, say so in the pull request and write the
+record again, with `--update` in place of `--check`. The record is not edited by hand.
+One module takes minutes: four for `pvt/gas.py` and twelve for `pvt/oil.py`, the largest,
+with fourteen processes. All of them take ten hours of processor time. The *Mutation*
+workflow looks only for what got worse, with `--trust-record`: a change that the record
+says no test notices is not tried again, which leaves a little more than one hour (see
+[Continuous integration](#continuous-integration)).
 
 Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
 you expect with `pytest.warns`, and silence only those you have checked.
@@ -333,6 +362,16 @@ Every pull request runs:
 | `build` | Building the sdist and the wheel |
 | `codecov/patch` | Coverage of the changed lines |
 | `all-green` | Passes only when all the jobs above passed; required to merge |
+
+The *Mutation* workflow is not part of a pull request. Once a week, and in a pull request
+that changes `tests/mutation.py`, its plugin, its record or the workflow, its four
+`constants` jobs change the constants of the fluid properties and of the flow
+correlations, and its `record` job fails when a constant is held less well than
+`tests/mutation_record.json` says (see [Tests](#tests)). The summary of that job has the
+table by module, and its artifact the verdict on every constant. Those runs trust the
+record for what no test notices. A run on request (*Run workflow* on the page of the
+workflow) tries every change, and its artifact is what the record is written from when
+the tests have come to hold more: `python tests/mutation.py --from mutation.json --update`.
 
 GitHub's macOS runners are scarce, so all macOS versions share one runner. If a job fails with *"The job was
 not acquired by Runner"*, or is cancelled before any step runs, it is a capacity

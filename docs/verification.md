@@ -192,12 +192,103 @@ Not compared:
   Beggs & Robinson and of Lee et al., and the Lockhart & Martinelli of fluids (Chisholm's
   constants, where rodlift has fits of the original curves).
 
+## Constants that the tests hold
+
+A test that runs a correlation does not always look at its numbers. To find out which
+numbers the tests look at, every constant of the fluid properties (`rodlift.pvt`) and of
+the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, by 10 %
+and then by 1 %, and the tests were run on each change
+([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
+The constants are the numbers of the equations and the points of the digitised charts,
+3,165 in all. For each of them the run says what notices the change:
+
+- **a test** that anyone can check against its source: a published example, an identity
+  or a limit, a property, a comparison with another package
+  ([Public cross-checks](#public-cross-checks));
+- **the reference data only**: no such test fails, and a comparison with the reference
+  data does ([Validation](validation.md)). The constant is guarded against a slip, by
+  numbers whose source is not public;
+- **no test**: every test passes with the constant changed.
+
+A constant is *held* when a test of the first kind fails at both sizes.
+
+| Module | Constants | Held by a test | By the reference data only | By no test at 1 % | By no test at 10 % |
+|---|---:|---:|---:|---:|---:|
+| `pvt/black_oil.py` | 30 | 22 | 0 | 0 | 8 |
+| `pvt/gas.py` | 79 | 74 | 0 | 2 | 3 |
+| `pvt/liquid.py` | 91 | 54 | 32 | 3 | 2 |
+| `pvt/oil.py` | 693 | 321 | 188 | 58 | 126 |
+| `pvt/water.py` | 133 | 47 | 82 | 0 | 4 |
+| **Fluid properties** | 1,026 | 518 | 302 | 63 | 143 |
+| `flow/correlations/__init__.py` | 11 | 10 | 0 | 0 | 1 |
+| `flow/correlations/_common.py` | 26 | 8 | 16 | 1 | 1 |
+| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 5 | 24 | 3 | 10 |
+| `flow/correlations/beggs_brill.py` | 75 | 61 | 4 | 6 | 4 |
+| `flow/correlations/chierici.py` | 34 | 2 | 22 | 2 | 8 |
+| `flow/correlations/dukler.py` | 16 | 16 | 0 | 0 | 0 |
+| `flow/correlations/duns_ros.py` | 619 | 7 | 391 | 43 | 178 |
+| `flow/correlations/eaton.py` | 84 | 24 | 58 | 1 | 1 |
+| `flow/correlations/guzhov.py` | 88 | 9 | 73 | 0 | 6 |
+| `flow/correlations/hagedorn_brown.py` | 172 | 61 | 110 | 1 | 0 |
+| `flow/correlations/hasan_kabir.py` | 58 | 26 | 21 | 10 | 1 |
+| `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 15 | 5 | 0 |
+| `flow/correlations/mukherjee_brill.py` | 84 | 9 | 47 | 11 | 17 |
+| `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
+| `flow/correlations/olujic.py` | 67 | 3 | 54 | 2 | 8 |
+| `flow/correlations/orkiszewski.py` | 203 | 10 | 133 | 5 | 55 |
+| `flow/correlations/pearson.py` | 252 | 11 | 149 | 10 | 82 |
+| `flow/correlations/poettmann_carpenter.py` | 200 | 2 | 172 | 7 | 19 |
+| `flow/correlations/yocum.py` | 71 | 4 | 24 | 1 | 42 |
+| **Flow correlations** | 2,139 | 285 | 1,313 | 108 | 433 |
+| **All** | 3,165 | 803 | 1,615 | 171 | 576 |
+
+About a quarter of the constants are held by a test: half of those of the fluid
+properties and about one in eight of those of the flow correlations. Half of all the
+constants are held by the reference data only. Two constants in three (2,046) are in
+tables of eight numbers or more, which are the digitised charts and the tables of
+coefficients, and there the tests look least: one in ten is held (205), and 572 can be
+changed at one of the two sizes without a test failing. A test reads a chart at a few
+points, and a point away from them moves unseen. Most of the constants that no test
+notices are in the method of Duns & Ros, which is mostly charts (221 of the 619
+numbers of its module), in Trube's charts of oil compressibility (129), in the S
+columns of Griffith et al. (`pearson`, 64) and in the C₂ chart of Griffith & Wallis
+(`orkiszewski`, 51). Of the other 1,119 constants, which are the numbers of the
+equations, 598 are held.
+
+The table is that of the run made for version 0.7.0. The list of the constants that are
+not held is
+[`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
+A constant in it is not known to be wrong: nothing that is public would show it if it
+were. The run is repeated every week, and fails when a constant is held less well than
+the list says, so that a new constant arrives with a test that holds it
+([Tests](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#tests) in the
+contributing guide). The summary of that run has the table of the day.
+
+What the measure does not say:
+
+- **Whether the number is the published one.** A constant that is held is one that a
+  test would notice at 1 %. That the test has the right number is the matter of the
+  tables above.
+- **Other kinds of error.** One number is multiplied by a factor. The run does not
+  exchange two numbers, change a sign, or change a whole number such as an exponent
+  written as `2`.
+- **Every way a test can depend on a number.** Running every test on every change would
+  take more than a hundred hours of processor time, so the run tries the tests that can
+  notice a change: those that run the constant, those that use a value which their file
+  or a shared fixture computed with it, and those of a file of tests that reads it by
+  its name. For one constant in thirty, every test was run on every change: the
+  verdicts were the same.
+
 ## Confirmed
 
 Checked against Brill & Mukherjee (1999), *Multiphase Flow in Wells*, SPE Monograph 17,
 which reproduces the original equations, Brill & Beggs (1991), *Two-Phase Flow in Pipes*,
 or the original publication. Eighteen worked examples from the two books are part of the
 test suite (`tests/flow/test_published_examples.py`).
+
+The worked examples of fluid properties of the two books are tests as well: Example B.1
+of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
+(`tests/pvt/test_pvt_published_examples.py`).
 
 | Item | Source checked |
 |---|---|
