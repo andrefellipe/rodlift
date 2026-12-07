@@ -14,11 +14,21 @@ specific gravity relative to pure water.
 | compressibility | 1/Pa | 1/psi |
 | density | kg/m³ | lbm/ft³ |
 | surface tension | N/m | dyn/cm |
+| length, diameter | m | ft, in |
+| force, load | N | lbf |
+| torque | N·m | in·lbf |
+| liquid rate | m³/s | m³/d, bbl/d |
+| gas rate at standard conditions | m³/s | m³/d, scf/d |
 
 Standard conditions are 14.696 psia (101 325 Pa) and 60 °F (288.71 K).
 
 Use the converters in [`rodlift.units`](api/units.md), for example
-`units.psi_to_pa`, `units.degf_to_k` and `units.scf_per_stb_to_m3_per_m3`.
+`units.psi_to_pa`, `units.degf_to_k`, `units.lbf_to_n` and
+`units.bbl_per_day_to_m3_per_s`. Each factor is also a constant of the module, the value
+of one unit in SI (`units.PSI`, `units.INCH`, `units.LBF`, `units.IN_LBF`,
+`units.M3_PER_DAY`, `units.BBL_PER_DAY` and others): multiply by it to go to SI and
+divide by it to come back, as in `150 * units.BBL_PER_DAY` and
+`rate / units.M3_PER_DAY`.
 
 ## Names of arguments and results
 

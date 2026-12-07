@@ -235,6 +235,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Chawla method: two-phase parameter and its definitions, ε chart (re-digitised), holdup chart, validity limits | Chawla (1968), *Forsch. Ing.-Wes.* 34, Bild 12; Chawla (1969), *Chem.-Ing.-Tech.* 41, Abb. 1 |
 | Griffith & Wallis Taylor-bubble coefficient C₁ (chart scale) and bubble slip velocity | Griffith & Wallis (1961) |
 | Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
+| Factors of `rodlift.units` for force, torque and rates: the pound-force (with its exact value), the pound-force inch and foot, the psi, the barrel of 42 US gallons a day and the cubic foot a second, to the seven digits printed | NIST SP 811 (2008), Appendix B.8 |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
 
 ## Differences found
