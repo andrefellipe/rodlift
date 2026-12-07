@@ -8,7 +8,10 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
-        args: ["--maxkb=1024"]
+        # Every file, and not only one that a commit adds: so that the CI checks them too.
+        args: ["--maxkb=1024", "--enforce-all"]
+        # The two sets of reference data that are larger.
+        exclude: ^tests/reference/(rodpump/dynamometer|traverse/gradient_traverse)\.json$
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
     hooks:
