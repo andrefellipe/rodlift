@@ -1148,6 +1148,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-cross-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public cross-checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#confirmed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1330,6 +1341,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#public-cross-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public cross-checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#confirmed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1406,7 +1428,8 @@ of them concerns a default method; they are listed with their possible effect un
   or charts have not been checked against a publication.</li>
 </ul>
 <p>Every method is also checked against the reference implementation
-(<a href="../validation/">Validation</a>).</p>
+(<a href="../validation/">Validation</a>). Those that another open-source package has in the same
+form are compared with that package as well (<a href="#public-cross-checks">Public cross-checks</a>).</p>
 <h3 id="pressure-gradient-correlations">Pressure-gradient correlations<a class="headerlink" href="#pressure-gradient-correlations" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1750,6 +1773,161 @@ of them concerns a default method; they are listed with their possible effect un
 </tr>
 </tbody>
 </table>
+<h2 id="public-cross-checks">Public cross-checks<a class="headerlink" href="#public-cross-checks" title="Permanent link">&para;</a></h2>
+<p>The reference implementation is not public. Where another open-source package has a
+method in the same form, the tests of
+<a href="https://github.com/andrefellipe/rodlift/tree/main/tests/crosscheck"><code>tests/crosscheck/</code></a>
+compare rodlift with it, on random states over the ranges that each test names. Anyone
+can run them:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>crosscheck<span class="w"> </span>pytest<span class="w"> </span>tests/crosscheck
+</code></pre></div>
+<p>The packages are <a href="https://github.com/CalebBell/fluids">fluids</a> (MIT licence),
+<a href="https://github.com/unifloc/neftpy">neftpy</a> (BSD 3-Clause) and
+<a href="https://pypi.org/project/petropt/">petropt</a> (MIT), in the versions of <code>uv.lock</code>: 1.3.1,
+0.2 and 1.0.1 when the checks were written. They are the work of other authors. Only
+packages under a permissive licence are used.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>In rodlift</th>
+<th>Compared with</th>
+<th>Largest relative difference that the test accepts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Friction factor: Colebrook's equation, above a Reynolds number of 2100 and below a relative roughness of 0.05</td>
+<td><code>moody_friction_factor</code></td>
+<td>fluids: <code>friction_factor</code> (Clamond's iteration) and <code>Colebrook</code> (a closed form, or a search on the equation where that form overflows)</td>
+<td>10⁻¹² and 10⁻¹⁰</td>
+</tr>
+<tr>
+<td>Beggs &amp; Brill, pressure gradient in a horizontal pipe: the revised map of flow patterns, the holdup of each pattern and of the transition, the two-phase friction factor, the acceleration</td>
+<td><code>pressure_gradient(method="beggs_brill_palmer")</code></td>
+<td>fluids: <code>Beggs_Brill</code></td>
+<td>10⁻¹⁰</td>
+</tr>
+<tr>
+<td>Beggs &amp; Brill, liquid holdup in an inclined pipe, uphill and downhill: the inclination factor</td>
+<td>The same, its holdup divided by the factor of Payne et al.</td>
+<td>fluids: <code>Beggs_Brill</code>, the holdup taken from two of its pressure drops in laminar flow</td>
+<td>0.001 in the holdup: two printed constants (below)</td>
+</tr>
+<tr>
+<td>z-factor of Dranchuk &amp; Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30</td>
+<td><code>z_factor_dranchuk_abou_kassem</code></td>
+<td>neftpy: <code>unf_zfactor_DAK</code> (bisection in z); petropt: <code>dranchuk_z_factor</code> (Newton's method in the density)</td>
+<td>10⁻⁹</td>
+</tr>
+<tr>
+<td>Gas density at a given z-factor</td>
+<td><code>gas_density</code></td>
+<td>neftpy: <code>unf_rho_gas_z_kgm3</code></td>
+<td>10⁻⁹, at the same molar mass (below)</td>
+</tr>
+<tr>
+<td>Gas viscosity of Lee, Gonzalez &amp; Eakin</td>
+<td><code>gas_viscosity_lee</code></td>
+<td>neftpy: <code>unf_mu_gas_Lee_z_cP</code></td>
+<td>10⁻⁸, at the same molar mass</td>
+</tr>
+<tr>
+<td>Bubble point of Glasø, and the solution gas-oil ratio as its inverse</td>
+<td><code>bubble_point_pressure</code>, <code>solution_gor</code></td>
+<td>neftpy: <code>unf_pb_Glaso_MPaa</code></td>
+<td>10⁻¹⁰ and 10⁻⁹</td>
+</tr>
+<tr>
+<td>Bubble point of Standing, above 14.7 psia</td>
+<td><code>bubble_point_pressure</code></td>
+<td>petropt: <code>standing_bubble_point</code></td>
+<td>10⁻¹⁰</td>
+</tr>
+<tr>
+<td>Solution gas-oil ratio of Standing</td>
+<td><code>solution_gor</code></td>
+<td>petropt: <code>standing_bubble_point</code>, which gives back the pressure, and <code>standing_rs</code></td>
+<td>10⁻¹⁰, and 1.5 × 10⁻⁴: a rounded exponent (below)</td>
+</tr>
+<tr>
+<td>Oil formation volume factor of Standing and of Glasø</td>
+<td><code>saturated_oil_fvf</code></td>
+<td>neftpy: <code>unf_bo_saturated_Standing_m3m3</code>, <code>unf_bo_saturated_Glaso_m3m3</code></td>
+<td>10⁻¹²</td>
+</tr>
+<tr>
+<td>Oil compressibility of Vazquez &amp; Beggs</td>
+<td><code>oil_compressibility</code></td>
+<td>neftpy: <code>unf_compressibility_oil_VB_1Mpa</code></td>
+<td>10⁻⁹</td>
+</tr>
+<tr>
+<td>Oil viscosity of Beggs &amp; Robinson, without gas and with it</td>
+<td><code>dead_oil_viscosity</code>, <code>live_oil_viscosity</code></td>
+<td>neftpy: <code>unf_viscosity_deadoil_Beggs_cP</code>, <code>unf_viscosity_saturatedoil_Beggs_cP</code></td>
+<td>10⁻¹⁰</td>
+</tr>
+<tr>
+<td>Oil viscosity above the bubble point, Vazquez &amp; Beggs, up to three times the bubble point</td>
+<td><code>undersaturated_oil_viscosity</code></td>
+<td>neftpy: <code>unf_viscosity_undersaturatedoil_VB_cP</code></td>
+<td>5 × 10⁻⁵: rounded constants (below)</td>
+</tr>
+</tbody>
+</table>
+<p>Where a difference is not that of rounding, or a test leaves some flows out, the two
+packages follow different rules:</p>
+<ul>
+<li><strong>Two printed constants of Beggs &amp; Brill.</strong> rodlift has 0.333 in the inclination factor
+  and 1.938 in the liquid velocity number, as Brill &amp; Mukherjee (1999) print them
+  (Eq. 4.116 and p. 30). fluids has one third and the value that follows from the units,
+  1.93773. As printed, the two constants move the holdups that the test compares by up
+  to 0.00054 and 0.00033. With the values of fluids put into a copy of rodlift, the
+  holdups of 74,000 random inclined flows agreed with those of fluids to 4 × 10⁻¹³.</li>
+<li><strong>Holdup factors of Payne et al.</strong> <code>beggs_brill_palmer</code> multiplies the holdup of an
+  inclined pipe by 0.924 uphill, where it does not take it below the no-slip holdup, and
+  by 0.685 downhill. fluids does not: the holdups are compared before the factor, and the
+  pressure gradients in a horizontal pipe, which has no factor.</li>
+<li><strong>A holdup above 1.</strong> In a slow flow with much liquid the holdup equations of Beggs &amp;
+  Brill give more than 1 for a horizontal pipe. rodlift holds the holdup at 1, and fluids
+  goes on with the value. These flows are left out.</li>
+<li><strong>Laminar flow.</strong> The friction factor is 64/Re up to a Reynolds number of 2100 in
+  rodlift and of 2040 in fluids. Flows between the two are left out.</li>
+<li><strong>Critical flow.</strong> rodlift holds the kinetic-energy group of Beggs &amp; Brill at 0.95 and
+  reports critical flow; fluids has no such limit. These flows are left out.</li>
+<li><strong>Two limits that overlap.</strong> For a no-slip holdup of 0.0100 to 0.0101 at a Froude
+  number near 79, the published limits of the transition and of the distributed pattern
+  both hold. rodlift takes the distributed pattern there and fluids the transition, and
+  the pressure gradients were 7 % apart in the one flow of a trial that fell there. These
+  flows are left out.</li>
+<li><strong>One phase.</strong> With a no-slip holdup of 0.001 or less, or of 0.999 or more, rodlift
+  takes the flow as that of one phase, whatever the method. These flows are left out.</li>
+<li><strong>The molar mass of air.</strong> 28.97 g/mol in rodlift and 28.966 in neftpy: 0.014 % in the
+  density of a gas of the same specific gravity. The gas density and viscosity are
+  compared at the same molar mass.</li>
+<li><strong>The exponent of Standing's solution gas-oil ratio.</strong> The correlation is written for
+  the bubble point, with the gas-oil ratio to the power 0.83. rodlift inverts it with the
+  power 1/0.83 = 1.204819, and petropt with 1.2048: its ratio is lower by up to 0.014 %.</li>
+<li><strong>The exponent of Vazquez &amp; Beggs' viscosity.</strong> rodlift has it as
+  <code>2.6 p^1.187 10^(−3.9e-5 p − 5)</code> and neftpy as <code>2.6 p^1.187 exp(−11.513 − 8.98e-5 p)</code>,
+  with p in psia: one expression with its constants rounded in two ways, up to 0.0075 %
+  apart, which is 0.0044 % of the viscosity at three times the bubble point.</li>
+</ul>
+<p>Not compared:</p>
+<ul>
+<li><strong>Hagedorn &amp; Brown.</strong> No package under a permissive licence was found that has the
+  method in working order.</li>
+<li><strong><code>beggs_brill</code>.</strong> fluids has the revised map of flow patterns and the friction factor
+  of the pipe as it is, which are those of <code>beggs_brill_palmer</code>; the original map and the
+  smooth-pipe friction factor of <code>beggs_brill</code> have no counterpart in it.</li>
+<li><strong>Other forms of a correlation.</strong> Standing's oil formation volume factor in petropt
+  (another published form of it), Standing's bubble point and solution gas-oil ratio in
+  neftpy (restated in metric units, with rounded constants), its pseudo-critical
+  properties (rounded: 1.6 % in the pressure), its second forms of the viscosities of
+  Beggs &amp; Robinson and of Lee et al., and the Lockhart &amp; Martinelli of fluids (Chisholm's
+  constants, where rodlift has fits of the original curves).</li>
+</ul>
 <h2 id="confirmed">Confirmed<a class="headerlink" href="#confirmed" title="Permanent link">&para;</a></h2>
 <p>Checked against Brill &amp; Mukherjee (1999), <em>Multiphase Flow in Wells</em>, SPE Monograph 17,
 which reproduces the original equations, Brill &amp; Beggs (1991), <em>Two-Phase Flow in Pipes</em>,

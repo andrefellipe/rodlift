@@ -1082,6 +1082,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#outros-pacotes-de-codigo-aberto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outros pacotes de código aberto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#invariantes-fisicos" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1241,6 +1252,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#outros-pacotes-de-codigo-aberto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outros pacotes de código aberto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#invariantes-fisicos" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1392,6 +1414,20 @@ de testes; a <a href="../verification/">página de verificação</a> os lista m�
   de superfície e de fundo previstas) e os Exemplos 4.5 e 4.6, da API RP 11L
   (<code>tests/rodpump/test_rodpump_published_examples.py</code>).</li>
 </ul>
+<h2 id="outros-pacotes-de-codigo-aberto">Outros pacotes de código aberto<a class="headerlink" href="#outros-pacotes-de-codigo-aberto" title="Permanent link">&para;</a></h2>
+<p>Onde outro pacote de código aberto tem um método na mesma forma, o rodlift é comparado
+com ele: o fator de atrito e o método de Beggs &amp; Brill com o
+<a href="https://github.com/CalebBell/fluids">fluids</a>; o fator z e correlações das propriedades
+do gás e do óleo com o <a href="https://github.com/unifloc/neftpy">neftpy</a> e o
+<a href="https://pypi.org/project/petropt/">petropt</a>. Ao contrário dos dados de referência,
+essas verificações não dependem de nada que não seja público, e qualquer pessoa pode
+executá-las:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>crosscheck<span class="w"> </span>pytest<span class="w"> </span>tests/crosscheck
+</code></pre></div>
+<p>A maioria concorda em oito dígitos ou mais. Onde dois pacotes não concordam, a razão é
+conhecida e está escrita: uma constante que um deles arredonda, um limite que só um
+deles aplica. A <a href="../verification/#public-cross-checks">página de verificação</a> traz a
+tabela, as razões e os métodos para os quais nenhum pacote foi encontrado.</p>
 <h2 id="invariantes-fisicos">Invariantes físicos<a class="headerlink" href="#invariantes-fisicos" title="Permanent link">&para;</a></h2>
 <p>Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que</p>
 <ul>

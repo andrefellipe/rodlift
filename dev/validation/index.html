@@ -1080,6 +1080,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-open-source-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other open-source packages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#physical-invariants" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1239,6 +1250,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-open-source-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other open-source packages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#physical-invariants" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1390,6 +1412,19 @@ test suite; the <a href="../verification/">verification page</a> lists them meth
   surface and pump cards) and the API RP 11L Examples 4.5 and 4.6
   (<code>tests/rodpump/test_rodpump_published_examples.py</code>).</li>
 </ul>
+<h2 id="other-open-source-packages">Other open-source packages<a class="headerlink" href="#other-open-source-packages" title="Permanent link">&para;</a></h2>
+<p>Where another open-source package has a method in the same form, rodlift is compared
+with it: the friction factor and the method of Beggs &amp; Brill with
+<a href="https://github.com/CalebBell/fluids">fluids</a>, the z-factor and correlations of the
+properties of gas and oil with <a href="https://github.com/unifloc/neftpy">neftpy</a> and
+<a href="https://pypi.org/project/petropt/">petropt</a>. Unlike the reference data, these checks
+need nothing that is not public, and anyone can run them:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>crosscheck<span class="w"> </span>pytest<span class="w"> </span>tests/crosscheck
+</code></pre></div>
+<p>Most of them agree to eight digits or more. Where two packages do not, the reason is
+known and written down: a constant that one of them rounds, a limit that only one of
+them applies. The <a href="../verification/#public-cross-checks">verification page</a> has the
+table, the reasons, and the methods for which no package was found.</p>
 <h2 id="physical-invariants">Physical invariants<a class="headerlink" href="#physical-invariants" title="Permanent link">&para;</a></h2>
 <p>Property-based tests (Hypothesis) check, among others, that</p>
 <ul>

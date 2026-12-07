@@ -1521,6 +1521,20 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   <code>beggs_brill_palmer</code>.</li>
 </ul>
 </li>
+<li><strong>Checks that anyone can run</strong> (#96). The reference data of rodlift come from an
+  implementation that is not public. rodlift is now also compared with three open-source
+  packages that have some of its methods in the same form:
+  <a href="https://github.com/CalebBell/fluids">fluids</a> for the friction factor and the method
+  of Beggs &amp; Brill, <a href="https://github.com/unifloc/neftpy">neftpy</a> and
+  <a href="https://pypi.org/project/petropt/">petropt</a> for the z-factor and for correlations of
+  Standing, Glasø, Vazquez &amp; Beggs, Beggs &amp; Robinson and Lee et al. Ten of the thirteen
+  comparisons agree to eight digits or more. In the other three, one of the two packages
+  has a rounded constant: 0.015 % at most in two properties of the oil, and less than
+  0.001 in the liquid holdup of Beggs &amp; Brill in an inclined pipe. The <em>Verification</em>
+  page has the numbers and the reasons under <em>Public cross-checks</em>, with the flows in
+  which rodlift and fluids follow different rules of Beggs &amp; Brill, and the methods for
+  which no package was found (Hagedorn &amp; Brown among them). Run the comparisons with
+  <code>uv run --group crosscheck pytest tests/crosscheck</code>.</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
