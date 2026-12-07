@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, RodliftWarning
 from rodlift.flow import CorrelationName, FlowRegime, available_correlations
 from rodlift.pvt import BlackOil
-from rodlift.traverse import Pipe, TraverseResult, pressure_traverse
+from rodlift.traverse import Pipe, PipeSection, TraverseResult, pressure_traverse
 
 REGIMES = tuple(FlowRegime)
 
@@ -72,6 +72,16 @@ SEGMENTS = 30
     rate=0.0034853639980282677,
     wellhead=1_094_430.0,
 )
+# beggs_brill: the segment at the wellhead holds the Reynolds number of 2000 at which the
+# friction factor of the method jumps. Slug flow in both marches, a holdup of 0.3324 down
+# and 0.3315 up, and a friction of 843 Pa/m down (laminar) and 1,298 Pa/m up: the way up
+# ends 4,535 Pa below the 500 kPa that the way down started from.
+@example(
+    pipe=Pipe.straight(300.0, 1.0, 0.095703125),
+    fluid=BlackOil(api=21.0, gas_sg=1.0, gor=25.3125, water_cut=0.0, water_sg=1.07),
+    rate=0.005787037037037036,
+    wellhead=500_000.0,
+)
 def test_down_then_up_recovers_the_wellhead_pressure(
     method: CorrelationName, pipe: Pipe, fluid: BlackOil, rate: float, wellhead: float
 ) -> None:
@@ -124,11 +134,24 @@ def test_down_then_up_recovers_the_wellhead_pressure(
     up_regimes = np.asarray([REGIMES.index(r) for r in up.regime])
     two_solutions = regimes != up_regimes
     assert int(np.count_nonzero(two_solutions)) <= int(np.count_nonzero(np.diff(regimes))) + 1
+    # The friction factor jumps where the flow turns turbulent, with the same pattern and
+    # hardly any change of holdup: that of Beggs and Brill is 64/Re up to a Reynolds number
+    # of 2000 and the factor of a smooth pipe above it, 0.032 and 0.049 there. The segment
+    # that holds this jump has two solutions as well. It is known by a friction gradient
+    # that differs between the marches by more than a quarter with the same pattern, and
+    # there is at most one for each such jump along the well, and one more for a jump at
+    # its end.
+    friction, up_friction = np.asarray(down.friction), np.asarray(up.friction)
+    turning = ~two_solutions & (
+        np.abs(friction - up_friction) > 0.25 * np.minimum(friction, up_friction)
+    )
+    along = np.abs(np.diff(friction)) > 0.25 * np.minimum(friction[1:], friction[:-1])
+    assert int(np.count_nonzero(turning)) <= int(np.count_nonzero(along)) + 1
     tolerance = (
         1e-3 * wellhead
         + head * float(np.sum(jumps[jumps > 0.05]))
         + step * float(switches.sum())
-        + step * float(np.sum(np.abs(gradient - up_gradient)[two_solutions]))
+        + step * float(np.sum(np.abs(gradient - up_gradient)[two_solutions | turning]))
     )
     assert up.end_pressure == pytest.approx(wellhead, abs=tolerance)
 
@@ -217,8 +240,8 @@ def test_arrays_run_from_the_inlet_whichever_end_the_march_starts_at(
         )  # fmt: skip
     assert r.start == start
     assert r.end == ("outlet" if start == "inlet" else "inlet")
-    # Not strictly: the adaptive march can end with a segment of no length.
-    assert np.all(np.diff(r.distance) >= 0.0)
+    # Every segment has a length (the example above ended with two that had none).
+    assert np.all(np.diff(r.distance) > 0.0)
     assert r.distance[-1] > r.distance[0] or len(r.distance) == 1  # stopped at its start
     assert np.all(np.diff(r.elevation) >= 0.0)
     at_start, at_end = (0, -1) if start == "inlet" else (-1, 0)
@@ -233,6 +256,73 @@ def test_arrays_run_from_the_inlet_whichever_end_the_march_starts_at(
     # Segment arrays lie between the nodes: the temperature falls toward the outlet.
     assert len(r.holdup) == len(r.regime) == len(r.iterations) == len(r.distance) - 1
     assert np.all(np.diff(r.temperature) <= 0.0)
+
+
+SLOPES = (0.0, math.pi / 6, 1.2, math.pi / 2)
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    lengths=st.lists(st.floats(20.0, 900.0), min_size=1, max_size=4),
+    slopes=st.lists(st.sampled_from(SLOPES), min_size=4, max_size=4),
+    gor=st.floats(0.0, 300.0),
+    rate=st.floats(20.0 / 86400, 400.0 / 86400),
+    pressure=st.floats(0.12e6, 2.0e7),
+    start=st.sampled_from(["inlet", "outlet"]),
+    method=st.sampled_from(["hagedorn_brown", "beggs_brill", "duns_ros"]),
+)
+@example(  # one section, from the inlet: the example of the test above
+    lengths=[372.7002816705896], slopes=[0.0] * 4, gor=2.0, rate=0.0002516119975157936,
+    pressure=120000.0, start="inlet", method="hagedorn_brown",
+)  # fmt: skip
+@example(  # three sections, from the outlet
+    lengths=[745.5374406632867, 20.0, 215.0], slopes=[math.pi / 6, 1.2, 1.2, 0.0], gor=1.0,
+    rate=0.001953125, pressure=4934852.0, start="outlet", method="duns_ros",
+)  # fmt: skip
+@example(  # two sections: the end of the one marched first was a node to 6e-14 m only
+    lengths=[20.44945294037487, 236.0], slopes=[math.pi / 6, 0.0, 0.0, 0.0], gor=0.0,
+    rate=0.00390625, pressure=120000.0, start="outlet", method="hagedorn_brown",
+)  # fmt: skip
+def test_every_step_that_a_traverse_chooses_has_a_length(
+    lengths: list[float],
+    slopes: list[float],
+    gor: float,
+    rate: float,
+    pressure: float,
+    start: Literal["inlet", "outlet"],
+    method: CorrelationName,
+) -> None:
+    """The nodes move on at every step, and every end of a pipe section is one of them.
+
+    The steps of a section were added up, and their sum can miss the length of the
+    section by its rounding: what was left, 6e-14 m in the first example, was marched as
+    one more step. Two segments of no length at the end of a section, in 37 of 1,500
+    traverses drawn at random.
+    """
+    pipe = Pipe(
+        tuple(
+            PipeSection(length=length, inclination=slope, diameter=0.062)
+            for length, slope in zip(lengths, slopes, strict=False)
+        )
+    )
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=gor, water_cut=0.2)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = pressure_traverse(
+            pipe, fluid, liquid_rate=rate, pressure=pressure, start=start, method=method,
+            inlet_temperature=330.0, outlet_temperature=300.0,
+        )  # fmt: skip
+    distance = np.asarray(r.distance)
+    assert np.all(np.diff(distance) > 0.0)
+    ends = [0.0]
+    for length in lengths:
+        ends.append(ends[-1] + length)
+    # To the last bit, also where the march went on into the next section.
+    assert {end for end in ends if distance[0] <= end <= distance[-1]} <= set(distance.tolist())
+    assert distance[0 if start == "inlet" else -1] == ends[0 if start == "inlet" else -1]
+    if r.complete:
+        assert (distance[0], distance[-1]) == (ends[0], ends[-1])
+        assert len(distance) >= 2 * len(lengths) + 1  # each step is solved as two halves
 
 
 def test_two_traverses_of_one_well_line_up() -> None:

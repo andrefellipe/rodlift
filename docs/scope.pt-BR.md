@@ -306,6 +306,16 @@ mostra, método por método, como cada um foi conferido.
   segmento custa precisão, e a pressão final varia em degraus quando a vazão muda: até
   400 kPa entre vazões vizinhas em um exemplo com 50 segmentos, contra 2 kPa com o
   padrão.
+- **Um segmento com duas respostas.** Onde o gradiente dá um salto com a pressão, a
+  equação de um segmento que contém o salto pode ter duas soluções, e o perfil encontra
+  a do lado de onde ele vem. Um perfil calculado da cabeça do poço para baixo e outro
+  de volta, a partir da pressão final do primeiro, diferem então nesse segmento, pelo
+  salto vezes o comprimento dele. Uma mudança de regime de escoamento é um salto desses.
+  O fator de atrito de `beggs_brill` é outro: ele é 64/Re até um número de Reynolds de
+  2.000 e o de um tubo liso acima disso, 0,032 e 0,049 nesse ponto. Em um exemplo, um
+  poço de 300 m em 30 segmentos iguais, o caminho de volta termina 4,5 kPa abaixo dos
+  500 kPa da cabeça do poço, tudo no segmento da cabeça; com os passos que o próprio
+  perfil escolhe, ele termina 39 Pa abaixo, dentro do erro que ele informa.
 - **Um único tubo.** Um perfil percorre um tubo ou um poço de uma ponta à outra; não há
   redes, chokes nem equipamentos de elevação artificial dentro dele.
 
