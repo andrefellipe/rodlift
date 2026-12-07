@@ -97,8 +97,8 @@ __all__ = [
 ]
 
 _PSI: Final = units.PSI
-_LBF: Final = units.LBM * 9.80665
-_INLBF: Final = _LBF * units.INCH
+_LBF: Final = units.LBF
+_INLBF: Final = units.IN_LBF
 
 GoodmanMethod: TypeAlias = Literal["api", "high_strength", "premium_connection"]
 """Form of the allowable-stress line (see the module description)."""
@@ -632,10 +632,11 @@ def parse_unit_designation(designation: str) -> UnitRating:
 
     Examples
     --------
+    >>> from rodlift import units
     >>> r = parse_unit_designation("M-320D-213-120")  # Takacs Example 3.15
-    >>> round(r.torque_rating / 0.1129848290276167), round(r.structure_capacity / 4.4482216152605)
+    >>> round(r.torque_rating / units.IN_LBF), round(r.structure_capacity / units.LBF)
     (320000, 21300)
-    >>> round(r.max_stroke / 0.0254), r.geometry_letter, r.reduction_letter
+    >>> round(r.max_stroke / units.INCH), r.geometry_letter, r.reduction_letter
     (120, 'M', 'D')
     """
     m = _DESIGNATION.match(designation.strip().upper().replace("–", "-"))
