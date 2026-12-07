@@ -19,8 +19,8 @@ the crank angle,
 
 $$T(\theta) = \sum_n \left(a_n \cos n\theta + b_n \sin n\theta\right), \qquad
   v = \omega\,S\,T(\theta), \qquad
-  x = S\left[c_0 - \sum_n \left(\frac{b_n}{n}\cos n\theta
-      - \frac{a_n}{n}\sin n\theta\right)\right] .$$
+  x = S\left[c_0 - \sum_n \left(\frac{b_n}{n}\cos n\theta -
+      \frac{a_n}{n}\sin n\theta\right)\right] .$$
 
 The default coefficients are those authors' average of six terms over conventional
 units. They follow the motion of a given unit within 0.092 of the stroke at worst and
@@ -79,8 +79,8 @@ The net torque on the speed reducer at a constant crank speed is that of the
 torque-factor method of API Spec 11E, with the articulating inertia of the beam after
 Gibbs (1975), as Takacs (2015, Sec. 4.6) applies them:
 
-$$T_{net} = TF(\theta)\left[F(\theta) - SU + \frac{I_b\,a(\theta)}{A^2}\right]
-            + T_{CB}(\theta) .$$
+$$T_{net} = TF(\theta)\left[F(\theta) - SU + \frac{I_b\,a(\theta)}{A^2}\right] +
+            T_{CB}(\theta) .$$
 
 $F$ is the polished-rod load, $SU$ the structural unbalance (the force at the polished
 rod that holds the beam level with the pitmans disconnected, positive downwards), $I_b$
