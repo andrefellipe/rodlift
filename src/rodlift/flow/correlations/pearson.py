@@ -65,6 +65,16 @@ _LAMINAR_SLUG: Final = (
     "and the liquid of this slug flow is laminar (Reynolds number of the mixture velocity "
     "with the liquid up to 2,100); its authors expect a considerable error there"
 )
+_DENSER_GAS: Final = (
+    "Griffith, Lau, Hon & Pearson: the chart of Thom's friction multiplier starts at a liquid "
+    "5.3 times as dense as the gas (Fig. 6 of the report), and the gas of this flow is denser "
+    "than that: the chart is extended in a straight line"
+)
+_LIGHTER_GAS: Final = (
+    "Griffith, Lau, Hon & Pearson: the chart of Thom's friction multiplier ends at a liquid "
+    "794 times as dense as the gas (Fig. 6 of the report), and the gas of this flow is lighter "
+    "than that: the chart is extended in a straight line"
+)
 
 
 def _pearson(s: FieldState) -> FieldGradient:
@@ -98,6 +108,12 @@ def _pearson(s: FieldState) -> FieldGradient:
     # multiplier goes to 1, its value for the liquid alone, in proportion to the gas, as
     # the multiplier of a homogeneous flow does.
     on_chart = min(max(quality, _S_QUALITY[0]), _S_QUALITY[-1])
+    # The chart has no column beyond its two ends, and is read on the line through the
+    # last two. The same text for every state, so that a traverse says it once.
+    if log_ratio < _S_LOG_RATIO[0]:
+        report(_DENSER_GAS, CorrelationRangeWarning)
+    elif log_ratio > _S_LOG_RATIO[-1]:
+        report(_LIGHTER_GAS, CorrelationRangeWarning)
     s_factor = 10.0 ** float(interp2(on_chart, log_ratio, _S_QUALITY, _S_LOG_RATIO, _S_TABLE))
     if quality < _S_QUALITY[0]:
         s_factor = 1.0 + (s_factor - 1.0) * quality / _S_QUALITY[0]
@@ -150,6 +166,10 @@ def pearson(state: FlowState) -> GradientResult:
         (``ρ_L v_m d/μ_L`` up to 2,100, the criterion of the report): the friction factor
         of the method does not follow the laminar law, and its authors expect a
         considerable error there.
+        If the liquid is less than 5.3 times or more than 794 times as dense as the gas,
+        the ends of the chart of the multiplier (Fig. 6 of the report): the chart is
+        extended there in a straight line, in the logarithms of the multiplier and of
+        the density ratio.
     """
     s = to_field(state)
     gradient = _pearson(s)
