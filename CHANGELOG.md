@@ -193,6 +193,7 @@ All notable changes to this project are documented here. The format follows
   where a walk finds every jump of the gradient and compares its place and size with
   `tests/flow/pattern_jumps.json`. A change of a method that moves a jump fails a test,
   and `CONTRIBUTING.md` says how to write the file again.
+<<<<<<< HEAD
 - **Mutation testing of the constants** (#98). `tests/mutation.py` changes each constant
   of `rodlift.pvt` and of `rodlift.flow.correlations` in a copy of the project and runs
   the tests that can notice it; `tests/mutation_record.json` lists the constants that no
@@ -200,6 +201,24 @@ All notable changes to this project are documented here. The format follows
   constant is held less well than the record says. `coverage` is named in the `test`
   group, and the tests have a Hypothesis profile `mutation` with fixed examples.
   *Tests* in `CONTRIBUTING.md` says how to run the tool on one module.
+=======
+- **More of the project is checked by its CI** (#99). The library is not changed.
+    - *The built package.* The tests that the source distribution holds run from it
+      against the installed wheel in every pull request. Those that read the
+      documentation or the workflows are skipped where the source distribution has
+      none, so the tests pass from it.
+    - *A weekly run* with the newest NumPy, pre-releases included, and with fifty times
+      the examples of every property test (`HYPOTHESIS_EXAMPLES_FACTOR`).
+    - *The pre-commit hooks* run on every pull request, and the one for large files
+      looks at every file and not only at one that a commit adds.
+    - *The workflows* are checked by zizmor, actionlint and shellcheck, and the
+      repository by the OpenSSF Scorecard.
+    - *The tools.* Every workflow installs the uv that its pinned action knows,
+      `pyproject.toml` asks for uv 0.7.0 or newer, and the build backend is
+      `hatchling>=1.27,<2`.
+    - *The documentation* loads the three files of KaTeX with integrity hashes, and the
+      alias `latest` moves only to the newest release, not to a patch of an older one.
+>>>>>>> origin/main
 
 ## [0.6.0] - 2026-12-05
 

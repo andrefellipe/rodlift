@@ -36,7 +36,8 @@ privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
 
 ## Development setup
 
-rodlift uses [uv](https://docs.astral.sh/uv/) and supports Python 3.11 and newer.
+rodlift uses [uv](https://docs.astral.sh/uv/), version 0.7.0 or newer, and supports
+Python 3.11 and newer.
 
 ```bash
 # 1. Fork the repository on GitHub, then:
@@ -54,6 +55,12 @@ uv run mkdocs build --strict # documentation
 
 `uv run mkdocs serve` previews the documentation at <http://127.0.0.1:8000> while you
 edit it.
+
+The repository has [pre-commit](https://pre-commit.com/) hooks
+(`.pre-commit-config.yaml`): no white space at the end of a line, a newline at the end of
+every file, YAML and TOML that can be read, no file above 1,024 kB, and ruff on every
+Python file. The CI runs them on every pull request. `uv run pre-commit install` makes
+git run them at each commit, and `uv run pre-commit run --all-files` runs them once.
 
 ## Repository layout
 
@@ -221,6 +228,12 @@ says no test notices is not tried again, which leaves a little more than one hou
 Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
 you expect with `pytest.warns`, and silence only those you have checked.
 
+A property test draws other examples at every run, a few dozen or a few hundred of them,
+so a case that it draws seldom can pass for weeks. Once a week the CI gives every
+property test fifty times its examples (`tests/conftest.py`). Do the same with a new
+property before you open the pull request:
+`HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/test_inflow.py`.
+
 Pull requests are expected to cover all the lines they change (the Codecov *patch*
 check).
 
@@ -371,7 +384,9 @@ Every pull request runs:
 | `lowest-deps` | The tests with the oldest supported dependency versions |
 | `crosscheck` | The comparisons with other open-source packages (`tests/crosscheck`), with the versions of the lock file |
 | `docs` | `mkdocs build --strict`, with the lists of each page compared with their source |
-| `build` | Building the sdist and the wheel |
+| `build` | Building the sdist and the wheel, and the tests of the sdist against the installed wheel |
+| `pre-commit` | The hooks of `.pre-commit-config.yaml`, on every file |
+| `workflows` | The workflows themselves: zizmor, actionlint and, for the scripts of their steps, shellcheck |
 | `codecov/patch` | Coverage of the changed lines |
 | `all-green` | Passes only when all the jobs above passed; required to merge |
 
@@ -389,6 +404,24 @@ GitHub's macOS runners are scarce, so all macOS versions share one runner. If a 
 not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
 problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
 runner failures* workflow); jobs whose own steps failed are never re-run.
+
+Two more workflows do not decide a merge:
+
+- **Scorecard** computes the [OpenSSF Scorecard](https://scorecard.dev/) of the
+  repository, on `main` and once a week.
+- **Weekly** runs the tests with the newest NumPy, pre-releases included, and with fifty
+  times the examples of every property test. What it finds gets an issue.
+
+CodeQL scans the Python code and the workflows on every pull request and once a week.
+It has no workflow file: it is the default setup of code scanning, in the settings of
+the repository.
+
+Every workflow installs the uv that its pinned `setup-uv` action knows
+(`version: "latest-known"`), so uv moves with the monthly update of the actions and not
+on the day of a release. The hooks of pre-commit run the ruff of `uv.lock`: when ruff
+moves there, set the `rev` of `ruff-pre-commit` in `.pre-commit-config.yaml` to the same
+version. `tests/test_ci_configuration.py` fails while these disagree, and while a job of
+`ci.yml` is missing from the `needs` of `all-green`.
 
 ## Review and merge
 
@@ -414,7 +447,9 @@ A test (`tests/test_release_metadata.py`) fails while these files disagree.
 Publishing a GitHub release tagged `vX.Y.Z` on `main` then builds the package, checks
 the tag against those files, tests the built wheel and, after a maintainer's approval,
 publishes it to PyPI with trusted publishing. The same release publishes the versioned
-documentation and is archived by Zenodo under the project's DOI.
+documentation and is archived by Zenodo under the project's DOI. The alias `latest` of
+the documentation moves to the release when it is the newest version, and stays where it
+is for a patch of an older one.
 
 ## License
 

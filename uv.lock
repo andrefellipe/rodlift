@@ -1701,6 +1701,9 @@ lint = [
     { name = "mypy" },
     { name = "ruff" },
 ]
+pre-commit = [
+    { name = "pre-commit" },
+]
 test = [
     { name = "coverage" },
     { name = "hypothesis" },
@@ -1742,6 +1745,7 @@ lint = [
     { name = "mypy", specifier = ">=1.13" },
     { name = "ruff", specifier = ">=0.8" },
 ]
+pre-commit = [{ name = "pre-commit", specifier = ">=4.0" }]
 test = [
     { name = "coverage", specifier = ">=7.5" },
     { name = "hypothesis", specifier = ">=6.120" },
