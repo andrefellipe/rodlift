@@ -118,13 +118,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
-- **Mutation testing of the constants** (#98). `tests/mutation.py` changes each constant
-  of `rodlift.pvt` and of `rodlift.flow.correlations` in a copy of the project and runs
-  the tests that can notice it; `tests/mutation_record.json` lists the constants that no
-  test holds. The *Mutation* workflow repeats the run every week and fails when a
-  constant is held less well than the record says. `coverage` is named in the `test`
-  group, and the tests have a Hypothesis profile `mutation` with fixed examples.
-  *Tests* in `CONTRIBUTING.md` says how to run the tool on one module.
+- **Reference data that say where they come from** (#101). Each of the 44 files of
+  `tests/reference/` now has, beside its source, the date on which it was generated, a
+  hash of the generator and the seed of its input cases; *Validation* explains the
+  fields. The files were generated again for it, and every number in them is the one that
+  was there.
 - **A test that failed by chance** (#214). A property test of the rod pump asked that no
   pump takes in more fluid than its stroke sweeps, in runs of one to six cycles from
   rest, where that does not hold: about one pump in 4,000 drawn at random failed it,
@@ -133,6 +131,13 @@ All notable changes to this project are documented here. The format follows
   rises of the cycle added), and the examples found are kept. The test of the
   reference wells, which run a fixed number of cycles, no longer compares the two
   strokes.
+- **Mutation testing of the constants** (#98). `tests/mutation.py` changes each constant
+  of `rodlift.pvt` and of `rodlift.flow.correlations` in a copy of the project and runs
+  the tests that can notice it; `tests/mutation_record.json` lists the constants that no
+  test holds. The *Mutation* workflow repeats the run every week and fails when a
+  constant is held less well than the record says. `coverage` is named in the `test`
+  group, and the tests have a Hypothesis profile `mutation` with fixed examples.
+  *Tests* in `CONTRIBUTING.md` says how to run the tool on one module.
 
 ## [0.6.0] - 2026-12-05
 

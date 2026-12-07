@@ -170,7 +170,10 @@ Every change needs tests, and a new method needs three kinds:
 Some datasets in `tests/reference/` come from a reference implementation of the same
 equations, maintained privately by the maintainers (it is not public). If your change alters those results on purpose
 (e.g. a correction to a published equation), say so in the pull request and a
-maintainer will regenerate the data. Do not edit the JSON files by hand.
+maintainer will regenerate the data. Do not edit the JSON files by hand. Each file says
+in its first lines when it was generated, by which state of the generator (a hash) and
+with which seed for its input cases; the [Validation page](docs/validation.md) explains
+the fields.
 
 **Cross-checks with other packages.** Where another open-source package has the method
 in the same form, compare rodlift with it in `tests/crosscheck/`. Those packages are in
