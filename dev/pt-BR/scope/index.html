@@ -1840,11 +1840,26 @@ e nenhuma recuperação de pressão nas descidas.</p>
   bloqueio de gás, ou do espaçamento (<code>dead_space</code>) em que o pistão passa a alcançar a
   válvula de pé, e uma simulação que não é periódica depois de 100 ciclos termina com um
   <code>ConvergenceWarning</code> (2 em cada 1.000 poços aleatórios, a maioria com batida da bomba
-  ou bloqueio de gás). A regra só conhece os ciclos já simulados: a cerca de 0,1 % do
-  espaçamento em que o pistão passa a alcançar a válvula de pé, uma bomba pode
-  permanecer perto de um ciclo por uma centena de ciclos, mudando uma ou duas partes em
-  dez mil a cada um, e depois trocá-lo por outro, e uma simulação padrão pode parar ali
-  sem aviso.</li>
+  ou bloqueio de gás). A regra só conhece os ciclos já simulados, e junto do
+  espaçamento em que o pistão passa a alcançar a válvula de pé isso nem sempre basta. Em
+  algumas bombas com muito gás livre (12 de 257 poços aleatórios com razão gás-óleo de
+  50 m³/m³ ou mais) o ciclo com batida é outro ciclo, e não a continuação do ciclo sem
+  batida. Logo abaixo desse espaçamento, a simulação primeiro se aproxima do ciclo de
+  uma bomba que não bate, muda de uma a quatro partes em dez mil em cada um dos 50 a
+  300 ciclos seguintes e então passa ao ciclo com batida. Uma simulação padrão pode
+  parar no caminho, com o status <code>"ok"</code> e sem aviso. No poço em que isso foi estudado
+  (1.473 m, coluna de produção não ancorada, pistão de 2¼ in, 0,26 MPa na sucção) isso
+  acontece para espaçamentos até 0,05 % abaixo do limite, uma faixa de 0,04 mm: a
+  simulação para no ciclo 8 com pico de carga na haste polida de 57,9 kN, enquanto o
+  ciclo periódico tem 61,9 kN e um pistão que passa 14 mm da válvula de pé. A partir de
+  0,07 % abaixo do limite, a simulação padrão chega ao ciclo periódico. Nenhuma regra
+  que leia os últimos ciclos fecha essa faixa: quanto mais perto do limite está o
+  espaçamento, mais tempo a simulação fica junto do primeiro ciclo, sem limite. Regras
+  mais rigorosas foram medidas; curaram parte dos casos com 2 a 26 % mais ciclos em
+  poços aleatórios, e a regra foi mantida. Fora da faixa ela vale: em 3.084 simulações
+  dos 257 poços, com espaçamentos de 0,02 % a 20 % acima daquele em que 60 ciclos passam
+  a bater, nenhuma das que pararam sem aviso ficou a mais de cinco vezes a tolerância do
+  seu ciclo depois de 500 ciclos. Para uma bomba tão perto da batida, informe <code>cycles</code>.</li>
 <li><strong>Pressão de descarga.</strong> Quando não é informada, a pressão de descarga da bomba vem de
   um perfil de pressão no anular entre a coluna de produção e as hastes, com um trecho
   para cada seção da coluna de hastes. As velocidades são as da área do anular, e a

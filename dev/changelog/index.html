@@ -1464,6 +1464,14 @@
   <code>respaced_pump_stroke</code>, by 0.14 mm at most in the runs examined that ended by
   themselves and by up to 11 mm in runs of one to six cycles from rest. The API
   reference and the <em>Verification</em> page say so now. No number of the library changes.</li>
+<li><strong>Where the default run of <code>simulate</code> can stop before a pump tags</strong> (#160). <em>Scope and
+  limitations</em> named this limit of the stop rule; it now gives its measured extent. In
+  some pumps with much free gas, a dead space up to 0.05 % below the one at which the
+  plunger starts to tag (0.04 mm in the well that was studied) ends the default run at
+  cycle 8 with the status <code>"ok"</code> and a peak polished-rod load of 57.9 kN, where the
+  periodic cycle tags and has 61.9 kN. The rule is unchanged: stricter rules were
+  measured, and none of them closes that band. For a pump that close to tagging, give
+  <code>cycles</code>.</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
