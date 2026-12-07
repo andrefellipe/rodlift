@@ -3727,7 +3727,11 @@ liquid holdup, as in :func:<code>beggs_brill</code>.</p>
 from the kinetic-energy group <code>E_k = ρ_s v_m v_sg / (g_c p)</code> [BrillMukherjee1999]</em>.</p>
 <p>The chart curves are tabulated and interpolated linearly (<code>CN_L</code> log-log, <code>H_L/ψ</code>
 against the logarithm of its abscissa, <code>ψ</code> linear); outside the charts the end values
-are used.</p>
+are used, with a <code>CorrelationRangeWarning</code>. The curves ([BrillBeggs1991]<em>, Figs. 3.6
+to 3.8; [BrillMukherjee1999]</em>, Figs. 4.2 to 4.4) run from a liquid viscosity number of
+0.002 to 0.49 (<code>CN_L</code>), from an abscissa of 2.3×10⁻⁶ to 5.2×10⁻³ (<code>H_L/ψ</code>, from
+0.049 to 0.966) and up to an abscissa of 0.089 (<code>ψ</code>, 1 below 0.011 and 1.81 at the
+end).</p>
 
 
 <details class="references" open>
@@ -3786,6 +3790,35 @@ uses the inclination. Single-phase states are delegated to
 :func:<code>rodlift.flow.single_phase_gradient</code>.</p>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the holdup of the charts is below the no-slip holdup, which upward flow does
+not allow: "liquid cannot travel faster than the gas phase", and the value "must
+be replaced with one that is physically possible" ([BrillMukherjee1999]_, p. 30).
+The method is kept as published; :func:<code>hagedorn_brown_modified</code> takes the
+no-slip holdup there.
+If a chart is left at one of its ends (see the module description): the value
+of that end is used.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -3813,6 +3846,30 @@ uses the inclination. Single-phase states are delegated to
   [BrillMukherjee1999]_ and the regime is reported as unknown.</li>
 </ul>
 <p>Otherwise identical to :func:<code>hagedorn_brown</code>.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Outside bubble flow, if a chart is left at one of its ends (see the module
+description): the value of that end is used.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -4953,7 +5010,11 @@ the root of <code>ρ_L − ρ_G</code>).</p>
                 <p>In slug flow, if the liquid would be laminar at the mixture velocity
 (<code>ρ_L v_m d/μ_L</code> up to 2,100, the criterion of the report): the friction factor
 of the method does not follow the laminar law, and its authors expect a
-considerable error there.</p>
+considerable error there.
+If the liquid is less than 5.3 times or more than 794 times as dense as the gas,
+the ends of the chart of the multiplier (Fig. 6 of the report): the chart is
+extended there in a straight line, in the logarithms of the multiplier and of
+the density ratio.</p>
               </div>
             </td>
           </tr>
@@ -5084,6 +5145,30 @@ not single phase (the slip density divides by <code>H_L</code> and <code>1 − H
     </table>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the flow is beyond an end of Dukler's holdup chart, at the state or at an end of
+its segment (see :func:<code>rodlift.flow.holdup.dukler</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -5130,6 +5215,30 @@ not single phase (the slip density divides by <code>H_L</code> and <code>1 − H
     </table>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the flow is beyond an end of Eaton's holdup chart, at the state or at an end of
+its segment (see :func:<code>rodlift.flow.holdup.eaton</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -5169,6 +5278,30 @@ not single phase (the slip density divides by <code>H_L</code> and <code>1 − H
               <div class="doc-md-description">
                 <p>If the holdup correlation gives 0 or 1 at the state or at a segment end that is
 not single phase (the slip density divides by <code>H_L</code> and <code>1 − H_L</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the flow is beyond an end of Hughmark's curve, at the state or at an end of
+its segment (see :func:<code>rodlift.flow.holdup.hughmark</code>).</p>
               </div>
             </td>
           </tr>
@@ -5354,7 +5487,9 @@ friction factor of the homogeneous mixture is used), on its straight line
 (under 7×10⁴: the chart is used, and its friction factors there are reported
 to be too high), or above the chart (over 2×10⁶: the end of the curve is used).
 If the pipe is smaller than 2 in. or larger than 17 in., the diameters of the
-tests (with a margin of 5 %): the chart is read on the curve of the nearest.</p>
+tests (with a margin of 5 %): the chart is read on the curve of the nearest.
+If the flow is beyond an end of the holdup chart, at the state or at an end of
+its segment (see :func:<code>rodlift.flow.holdup.eaton</code>).</p>
               </div>
             </td>
           </tr>
@@ -5891,6 +6026,32 @@ friction factor depends on the square of the mixture Froude number
 </ul>
 <p>The correlation predicts neither holdup nor flow pattern: the no-slip holdup is
 reported, the elevation term uses the no-slip density and acceleration is neglected.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the square of the Froude number is below 0.02, where the lines of the chart
+start: they are extended as straight lines in log-log coordinates, the friction
+factor rises as the flow slows, and the friction gradient that results falls
+little (the 8-in. line) or not at all (the 6-in. line) with the velocity.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>

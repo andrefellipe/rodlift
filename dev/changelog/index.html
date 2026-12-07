@@ -1446,6 +1446,30 @@
   which is less than the distance of such a card from the card of a fine grid (2 to 5 %
   in the cases that move most). The rod-pump reference data were regenerated with the
   same rule in the reference implementation.</li>
+<li><strong>A flow beyond the end of a chart is now reported</strong> (#201, #217). Eight
+  pressure-gradient methods and three holdup functions gave a flow outside one of
+  their charts the number of the end of the chart, or of a straight line beyond it,
+  with nothing said. They now give a <code>CorrelationRangeWarning</code> that names the chart
+  and its end, once for a traverse. No number changes; code that turns warnings into
+  errors may meet the new ones.<ul>
+<li><em>Held at the value of the end</em>: Eaton's holdup chart (<code>eaton</code>, <code>dukler_eaton</code>
+  and the holdup <code>eaton</code>), Hughmark's curve (<code>dukler_hughmark</code> and the holdup
+  <code>hughmark</code>) and the three charts of Hagedorn &amp; Brown (<code>hagedorn_brown</code>, and
+  <code>hagedorn_brown_modified</code> outside bubble flow).</li>
+<li><em>Extended in a straight line</em>: Dukler's holdup chart (<code>dukler</code> and the holdup
+  <code>dukler</code>), Thom's friction multiplier in <code>pearson</code>, and Yocum's friction chart
+  (<code>yocum</code>).</li>
+<li><em>The original method of Hagedorn &amp; Brown</em> also warns where the holdup of its
+  charts is below the no-slip holdup, which upward flow does not allow. In a
+  sample of 200 wells that is the case in 87 % of them, and
+  <code>hagedorn_brown_modified</code>, the default of the nodal and rod-pump functions,
+  gives a bottomhole pressure 8 % higher at the median and more than twice as high
+  in 16 %. At the rates of rod pumping, use <code>hagedorn_brown_modified</code>.
+<em>Scope and limitations</em> says what each method does at each end, how often the ends
+were met in 200 wells and 200 level lines, and which charts are still extended
+with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's charts).</li>
+</ul>
+</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>

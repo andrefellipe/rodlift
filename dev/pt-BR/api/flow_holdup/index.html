@@ -1471,7 +1471,10 @@ volume fraction <code>H_L</code>; :func:<code>liquid_holdup</code> selects one b
 used by the horizontal pressure-loss methods (Dukler, Eaton, Lockhart &amp; Martinelli,
 Oliemans) but can be combined with any other method.</p>
 <p>Chart-based correlations are evaluated from digitised curves by piecewise-linear
-interpolation with linear extrapolation beyond the tabulated range.</p>
+interpolation with linear extrapolation beyond the tabulated range. The holdups of
+Hughmark, Eaton and Dukler say where a flow is beyond an end of their chart, with a
+<code>CorrelationRangeWarning</code> whose text is the same for every such flow (see each
+function): Hughmark's and Eaton's are held at the value of the end, Dukler's is extended.</p>
 
 
 <details class="references" open>
@@ -1606,6 +1609,41 @@ equation is solved by successive substitution. <code>Fr = v_m² / (g d)</code>. 
 polynomial fit of the published curve; <code>Z</code> is limited to [1, 100].</p>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>Z</code> of the holdup that is returned is below 1 or above 100, the ends of the
+published curve ([BrillBeggs1991]_, Fig. 4.11): the factor of the end is used,
+0.11 or 0.98.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ConvergenceWarning (rodlift.exceptions.ConvergenceWarning)" href="../exceptions/#rodlift.exceptions.ConvergenceWarning">ConvergenceWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the successive substitution does not settle in 200 passes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -1709,6 +1747,32 @@ gas mass fractions above 0.1 (Chawla 1968).</p>
 limited to the charted range [0.001, 10].</p>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the abscissa is below 0.001 or above 10, the ends of the chart
+([BrillBeggs1991]_, Fig. 4.2): the holdup of the end is used, 0.009 or 0.968. The
+abscissa rises as the gas vanishes, so above 10 the holdup stays at 0.968 in a
+pipe that is all but full of liquid.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -1734,6 +1798,44 @@ function of the no-slip holdup and the two-phase Reynolds number
 <code>Re_k = d v_m ρ_k / μ_ns</code> with
 <code>ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)</code>; since <code>Re_k</code> depends on <code>H_L</code>
 the chart is applied by successive substitution. Limited to [0.001, 1].</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>Re_k</code> of the holdup that is returned is below 100, the lowest curve of the
+chart, or above 10⁷, where its curve of an infinite Reynolds number is read, or if
+the no-slip holdup is below 0.001, where the chart starts: the chart is extended
+there in straight lines. The curve of an infinite Reynolds number is the no-slip
+holdup or little more, and the line that goes on beyond it falls below the no-slip
+holdup.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ConvergenceWarning (rodlift.exceptions.ConvergenceWarning)" href="../exceptions/#rodlift.exceptions.ConvergenceWarning">ConvergenceWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the successive substitution does not settle in 200 passes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
@@ -1882,6 +1984,40 @@ liquid.</p>
             <td>
               <div class="doc-md-description">
                 <p>If the method is unknown.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the flow is beyond an end of the chart of <code>"hughmark"</code>, <code>"eaton"</code> or
+<code>"dukler"</code> (see :func:<code>hughmark</code>, :func:<code>eaton</code> and :func:<code>dukler</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ConvergenceWarning (rodlift.exceptions.ConvergenceWarning)" href="../exceptions/#rodlift.exceptions.ConvergenceWarning">ConvergenceWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the successive substitution of <code>"hughmark"</code> or <code>"dukler"</code> does not settle.</p>
               </div>
             </td>
           </tr>
