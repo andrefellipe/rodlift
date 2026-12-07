@@ -28,8 +28,9 @@ ferramentas abertas.
   arrays NumPy; as correlações de escoamento, os perfis de pressão e o simulador de
   bombeio mecânico trabalham com um estado ou um poço por vez.
 - **Validado.** Conferido com exemplos resolvidos publicados, com uma implementação de
-  referência mantida à parte (veja [Validação](validation.md)) e com invariantes físicos,
-  por meio de testes baseados em propriedades.
+  referência mantida à parte, com outros pacotes de código aberto (veja
+  [Validação](validation.md)) e com invariantes físicos, por meio de testes baseados em
+  propriedades.
 - **Tipado.** O pacote inclui `py.typed` e passa no `mypy --strict`.
 
 ## Roteiro
