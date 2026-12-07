@@ -21,8 +21,8 @@ original publication — and composes them into higher-level models.
   flow correlations, traverses and the rod-pump simulator work on one state or well at
   a time.
 - **Validated.** Checked against published worked examples, a separately maintained
-  reference implementation (see [Validation](validation.md)) and physical invariants with
-  property-based tests.
+  reference implementation, other open-source packages (see [Validation](validation.md))
+  and physical invariants with property-based tests.
 - **Typed.** The package ships `py.typed` and passes `mypy --strict`.
 
 ## Roadmap
