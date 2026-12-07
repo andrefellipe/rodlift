@@ -38,6 +38,12 @@ from rodlift.flow.friction import moody_friction_factor
 
 PSI_PER_FT = u.PSI / u.FT
 
+# The flows of these tests leave the charts and go below the no-slip holdup, which the
+# method reports (``tests/flow/test_chart_ends.py``): here the numbers are compared.
+pytestmark = pytest.mark.filterwarnings(
+    "ignore:Hagedorn & Brown:rodlift.exceptions.CorrelationRangeWarning"
+)
+
 # Fig. 9: N_GV N_L^0.380 / N_D^2.14 against ψ. The curve ends at 0.089.
 FIG_9 = [
     (0.015, 1.028),

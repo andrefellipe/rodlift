@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 import rodlift
-from rodlift._report import collect, distinct, emit, relay, report
+from rodlift._report import collect, distinct, emit, once, relay, report
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationRangeWarning,
@@ -78,6 +78,38 @@ def test_emit_and_relay() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         relay([Diagnostic(RodliftWarning, "nobody collects: dropped")])
+
+
+def test_a_function_that_says_a_thing_many_times_passes_it_on_once() -> None:
+    @once
+    def reads_a_chart_at_three_states(*, fails: bool = False) -> str:
+        report("the chart ends here", CorrelationRangeWarning)
+        report("something else", SimulationWarning)
+        report("the chart ends here", CorrelationRangeWarning)
+        if fails:
+            raise ZeroDivisionError
+        return "its value"
+
+    assert reads_a_chart_at_three_states.__name__ == "reads_a_chart_at_three_states"
+    expected = [
+        (CorrelationRangeWarning, "the chart ends here"),
+        (SimulationWarning, "something else"),
+    ]
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        assert reads_a_chart_at_three_states() == "its value"
+    assert [(w.category, str(w.message)) for w in record] == expected
+    assert [w.filename for w in record] == [__file__, __file__]  # the line of the caller
+    # To the function that collects further up, and also when the function fails.
+    with collect() as said:
+        assert reads_a_chart_at_three_states() == "its value"
+    assert said == expected
+    with collect() as said, pytest.raises(ZeroDivisionError):
+        reads_a_chart_at_three_states(fails=True)
+    assert said == expected
+    with pytest.warns(RodliftWarning) as passed_on, pytest.raises(ZeroDivisionError):
+        reads_a_chart_at_three_states(fails=True)
+    assert [(w.category, str(w.message)) for w in passed_on] == expected
 
 
 def test_a_warning_of_another_package_is_not_collected() -> None:
