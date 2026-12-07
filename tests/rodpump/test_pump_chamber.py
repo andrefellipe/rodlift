@@ -812,23 +812,148 @@ def test_string_at_rest_stays_exactly_at_rest(name: str, tubing: Tubing) -> None
     assert model.valve_open
 
 
+def _scripted(model: Any, slacks: list[float]) -> list[float]:
+    """Steps of a model whose plunger finds the slacks given; the open part of each.
+
+    The plunger and its chamber are taken out of the step: at rest, with the travelling
+    valve open where the slack is not positive. What is left is the rest of the step,
+    the damping of the nodes. Returns the part of each step's damping with the valve
+    open, as the velocities that the nodes keep show it.
+    """
+    mass, d_up, d_down = model._mass, model._d_up, model._d_down
+    assert np.all(d_down[1:-1] > d_up[1:-1])  # more damping with the valve open, in this well
+    inner = slice(1, -1)
+    dt = model.dt
+    parts: list[float] = []
+    for slack in slacks:
+        seen: list[float] = []
+
+        def plunger(
+            rhs: float, ahead: float, slack: float = slack, seen: list[float] = seen
+        ) -> Any:
+            seen.append(ahead)
+            return 0.0, model.stv, model.pb, model.charge, 0.0, slack <= 0.0, slack
+
+        model._plunger = plunger
+        model.v[:] = 1.0
+        model.f[:] = 0.0
+        model.step(0.0, 0.001, 0.003)
+        assert model.valve_open == (slack <= 0.0)
+        assert model.slack == slack
+        # Without load differences an interior node keeps a part of its velocity, which
+        # gives the damping of the step, and that the part of it with the valve open.
+        keep = model.v[inner]
+        half = (1.0 - keep) / (1.0 + keep)
+        part = (2.0 * half * mass[inner] / dt - d_up[inner]) / (d_down[inner] - d_up[inner])
+        assert np.ptp(part) < 1e-9  # one number for all the nodes
+        part = float(np.mean(part))
+        # The plunger node and the top node have the damping of the same mixture.
+        damping = d_up + part * (d_down - d_up)
+        assert seen[-1] == pytest.approx(mass[0] / dt * (1.0 + 0.5 * dt * damping[0] / mass[0]))
+        acceleration, velocity = (0.003 - 2.0 * 0.001) / dt**2, 0.003 / (2.0 * dt)
+        top = float(model.f[-1]) + model.top_mass * (
+            acceleration + damping[-1] / mass[-1] * velocity
+        )
+        assert model.top_load == pytest.approx(top, rel=1e-12)
+        parts.append(part)
+    return parts
+
+
 def test_damping_set_is_that_of_the_travelling_valve() -> None:
-    """One step from each valve state: the node velocities are damped with its coefficients.
+    """A step through which the valve stays as it is has the damping of that state.
 
     Valve open: the rods move through fluid that only they displace (the downstroke
     coefficients). Valve closed: the plunger carries the fluid column, which moves with
     it (the upstroke coefficients).
     """
     model = _model(ANCHORED)
+    assert model.valve_open  # at rest
     keep_up, keep_down = model._up[0], model._down[0]
-    assert np.all(keep_down < keep_up)  # more damping with the valve open, in this well
-    for valve_open, keep in ((True, keep_down), (False, keep_up), (True, keep_down)):
-        model.valve_open = valve_open
-        model.v[:] = 1.0
-        model.f[:] = 0.0
-        model.step(0.0, 0.0, 0.0)
-        # Without load differences an interior node keeps this part of its velocity.
-        assert np.array_equal(model.v[1:-1], keep)
+    assert np.all(keep_down < keep_up)
+    parts = _scripted(model, [-1e-3, -2e-3])
+    assert np.array_equal(model.v[1:-1], keep_down)
+    assert parts == pytest.approx([1.0, 1.0], abs=1e-12)
+    # It closes in the first of these steps, and its damping still reaches the second.
+    parts = _scripted(model, [1e-3, 2e-3, 1e-3, 1e-3])
+    assert np.array_equal(model.v[1:-1], keep_up)
+    assert parts[2:] == pytest.approx([0.0, 0.0], abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "parts"),
+    [
+        # It closes after three quarters of a step. The damping of that step ends half a
+        # step after its time level: it is all that of the open valve, and so is the
+        # first quarter of the next one's.
+        (-3.0, 1.0, [1.0, 0.25, 0.0]),
+        (-1.0, 3.0, [0.75, 0.0, 0.0]),  # after a quarter of a step
+        (3.0, -1.0, [0.0, 0.75, 1.0]),  # it opens after three quarters of a step
+        (1.0, -3.0, [0.25, 1.0, 1.0]),  # after a quarter
+        (-3.0, 0.0, [1.0, 1.0, 1.0]),  # no slack is an open valve
+    ],
+)
+def test_valve_event_is_where_the_slack_of_the_plunger_is_zero(
+    before: float, after: float, parts: list[float]
+) -> None:
+    """The damping of a step is that of the two valve states for the time that each lasts.
+
+    A valve event lies between two time levels, where the slack of the plunger, taken as
+    linear in time between them, is zero. Here the slack is ``before`` for three steps
+    and ``after`` from then on: the open part of that fourth step and of the two that
+    follow it.
+    """
+    found = _scripted(_model(ANCHORED), [before] * 3 + [after] * 3)
+    assert found[3:] == pytest.approx(parts, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("slacks", "parts"),
+    [
+        # Open for the last quarter of one step and the first quarter of the next.
+        ([3.0, 3.0, -1.0, 3.0, 3.0], [0.0, 0.0, 0.5, 0.0]),
+        # Closed for as long, in the same way.
+        ([-3.0, -3.0, 1.0, -3.0, -3.0], [1.0, 1.0, 0.5, 1.0]),
+    ],
+)
+def test_valve_that_opens_or_closes_for_part_of_a_step(
+    slacks: list[float], parts: list[float]
+) -> None:
+    """Half a step in all with the valve open, or closed: half a step of the other damping.
+
+    It falls in the one step whose damping reaches from the middle of the first of the
+    two steps to the middle of the second.
+    """
+    assert _scripted(_model(ANCHORED), slacks)[1:] == pytest.approx(parts, abs=1e-9)
+
+
+def _open_time(before: float, after: float, start: float, end: float) -> float:
+    """Time with no slack from ``start`` to ``end`` of a step (0 to 1), the slack linear in it."""
+    if before <= 0.0 and after <= 0.0:
+        return end - start
+    if before > 0.0 and after > 0.0:
+        return 0.0
+    zero = before / (before - after)
+    low, high = (start, min(end, zero)) if before <= 0.0 else (max(start, zero), end)
+    return max(high - low, 0.0)
+
+
+_slack = st.floats(1e-9, 1e-2).flatmap(lambda size: st.sampled_from([size, -size]))
+
+
+@given(slacks=st.lists(st.one_of(_slack, st.just(0.0)), min_size=1, max_size=12))
+def test_damping_of_a_step_is_open_for_the_time_without_slack(slacks: list[float]) -> None:
+    """Any sequence of slacks: each step is damped for the time that the valve is open.
+
+    The damping of a step acts from half a step before its time level to half a step
+    after it. Its part with the valve open is the time without slack in that interval,
+    with the slack as a broken line through its values at the time levels.
+    """
+    line = [0.0, 0.0, *slacks]  # at rest before the first step, with no slack
+    expected = [
+        _open_time(line[k], line[k + 1], 0.5, 1.0) + _open_time(line[k + 1], line[k + 2], 0.0, 0.5)
+        for k in range(len(slacks))
+    ]
+    assert _scripted(_model(ANCHORED), slacks) == pytest.approx(expected, abs=1e-9)
 
 
 @pytest.mark.parametrize("name", ["some gas", "gassy"])
@@ -867,6 +992,96 @@ def test_cards_change_no_more_than_the_discharge_pressure_does(name: str) -> Non
     scale = float(np.max(np.abs(base.surface_load)))
     assert float(np.max(np.abs(shifted.surface_load - base.surface_load))) < 1e-7 * scale
     assert float(np.max(np.abs(shifted.pump_position - base.pump_position))) < 1e-7
+
+
+def _unevenness(values: np.ndarray) -> float:
+    """How far a difference of neighbouring values is from the mean of the two next to it.
+
+    The largest such distance, in median differences: far below one for values on a
+    smooth curve, one and more where the curve jumps.
+    """
+    step = np.diff(values)
+    off = np.abs(step[1:-1] - 0.5 * (step[:-2] + step[2:]))
+    return float(off.max() / np.median(np.abs(step)))
+
+
+@pytest.mark.parametrize("name", FLUIDS)
+def test_run_changes_without_jumps_as_a_valve_event_moves_to_another_time_step(name: str) -> None:
+    """Forty-one discharge pressures within 1 %: the fluid taken in follows a smooth curve.
+
+    The valves open and close at other times as the pressure changes, a few time steps
+    apart over these runs, and the oil around the rods is viscous: the damping with the
+    travelling valve open is far from the one with it closed. When the damping of a
+    step was all that of one valve state, the results jumped where an event moved to
+    another step, by 0.7 (dead oil), 2.3 and 12 median differences here; they are now
+    within 0.02 of one (issue #159).
+    """
+    pressures = DISCHARGE * (1.0 + np.linspace(-0.01, 0.01, 41))
+    runs = [
+        run(fluid=FLUIDS[name], damping_viscosity=0.15, cycles=6, discharge_pressure=float(p))
+        for p in pressures
+    ]
+    assert {r.status for r in runs} == {"ok"}
+    assert _unevenness(np.array([r.liquid_rate for r in runs])) < 0.1
+    assert _unevenness(np.array([r.effective_pump_stroke for r in runs])) < 0.1
+
+
+def test_run_whose_cycles_took_turns_is_periodic() -> None:
+    """A well with a viscous oil whose cycles alternated for ever, by 0.27 % of the loads.
+
+    1,950 m of rods in 0.135 Pa·s of oil, 1,328 time steps per cycle. With the damping
+    of a step chosen by the valve at its time level, the travelling valve closed one
+    step earlier in every other cycle: the peak polished-rod load was 83,364 N and
+    83,400 N in turn from the sixth cycle on, and the default run took its 100 cycles
+    and warned (issue #159). It now ends after 6 cycles, 1.4 N from the cycle of a run
+    of 100.
+    """
+    rods = RodString(
+        (
+            RodSection(length=1556.0, diameter=0.875 * IN),
+            RodSection(length=394.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.5 * IN,
+    )
+
+    def well(**kw: Any) -> RodPumpResult:
+        return simulate(
+            rods,
+            Tubing(inner_diameter=1.995 * IN, outer_diameter=2.375 * IN, anchored=False),
+            Pump(plunger_diameter=1.5 * IN, dead_space=0.3318, gas_separation_efficiency=0.4633),
+            SurfaceMotion(stroke_length=4.493, strokes_per_minute=9.039),
+            BlackOil(api=17.84, gas_sg=0.7846, gor=50.88, water_cut=0.41),
+            intake_pressure=232.7e3,
+            wellhead_pressure=714.8e3,
+            pump_temperature=312.9,
+            surface_temperature=298.0,
+            damping_viscosity=0.1352,
+            discharge_pressure=16.83545e6,
+            **kw,
+        )
+
+    cycles: list[int] = []
+    run_cycles = simulator._run_cycles
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        out = run_cycles(*args, **kwargs)
+        cycles.append(out.cycle)
+        return out
+
+    with pytest.MonkeyPatch.context() as patch, warnings.catch_warnings():
+        warnings.simplefilter("error", ConvergenceWarning)
+        warnings.simplefilter("ignore", CorrelationRangeWarning)  # the oil's compressibility
+        patch.setattr(simulator, "_run_cycles", counting)
+        result = well()
+        long, longer = well(cycles=100), well(cycles=101)
+    assert len(result.surface_load) == 1328
+    assert cycles[0] <= 8  # 6
+    assert result.status == "ok"
+    load_range = float(np.ptp(long.surface_load))
+    assert np.max(np.abs(longer.surface_load - long.surface_load)) < 1e-6 * load_range
+    assert np.max(np.abs(result.surface_load - long.surface_load)) < TOL * load_range
+    assert result.peak_polished_rod_load == pytest.approx(long.peak_polished_rod_load, abs=5.0)
+    assert result.liquid_rate == pytest.approx(long.liquid_rate, rel=1e-4)
 
 
 # --------------------------------------------------------------------------- #

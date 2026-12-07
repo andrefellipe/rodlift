@@ -13,6 +13,7 @@ pull request and say why.
 from __future__ import annotations
 
 import math
+import sys
 import warnings
 from collections.abc import Callable
 from typing import Any
@@ -85,6 +86,36 @@ def test_simulate_fluid_property_evaluations(monkeypatch: pytest.MonkeyPatch) ->
     assert len(result.surface_load) == 1500
     print(f"simulate: {counter.calls} property evaluations")
     assert counter.calls <= BUDGETS["simulate"]
+
+
+def test_simulate_work_of_a_valve_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The same run. The plunger is solved once in a time step, and once more in a step in
+    # which the travelling valve opens or closes: twice in a cycle. The coefficients of
+    # the nodes are computed for the two valve states when the run starts, and once more
+    # for each of those events (the damping of the one step that the event divides).
+    model = sys.modules["rodlift.rodpump.simulate"]._RodModel
+    plunger, coefficients = _Counter(model._plunger), _Counter(model._node_coefficients)
+
+    def solve(self: Any, *args: Any) -> Any:  # bound methods
+        return plunger(self, *args)
+
+    def compute(self: Any, *args: Any) -> Any:
+        return coefficients(self, *args)
+
+    monkeypatch.setattr(model, "_plunger", solve)
+    monkeypatch.setattr(model, "_node_coefficients", compute)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        result = simulate(
+            RODS, TUBING, PUMP, MOTION, GASSY, intake_pressure=1.5e6, discharge_pressure=8e6,
+            cycles=3, **CONDITIONS,
+        )  # fmt: skip
+    assert result.status == "ok"
+    steps = 3 * len(result.surface_load)
+    print(f"simulate: {plunger.calls - steps} plunger solutions more than time steps")
+    print(f"simulate: {coefficients.calls} sets of node coefficients")
+    assert steps <= plunger.calls <= steps + BUDGETS["simulate_plunger_again"]
+    assert coefficients.calls <= BUDGETS["simulate_node_coefficients"]
 
 
 @pytest.mark.parametrize("method", ["hagedorn_brown_modified", "beggs_brill", "duns_ros"])
@@ -179,6 +210,8 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     # 1: the properties of the fluid admitted, at the intake pressure. (With the discharge
     # pressure left to the simulator, its tubing traverse adds about 150.)
     "simulate": 2,
+    "simulate_plunger_again": 8,  # 6: the travelling valve opens and closes in each cycle
+    "simulate_node_coefficients": 10,  # 8: the two valve states and one for each event
     "traverse_hagedorn_brown_modified": 190,  # 150
     "traverse_beggs_brill": 190,  # 150
     "traverse_duns_ros": 190,  # 151

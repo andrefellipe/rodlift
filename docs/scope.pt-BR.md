@@ -403,7 +403,11 @@ mostra, método por método, como cada um foi conferido.
   uma malha muito mais fina (até 1 % na carga mínima, nos poços testados), e o curso do
   pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
   solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
-  na proporção do passo de tempo.
+  na proporção do passo de tempo. Uma válvula abre ou fecha dentro de um passo de tempo,
+  e o amortecimento entre as hastes e o fluido, que difere entre os dois estados da
+  válvula de passeio, é o de cada estado pelo tempo que ele dura: um resultado muda sem
+  salto quando um dado de entrada desloca um evento de válvula para outro passo de
+  tempo.
 - **Ciclo periódico.** Uma simulação parte da coluna de hastes em repouso e, salvo
   quando `cycles` é informado, prossegue até o ciclo se repetir: até que ele difira do
   anterior em menos de 0,1 % (as cargas na superfície em relação à diferença entre a
@@ -411,10 +415,10 @@ mostra, método por método, como cada um foi conferido.
   em relação ao curso da haste polida) e que os ciclos seguintes somem menos de 0,1 % a
   mais, caso as diferenças continuem a diminuir tão lentamente quanto no mais lento dos
   últimos cinco ciclos. Metade dos poços testados leva 6 ciclos ou menos, e nove em cada
-  dez, 15 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
+  dez, 12 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
   bloqueio de gás, ou do espaçamento (`dead_space`) em que o pistão passa a alcançar a
   válvula de pé, e uma simulação que não é periódica depois de 100 ciclos termina com um
-  `ConvergenceWarning` (7 em cada 1.000 poços aleatórios, a maioria com batida da bomba
+  `ConvergenceWarning` (2 em cada 1.000 poços aleatórios, a maioria com batida da bomba
   ou bloqueio de gás). A regra só conhece os ciclos já simulados: a cerca de 0,1 % do
   espaçamento em que o pistão passa a alcançar a válvula de pé, uma bomba pode
   permanecer perto de um ciclo por uma centena de ciclos, mudando uma ou duas partes em

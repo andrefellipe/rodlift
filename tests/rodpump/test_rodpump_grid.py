@@ -102,6 +102,7 @@ SINGLE = "one section at 5 strokes/min"
 EXAMPLE_4_5 = "sharp load peaks (Takacs' Example 4.5)"
 SOME_GAS = "39 % of free gas at the intake"
 GASSY = "77 % of free gas at the intake"
+VISCOUS = "77 % of free gas, and a viscous oil around the rods"
 WELLS = {
     TWO_TAPERS: Well(string((600.0, 0.875), (900.0, 0.75))),
     # The same well with free gas in the pump: the valves open late, after the fluid
@@ -115,6 +116,15 @@ WELLS = {
         string((600.0, 0.875), (900.0, 0.75)),
         fluid=BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.0),
         conditions={"discharge_pressure": 9.25e6},
+    ),
+    # The same pump with 0.15 Pa·s of oil around the rods, fifteen times the viscosity of
+    # the other wells: the rod-fluid damping with the travelling valve open is then far
+    # from the one with it closed, and the time at which a step takes the valve to open
+    # or to close shows in the fluid taken in.
+    VISCOUS: Well(
+        string((600.0, 0.875), (900.0, 0.75)),
+        fluid=BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.0),
+        conditions={"discharge_pressure": 9.25e6, "damping_viscosity": 0.15},
     ),
     # The case that the earlier grid could not resolve below 770 points per cycle.
     SINKER_BARS: Well(
@@ -428,13 +438,16 @@ def _grid_errors(coarse: RodPumpResult, fine: RodPumpResult) -> dict[str, float]
 # liquid rate, RMS of the surface card over its load range. In the comments, the errors
 # measured at the default grid (and at twice its points) against four times its points.
 GRID_ERRORS = {
-    TWO_TAPERS: (0.6, 0.8, 0.003, 0.12),  # 0.288 (0.106), 0.362 (0.075), 0.0015, 0.058
+    TWO_TAPERS: (0.6, 0.8, 0.003, 0.12),  # 0.288 (0.106), 0.363 (0.075), 0.0013, 0.058
     SINKER_BARS: (0.12, 0.17, 0.005, 0.1),  # 0.062 (0.022), 0.087 (0.008), 0.0024, 0.050
-    FOUR_TAPERS: (0.06, 0.2, 0.002, 0.16),  # 0.030 (0.017), 0.071 (0.004), 0.0003, 0.079
+    FOUR_TAPERS: (0.06, 0.2, 0.002, 0.16),  # 0.030 (0.017), 0.071 (0.005), 0.0006, 0.079
     SINGLE: (0.37, 0.85, 0.001, 0.06),  # 0.193 (0.067), 0.374 (0.143), 0.0004, 0.032
     EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.913 (0.316), 0.0043, 0.042
-    SOME_GAS: (0.075, 1.3, 0.0015, 0.07),  # 0.045 (0.016), 0.591 (0.182), 0.0006, 0.037
-    GASSY: (0.01, 0.2, 0.006, 0.045),  # 0.000 (0.0005), 0.102 (0.063), 0.0030, 0.023
+    SOME_GAS: (0.075, 1.3, 0.0015, 0.07),  # 0.045 (0.016), 0.592 (0.182), 0.0005, 0.037
+    GASSY: (0.01, 0.2, 0.006, 0.045),  # 0.001 (0.0004), 0.102 (0.063), 0.0004, 0.023
+    # With the damping of a step all that of one valve state, the liquid rate of this
+    # well was 0.017 % off at the default grid, its stroke 0.003 % and its card 0.028 %.
+    VISCOUS: (0.004, 0.21, 0.001, 0.023),  # 0.002 (0.0005), 0.106 (0.040), 0.0005, 0.011
 }
 
 
@@ -446,8 +459,8 @@ def test_default_grid_against_finer_grids(name: str) -> None:
     The three runs take the same number of cycles, so that they differ by the grid
     alone. The error of the card as a whole falls in proportion to the time step: a
     third of it is left at twice the points when both are measured against four times
-    the points (0.32 to 0.42 in the wells without free gas; 0.53 and 0.63 in the two
-    with it, where the error is already two to four hundredths of a percent at the
+    the points (0.33 to 0.42 in the wells without free gas; 0.49 to 0.63 in the three
+    with it, where the error is already one to four hundredths of a percent at the
     default grid). The peak and the minimum load are single points of the card: their
     errors, a few hundredths of a percent where the card is smooth there, also depend
     on where the changes of diameter fall inside the cells and do not fall steadily, so
@@ -469,7 +482,8 @@ def test_default_grid_against_finer_grids(name: str) -> None:
     for quantity, limit in allowed.items():
         assert at_default[quantity] <= limit, quantity
         assert at_twice[quantity] <= limit, quantity
-    assert at_twice["card"] < (0.75 if name in (SOME_GAS, GASSY) else 0.6) * at_default["card"]
+    gas = name in (SOME_GAS, GASSY, VISCOUS)
+    assert at_twice["card"] < (0.75 if gas else 0.6) * at_default["card"]
 
 
 # --------------------------------------------------------------------------- #
