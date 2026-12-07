@@ -30,6 +30,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **Theory page: inflow and nodal analysis** (#92). The inflow relationships as
+  equations (constant productivity index and Darcy's law, Vogel with Standing's flow
+  efficiency, Fetkovich, the composite curve with the slope of its last part, Wiggins),
+  how the operating point of a flowing well is searched and when a change of sign is
+  not an intersection, and how the rate of a rod-pumped well is found at the pump
+  intake, with the share of the barrel that slippage takes and the meaning of every
+  status. With this page the *Theory* group covers the library; the pages are in
+  English, and the Portuguese versions follow.
 - **Theory pages: rod string and pump, and pumping unit and torque** (#92). *Rod string
   and pump* states the wave equation and what it is solved for, the staggered grid with
   its integrals over rod sections of any length, the stability limit that sets the
