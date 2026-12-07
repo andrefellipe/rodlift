@@ -30,15 +30,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **API reference: a page for each module, tables of contents, and citations that are
+  links** (#95, #156). `rodlift.rodpump` was one page with eleven modules and a hundred
+  headings; each module of the rod pump, of the traverses and of the flow correlations
+  now has a page of its own, listed with one line each on an overview page, and
+  `rodlift.flow.single_phase`, which had none, has one. Every module and class begins
+  with a table of its classes and functions. A citation such as `[BrillMukherjee1999]`
+  is now a link to its reference, and the references are a list: before, 34 citations
+  on eleven pages had lost their underscore and set the text after them in italics.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a
