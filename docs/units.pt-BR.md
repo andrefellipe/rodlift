@@ -14,11 +14,21 @@ densidade relativa da água em relação à água pura.
 | compressibilidade | 1/Pa | 1/psi |
 | massa específica | kg/m³ | lbm/ft³ |
 | tensão superficial | N/m | dyn/cm |
+| comprimento, diâmetro | m | ft, in |
+| força, carga | N | lbf |
+| torque | N·m | in·lbf |
+| vazão de líquido | m³/s | m³/d, bbl/d |
+| vazão de gás em condições padrão | m³/s | m³/d, scf/d |
 
 As condições padrão são 14,696 psia (101 325 Pa) e 60 °F (288,71 K).
 
 Use os conversores de [`rodlift.units`](api/units.md), por exemplo
-`units.psi_to_pa`, `units.degf_to_k` e `units.scf_per_stb_to_m3_per_m3`.
+`units.psi_to_pa`, `units.degf_to_k`, `units.lbf_to_n` e
+`units.bbl_per_day_to_m3_per_s`. Cada fator é também uma constante do módulo, o valor de
+uma unidade em SI (`units.PSI`, `units.INCH`, `units.LBF`, `units.IN_LBF`,
+`units.M3_PER_DAY`, `units.BBL_PER_DAY` e outras): multiplique por ela para ir ao SI e
+divida por ela para voltar, como em `150 * units.BBL_PER_DAY` e
+`rate / units.M3_PER_DAY`.
 
 ## Nomes dos argumentos e dos resultados
 

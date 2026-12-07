@@ -87,9 +87,9 @@ fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
 result = pressure_traverse(
     well,
     fluid,
-    liquid_rate=300 / 86400,           # 300 m³/d de líquido em condições de tanque, em m³/s
-    pressure=1.5e6,                    # pressão na cabeça do poço, Pa
-    start="outlet",                    # marcha para baixo, contra o escoamento
+    liquid_rate=300 * units.M3_PER_DAY,  # 300 m³/d de líquido em condições de tanque, em m³/s
+    pressure=1.5e6,                      # pressão na cabeça do poço, Pa
+    start="outlet",                      # marcha para baixo, contra o escoamento
     inlet_temperature=units.degc_to_k(80),
     outlet_temperature=units.degc_to_k(30),
     method="hagedorn_brown_modified",
@@ -105,10 +105,11 @@ result.pressure       # Pa nas extremidades dos segmentos, da entrada (fundo) à
 Cartas dinamométricas preditivas, de superfície e de fundo:
 
 ```python
+from rodlift import units
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
 
-IN = 0.0254
+IN = units.INCH  # uma polegada, em metros
 rods = RodString(
     (  # a seção de cima vem primeiro
         RodSection(length=600.0, diameter=0.875 * IN),
@@ -132,7 +133,7 @@ result = simulate(
 result.surface_position, result.surface_load   # carta de superfície (m, N)
 result.pump_position, result.pump_load         # carta de fundo (m, N)
 result.peak_polished_rod_load                  # N
-result.liquid_rate * 86400                     # m³/d produzidos (cerca de 21.9)
+result.liquid_rate / units.M3_PER_DAY          # m³/d produzidos (cerca de 21.9)
 result.pump_stroke                             # curso do pistão na camisa, m (cerca de 2.3)
 result.effective_pump_stroke                   # a parte dele em que a bomba admite fluido, m (cerca de 2.1)
 result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.38)
@@ -206,13 +207,12 @@ deslocamento.
     ```python
     from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
 
-    INLB = 0.112984829  # N·m por in-lb
     torque = torque_analysis(
-        result, unit, CrankCounterbalance(max_moment=250_000 * INLB),
-        structural_unbalance=450 * 4.448,  # N
+        result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
+        structural_unbalance=450 * units.LBF,  # 450 lbf, em N
     )
-    torque.peak / INLB                      # pico do torque líquido, in-lb
-    optimum_counterbalance(result, unit) / INLB   # momento que iguala os picos, in-lb
+    torque.peak / units.IN_LBF              # pico do torque líquido, in·lbf
+    optimum_counterbalance(result, unit) / units.IN_LBF   # momento que iguala os picos, in·lbf
     ```
 
     No sentido inverso, `diagnose` calcula a carta de fundo a partir de uma carta de
@@ -311,7 +311,7 @@ pip = pump_intake_pressure(
     casing_pressure=4.0e5, fluid_level=900.0, pump_depth=1300.0,  # Pa (absoluta), m, m
     gas_sg=0.7, liquid_density=870.0,
     surface_temperature=300.0, pump_temperature=340.0,
-    annular_gas_rate=2000 / 86400,  # m³/s padrão ventilados na cabeça do revestimento
+    annular_gas_rate=2000 * units.M3_PER_DAY,  # m³/s padrão ventilados na cabeça do revestimento
     tubing_outer_diameter=2.875 * IN, casing_inner_diameter=6.184 * IN,
 )
 pip.intake_pressure       # Pa (cerca de 3.01e6)
@@ -329,12 +329,12 @@ acima do ponto de bolha e curva de Vogel abaixo dele):
 from rodlift.inflow import CompositeIPR
 
 ipr = CompositeIPR.from_test(
-    8.0e6, 30 / 86400,           # pressão do reservatório (Pa), vazão do teste (m³/s)
-    pressure=5.0e6,              # pressão de fluxo do teste (Pa)
+    8.0e6, 30 * units.M3_PER_DAY,  # pressão do reservatório (Pa), vazão do teste (m³/s)
+    pressure=5.0e6,                # pressão de fluxo do teste (Pa)
     bubble_point=6.0e6, water_cut=0.4,
 )
-ipr.rate(3.0e6) * 86400          # m³/d a 3 MPa (cerca de 45.8)
-ipr.max_rate * 86400             # m³/d com pressão de fluxo nula
+ipr.rate(3.0e6) / units.M3_PER_DAY   # m³/d a 3 MPa (cerca de 45.8)
+ipr.max_rate / units.M3_PER_DAY      # m³/d com pressão de fluxo nula
 ```
 
 O poço com bombeio mecânico da seção anterior produz no ponto em que a vazão entregue
@@ -352,7 +352,7 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": a vazão da bomba e o influxo coincidem aqui
-op.rate * 86400                  # m³/d (cerca de 37.5)
+op.rate / units.M3_PER_DAY       # m³/d (cerca de 37.5)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, a simulação no ponto de operação
 op.pump.effective_pump_stroke / op.pump.pump_stroke   # pouco gás livre aqui (cerca de 0.99)
@@ -378,9 +378,9 @@ outflow = tubing_outflow(
     well, oil, wellhead_pressure=1.0e6,
     bottomhole_temperature=360.0, surface_temperature=300.0,
 )
-r = operating_point(VogelIPR(22e6, 250 / 86400), outflow)
-r.status                         # "ok": as duas curvas se encontram nesta vazão
-r.rate * 86400, r.pressure       # m³/d e pressão de fluxo no fundo do poço, Pa
+r = operating_point(VogelIPR(22e6, 250 * units.M3_PER_DAY), outflow)
+r.status                               # "ok": as duas curvas se encontram nesta vazão
+r.rate / units.M3_PER_DAY, r.pressure  # m³/d e pressão de fluxo no fundo do poço, Pa
 ```
 
 Também aqui `r.status` só é `"ok"` quando há de fato uma interseção; `"no_flow"`,
