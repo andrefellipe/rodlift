@@ -162,6 +162,19 @@ All notable changes to this project are documented here. The format follows
   which rodlift and fluids follow different rules of Beggs & Brill, and the methods for
   which no package was found (Hagedorn & Brown among them). Run the comparisons with
   `uv run --group crosscheck pytest tests/crosscheck`.
+- **A check against a package under the GPL** (#252). rodlift is also compared with
+  [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) (GPL-3.0-or-later), apart
+  from the test suite: the comparisons are in `crosscheck_gpl/`, outside the
+  distributions of rodlift, the package is not a dependency and is not in `uv.lock`, and
+  a workflow of its own installs it for the run, every week. Six of the eight
+  comparisons agree to five digits or more, and five of them to nine or more: the
+  z-factor, Standing's bubble point, solution gas-oil ratio and oil formation volume
+  factor, the oil viscosity of Beggs & Robinson, and Vogel's curve alone and below a
+  straight line. The productivity index of
+  radial flow is 0.027 % above, by a rounded constant of the other package. The gas
+  viscosity of Lee et al. is up to 7.9 % below and 2.1 % above: the correlation is in
+  print with two sets of constants, and the two packages have one each. The
+  *Verification* page has the numbers under *A package under the GPL*.
 
 ### Internal
 

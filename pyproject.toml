@@ -78,6 +78,9 @@ default-groups = ["dev"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src/rodlift", "tests", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "CITATION.cff"]
+# The comparisons with a package under the GPL stay out (crosscheck_gpl/README.md), their
+# README too, which the pattern "README.md" above would take in.
+exclude = ["crosscheck_gpl"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rodlift"]
@@ -133,6 +136,7 @@ convention = "numpy"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "PLR", "N"]
+"crosscheck_gpl/**" = ["D", "PLR", "N"]
 "docs/**" = ["D"]
 
 [tool.mypy]
