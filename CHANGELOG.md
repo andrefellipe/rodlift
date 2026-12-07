@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Converters for force, torque and rates** (#102). `rodlift.units` gains `lbf_to_n`
+  and `n_to_lbf`, `in_lbf_to_n_m` and `n_m_to_in_lbf`, and for a rate
+  `m3_per_day_to_m3_per_s`, `bbl_per_day_to_m3_per_s` and `scf_per_day_to_m3_per_s` with
+  their inverses. The factors are the constants `LBF`, `IN_LBF`, `M3_PER_DAY`,
+  `BBL_PER_DAY` and `SCF_PER_DAY`, each the value of one unit in SI, like `PSI` and
+  `INCH`. The guides use them where they wrote a factor by hand, and the *Units* page
+  now lists length, force, torque and rates.
+
 ### Fixed
 
 - **Measured viscosities that rise with the temperature** (#213). The method

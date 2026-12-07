@@ -252,7 +252,8 @@ def gearbox_torque(
     of a turn after the bottom of the stroke, under a polished-rod load of 40 kN:
 
     >>> import math
-    >>> inch, inlbf = 0.0254, 0.1129848290276167
+    >>> from rodlift import units
+    >>> inch, inlbf = units.INCH, units.IN_LBF
     >>> unit = PumpingUnit(
     ...     geometry="class_i",
     ...     a=111 * inch, c=96.05 * inch, p=114 * inch, r=37 * inch, k=151.34 * inch,
