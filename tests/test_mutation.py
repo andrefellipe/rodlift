@@ -306,6 +306,54 @@ def test_a_file_of_tests_that_has_the_name_in_it_reads_the_constant() -> None:
     assert _readers("LIMIT: 30.0", TESTS) == {"src/toy/b.py": [10]}
 
 
+def test_a_value_that_a_function_keeps_is_read_where_the_table_is_read() -> None:
+    """A table that is filled on the first call: the next test has the value from it.
+
+    The line that reads ``_LIMIT`` runs once, in whichever test asks first. The tests that
+    can notice a change are those of the lines that read the table ``_ENTRIES``.
+    """
+    package = {
+        "src/toy/keep.py": textwrap.dedent(
+            """\
+            _LIMIT = 45.0
+            _ENTRIES = {}
+            _OTHER = {}
+
+
+            def entry(name):
+                found = _ENTRIES.get(name)
+                if found is None:
+                    limit = _LIMIT
+                    found = _ENTRIES[name] = (name, limit)
+                return found
+
+
+            def local(name):
+                table = {}
+                table[name] = _LIMIT
+                return len(_OTHER)
+
+
+            def count():
+                global _COUNT
+                _COUNT = _LIMIT
+                return _COUNT
+            """
+        )
+    }
+    path = "src/toy/keep.py"
+    statements = {path: mutation.find_statements(package[path], path)}
+    (literal,) = mutation.find_literals(package[path], path)
+    assert literal.name == "_LIMIT: 45.0"
+    found = mutation.readers(literal, statements, {path: set()})
+    # 7 and 10 read the table that ``entry`` fills, 9 reads the limit. In ``local`` the
+    # table is a variable of the function: line 16 reads the limit and ``_OTHER`` does not
+    # carry it (17). ``count`` keeps the value in a name that it declares global (21 to 23),
+    # which is no name of the module at import.
+    assert found is not None
+    assert sorted(found[path]) == [7, 9, 10, 16, 22]
+
+
 def test_the_readers_of_a_value_without_a_name_cannot_be_told() -> None:
     # ``print(_LOOSE)`` runs at import and assigns nothing: what it does with the value is
     # not followed, and the tool falls back on every test of the module.

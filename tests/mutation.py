@@ -113,6 +113,7 @@ class Statement:
     binds: frozenset[str]  # at import: the names that it assigns, defines or imports
     in_class: bool = False  # at import, in the body of a class: the names are attributes
     through: frozenset[str] = frozenset()  # what it reads as an attribute: ``pipe.roughness``
+    keeps: frozenset[str] = frozenset()  # in a function: the names that the function stores into
 
 
 def _annotations(statement: ast.stmt) -> Iterator[ast.expr]:
@@ -153,6 +154,27 @@ def _header(statement: ast.stmt, line: int) -> tuple[int, ...]:
     return tuple(range(min(statement.lineno, line), max(last, line) + 1))
 
 
+def _kept(function: ast.FunctionDef | ast.AsyncFunctionDef) -> frozenset[str]:
+    """The names that a function stores into, or declares global: where it can keep a value.
+
+    ``_ENTRIES[name] = entry`` and ``table.flags = ...`` put a value into ``_ENTRIES`` and
+    ``table``, which are there for the next call when they are names of the module. A plain
+    assignment to a name makes a variable of the function, unless the name is declared
+    ``global``.
+    """
+    kept: set[str] = set()
+    for node in ast.walk(function):
+        if isinstance(node, ast.Global):
+            kept |= set(node.names)
+        elif isinstance(node, ast.Subscript | ast.Attribute) and isinstance(node.ctx, ast.Store):
+            base: ast.expr = node
+            while isinstance(base, ast.Subscript | ast.Attribute):
+                base = base.value
+            if isinstance(base, ast.Name):
+                kept.add(base.id)
+    return frozenset(kept)
+
+
 def _bound(statement: ast.stmt) -> frozenset[str]:
     """The names that a statement assigns, defines or imports."""
     targets: list[ast.expr] = []
@@ -188,6 +210,7 @@ class _Module(ast.NodeVisitor):
         self.statements: list[ast.stmt] = []
         self.signatures: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
         self.bodies = 0  # how many function bodies are around the node
+        self.kept: list[frozenset[str]] = []  # what each function around the node stores into
         self.whole: set[int] = set()  # the whole numbers that are numbers of a table
         self.literals: list[Literal] = []
         self.index: list[Statement] = []
@@ -212,7 +235,10 @@ class _Module(ast.NodeVisitor):
             # In the body of a class, a bare name can be an attribute of that class.
             reads -= binds
             attributes = frozenset(reads if in_class else through)
-            self.index.append(Statement(lines, frozenset(reads), binds, in_class, attributes))
+            keeps = frozenset().union(*self.kept)
+            self.index.append(
+                Statement(lines, frozenset(reads), binds, in_class, attributes, keeps)
+            )
         self.statements.append(node)
         super().visit(node)
         self.statements.pop()
@@ -226,8 +252,10 @@ class _Module(ast.NodeVisitor):
         self.signatures.pop()
         self.names.append(node.name)
         self.bodies += 1
+        self.kept.append(_kept(node))
         for statement in node.body:
             self.visit(statement)
+        self.kept.pop()
         self.bodies -= 1
         self.names.pop()
 
@@ -383,6 +411,12 @@ def readers(
     reads the value and gives it no name: its readers cannot be told. The sets of the result
     are empty: the caller fills in the tests of each line.
 
+    A function can keep what it made of the value: ``_builtin`` reads ``_LIMITS`` once for
+    each name and stores the entry in ``_ENTRIES``, a table of its module. The line that
+    reads the value then runs in the first test that asks, whichever it is, and every later
+    test has the value from the table. So a name of the module that a function stores into,
+    when a statement of that function reads the value, carries the value too.
+
     ``tests`` has the statements of the files of tests. A file with one of the names in it,
     in a test or outside, reads the value without running a line of the package (as in
     ``assert module._LIMIT == 100.0``): it is in the result with no line.
@@ -398,12 +432,22 @@ def readers(
         near = imports.get(path, set()) | {path}
         return any(name in statement.reads and near & modules for name, modules in homes.items())
 
+    of_module = {
+        path: {name for statement in group if not statement.lines for name in statement.binds}
+        for path, group in statements.items()
+    }
     grown = True
     while grown:
         grown = False
         for path, group in statements.items():
             for statement in group:
-                if statement.lines or not read_by(statement, path):
+                if not read_by(statement, path):
+                    continue
+                if statement.lines:
+                    for name in statement.keeps & of_module[path]:
+                        if path not in homes.setdefault(name, set()):
+                            homes[name].add(path)
+                            grown = True
                     continue
                 if not statement.binds:
                     return None
