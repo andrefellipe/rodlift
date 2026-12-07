@@ -50,6 +50,9 @@ CHAWLA_ABOVE_ONE = FlowState(
 METHODS = list(HOLDUP_METHODS)
 
 
+# Over this range the charts of Hughmark, Eaton and Dukler are left at their ends, which
+# their holdups say (``tests/flow/test_chart_ends.py``): the fraction is one there too.
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
 @pytest.mark.parametrize("method", METHODS)
 @settings(max_examples=60, deadline=None)
 @given(state=states)
