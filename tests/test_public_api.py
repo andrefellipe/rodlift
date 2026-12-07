@@ -38,6 +38,8 @@ import typing
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 import rodlift
 
 SNAPSHOT = Path(__file__).with_name("public_api.json")
@@ -175,6 +177,8 @@ def test_what_a_public_module_defines_is_exported_or_private() -> None:
     )
 
 
+# A source distribution holds the tests without the documentation.
+@pytest.mark.skipif(not API_PAGES.is_dir(), reason="no docs folder")
 def test_every_public_name_is_in_the_api_reference() -> None:
     documented = set()
     for page in API_PAGES.glob("*.md"):
