@@ -3675,18 +3675,27 @@
  },
  "rodlift.units": {
   "BBL": "float",
+  "BBL_PER_DAY": "float",
   "CP": "float",
   "FT": "float",
   "FT3": "float",
   "INCH": "float",
+  "IN_LBF": "float",
+  "LBF": "float",
   "LBM": "float",
   "LBM_PER_FT3": "float",
+  "M3_PER_DAY": "float",
   "PSI": "float",
   "P_STANDARD": "float",
+  "SCF_PER_DAY": "float",
   "SCF_PER_STB": "float",
   "T_STANDARD": "float",
   "api_to_sg": [
    "api:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "bbl_per_day_to_m3_per_s": [
+   "rate:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
   "bbl_per_stb_to_m3_per_m3": [
@@ -3725,6 +3734,10 @@
    "x:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
+  "in_lbf_to_n_m": [
+   "torque:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
   "in_to_m": [
    "x:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
@@ -3745,12 +3758,32 @@
    "rho:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
+  "lbf_to_n": [
+   "force:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
   "lbm_per_ft3_to_kg_per_m3": [
    "rho:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
+  "m3_per_day_to_m3_per_s": [
+   "rate:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
   "m3_per_m3_to_scf_per_stb": [
    "r:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "m3_per_s_to_bbl_per_day": [
+   "rate:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "m3_per_s_to_m3_per_day": [
+   "rate:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "m3_per_s_to_scf_per_day": [
+   "rate:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
   "m_to_ft": [
@@ -3759,6 +3792,14 @@
   ],
   "m_to_in": [
    "x:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "n_m_to_in_lbf": [
+   "torque:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "n_to_lbf": [
+   "force:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
   "pa_s_to_cp": [
@@ -3779,6 +3820,10 @@
   ],
   "psi_to_pa": [
    "p:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "scf_per_day_to_m3_per_s": [
+   "rate:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
   "scf_per_stb_to_m3_per_m3": [
