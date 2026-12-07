@@ -12,10 +12,11 @@ built upon by someone else.
 
 Open-source packages exist for parts of the chain, above all for fluid properties and
 for some pressure-gradient correlations, and one project has models of the rod pumping
-system itself, as a set of scripts ([below](#other-open-source-tools)). In the search
-described there we found no package that can be installed, joins a predictive model of
-the rod pump to the fluid, the tubing and the reservoir, and has tests that say where
-each number comes from.
+system itself, as a set of scripts ([below](#other-open-source-tools)).
+
+In the search described there we found no package that can be installed and has the
+whole chain: a predictive model of the rod pump joined to the fluid, the tubing and the
+reservoir.
 
 rodlift is that chain as a library:
 

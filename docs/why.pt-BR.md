@@ -13,10 +13,11 @@ não pode ler, testar nem usar como base.
 Existem pacotes de código aberto para partes da cadeia, sobretudo para propriedades de
 fluidos e para algumas correlações de gradiente de pressão, e um projeto tem modelos do
 próprio sistema de bombeio mecânico, na forma de um conjunto de scripts
-([abaixo](#outras-ferramentas-de-codigo-aberto)). Na busca descrita ali, não encontramos
-nenhum pacote que possa ser instalado, ligue um modelo preditivo do bombeio mecânico ao
-fluido, à coluna de produção e ao reservatório, e tenha testes que digam de onde vem
-cada número.
+([abaixo](#outras-ferramentas-de-codigo-aberto)).
+
+Na busca descrita ali, não encontramos nenhum pacote que possa ser instalado e tenha a
+cadeia inteira: um modelo preditivo do bombeio mecânico ligado ao fluido, à coluna de
+produção e ao reservatório.
 
 O rodlift é essa cadeia na forma de uma biblioteca:
 
