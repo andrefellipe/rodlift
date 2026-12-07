@@ -2,7 +2,8 @@ name: Docs
 
 # Publishes the documentation to the gh-pages branch with mike, one folder per version:
 #   push to main       -> "dev"
-#   published release  -> "X.Y" (from the tag vX.Y.Z), with the alias "latest"
+#   published release  -> "X.Y" (from the tag vX.Y.Z), with the alias "latest" when it
+#                         is the newest release (a patch of an older one leaves "latest")
 # The site root redirects to "latest". GitHub Pages serves the gh-pages branch
 # (Settings -> Pages -> Source: Deploy from a branch -> gh-pages, / (root)).
 
@@ -33,6 +34,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
+          version: "latest-known"  # as in ci.yml
           python-version: "3.12"
           enable-cache: false  # the output is deployed: no cache poisoning
       - run: uv sync --locked --no-default-groups --group docs
@@ -49,9 +51,21 @@ jobs:
               echo "::error::release tag '$TAG' is not vX.Y.Z"
               exit 1
             fi
-            minor="${TAG#v}"
-            echo "name=${minor%.*}" >> "$GITHUB_OUTPUT"
-            echo "alias=latest" >> "$GITHUB_OUTPUT"
+            version="${TAG#v}"
+            echo "name=${version%.*}" >> "$GITHUB_OUTPUT"
+            # "latest" is the newest release, not the last one published.
+            newest=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' \
+              | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+            if [ -z "$newest" ]; then
+              echo "::error::could not list the release tags"
+              exit 1
+            fi
+            if [ "$version" = "$newest" ]; then
+              echo "alias=latest" >> "$GITHUB_OUTPUT"
+            else
+              echo "::notice::$TAG is not the newest release ($newest): \"latest\" stays"
+              echo "alias=" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "name=dev" >> "$GITHUB_OUTPUT"
             echo "alias=" >> "$GITHUB_OUTPUT"
