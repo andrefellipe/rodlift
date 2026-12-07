@@ -510,6 +510,26 @@ documentation. Notable cases:
   The rate and the stroke of the pump as it is spaced are then NaN, and those of the
   simulated pump are reported as `respaced_liquid_rate` and `respaced_pump_stroke`. Only the last cycle is judged: a run starts from rest, and its
   first cycles can reach lower than the periodic cycle does.
+- **Strokes of a cycle that does not repeat**: `pump_stroke` is the range of the plunger
+  positions in the last cycle, a period of the polished rod from one bottom of its
+  stroke to the next, and `effective_pump_stroke` and the liquid rate are the fluid
+  that came in during that period. In the cycle that repeats, the period holds what one
+  upstroke takes in, wherever it is cut, and the effective stroke is a part of the
+  stroke: all of it for the pump that is simulated in place of a tagging pump, which
+  has no fluid left between its valves. A run ends within a tolerance of that cycle,
+  or after the `cycles` asked for. Its plunger then turns lower or higher, sooner or
+  later than a period before, and a plunger with nothing under it takes in fluid from
+  the first millimetre that it rises: the period can hold the first fluid of the next
+  upstroke besides that of its own, and `respaced_effective_pump_stroke` is then above
+  `respaced_pump_stroke`. In the well of the tests (1,500 m, a 2.5 m stroke), with a
+  gas-oil ratio of 5 to 20 m³/m³ and 0.4 to 0.7 MPa at the intake, that happened in
+  110 of 7,510 tagging runs of one to six cycles from rest, by up to 11 mm, and in 35
+  of 2,442 tagging runs that ended by themselves, by 0.14 mm at most, a difference
+  that goes away as the run goes on. With up to 200 m³/m³ and up to 6 MPa it happened
+  in 7 of 6,973 tagging runs of one to six cycles and in none of 1,179 that ended by
+  themselves. It did not happen with no gas (1,647 tagging runs), nor in a pump that
+  does not tag (32,896 runs). What a pump takes in is never more than its plunger
+  rises in the period, all the rises added, which the tests hold for any run.
 - **Loads** are counted from atmospheric pressure: the fluid pressure on the lower end
   of the rods, on the shoulders at the changes of rod diameter and on the polished rod
   is gauge, which is what a load cell at the surface reads.
