@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../assets/_mkdocstrings.css">
     
-      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css">
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css" integrity="sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA" crossorigin="anonymous">
     
     <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -1590,6 +1590,24 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   where a walk finds every jump of the gradient and compares its place and size with
   <code>tests/flow/pattern_jumps.json</code>. A change of a method that moves a jump fails a test,
   and <code>CONTRIBUTING.md</code> says how to write the file again.</li>
+<li><strong>More of the project is checked by its CI</strong> (#99). The library is not changed.<ul>
+<li><em>The built package.</em> The tests that the source distribution holds run from it
+  against the installed wheel in every pull request. Those that read the
+  documentation or the workflows are skipped where the source distribution has
+  none, so the tests pass from it.</li>
+<li><em>A weekly run</em> with the newest NumPy, pre-releases included, and with fifty times
+  the examples of every property test (<code>HYPOTHESIS_EXAMPLES_FACTOR</code>).</li>
+<li><em>The pre-commit hooks</em> run on every pull request, and the one for large files
+  looks at every file and not only at one that a commit adds.</li>
+<li><em>The workflows</em> are checked by zizmor, actionlint and shellcheck, and the
+  repository by the OpenSSF Scorecard.</li>
+<li><em>The tools.</em> Every workflow installs the uv that its pinned action knows,
+  <code>pyproject.toml</code> asks for uv 0.7.0 or newer, and the build backend is
+  <code>hatchling&gt;=1.27,&lt;2</code>.</li>
+<li><em>The documentation</em> loads the three files of KaTeX with integrity hashes, and the
+  alias <code>latest</code> moves only to the newest release, not to a patch of an older one.</li>
+</ul>
+</li>
 </ul>
 <h2 id="060-2026-12-05"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0">0.6.0</a> - 2026-12-05<a class="headerlink" href="#060-2026-12-05" title="Permanent link">&para;</a></h2>
 <p>The API before 1.0. No equation changed but one (laminar friction in an annulus): this
@@ -3628,9 +3646,9 @@ publications; see <a href="https://rodlift.andrefellipelabs.com/verification/">V
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
-        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js"></script>
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js" integrity="sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp" crossorigin="anonymous"></script>
       
-        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js"></script>
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
       
     
   </body>
