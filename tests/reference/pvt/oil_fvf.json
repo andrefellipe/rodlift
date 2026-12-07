@@ -17,6 +17,9 @@
   "bg": "ft3/scf"
  },
  "source": "reference implementation (single precision)",
+ "generated": "2026-12-07",
+ "generator": "a518348afe1ebab2",
+ "seed": 20261128,
  "function": "oil.saturated_oil_fvf",
  "n_cases": 480,
  "cases": [
