@@ -34,6 +34,23 @@ uma concordância de algumas partes em 10⁵.
 | Perfis de pressão de gás úmido (fração de líquido sem escorregamento de 0,001 ou menos em todo o tubo ou em parte dele, todas as 25 correlações) | 48 |
 | Simulações de bombeio mecânico (1 a 4 seções de hastes, coluna ancorada ou não, com e sem gás, batida da bomba, bombas que não bombeiam) | 69 |
 
+Cada arquivo diz, nas primeiras linhas, de onde vem:
+
+- `source`: a implementação de referência, e se ela rodou em precisão simples;
+- `generated`: a data em que o arquivo foi escrito;
+- `generator`: os 16 primeiros dígitos de um hash SHA-256 de tudo aquilo de que os
+  números dependem, isto é, a implementação de referência com as correções aplicadas a
+  ela e o programa que sorteia os casos e a executa. Dois arquivos com o mesmo hash vêm
+  do mesmo estado da referência;
+- `seed`: a semente do gerador aleatório (`default_rng`, do NumPy) que sorteou os casos
+  de entrada. Os arquivos de propriedades de fluidos têm a mesma semente, porque são
+  sorteados um após o outro de uma única sequência; cada um dos demais tem a sua.
+
+As entradas de cada caso estão no próprio arquivo, de modo que uma comparação não precisa
+do hash nem da semente. Eles dizem qual estado da referência produziu o arquivo, e que os
+casos foram sorteados, não escolhidos. Os arquivos não são editados à mão: um mantenedor
+os regenera, e `tests/test_reference_provenance.py` confere que cada um tem esses campos.
+
 ## Exemplos resolvidos publicados
 
 Exemplos resolvidos dos livros e artigos que reproduzem os métodos fazem parte da suíte
