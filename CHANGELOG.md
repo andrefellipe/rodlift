@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A traverse that never returned** (#215). `pressure_traverse` did not return when the
+  flow could not go on within the last 2 × 10⁻⁸ of the pipe length before the end of a
+  pipe section, as in a last section of that length with a much smaller diameter: the
+  step that could not be solved was halved to the smallest step and then made the rest
+  of the section again, for ever. With less than two smallest steps left in a section,
+  that rest is now tried as one step, once, and the traverse ends there with its status
+  (`critical_flow`, `below_atmospheric`, ...). Every other traverse takes the same
+  steps as before.
 - **Measured viscosities below the range of ASTM D341** (#203). The method `astm_d341`
   draws its line through two measured points with an equation that ends at 0.21 cSt
   (2.1 × 10⁻⁷ m²/s; ASTM D341-17, X1.4.2). A point below that was reported with a
@@ -36,9 +44,6 @@ All notable changes to this project are documented here. The format follows
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a

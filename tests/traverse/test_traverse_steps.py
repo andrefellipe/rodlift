@@ -10,7 +10,8 @@ import pytest
 
 import rodlift.traverse.march as march
 from rodlift.exceptions import ConvergenceWarning, CorrelationDomainError, RodliftWarning
-from rodlift.traverse import PipeSection
+from rodlift.pvt import BlackOil
+from rodlift.traverse import Pipe, PipeSection, pressure_traverse
 
 SECTION = PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.06)
 
@@ -109,10 +110,11 @@ def test_error_estimate_of_a_step() -> None:
     assert linear == pytest.approx(30.0 / 3.0)
 
 
-def adaptive(marcher: Any = None, tolerance: float = 1e-4) -> Any:
+def adaptive(marcher: Any = None, tolerance: float = 1e-4, length: float = 100.0) -> Any:
+    """March one section of ``length`` m of a pipe of 100 m."""
     stand_in: Any = marcher or Marcher()
     profile: Any = lambda s: 300.0  # noqa: E731
-    sections = [(0.0, 0.0, 100.0, 100.0, SECTION)]
+    sections = [(0.0, 0.0, length, length, SECTION)]
     return march._march_adaptive(stand_in, sections, (0.0, 0.0, 2.0e6, 300.0), profile, tolerance)
 
 
@@ -164,3 +166,103 @@ def test_march_reports_a_step_that_stays_above_the_tolerance(
     assert result.status == "not_converged"
     assert result.nodes["distance"] == [0.0, 12.5, 25.0, 37.5, 50.0, 62.5, 75.0, 87.5, 100.0]
     assert result.error == pytest.approx(4.0e3)
+
+
+def test_march_ends_in_a_sliver_where_the_flow_cannot_go_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Less than two smallest steps are left: one step, tried once. It used to go on for ever.
+
+    The step was made all that is left, halved to the smallest step when it could not
+    be solved, and made all that is left again.
+    """
+    monkeypatch.setattr(march, "_SMALLEST_STEP", 0.25)  # 25 m of the pipe of 100 m
+    steps: list[float] = []
+
+    def solve(marcher: Any, p0: float, temperatures: Any, sec: Any, step: float, dp: float) -> Any:
+        steps.append(step)
+        assert len(steps) < 10, "the march does not end"
+        return None, None, "below_atmospheric", "no pressure left"
+
+    monkeypatch.setattr(march, "_solve_step", solve)
+    with pytest.warns(RodliftWarning, match="stopped 0 m from its start: no pressure left"):
+        result = adaptive(length=37.5)
+    assert steps == [37.5]
+    assert result.status == "below_atmospheric"
+    assert result.nodes["distance"] == [0.0]
+
+
+def test_march_takes_a_sliver_whose_error_stays_above_the_tolerance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The same end of a section, with a step that can be solved but not within the tolerance."""
+    monkeypatch.setattr(march, "_SMALLEST_STEP", 0.25)
+    steps: list[float] = []
+
+    def solve(marcher: Any, p0: float, temperatures: Any, sec: Any, step: float, dp: float) -> Any:
+        steps.append(step)
+        assert len(steps) < 10, "the march does not end"
+        return (solution(p0 + 3.0e3), solution(p0), solution(p0), 1000.0), None, None, ""
+
+    monkeypatch.setattr(march, "_solve_step", solve)
+    with pytest.warns(ConvergenceWarning, match="a step of 37.5 m") as caught:
+        result = adaptive(length=37.5)
+    assert len(caught) == 1
+    assert steps == [37.5]
+    assert result.status == "not_converged"
+    assert result.nodes["distance"] == [0.0, 18.75, 37.5]
+
+
+def test_march_still_halves_a_step_with_two_smallest_steps_left(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two smallest steps or more can be halved: nothing changes there."""
+    monkeypatch.setattr(march, "_SMALLEST_STEP", 0.25)
+    monkeypatch.setattr(march, "_FIRST_STEP", 1.0)  # the whole section at first
+    steps: list[float] = []
+
+    def solve(marcher: Any, p0: float, temperatures: Any, sec: Any, step: float, dp: float) -> Any:
+        steps.append(step)
+        return None, None, "critical_flow", "choked"
+
+    monkeypatch.setattr(march, "_solve_step", solve)
+    with pytest.warns(RodliftWarning, match="choked"):
+        result = adaptive(length=60.0)
+    assert steps == [60.0, 30.0, 25.0]
+    assert result.status == "critical_flow"
+
+
+def test_traverse_returns_when_the_flow_ends_in_a_very_short_last_section(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A last section of 1.5 × 10⁻⁸ of the pipe that the flow cannot cross (issue 215)."""
+    pipe = Pipe(
+        (
+            PipeSection(length=1000.0, inclination=math.pi / 2, diameter=0.062),
+            PipeSection(length=1.5e-5, inclination=math.pi / 2, diameter=0.002),
+        )
+    )
+    solve_step = march._solve_step
+    calls = 0
+
+    def counted(*args: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        assert calls < 2000, "the march does not end"
+        return solve_step(*args)
+
+    monkeypatch.setattr(march, "_solve_step", counted)
+    with pytest.warns(RodliftWarning, match="traverse stopped 1000 m from its start"):
+        result = pressure_traverse(
+            pipe,
+            BlackOil(api=35.0, gas_sg=0.75, gor=300.0, water_cut=0.0),
+            liquid_rate=300.0 / 86400.0,
+            pressure=8.0e6,
+            start="inlet",
+            method="hagedorn_brown",
+            inlet_temperature=330.0,
+            outlet_temperature=300.0,
+        )
+    assert result.status == "below_atmospheric"
+    assert float(result.distance[-1]) == 1000.0
+    assert calls < 50
