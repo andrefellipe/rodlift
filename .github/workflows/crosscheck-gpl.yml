@@ -1,0 +1,56 @@
+name: Cross-checks (GPL)
+
+# rodlift compared with pyResToolbox, a package under the GPL (crosscheck_gpl/README.md).
+# Apart from CI on purpose: the package is installed here for the run alone and is not in
+# pyproject.toml or uv.lock, and this workflow is not one of the required checks.
+on:
+  schedule:
+    - cron: "23 5 * * 1"  # Mondays, 05:23 UTC
+  pull_request:
+    paths:
+      - "crosscheck_gpl/**"
+      - ".github/workflows/crosscheck-gpl.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  pyrestoolbox:
+    name: pyResToolbox (${{ matrix.functions }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - functions: compiled
+            no-rust: ""
+          - functions: python
+            no-rust: "1"
+    env:
+      PYRESTOOLBOX_NO_RUST: ${{ matrix.no-rust }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --no-default-groups --group test
+      - run: uv pip install -r crosscheck_gpl/requirements.txt
+      # Which functions of the package this job runs: the compiled ones or those in Python.
+      - run: uv run --no-sync python -c "import pyrestoolbox._accelerator as a; print('compiled functions:', a.RUST_AVAILABLE)"
+      - run: uv run --no-sync pytest crosscheck_gpl  # --no-sync: keep the package installed above
+      # What the README of the directory says: nothing of it is in the distributions.
+      - name: The distributions do not have the directory
+        run: |
+          uv build --out-dir dist
+          if { tar tzf dist/*.tar.gz; unzip -Z1 dist/*.whl; } | grep -i "crosscheck_gpl\|pyrestoolbox"; then
+            echo "::error::crosscheck_gpl is in a distribution of rodlift"
+            exit 1
+          fi
