@@ -62,6 +62,25 @@ de testes; a [página de verificação](verification.md) os lista método por m�
   de superfície e de fundo previstas) e os Exemplos 4.5 e 4.6, da API RP 11L
   (`tests/rodpump/test_rodpump_published_examples.py`).
 
+## Outros pacotes de código aberto
+
+Onde outro pacote de código aberto tem um método na mesma forma, o rodlift é comparado
+com ele: o fator de atrito e o método de Beggs & Brill com o
+[fluids](https://github.com/CalebBell/fluids); o fator z e correlações das propriedades
+do gás e do óleo com o [neftpy](https://github.com/unifloc/neftpy) e o
+[petropt](https://pypi.org/project/petropt/). Ao contrário dos dados de referência,
+essas verificações não dependem de nada que não seja público, e qualquer pessoa pode
+executá-las:
+
+```bash
+uv run --group crosscheck pytest tests/crosscheck
+```
+
+A maioria concorda em oito dígitos ou mais. Onde dois pacotes não concordam, a razão é
+conhecida e está escrita: uma constante que um deles arredonda, um limite que só um
+deles aplica. A [página de verificação](verification.md#public-cross-checks) traz a
+tabela, as razões e os métodos para os quais nenhum pacote foi encontrado.
+
 ## Invariantes físicos
 
 Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
