@@ -92,6 +92,9 @@ def test_the_formulas_of_a_page_are_written_for_the_renderer(page: Path) -> None
         assert re.search(r"\\(begin\{(equation|align|eqnarray)|label|ref|eqref)\b", formula) is None
         # A blank line ends a paragraph, and with it the formula.
         assert "\n\n" not in formula, formula
+        # A line that begins with a sign and a space is a list item to Markdown, and to
+        # the check of the lists that the build makes.
+        assert re.search(r"\n *[-+*] ", formula) is None, formula
 
 
 def test_the_reader_of_formulas_reads_what_it_should() -> None:

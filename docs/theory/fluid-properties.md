@@ -73,8 +73,8 @@ $$\rho_r = \frac{0.27\,p_r}{z\,T_r} ,$$
 
 it reads
 
-$$z = 1 + C_1\,\rho_r + C_2\,\rho_r^2 - C_3\,\rho_r^5
-      + C_4\,\rho_r^2\,(1 + A_{11}\rho_r^2)\,e^{-A_{11}\rho_r^2} ,$$
+$$z = 1 + C_1\,\rho_r + C_2\,\rho_r^2 - C_3\,\rho_r^5 +
+      C_4\,\rho_r^2\,(1 + A_{11}\rho_r^2)\,e^{-A_{11}\rho_r^2} ,$$
 
 $$C_1 = A_1 + \frac{A_2}{T_r} + \frac{A_3}{T_r^3} + \frac{A_4}{T_r^4} + \frac{A_5}{T_r^5},
   \quad C_2 = A_6 + \frac{A_7}{T_r} + \frac{A_8}{T_r^2},
