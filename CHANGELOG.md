@@ -18,6 +18,15 @@ All notable changes to this project are documented here. The format follows
   inside the range, followed to a temperature at which their line passes below 0.21 cSt,
   give the value of the equation as before (it tends to 0.2062 cSt), now with a
   `CorrelationRangeWarning`, which was not issued there. No number changes.
+- **A traverse could end a pipe section with segments of no length** (#197). A traverse
+  that chooses its own steps (`segments=None`, the default) added up the steps of a
+  section, and the sum can miss the length of the section by its rounding. What was
+  left, 6 × 10⁻¹⁴ m in one example, was marched as one more step: two more nodes at the
+  same distance, with gradients and holdups of a point, in 37 of 1,500 traverses drawn
+  at random. Code that divides by the length of a segment divided by zero. The last
+  step of a section now ends at the end of the section itself: every segment has a
+  length, and every end of a section is a node to the last bit. The pressures are the
+  same (in 4 of the 1,500 they moved in the last digits, by 1.3 × 10⁻¹² at most).
 - **A flow beyond the end of a chart is now reported** (#201, #217). Eight
   pressure-gradient methods and three holdup functions gave a flow outside one of
   their charts the number of the end of the chart, or of a straight line beyond it,
@@ -43,6 +52,21 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
+  down and one from its end pressure back up can differ by more than the tolerance of
+  the solver when the segments are equal: where the gradient jumps with the pressure,
+  the equation of the segment that holds the jump has two solutions. Besides a change
+  of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
+  turbulent, at a Reynolds number of 2,000. No result changes.
+- **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
+  `effective_pump_stroke` are those of the last period of the polished rod, and the
+  second is a part of the first in the cycle that repeats. A run ends within a
+  tolerance of that cycle, or after the `cycles` asked for, and the plunger of a tagging
+  pump, which takes in fluid from the first millimetre that it rises, can then start
+  its next upstroke before the period ends: `respaced_effective_pump_stroke` is above
+  `respaced_pump_stroke`, by 0.14 mm at most in the runs examined that ended by
+  themselves and by up to 11 mm in runs of one to six cycles from rest. The API
+  reference and the *Verification* page say so now. No number of the library changes.
 - **Where the pressure-gradient correlations jump, and what they do as the flow stops**
   (#97). *Scope and limitations* gains four entries, with numbers measured on all 25
   methods, and *Validation* says how they are tested:
@@ -69,6 +93,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **A test that failed by chance** (#214). A property test of the rod pump asked that no
+  pump takes in more fluid than its stroke sweeps, in runs of one to six cycles from
+  rest, where that does not hold: about one pump in 4,000 drawn at random failed it,
+  and with it the checks of a pull request that had not touched the pump. It asks now
+  what holds for any cycle (a pump takes in no more than its plunger rises, all the
+  rises of the cycle added), and the examples found are kept. The test of the
+  reference wells, which run a fixed number of cycles, no longer compares the two
+  strokes.
 - **Limits and jump scans for every correlation** (#97). Each method is tested against
   the Darcy–Weisbach gradient of the liquid beyond the limit at which single-phase flow
   takes over, and against the liquid alone just before it over a range of velocities,
