@@ -17,6 +17,9 @@
   "bg": "ft3/scf"
  },
  "source": "reference implementation (single precision)",
+ "generated": "2026-12-07",
+ "generator": "a518348afe1ebab2",
+ "seed": 20261128,
  "function": "water.water_gas_solubility / water.water_fvf",
  "n_cases": 120,
  "cases": [
