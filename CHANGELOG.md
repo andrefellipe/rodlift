@@ -36,9 +36,6 @@ All notable changes to this project are documented here. The format follows
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a
@@ -51,6 +48,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **Benchmarks** (#100). `tests/benchmarks.py` measures the seconds of the main entry
+  points (a rod-pump simulation, the pressure traverses, the two operating points, and
+  fluid properties on arrays), and a weekly workflow shows each time beside the last run
+  and the median of the runs before it. The tests go on guarding speed by counting work;
+  the times fail nothing. On the machine of a developer in December 2026: 19 ms for a
+  simulation of three cycles, 9 to 29 ms for a traverse of a 2,000 m well, 0.6 s for an
+  operating point.
 - **A test that failed by chance** (#214). A property test of the rod pump asked that no
   pump takes in more fluid than its stroke sweeps, in runs of one to six cycles from
   rest, where that does not hold: about one pump in 4,000 drawn at random failed it,

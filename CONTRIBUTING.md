@@ -182,6 +182,13 @@ simulations) rather than timing it, so it gives the same result on every machine
 your change legitimately needs more work, raise the budget in the same pull request and
 explain why; otherwise make the change cheaper.
 
+The seconds are measured apart, and fail nothing. `uv run python tests/benchmarks.py`
+times the same entry points and prints a table; the *Benchmarks* workflow runs it once a
+week and shows each time beside that of the last run and the median of the runs kept
+(the summary of the run, and its artifact `benchmarks`). To compare two versions on your
+machine, run it on the first with `--output before.json` and on the second with
+`--history before.json`. A claim about speed in a pull request comes with such a table.
+
 ## Code style
 
 - `ruff format` formats the code and `ruff check` lints it; both run in CI. Lines are
