@@ -75,6 +75,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `tests/crosscheck/` | Comparisons with other open-source packages (see [Tests](#tests)) |
+| `crosscheck_gpl/` | Comparisons with a package under the GPL, kept out of the distributions (see [Tests](#tests)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
@@ -195,6 +196,13 @@ states that it leaves out, and explains every difference that is not rounding, i
 test and under *Public cross-checks* on the verification page. A new package joins the
 group only under a permissive licence (MIT, BSD, Apache), and after its source has been
 read: it runs on the machine of everyone who runs these tests.
+
+A package under the GPL or another copyleft licence is compared apart, in
+`crosscheck_gpl/`: that directory is not in the distributions of rodlift, the package
+is not in `pyproject.toml` or `uv.lock`, and the workflow *Cross-checks (GPL)* installs
+it for the run. A comparison there calls the public functions of the package and
+compares numbers. Do not copy its code, there or into rodlift: where the two disagree,
+the publication settles it. `crosscheck_gpl/README.md` says how to run them.
 
 Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
 you expect with `pytest.warns`, and silence only those you have checked.
@@ -380,6 +388,9 @@ Every pull request runs:
 | `workflows` | The workflows themselves: zizmor, actionlint and, for the scripts of their steps, shellcheck |
 | `codecov/patch` | Coverage of the changed lines |
 | `all-green` | Passes only when all the jobs above passed; required to merge |
+
+The workflow *Cross-checks (GPL)* is apart from these: it runs every week, on demand,
+and on a pull request that changes `crosscheck_gpl/`, and it is not required to merge.
 
 GitHub's macOS runners are scarce, so all macOS versions share one runner. If a job fails with *"The job was
 not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
