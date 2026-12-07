@@ -1159,6 +1159,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1271,6 +1282,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1363,6 +1385,24 @@
   inside the range, followed to a temperature at which their line passes below 0.21 cSt,
   give the value of the equation as before (it tends to 0.2062 cSt), now with a
   <code>CorrelationRangeWarning</code>, which was not issued there. No number changes.</li>
+<li><strong>A traverse could end a pipe section with segments of no length</strong> (#197). A traverse
+  that chooses its own steps (<code>segments=None</code>, the default) added up the steps of a
+  section, and the sum can miss the length of the section by its rounding. What was
+  left, 6 × 10⁻¹⁴ m in one example, was marched as one more step: two more nodes at the
+  same distance, with gradients and holdups of a point, in 37 of 1,500 traverses drawn
+  at random. Code that divides by the length of a segment divided by zero. The last
+  step of a section now ends at the end of the section itself: every segment has a
+  length, and every end of a section is a node to the last bit. The pressures are the
+  same (in 4 of the 1,500 they moved in the last digits, by 1.3 × 10⁻¹² at most).</li>
+</ul>
+<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A segment with two answers</strong> (#202). <em>Scope</em> says why a traverse from the wellhead
+  down and one from its end pressure back up can differ by more than the tolerance of
+  the solver when the segments are equal: where the gradient jumps with the pressure,
+  the equation of the segment that holds the jump has two solutions. Besides a change
+  of flow regime, the friction factor of <code>beggs_brill</code> jumps where the flow turns
+  turbulent, at a Reynolds number of 2,000. No result changes.</li>
 </ul>
 <h2 id="060-2026-12-05"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0">0.6.0</a> - 2026-12-05<a class="headerlink" href="#060-2026-12-05" title="Permanent link">&para;</a></h2>
 <p>The API before 1.0. No equation changed but one (laminar friction in an annulus): this
@@ -2812,7 +2852,7 @@ rejects them; code that ignores <code>status</code> should start checking it.</p
 <li><code>min_effective_load</code> on <code>RodPumpResult</code> and <code>DiagnosticResult</code>: the minimum effective
   load along the string, used by the compression check.</li>
 </ul>
-<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_1">Documentation<a class="headerlink" href="#documentation_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Reference implementation:</strong> the README and the docs no longer call it "independent".
   It is a separately maintained, non-public implementation of the same equations, and the
@@ -2932,7 +2972,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
 <li><code>shiu_beggs_relaxation_distance</code>: all arguments after <code>mass_rate</code> are now
   keyword-only; passing them by position warns.</li>
 </ul>
-<h3 id="documentation_1">Documentation<a class="headerlink" href="#documentation_1" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_2">Documentation<a class="headerlink" href="#documentation_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Versions:</strong> the documentation site now keeps one copy per release, with a version
   selector in the header: <code>latest</code> is the newest release and <code>dev</code> follows the <code>main</code>

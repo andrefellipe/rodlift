@@ -1714,6 +1714,16 @@ which counts the rises and no recovery of pressure in the descents.</p>
   segments (<code>segments=...</code>) a jump inside a segment costs accuracy, and the end
   pressure moves in steps as the rate changes: by up to 400 kPa between neighbouring
   rates in one example with 50 segments, against 2 kPa with the default.</li>
+<li><strong>A segment with two answers.</strong> Where the gradient jumps with the pressure, the
+  equation of a segment that holds the jump can have two solutions, and a traverse finds
+  the one on the side from which it comes. A traverse from the wellhead down and one from
+  its end pressure back up then differ in that segment, by the jump times its length. A
+  change of flow regime is such a jump. So is the friction factor of <code>beggs_brill</code>,
+  which is 64/Re up to a Reynolds number of 2,000 and that of a smooth pipe above it:
+  0.032 and 0.049 there. In one example, a well of 300 m in 30 equal segments, the way
+  back up ends 4.5 kPa below the 500 kPa of the wellhead, all of it in the segment at
+  the wellhead; with the steps that the traverse chooses itself it ends 39 Pa below,
+  within the error that it reports.</li>
 <li><strong>Single pipe.</strong> A traverse follows one pipe or well from end to end; there are no
   networks, chokes or artificial-lift devices inside it.</li>
 </ul>
