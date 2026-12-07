@@ -1801,16 +1801,19 @@ which counts the rises and no recovery of pressure in the descents.</p>
   their values on a much finer grid (up to 1 % on the minimum load in the wells tested),
   and the plunger stroke within a hundredth of a percent. The scheme is second-order
   accurate where the solution is smooth; at the sharp corners that the valves put on the
-  loads, the error falls in proportion to the time step.</li>
+  loads, the error falls in proportion to the time step. A valve opens or closes inside
+  a time step, and the rod-fluid damping, which differs between the two states of the
+  travelling valve, is that of each state for the time that it lasts: a result changes
+  without a jump when an input moves a valve event to another time step.</li>
 <li><strong>Periodic cycle.</strong> A run starts with the rod string at rest and, unless <code>cycles</code> is
   given, goes on until the cycle repeats: until it differs from the one before by less
   than 0.1 % (the surface loads relative to their range; the effective plunger stroke
   and the smallest valve spacing relative to the polished-rod stroke), and the cycles to
   come would add less than 0.1 % more if the differences went on shrinking as slowly as
   at their slowest in the last five cycles. Half of the wells tested take 6 cycles or
-  fewer and nine in ten 15 or fewer. A pump with much free gas takes tens of cycles
+  fewer and nine in ten 12 or fewer. A pump with much free gas takes tens of cycles
   close to gas lock, or to the dead space at which its plunger starts to tag, and a run
-  that is not periodic after 100 cycles ends with a <code>ConvergenceWarning</code> (7 in 1,000
+  that is not periodic after 100 cycles ends with a <code>ConvergenceWarning</code> (2 in 1,000
   random wells, most of them tagging or gas-locked). The rule knows only the cycles of
   the run: within about 0.1 % of the dead space at which the plunger starts to tag, a
   pump can stay close to one cycle for a hundred cycles, changing by a part or two in

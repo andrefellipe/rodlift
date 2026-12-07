@@ -3815,6 +3815,13 @@ time [Takacs2015]_; the oil and the water follow their compressibilities. The pl
 the lowest node, a half cell on which the fluid load acts; that load enters the equation
 of motion implicitly, so that the time step is not limited by the stiffness of a chamber
 full of liquid.</p>
+<p>The damping coefficient <code>c</code> has two values, for the two states of the travelling valve
+(:mod:<code>rodlift.rodpump.damping</code>). The valve opens and closes inside a time step: where
+the slack of the plunger (how far above its fluid the plunger would stand with the valve
+open, the fluid at the discharge pressure), taken as linear in time between two time
+levels, is zero. The damping of a step is that of each state for the time that it lasts,
+so that a result changes without a jump when a valve event moves from one time step to
+another.</p>
 <p>.. [#stability] With one rod material, the largest natural frequency <code>ω</code> of a cell of
    length <code>h</code> satisfies <code>ω² = (1/S)(1/m₋ + 1/m₊) ≤ 4 a² / h²</code> (<code>S</code> = its compliance,
    <code>m₋</code> and <code>m₊</code> = its contributions to the masses of its two nodes), by the
@@ -14588,7 +14595,8 @@ at 1,449 ft, pump at 4,329 ft, oil of specific gravity 0.82 (1,055 psig with a
   column, which moves with it; open, the rods move through fluid that only they
   displace. The simulator uses the "upstroke" coefficient whenever the valve is closed
   (also while the fluid in the pump is compressed on the way down) and the "downstroke"
-  coefficient whenever it is open.</li>
+  coefficient whenever it is open; in the time step in which the valve opens or closes,
+  each of them for the time that its state lasts.</li>
 </ul>
 <p>Lea presents the annulus model as an alternative to Gibbs' coefficient; rodlift adds
 the two (the Gibbs term then represents the remaining, non-viscous losses). Lea notes
