@@ -1,0 +1,5 @@
+# The package under the GPL that rodlift is compared with. It is installed for the run of
+# the comparisons alone (see README.md): it is not a dependency of rodlift and it is not
+# in pyproject.toml or uv.lock. The version is raised by hand, with the numbers of
+# docs/verification.md checked again.
+pyrestoolbox==3.10.2
