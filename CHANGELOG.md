@@ -64,6 +64,28 @@ All notable changes to this project are documented here. The format follows
   which is less than the distance of such a card from the card of a fine grid (2 to 5 %
   in the cases that move most). The rod-pump reference data were regenerated with the
   same rule in the reference implementation.
+- **A flow beyond the end of a chart is now reported** (#201, #217). Eight
+  pressure-gradient methods and three holdup functions gave a flow outside one of
+  their charts the number of the end of the chart, or of a straight line beyond it,
+  with nothing said. They now give a `CorrelationRangeWarning` that names the chart
+  and its end, once for a traverse. No number changes; code that turns warnings into
+  errors may meet the new ones.
+    - *Held at the value of the end*: Eaton's holdup chart (`eaton`, `dukler_eaton`
+      and the holdup `eaton`), Hughmark's curve (`dukler_hughmark` and the holdup
+      `hughmark`) and the three charts of Hagedorn & Brown (`hagedorn_brown`, and
+      `hagedorn_brown_modified` outside bubble flow).
+    - *Extended in a straight line*: Dukler's holdup chart (`dukler` and the holdup
+      `dukler`), Thom's friction multiplier in `pearson`, and Yocum's friction chart
+      (`yocum`).
+    - *The original method of Hagedorn & Brown* also warns where the holdup of its
+      charts is below the no-slip holdup, which upward flow does not allow. In a
+      sample of 200 wells that is the case in 87 % of them, and
+      `hagedorn_brown_modified`, the default of the nodal and rod-pump functions,
+      gives a bottomhole pressure 8 % higher at the median and more than twice as high
+      in 16 %. At the rates of rod pumping, use `hagedorn_brown_modified`.
+    *Scope and limitations* says what each method does at each end, how often the ends
+    were met in 200 wells and 200 level lines, and which charts are still extended
+    with nothing said (the holdup curve of Lockhart & Martinelli and Chawla's charts).
 
 ### Documentation
 
@@ -90,6 +112,29 @@ All notable changes to this project are documented here. The format follows
   periodic cycle tags and has 61.9 kN. The rule is unchanged: stricter rules were
   measured, and none of them closes that band. For a pump that close to tagging, give
   `cycles`.
+- **Where the pressure-gradient correlations jump, and what they do as the flow stops**
+  (#97). *Scope and limitations* gains four entries, with numbers measured on all 25
+  methods, and *Validation* says how they are tested:
+    - *Steps at flow-pattern boundaries.* Along lines of constant velocity in a well, a
+      level line and a descending line, the 13 methods with more than one flow pattern
+      cross a boundary 178 times. The total gradient changes by more than 10 % at 49 of
+      them and by more than half at 15, and the largest step of each method is listed.
+      Another 45 steps of 1 % or more are inside one pattern, most of them where a
+      friction factor goes from laminar to turbulent.
+    - *The liquid end over a range of pipes and fluids.* With a part in a thousand of
+      gas, eight methods stay within 0.7 % of the friction of the liquid alone in 6,000
+      flows drawn at random. The entry says where the others leave it: the friction
+      factor of a smooth pipe in a rough one, the laminar limits of 2,000, 2,100 and
+      2,300, `duns_ros` at low Reynolds numbers, `lockhart_martinelli` and
+      `dukler_minami`.
+    - *Rates that go to zero.* What is left of the gradient is a weight at the holdup
+      of the method. The entry says which methods go to a full pipe and which do not,
+      and that the friction of `poettmann_carpenter`, `fancher_brown` and `yocum` does
+      not vanish.
+    - *Stratified flow of Mukherjee & Brill.* Its friction is about four times that of
+      the liquid alone in a slow level pipe that is all but full, and tens of kPa/m in
+      a descent with little liquid: in a descending line, compare the method with
+      `beggs_brill_palmer`.
 - **Minami & Brill's holdup is checked against the paper itself** (#229). The
   general correlation of `liquid_holdup(method="minami_brill")` and of
   `dukler_minami` was cited as two later papers reproduce it. Its equation and its
@@ -113,6 +158,13 @@ All notable changes to this project are documented here. The format follows
   rises of the cycle added), and the examples found are kept. The test of the
   reference wells, which run a fixed number of cycles, no longer compares the two
   strokes.
+- **Limits and jump scans for every correlation** (#97). Each method is tested against
+  the Darcy–Weisbach gradient of the liquid beyond the limit at which single-phase flow
+  takes over, and against the liquid alone just before it over a range of velocities,
+  pipes and fluids; as both rates go to zero; and along lines of constant velocity,
+  where a walk finds every jump of the gradient and compares its place and size with
+  `tests/flow/pattern_jumps.json`. A change of a method that moves a jump fails a test,
+  and `CONTRIBUTING.md` says how to write the file again.
 
 ## [0.6.0] - 2026-12-05
 

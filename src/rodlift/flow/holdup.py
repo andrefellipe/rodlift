@@ -6,7 +6,10 @@ used by the horizontal pressure-loss methods (Dukler, Eaton, Lockhart & Martinel
 Oliemans) but can be combined with any other method.
 
 Chart-based correlations are evaluated from digitised curves by piecewise-linear
-interpolation with linear extrapolation beyond the tabulated range.
+interpolation with linear extrapolation beyond the tabulated range. The holdups of
+Hughmark, Eaton and Dukler say where a flow is beyond an end of their chart, with a
+``CorrelationRangeWarning`` whose text is the same for every such flow (see each
+function): Hughmark's and Eaton's are held at the value of the end, Dukler's is extended.
 
 References
 ----------
@@ -84,9 +87,21 @@ _MAX_ITER: Final = 200
 # --------------------------------------------------------------------------- #
 # Hughmark
 # --------------------------------------------------------------------------- #
+_HUGHMARK_RANGE: Final = (1.0, 100.0)
+"""Ends of ``Z`` on Hughmark's curve of the flow factor ``K`` ([BrillBeggs1991]_, Fig. 4.11)."""
+_HUGHMARK_BELOW: Final = (
+    "Hughmark's curve of the flow factor K starts at Z = 1, and Z of this flow is below it: "
+    "the factor of the start of the curve, 0.11, is used"
+)
+_HUGHMARK_ABOVE: Final = (
+    "Hughmark's curve of the flow factor K ends at Z = 100, and Z of this flow is above it: "
+    "the factor of the end of the curve, 0.98, is used"
+)
+
+
 def _hughmark_k(z: float) -> float:
     """Hughmark's flow factor K(Z), polynomial fit of the published curve, 1 <= Z <= 100."""
-    z = min(max(z, 1.0), 100.0)
+    z = min(max(z, _HUGHMARK_RANGE[0]), _HUGHMARK_RANGE[1])
     if z <= 10.0:
         return -0.163673 + 0.310372 * z - 0.0352491 * z**2 + 0.001366 * z**3
     return 0.726662 + 0.0063636 * z - 7.63565e-5 * z**2 + 3.80839e-7 * z**3
@@ -103,6 +118,12 @@ def _hughmark(s: FieldState) -> float:
         z = float(re ** (1.0 / 6.0)) * fr_term
         new = 1.0 - _hughmark_k(z) * (1.0 - lam)
         if abs(new - hl) <= 1.0e-12:
+            # Said of the holdup that is returned (Z moves a little with the holdup of
+            # each pass), in the same words for every state: a traverse says it once.
+            if z < _HUGHMARK_RANGE[0]:
+                report(_HUGHMARK_BELOW, CorrelationRangeWarning)
+            elif z > _HUGHMARK_RANGE[1]:
+                report(_HUGHMARK_ABOVE, CorrelationRangeWarning)
             return new
         hl = new
     report("Hughmark holdup iteration did not converge", ConvergenceWarning)
@@ -269,23 +290,44 @@ _EATON_HL: Final = np.array(
 
 
 _EATON_RANGE: Final = (0.001, 10.0)
-"""Ends of the abscissa of Eaton's holdup chart."""
+"""Ends of the abscissa of Eaton's holdup chart ([BrillBeggs1991]_, Fig. 4.2)."""
+_EATON_BELOW: Final = (
+    "Eaton's holdup chart starts at an abscissa of 0.001, and the holdup group of this flow "
+    "is below it: the holdup of the start of the chart, 0.009, is used"
+)
+_EATON_ABOVE: Final = (
+    "Eaton's holdup chart ends at an abscissa of 10, and the holdup group of this flow is "
+    "above it: the holdup of the end of the chart, 0.968, is used, however little the gas"
+)
 
 
-def _eaton_group(s: FieldState) -> float:
-    """Eaton's holdup group, not below the start of his chart, 0.001 (internal)."""
-    z = (
+def _eaton_group_as_it_is(s: FieldState) -> float:
+    """Eaton's holdup group of the flow, whatever the ends of his chart (internal)."""
+    return (
         float(s.n_lv**0.575)
         / (s.n_gv * float(s.n_d**0.0277))
         * float((s.p / _P_BASE) ** 0.05)
         * float((s.n_l / _N_LB) ** 0.10)
     )
-    return max(z, _EATON_RANGE[0])
+
+
+def _eaton_group(s: FieldState) -> float:
+    """Eaton's holdup group, not below the start of his chart, 0.001 (internal)."""
+    return max(_eaton_group_as_it_is(s), _EATON_RANGE[0])
 
 
 def _eaton_abscissa(s: FieldState) -> float:
-    """Eaton's holdup group, limited to the charted range [0.001, 10] (internal)."""
-    return min(_eaton_group(s), _EATON_RANGE[1])
+    """Eaton's holdup group, limited to the charted range [0.001, 10] (internal).
+
+    A group outside the chart is reported, in the same words for every state: a traverse
+    says them once.
+    """
+    z = _eaton_group_as_it_is(s)
+    if z < _EATON_RANGE[0]:
+        report(_EATON_BELOW, CorrelationRangeWarning)
+    elif z > _EATON_RANGE[1]:
+        report(_EATON_ABOVE, CorrelationRangeWarning)
+    return min(max(z, _EATON_RANGE[0]), _EATON_RANGE[1])
 
 
 def _eaton(s: FieldState) -> float:
@@ -336,6 +378,29 @@ _DK_HL: Final = np.array(
 )
 _DK_LOG_LAM: Final = np.log10(_DK_LAM)
 _DK_LOG_HL: Final = np.log10(_DK_HL)
+_DK_BELOW_REYNOLDS: Final = (
+    "Dukler's holdup chart has no curve below a Reynolds number of 100, and that of this flow "
+    "is lower: the chart is extended in a straight line from its two lowest curves"
+)
+_DK_ABOVE_REYNOLDS: Final = (
+    "Dukler's holdup chart ends at the curve of an infinite Reynolds number, which is read "
+    "at 1e7, and that of this flow is higher: the chart is extended in a straight line "
+    "beyond that curve"
+)
+_DK_BELOW_FRACTION: Final = (
+    "Dukler's holdup chart starts at a no-slip liquid fraction of 0.001, and that of this "
+    "flow is lower: its curves are extended in straight lines"
+)
+
+
+def _dukler_ends(re: float, lam: float) -> None:
+    """Say where a flow is outside Dukler's chart, in the same words for every state."""
+    if re < _DK_RE[0]:
+        report(_DK_BELOW_REYNOLDS, CorrelationRangeWarning)
+    elif re > _DK_RE[-1]:
+        report(_DK_ABOVE_REYNOLDS, CorrelationRangeWarning)
+    if lam < _DK_LAM[0]:
+        report(_DK_BELOW_FRACTION, CorrelationRangeWarning)
 
 
 def _dukler(s: FieldState) -> float:
@@ -351,6 +416,8 @@ def _dukler(s: FieldState) -> float:
         new = float(10.0 ** float(interp2(re, log_lam, _DK_RE, _DK_LOG_LAM, _DK_LOG_HL)))
         new = min(max(new, 0.001), 1.0)
         if abs(new - hl) <= 1.0e-12 or new >= 1.0:
+            # Said of the holdup that is returned: the Reynolds number is that of its pass.
+            _dukler_ends(re, lam)
             return new
         hl = new
     report("Dukler holdup iteration did not converge", ConvergenceWarning)
@@ -395,6 +462,15 @@ def hughmark(state: FlowState) -> float:
     uses the holdup-weighted viscosity ``μ = μ_L H_L + μ_g (1 - H_L)``, so the
     equation is solved by successive substitution. ``Fr = v_m² / (g d)``. ``K(Z)`` is a
     polynomial fit of the published curve; ``Z`` is limited to [1, 100].
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If ``Z`` of the holdup that is returned is below 1 or above 100, the ends of the
+        published curve ([BrillBeggs1991]_, Fig. 4.11): the factor of the end is used,
+        0.11 or 0.98.
+    ConvergenceWarning
+        If the successive substitution does not settle in 200 passes.
     """
     return _evaluate(state, "hughmark")
 
@@ -447,6 +523,14 @@ def eaton(state: FlowState) -> float:
     ``N_Lv^0.575 / (N_gv N_d^0.0277) (p/p_b)^0.05 (N_L/N_LB)^0.1`` with
     ``p_b = 14.65 psia`` and ``N_LB = 0.00226`` [BrillMukherjee1999]_. The abscissa is
     limited to the charted range [0.001, 10].
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the abscissa is below 0.001 or above 10, the ends of the chart
+        ([BrillBeggs1991]_, Fig. 4.2): the holdup of the end is used, 0.009 or 0.968. The
+        abscissa rises as the gas vanishes, so above 10 the holdup stays at 0.968 in a
+        pipe that is all but full of liquid.
     """
     return _evaluate(state, "eaton")
 
@@ -461,6 +545,18 @@ def dukler(state: FlowState) -> float:
     ``Re_k = d v_m ρ_k / μ_ns`` with
     ``ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)``; since ``Re_k`` depends on ``H_L``
     the chart is applied by successive substitution. Limited to [0.001, 1].
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If ``Re_k`` of the holdup that is returned is below 100, the lowest curve of the
+        chart, or above 10⁷, where its curve of an infinite Reynolds number is read, or if
+        the no-slip holdup is below 0.001, where the chart starts: the chart is extended
+        there in straight lines. The curve of an infinite Reynolds number is the no-slip
+        holdup or little more, and the line that goes on beyond it falls below the no-slip
+        holdup.
+    ConvergenceWarning
+        If the successive substitution does not settle in 200 passes.
     """
     return _evaluate(state, "dukler")
 
@@ -517,5 +613,13 @@ def liquid_holdup(state: FlowState, *, method: HoldupMethod = "eaton") -> float:
     ------
     InvalidInputError
         If the method is unknown.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the flow is beyond an end of the chart of ``"hughmark"``, ``"eaton"`` or
+        ``"dukler"`` (see :func:`hughmark`, :func:`eaton` and :func:`dukler`).
+    ConvergenceWarning
+        If the successive substitution of ``"hughmark"`` or ``"dukler"`` does not settle.
     """
     return _evaluate(state, resolve("holdup", method, HoldupMethod))

@@ -149,12 +149,16 @@ def test_minami_brill_equation_and_eaton_group() -> None:
     assert hu.minami_brill(s) == pytest.approx(
         1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374)), rel=1e-14
     )
-    # Eaton group limited to [0.001, 10]
-    assert hu._eaton_abscissa(to_field(_state(vsl=1e-4, vsg=50.0))) == 0.001
-    assert hu._eaton_abscissa(to_field(_state(vsl=20.0, vsg=1e-3))) == 10.0
-    # Eaton chart end points
-    assert hu.eaton(_state(vsl=1e-4, vsg=50.0)) == pytest.approx(0.0091)
-    assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
+    # Eaton group limited to [0.001, 10], and the end points of the chart
+    little_liquid, little_gas = _state(vsl=1e-4, vsg=50.0), _state(vsl=20.0, vsg=1e-3)
+    with pytest.warns(CorrelationRangeWarning, match="starts at an abscissa of 0.001"):
+        assert hu._eaton_abscissa(to_field(little_liquid)) == 0.001
+    with pytest.warns(CorrelationRangeWarning, match="starts at an abscissa of 0.001"):
+        assert hu.eaton(little_liquid) == pytest.approx(0.0091)
+    with pytest.warns(CorrelationRangeWarning, match="ends at an abscissa of 10"):
+        assert hu._eaton_abscissa(to_field(little_gas)) == 10.0
+    with pytest.warns(CorrelationRangeWarning, match="ends at an abscissa of 10"):
+        assert hu.eaton(little_gas) == pytest.approx(0.9682)
 
 
 def test_minami_brill_goes_on_to_a_full_pipe() -> None:
@@ -166,7 +170,8 @@ def test_minami_brill_goes_on_to_a_full_pipe() -> None:
     s = _state(vsl=2.0, vsg=0.002)
     z = hu._eaton_group(to_field(s))
     assert z > 100.0
-    assert hu._eaton_abscissa(to_field(s)) == 10.0
+    with pytest.warns(CorrelationRangeWarning, match="ends at an abscissa of 10"):
+        assert hu._eaton_abscissa(to_field(s)) == 10.0
     expected = 1.0 - math.exp(-(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
     with pytest.warns(CorrelationRangeWarning, match="below the gas velocity numbers"):
         holdup = hu.minami_brill(s)
@@ -257,7 +262,8 @@ def test_minami_brill_holdup_rises_as_the_gas_falls(
         hu.minami_brill(_state(vsl, vsg * less, p)),
     )
     assert 0.0 < more_gas <= less_gas <= 1.0
-    assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
+    with pytest.warns(CorrelationRangeWarning, match="ends at an abscissa of 10"):
+        assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
 
 
 def test_dukler_holdup_is_a_fixed_point_of_the_chart() -> None:
@@ -685,6 +691,16 @@ def test_lockhart_martinelli_meets_single_phase_liquid(d: float, vm: float, mu_l
     assert r.holdup == 1.0
 
 
+HOLDUP_CHART_END = (
+    "ignore:Eaton's holdup chart ends at an abscissa of 10"
+    ":rodlift.exceptions.CorrelationRangeWarning"
+)
+"""With as little gas as the friction chart of Eaton needs for its start, the holdup group
+is beyond the end of his holdup chart, which the method says too
+(``tests/flow/test_chart_ends.py``). The tests of the friction chart leave that out."""
+
+
+@pytest.mark.filterwarnings(HOLDUP_CHART_END)
 def test_eaton_below_its_friction_chart_uses_the_homogeneous_friction() -> None:
     """The chart starts at an abscissa of 4,000; below it the mixture's Moody factor (#73)."""
     s = _state(0.6, 0.0007)
@@ -698,6 +714,7 @@ def test_eaton_below_its_friction_chart_uses_the_homogeneous_friction() -> None:
     assert r.holdup == hu.eaton(s)
 
 
+@pytest.mark.filterwarnings(HOLDUP_CHART_END)
 @pytest.mark.parametrize(("d", "vm", "mu_l"), [HANDOVER[1], HANDOVER[3]])
 def test_eaton_meets_single_phase_liquid_below_its_chart(d: float, vm: float, mu_l: float) -> None:
     """Flows that reach single-phase liquid below the chart: 5.8 and 339 times before (#73)."""
@@ -708,6 +725,7 @@ def test_eaton_meets_single_phase_liquid_below_its_chart(d: float, vm: float, mu
     assert r.friction == pytest.approx(liquid.friction, rel=5e-3)
 
 
+@pytest.mark.filterwarnings(HOLDUP_CHART_END)
 def test_eaton_on_the_straight_line_of_its_chart_warns() -> None:
     """Brill & Beggs (1991), Fig. 4.1 and pp. 4-35, 4-37: the line that is "probably incorrect"."""
     s = _state(0.6, 0.02)
@@ -723,6 +741,7 @@ def test_eaton_on_the_straight_line_of_its_chart_warns() -> None:
     assert 20.0 < f / moody < 30.0
 
 
+@pytest.mark.filterwarnings(HOLDUP_CHART_END)
 def test_eaton_friction_jumps_where_its_chart_begins() -> None:
     """The first point of the chart has a factor of 7: some 250 times a Moody factor."""
     vsl = 0.6
