@@ -12,7 +12,8 @@ Two contributions are combined:
   column, which moves with it; open, the rods move through fluid that only they
   displace. The simulator uses the "upstroke" coefficient whenever the valve is closed
   (also while the fluid in the pump is compressed on the way down) and the "downstroke"
-  coefficient whenever it is open.
+  coefficient whenever it is open; in the time step in which the valve opens or closes,
+  each of them for the time that its state lasts.
 
 Lea presents the annulus model as an alternative to Gibbs' coefficient; rodlift adds
 the two (the Gibbs term then represents the remaining, non-viscous losses). Lea notes
