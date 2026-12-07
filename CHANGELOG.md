@@ -30,15 +30,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **A page on why rodlift exists** (#94), in English and in Portuguese: the need that it
+  answers, who it is for, a table of other open-source tools for fluid properties,
+  multiphase flow and rod pumping (what each has of the subject, licence, language,
+  tests, as found on 2026-12-06), and what rodlift does not do.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a

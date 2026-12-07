@@ -5,6 +5,7 @@
 rodlift is an open-source library for production engineering. It provides the
 standard industry correlations as plain, typed Python functions — each citing its
 original publication — and composes them into higher-level models.
+[Why rodlift](why.md) says what it is for and how it compares with other open tools.
 
 !!! note "Status: beta"
     Every part listed below is available. The API may still change before version 1.0; see

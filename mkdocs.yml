@@ -41,6 +41,7 @@ plugins:
           site_description: Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.
           nav_translations:
             Home: Início
+            Why rodlift: Por que o rodlift
             Getting started: Primeiros passos
             Designing a rod-pumped well: Projeto de um poço com bombeio mecânico
             Units: Unidades
@@ -95,6 +96,7 @@ extra_css:
 
 nav:
   - Home: index.md
+  - Why rodlift: why.md
   - Getting started: getting-started.md
   - Designing a rod-pumped well: well-design.md
   - Units: units.md
