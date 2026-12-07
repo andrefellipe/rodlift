@@ -73,7 +73,7 @@ Every method is also checked against the reference implementation
 | Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); the temperatures of Beggs & Robinson's data, 70 to 295 °F, outside which it warns (Brill & Mukherjee, p. 110) |
 | Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
 | Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
-| Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
+| Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants, for a point at 100 °F. A point at another temperature is rodlift's own use of the equation (it warns): the curve through the point, the lower of the two for a point measured above 100 °F, and the points that are on no curve, which are refused |
 | Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991); worked example |
 | Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |

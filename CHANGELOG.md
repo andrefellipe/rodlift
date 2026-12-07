@@ -8,6 +8,25 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **One measured viscosity that the method `singh` could not follow** (#211). The
+  one-point method solves its equation for the measured point. For a thin oil the
+  iteration left the values for which the equation exists, and for a point measured
+  hot there is often no solution at all: the dead-oil viscosity was NaN, with a
+  `RuntimeWarning` of NumPy and a `ConvergenceWarning`, and the fluid was created
+  without complaint (0.2 cSt measured at 100 °F; 500 cSt measured at 410 K; four of
+  five points of 100 to 1,000 cSt measured at 400 to 425 K). Now a point that the
+  equation can follow always has a value, and one that it cannot is refused with
+  `InvalidInputError` when the fluid is created, and by
+  `rodlift.pvt.oil.dead_oil_viscosity`: a point at or below 0.135 cSt
+  (1.35 × 10⁻⁷ m²/s), and a point measured above 100 °F with more than the highest
+  viscosity of the equation at that temperature (397 cSt at 400 K, 146.5 cSt at
+  410 K), which the message gives. A point measured above 100 °F lies on two curves
+  of the equation; rodlift takes the one that joins the single curve of a cooler
+  point, as it did wherever it had a value. New: a point that was not measured at
+  100 °F (310.93 K) now comes with a `CorrelationRangeWarning`, because the published
+  equation takes its point there and the rest is rodlift's use of it. The original
+  paper could not be read; the equation is as two later papers reproduce it. Values
+  that existed move by 1 × 10⁻¹² of themselves at most.
 - **Measured viscosities below the range of ASTM D341** (#203). The method `astm_d341`
   draws its line through two measured points with an equation that ends at 0.21 cSt
   (2.1 × 10⁻⁷ m²/s; ASTM D341-17, X1.4.2). A point below that was reported with a

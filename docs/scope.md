@@ -63,6 +63,19 @@ each one has been checked.
   their line passes below 0.21 cSt. The result is then that of the equation at its end,
   which hardly falls with the temperature any more (it tends to 0.2062 cSt), and comes
   with a `CorrelationRangeWarning`.
+- **One measured viscosity away from 100 °F.** The method `singh` draws the curve of
+  Puttagunta, Miadonye & Singh (1992) through one measured viscosity. The published
+  equation takes the point at 100 °F (310.93 K). For a point at another temperature
+  rodlift solves the same equation for the point, which is not in the publication, and
+  says so with a `CorrelationRangeWarning`. A point measured above 100 °F lies on two
+  curves of the equation, and rodlift takes the one with the lower viscosity at 100 °F:
+  it is the one that joins the single curve of a point at 100 °F or below. The curves
+  have a highest viscosity at each temperature above 100 °F: 2 × 10⁸ cSt at 350 K,
+  397 cSt at 400 K and 12 cSt at 450 K. A point above it, or one at 0.135 cSt
+  (1.35 × 10⁻⁷ m²/s) or below at any temperature, is on no curve and is refused with
+  `InvalidInputError` when the fluid is created. The equation and its constants are
+  taken from two later papers that reproduce them; the original was not read, so a
+  range that it may state is not applied.
 - **Gas with N₂, CO₂ or H₂S.** `gas_sg` is the gravity of the whole produced gas, with
   these components. The model does not follow the composition of the gas: the free gas
   has the produced gas's fractions of them at every pressure, and is never lighter than
