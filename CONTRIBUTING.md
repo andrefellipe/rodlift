@@ -74,6 +74,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `src/rodlift/units.py` | Unit conversions (the public API is SI) |
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
+| `tests/crosscheck/` | Comparisons with other open-source packages (see [Tests](#tests)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
@@ -179,6 +180,21 @@ maintainer will regenerate the data. Do not edit the JSON files by hand. Each fi
 in its first lines when it was generated, by which state of the generator (a hash) and
 with which seed for its input cases; the [Validation page](docs/validation.md) explains
 the fields.
+
+**Cross-checks with other packages.** Where another open-source package has the method
+in the same form, compare rodlift with it in `tests/crosscheck/`. Those packages are in
+the dependency group `crosscheck`, which `uv sync` does not install: the tests are
+skipped without them, and run with
+
+```bash
+uv run --group crosscheck pytest tests/crosscheck
+```
+
+A cross-check compares the two packages where they follow the same rules, names the
+states that it leaves out, and explains every difference that is not rounding, in the
+test and under *Public cross-checks* on the verification page. A new package joins the
+group only under a permissive licence (MIT, BSD, Apache), and after its source has been
+read: it runs on the machine of everyone who runs these tests.
 
 Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
 you expect with `pytest.warns`, and silence only those you have checked.
@@ -337,6 +353,7 @@ Every pull request runs:
 | `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each |
 | `test-macos` | The test suite on macOS with Python 3.11–3.15, one after another in a single job |
 | `lowest-deps` | The tests with the oldest supported dependency versions |
+| `crosscheck` | The comparisons with other open-source packages (`tests/crosscheck`), with the versions of the lock file |
 | `docs` | `mkdocs build --strict`, with the lists of each page compared with their source |
 | `build` | Building the sdist and the wheel, and the tests of the sdist against the installed wheel |
 | `pre-commit` | The hooks of `.pre-commit-config.yaml`, on every file |
