@@ -151,13 +151,16 @@ def test_round_trip_down_and_up() -> None:
 @pytest.mark.parametrize("method", ["beggs_brill", "hagedorn_brown_modified", "duns_ros", "eaton"])
 def test_pressure_monotonic_in_vertical_well(method: str) -> None:
     if method == "eaton":
-        # With the gas of this well Eaton's friction chart is on its straight line, and
-        # a method for pipelines says that a vertical well is outside its inclinations.
+        # With the gas of this well Eaton's friction chart is on its straight line and,
+        # where the gas is least, his holdup chart at its end; and a method for pipelines
+        # says that a vertical well is outside its inclinations. Each of them once.
         with pytest.warns(CorrelationRangeWarning) as record:
             r = _traverse(start="outlet", method=method)
         said = [str(w.message) for w in record]
+        assert len(said) == len(set(said)) == 3
         assert sum(OUTSIDE in text for text in said) == 1
-        assert all(OUTSIDE in text or "on its straight line" in text for text in said)
+        assert sum("on its straight line" in text for text in said) == 1
+        assert sum("holdup chart ends at an abscissa of 10" in text for text in said) == 1
     else:
         r = _traverse(start="outlet", method=method)
     p = np.asarray(r.pressure)
@@ -319,11 +322,12 @@ def _gassy(**kw: Any) -> TraverseResult:
     """A gassy stream in a level line, with a method that has the kinetic-energy term.
 
     Hagedorn & Brown is a method for wells, and says that a level line is outside its
-    inclinations. That is not the subject of these tests and is left out of them.
+    inclinations, that so much gas is off its charts and that its holdup is below the
+    no-slip one. That is not the subject of these tests and is left out of them.
     """
     args: dict[str, Any] = {"method": "hagedorn_brown", **kw}
     with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", f".*{OUTSIDE}", CorrelationRangeWarning)
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
         return pressure_traverse(
             FLOWLINE, GASSY, liquid_rate=150.0 / 86400.0, inlet_temperature=300.0,
             outlet_temperature=300.0, **args,
@@ -1025,8 +1029,16 @@ def test_wet_gas_well_that_crosses_the_limit_sees_a_step(method: CorrelationName
     Below it the gas carries the liquid without slip. Above it the method holds liquid
     back, 50 times what flows in or more, and the gradient is 2 to 4 times as large from
     one segment to the next (*Scope and limitations*, "Gas with traces of liquid").
+
+    With so little liquid the holdup chart of Hagedorn & Brown is left at its start,
+    where it gives 0.049 whatever the share of the liquid: the method says so, once.
     """
-    r = _wet_gas_well(11000.0, method)
+    if method == "hagedorn_brown_modified":
+        with pytest.warns(CorrelationRangeWarning, match="holdup chart starts") as said:
+            r = _wet_gas_well(11000.0, method)
+        assert len(said) == 1
+    else:
+        r = _wet_gas_well(11000.0, method)
     assert r.status == "ok"
     # The result runs from the bottom of the well up: read it from the wellhead down.
     down = slice(None, None, -1)

@@ -148,9 +148,14 @@ def test_outside_its_range_a_method_says_so_in_one_text(method: str) -> None:
         f"{low:g}° to {high:g}° from the horizontal in the direction of flow"
     )
     for angle in outside:
-        with pytest.warns(CorrelationRangeWarning, match=OUTSIDE) as record:
+        # Whatever else the method says of this flow (the holdup of hagedorn_brown here
+        # is below the no-slip one), it says this once, at the line of the caller.
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
             pressure_gradient(_state(angle), method=method)
-        assert record[0].filename == __file__
+        (about_the_inclination,) = [w for w in record if OUTSIDE in str(w.message)]
+        assert about_the_inclination.category is CorrelationRangeWarning
+        assert about_the_inclination.filename == __file__
 
 
 @pytest.mark.parametrize("method", ["hagedorn_brown", "duns_ros", "dukler", "eaton"])
