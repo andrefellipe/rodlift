@@ -67,8 +67,8 @@ with water, `CompositeIPR` is Brown's composite curve as Takacs (2015, Eqs. 2.53
 - from $q_b$ to the maximum rate of the oil curve, $q_{o,max} = q_b + J\,p_b/1.8$, the
   straight line and Vogel's curve below the bubble point, weighted by the water cut:
 
-    $$p_{wf} = f_w\left(p_r - \frac{q}{J}\right)
-      + f_o\,\frac{p_b}{8}\left[-1 + \sqrt{81 - 80\,\frac{q - q_b}{q_{o,max} - q_b}}\,\right] ;$$
+    $$p_{wf} = f_w\left(p_r - \frac{q}{J}\right) +
+      f_o\,\frac{p_b}{8}\left[-1 + \sqrt{81 - 80\,\frac{q - q_b}{q_{o,max} - q_b}}\,\right] ;$$
 
 - beyond $q_{o,max}$, a straight line down to $p_{wf} = 0$.
 
