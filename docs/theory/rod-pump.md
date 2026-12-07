@@ -13,8 +13,8 @@ pumping cycle. Gibbs (1963) modelled it with the damped wave equation in one dim
 With the displacement $u(x, t)$ of the rod at the position $x$ along the string,
 
 $$\rho A\,\frac{\partial^2 u}{\partial t^2}
-  = \frac{\partial}{\partial x}\!\left(E A\,\frac{\partial u}{\partial x}\right)
-  - c\,\rho A\,\frac{\partial u}{\partial t} ,$$
+  = \frac{\partial}{\partial x}\!\left(E A\,\frac{\partial u}{\partial x}\right) -
+  c\,\rho A\,\frac{\partial u}{\partial t} ,$$
 
 where $\rho$ and $E$ are the density and the elastic modulus of the rods, $A$ their
 cross-section, which changes from one rod section to the next, and $c$ a damping
@@ -110,8 +110,8 @@ into or out of solution (Takacs 2015, Sec. 6.4). Its free gas follows the gas la
 the temperature of the pump, and the oil and the water their compressibilities. Per
 volume of stock-tank liquid, the volume of the fluid at a pressure $p$ is
 
-$$v(p) = (1 - f_w)\,B_o \exp\!\left(-\int_{p_i}^{p} c_o\,dp\right)
-       + f_w\,B_w\,e^{-c_w (p - p_i)} + G\,B_g(p) ,$$
+$$v(p) = (1 - f_w)\,B_o \exp\!\left(-\int_{p_i}^{p} c_o\,dp\right) +
+       f_w\,B_w\,e^{-c_w (p - p_i)} + G\,B_g(p) ,$$
 
 with the volume factors $B_o$ and $B_w$ and the free gas $G$ (standard volume per volume
 of stock-tank liquid, after the gas that a downhole separator sends up the casing) of

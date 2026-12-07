@@ -249,6 +249,9 @@ on a line of its own, and KaTeX renders it in the browser (`docs/javascripts/kat
   a Python block, which the tests run (`tests/test_docs_examples.py`).
 - KaTeX does not know all of LaTeX, and a formula that it cannot read is shown as its
   source, in red. Look at a new formula in the built page (`uv run mkdocs serve`).
+- A formula of several lines is broken after a `+` or a `-`, not before it: a line that
+  begins with one of them and a space is a list item to Markdown, and the build refuses
+  the page ([Lists in the documentation](#lists-in-the-documentation)).
 
 ### Result classes
 

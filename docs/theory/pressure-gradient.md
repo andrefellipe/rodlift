@@ -49,8 +49,8 @@ laminar flow of one phase has its own solution here (see
 rodlift reports a gradient as the pressure lost per unit length in the direction of the
 flow, $-dp/dL$ in Pa/m, in three parts:
 
-$$-\frac{dp}{dL} = \left(\frac{dp}{dL}\right)_{el} + \left(\frac{dp}{dL}\right)_{f}
-                   + \left(\frac{dp}{dL}\right)_{acc} .$$
+$$-\frac{dp}{dL} = \left(\frac{dp}{dL}\right)_{el} + \left(\frac{dp}{dL}\right)_{f} +
+                   \left(\frac{dp}{dL}\right)_{acc} .$$
 
 The elevation part is positive where the flow goes uphill, and the friction part always
 opposes the flow. The inclination $\theta$ is measured from the horizontal in the
@@ -114,14 +114,15 @@ roughness $\varepsilon/d$ ([`moody_friction_factor`](../api/flow_friction.md)):
   ([`annulus_friction_geometry`](../api/flow_friction.md)); $F$ = 16 for a pipe.
 - **Turbulent flow**: Colebrook's (1939) equation,
 
-    $$\frac{1}{\sqrt{f}} = -2 \log_{10}\!\left(\frac{\varepsilon/d}{3.7}
-                            + \frac{2.51}{Re\,\sqrt{f}}\right) ,$$
+    $$\frac{1}{\sqrt{f}} = -2 \log_{10}\!\left(\frac{\varepsilon/d}{3.7} +
+                            \frac{2.51}{Re\,\sqrt{f}}\right) ,$$
 
     solved by Newton's method for $1/\sqrt{f}$ until the step is below $10^{-13}$ of the
     value.
+
 - **Very rough walls**, $\varepsilon/d \ge 0.05$: the extension of Duns and Ros (1963),
-  $f = 4\left[\left(4 \log_{10}(0.27\,\varepsilon/d)\right)^{-2}
-  + 0.067\,(\varepsilon/d)^{1.73}\right]$.
+  $f = 4\left[\left(4 \log_{10}(0.27\,\varepsilon/d)\right)^{-2} +
+  0.067\,(\varepsilon/d)^{1.73}\right]$.
 
 Some correlations prescribe a friction factor of their own, which their API pages give.
 
@@ -204,9 +205,9 @@ or the starting pressure moves the jump from one segment to the next.
 By default the traverse therefore chooses its steps. Each step is solved once whole, and
 again as two halves, which are the result. Its error is estimated as
 
-$$e = \frac{|p_{2} - p_{1}|}{3}
-    + \frac{\Delta L}{4}\cdot\frac{3}{2}\left(\left|g_a - \left[g_0 + \tfrac{1}{3}(g_b - g_0)\right]\right|
-    + \left|g_b - \left[g_a + \tfrac{2}{3}(g_1 - g_a)\right]\right|\right) + r_a + r_b ,$$
+$$e = \frac{|p_{2} - p_{1}|}{3} +
+    \frac{\Delta L}{4}\cdot\frac{3}{2}\left(\left|g_a - \left[g_0 + \tfrac{1}{3}(g_b - g_0)\right]\right| +
+    \left|g_b - \left[g_a + \tfrac{2}{3}(g_1 - g_a)\right]\right|\right) + r_a + r_b ,$$
 
 where $p_1$ and $p_2$ are the end pressures of the whole step and of the two halves;
 $g_0$, $g_a$, $g_b$ and $g_1$ are the friction and elevation gradients at the start, at
