@@ -583,21 +583,39 @@ each one has been checked.
   their values on a much finer grid (up to 1 % on the minimum load in the wells tested),
   and the plunger stroke within a hundredth of a percent. The scheme is second-order
   accurate where the solution is smooth; at the sharp corners that the valves put on the
-  loads, the error falls in proportion to the time step.
+  loads, the error falls in proportion to the time step. A valve opens or closes inside
+  a time step, and the rod-fluid damping, which differs between the two states of the
+  travelling valve, is that of each state for the time that it lasts: a result changes
+  without a jump when an input moves a valve event to another time step.
 - **Periodic cycle.** A run starts with the rod string at rest and, unless `cycles` is
   given, goes on until the cycle repeats: until it differs from the one before by less
   than 0.1 % (the surface loads relative to their range; the effective plunger stroke
   and the smallest valve spacing relative to the polished-rod stroke), and the cycles to
   come would add less than 0.1 % more if the differences went on shrinking as slowly as
   at their slowest in the last five cycles. Half of the wells tested take 6 cycles or
-  fewer and nine in ten 15 or fewer. A pump with much free gas takes tens of cycles
+  fewer and nine in ten 12 or fewer. A pump with much free gas takes tens of cycles
   close to gas lock, or to the dead space at which its plunger starts to tag, and a run
-  that is not periodic after 100 cycles ends with a `ConvergenceWarning` (7 in 1,000
+  that is not periodic after 100 cycles ends with a `ConvergenceWarning` (2 in 1,000
   random wells, most of them tagging or gas-locked). The rule knows only the cycles of
-  the run: within about 0.1 % of the dead space at which the plunger starts to tag, a
-  pump can stay close to one cycle for a hundred cycles, changing by a part or two in
-  ten thousand in each, and then leave it for another, and a default run can stop
-  there with no warning.
+  the run, and next to the dead space at which the plunger starts to tag that is not
+  always enough. In some pumps with much free gas (12 of 257 random wells with a
+  gas-oil ratio of 50 m³/m³ or more) the cycle that tags is another cycle, not the
+  continuation of the one that does not. Just below that dead space such a run first
+  comes close to the cycle of a pump that does not tag, changes by one to four parts in
+  ten thousand in each of the next 50 to 300 cycles, and then goes over to the cycle
+  that tags. A default run can stop on the way, with the status `"ok"` and no warning.
+  In the well where this was studied (1,473 m, unanchored tubing, a 2¼ in plunger,
+  0.26 MPa at the intake) it does so for dead spaces up to 0.05 % below the limit, a
+  band of 0.04 mm: the run stops at cycle 8 with a peak polished-rod load of 57.9 kN,
+  where the periodic cycle has 61.9 kN and a plunger that passes the standing valve by
+  14 mm. From 0.07 % below the limit on, the default run reaches the periodic cycle.
+  No rule that reads the last cycles closes the band: the nearer the dead space is to
+  the limit, the longer the run stays near the first cycle, without bound. Stricter
+  rules were measured; they cured a part of the cases at 2 to 26 % more cycles in
+  random wells, and the rule was kept. Away from the band it holds: in 3,084 runs of
+  the 257 wells, with dead spaces 0.02 % to 20 % above the one at which 60 cycles first
+  tag, none that stopped without a warning was more than five times the tolerance from
+  its cycle after 500 cycles. For a pump that close to tagging, give `cycles`.
 - **Discharge pressure.** When it is not given, the pump discharge pressure comes from a
   pressure traverse of the annulus between the tubing and the rods, one section for each
   section of the rod string. The velocities are those over the area of the annulus, and
