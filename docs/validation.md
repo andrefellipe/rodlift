@@ -62,6 +62,24 @@ test suite; the [verification page](verification.md) lists them method by method
   surface and pump cards) and the API RP 11L Examples 4.5 and 4.6
   (`tests/rodpump/test_rodpump_published_examples.py`).
 
+## Other open-source packages
+
+Where another open-source package has a method in the same form, rodlift is compared
+with it: the friction factor and the method of Beggs & Brill with
+[fluids](https://github.com/CalebBell/fluids), the z-factor and correlations of the
+properties of gas and oil with [neftpy](https://github.com/unifloc/neftpy) and
+[petropt](https://pypi.org/project/petropt/). Unlike the reference data, these checks
+need nothing that is not public, and anyone can run them:
+
+```bash
+uv run --group crosscheck pytest tests/crosscheck
+```
+
+Most of them agree to eight digits or more. Where two packages do not, the reason is
+known and written down: a constant that one of them rounds, a limit that only one of
+them applies. The [verification page](verification.md#public-cross-checks) has the
+table, the reasons, and the methods for which no package was found.
+
 ## Physical invariants
 
 Property-based tests (Hypothesis) check, among others, that
