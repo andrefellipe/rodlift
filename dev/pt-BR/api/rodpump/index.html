@@ -4097,8 +4097,9 @@ NaN for a tagging pump, and for a result built without it.</p>
                 <p>Part of <code>pump_stroke</code> in which the standing valve is open and the pump takes
 in fluid (net stroke), m. The rest goes into expanding the fluid left between
 the valves until the chamber is down to the intake pressure; with free gas in
-the pump that can be a large part of the stroke. NaN for a tagging pump, and for
-a result built without it.</p>
+the pump that can be a large part of the stroke. It is counted as the fluid
+that comes in during the last cycle, as a length of the pump chamber at the
+intake pressure. NaN for a tagging pump, and for a result built without it.</p>
               </div>
             </td>
           </tr>
@@ -4113,7 +4114,14 @@ the pump that was simulated: for a tagging pump, the same pump with the valve
 spacing that it lacks (<code>-min_valve_spacing</code> more <code>dead_space</code>), which is what
 the pump would deliver once it is spaced again. Equal to <code>pump_stroke</code>,
 <code>effective_pump_stroke</code> and <code>liquid_rate</code> for a pump that does not tag. NaN
-for a result built without them.</p>
+for a result built without them. For a tagging pump, the pump that was
+simulated has no fluid left between its valves and takes in over its whole
+stroke: the two strokes are equal in the cycle that repeats. Where the last
+cycle does not repeat the one before (<code>cycles</code> given, or within the tolerance
+of a run that ended by itself), they differ, and the effective stroke can be
+the larger one: both belong to one period of the polished rod, in which the
+plunger of such a cycle can take in the first fluid of its next upstroke
+besides that of its own.</p>
               </div>
             </td>
           </tr>
