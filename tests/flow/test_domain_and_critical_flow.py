@@ -11,7 +11,12 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from rodlift.exceptions import CorrelationDomainError, InvalidInputError, RodliftWarning
+from rodlift.exceptions import (
+    CorrelationDomainError,
+    CorrelationRangeWarning,
+    InvalidInputError,
+    RodliftWarning,
+)
 from rodlift.flow import (
     CorrelationName,
     FlowRegime,
@@ -67,11 +72,14 @@ CHOKED = FlowState(
     ],
 )  # fmt: skip
 def test_pressure_gradient_flags_flow_beyond_critical(method: CorrelationName) -> None:
-    g = pressure_gradient(CHOKED, method=method)
+    with warnings.catch_warnings():
+        # So much gas is off the charts of Hagedorn & Brown, which the method says.
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        g = pressure_gradient(CHOKED, method=method)
+        assert get_correlation(method)(CHOKED) == g
     assert g.critical_flow
     # The capped gradient itself is unchanged: E_k = acceleration / total = 0.95.
     assert g.acceleration / g.total == pytest.approx(EK_MAX, rel=1e-12)
-    assert get_correlation(method)(CHOKED) == g
     # Ordinary conditions are not flagged.
     normal = FlowState(vsl=1.0, vsg=2.0, **BASE)
     assert not pressure_gradient(normal, method=method).critical_flow
@@ -226,8 +234,11 @@ def test_no_gas_to_round_off_is_a_domain_error_when_called_directly(
     # 1 − H_L = 0. pressure_gradient treats such a state as single-phase liquid.
     trace = FlowState(vsl=2e-3, vsg=2e-21, inclination=0.0, **BASE)
     assert trace.no_slip_holdup == 1.0
-    with pytest.raises(CorrelationDomainError, match=r"single.phase"):
-        get_correlation(method)(trace)
+    with warnings.catch_warnings():
+        # So slow a flow is below the start of Hughmark's curve, which its holdup says.
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        with pytest.raises(CorrelationDomainError, match=r"single.phase"):
+            get_correlation(method)(trace)
     assert pressure_gradient(trace, method=method).regime == FlowRegime.LIQUID
     assert holdup.dukler(trace) == 1.0
 

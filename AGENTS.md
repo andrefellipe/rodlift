@@ -70,6 +70,8 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   ([Tests](CONTRIBUTING.md#tests)).
 - **Reference data are not edited by hand.** A maintainer regenerates the files of
   `tests/reference/`.
+- **The jumps of the flow correlations are a file** (`tests/flow/pattern_jumps.json`)
+  that its test writes, after a change that moves one ([Tests](CONTRIBUTING.md#tests)).
 - **Lists in the documentation** nest by four spaces, and the changelog is a page of the
   site ([Lists in the documentation](CONTRIBUTING.md#lists-in-the-documentation)).
 - **Names** follow the physics and the paper. Arguments are spelled out, and keyword-only

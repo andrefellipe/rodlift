@@ -18,17 +18,22 @@ package calls :func:`warnings.warn` for it, counts frames, or changes the warnin
 
 from __future__ import annotations
 
+import functools
 import sys
 import warnings
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import ParamSpec, TypeVar
 
 from rodlift.exceptions import Diagnostic
 
-__all__ = ["collect", "distinct", "emit", "relay", "report"]
+__all__ = ["collect", "distinct", "emit", "once", "relay", "report"]
 
 _PACKAGE = __name__.partition(".")[0]
+
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
 
 
 _collector: ContextVar[list[Diagnostic] | None] = ContextVar("rodlift_reports", default=None)
@@ -97,6 +102,30 @@ def collect() -> Iterator[list[Diagnostic]]:
 def distinct(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:
     """The reports without repetitions, each at the place where it came first."""
     return tuple(dict.fromkeys(reports))
+
+
+def once(function: Callable[_P, _T]) -> Callable[_P, _T]:
+    """Decorator: what the function reports is passed on when it ends, each text once.
+
+    For a function that reads one chart at several states, such as a flow state and the
+    two ends of its segment: every reading says the same thing. The reports keep their
+    order, and they are passed on also when the function ends with an exception.
+
+    A decorator and not a context manager: the reports are passed on from a frame of
+    rodlift, and :func:`emit` finds the line of the caller behind it.
+    """
+
+    @functools.wraps(function)
+    def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _T:
+        said: list[Diagnostic] = []
+        try:
+            with collect() as said:
+                return function(*args, **kwargs)
+        finally:
+            for category, message in distinct(said):
+                report(message, category)
+
+    return wrapper
 
 
 def relay(reports: Iterable[Diagnostic]) -> None:
