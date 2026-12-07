@@ -27,6 +27,36 @@ All notable changes to this project are documented here. The format follows
   step of a section now ends at the end of the section itself: every segment has a
   length, and every end of a section is a node to the last bit. The pressures are the
   same (in 4 of the 1,500 they moved in the last digits, by 1.3 × 10⁻¹² at most).
+- **A valve that opened or closed changed the rod-fluid damping only from the next time
+  step on** (#159). The damping around the rods has two values, for the travelling valve
+  open and closed, and a whole time step had the one of the valve at its start, wherever
+  in the step the valve opened or closed. With a viscous oil the two values are far
+  apart, and the results jumped when an input moved a valve event to another time step:
+  over 41 discharge pressures within 1 % (a 1,500 m well with 0.15 Pa·s around the rods)
+  the liquid rate left a smooth curve by up to 12 times the difference between two
+  neighbouring runs. A cycle could also differ from the one before by a step of the
+  other damping, for ever: of 4,000 random wells, 20 were not periodic after 100 cycles,
+  and in 11 of them this was the cause (seven took turns between exactly two cycles, up
+  to 0.3 % apart in the measure of the stop rule). The damping of a step is now that of
+  each valve state for the time that it lasts. The event lies where the slack of the
+  plunger (how far above its fluid the plunger would stand with the travelling valve
+  open) is zero, the slack taken as linear in time between two time levels. The scan
+  above now stays within 0.02 of a difference from a smooth curve, and the 11 runs are
+  periodic in 5 to 14 cycles. The other 9 still take 100 cycles and warn: five tag, two
+  deliver nothing, and two have much free gas and cycles that take turns; eight of the
+  nine do the same with a quarter of the time step. **Every rod-pump result changes**, a
+  little with the default time step: in the 3,979 wells that settle before and after,
+  the peak polished-rod load moves by 0.0003 % of the load range (median), 0.02 % or
+  less in 99 of 100 and 0.09 % at most; the minimum load by 0.06 % or less in 99 of 100
+  and 0.3 % at most; the liquid rate by 0.05 % or less in 99 of 100 (1.5 % in a well
+  that delivers 0.014 m³/d). With a viscous oil the plunger stroke and the liquid rate
+  are also closer to their values on a fine grid (0.15 Pa·s, 77 % of free gas at the
+  intake: 0.0002 % off for the rate, where it was 0.017 %). A time step much longer than
+  the default (`points_per_cycle`) moves more: in the 69 cases of the reference data,
+  with steps of 17 to 115 ms, the loads of a card change by up to 2 % of their range,
+  which is less than the distance of such a card from the card of a fine grid (2 to 5 %
+  in the cases that move most). The rod-pump reference data were regenerated with the
+  same rule in the reference implementation.
 
 ### Documentation
 
@@ -45,6 +75,14 @@ All notable changes to this project are documented here. The format follows
   `respaced_pump_stroke`, by 0.14 mm at most in the runs examined that ended by
   themselves and by up to 11 mm in runs of one to six cycles from rest. The API
   reference and the *Verification* page say so now. No number of the library changes.
+- **Where the default run of `simulate` can stop before a pump tags** (#160). *Scope and
+  limitations* named this limit of the stop rule; it now gives its measured extent. In
+  some pumps with much free gas, a dead space up to 0.05 % below the one at which the
+  plunger starts to tag (0.04 mm in the well that was studied) ends the default run at
+  cycle 8 with the status `"ok"` and a peak polished-rod load of 57.9 kN, where the
+  periodic cycle tags and has 61.9 kN. The rule is unchanged: stricter rules were
+  measured, and none of them closes that band. For a pump that close to tagging, give
+  `cycles`.
 - **The modified Goodman diagram is checked against API RP 11BR itself** (#226).
   The formula and the figure of Section 4 of the 8th edition (1989) were read on the
   page, and the example of its paragraph 4.4 is a test: Grade C rods at a minimum
