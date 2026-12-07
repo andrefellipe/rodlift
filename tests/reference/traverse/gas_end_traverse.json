@@ -18,6 +18,9 @@
   "vsl": "ft/s"
  },
  "source": "reference implementation (single precision)",
+ "generated": "2026-12-07",
+ "generator": "a518348afe1ebab2",
+ "seed": 166166,
  "skipped_cases": 2,
  "n_cases": 48,
  "cases": [
