@@ -3,9 +3,9 @@
 Every fenced ``python`` block of a page (including blocks indented inside admonitions)
 runs in order in one namespace, so later blocks reuse earlier variables. A block preceded
 by a ``<!-- skip-test -->`` line is not run. A line whose comment gives an approximate
-value, such as ``op.rate * 86400  # m³/d (about 37.6)``, is evaluated after its block and
-compared with the value to half a unit in its last digit (a trailing ``%`` means the
-expression is a fraction). None of the examples needs network access.
+value, such as ``op.rate / units.M3_PER_DAY  # m³/d (about 37.5)``, is evaluated after
+its block and compared with the value to half a unit in its last digit (a trailing ``%``
+means the expression is a fraction). None of the examples needs network access.
 
 A translated page (``page.pt-BR.md``) is not run again: its code must be the code of the
 English page, with only the comments translated and every number in them kept.
