@@ -86,13 +86,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
-- **Benchmarks** (#100). `tests/benchmarks.py` measures the seconds of the main entry
-  points (a rod-pump simulation, the pressure traverses, the two operating points, and
-  fluid properties on arrays), and a weekly workflow shows each time beside the last run
-  and the median of the runs before it. The tests go on guarding speed by counting work;
-  the times fail nothing. On the machine of a developer in December 2026: 19 ms for a
-  simulation of three cycles, 9 to 29 ms for a traverse of a 2,000 m well, 0.6 s for an
-  operating point.
+- **Reference data that say where they come from** (#101). Each of the 44 files of
+  `tests/reference/` now has, beside its source, the date on which it was generated, a
+  hash of the generator and the seed of its input cases; *Validation* explains the
+  fields. The files were generated again for it, and every number in them is the one that
+  was there.
 - **A test that failed by chance** (#214). A property test of the rod pump asked that no
   pump takes in more fluid than its stroke sweeps, in runs of one to six cycles from
   rest, where that does not hold: about one pump in 4,000 drawn at random failed it,
@@ -101,6 +99,13 @@ All notable changes to this project are documented here. The format follows
   rises of the cycle added), and the examples found are kept. The test of the
   reference wells, which run a fixed number of cycles, no longer compares the two
   strokes.
+- **Benchmarks** (#100). `tests/benchmarks.py` measures the seconds of the main entry
+  points (a rod-pump simulation, the pressure traverses, the two operating points, and
+  fluid properties on arrays), and a weekly workflow shows each time beside the last run
+  and the median of the runs before it. The tests go on guarding speed by counting work;
+  the times fail nothing. On the machine of a developer in December 2026: 19 ms for a
+  simulation of three cycles, 9 to 29 ms for a traverse of a 2,000 m well, 0.6 s for an
+  operating point.
 
 ## [0.6.0] - 2026-12-05
 
