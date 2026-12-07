@@ -41,3 +41,8 @@ cada uma citando a sua publicação original, e as combina em modelos de nível 
    desde a versão 0.2.0
 6. Escorregamento no pistão, desempenho do influxo (IPR) e análise nodal, verificações de
    projeto das hastes e da unidade de bombeio — disponível desde a versão 0.3.0
+
+O que vem a seguir está nos
+[marcos](https://github.com/andrefellipe/rodlift/milestones) do repositório, um por
+versão, e na [issue do roteiro](https://github.com/andrefellipe/rodlift/issues/119),
+que diz para que serve cada versão (em inglês).

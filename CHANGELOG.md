@@ -30,15 +30,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **Project policies** (#103). `SUPPORT.md` says where to ask, what helps and what to
+  expect from a project with one maintainer; `GOVERNANCE.md` says who decides and how.
+  *Scope and limitations* has a section *Supported versions*: Python 3.11 to 3.15 and
+  NumPy from 1.26, when a version is dropped, and that a minimum is raised only in a
+  minor release, listed under *Changed*. The contributing guide says how pull requests
+  are reviewed and merged (with a merge commit, not squashed, as has been the practice)
+  and adds `test/` and `refactor/` to the kinds of branch. The roadmap of the README
+  and of the home page points at the milestones.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
   the equation of the segment that holds the jump has two solutions. Besides a change
   of flow regime, the friction factor of `beggs_brill` jumps where the flow turns
   turbulent, at a Reynolds number of 2,000. No result changes.
-
-### Documentation
-
 - **The strokes of a cycle that does not repeat** (#214). `pump_stroke` and
   `effective_pump_stroke` are those of the last period of the polished rod, and the
   second is a part of the first in the cycle that repeats. A run ends within a
