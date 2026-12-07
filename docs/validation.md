@@ -34,6 +34,23 @@ agreement is expected to a few parts in 10⁵.
 | Pressure traverses of wet gas (a no-slip liquid fraction of 0.001 or less in all or part of the pipe, all 25 correlations) | 48 |
 | Rod-pump simulations (1–4 tapers, anchored/unanchored, gas/gas-free, pump tagging, pumps that do not pump) | 69 |
 
+Each file says in its first lines where it comes from:
+
+- `source`: the reference implementation, and whether it ran in single precision;
+- `generated`: the date on which the file was written;
+- `generator`: the first 16 digits of a SHA-256 hash of everything the numbers come from,
+  which is the reference implementation with the corrections applied to it and the
+  program that draws the cases and runs it. Two files with the same hash come from the
+  same state of the reference;
+- `seed`: the seed of the random generator (NumPy's `default_rng`) that drew the input
+  cases. The fluid-property files share one seed, because they are drawn one after
+  another from one stream; each other file has a seed of its own.
+
+The inputs of every case are in the file itself, so a comparison needs neither the hash
+nor the seed. They say which state of the reference produced a file, and that its cases
+were drawn and not chosen. The files are not edited by hand: a maintainer regenerates
+them, and `tests/test_reference_provenance.py` checks that each has these fields.
+
 ## Published worked examples
 
 Worked examples from the books and papers that reproduce the methods are part of the
