@@ -1553,7 +1553,8 @@ horizontal flow, usually too high for a descent, and overestimate the pressure t
 the descent gives back. For a descending pipe use <code>beggs_brill</code>,
 <code>beggs_brill_palmer</code> or <code>mukherjee_brill</code>, whose tests included downward flow, with
 the caution of Brill &amp; Beggs that the prediction of descending flow is "somewhat
-questionable". For a pipeline over hills use a level pipe with <code>flanigan_rise</code>,
+questionable" (and see <em>Stratified flow of Mukherjee &amp; Brill</em>, below). For a
+pipeline over hills use a level pipe with <code>flanigan_rise</code>,
 which counts the rises and no recovery of pressure in the descents.</p>
 </li>
 <li>
@@ -1575,12 +1576,40 @@ which counts the rises and no recovery of pressure in the descents.</p>
   3.5 MPa with <code>beggs_brill</code>, 2.5 MPa with <code>beggs_brill_palmer</code> and 0.3 MPa with
   <code>mukherjee_brill</code>.</p>
 </li>
-<li><strong>No critical-flow model.</strong> In the correlations that include the acceleration term,
+<li>
+<p><strong>Stratified flow of Mukherjee &amp; Brill.</strong> In stratified flow, which the method has in
+  level and descending pipes, the gradient comes from the momentum balances of the two
+  layers added together, with the wall shear of each layer as <code>f ρ v²/2</code>, where <code>f</code> is
+  the Moody factor of the layer and the velocity of the liquid is <code>v_sL/H_L</code> (Brill &amp;
+  Mukherjee 1999, Eqs. 4.144 and 4.152 to 4.157). Two things follow, neither with a
+  warning:</p>
+<ul>
+<li><em>A pipe all but full of liquid.</em> The wall shear of a pipe with a Moody factor is
+  <code>f ρ v²/8</code>, so the friction of the method is about four times that of the liquid
+  alone: 3.8 to 4.7 times in level pipes with a part in a thousand of gas, where the
+  method has stratified flow in one flow of five, all of them slower than 0.18 m/s
+  (<em>The liquid end over a range of pipes and fluids</em>, below).</li>
+<li><em>A descent with little liquid.</em> The holdup of the correlation is small there, the
+  velocity of the liquid layer comes out high, and the friction with it. In a line
+  of 100 mm that descends at 30°, with the liquid at 0.03 m/s, the layer has 7.5 m/s
+  and the friction is 2.8 kPa/m with the gas at 0.1 m/s; with the gas at 6.4 m/s
+  they are 66 m/s and 87 kPa/m, and just above it annular flow takes over with
+  0.07 kPa/m. With less liquid the friction grows further: the gradient is above
+  10⁸ Pa/m with the liquid between 0.0003 and 0.0046 m/s and the gas at 0.1 m/s,
+  and below that the method raises <code>CorrelationDomainError</code>. With the liquid at 3 m/s
+  the friction is 4 to 5 kPa/m, four times that of <code>beggs_brill_palmer</code>.</li>
+</ul>
+<p>In a descending line, compare the gradient of <code>mukherjee_brill</code> with that of
+<code>beggs_brill_palmer</code> before relying on it.</p>
+</li>
+<li>
+<p><strong>No critical-flow model.</strong> In the correlations that include the acceleration term,
   the gradient is divided by <code>1 − E_k</code>, which vanishes at critical (choked) flow; the
   kinetic-energy group <code>E_k</code> is capped at 0.95. A gradient computed at the cap is not a
   prediction of the correlation: the result carries <code>critical_flow = True</code>, and a
   traverse stops there with status <code>"critical_flow"</code> and a <code>RodliftWarning</code>. Chokes and
-  flow through restrictions are not modelled.</li>
+  flow through restrictions are not modelled.</p>
+</li>
 <li><strong>Outside a correlation's domain</strong> the correlation raises <code>CorrelationDomainError</code>
   instead of returning a number, and a traverse stops there with status
   <code>"out_of_correlation_domain"</code>: the Guzhov friction chart, accelerated flow for Olujić,
@@ -1598,13 +1627,64 @@ which counts the rises and no recovery of pressure in the descents.</p>
   what the roughness gives. <code>beggs_brill_palmer</code> takes the Moody factor of the pipe at
   its roughness, as Payne et al. (1979) recommended after tests in a steel pipe, and
   meets the friction of the liquid alone. For a steel pipe, prefer it.</li>
-<li><strong>Where single-phase flow takes over.</strong> A flow with a no-slip liquid fraction of at
+<li>
+<p><strong>Steps at flow-pattern boundaries.</strong> A method that tells flow patterns apart is one
+  set of equations in each pattern, and the sets were not made to meet: at a boundary
+  the gradient changes at once. The test suite walks every method along six lines of
+  constant velocity (the liquid at 0.03, 0.3 and 3 m/s with the gas from 10⁻⁵ to
+  50 m/s, and the gas at 0.1, 1 and 10 m/s with the liquid from 10⁻⁵ to 10 m/s) with
+  an oil of 850 kg/m³ and 2 mPa·s in a vertical well of 62 mm at 5 MPa, a level line
+  of 150 mm and a line of 100 mm that descends at 30°, both at 2 MPa, each method in
+  the pipes of its range of inclinations. The 13 methods with more than one pattern
+  cross a boundary 178 times. At 72 of them the total gradient changes by less than
+  1 % of the larger of its two values, at 49 by more than 10 %, and at 15 by more than
+  half (in the descent, where friction and weight have opposite signs, as a fraction
+  of the sum of their magnitudes). The largest step of each method:</p>
+<ul>
+<li>7.5 % in <code>duns_ros</code>, 11 % in <code>olujic</code>, 16 % in <code>guzhov</code>, <code>orkiszewski</code> and
+  <code>orkiszewski_modified</code>, and 19 % in <code>chierici</code>;</li>
+<li>28 % in <code>beggs_brill_palmer</code> and 38 % in <code>beggs_brill</code>, both in the well, and
+  39 % in <code>aziz_govier_fogarasi</code>, from slug to annular-mist flow with the liquid at
+  3 m/s;</li>
+<li>68 % in <code>pearson</code>, from slug to annular flow, and 77 % in
+  <code>hagedorn_brown_modified</code>, where the bubble flow of Griffith takes over from the
+  charts;</li>
+<li>79 % in <code>hasan_kabir</code>, from churn to annular flow, whose weight term is that of
+  the gas core with its droplets and leaves out the film;</li>
+<li>in <code>mukherjee_brill</code>, 21 % in the well, 69 % in the level line and all of the
+  gradient in the descent (<em>Stratified flow of Mukherjee &amp; Brill</em>, above).</li>
+</ul>
+<p>Inside one pattern, and in the methods with a single one, the gradient has steps of
+its own: 45 of 1 % or more on the same lines (smaller ones are not looked for). At
+27 of them a Reynolds number passes a limit. The friction factor of the mixture, of
+a layer or of one phase goes from laminar to turbulent at 2,000, 2,100 or 2,300,
+which is 35 to 42 % of the friction of a slow flow in the level line in ten
+methods, or a phase of <code>lockhart_martinelli</code> changes its class at 1,000, with up to
+36 %. The other 18 are where two pieces of a chart or of an equation meet: all of
+the friction where Eaton's chart begins (<em>Eaton's friction chart with little gas</em>,
+below), half of it in <code>yocum</code> at a Froude number squared of 4, 8 % in <code>orkiszewski</code>
+at a mixture velocity of 10 ft/s, and 1 to 4 % in the annular flow of
+<code>aziz_govier_fogarasi</code> and of <code>hasan_kabir</code> and in <code>dukler_hughmark</code>.
+<code>orkiszewski_modified</code> has no step at 10 ft/s; it has one of 49 % where its slug
+density meets the no-slip density and its friction becomes that of the mixture
+without slip (Brill &amp; Mukherjee 1999, Eqs. 4.83 and 4.84).</p>
+<p>A traverse that crosses one of these has a different gradient on its two sides,
+and a small change of a rate can move the crossing along the pipe. Position and
+size of every step, and of the 220 places where single-phase flow takes over on
+those lines (116 of them with more than 10 %; see the next entries), are in
+<a href="https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json"><code>tests/flow/pattern_jumps.json</code></a>,
+which a test compares with the code, so that a change of a method that moves one
+is seen.</p>
+</li>
+<li>
+<p><strong>Where single-phase flow takes over.</strong> A flow with a no-slip liquid fraction of at
   least 0.999, or of at most 0.001, is computed as the flow of the liquid alone, or of
   the gas with the liquid that it carries (<em>Gas with traces of liquid</em>, below),
   whatever the correlation. A published method is not altered near that limit, and the
   two are not blended over a band of liquid fraction: the gradient of a correlation
   need not meet the single-phase one there, and a traverse that crosses the bubble
-  point may see a step.</li>
+  point may see a step.</p>
+</li>
 <li><strong>The liquid end, method by method.</strong> Just before single-phase flow takes over (a
   no-slip liquid fraction of 0.9989), in four flows in smooth pipes (a liquid at 0.05 to
   1.5 m/s in pipes of 62 to 400 mm, one of them laminar), 17 of the 25 methods meet the
@@ -1650,6 +1730,43 @@ which counts the rises and no recovery of pressure in the descents.</p>
   holdup below the no-slip one, meets the liquid.</li>
 </ul>
 </li>
+<li><strong>The liquid end over a range of pipes and fluids.</strong> The four flows of the entry
+  above are in smooth pipes. In 6,000 flows drawn at random (mixture velocities of 0.02
+  to 10 m/s, pipes of 40 to 300 mm with a roughness of 1 to 300 µm, liquids of 0.3 to
+  200 mPa·s and 650 to 1,100 kg/m³, gases of 2 to 200 kg/m³), with the same part in a
+  thousand of gas, eight of those 17 methods stay with the liquid alone all over it:
+  <code>hagedorn_brown_modified</code>, <code>orkiszewski</code>, <code>orkiszewski_modified</code>, <code>chierici</code>,
+  <code>aziz_govier_fogarasi</code>, <code>hasan_kabir</code>, <code>guzhov</code> and <code>oliemans</code>, with the friction
+  gradient of a level pipe within 0.7 % and the total gradient at the steepest
+  inclination of their range within 0.3 %. <code>beggs_brill_palmer</code> is within 2 % and
+  0.2 %. The friction of <code>lockhart_martinelli</code> is up to 17 % above that of the liquid
+  alone, more than 5 % above it in one flow of eleven: the form of Chisholm takes its
+  multiplier to 1 as the inverse of the Martinelli parameter, which is 150 to 8,200 in
+  these flows. The others leave the liquid alone in a part of the range:<ul>
+<li><em>Friction factors of a smooth pipe.</em> Dukler's friction (<code>dukler</code>,
+  <code>dukler_hughmark</code>, <code>dukler_minami</code>) and the Griffith, Lau, Hon &amp; Pearson method
+  take the friction factor of a smooth pipe, as <code>beggs_brill</code> does. In the rough
+  pipes of the sample their friction is down to 39 % of that of the liquid alone
+  (a relative roughness of 0.004 at a Reynolds number of 10⁶ gives 41 %).</li>
+<li><em>The laminar limit.</em> The Moody factor of the liquid alone is laminar up to a
+  Reynolds number of 2,100. Dukler's friction is laminar up to 2,300, with 57 to
+  62 % of the friction of the liquid alone between the two; <code>beggs_brill</code> is
+  turbulent from 2,000, with 154 to 161 % between the two. Within about a part in a
+  thousand of 2,100, any method, the eight above too, can be on the other side of
+  the limit from the liquid alone.</li>
+<li><em><code>duns_ros</code>.</em> The method has a friction curve of its own at low Reynolds
+  numbers, which leaves the laminar line before 2,100: up to 1.7 times the friction
+  of the liquid alone just below 2,100, 0.93 to 1.05 times from there to 4,000, and
+  within 3 % above.</li>
+<li><em><code>mukherjee_brill</code> in a slow level pipe.</em> The method is in stratified flow there,
+  with about four times the friction of the liquid alone (<em>Stratified flow of
+  Mukherjee &amp; Brill</em>, above). In a vertical pipe it meets the liquid within 0.2 %.</li>
+<li><em><code>dukler_minami</code>.</em> More than 5 % above the friction of the liquid alone in one
+  flow of six, all of them at 2 m/s or less, and up to 11 times it: its holdup
+  comes much closer to 1 than the no-slip one, and Dukler's density of the mixture
+  divides the gas term by the gas fraction of the pipe.</li>
+</ul>
+</li>
 <li><strong>Gas with traces of liquid.</strong> At a no-slip liquid fraction of 0.001 or less the
   gas and the liquid that it carries are computed as one fluid without slip, whatever
   the correlation: the density and the velocity of the mixture in the weight, the
@@ -1677,7 +1794,46 @@ which counts the rises and no recovery of pressure in the descents.</p>
   not made for gas wells.</li>
 </ul>
 </li>
-<li><strong>Eaton's friction chart with little gas.</strong> The chart has no limit of liquid alone.
+<li>
+<p><strong>Rates that go to zero.</strong> No method is a model of a pipe at rest, where gas and
+  liquid part, and a flow with both velocities zero is refused. A well that produces
+  little comes close to it. As both rates go to zero at a fixed ratio (no-slip liquid
+  fractions of 0.1, 0.5 and 0.9 in a pipe of 62 mm at the steepest inclination of each
+  method), what is left of the gradient is a weight, that of the liquid and the gas at
+  the holdup of the method. Friction and acceleration vanish with the velocity in 22
+  of the 25 methods (about a millionth of the weight of the liquid at the most, at a
+  mixture velocity of 10⁻⁴ m/s), and the holdup goes one of four ways:</p>
+<ul>
+<li><em>A full pipe</em>, the gas rising through liquid that stands:
+  <code>hagedorn_brown_modified</code>, <code>beggs_brill</code>, <code>orkiszewski</code>, <code>orkiszewski_modified</code>,
+  <code>duns_ros</code>, <code>chierici</code>, <code>aziz_govier_fogarasi</code>, <code>pearson</code>, <code>hasan_kabir</code>,
+  <code>dukler_minami</code> and <code>guzhov</code> (which has no value with nine parts of gas in ten);
+  <code>mukherjee_brill</code> too, slowly (0.97 to 0.99 at 10⁻⁸ m/s).</li>
+<li><em>A value below a full pipe</em>: the end of the holdup chart, 0.968, in <code>eaton</code> and
+  <code>dukler_eaton</code> whatever the ratio; and a value that the ratio of the rates sets,
+  with equal parts of gas and liquid 0.92 in <code>beggs_brill_palmer</code>, 0.91 in
+  <code>dukler</code>, 0.94 in <code>dukler_hughmark</code>, 0.62 in <code>lockhart_martinelli</code> and
+  <code>oliemans</code>, and 0.53 in <code>olujic</code>.</li>
+<li><em>The no-slip holdup</em>, in the methods that have none of their own:
+  <code>poettmann_carpenter</code>, <code>baxendell_thomas</code>, <code>fancher_brown</code> and <code>yocum</code>.</li>
+<li><em>0.049 in <code>hagedorn_brown</code></em>, the first point of its holdup chart, whatever the
+  ratio: less liquid than flows in. <code>hagedorn_brown_modified</code> does not go below
+  the no-slip holdup.</li>
+</ul>
+<p>In three methods the friction does not vanish, because a chart is continued beyond
+its end. The energy-loss factor of <code>poettmann_carpenter</code> and of <code>fancher_brown</code> is
+continued along the last segment of its chart, with a <code>CorrelationRangeWarning</code>, and
+rises faster than the velocity squared falls: with equal parts of gas and liquid
+the friction term of <code>poettmann_carpenter</code> is 0.14 of the weight of the liquid at
+0.01 m/s and 0.86 at 10⁻⁸ m/s, and that of <code>fancher_brown</code> is 2.8 times that weight
+at 0.01 m/s and 12,000 times at 10⁻⁴ m/s. (<code>baxendell_thomas</code> is continued too,
+less steeply, and goes to rest.) The friction of <code>yocum</code> stays at 0.6 to 4.3 % of
+the weight of the liquid whatever the velocity, with no warning: on the first
+segment of its chart, and below it, the factor is nearly as the inverse of the
+velocity squared.</p>
+</li>
+<li>
+<p><strong>Eaton's friction chart with little gas.</strong> The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill &amp; Beggs (1991)
   report that this line is probably incorrect and that the correlation gives an
@@ -1688,7 +1844,8 @@ which counts the rises and no recovery of pressure in the descents.</p>
   traverse that crosses the bubble point therefore sees the friction gradient jump
   where the chart begins: from 13 to 3,600 Pa/m in a 2,000 m well, a few metres above
   the bubble point, and from 372 to 9,200 Pa/m in a level line. With little gas,
-  choose another method.</li>
+  choose another method.</p>
+</li>
 <li><strong>Eaton's method outside the pipes of its tests.</strong> The friction chart has a curve for
   each of the three diameters of the tests, 2, 4 and 17 in. (51, 102 and 432 mm), and
   rodlift interpolates between them. A smaller pipe takes the curve of 2 in. and a
