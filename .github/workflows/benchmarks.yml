@@ -1,0 +1,76 @@
+name: Benchmarks
+
+# The seconds that the main entry points take (tests/benchmarks.py; *Tests* in
+# CONTRIBUTING.md). The suite guards speed by counting work, which is the same on every
+# machine; this run shows the seconds, and their trend from week to week.
+#
+# It fails nothing: a time on a shared machine moves by itself. Its summary has each time
+# beside that of the last run and beside the median of the runs kept, as multiples of a
+# fixed piece of NumPy work that every run measures, so that a faster or slower machine
+# does not look like a change of the code.
+#
+# The trend needs no branch and no outside service: each run on `main` uploads a file with
+# its times and those of the runs before it (the last 60), and the next run starts from
+# that file. GitHub keeps an artifact for 90 days, so the trend starts again when no run
+# has succeeded for that long. A run of a pull request is compared with the runs on `main`,
+# and no later run starts from it.
+
+on:
+  schedule:
+    - cron: "17 5 * * 0"  # Sundays, 05:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/benchmarks.yml
+      - tests/benchmarks.py
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  benchmarks:
+    name: benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read  # to find the last run on main and download its file
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          # The newest uv that this release of the action knows, not that of the day.
+          version: "latest-known"
+          python-version: "3.12"
+      # The versions of the lock file, so that two runs differ by the code and the machine.
+      - run: uv sync --locked --no-default-groups --group test
+      # The file of the last run on main that succeeded. The first run finds none, and a
+      # file that cannot be fetched only means a table without a comparison.
+      - name: the runs before this one
+        run: |
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow benchmarks.yml \
+            --branch main --status success --limit 1 --json databaseId \
+            --jq '.[0].databaseId // empty') || last=""
+          if [ -n "$last" ]; then
+            gh run download "$last" --repo "$GITHUB_REPOSITORY" --name benchmarks \
+              --dir previous || echo "no file from run $last"
+          else
+            echo "no earlier run on main"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: >-
+          uv run --no-sync python tests/benchmarks.py --history previous/benchmarks.json
+          --output benchmarks.json --summary "$GITHUB_STEP_SUMMARY" --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: benchmarks
+          path: benchmarks.json
+          if-no-files-found: error
+          retention-days: 90
