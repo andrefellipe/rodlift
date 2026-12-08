@@ -195,6 +195,13 @@ All notable changes to this project are documented here. The format follows
   as Takacs (2015) reproduces it. The *Verification* page also names the paragraph
   of API RP 11L that gives 16,300 ft/s for the speed of stress waves in a rod
   string. No result of rodlift changes.
+- **Minami & Brill's holdup is checked against the paper itself** (#229). The
+  general correlation of `liquid_holdup(method="minami_brill")` and of
+  `dukler_minami` was cited as two later papers reproduce it. Its equation and its
+  group were read in Minami & Brill (1987), and fifteen of the runs that the paper
+  tabulates are a test: rodlift gives the holdup that the paper prints for each of
+  them within 0.0005. The docstring now has the ranges of the data behind the
+  equation, outside which rodlift does not warn. No result of rodlift changes.
 
 ### Internal
 
