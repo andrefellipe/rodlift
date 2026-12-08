@@ -1,16 +1,20 @@
 """Hagedorn & Brown correlation for vertical upward gas-liquid flow.
 
-The liquid holdup comes from three charts in the Duns & Ros dimensionless groups:
+The liquid holdup comes from three charts in the Duns & Ros dimensionless groups
+(Eq. 14 of [HagedornBrown1965]_):
 
-* the viscosity-number coefficient ``CN_L`` as a function of ``N_L``;
+* the viscosity-number coefficient ``CN_L`` as a function of ``N_L`` (its Fig. 12);
 * the holdup factor ``H_L/ψ`` as a function of
-  ``(N_LV / N_GV^0.575) (p/p_a)^0.1 (CN_L / N_D)`` with ``p_a = 14.7`` psia;
-* the secondary correction ``ψ`` as a function of ``N_GV N_L^0.380 / N_D^2.14``.
+  ``(N_LV / N_GV^0.575) (p/p_a)^0.1 (CN_L / N_D)`` (Fig. 13), with ``p_a = 14.7`` psia:
+  the paper says atmospheric pressure, and the number is that of [BrillMukherjee1999]_;
+* the secondary correction ``ψ`` as a function of ``N_GV N_L^0.380 / N_D^2.14`` (Fig. 9).
 
 The friction factor is read from the Moody diagram at the two-phase Reynolds number
 ``Re = ρ_n v_m d / μ_s`` with ``μ_s = μ_L^H_L μ_G^(1-H_L)``, and the friction gradient is
-``f ρ_n² v_m² / (2 g_c ρ_s d)`` [HagedornBrown1965]_. The acceleration term is computed
-from the kinetic-energy group ``E_k = ρ_s v_m v_sg / (g_c p)`` [BrillMukherjee1999]_.
+``f ρ_n² v_m² / (2 g_c ρ_s d)`` [HagedornBrown1965]_: its Eqs. 1, 8 and 12, which the
+paper writes for the liquid rate in B/D and the mass that goes with a barrel of liquid.
+The acceleration term is computed from the kinetic-energy group
+``E_k = ρ_s v_m v_sg / (g_c p)`` [BrillMukherjee1999]_.
 
 The chart curves are tabulated and interpolated linearly (``CN_L`` log-log, ``H_L/ψ``
 against the logarithm of its abscissa, ``ψ`` linear); outside the charts the end values
@@ -19,6 +23,11 @@ to 3.8; [BrillMukherjee1999]_, Figs. 4.2 to 4.4) run from a liquid viscosity num
 0.002 to 0.49 (``CN_L``), from an abscissa of 2.3×10⁻⁶ to 5.2×10⁻³ (``H_L/ψ``, from
 0.049 to 0.966) and up to an abscissa of 0.089 (``ψ``, 1 below 0.011 and 1.81 at the
 end).
+
+The tables are not quite the curves of the paper's figures. Against Figs. 9, 12 and 13,
+read on a scan, the holdup of the tables is lower by 0.003 to 0.02 and the pressure
+gradient, by an estimate, about 3 % lower where the charts set the holdup: the
+*Verification* page has the comparison under *Differences found*.
 
 References
 ----------
@@ -64,13 +73,15 @@ _CNL_X: Final = (
     -0.76299, -0.68728, -0.60200, -0.50877, -0.42371, -0.36447, -0.30835,
 )  # fmt: skip
 # log10 CN_L: mean of the reproductions in Brill & Beggs (1991) and Brill & Mukherjee
-# (1999), which agree within 1.3 % on average.
+# (1999), which agree within 1.3 % on average. Fig. 12 of the paper gives 1.1 % less on
+# average (tests/flow/test_hagedorn_brown_charts.py).
 _CNL_Y: Final = (
     -2.7035, -2.6954, -2.6776, -2.6655, -2.6463, -2.6234, -2.6012, -2.5767, -2.5451,
     -2.5155, -2.4748, -2.4162, -2.3696, -2.2991, -2.2379, -2.1712, -2.1304, -2.0953,
     -2.0575, -2.0262, -1.9956, -1.9680, -1.9497, -1.9398, -1.9395,
 )  # fmt: skip
-# psi chart (linear axes): N_GV N_L^0.38 / N_D^2.14 -> psi (Brill & Beggs 1991, Fig. 3.8)
+# psi chart (linear axes): N_GV N_L^0.38 / N_D^2.14 -> psi (Brill & Beggs 1991, Fig. 3.8).
+# Fig. 9 of the paper gives up to 0.021 more beyond an abscissa of 0.04.
 _PSI_X: Final = (
     0.0108, 0.011582, 0.013537, 0.01458, 0.017577, 0.020314, 0.022009, 0.024224,
     0.028134, 0.030871, 0.031653, 0.03439, 0.036736, 0.041559, 0.045208, 0.049248,
@@ -81,7 +92,8 @@ _PSI_Y: Final = (
     1.3484, 1.4338, 1.4551, 1.5133, 1.5546, 1.6131, 1.646, 1.6746,
     1.7104, 1.7332, 1.7762, 1.7964, 1.8081,
 )  # fmt: skip
-# Holdup chart: log10(1e5 * holdup abscissa) -> H_L / psi
+# Holdup chart: log10(1e5 * holdup abscissa) -> H_L / psi. Fig. 13 of the paper gives
+# 0.002 to 0.023 more.
 _HL_X: Final = (
     -0.64222, -0.52497, -0.38160, -0.24840, -0.12819, -0.013074, 0.099315, 0.23760,
     0.38097, 0.50855, 0.62891, 0.72603, 0.85763, 0.97365, 1.0771, 1.1967, 1.2954,
