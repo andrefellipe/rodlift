@@ -1,10 +1,11 @@
 """Design checks of the rod string and the pumping unit.
 
 **Rod string: modified Goodman diagram.** The allowable stress of steel sucker rods under
-pulsating tension, after API RP 11BR [API11BR]_ as reproduced by Takacs [Takacs2015]_
-(§3.5.5.3):
+pulsating tension, after API RP 11BR [API11BR]_ (Section 4 and Fig. 4.1) and Takacs
+[Takacs2015]_ (§3.5.5.3):
 
-``S_a = SF (T/4 + 0.5625 S_min)``  (Takacs Eq. 3.21, ``method="api"``)
+``S_a = SF (T/4 + 0.5625 S_min)``  (formula 2 of Fig. 4.1; Takacs Eq. 3.21;
+``method="api"``)
 
 with the service factor ``SF``, the minimum tensile strength ``T`` of the rod material and
 the minimum rod stress ``S_min``. Takacs also gives the variants recommended for
@@ -40,8 +41,10 @@ References
 ----------
 .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
    Publishing, Waltham, MA.
-.. [API11BR] American Petroleum Institute (2008). *Recommended Practice for Care and
-   Handling of Sucker Rods*, API RP 11BR, 9th ed.
+.. [API11BR] American Petroleum Institute (1989). *Recommended Practice for Care and
+   Handling of Sucker Rods*, API RP 11BR, 8th ed., Section 4 and Fig. 4.1 (p. 10), with
+   the worked example of paragraph 4.4. Takacs cites the 9th edition (2008), which was
+   not read.
 .. [Brown1980] Brown, K.E. (1980). *The Technology of Artificial Lift Methods*, Vol. 2a.
    PennWell (Petroleum Publishing Co.), Tulsa, ch. 2.
 .. [API11E] American Petroleum Institute (1994). *Specification for Pumping Units*,
@@ -150,10 +153,10 @@ def goodman_allowable_stress(
 ) -> FloatOrArray:
     """Allowable (maximum) rod stress of the modified Goodman diagram, Pa.
 
-    ``S_a = SF (T/k + m S_min)`` with ``(k, m)`` = (4, 0.5625) for ``"api"`` (Takacs Eq.
-    3.21), (2.8, 0.375) for ``"high_strength"`` (Eq. 3.22) and (2.3, 0.375) for
-    ``"premium_connection"`` (Eq. 3.23). Reduce the result by a derating factor for
-    slimhole couplings (Takacs Table 3.15, after Bradley) where they apply.
+    ``S_a = SF (T/k + m S_min)`` with ``(k, m)`` = (4, 0.5625) for ``"api"`` (API RP 11BR,
+    Fig. 4.1; Takacs Eq. 3.21), (2.8, 0.375) for ``"high_strength"`` (Takacs Eq. 3.22) and
+    (2.3, 0.375) for ``"premium_connection"`` (Eq. 3.23). Reduce the result by a derating
+    factor for slimhole couplings (Takacs Table 3.15, after Bradley) where they apply.
 
     Parameters
     ----------
