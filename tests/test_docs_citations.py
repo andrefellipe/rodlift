@@ -18,6 +18,10 @@ import pytest
 ROOT = Path(__file__).parent.parent
 API = ROOT / "docs" / "api"
 
+# A source distribution holds the tests without the documentation and its tools.
+if not (ROOT / "mkdocs_hooks.py").is_file():
+    pytest.skip("no documentation hooks", allow_module_level=True)
+
 
 def load(name: str) -> ModuleType:
     spec = importlib.util.spec_from_file_location(name, ROOT / f"{name}.py")
