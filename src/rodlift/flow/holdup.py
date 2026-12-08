@@ -35,8 +35,10 @@ References
    *AIChE J.*, 10(1), 44-51.
 .. [MinamiBrill1987] Minami, K. and Brill, J.P. (1987). "Liquid holdup in wet-gas
    pipelines." *SPE Prod. Eng.*, 2(1), 36-44.
-   General correlation (0 < H_L < 1) as reproduced in [Garcia2005]_ (Eq. A.34) and
-   [Mathure2010]_; the separate wet-gas correlation is not implemented.
+   The general correlation (Eq. 5, "Correlation 2", 0 < H_L < 1) on the group of
+   Eq. 1, with the holdups that Tables 1 and 2 print for the runs of the paper; also
+   reproduced in [Garcia2005]_ (Eq. A.34) and [Mathure2010]_. The separate wet-gas
+   correlation (Eqs. 2 and 3) is not implemented.
 .. [Garcia2005] García, F., García, J.M. and Joseph, D.D. (2005). "Composite power law
    holdup correlations in horizontal pipes." *Int. J. Multiphase Flow*, 31, 1276-1303.
 .. [Mathure2010] Mathure, N. (2010). *Study of Flow Patterns and Void Fraction in
@@ -548,13 +550,22 @@ def dukler(state: FlowState) -> float:
 
 
 def minami_brill(state: FlowState) -> float:
-    """Liquid holdup after Minami & Brill, general equation [MinamiBrill1987]_.
+    """Liquid holdup after Minami & Brill, general equation [MinamiBrill1987]_ (Eq. 5).
 
     ``H_L = 1 - exp(-((ln Z + 9.21) / 8.7115)^4.3374)`` where ``Z`` is Eaton's holdup
-    group (see :func:`eaton`), not taken below 0.001, the start of Eaton's chart. The
+    group (see :func:`eaton`; Eq. 1 of the paper, which prints 1.84 for
+    ``(1/N_LB)^0.1 = 1.839``), not taken below 0.001, the start of Eaton's chart. The
     authors give the equation "for any horizontal pipeline", with holdups from 0 to 1:
     it is not held at the end of Eaton's chart (a group of 10, where it gives 0.965), and
     tends to 1 as the gas vanishes.
+
+    The equation was fitted to the runs of the paper (air with kerosene or water in a
+    3.068-in. pipe) and to the horizontal data of Beggs. Together they cover liquid
+    velocity numbers from 0.032 to 15.86, gas velocity numbers from 1.85 to 152.32,
+    pipe diameter numbers from 9.15 to 42.57 and liquid viscosity numbers from 0.0014
+    to 0.0096. Beyond these ranges the authors ask for care, "especially" in the
+    viscosity number, the data having two liquids of low viscosity. rodlift does not
+    warn there.
     """
     return _evaluate(state, "minami_brill")
 
