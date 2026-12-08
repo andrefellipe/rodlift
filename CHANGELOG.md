@@ -188,6 +188,15 @@ All notable changes to this project are documented here. The format follows
   tabulates are a test: rodlift gives the holdup that the paper prints for each of
   them within 0.0005. The docstring now has the ranges of the data behind the
   equation, outside which rodlift does not warn. No result of rodlift changes.
+- **The rod–fluid damping is checked against Lea's paper itself** (#231). The two
+  annulus factors of `rodlift.rodpump.damping` are the shear stress on the rod of Lea
+  (1991), his Eq. A-12 with the pressure term of his Eq. A-9, and tests now hold them
+  to it: against the equations as printed, on both strokes, and against the plunger
+  that the paper gives for no drag on the upstroke of its example (2.33 in.; rodlift
+  has 2.34 in.). Until now the tests of the two factors checked that they were finite,
+  and the paper was cited as reproduced elsewhere. The documentation says which of the
+  forces of the paper the term has: the drag on the rod body, not the couplings or the
+  plunger. No result of rodlift changes.
 
 ### Internal
 
