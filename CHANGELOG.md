@@ -152,7 +152,19 @@ All notable changes to this project are documented here. The format follows
   which rodlift and fluids follow different rules of Beggs & Brill, and the methods for
   which no package was found (Hagedorn & Brown among them). Run the comparisons with
   `uv run --group crosscheck pytest tests/crosscheck`.
-<<<<<<< HEAD
+- **A check against a package under the GPL** (#252). rodlift is also compared with
+  [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) (GPL-3.0-or-later), apart
+  from the test suite: the comparisons are in `crosscheck_gpl/`, outside the
+  distributions of rodlift, the package is not a dependency and is not in `uv.lock`, and
+  a workflow of its own installs it for the run, every week. Six of the eight
+  comparisons agree to five digits or more, and five of them to nine or more: the
+  z-factor, Standing's bubble point, solution gas-oil ratio and oil formation volume
+  factor, the oil viscosity of Beggs & Robinson, and Vogel's curve alone and below a
+  straight line. The productivity index of
+  radial flow is 0.027 % above, by a rounded constant of the other package. The gas
+  viscosity of Lee et al. is up to 7.9 % below and 2.1 % above: the correlation is in
+  print with two sets of constants, and the two packages have one each. The
+  *Verification* page has the numbers under *A package under the GPL*.
 - **What the tests would notice** (#98). A test that runs a correlation does not always
   look at its numbers. Every constant of the fluid properties and of the flow
   correlations, 3,165 numbers of equations and points of digitised charts, was changed
@@ -171,21 +183,6 @@ All notable changes to this project are documented here. The format follows
   and why: the constants that the monograph rounds (Kartoatmodjo & Schmidt, 0.08 % at
   most), and the pseudo-critical pressure of a sour gas, which Example 2.5 reads for the
   gravity of the whole gas and rodlift mixes from its components (z = 0.795 for 0.788).
-=======
-- **A check against a package under the GPL** (#252). rodlift is also compared with
-  [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) (GPL-3.0-or-later), apart
-  from the test suite: the comparisons are in `crosscheck_gpl/`, outside the
-  distributions of rodlift, the package is not a dependency and is not in `uv.lock`, and
-  a workflow of its own installs it for the run, every week. Six of the eight
-  comparisons agree to five digits or more, and five of them to nine or more: the
-  z-factor, Standing's bubble point, solution gas-oil ratio and oil formation volume
-  factor, the oil viscosity of Beggs & Robinson, and Vogel's curve alone and below a
-  straight line. The productivity index of
-  radial flow is 0.027 % above, by a rounded constant of the other package. The gas
-  viscosity of Lee et al. is up to 7.9 % below and 2.1 % above: the correlation is in
-  print with two sets of constants, and the two packages have one each. The
-  *Verification* page has the numbers under *A package under the GPL*.
->>>>>>> origin/main
 
 ### Internal
 
@@ -209,15 +206,6 @@ All notable changes to this project are documented here. The format follows
   where a walk finds every jump of the gradient and compares its place and size with
   `tests/flow/pattern_jumps.json`. A change of a method that moves a jump fails a test,
   and `CONTRIBUTING.md` says how to write the file again.
-<<<<<<< HEAD
-- **Mutation testing of the constants** (#98). `tests/mutation.py` changes each constant
-  of `rodlift.pvt` and of `rodlift.flow.correlations` in a copy of the project and runs
-  the tests that can notice it; `tests/mutation_record.json` lists the constants that no
-  test holds. The *Mutation* workflow repeats the run every week and fails when a
-  constant is held less well than the record says. `coverage` is named in the `test`
-  group, and the tests have a Hypothesis profile `mutation` with fixed examples.
-  *Tests* in `CONTRIBUTING.md` says how to run the tool on one module.
-=======
 - **More of the project is checked by its CI** (#99). The library is not changed.
     - *The built package.* The tests that the source distribution holds run from it
       against the installed wheel in every pull request. Those that read the
@@ -234,7 +222,20 @@ All notable changes to this project are documented here. The format follows
       `hatchling>=1.27,<2`.
     - *The documentation* loads the three files of KaTeX with integrity hashes, and the
       alias `latest` moves only to the newest release, not to a patch of an older one.
->>>>>>> origin/main
+- **Benchmarks** (#100). `tests/benchmarks.py` measures the seconds of the main entry
+  points (a rod-pump simulation, the pressure traverses, the two operating points, and
+  fluid properties on arrays), and a weekly workflow shows each time beside the last run
+  and the median of the runs before it. The tests go on guarding speed by counting work;
+  the times fail nothing. On the machine of a developer in December 2026: 19 ms for a
+  simulation of three cycles, 9 to 29 ms for a traverse of a 2,000 m well, 0.6 s for an
+  operating point.
+- **Mutation testing of the constants** (#98). `tests/mutation.py` changes each constant
+  of `rodlift.pvt` and of `rodlift.flow.correlations` in a copy of the project and runs
+  the tests that can notice it; `tests/mutation_record.json` lists the constants that no
+  test holds. The *Mutation* workflow repeats the run every week and fails when a
+  constant is held less well than the record says. `coverage` is named in the `test`
+  group, and the tests have a Hypothesis profile `mutation` with fixed examples.
+  *Tests* in `CONTRIBUTING.md` says how to run the tool on one module.
 
 ## [0.6.0] - 2026-12-05
 
