@@ -3714,17 +3714,21 @@ liquid holdup, as in :func:<code>beggs_brill</code>.</p>
     <div class="doc doc-contents first">
 
         <p>Hagedorn &amp; Brown correlation for vertical upward gas-liquid flow.</p>
-<p>The liquid holdup comes from three charts in the Duns &amp; Ros dimensionless groups:</p>
+<p>The liquid holdup comes from three charts in the Duns &amp; Ros dimensionless groups
+(Eq. 14 of [HagedornBrown1965]_):</p>
 <ul>
-<li>the viscosity-number coefficient <code>CN_L</code> as a function of <code>N_L</code>;</li>
+<li>the viscosity-number coefficient <code>CN_L</code> as a function of <code>N_L</code> (its Fig. 12);</li>
 <li>the holdup factor <code>H_L/ψ</code> as a function of
-  <code>(N_LV / N_GV^0.575) (p/p_a)^0.1 (CN_L / N_D)</code> with <code>p_a = 14.7</code> psia;</li>
-<li>the secondary correction <code>ψ</code> as a function of <code>N_GV N_L^0.380 / N_D^2.14</code>.</li>
+  <code>(N_LV / N_GV^0.575) (p/p_a)^0.1 (CN_L / N_D)</code> (Fig. 13), with <code>p_a = 14.7</code> psia:
+  the paper says atmospheric pressure, and the number is that of [BrillMukherjee1999]_;</li>
+<li>the secondary correction <code>ψ</code> as a function of <code>N_GV N_L^0.380 / N_D^2.14</code> (Fig. 9).</li>
 </ul>
 <p>The friction factor is read from the Moody diagram at the two-phase Reynolds number
 <code>Re = ρ_n v_m d / μ_s</code> with <code>μ_s = μ_L^H_L μ_G^(1-H_L)</code>, and the friction gradient is
-<code>f ρ_n² v_m² / (2 g_c ρ_s d)</code> [HagedornBrown1965]<em>. The acceleration term is computed
-from the kinetic-energy group <code>E_k = ρ_s v_m v_sg / (g_c p)</code> [BrillMukherjee1999]</em>.</p>
+<code>f ρ_n² v_m² / (2 g_c ρ_s d)</code> [HagedornBrown1965]<em>: its Eqs. 1, 8 and 12, which the
+paper writes for the liquid rate in B/D and the mass that goes with a barrel of liquid.
+The acceleration term is computed from the kinetic-energy group
+<code>E_k = ρ_s v_m v_sg / (g_c p)</code> [BrillMukherjee1999]</em>.</p>
 <p>The chart curves are tabulated and interpolated linearly (<code>CN_L</code> log-log, <code>H_L/ψ</code>
 against the logarithm of its abscissa, <code>ψ</code> linear); outside the charts the end values
 are used, with a <code>CorrelationRangeWarning</code>. The curves ([BrillBeggs1991]<em>, Figs. 3.6
@@ -3732,6 +3736,10 @@ to 3.8; [BrillMukherjee1999]</em>, Figs. 4.2 to 4.4) run from a liquid viscosity
 0.002 to 0.49 (<code>CN_L</code>), from an abscissa of 2.3×10⁻⁶ to 5.2×10⁻³ (<code>H_L/ψ</code>, from
 0.049 to 0.966) and up to an abscissa of 0.089 (<code>ψ</code>, 1 below 0.011 and 1.81 at the
 end).</p>
+<p>The tables are not quite the curves of the paper's figures. Against Figs. 9, 12 and 13,
+read on a scan, the holdup of the tables is lower by 0.003 to 0.02 and the pressure
+gradient, by an estimate, about 3 % lower where the charts set the holdup: the
+<em>Verification</em> page has the comparison under <em>Differences found</em>.</p>
 
 
 <details class="references" open>
