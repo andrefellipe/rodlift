@@ -188,6 +188,13 @@ All notable changes to this project are documented here. The format follows
   viscosity of Lee et al. is up to 7.9 % below and 2.1 % above: the correlation is in
   print with two sets of constants, and the two packages have one each. The
   *Verification* page has the numbers under *A package under the GPL*.
+- **The modified Goodman diagram is checked against API RP 11BR itself** (#226).
+  The formula and the figure of Section 4 of the 8th edition (1989) were read on the
+  page, and the example of its paragraph 4.4 is a test: Grade C rods at a minimum
+  stress of 15,000 psi may be loaded to 30,938 psi. Until now the diagram was cited
+  as Takacs (2015) reproduces it. The *Verification* page also names the paragraph
+  of API RP 11L that gives 16,300 ft/s for the speed of stress waves in a rod
+  string. No result of rodlift changes.
 
 ### Internal
 
