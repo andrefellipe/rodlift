@@ -9626,9 +9626,10 @@ when the upstroke peak does not exceed the downstroke peak without counterweight
 
         <p>Design checks of the rod string and the pumping unit.</p>
 <p><strong>Rod string: modified Goodman diagram.</strong> The allowable stress of steel sucker rods under
-pulsating tension, after API RP 11BR [API11BR]_ as reproduced by Takacs [Takacs2015]_
-(§3.5.5.3):</p>
-<p><code>S_a = SF (T/4 + 0.5625 S_min)</code>  (Takacs Eq. 3.21, <code>method="api"</code>)</p>
+pulsating tension, after API RP 11BR [API11BR]_ (Section 4 and Fig. 4.1) and Takacs
+[Takacs2015]_ (§3.5.5.3):</p>
+<p><code>S_a = SF (T/4 + 0.5625 S_min)</code>  (formula 2 of Fig. 4.1; Takacs Eq. 3.21;
+<code>method="api"</code>)</p>
 <p>with the service factor <code>SF</code>, the minimum tensile strength <code>T</code> of the rod material and
 the minimum rod stress <code>S_min</code>. Takacs also gives the variants recommended for
 high-strength non-API rod materials (<code>T/2.8 + 0.375 S_min</code>, Eq. 3.22,
@@ -9663,8 +9664,10 @@ ratings of a unit.</p>
   <summary>References</summary>
   <p>.. [Takacs2015] Takacs, G. (2015). <em>Sucker-Rod Pumping Handbook</em>. Gulf Professional
    Publishing, Waltham, MA.
-.. [API11BR] American Petroleum Institute (2008). <em>Recommended Practice for Care and
-   Handling of Sucker Rods</em>, API RP 11BR, 9th ed.
+.. [API11BR] American Petroleum Institute (1989). <em>Recommended Practice for Care and
+   Handling of Sucker Rods</em>, API RP 11BR, 8th ed., Section 4 and Fig. 4.1 (p. 10), with
+   the worked example of paragraph 4.4. Takacs cites the 9th edition (2008), which was
+   not read.
 .. [Brown1980] Brown, K.E. (1980). <em>The Technology of Artificial Lift Methods</em>, Vol. 2a.
    PennWell (Petroleum Publishing Co.), Tulsa, ch. 2.
 .. [API11E] American Petroleum Institute (1994). <em>Specification for Pumping Units</em>,
@@ -10349,10 +10352,10 @@ for the C-228D-213-86 unit of Takacs' Example 4.12).</p>
     <div class="doc doc-contents ">
 
         <p>Allowable (maximum) rod stress of the modified Goodman diagram, Pa.</p>
-<p><code>S_a = SF (T/k + m S_min)</code> with <code>(k, m)</code> = (4, 0.5625) for <code>"api"</code> (Takacs Eq.
-3.21), (2.8, 0.375) for <code>"high_strength"</code> (Eq. 3.22) and (2.3, 0.375) for
-<code>"premium_connection"</code> (Eq. 3.23). Reduce the result by a derating factor for
-slimhole couplings (Takacs Table 3.15, after Bradley) where they apply.</p>
+<p><code>S_a = SF (T/k + m S_min)</code> with <code>(k, m)</code> = (4, 0.5625) for <code>"api"</code> (API RP 11BR,
+Fig. 4.1; Takacs Eq. 3.21), (2.8, 0.375) for <code>"high_strength"</code> (Takacs Eq. 3.22) and
+(2.3, 0.375) for <code>"premium_connection"</code> (Eq. 3.23). Reduce the result by a derating
+factor for slimhole couplings (Takacs Table 3.15, after Bradley) where they apply.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

@@ -1785,8 +1785,8 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 </tr>
 <tr>
 <td>Modified Goodman diagram (<code>goodman_allowable_stress</code>, <code>rod_string_loading</code>)</td>
-<td>📗</td>
-<td>API RP 11BR as reproduced by Takacs (2015), Eqs. 3.21–3.23 (with the high-strength and premium-connection variants), grade strengths (§3.5.2.3) and Brown's service factors (Table 3.14); Example 3.8 (36,000 psi; slimhole derating fails the section) and every taper of Exhibits 3.3–3.6 (allowable stress within 1 psi, actual service factor of Eq. 3.43 and Neely's modified stress within the printed digits); line intercepts and apexes exactly</td>
+<td>✅</td>
+<td>API RP 11BR (8th ed., 1989), Section 4: formula 2 and Fig. 4.1, checked on the page, and the example of paragraph 4.4 (30,938 psi, and its load on four sizes of rod). The high-strength and premium-connection variants (Eqs. 3.22–3.23), the grade strengths (§3.5.2.3) and Brown's service factors (Table 3.14) are as Takacs (2015) gives them; his Eq. 3.21 is the formula of the API; Example 3.8 (36,000 psi; slimhole derating fails the section) and every taper of Exhibits 3.3–3.6 (allowable stress within 1 psi, actual service factor of Eq. 3.43 and Neely's modified stress within the printed digits); line intercepts and apexes exactly</td>
 </tr>
 <tr>
 <td>Pumping-unit ratings (<code>parse_unit_designation</code>, <code>critical_pumping_speed</code>, <code>reducer_rating_speed</code>, <code>check_pumping_unit</code>)</td>
@@ -2279,7 +2279,9 @@ documentation. Notable cases:</p>
   speed is about 5,130 m/s (16,840 ft/s). The coupling factor 1.0868 adds to the rod
   weight but not to the inertia, and API RP 11L's rod constants correspond to
   E ≈ 30.7×10⁶ psi; published practice often quotes about 16,300 ft/s including the
-  couplings (Takacs 2015). Adding the coupling mass to the inertia does not improve the
+  couplings (API RP 11L, 4th ed., 1988, paragraph A10, printed in its errata of
+  October 1, 1988, which has about 17,000 ft/s for the theoretical value; Takacs 2015,
+  §4.3.2). Adding the coupling mass to the inertia does not improve the
   agreement with Takacs' worked examples (some quantities closer, the RP 11L minimum
   loads farther), so the bare-steel values are kept; both can be changed through
   <code>RodString(density=..., elastic_modulus=..., weight_factor=...)</code>.</li>
