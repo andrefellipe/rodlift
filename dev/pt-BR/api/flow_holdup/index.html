@@ -1869,8 +1869,35 @@ tends to 1 as the gas vanishes.</p>
 velocity numbers from 0.032 to 15.86, gas velocity numbers from 1.85 to 152.32,
 pipe diameter numbers from 9.15 to 42.57 and liquid viscosity numbers from 0.0014
 to 0.0096. Beyond these ranges the authors ask for care, "especially" in the
-viscosity number, the data having two liquids of low viscosity. rodlift does not
-warn there.</p>
+viscosity number, the data having two liquids of low viscosity. rodlift warns below
+the gas velocity numbers and not at the other ends.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas velocity number is below 1.85, the lowest of the data. With little
+gas in a slow flow the holdup comes much closer to 1 than the no-slip holdup
+does, which no run of the data shows, and a method that divides by the gas
+fraction (:func:<code>rodlift.flow.correlations.dukler_minami</code>) then gives a
+friction several times that of the liquid.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>

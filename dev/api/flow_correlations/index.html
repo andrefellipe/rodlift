@@ -5361,6 +5361,32 @@ not single phase (the slip density divides by <code>H_L</code> and <code>1 − H
     </table>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the gas velocity number is below 1.85, the lowest of the data of the holdup.
+Next to the liquid end of a slow flow the holdup is then so close to 1 that the
+gas term of <code>ρ_k</code> takes over, and the friction is several times that of the
+liquid alone.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
