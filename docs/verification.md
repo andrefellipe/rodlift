@@ -10,7 +10,9 @@ publications or, where those could not be obtained, against published reproducti
 !!! note "Open items"
     A few parts could not yet be checked because their sources are not available. None
     of them concerns a default method; they are listed with their possible effect under
-    [*Open items*](#open-items). Corrections are listed in the [changelog](changelog.md).
+    [*Open items*](#open-items). A difference that a check found and the code still has
+    is under [*Differences found*](#differences-found). Corrections are listed in the
+    [changelog](changelog.md).
 
 ## Evidence by method
 
@@ -33,7 +35,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 |---|---|---|
 | `poettmann_carpenter`, `baxendell_thomas` | 📗 | Brill & Beggs (1991), charts re-digitised; worked example |
 | `fancher_brown` | ✅ | Fancher & Brown (1963): the three GLR-band curves, friction-factor and abscissa definitions; chart nodes within digitising accuracy (typically 1–6 %) |
-| `hagedorn_brown`, `hagedorn_brown_modified` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
+| `hagedorn_brown`, `hagedorn_brown_modified` | 📗 / ✅ | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples. Hagedorn & Brown (1965) on the page: the four groups, the abscissas of the three charts, the mixture viscosity and the gradient equation are those of the paper. Its three figures were compared with the chart tables, which differ from them by more than a figure can be read: see [*Differences found*](#differences-found) |
 | `duns_ros` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) and Maurer Engineering (1994, F5–F7 and the low-Reynolds f1 curve "after Ros"); worked examples |
 | `orkiszewski` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples; Griffith & Wallis (1961) original for the bubble-rise chart |
 | `orkiszewski_modified` | ✅ | Brill & Mukherjee (1999), Eqs. 4.80–4.84, where it is published |
@@ -303,6 +305,7 @@ test suite (`tests/flow/test_published_examples.py`).
 | Duns & Ros dimensionless groups, mist-flow film roughness (Eqs. 4.49–4.50) and rough-wall friction factor (Eq. 4.51) | Brill & Mukherjee (1999) |
 | Hagedorn & Brown chart abscissas, mixture viscosity, friction and acceleration terms; modified method | Brill & Mukherjee (1999); Example 4.2 |
 | Hagedorn & Brown CN_L chart and the rising limb of the Duns & Ros F6 chart (mean of the two reproductions, which agree within 1.3 % and 0.01–0.1 respectively); Duns & Ros F5 and F7 (the code matches Brill & Mukherjee; Brill & Beggs differ by 4–8 % at high N_L) | Brill & Mukherjee (1999), Figs. 4.3 and 4.9; Brill & Beggs (1991), ch. 3. Brill & Beggs' Hagedorn & Brown example reads CN_L about 4 % below its own chart |
+| Hagedorn & Brown: the four groups (Eq. 14), the abscissas of the three charts (pp. 479 and 482), the mixture viscosity (Eq. 8), and the elevation and friction terms of the gradient equation (Eqs. 1 and 2, with the Reynolds number of Eq. 12), whose printed constants rodlift gives within 0.1 %. For the pressure p_a of the holdup chart the paper says "atmospheric"; the 14.7 psia are those of Brill & Mukherjee's Example 4.2. The acceleration term is the kinetic-energy group of Brill & Mukherjee, where the paper has the change of v_m²/2g_c along an increment of depth | Hagedorn & Brown (1965), *J. Pet. Technol.* 17(4), 475–484 (`tests/flow/test_hagedorn_brown_charts.py`) |
 | Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84) | Brill & Mukherjee (1999); Example 4.4 |
 | Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
 | Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
@@ -333,6 +336,15 @@ test suite (`tests/flow/test_published_examples.py`).
 | Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
 | Factors of `rodlift.units` for force, torque and rates: the pound-force (with its exact value), the pound-force inch and foot, the psi, the barrel of 42 US gallons a day and the cubic foot a second, to the seven digits printed | NIST SP 811 (2008), Appendix B.8 |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
+
+## Differences found
+
+Where a check against the source found a difference that the code still has. Correcting
+one changes results, so each is decided on its own.
+
+| Method | Difference | Source | Effect |
+|---|---|---|---|
+| `hagedorn_brown`, `hagedorn_brown_modified` | The three chart tables against the curves of the figures, read on a scan of the paper. ψ: within 0.01 up to an abscissa of 0.04, then lower, by 0.021 where the curve ends (0.089). H_L/ψ: lower throughout, by 0.002 to 0.008 below an abscissa of 10⁻⁵ and by 0.014 to 0.023 above 10⁻⁴. CN_L: higher, by 1.1 % on average and 2.4 % at most. A figure is read to 0.005 (0.01 on the steepest part of ψ) and CN_L to 1.3 %: the reprints of the figures in Brill & Beggs (1991) and Brill & Mukherjee (1999) give the same curves that closely | Hagedorn & Brown (1965), Figs. 9, 12 and 13 (`tests/flow/test_hagedorn_brown_charts.py`) | An estimate, with the readings of the figures in place of the tables: the chart holdup is higher by 0.003 to 0.02, and by up to 0.04 where ψ is largest; the pressure gradient is higher by about 3 % (1 to 5 % in nine of ten states of a tubing) wherever the charts set the holdup. The bottomhole pressure of the 2,000 m well of [Getting started](getting-started.md#a-pressure-traverse) is 1 % higher, and with more gas 3 to 4 %. `hagedorn_brown_modified` is the default tubing correlation of the rod-pump simulation and of `tubing_outflow` |
 
 ## Open items
 
