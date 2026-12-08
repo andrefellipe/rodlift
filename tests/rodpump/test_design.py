@@ -1,4 +1,4 @@
-"""Rod-string and pumping-unit design checks: Takacs (2015), API Spec 11E, identities."""
+"""Rod-string and pumping-unit design checks: API RP 11BR, Takacs (2015), API Spec 11E."""
 
 from __future__ import annotations
 
@@ -93,6 +93,33 @@ def test_takacs_example_3_8() -> None:
     assert slim.passed == (False,)
     assert not slim.ok
     assert full.loading_percent[0] == pytest.approx(100 * 33_486 / 35_994, rel=1e-3)
+
+
+def test_api_rp_11br_section_4() -> None:
+    """API RP 11BR (8th ed., 1989), Section 4, p. 10: the example of 4.4 and Fig. 4.1.
+
+    Grade C rods with a minimum tensile strength of 90,000 psi (620 N/mm²) and a minimum
+    stress of 15,000 psi (103 N/mm²): formula 2 gives 30,938 psi (213 N/mm²), which the
+    document turns into the load of four sizes of rod with the areas that it prints.
+    """
+    strength = ROD_GRADE_TENSILE_STRENGTH["C"]
+    assert strength / PSI == pytest.approx(90_000.0)
+    allowable = sa_psi(15_000.0, t=strength)
+    assert allowable == pytest.approx(30_937.5)  # printed as 30,938
+    for area, load in ((0.307, 9_498), (0.442, 13_675), (0.601, 18_594), (0.785, 24_286)):
+        # 5/8, 3/4, 7/8 and 1 in; the document multiplies the rounded stress.
+        assert allowable * area == pytest.approx(load, abs=1.0)
+    megapascal = 1.0e6  # 1 N/mm²
+    metric = goodman_allowable_stress(103.0 * megapascal, 620.0 * megapascal)
+    assert float(metric) / megapascal == pytest.approx(213.0, abs=0.1)
+    # "The above values should then be adjusted by an appropriate service factor."
+    assert sa_psi(15_000.0, sf=0.65, t=strength) == pytest.approx(0.65 * allowable)
+    # Fig. 4.1: the line of S_A starts at T/4, rises by M = 0.5625, and meets the line of
+    # the minimum stress at T/1.75, where the allowable range of formula 3 is spent.
+    assert sa_psi(0.0, t=strength) == pytest.approx(90_000.0 / 4.0)
+    assert sa_psi(1_000.0, t=strength) - sa_psi(0.0, t=strength) == pytest.approx(562.5)
+    apex = 90_000.0 / 1.75
+    assert sa_psi(apex, t=strength) - apex == pytest.approx(0.0, abs=1e-6)
 
 
 # Takacs (2015) Exhibits 3.3, 3.4 and 3.6 (Examples 3.11, 3.12, 3.14): Grade D, SF = 0.9;
