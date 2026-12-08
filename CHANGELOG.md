@@ -188,6 +188,15 @@ All notable changes to this project are documented here. The format follows
   and the paper was cited as reproduced elsewhere. The documentation says which of the
   forces of the paper the term has: the drag on the rod body, not the couplings or the
   plunger. No result of rodlift changes.
+- **Hagedorn & Brown's method is compared with the paper itself** (#233). The four
+  dimensionless groups, the abscissas of the three holdup charts, the mixture viscosity
+  and the gradient equation of `hagedorn_brown` and `hagedorn_brown_modified` are those
+  of Hagedorn & Brown (1965), and tests now hold them against its pages. The three chart
+  tables are not quite the curves of its Figs. 9, 12 and 13: with the figures the holdup
+  would be 0.003 to 0.02 higher and the pressure gradient, by an estimate, about 3 %
+  higher where the charts set the holdup. The *Verification* page has the comparison,
+  and how well a figure can be read, under *Differences found*. The tables are not
+  changed here: no result of rodlift changes.
 
 ### Internal
 
