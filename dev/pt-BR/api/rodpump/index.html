@@ -14611,6 +14611,20 @@ that his upstroke coefficient can come out negative (a fluid column lifted faste
 the rods, e.g. a large plunger in a narrow annulus); rodlift then floors the annulus
 term at zero, so the coefficient never falls below Gibbs' and varies continuously with
 the viscosity. Set the fluid viscosity to zero for Gibbs damping alone.</p>
+<p>The annulus term is the shear stress on the rod of Lea's Appendix A. His Eq. A-12, with
+the pressure term of his Eq. A-9, is <code>τ = -μ v_r (k1 - k2 A)</code>: <code>k1</code> and <code>k2</code> are
+:func:<code>annulus_k1</code> and :func:<code>annulus_k2</code>, and <code>A</code> is the mean velocity of the fluid
+over the velocity of the rod. With the travelling valve closed the plunger lifts the
+fluid, <code>A = (A_p - A_r)/(A_t - A_r)</code> (Eq. A-7b); with it open the fluid that the rods
+displace flows against them, <code>A = -A_r/(A_t - A_r)</code> (Eq. A-7a). The sentence after his
+Eq. A-8 gives the two ratios with the strokes exchanged. The two equations, his p. 422
+(on the downstroke "fluid is flowing up while the rods are going down") and the
+plunger that he gives for no drag on the upstroke of his example (2.33 in.; these
+factors give 2.34 in.) agree with one another and not with that sentence.</p>
+<p>Lea's Appendix B then lumps the drag on the rods and the couplings, the pressure that
+the friction of the flow puts on the plunger, and the drag of the plunger in its barrel
+into one coefficient for each stroke (Eq. B-5). The term of rodlift has the drag on the
+rod body only.</p>
 
 
 <details class="references" open>
@@ -14619,7 +14633,8 @@ the viscosity. Set the fluid viscosity to zero for Gibbs damping alone.</p>
    systems." <em>J. Pet. Technol.</em>, 15(7), 769-778.
 .. [Lea1991] Lea, J.F. (1991). "Modeling forces on a beam-pump system during pumping of
    highly viscous crude." <em>SPE Production Engineering</em>, 6(4), 420-426.
-   doi:10.2118/20672-PA.</p>
+   doi:10.2118/20672-PA. Appendix A (Eqs. A-4, A-7, A-9 and A-12) and the example of
+   pp. 421-422.</p>
 </details>
 
 
@@ -14747,7 +14762,10 @@ that only they displace, as on the downstroke), 1/s.</p>
 
         <p>Shear-stress factor for rod motion in a concentric annulus, 1/m.</p>
 <p>Wall shear stress on the rod per unit rod velocity and viscosity (Couette part),
-corrected for the zero-net-flow constraint of the closed annulus.</p>
+corrected for the zero-net-flow constraint of the closed annulus. With
+:func:<code>annulus_k2</code>, the shear stress on a rod that moves at <code>v</code> is
+<code>-μ v (k1 - k2 A)</code> where the mean velocity of the fluid is <code>A v</code> [Lea1991]_
+(Eq. A-12 with the pressure term of Eq. A-9).</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -14840,6 +14858,8 @@ corrected for the zero-net-flow constraint of the closed annulus.</p>
     <div class="doc doc-contents ">
 
         <p>Shear-stress factor for the pressure-driven annular flow, 1/m.</p>
+<p>The part of the shear stress on the rod that goes with the mean velocity of the
+fluid (see :func:<code>annulus_k1</code>) [Lea1991]_.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -14940,6 +14960,10 @@ corrected for the zero-net-flow constraint of the closed annulus.</p>
     <div class="doc doc-contents ">
 
         <p>Upstroke and downstroke damping coefficients of a rod section, 1/s.</p>
+<p>The annulus term of a stroke is the drag on the surface of the rod over its mass and
+its velocity, <code>-μ π d (k1 - k2 A) / (ρ A_r)</code>, with the ratio <code>A</code> of the mean
+velocity of the fluid to that of the rod on that stroke (see the module
+documentation) [Lea1991]_.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

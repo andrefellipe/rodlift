@@ -1750,8 +1750,8 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 </tr>
 <tr>
 <td>Gibbs wave-equation damping; rod–fluid damping</td>
-<td>📗</td>
-<td>Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52; Lea (1991) as reproduced in the open literature</td>
+<td>📗 / ✅</td>
+<td>Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52. The rod–fluid term against Lea (1991), Appendix A, on the page: its two factors are the shear stress of Eq. A-12 with the pressure term of Eq. A-9, exactly; the mean velocity of the fluid on each stroke is that of Eqs. A-7a and A-7b; and for the example of the paper the drag on the rods vanishes on the upstroke at a plunger of 2.34 in. ("almost zero" at 2.33 in., p. 422). The coefficients of its Appendix B (Eq. B-5) are not reproduced: they add the couplings, the pressure on the plunger and the plunger in its barrel, with data that the paper does not print</td>
 </tr>
 <tr>
 <td>Pumping-unit kinematics (<code>PumpingUnit</code>): position, torque factor, top/bottom crank angles, velocity, acceleration</td>
@@ -2124,7 +2124,7 @@ test suite (<code>tests/flow/test_published_examples.py</code>).</p>
 </tr>
 <tr>
 <td>Rod–fluid annulus damping model</td>
-<td>Lea (1991), <em>SPE Production Engineering</em> 6(4), as reproduced in the open literature</td>
+<td>Lea (1991), <em>SPE Production Engineering</em> 6(4), Appendix A: Eqs. A-4, A-7, A-9 and A-12 (<code>tests/rodpump/test_rod_fluid_damping.py</code>)</td>
 </tr>
 <tr>
 <td>Gibbs damping coefficient c = π a ν/(2L) with L the total rod length</td>
@@ -2271,7 +2271,9 @@ documentation. Notable cases:</p>
   them as alternatives. Set the fluid viscosity to zero for Gibbs damping alone.
   Where Lea's upstroke term would be negative (a large plunger in a narrow annulus), it
   is set to zero, so the damping never falls below Gibbs' value and changes continuously
-  with the viscosity.</li>
+  with the viscosity. Of the forces that Lea lumps into his coefficients (his Eq. B-5),
+  the term has the drag on the rod body only: not the couplings, nor the plunger in its
+  barrel, nor the pressure that the friction of the flow puts on the plunger.</li>
 <li><strong>Gas separated downhole</strong> is taken from the free gas at the pump intake only; the gas
   still dissolved stays with the liquid. The pump chamber and the tubing above it carry
   the admitted fluid (its GOR lowered by the vented gas, gas gravity unchanged).</li>
