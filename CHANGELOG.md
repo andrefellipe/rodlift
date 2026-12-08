@@ -235,6 +235,13 @@ All notable changes to this project are documented here. The format follows
       `hatchling>=1.27,<2`.
     - *The documentation* loads the three files of KaTeX with integrity hashes, and the
       alias `latest` moves only to the newest release, not to a patch of an older one.
+- **Benchmarks** (#100). `tests/benchmarks.py` measures the seconds of the main entry
+  points (a rod-pump simulation, the pressure traverses, the two operating points, and
+  fluid properties on arrays), and a weekly workflow shows each time beside the last run
+  and the median of the runs before it. The tests go on guarding speed by counting work;
+  the times fail nothing. On the machine of a developer in December 2026: 19 ms for a
+  simulation of three cycles, 9 to 29 ms for a traverse of a 2,000 m well, 0.6 s for an
+  operating point.
 
 ## [0.6.0] - 2026-12-05
 
