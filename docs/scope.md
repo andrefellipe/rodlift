@@ -173,7 +173,10 @@ each one has been checked.
   The methods for descending pipes are far apart in a steep
   descent: a line of 100 mm that falls 1,500 m at 30°, with 2 MPa at its inlet, ends at
   3.5 MPa with `beggs_brill`, 2.5 MPa with `beggs_brill_palmer` and 0.3 MPa with
-  `mukherjee_brill`.
+  `mukherjee_brill`. The last is the answer of that method's model of stratified
+  flow, which its sources leave open in two ways: the same line ends at 4.1 MPa or
+  at 2.2 MPa with the other readings of them (*Mukherjee & Brill, stratified flow*
+  under [Modelling choices](verification.md#modelling-choices)).
 - **Stratified flow of Mukherjee & Brill.** In stratified flow, which the method has in
   level and descending pipes, the gradient comes from the momentum balances of the two
   layers added together, with the wall shear of each layer as `f ρ v²/2`, where `f` is
@@ -196,7 +199,8 @@ each one has been checked.
       the friction is 4 to 5 kPa/m, four times that of `beggs_brill_palmer`.
 
     In a descending line, compare the gradient of `mukherjee_brill` with that of
-    `beggs_brill_palmer` before relying on it.
+    `beggs_brill_palmer` before relying on it. What the paper prints, and what it leaves
+    open, is in the entry of *Modelling choices* named above.
 
 - **No critical-flow model.** In the correlations that include the acceleration term,
   the gradient is divided by `1 − E_k`, which vanishes at critical (choked) flow; the
