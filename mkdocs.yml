@@ -73,6 +73,11 @@ plugins:
             show_signature_annotations: true
             separate_signature: true
             filters: public
+            # A table of the classes and functions of each module, with one line each.
+            summary: true
+            # Citations become links to their references (mkdocs_citations.py).
+            extensions:
+              - mkdocs_citations.py:Citations
 
 markdown_extensions:
   - admonition
@@ -113,23 +118,61 @@ nav:
       - Pumping unit and torque: theory/pumping-unit.md
       - Inflow and nodal analysis: theory/inflow-and-nodal.md
   - API reference:
-      - Black-oil model: api/black_oil.md
-      - Oil: api/oil.md
-      - Gas: api/gas.md
-      - Water: api/water.md
-      - Liquid mixture: api/liquid.md
-      - Units: api/units.md
-      - Flow (overview): api/flow_flow.md
-      - Flow state: api/flow_state.md
-      - Flow correlations: api/flow_correlations.md
-      - Liquid holdup: api/flow_holdup.md
-      - Flow patterns: api/flow_patterns.md
-      - Friction factors: api/flow_friction.md
-      - Oil-water slip: api/flow_oil_water.md
-      - Traverse: api/traverse.md
-      - Rod pump: api/rodpump.md
+      - Fluid properties:
+          - Black-oil model: api/black_oil.md
+          - Oil: api/oil.md
+          - Gas: api/gas.md
+          - Water: api/water.md
+          - Liquid mixture: api/liquid.md
+      - Multiphase flow:
+          - Flow (overview): api/flow_flow.md
+          - Flow state: api/flow_state.md
+          - Single-phase flow: api/flow_single_phase.md
+          - Liquid holdup: api/flow_holdup.md
+          - Flow patterns: api/flow_patterns.md
+          - Friction factors: api/flow_friction.md
+          - Oil-water slip: api/flow_oil_water.md
+      - Flow correlations:
+          - Overview and registry: api/flow_correlations.md
+          - "Beggs & Brill": api/flow_correlations_beggs_brill.md
+          - "Hagedorn & Brown": api/flow_correlations_hagedorn_brown.md
+          - "Duns & Ros": api/flow_correlations_duns_ros.md
+          - "Orkiszewski": api/flow_correlations_orkiszewski.md
+          - "Aziz, Govier & Fogarasi": api/flow_correlations_aziz_govier_fogarasi.md
+          - "Chierici et al.": api/flow_correlations_chierici.md
+          - "Mukherjee & Brill": api/flow_correlations_mukherjee_brill.md
+          - "Hasan & Kabir": api/flow_correlations_hasan_kabir.md
+          - "Poettmann & Carpenter": api/flow_correlations_poettmann_carpenter.md
+          - "Griffith et al.": api/flow_correlations_pearson.md
+          - "Dukler et al.": api/flow_correlations_dukler.md
+          - "Eaton et al.": api/flow_correlations_eaton.md
+          - "Lockhart & Martinelli": api/flow_correlations_lockhart_martinelli.md
+          - "Oliemans": api/flow_correlations_oliemans.md
+          - "Olujić": api/flow_correlations_olujic.md
+          - "Guzhov et al.": api/flow_correlations_guzhov.md
+          - "Yocum": api/flow_correlations_yocum.md
+      - Traverse:
+          - Overview: api/traverse.md
+          - Pressure traverse: api/traverse_march.md
+          - Pipe geometry: api/traverse_geometry.md
+          - Temperature profiles: api/traverse_temperature.md
+          - Mixtures of streams: api/traverse_mixture.md
+      - Rod pump:
+          - Overview: api/rodpump.md
+          - Simulation: api/rodpump_simulate.md
+          - System description: api/rodpump_model.md
+          - Well and options: api/rodpump_system.md
+          - Unit kinematics: api/rodpump_kinematics.md
+          - Torque and counterbalance: api/rodpump_torque.md
+          - Design checks: api/rodpump_design.md
+          - Diagnosis: api/rodpump_diagnose.md
+          - Plunger slippage: api/rodpump_slippage.md
+          - Pump intake: api/rodpump_intake.md
+          - Annulus pressures: api/rodpump_annulus.md
+          - Damping: api/rodpump_damping.md
       - Inflow performance: api/inflow.md
       - Nodal analysis: api/nodal.md
+      - Units: api/units.md
       - Warnings and errors: api/exceptions.md
   - Validation: validation.md
   - Verification status: verification.md
