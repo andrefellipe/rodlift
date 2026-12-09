@@ -1330,13 +1330,41 @@ def _refuse_below_astm(point: tuple[float, float], nu: FloatArray) -> None:
         raise InvalidInputError(msg)
 
 
+def _refuse_rising_astm(
+    points: tuple[tuple[float, float], ...], nu_first: FloatArray, nu_second: FloatArray
+) -> None:
+    """Refuse two measured points of which the hotter is not the less viscous.
+
+    ``nu_first`` and ``nu_second`` are their kinematic viscosities, cSt. The line of ASTM
+    D341 through such points rises with the temperature, or is level, which no liquid
+    petroleum product does: one of the viscosities is in another unit, or the two were
+    exchanged.
+    """
+    (t_first, _), (t_second, _) = points
+    hot_first = t_first > t_second
+    nu_hot, nu_cold = (nu_first, nu_second) if hot_first else (nu_second, nu_first)
+    wrong = nu_hot >= nu_cold
+    if np.any(wrong):
+        hot, cold = float(nu_hot[wrong].flat[0]), float(nu_cold[wrong].flat[0])
+        msg = (
+            f"the reference point at {max(t_first, t_second):g} K has a kinematic viscosity "
+            f"of {hot:.6g} cSt and the one at {min(t_first, t_second):g} K of {cold:.6g} cSt: "
+            "the viscosity of an oil falls as it is heated, and the method 'astm_d341' "
+            "cannot use two points of which the hotter is not the less viscous (is one of "
+            "them in another unit, or are the two exchanged?)"
+        )
+        raise InvalidInputError(msg)
+
+
 def _check_astm_points(
     reference: tuple[tuple[float, float], ...], api: float, kinematic: bool
 ) -> None:
     """Refuse the measured points of a fluid that ASTM D341 cannot use, when it is built."""
     sgo = 141.5 / (131.5 + api)
-    for point in reference:
-        _refuse_below_astm(point, _reference_cst(point, sgo, kinematic))
+    in_cst = [_reference_cst(point, sgo, kinematic) for point in reference]
+    for point, nu in zip(reference, in_cst, strict=True):
+        _refuse_below_astm(point, nu)
+    _refuse_rising_astm(reference, in_cst[0], in_cst[1])
 
 
 _SINGH_SLOPE: Final = 0.28008
@@ -1638,7 +1666,8 @@ def dead_oil_viscosity(
     ------
     InvalidInputError
         If required inputs are missing, or the temperature is not above the pour point.
-        For ``"astm_d341"``, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s).
+        For ``"astm_d341"``, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
+        or if the hotter of the two points is not the less viscous.
         For ``"singh"``, if the measured point is not above 0.135 cSt (1.35 × 10⁻⁷ m²/s)
         or, measured above 100 °F, is above the highest viscosity of the equation there.
     CorrelationDomainError
@@ -1693,6 +1722,7 @@ def _dead_viscosity_field(
             t2 = as_array(units.k_to_degf(reference[1][0]))
             _refuse_below_astm(reference[0], nu1)
             _refuse_below_astm(reference[1], nu2)
+            _refuse_rising_astm(reference, *np.broadcast_arrays(nu1, nu2))
             nu = _astm_d341_interp(nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67)
         else:
             _refuse_beyond_singh(reference[0], nu1)

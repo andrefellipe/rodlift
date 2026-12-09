@@ -254,6 +254,51 @@ def test_astm_d341_takes_a_point_at_the_end_of_its_equation() -> None:
     ).properties(1.0e7, 350.0)
 
 
+def test_astm_d341_refuses_points_whose_viscosity_rises_with_temperature() -> None:
+    """It used to follow them: an oil that thickens as it is heated, without a word."""
+    points = ((300.0, 5.0e-6), (350.0, 8.0e-6))
+    said = (
+        r"at 350 K has a kinematic viscosity of 8 cSt and the one at 300 K of 5 cSt: .* "
+        r"the hotter is not the less viscous"
+    )
+    with pytest.raises(InvalidInputError, match=said):
+        _fluid("astm_d341", viscosity_reference=points, viscosity_reference_kinematic=True)
+    with pytest.raises(InvalidInputError, match=said):
+        oil.dead_oil_viscosity(330.0, 30.0, method="astm_d341", reference=points, kinematic=True)
+    # The same two points in the other order are the same two points.
+    with pytest.raises(InvalidInputError, match=said):
+        _fluid("astm_d341", viscosity_reference=points[::-1], viscosity_reference_kinematic=True)
+    # Two points of one viscosity are a level line, which is refused as well.
+    level = ((300.0, 5.0e-6), (350.0, 5.0e-6))
+    with pytest.raises(InvalidInputError, match="of 5 cSt and the one at 300 K of 5 cSt"):
+        _fluid("astm_d341", viscosity_reference=level, viscosity_reference_kinematic=True)
+    # The points that fall are used as before, in either order.
+    falling = ((300.0, 8.0e-6), (350.0, 5.0e-6))
+    forward = oil.dead_oil_viscosity(
+        330.0, 30.0, method="astm_d341", reference=falling, kinematic=True
+    )
+    backward = oil.dead_oil_viscosity(
+        330.0, 30.0, method="astm_d341", reference=falling[::-1], kinematic=True
+    )
+    assert forward == pytest.approx(backward, rel=1e-12)
+    assert _in_cst(forward, 30.0, 330.0) == pytest.approx(6.0, rel=0.05)
+
+
+def test_astm_d341_judges_the_fall_of_a_dynamic_viscosity_by_its_kinematic_one() -> None:
+    """The line is drawn in cSt: a dynamic viscosity that falls less than the density."""
+    points = ((300.0, 5.0e-3), (350.0, 4.99e-3))
+    cold, hot = _in_cst(5.0e-3, 30.0, 300.0), _in_cst(4.99e-3, 30.0, 350.0)
+    assert hot > cold
+    said = re.escape(f"of {hot:.6g} cSt and the one at 300 K of {cold:.6g} cSt")
+    with pytest.raises(InvalidInputError, match=said):
+        _fluid("astm_d341", viscosity_reference=points)
+    # With several gravities the points are judged for each of them.
+    with pytest.raises(InvalidInputError, match=said):
+        oil.dead_oil_viscosity(
+            330.0, np.array([30.0, math.nan]), method="astm_d341", reference=points
+        )
+
+
 # --------------------------------------------------------------------------- #
 # The one-point method and the points that its equation can follow (#211)
 # --------------------------------------------------------------------------- #

@@ -66,6 +66,13 @@ mostra, método por método, como cada um foi conferido.
   deles passa abaixo de 0,21 cSt. O resultado é então o da equação no seu fim, que quase
   não cai mais com a temperatura (tende a 0,2062 cSt), e vem com um
   `CorrelationRangeWarning`.
+- **Viscosidades medidas que não caem com a temperatura.** Dois pontos medidos em que o
+  mais quente não é o menos viscoso são recusados com `InvalidInputError` pelo
+  `astm_d341`, quando o fluido é criado: a reta deles subiria com a temperatura, ou
+  seria horizontal, e a causa provável é uma viscosidade em outra unidade ou dois
+  valores trocados. Os pontos são comparados como viscosidades cinemáticas, em que a
+  reta é traçada, de modo que duas viscosidades dinâmicas que caem menos do que a massa
+  específica do óleo também são recusadas.
 - **Uma viscosidade medida fora de 100 °F.** O método `singh` traça a curva de
   Puttagunta, Miadonye & Singh (1992) por uma viscosidade medida. A equação publicada
   toma o ponto a 100 °F (310,93 K). Para um ponto em outra temperatura, rodlift resolve

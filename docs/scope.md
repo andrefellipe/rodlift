@@ -63,6 +63,13 @@ each one has been checked.
   their line passes below 0.21 cSt. The result is then that of the equation at its end,
   which hardly falls with the temperature any more (it tends to 0.2062 cSt), and comes
   with a `CorrelationRangeWarning`.
+- **Measured viscosities that do not fall with the temperature.** Two measured points
+  of which the hotter is not the less viscous are refused with `InvalidInputError` by
+  `astm_d341`, when the fluid is created: their line would rise with the temperature,
+  or be level, and the likely cause is a viscosity in another unit or two values
+  exchanged. The points are compared as kinematic viscosities, in which the line is
+  drawn, so that two dynamic viscosities that fall by less than the density of the oil
+  does are refused too.
 - **One measured viscosity away from 100 °F.** The method `singh` draws the curve of
   Puttagunta, Miadonye & Singh (1992) through one measured viscosity. The published
   equation takes the point at 100 °F (310.93 K). For a point at another temperature
