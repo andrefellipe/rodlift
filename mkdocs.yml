@@ -23,6 +23,7 @@ theme:
 # Checks that run with the build: the lists of each page come out as they are written.
 hooks:
   - mkdocs_hooks.py
+  - mkdocs_figures.py  # draws the figures of the guides from their examples
 
 plugins:
   - i18n:
