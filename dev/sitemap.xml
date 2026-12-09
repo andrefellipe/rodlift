@@ -428,6 +428,13 @@
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/theory/fluid-properties/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/theory/inflow-and-nodal/</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/theory/inflow-and-nodal/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/theory/inflow-and-nodal/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/theory/pressure-gradient/</loc>
         <lastmod>2026-12-09</lastmod>
         <changefreq>daily</changefreq>
@@ -874,6 +881,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/theory/fluid-properties/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devtheory/fluid-properties/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/theory/inflow-and-nodal/</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/theory/inflow-and-nodal/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devtheory/inflow-and-nodal/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/theory/pressure-gradient/</loc>
