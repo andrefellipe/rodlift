@@ -273,6 +273,14 @@ All notable changes to this project are documented here. The format follows
   net torque at the gearbox with crank and air counterbalance, the two ways of
   balancing, the modified Goodman diagram and the critical pumping speed. Both check
   equations against a simulated card in code and say what the model leaves out.
+- **Theory page: inflow and nodal analysis** (#92). The inflow relationships as
+  equations (constant productivity index and Darcy's law, Vogel with Standing's flow
+  efficiency, Fetkovich, the composite curve with the slope of its last part, Wiggins),
+  how the operating point of a flowing well is searched and when a change of sign is
+  not an intersection, and how the rate of a rod-pumped well is found at the pump
+  intake, with the share of the barrel that slippage takes and the meaning of every
+  status. With this page the *Theory* group covers the library; the pages are in
+  English, and the Portuguese versions follow.
 - **What the tests would notice** (#98). A test that runs a correlation does not always
   look at its numbers. Every constant of the fluid properties and of the flow
   correlations, 3,165 numbers of equations and points of digitised charts, was changed

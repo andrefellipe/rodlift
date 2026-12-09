@@ -419,5 +419,6 @@ The equations behind the calculations of this page, with their assumptions and t
 accuracy of the numerical methods, are in the theory pages:
 [fluid properties](theory/fluid-properties.md),
 [pressure gradient and traverse](theory/pressure-gradient.md),
-[rod string and pump](theory/rod-pump.md) and
-[pumping unit and torque](theory/pumping-unit.md).
+[rod string and pump](theory/rod-pump.md),
+[pumping unit and torque](theory/pumping-unit.md) and
+[inflow and nodal analysis](theory/inflow-and-nodal.md).
