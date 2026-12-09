@@ -49,7 +49,10 @@ References
 .. [EgbogahNg1990] Egbogah, E.O. and Ng, J.T. (1990). "An improved temperature-viscosity
    correlation for crude oil systems." *J. Pet. Sci. Eng.*, 4(3), 197-200.
    Original not available: constants of the form without pour point as reproduced in
-   two independent PVT references; those of the pour-point form in one.
+   two independent PVT references; those of the pour-point form in one. McCain (1990,
+   *The Properties of Petroleum Fluids*, 2nd ed., Eq. B-53) prints the form without pour
+   point with the same constants, and names for it Ng, J.T.H. and Egbogah, E.O. (1983),
+   paper 83-34-32 of the Petroleum Society of CIM.
 .. [ChewConnally1959] Chew, J. and Connally, C.A. (1959). "A viscosity correlation for
    gas-saturated crude oils." *Trans. AIME*, 216, 23-25.
 .. [Puttagunta1992] Puttagunta, V.R., Miadonye, A. and Singh, B. (1992).
