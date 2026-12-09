@@ -405,7 +405,10 @@ class BlackOil:
         ``correlations``; measured points are refused with a method that would not use
         them, so that they are never ignored silently, and ``"astm_d341"`` refuses a
         point below 0.21 cSt (2.1 × 10⁻⁷ m²/s), where its equation ends, and two points
-        of which the hotter is not the less viscous.
+        of which the hotter is not the less viscous. ``"singh"`` refuses a point through
+        which its equation has no curve: one at or below 0.135 cSt, and one measured
+        above 100 °F (310.93 K) with more than the highest viscosity of the equation at
+        that temperature.
     viscosity_reference_kinematic
         Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
     pvt_table
@@ -545,6 +548,10 @@ class BlackOil:
             _oil._check_reference_points(self.viscosity_reference)
             if method == "astm_d341":
                 _oil._check_astm_points(
+                    self.viscosity_reference, self.api, self.viscosity_reference_kinematic
+                )
+            else:  # "singh", the other method that uses measured points
+                _oil._check_singh_point(
                     self.viscosity_reference, self.api, self.viscosity_reference_kinematic
                 )
         if self.viscosity_reference_kinematic and self.viscosity_reference is None:

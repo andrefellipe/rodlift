@@ -9,6 +9,8 @@ from typing import Any
 
 import numpy as np
 import pytest
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 
 from rodlift.exceptions import (
     CorrelationDomainError,
@@ -104,6 +106,7 @@ def test_gas_solubility_in_water_chart_reading() -> None:
 # Measured viscosities and pour point: used, or refused
 # --------------------------------------------------------------------------- #
 TWO_POINTS = ((300.0, 0.5), (350.0, 0.1))
+NOT_AT_100F = "from a point that was not measured at 100 °F"
 
 
 def _fluid(method: str = "beggs_robinson", **kw: object) -> BlackOil:
@@ -118,7 +121,9 @@ def test_measured_viscosities_are_returned_at_their_temperatures() -> None:
         got = float(fluid.properties(1.0e7, temperature).dead_oil_viscosity)
         assert got == pytest.approx(viscosity, rel=1e-9)
     one = _fluid("singh", viscosity_reference=TWO_POINTS[:1])
-    assert float(one.properties(1.0e7, 300.0).dead_oil_viscosity) == pytest.approx(0.5, rel=1e-9)
+    with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+        got = float(one.properties(1.0e7, 300.0).dead_oil_viscosity)
+    assert got == pytest.approx(0.5, rel=1e-9)
 
 
 @pytest.mark.parametrize(
@@ -242,7 +247,7 @@ def test_astm_d341_takes_a_point_at_the_end_of_its_equation() -> None:
     fluid = _fluid("astm_d341", viscosity_reference=points, viscosity_reference_kinematic=True)
     viscosity = float(fluid.properties(1.0e7, 350.0).dead_oil_viscosity)
     assert _in_cst(viscosity, 30.0, 350.0) == pytest.approx(0.21, rel=1e-9)
-    # The singh method has no such limit in its equation, and is not given one here.
+    # The singh method has its own end, lower (0.135 cSt): this point is inside it.
     _fluid(
         "singh", viscosity_reference=((310.93, 0.5e-6),), viscosity_reference_kinematic=True
     ).properties(1.0e7, 350.0)
@@ -328,6 +333,218 @@ def test_astm_d341_says_when_a_measured_point_is_above_its_equation() -> None:
     # A point at the limit itself is inside, as SI writes it.
     at_limit = ((300.0, 20.0), (350.0, 1.0))
     _fluid("astm_d341", viscosity_reference=at_limit, viscosity_reference_kinematic=True)
+
+
+# --------------------------------------------------------------------------- #
+# The one-point method and the points that its equation can follow (#211)
+# --------------------------------------------------------------------------- #
+AT_100F = 310.93  # K, as the equation writes it
+CST = 1.0e-6  # m²/s
+
+
+def _singh_cst(point: tuple[float, float], temperature: float, api: float = 30.0) -> float:
+    """Kinematic viscosity, cSt, at ``temperature`` from a kinematic point ``(K, cSt)``."""
+    viscosity = oil.dead_oil_viscosity(
+        temperature,
+        api,
+        method="singh",
+        reference=((point[0], point[1] * CST),),
+        kinematic=True,
+    )
+    return _in_cst(float(viscosity), api, temperature)
+
+
+def _singh_curve(b: float, temperature: float) -> float:
+    """The published equation, cSt: ``log10 ν = b (310.93/T)^S − 0.8696``."""
+    return float(10.0 ** (b * (AT_100F / temperature) ** (0.28008 * b + 1.618) - 0.8696))
+
+
+def test_singh_follows_a_thin_point_at_100f() -> None:
+    """0.2 cSt at 100 °F has ``b = 0.1706``: the iteration left the logarithm and gave NaN."""
+    assert _singh_cst((AT_100F, 0.2), AT_100F) == pytest.approx(0.2, rel=1e-12)
+    b = math.log10(0.2) + 0.8696
+    assert b == pytest.approx(0.1706, abs=5e-5)
+    assert _singh_cst((AT_100F, 0.2), 330.0) == pytest.approx(_singh_curve(b, 330.0), rel=1e-9)
+    assert 0.135 < _singh_cst((AT_100F, 0.2), 330.0) < 0.2
+
+
+@pytest.mark.parametrize("temperature", [280.0, AT_100F, 410.0])
+def test_singh_refuses_a_point_below_its_equation(temperature: float) -> None:
+    """At ``10^−0.8696`` cSt and below, the logarithm of the equation has no value."""
+    lowest = 10.0**-0.8696
+    assert lowest == pytest.approx(0.135, abs=5e-4)
+    said = "not above 0.135 cSt"
+    for viscosity in (lowest, 0.13, 0.01):
+        point = ((temperature, viscosity * CST),)
+        with pytest.raises(InvalidInputError, match=said) as error:
+            oil.dead_oil_viscosity(330.0, 30.0, method="singh", reference=point, kinematic=True)
+        assert f"{temperature:g} K" in str(error.value)
+        assert "'singh'" in str(error.value)
+        with pytest.raises(InvalidInputError, match=said):
+            _fluid("singh", viscosity_reference=point, viscosity_reference_kinematic=True)
+    just_above = _singh_cst((AT_100F, lowest * (1.0 + 1e-9)), AT_100F)
+    assert just_above == pytest.approx(lowest, rel=1e-8)
+
+
+def test_singh_refuses_a_hot_point_above_its_curves() -> None:
+    """500 cSt at 410 K: no curve of the equation passes there, and the result was NaN.
+
+    At 410 K the left side of the equation for ``b`` is largest at ``b = −1/(0.28008
+    ln(310.93/410)) = 12.91``, where the viscosity is 146.5 cSt.
+    """
+    p1 = math.log(AT_100F / 410.0)
+    b = -1.0 / (0.28008 * p1)
+    highest = _singh_curve(b, 410.0)
+    assert b == pytest.approx(12.91, abs=5e-3)
+    assert highest == pytest.approx(146.5, abs=0.05)
+    assert oil._singh_highest(410.0) == pytest.approx(highest, rel=1e-12)
+    point = ((410.0, 500.0 * CST),)
+    with pytest.raises(InvalidInputError, match=r"500 cSt .*above 146\.5\d* cSt") as error:
+        oil.dead_oil_viscosity(330.0, 15.0, method="singh", reference=point, kinematic=True)
+    assert "410 K" in str(error.value)
+    assert "'singh'" in str(error.value)
+    with pytest.raises(InvalidInputError, match="above 146"):
+        BlackOil(
+            api=15.0,
+            gas_sg=0.7,
+            gor=0.0,
+            correlations=Correlations(dead_oil_viscosity="singh"),
+            viscosity_reference=point,
+            viscosity_reference_kinematic=True,
+        )
+    # Next to the highest viscosity: inside it the point is returned, outside it is refused.
+    with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+        inside = _singh_cst((410.0, highest * (1.0 - 1e-9)), 410.0)
+    assert inside == pytest.approx(highest, rel=1e-8)
+    with pytest.raises(InvalidInputError, match="above 146"):
+        _singh_cst((410.0, highest * (1.0 + 1e-9)), 410.0)
+
+
+def test_singh_has_no_highest_viscosity_at_100f_or_below() -> None:
+    assert oil._singh_highest(AT_100F) == math.inf
+    assert oil._singh_highest(280.0) == math.inf
+    assert oil._singh_highest(311.5) == math.inf  # 10^600 cSt: none that a float holds
+    assert 1e40 < oil._singh_highest(320.0) < 1e45
+    with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+        assert _singh_cst((280.0, 1.0e9), 280.0) == pytest.approx(1.0e9, rel=1e-9)
+
+
+def test_singh_judges_a_dynamic_viscosity_by_its_kinematic_one() -> None:
+    """A point in Pa·s is divided by the density of the oil at its temperature."""
+    point = ((410.0, 0.115),)
+    light, heavy = 45.0, 10.0
+    assert _in_cst(0.115, light, 410.0) > 146.6 > 146.4 > _in_cst(0.115, heavy, 410.0)
+    with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+        viscosity = oil.dead_oil_viscosity(410.0, heavy, method="singh", reference=point)
+    assert float(viscosity) == pytest.approx(0.115, rel=1e-9)
+    with pytest.raises(InvalidInputError, match="above 146"):
+        oil.dead_oil_viscosity(410.0, light, method="singh", reference=point)
+    with pytest.raises(InvalidInputError, match="above 146"):
+        BlackOil(
+            api=light,
+            gas_sg=0.7,
+            gor=0.0,
+            correlations=Correlations(dead_oil_viscosity="singh"),
+            viscosity_reference=point,
+        )
+    # With several gravities the point is refused for the one that it does not suit.
+    with pytest.raises(InvalidInputError, match="above 146"):
+        oil.dead_oil_viscosity(
+            410.0, np.array([heavy, light, math.nan]), method="singh", reference=point
+        )
+
+
+@pytest.mark.parametrize("measured_at", [270.0, 300.0, 330.0, 380.0, 440.0])
+def test_singh_takes_the_curve_that_joins_the_one_of_100f(measured_at: float) -> None:
+    """A point of a curve gives that curve back, wherever on it the point was measured.
+
+    The curve is the one of 13.5 cSt at 100 °F (``b = 2``). For a point measured above
+    100 °F a second curve passes through it, with a larger ``b``; the method takes the
+    first, which is the only one when the point is at 100 °F or below.
+    """
+    b = 2.0
+    point = (measured_at, _singh_curve(b, measured_at))
+    for temperature in (260.0, AT_100F, 350.0, 450.0):
+        with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+            got = _singh_cst(point, temperature)
+        assert got == pytest.approx(_singh_curve(b, temperature), rel=1e-9)
+
+
+def test_singh_does_not_take_the_second_curve_of_a_hot_point() -> None:
+    """At 400 K the curves of ``b = 9.607`` and ``b = 20`` meet, at 237 cSt: the first is taken.
+
+    The first is found here by bisection below the ``b`` at which the curves turn, 14.17.
+    """
+    p1 = math.log(AT_100F / 400.0)
+    turning = -1.0 / (0.28008 * p1)
+    assert turning == pytest.approx(14.17, abs=5e-3)
+    second = 20.0
+    low, high = 1.0, turning
+    for _ in range(100):
+        middle = 0.5 * (low + high)
+        if _singh_curve(middle, 400.0) < _singh_curve(second, 400.0):
+            low = middle
+        else:
+            high = middle
+    first = low
+    assert first == pytest.approx(9.607, abs=5e-4)
+    assert _singh_curve(first, 400.0) == pytest.approx(237.4, abs=0.05)
+    assert _singh_curve(first, 400.0) == pytest.approx(_singh_curve(second, 400.0), rel=1e-12)
+    with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+        got = _singh_cst((400.0, _singh_curve(second, 400.0)), AT_100F)
+    assert got == pytest.approx(_singh_curve(first, AT_100F), rel=1e-9)
+    assert got < 1e-9 * _singh_curve(second, AT_100F)
+
+
+def test_singh_says_nothing_of_a_point_at_100f() -> None:
+    """310.93 K as the equation writes it, and 100 °F or 37.78 °C as a conversion gives it."""
+    for measured_at in (AT_100F, (100.0 + 459.67) / 1.8, 37.78 + 273.15):
+        assert _singh_cst((measured_at, 25.0), 350.0) == pytest.approx(
+            _singh_curve(math.log10(25.0) + 0.8696, 350.0), rel=2e-4
+        )
+    for measured_at in (AT_100F - 0.1, AT_100F + 0.1, 313.15):
+        with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F) as caught:
+            _singh_cst((measured_at, 25.0), 350.0)
+        assert [w.filename for w in caught] == [__file__]
+
+
+@settings(max_examples=400, deadline=None)
+@given(
+    measured_at=st.floats(260.0, 450.0),
+    log_viscosity=st.floats(math.log10(0.14), 6.0),
+    temperature=st.floats(260.0, 450.0),
+    api=st.floats(8.0, 60.0),
+)
+@pytest.mark.filterwarnings(
+    "ignore:Singh dead-oil viscosity from a point:rodlift.exceptions.CorrelationRangeWarning"
+)
+def test_singh_has_a_value_for_every_point_that_it_accepts(
+    measured_at: float, log_viscosity: float, temperature: float, api: float
+) -> None:
+    """Finite and positive, through the point, and falling with the temperature.
+
+    Warnings are errors here: neither NumPy nor the iteration has anything to say.
+    """
+    measured = 10.0**log_viscosity
+    assume(measured < oil._singh_highest(measured_at))
+    point = (measured_at, measured)
+    value = _singh_cst(point, temperature, api)
+    assert math.isfinite(value)
+    assert value > 10.0**-0.8696
+    assert _singh_cst(point, measured_at, api) == pytest.approx(measured, rel=1e-8)
+    warmer = _singh_cst(point, temperature + 5.0, api)
+    assert warmer < value
+    # The same number for the fluid, which accepts the point when it is created.
+    fluid = BlackOil(
+        api=api,
+        gas_sg=0.7,
+        gor=0.0,
+        correlations=Correlations(dead_oil_viscosity="singh"),
+        viscosity_reference=((measured_at, measured * CST),),
+        viscosity_reference_kinematic=True,
+    )
+    of_fluid = float(fluid.properties(101325.0, temperature).dead_oil_viscosity)
+    assert _in_cst(of_fluid, api, temperature) == pytest.approx(value, rel=1e-12)
 
 
 def test_function_takes_data_that_its_method_does_not_use() -> None:
