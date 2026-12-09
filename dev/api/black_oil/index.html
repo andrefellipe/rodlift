@@ -3941,7 +3941,9 @@ methane: <code>gas_sg</code> is the gravity of the whole gas, and the gravity of
 hydrocarbons alone given with the fractions of the other components has their
 weight taken off twice (see
 :func:<code>rodlift.pvt.gas.pseudo_critical_properties</code>). It is said once, here, and
-not at each evaluation.</p>
+not at each evaluation. Also if a point of <code>viscosity_reference</code> is above
+2 × 10⁷ cSt (20 m²/s) with the method <code>"astm_d341"</code>, the highest viscosity of
+its equation: here, and at each evaluation.</p>
               </div>
             </td>
           </tr>

@@ -4822,7 +4822,9 @@ The caller is responsible for any lower bound (see :class:<code>rodlift.pvt.Blac
   kinematic viscosity of the equation (X1.4.2 of the standard). The line through
   the points is followed beyond them. Where it passes below 0.21 cSt the equation
   is at its end: the viscosity hardly falls further (it tends to 0.2062 cSt), and
-  the value is returned with a warning.</li>
+  the value is returned with a warning. So is a value above 2 × 10⁷ cSt
+  (20 m²/s), the highest viscosity of the equation, to which the line leads far
+  below the temperatures of the points.</li>
 <li><code>"beal"</code> – Beal's chart <a href="#ref-rodlift.pvt.oil-Beal1946">[Beal1946]</a> as fitted by Standing <a href="#ref-rodlift.pvt.oil-Standing1977">[Standing1977]</a>.</li>
 <li><code>"beggs_robinson"</code> – <a href="#ref-rodlift.pvt.oil-BeggsRobinson1975">[BeggsRobinson1975]</a>, fitted to 460 dead-oil
   viscosities measured between 70 and 295 °F (294.3 to 419.3 K) on oils of 16 to
@@ -4938,7 +4940,8 @@ Viscosities are dynamic in Pa·s, or kinematic in m²/s when <code>kinematic=Tru
                 <p>For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
 API &lt; 10; the value 11 °API is used instead. For Beggs-Robinson also outside
 the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K). For
-<code>"astm_d341"</code> where the result is below 0.21 cSt, the end of its equation.</p>
+<code>"astm_d341"</code> where the result is below 0.21 cSt or above 2 × 10⁷ cSt, the
+ends of its equation, and for a measured point above 2 × 10⁷ cSt.</p>
               </div>
             </td>
           </tr>
