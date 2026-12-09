@@ -20,6 +20,9 @@ References
    Bandung, Table 1.
 .. [Lee1966] Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural
    gases." *J. Pet. Technol.*, 18(8), 997-1000.
+.. [McCain1990] McCain, W.D. Jr. (1990). *The Properties of Petroleum Fluids*, 2nd ed.
+   PennWell Books, Tulsa. Appendix B: the equation of [DAK1975]_ with the same constants
+   (Eqs. B-10 and B-11), and that of [Lee1966]_ with other constants (Eqs. B-26 to B-29).
 """
 
 from __future__ import annotations
@@ -354,6 +357,10 @@ def z_factor_dranchuk_abou_kassem(
     coarse scan and refined with safeguarded Newton iterations, which is robust also
     for pseudo-reduced temperatures at or below 1.
 
+    A `CorrelationRangeWarning` is issued outside ``1.0 < tpr <= 3.0`` and ``ppr < 30``.
+    [McCain1990]_ (p. 510) gives that range from ``ppr = 0.2`` up, and a second one,
+    ``ppr < 1.0`` for ``0.7 < tpr < 1.0``, in which this function warns as well.
+
     Parameters
     ----------
     ppr
@@ -646,6 +653,13 @@ def gas_viscosity_lee(
     pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
 ) -> FloatOrArray:
     """Gas viscosity from Lee, Gonzalez and Eakin [Lee1966]_, Pa·s.
+
+    The constants are those that Brill & Beggs (1991) and Brill & Mukherjee (1999) print
+    for the correlation: ``9.4``, ``0.02``, ``209``, ``19``; ``3.5``, ``986``, ``0.01``;
+    ``2.4``, ``0.2``. [McCain1990]_ prints others for the same paper (``9.379``,
+    ``0.01607``, ``209.2``, ``19.26``; ``3.448``, ``986.4``, ``0.01009``; ``2.447``,
+    ``0.2224``), with which the viscosity is up to 7 % higher for a gas of gravity 1.0
+    (2.4 % apart on average for gravities of 0.55 to 1.0; see the Verification page).
 
     Parameters
     ----------
