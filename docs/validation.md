@@ -67,6 +67,44 @@ test suite; the [verification page](verification.md) lists them method by method
   surface and pump cards) and the API RP 11L Examples 4.5 and 4.6
   (`tests/rodpump/test_rodpump_published_examples.py`).
 
+Example 4.12 of the handbook is a well of 6,000 ft with three rod sizes, a 1.75 in
+plunger and a stroke of 88 in at 8 strokes per minute, pumping water. It prints a peak
+polished-rod load of 18,263 lbf, and its Fig. 4.11 shows a minimum load of about
+6,200 lbf. The same well in rodlift:
+
+```python
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
+
+IN, FT, LBF = 0.0254, 0.3048, 4.4482216152605
+rods = RodString(
+    (
+        RodSection(length=2268 * FT, diameter=0.875 * IN),
+        RodSection(length=2226 * FT, diameter=0.75 * IN),
+        RodSection(length=1506 * FT, diameter=0.625 * IN),
+    ),
+    polished_rod_diameter=1.25 * IN,
+)
+example = simulate(
+    rods,
+    Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+    Pump(plunger_diameter=1.75 * IN, dead_space=0.5),
+    SurfaceMotion(stroke_length=88 * IN, strokes_per_minute=8.0),
+    BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99, water_sg=1.0),  # water
+    intake_pressure=101_325.0, wellhead_pressure=101_325.0,
+    pump_temperature=300.0, surface_temperature=300.0,
+    damping_viscosity=0.0, damping_factor=0.2,
+)
+published_peak, published_minimum = 18_263, 6_200  # lbf
+example.peak_polished_rod_load / LBF / 1000      # thousands of lbf (about 18.3)
+example.minimum_polished_rod_load / LBF / 1000   # thousands of lbf (about 6.2)
+```
+
+<!-- figure: handbook -->
+
+The figure is drawn from `example` when the documentation is built, in the units of the
+handbook, with its two loads as dashed lines.
+
 ## Other open-source packages
 
 Where another open-source package has a method in the same form, rodlift is compared
