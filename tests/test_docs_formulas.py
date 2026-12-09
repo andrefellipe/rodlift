@@ -67,11 +67,19 @@ def test_there_are_theory_pages() -> None:
 @pytest.mark.parametrize("page", _pages(), ids=lambda path: path.stem)
 def test_a_theory_page_is_in_the_navigation_and_names_its_sources(page: Path) -> None:
     config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
-    assert f": theory/{page.name}\n" in config
+    # A translation is the page of the navigation in another language, with its own menu
+    # title under ``nav_translations``.
+    translated = page.name.endswith(".pt-BR.md")
+    assert f": theory/{page.name.replace('.pt-BR.md', '.md')}\n" in config
     text = page.read_text(encoding="utf-8")
     assert text.startswith("# ")
-    assert "\n## References\n" in text
-    assert "\n## What the model does not do\n" in text
+    references, limits = (
+        ("Referências", "O que o modelo não faz")
+        if translated
+        else ("References", "What the model does not do")
+    )
+    assert f"\n## {references}\n" in text
+    assert f"\n## {limits}\n" in text
     assert "```python\n" in text  # an equation checked against a result
 
 
