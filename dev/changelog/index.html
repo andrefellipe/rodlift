@@ -2917,6 +2917,14 @@ were met in 200 wells and 200 level lines, and which charts are still extended
 with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's charts).</li>
 </ul>
 </li>
+<li><strong>Measured viscosities that rise with the temperature</strong> (#213). The method
+  <code>astm_d341</code> followed two measured points of which the hotter was the more viscous, and
+  returned an oil that thickens as it is heated, with no error and no warning. Such
+  points, and two points of equal viscosity, are now refused with <code>InvalidInputError</code>
+  when the fluid is created, and by <code>rodlift.pvt.oil.dead_oil_viscosity</code>, in a message
+  that gives both points in cSt and names the likely causes (a viscosity in another
+  unit, or two values exchanged). Points that fall with the temperature give the same
+  numbers as before.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
