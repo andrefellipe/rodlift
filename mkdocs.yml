@@ -47,7 +47,12 @@ plugins:
             Designing a rod-pumped well: Projeto de um poço com bombeio mecânico
             Units: Unidades
             Scope and limitations: Escopo e limitações
-            Theory: Teoria (em inglês)
+            Theory: Teoria
+            Fluid properties: Propriedades dos fluidos
+            Pressure gradient and traverse: Gradiente de pressão e perfil de pressão
+            Rod string and pump: Coluna de hastes e bomba
+            Pumping unit and torque: Unidade de bombeio e torque
+            Inflow and nodal analysis: Curva de influxo e análise nodal
             API reference: Referência da API (em inglês)
             Validation: Validação
             Verification status: Situação da verificação (em inglês)

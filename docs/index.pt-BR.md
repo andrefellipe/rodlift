@@ -13,7 +13,7 @@ ferramentas abertas.
     veja em [Escopo e limitações](scope.md) o que os modelos cobrem.
 
 !!! info "Sobre esta tradução"
-    As páginas de guia estão traduzidas. A [referência da API](api/black_oil.md), a
+    As páginas de guia e de teoria estão traduzidas. A [referência da API](api/black_oil.md), a
     página de [verificação](verification.md) e o [histórico de mudanças](changelog.md)
     estão em inglês, assim como os nomes das funções e dos argumentos.
 
