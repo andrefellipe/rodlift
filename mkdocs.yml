@@ -112,6 +112,7 @@ nav:
       - Pressure gradient and traverse: theory/pressure-gradient.md
       - Rod string and pump: theory/rod-pump.md
       - Pumping unit and torque: theory/pumping-unit.md
+      - Inflow and nodal analysis: theory/inflow-and-nodal.md
   - API reference:
       - Fluid properties:
           - Black-oil model: api/black_oil.md
