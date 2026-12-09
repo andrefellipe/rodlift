@@ -55,6 +55,7 @@ G: Final = 9.80665
 
 EATON_BELOW: Final = "Eaton's holdup chart starts at an abscissa of 0.001"
 EATON_ABOVE: Final = "Eaton's holdup chart ends at an abscissa of 10"
+MINAMI_BRILL_BELOW: Final = "Minami & Brill holdup below the gas velocity numbers of its data"
 HUGHMARK_BELOW: Final = "Hughmark's curve of the flow factor K starts at Z = 1"
 HUGHMARK_ABOVE: Final = "Hughmark's curve of the flow factor K ends at Z = 100"
 DUKLER_BELOW_RE: Final = "Dukler's holdup chart has no curve below a Reynolds number of 100"
@@ -259,9 +260,12 @@ def test_eaton_holdup_is_held_at_the_start_of_its_chart() -> None:
     assert _said(lambda: hu.eaton(inside)) == []
     assert hu.eaton(inside) == pytest.approx(0.0091, rel=1e-12)  # the chart is level there
     assert _says_once(lambda: hu.eaton(outside), EATON_BELOW) == pytest.approx(0.0091, rel=1e-12)
-    # The equation of Minami & Brill has the same group and says nothing: it is not a chart.
+    # The equation of Minami & Brill has the same group and is not a chart: it says nothing
+    # of these ends, and of the slow gas of the second flow what it says of its own data.
     assert _said(lambda: hu.minami_brill(outside)) == []
-    assert _said(lambda: hu.minami_brill(_with_eaton_group(1000.0, 3.0))) == []
+    slow_gas = _with_eaton_group(1000.0, 3.0)
+    assert _numbers(slow_gas)[1] < 1.85
+    assert _says_once(lambda: hu.minami_brill(slow_gas), MINAMI_BRILL_BELOW) < 1.0
 
 
 @pytest.mark.parametrize("method", ["eaton", "dukler_eaton"])
@@ -753,7 +757,11 @@ def test_holdup_charts_say_their_ends_and_nothing_else(s: FlowState) -> None:
     below, above = _beyond(group, 0.001, 2e-3), _beyond(group, 10.0, 2e-3)
     _check(texts, EATON_BELOW, None if below is None else not below)
     _check(texts, EATON_ABOVE, above)
-    assert _said(lambda: hu.minami_brill(s)) == []
+    # Minami & Brill: an equation with the same group and no chart, with the gas velocity
+    # number of its data against 1.85.
+    texts = _said(lambda: hu.minami_brill(s))
+    _check(texts, MINAMI_BRILL_BELOW, _beyond(1.85, _numbers(s)[1], 1e-9))
+    assert len(texts) == sum(MINAMI_BRILL_BELOW in text for text in texts)
     # Hughmark: Z of the holdup that is returned against 1 and 100.
     if _settles(lambda: hu.hughmark(s)):
         texts = _said(lambda: hu.hughmark(s))
