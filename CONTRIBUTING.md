@@ -103,6 +103,9 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 - [ ] **Cite the source.** The module docstring has a numpydoc `References` section
       with the full citation (authors, year, title, journal, volume, pages, DOI if
       any); the function docstring names the equations it implements (e.g. "Eq. 12").
+      An entry is written `.. [Name2000] Author (2000). Title.` and cited as
+      `[Name2000]_`. On the API pages the citation becomes a link to the entry, and the
+      build fails when a citation has no entry in its docstring, its class or its module.
 - [ ] **SI at the boundary.** Public functions take and return SI units (Pa absolute,
       K, m, m³/s, kg/m³, Pa·s). Convert with `rodlift.units`, and implement the
       equations in the units of the paper inside the function.
@@ -122,8 +125,10 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       `tests/test_typing_overloads.py` holds every public function to it).
 - [ ] **Document.** Every public function and class has a numpydoc docstring with the
       unit of every parameter and return value. Export public names in the package
-      `__init__.py` and its `__all__`; add new modules to the API pages in `docs/api/`
-      and to `mkdocs.yml`.
+      `__init__.py` and its `__all__`; give a new module a page of its own in
+      `docs/api/` (a heading and the line `::: rodlift.package.module`), a line in the
+      navigation of `mkdocs.yml`, and a row in the overview of its package where there
+      is one. A test holds all three.
 - [ ] **Record the verification.** Add or update the method's row in
       `docs/verification.md` (what it was checked against) and, if it has limits, in
       `docs/scope.md`.
@@ -356,7 +361,7 @@ A name is public when it is listed in the `__all__` of a module whose name has n
 underscore, and every public name is shown in the API reference (`docs/api`). Everything
 else is private, with or without a leading underscore, and may change in any release. A
 helper that a public module needs for itself gets a leading underscore; a new public
-module gets `__all__` and a place on a page of `docs/api`.
+module gets `__all__` and a page of `docs/api`.
 
 `tests/test_public_api.py` holds this rule, and compares every public name with
 `tests/public_api.json`: its arguments with their kinds, types and defaults, the type it

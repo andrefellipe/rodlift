@@ -105,7 +105,8 @@ def test_the_build_gives_the_hashes_and_warns_where_a_tag_is_not_found(
     hooks = _hooks()
     sheet, script, _ = hooks.INTEGRITY
     config = _config(sheets=[sheet], scripts=[script, SCRIPT])
-    source = SimpleNamespace(file=SimpleNamespace(src_uri="units.md"))
+    # A guide page: it has none of the citations that the same hook links on an API page.
+    source = SimpleNamespace(file=SimpleNamespace(src_uri="units.md"), markdown="# Units\n")
     whole = f'<link rel="stylesheet" href="{sheet}"><script src="{script}"></script>'
     with caplog.at_level(logging.WARNING, logger="mkdocs"):
         page = hooks.on_post_page(whole, page=source, config=config)
