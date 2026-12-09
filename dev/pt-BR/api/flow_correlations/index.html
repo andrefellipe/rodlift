@@ -4440,21 +4440,38 @@ on the film thickness; rodlift limits ξ/d to 0.25.</p>
 
         <p>Mukherjee &amp; Brill (1985) correlation for any inclination [MukherjeeBrill1985a]_.</p>
 <ul>
-<li><strong>Flow pattern</strong> from the empirical transition equations of
-  [MukherjeeBrill1985b]_: annular-mist (any inclination), bubble or slug for upward
-  flow, and bubble, slug or stratified for horizontal and downward flow.</li>
+<li><strong>Flow pattern</strong> from the four empirical transition equations of the paper (its
+  Eqs. 6 to 9, from [MukherjeeBrill1985b]<em>), asked in the order of the flow chart of
+  [BrillMukherjee1999]</em> (Fig. 4.19): annular-mist (any inclination), bubble or slug
+  for upward flow, and bubble, slug or stratified for horizontal and downward flow.</li>
 <li><strong>Holdup</strong> <code>H_L = exp[(C1 + C2 sinθ + C3 sin²θ + C4 N_L²) N_gv^C5 / N_lv^C6]</code>
-  with coefficient sets for uphill, downhill stratified and other downhill flow
-  [MukherjeeBrill1983]_. Horizontal flow (θ = 0) uses the downhill sets. Holdup is
-  limited to at most 1 and, for θ ≥ 0, to at least the no-slip holdup.</li>
+  (Eq. 10) with the coefficient sets of Table 1, from [MukherjeeBrill1983]_: one for
+  uphill and horizontal flow, one for downhill stratified flow and one for the other
+  downhill flow patterns. Horizontal flow (θ = 0) has the holdup of the uphill set
+  and the flow patterns of downhill flow. Holdup is limited to at most 1 and, for
+  θ ≥ 0, to at least the no-slip holdup; the paper gives no limits.</li>
 <li><strong>Bubble and slug flow</strong>: friction <code>f ρ_s v_m²/(2d)</code> with the Moody factor at the
-  no-slip Reynolds number. <strong>Annular-mist flow</strong>: friction <code>f_R f ρ_n v_m²/(2d)</code>,
-  with the friction ratio <code>f_R</code> tabulated against <code>H_R = λ_L/H_L</code>. In both cases
-  <code>dp/dL = (elevation + friction)/(1 - E_k)</code>, <code>E_k = ρ_s v_m v_sg / p</code>.</li>
-<li><strong>Stratified flow</strong>: separate momentum balances for the liquid and gas layers
-  (wall shear from hydraulic diameters and wetted perimeters); no acceleration.</li>
+  no-slip Reynolds number (Eq. 14). <strong>Annular-mist flow</strong>: friction
+  <code>f_R f ρ_n v_m²/(2d)</code>, with the friction ratio <code>f_R</code> of Table 2 against
+  <code>H_R = λ_L/H_L</code>, interpolated on <code>log H_R</code> and 1 beyond the table. In both
+  cases <code>dp/dL = (elevation + friction)/(1 - E_k)</code>, <code>E_k = ρ_s v_m v_sg / p</code>
+  (Eq. 1).</li>
+<li><strong>Stratified flow</strong>: the sum of the momentum balances of the liquid and the gas
+  layers (Eq. 17), in which the shear between them cancels, with the wall shear of
+  each layer from its hydraulic diameter and wetted perimeter (Eqs. 18 to 27); no
+  acceleration. The paper gives the sum for large pipes and for a shear between
+  the layers that is not known, and chose the balance of the gas (Eq. 15) for its
+  own calculations, of tests in a pipe of 1.5 in.: rodlift has the sum for every
+  diameter. The wall shear is as printed, <code>f ρ v²/2</code> with the Moody factor,
+  which is four times that of single-phase flow. The two decide the result of a
+  steep descent: the <em>Verification</em> page has an example under <em>Modelling choices</em>.
+  In the sum the liquid runs at its superficial velocity over the holdup. With
+  little liquid in a descending pipe the holdup of Eq. 10 is very small, and the
+  velocity of the layer and its friction are then not physical; no warning is
+  issued (see <em>Scope</em>).</li>
 </ul>
-<p>See [BrillMukherjee1999]_ for a complete description.</p>
+<p>See [BrillMukherjee1999]_ for a complete description (pp. 44 to 46), with a worked
+example of vertical flow.</p>
 
 
 <p><span class="doc-section-title">Raises:</span></p>

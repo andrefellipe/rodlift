@@ -1581,7 +1581,11 @@ nenhuma recuperação de pressão nas descidas.</p>
   líquido o escoamento leva. Os métodos para tubos
   descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
   100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
-  <code>beggs_brill</code>, 2,5 MPa com <code>beggs_brill_palmer</code> e 0,3 MPa com <code>mukherjee_brill</code>.</p>
+  <code>beggs_brill</code>, 2,5 MPa com <code>beggs_brill_palmer</code> e 0,3 MPa com <code>mukherjee_brill</code>.
+  O último é a resposta do modelo de escoamento estratificado desse método, que as
+  suas fontes deixam em aberto de duas maneiras: a mesma linha termina com 4,1 MPa
+  ou com 2,2 MPa nas outras leituras delas (<em>Mukherjee &amp; Brill, stratified flow</em> em
+  <a href="../verification/#modelling-choices">Modelling choices</a>).</p>
 </li>
 <li>
 <p><strong>Escoamento estratificado de Mukherjee &amp; Brill.</strong> No escoamento estratificado, que o
@@ -1608,7 +1612,8 @@ nenhuma recuperação de pressão nas descidas.</p>
   vezes o do <code>beggs_brill_palmer</code>.</li>
 </ul>
 <p>Em uma linha descendente, compare o gradiente do <code>mukherjee_brill</code> com o do
-<code>beggs_brill_palmer</code> antes de confiar nele.</p>
+<code>beggs_brill_palmer</code> antes de confiar nele. O que o artigo traz impresso, e o que
+ele deixa em aberto, está na entrada de <em>Modelling choices</em> citada acima.</p>
 </li>
 <li>
 <p><strong>Não há modelo de escoamento crítico.</strong> Nas correlações que incluem o termo de
