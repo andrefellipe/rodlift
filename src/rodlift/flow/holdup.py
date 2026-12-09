@@ -334,9 +334,21 @@ def _eaton(s: FieldState) -> float:
     return float(interp1(math.log10(_eaton_abscissa(s)), _EATON_LOG_X, _EATON_HL))
 
 
+_MINAMI_BRILL_GAS_VELOCITY: Final = 1.85
+"""Lowest gas velocity number of the data of Minami & Brill's general equation."""
+
+_BELOW_MINAMI_BRILL: Final = (
+    "Minami & Brill holdup below the gas velocity numbers of its data (1.85 to 152.32): "
+    "the holdup goes to 1 faster than the liquid fills the pipe, and a method that "
+    "divides by the gas fraction, as Dukler's does, is not to be trusted there"
+)
+
+
 def _minami_brill(s: FieldState) -> float:
     # An equation, not a chart: it is not held at the end of Eaton's chart, and goes on
     # to a full pipe as the gas vanishes.
+    if s.n_gv < _MINAMI_BRILL_GAS_VELOCITY:
+        report(_BELOW_MINAMI_BRILL, CorrelationRangeWarning)
     z = _eaton_group(s)
     return 1.0 - math.exp(-float(((math.log(z) + 9.21) / 8.7115) ** 4.3374))
 
@@ -564,8 +576,17 @@ def minami_brill(state: FlowState) -> float:
     velocity numbers from 0.032 to 15.86, gas velocity numbers from 1.85 to 152.32,
     pipe diameter numbers from 9.15 to 42.57 and liquid viscosity numbers from 0.0014
     to 0.0096. Beyond these ranges the authors ask for care, "especially" in the
-    viscosity number, the data having two liquids of low viscosity. rodlift does not
-    warn there.
+    viscosity number, the data having two liquids of low viscosity. rodlift warns below
+    the gas velocity numbers and not at the other ends.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If the gas velocity number is below 1.85, the lowest of the data. With little
+        gas in a slow flow the holdup comes much closer to 1 than the no-slip holdup
+        does, which no run of the data shows, and a method that divides by the gas
+        fraction (:func:`rodlift.flow.correlations.dukler_minami`) then gives a
+        friction several times that of the liquid.
     """
     return _evaluate(state, "minami_brill")
 

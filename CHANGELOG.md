@@ -18,20 +18,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- **`astm_d341` above the highest viscosity of its equation** (#212). The equation of
-  ASTM D341 is listed from 0.21 up to 2 × 10⁷ cSt (20 m²/s; ASTM D341-17, X1.4.2), and
-  only the lower end was reported. A result above 2 × 10⁷ cSt, to which the line through
-  two measured points leads far below their temperatures, now comes with a
-  `CorrelationRangeWarning`, and so does a measured point above it, when the fluid is
-  created and when it is evaluated. No number changes.
-- **Measured viscosities that rise with the temperature** (#213). The method
-  `astm_d341` followed two measured points of which the hotter was the more viscous, and
-  returned an oil that thickens as it is heated, with no error and no warning. Such
-  points, and two points of equal viscosity, are now refused with `InvalidInputError`
-  when the fluid is created, and by `rodlift.pvt.oil.dead_oil_viscosity`, in a message
-  that gives both points in cSt and names the likely causes (a viscosity in another
-  unit, or two values exchanged). Points that fall with the temperature give the same
-  numbers as before.
+- **`dukler_minami` with next to no gas in a slow flow** (#218). Just before the flow
+  becomes that of the liquid, the method gave a friction several times that of the
+  liquid, with no warning: 5.6 times in a level pipe of 200 mm at 0.03 m/s with 0.11 %
+  of gas. The holdup of Minami & Brill is fitted to gas velocity numbers of 1.85 to
+  152.32. Below 1.85, `liquid_holdup(method="minami_brill")` and `dukler_minami` now
+  issue a `CorrelationRangeWarning`. No number changes. The warning is also issued in
+  slow flows in which the result is sound: it says that the holdup is beyond its data.
 - **Measured viscosities below the range of ASTM D341** (#203). The method `astm_d341`
   draws its line through two measured points with an equation that ends at 0.21 cSt
   (2.1 × 10⁻⁷ m²/s; ASTM D341-17, X1.4.2). A point below that was reported with a
@@ -103,6 +96,20 @@ All notable changes to this project are documented here. The format follows
     *Scope and limitations* says what each method does at each end, how often the ends
     were met in 200 wells and 200 level lines, and which charts are still extended
     with nothing said (the holdup curve of Lockhart & Martinelli and Chawla's charts).
+- **Measured viscosities that rise with the temperature** (#213). The method
+  `astm_d341` followed two measured points of which the hotter was the more viscous, and
+  returned an oil that thickens as it is heated, with no error and no warning. Such
+  points, and two points of equal viscosity, are now refused with `InvalidInputError`
+  when the fluid is created, and by `rodlift.pvt.oil.dead_oil_viscosity`, in a message
+  that gives both points in cSt and names the likely causes (a viscosity in another
+  unit, or two values exchanged). Points that fall with the temperature give the same
+  numbers as before.
+- **`astm_d341` above the highest viscosity of its equation** (#212). The equation of
+  ASTM D341 is listed from 0.21 up to 2 × 10⁷ cSt (20 m²/s; ASTM D341-17, X1.4.2), and
+  only the lower end was reported. A result above 2 × 10⁷ cSt, to which the line through
+  two measured points leads far below their temperatures, now comes with a
+  `CorrelationRangeWarning`, and so does a measured point above it, when the fluid is
+  created and when it is evaluated. No number changes.
 
 ### Documentation
 
