@@ -81,6 +81,19 @@ mostra, método por método, como cada um foi conferido.
   valores trocados. Os pontos são comparados como viscosidades cinemáticas, em que a
   reta é traçada, de modo que duas viscosidades dinâmicas que caem menos do que a massa
   específica do óleo também são recusadas.
+- **Uma viscosidade medida fora de 100 °F.** O método `singh` traça a curva de
+  Puttagunta, Miadonye & Singh (1992) por uma viscosidade medida. A equação publicada
+  toma o ponto a 100 °F (310,93 K). Para um ponto em outra temperatura, rodlift resolve
+  a mesma equação para o ponto, o que não está na publicação, e avisa com um
+  `CorrelationRangeWarning`. Um ponto medido acima de 100 °F está sobre duas curvas da
+  equação, e rodlift toma a de menor viscosidade a 100 °F: é a que se junta à curva
+  única de um ponto a 100 °F ou abaixo. As curvas têm uma viscosidade máxima em cada
+  temperatura acima de 100 °F: 2 × 10⁸ cSt a 350 K, 397 cSt a 400 K e 12 cSt a 450 K.
+  Um ponto acima dela, ou um ponto com 0,135 cSt (1,35 × 10⁻⁷ m²/s) ou menos em
+  qualquer temperatura, não está sobre nenhuma curva e é recusado com
+  `InvalidInputError` quando o fluido é criado. A equação e as suas constantes vêm de
+  dois artigos posteriores que as reproduzem; o original não foi lido, de modo que uma
+  faixa que ele porventura estabeleça não é aplicada.
 - **Gás com N₂, CO₂ ou H₂S.** `gas_sg` é a densidade relativa de todo o gás produzido,
   com esses componentes. O modelo não acompanha a composição do gás: o gás livre tem as
   frações deles do gás produzido em qualquer pressão, e nunca é mais leve que o metano
