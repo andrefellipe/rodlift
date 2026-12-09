@@ -48,6 +48,10 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   `tests/crosscheck`. `uv run pytest` skips those tests and the job `crosscheck` runs
   them: run them yourself when you change such a method
   ([Tests](CONTRIBUTING.md#tests)).
+- A constant of a fluid property or of a flow correlation is held by a test: with the
+  constant 1 % off, a test that is not one against the reference data fails. When you add
+  or change one, `tests/mutation.py --only <module> --check` says whether that is so
+  ([Tests](CONTRIBUTING.md#tests)).
 - The public API is typed, documented with the unit of every parameter, and exported. A
   change to it is deliberate and updates `tests/public_api.json`
   ([Changing the public API](CONTRIBUTING.md#changing-the-public-api)).
