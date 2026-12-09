@@ -1399,6 +1399,74 @@ def _check_astm_points(
     _point_above_astm(in_cst[0], in_cst[1])
 
 
+_SINGH_SLOPE: Final = 0.28008
+_SINGH_INTERCEPT: Final = 1.618
+_SINGH_SHIFT: Final = 0.8696
+_SINGH_T_K: Final = 310.93
+"""Constants of the one-point equation: ``log10 ν = b (310.93/T)^S − 0.8696`` with
+``S = 0.28008 b + 1.618`` ([MiadonyeDOrsay2014]_, [Santos2021]_)."""
+
+_SINGH_NU_MIN: Final = 10.0**-_SINGH_SHIFT
+"""Kinematic viscosity, cSt, at and below which the equation has no curve (0.135 cSt)."""
+
+_SINGH_AT_100F: Final = 0.05
+"""How far from 310.93 K, in K, a measured point is still taken to be at 100 °F."""
+
+
+def _singh_highest(t1_k: float) -> float:
+    """Highest kinematic viscosity, cSt, that the equation reaches at ``t1_k`` above 100 °F.
+
+    The measured point gives ``ln b + (0.28008 b + 1.618) ln(310.93/T₁) = ln(log10 ν₁ +
+    0.8696)``. Above 310.93 K the left side has a largest value, at ``b = −1/(0.28008
+    ln(310.93/T₁))``. At or below 310.93 K it has none, and the result is infinite.
+    """
+    p1 = math.log(_SINGH_T_K / t1_k)
+    if p1 >= 0.0:
+        return math.inf
+    exponent = -math.exp(_SINGH_INTERCEPT * p1 - 1.0) / (_SINGH_SLOPE * p1) - _SINGH_SHIFT
+    return 10.0**exponent if exponent < 300.0 else math.inf
+
+
+def _refuse_beyond_singh(point: tuple[float, float], nu: FloatArray) -> None:
+    """Refuse a measured point whose kinematic viscosity ``nu``, cSt, the method cannot use.
+
+    At 0.135 cSt (``10^−0.8696``) and below, the logarithm of the equation has no value
+    at any temperature. For a point measured above 100 °F the curves of the equation
+    have a highest viscosity (:func:`_singh_highest`), and no curve passes through a
+    point above it.
+    """
+    thin = nu <= _SINGH_NU_MIN
+    if np.any(thin):
+        lowest = float(np.min(nu[thin]))
+        msg = (
+            f"the reference point at {point[0]:g} K has a kinematic viscosity of "
+            f"{lowest:.6g} cSt ({lowest * 1.0e-6:.6g} m²/s), not above 0.135 cSt "
+            "(1.35e-07 m²/s), where the one-point equation ends: the method 'singh' "
+            "cannot use it"
+        )
+        raise InvalidInputError(msg)
+    highest = _singh_highest(point[0])
+    thick = nu > highest
+    if np.any(thick):
+        worst = float(np.max(nu[thick]))
+        msg = (
+            f"the reference point at {point[0]:g} K has a kinematic viscosity of "
+            f"{worst:.6g} cSt ({worst * 1.0e-6:.6g} m²/s), above {highest:.6g} cSt, the "
+            "highest that a curve of the one-point equation reaches at that temperature "
+            "(a point measured above 100 °F has such a limit): the method 'singh' cannot "
+            "use it"
+        )
+        raise InvalidInputError(msg)
+
+
+def _check_singh_point(
+    reference: tuple[tuple[float, float], ...], api: float, kinematic: bool
+) -> None:
+    """Refuse the measured point of a fluid that the one-point method cannot use."""
+    sgo = 141.5 / (131.5 + api)
+    _refuse_beyond_singh(reference[0], _reference_cst(reference[0], sgo, kinematic))
+
+
 def _singh_kinematic(
     nu1: FloatArray,
     t1_c: FloatOrArray,
@@ -1408,25 +1476,46 @@ def _singh_kinematic(
 
     ``log10 ν = b (310.93/T)^S − 0.8696`` with ``S = 0.28008 b + 1.618`` and T in K, as
     reproduced in [MiadonyeDOrsay2014]_ and [Santos2021]_; for a measured point at
-    37.78 °C (100 °F), ``b = log10 ν₁ + 0.8696``. At any other temperature, ``b`` is
-    obtained by solving the same equation for the measured point (Newton iteration).
+    37.78 °C (100 °F), ``b = log10 ν₁ + 0.8696``.
+
+    A point at another temperature is not in the published form: ``b`` is then the
+    solution of the same equation for the measured point, which is said with a warning.
+    Below 100 °F there is one solution. Above it there are two, and the lower one is
+    taken: it is the one that joins the single solution as the temperature of the point
+    comes down to 100 °F. The point is one that the equation can follow
+    (:func:`_refuse_beyond_singh`).
+
+    The left side of the equation for ``b`` rises and is concave up to the solution, and
+    Newton's method from a point below the solution stays below it: no pass leaves the
+    values for which the logarithm exists.
     """
-    ss, is_, c = 0.28008, 1.618, 0.8696
-    tq = 310.93 / (t1_c + 273.15)
-    lnq = np.log(np.log10(nu1) + c)
-    p1 = np.log(tq)
-    b = np.full(np.broadcast(nu1, t1_c).shape, 0.6)
+    slope, intercept, shift = _SINGH_SLOPE, _SINGH_INTERCEPT, _SINGH_SHIFT
+    t1_k = t1_c + 273.15
+    if np.any(np.abs(t1_k - _SINGH_T_K) > _SINGH_AT_100F):
+        report(
+            "Singh dead-oil viscosity from a point that was not measured at 100 °F "
+            "(310.93 K): the published equation takes its point there, and for another "
+            "temperature the same equation is solved for the point",
+            CorrelationRangeWarning,
+        )
+    y = np.log10(nu1) + shift
+    p1 = np.log(_SINGH_T_K / t1_k)
+    lny = np.log(y)
+    # Below the solution: the equation at this value is lny + slope p1 (b - y) <= lny.
+    b = np.asarray(y * np.exp(-np.maximum(p1, 0.0) * (slope * y + intercept)))
     for _ in range(100):
-        fb = np.log(b) + ss * b * p1 + is_ * p1 - lnq
-        b_new = b - fb / (1.0 / b + ss * p1)
-        done = np.all(np.abs(b_new - b) <= 1e-12)
+        fb = np.log(b) + (slope * b + intercept) * p1 - lny
+        b_new = b - fb / (1.0 / b + slope * p1)
+        # Next to the highest viscosity of a hot point the two solutions meet, and the
+        # passes end on the rounding of the equation and not on the size of the step.
+        done = np.all((np.abs(b_new - b) <= 1e-12) | (np.abs(fb) <= 1e-15))
         b = b_new
         if done:
             break
     else:
         report("Singh viscosity iteration did not converge", ConvergenceWarning)
-    s = ss * b + is_
-    return np.asarray(10.0 ** (b * (310.93 / (t_c + 273.15)) ** s - c))
+    s = slope * b + intercept
+    return np.asarray(10.0 ** (b * (_SINGH_T_K / (t_c + 273.15)) ** s - shift))
 
 
 def _clamp_api(
@@ -1574,9 +1663,16 @@ def dead_oil_viscosity(
         * ``"glaso"`` – [Glaso1980]_.
         * ``"singh"`` – one-point kinematic-viscosity method of Puttagunta, Miadonye &
           Singh [Puttagunta1992]_ (equation and constants as reproduced in
-          [MiadonyeDOrsay2014]_ and [Santos2021]_). Requires ``reference`` with one point
-          (only the first is used); the published form takes the point at 100 °F, and a
-          point at another temperature is handled by solving the same equation for it.
+          [MiadonyeDOrsay2014]_ and [Santos2021]_; the original was not read). Requires
+          ``reference`` with one point (only the first is used). The published form
+          takes the point at 100 °F (310.93 K). For a point at another temperature the
+          same equation is solved for the point, which is not in the publication and is
+          said with a warning. A point measured above 100 °F lies on two curves of the
+          equation: the one with the lower viscosity at 100 °F is taken, which joins the
+          single curve of a point at 100 °F or below. The equation has no curve through
+          a point at or below 0.135 cSt, nor through a point measured above 100 °F with
+          more than the highest viscosity of its curves at that temperature (2 × 10⁸ cSt
+          at 350 K, 397 cSt at 400 K, 12 cSt at 450 K): such a point is refused.
     pour_point
         Oil pour point, K (``"egbogah_ng_pour_point"`` only).
     reference
@@ -1597,7 +1693,9 @@ def dead_oil_viscosity(
         API < 10; the value 11 °API is used instead. For Beggs-Robinson also outside
         the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K). For
         ``"astm_d341"`` where the result is below 0.21 cSt or above 2 × 10⁷ cSt, the
-        ends of its equation, and for a measured point above 2 × 10⁷ cSt.
+        ends of its equation, and for a measured point above 2 × 10⁷ cSt. For
+        ``"singh"`` with a point that was not measured at 100 °F (310.93 K, within
+        0.05 K).
 
     Raises
     ------
@@ -1605,6 +1703,8 @@ def dead_oil_viscosity(
         If required inputs are missing, or the temperature is not above the pour point.
         For ``"astm_d341"``, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
         or if the hotter of the two points is not the less viscous.
+        For ``"singh"``, if the measured point is not above 0.135 cSt (1.35 × 10⁻⁷ m²/s)
+        or, measured above 100 °F, is above the highest viscosity of the equation there.
     CorrelationDomainError
         For Beggs-Robinson, Egbogah-Ng and Glasø where they have no finite value: at
         and below 0 °F (255.37 K), and for the first two just above it. They are
@@ -1660,6 +1760,7 @@ def _dead_viscosity_field(
             _refuse_rising_astm(reference, *np.broadcast_arrays(nu1, nu2))
             nu = _astm_d341_interp(nu1, t1 + 459.67, nu2, t2 + 459.67, t + 459.67)
         else:
+            _refuse_beyond_singh(reference[0], nu1)
             nu = _singh_kinematic(nu1, (t1 - 32.0) / 1.8, (t - 32.0) / 1.8)
         return nu * sgo_t
     if method == "beal":
