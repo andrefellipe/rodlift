@@ -434,7 +434,9 @@ class BlackOil:
         hydrocarbons alone given with the fractions of the other components has their
         weight taken off twice (see
         :func:`rodlift.pvt.gas.pseudo_critical_properties`). It is said once, here, and
-        not at each evaluation.
+        not at each evaluation. Also if a point of ``viscosity_reference`` is above
+        2 × 10⁷ cSt (20 m²/s) with the method ``"astm_d341"``, the highest viscosity of
+        its equation: here, and at each evaluation.
     RodliftWarning
         If the Rs of ``pvt_table`` at its bubble point and ``gor`` differ by more than
         1 %.

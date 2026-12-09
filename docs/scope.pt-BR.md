@@ -66,6 +66,14 @@ mostra, método por método, como cada um foi conferido.
   deles passa abaixo de 0,21 cSt. O resultado é então o da equação no seu fim, que quase
   não cai mais com a temperatura (tende a 0,2062 cSt), e vem com um
   `CorrelationRangeWarning`.
+- **Viscosidades medidas de um óleo que quase não escoa.** A mesma equação é listada
+  até 2 × 10⁷ cSt (20 m²/s). Ela tem valor acima disso, e a reta do `astm_d341` é
+  seguida até lá: um resultado acima de 2 × 10⁷ cSt vem com um
+  `CorrelationRangeWarning`, e um ponto medido acima disso também, quando o fluido é
+  criado e a cada avaliação. A reta chega a esses valores muito abaixo das temperaturas
+  dos pontos (10.000 cSt a 300 K e 200 cSt a 350 K dão 4,9 × 10⁷ cSt a 250 K), onde um
+  óleo pode estar abaixo do seu ponto de fluidez, do qual o método nada sabe. As
+  temperaturas das cartas da norma não são um limite à parte aqui.
 - **Viscosidades medidas que não caem com a temperatura.** Dois pontos medidos em que o
   mais quente não é o menos viscoso são recusados com `InvalidInputError` pelo
   `astm_d341`, quando o fluido é criado: a reta deles subiria com a temperatura, ou
