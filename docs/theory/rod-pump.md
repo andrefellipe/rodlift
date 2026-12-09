@@ -1,0 +1,325 @@
+# Rod string and pump
+
+This page states the model behind [`simulate`](../api/rodpump.md): the wave equation of
+the rod string, its grid, the pump at its lower end, the damping, and the accuracy of
+the result. The polished-rod motion at its upper end, and the torque that the loads put
+on the gearbox, are in [Pumping unit and torque](pumping-unit.md).
+
+## The wave equation
+
+A sucker-rod string is long and thin, and a load put on one end travels along it as a
+stress wave at the speed of sound in steel, in a time that is not short against the
+pumping cycle. Gibbs (1963) modelled it with the damped wave equation in one dimension.
+With the displacement $u(x, t)$ of the rod at the position $x$ along the string,
+
+$$\rho A\,\frac{\partial^2 u}{\partial t^2}
+  = \frac{\partial}{\partial x}\!\left(E A\,\frac{\partial u}{\partial x}\right) -
+  c\,\rho A\,\frac{\partial u}{\partial t} ,$$
+
+where $\rho$ and $E$ are the density and the elastic modulus of the rods, $A$ their
+cross-section, which changes from one rod section to the next, and $c$ a damping
+coefficient ([below](#damping)). Stress waves travel at $a = \sqrt{E/\rho}$. The axial
+load is $F = E A\,\partial u/\partial x$.
+
+**What is solved.** The equation has no weight and no fluid pressure in it. They are in
+the string at rest, with the travelling valve open: at a point, the load at rest is the
+weight of the rods below it, less the discharge pressure of the pump on the lower end of
+the string and the pressure of the fluid in the tubing on each shoulder where the
+diameter changes. The pressures are gauge, as a load cell at the surface reads them. The
+wave equation is solved for the departure from that state, and the two are added. The
+loads of the result are therefore the true axial loads in the rods, buoyancy included.
+
+## The grid
+
+The equation is solved with the explicit central-difference scheme on a staggered grid.
+The string is divided into $M$ equal cells of length $\Delta x = L/M$. The velocities
+$v_j$ are kept at the nodes $j = 0 \ldots M$ (the plunger is node 0 and the polished rod
+node $M$) at the half time levels, and the loads $F_k$ in the cells $k = 0 \ldots M-1$
+at the whole time levels. One time step $\Delta t$ is
+
+$$m_j\,\frac{v_j^{+} - v_j^{-}}{\Delta t} + d_j\,\frac{v_j^{+} + v_j^{-}}{2}
+  = F_j - F_{j-1}, \qquad
+  F_k^{+} = F_k + \frac{\Delta t}{S_k}\left(v_{k+1}^{+} - v_k^{+}\right) ,$$
+
+the first for the nodes inside the string and the second for every cell.
+
+A change of rod diameter need not fall on a node. A cell can hold parts of several
+sections, and its compliance, the mass of a node and its damping are integrals over
+them, with the linear shape function $\varphi_j$ of the node:
+
+$$S_k = \int_{cell} \frac{dx}{E A}, \qquad
+  m_j = \int \rho A\,\varphi_j\,dx, \qquad
+  d_j = \int c\,\rho A\,\varphi_j\,dx .$$
+
+The mass and the static stretch of every section are then exact whatever its length, a
+few metres of sinker bars included.
+
+**Stability and the number of cells.** The scheme is stable while the Courant number
+$a\,\Delta t/\Delta x$ does not exceed 1, and close to 1 it carries a stress wave with
+hardly any numerical dispersion. So the time step is chosen first, as the period over
+the number of points of a card, and the string gets the most cells that the limit
+allows, $M = \lfloor L/(a\,\Delta t) \rfloor$. With the integrals above, the limit holds
+for sections of any length: the largest natural frequency $\omega$ of a cell of length
+$h$ satisfies $\omega^2 \le 4a^2/h^2$, and the scheme is stable for
+$\omega\,\Delta t \le 2$.
+
+**The default grid** is the smallest number of points per cycle that gives a time step
+of at most 5 ms, at least 8 cells and at least 200 points
+([`default_points_per_cycle`](../api/rodpump.md)).
+
+## The polished rod
+
+The upper node follows the motion of the pumping unit: its velocity over a step is the
+difference of two polished-rod positions over $\Delta t$. The polished-rod load is the
+load of the top cell plus the force that accelerates, and damps, the half cell above its
+centre, with the acceleration and the velocity of the polished rod from three of its
+positions.
+
+## The pump
+
+### The chamber
+
+The lower node is the plunger: half a cell, pulled up by the load of the first cell and
+down by the fluid load
+
+$$F_f = (p_d - p_b)\,A_p ,$$
+
+with the discharge pressure $p_d$ above the plunger, the pressure $p_b$ in the chamber
+between the two valves, and the plunger area $A_p$. The fluid of the chamber changes
+only through an open valve, and at every step the chamber is in one of three states:
+
+1. **Travelling valve open.** The fluid would not fit in the chamber at the discharge
+   pressure. $p_b = p_d$, and the fluid that does not fit leaves through the plunger.
+2. **Standing valve open.** The fluid would not fill the chamber at the intake pressure
+   $p_i$. $p_b = p_i$, and fluid comes in from the well.
+3. **Both valves closed.** The chamber holds a fixed mass, and $p_b$ is the pressure at
+   which that mass fills it.
+
+The equation of motion of the plunger has one solution among the three, which is found
+in closed form at every step; there is no iteration.
+
+The length of the chamber follows the plunger and, when the tubing is not anchored, the
+stretch of the tubing, which shortens as the rods take the fluid load from it: by
+$(p_d - p_b)\,A_p\,L/(E_t A_t)$, with the modulus and the steel area of the tubing.
+
+### The fluid between the valves
+
+While both valves are closed the fluid keeps the composition that it had at the intake:
+in the fraction of a second that its compression or its expansion lasts, no gas goes
+into or out of solution (Takacs 2015, Sec. 6.4). Its free gas follows the gas law at
+the temperature of the pump, and the oil and the water their compressibilities. Per
+volume of stock-tank liquid, the volume of the fluid at a pressure $p$ is
+
+$$v(p) = (1 - f_w)\,B_o \exp\!\left(-\int_{p_i}^{p} c_o\,dp\right) +
+       f_w\,B_w\,e^{-c_w (p - p_i)} + G\,B_g(p) ,$$
+
+with the volume factors $B_o$ and $B_w$ and the free gas $G$ (standard volume per volume
+of stock-tank liquid, after the gas that a downhole separator sends up the casing) of
+the intake, the water cut $f_w$, and the compressibility of the oil of the
+[fluid model](fluid-properties.md#undersaturated-oil). It is the volume of a fixed mass
+as a function of the pressure alone, so a chamber that follows it conserves mass.
+
+The function is tabulated once for a run, at 257 pressures of equal ratio between the
+intake and the discharge pressure, and taken as linear between them, which is within
+0.002 % of it for the gassiest fluids tested.
+
+**What this gives.** With free gas, part of the downstroke compresses the fluid before
+the travelling valve opens, and part of the upstroke expands what was left between the
+valves before the standing valve opens: the pump takes in fluid over its *effective*
+stroke only. If the fluid can be compressed and expanded over the whole stroke without
+reaching either pressure, no valve opens: the pump is gas-locked (`"not_pumping"`). The
+liquid rate of the result is the liquid of the fluid that comes in through the standing
+valve in a cycle, over the period.
+
+### The fluid load in time
+
+The fluid load enters the equation of motion of the plunger implicitly, as a weighted
+mean of its values one step ahead, now, and one and two steps back, with the weights
+8/27, 12/27, 6/27 and 1/27. The mean is centred on the current time and of second order,
+and the time step is not limited by the stiffness of a chamber full of liquid, which
+holds the plunger all but still while the rods take up the load. With these weights an
+error in that force is halved at every step. The symmetric weights 1/4, 1/2, 1/4 are
+stable too, but leave such an error alternating in sign and growing.
+
+### The plunger at the standing valve
+
+The contact of the plunger and the standing valve is not modelled. A plunger that
+reaches the valve is taken to pass it, and the run is that of the same pump with that
+much more spacing between the valves. The result has the status `"pump_tagging"`, the
+distance, and no rate for the pump as it is spaced.
+
+## Damping
+
+The coefficient $c$ is the sum of two parts.
+
+**Gibbs' coefficient** (Gibbs 1963) stands for all the losses along the string with one
+dimensionless factor $\nu$:
+
+$$c_G = \frac{\pi\,a\,\nu}{2\,L} .$$
+
+**The fluid between rods and tubing**, after Lea (1991): the laminar flow of a
+Newtonian fluid of viscosity $\mu$ in the annulus between a moving rod and the tubing,
+with the flow that the pressure drives. With the radius of the rod $r$, the inside
+radius of the tubing $t$, $\ell = \ln(r/t)$, the areas of the rod $A_r$, of the annulus
+$A_a$ and of the plunger $A_p$, and $s = \mu\,\pi\,(2r)/(\rho A_r)$,
+
+$$k_1 = \frac{a_1 - b_1}{r\,\ell\,a_1}, \quad
+  a_1 = (t^4 - r^4)\,\ell + (t^2 - r^2)^2, \quad
+  b_1 = \left(2 r^2 \ell + t^2 - r^2\right)^2, \qquad
+  k_2 = \frac{2\,(t^2 - r^2)\left(2 r^2 \ell + t^2 - r^2\right)}{r\,a_1} ,$$
+
+$$c_{up} = c_G + \max\!\left[0,\; -s\left(k_1 - k_2\,\frac{A_p - A_r}{A_a}\right)\right],
+  \qquad
+  c_{down} = c_G + \max\!\left[0,\; -s\left(k_1 + k_2\,\frac{A_r}{A_a}\right)\right] .$$
+
+The two differ because the plunger lifts the fluid column on the upstroke only. What
+sets them apart in the simulator is the travelling valve, not the direction of the
+plunger: closed, the plunger carries the column, which moves with it ($c_{up}$, also
+while the fluid of the pump is compressed on the way down); open, the rods move through
+fluid that only they displace ($c_{down}$).
+
+Lea presents his model as an alternative to Gibbs' coefficient. rodlift adds the two, so
+that Gibbs' factor stands for the losses that are not viscous, and a viscosity of zero
+gives Gibbs' damping alone. Lea notes that his upstroke coefficient can be negative, for
+a fluid column lifted faster than the rods; the annulus term is then zero, so that the
+coefficient never falls below Gibbs' and varies continuously with the viscosity.
+
+## The cycle that repeats
+
+A run starts from the string at rest and goes on until its cycle repeats. After each
+cycle the change is measured: of the surface loads against their range, and of the
+effective plunger stroke and the smallest valve spacing against the polished-rod stroke.
+The run stops when two conditions hold with the tolerance $10^{-3}$:
+
+- the last cycle changed by no more than the tolerance;
+- so would all the cycles to come together, if the changes went on shrinking as slowly
+  as at their slowest in the last five cycles: $\delta\,r/(1 - r)$, with the last change
+  $\delta$ and the largest ratio $r$ of a change to the one before it.
+
+The second condition keeps a slowly drifting run going. A pump with much free gas close
+to tagging can change by a part in a thousand per cycle for a hundred cycles and end a
+tenth of its stroke away from where it was. A run that has not settled in 100 cycles
+ends with a `ConvergenceWarning`.
+
+## Accuracy
+
+The scheme is of second order where the solution is smooth. At the sharp corners that
+the valves put on the loads the error falls in proportion to the time step. With the
+default grid the peak and the minimum polished-rod loads are typically within a few
+tenths of a percent of their values on a much finer grid (up to 1 % on the minimum load
+in the wells tested), and the plunger stroke within a hundredth of a percent. To check a
+result, double the points per cycle: the error is roughly proportional to the time step,
+and the run time to the number of steps.
+
+That is the error of the numerical method. Against a measured card, the model has what
+it leaves out ([below](#what-the-model-does-not-do)) and its inputs, of which the
+damping factor is the least known.
+
+## The model in code
+
+```python
+import numpy as np
+
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import (
+    Pump, RodSection, RodString, SurfaceMotion, Tubing, default_points_per_cycle, simulate,
+)
+
+IN = 0.0254
+rods = RodString(
+    (
+        RodSection(length=600.0, diameter=0.875 * IN),
+        RodSection(length=700.0, diameter=0.75 * IN),
+    ),
+    polished_rod_diameter=1.25 * IN,
+)
+tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
+pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
+motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+
+# The grid: the time step first, then the most cells within the stability limit.
+a = rods.sound_speed
+dt = motion.period / default_points_per_cycle(rods, motion)
+cells = int(rods.length / (a * dt))
+a                                              # speed of sound in the rods, m/s (about 5133)
+dt                                             # time step, s (about 0.005)
+cells                                          # (about 50)
+a * dt / (rods.length / cells)                 # Courant number (about 0.99)
+
+result = simulate(
+    rods, tubing, pump, motion, fluid,
+    intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+    pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+)
+
+# The pump card spans the fluid load, (p_d - p_i) A_p.
+fluid_load = (result.discharge_pressure - 1.5e6) * pump.area
+np.ptp(result.pump_load) / fluid_load          # (about 1.000)
+
+
+def work(position, load):
+    """Work of one cycle, J: the area of a card."""
+    x, f = np.append(position, position[0]), np.append(load, load[0])
+    return float(np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(x)))
+
+
+# The damping takes the difference between the work at the surface and at the pump.
+work(result.pump_position, result.pump_load) / work(result.surface_position, result.surface_load)  # (about 0.84)
+```
+
+## Related calculations
+
+- **The pump card from a measured surface card** ([`diagnose`](../api/rodpump.md)). The
+  measured position and load are the two boundary conditions at the top of the same
+  wave equation, which is solved downwards: by the finite differences of Everitt and
+  Jennings (1992), or by the Fourier series of Gibbs and Neely (1966). Both amplify the
+  short waves of the position, which in a measured card are noise, so only its first 20
+  harmonics are used.
+- **Plunger slippage** ([`plunger_slippage`](../api/rodpump.md)). By default the
+  equation of Patterson et al. (2007), fitted to tests with water, in bbl/d with the
+  diameter $D$, the diametral clearance $C$ and the length of the plunger $L$ in inches,
+  the pressure difference in psi, the viscosity in cP and $N$ strokes per minute:
+  $q = 453\,(1 + 0.14\,N)\,D\,\Delta p\,C^{1.52}/(\mu L)$.
+- **The intake pressure from a fluid level** ([`rodpump`](../api/rodpump.md)): the
+  casinghead pressure plus the gas column and the gassy liquid column of the annulus,
+  the latter after Hasan, Kabir and Rahman (1988).
+
+## What the model does not do
+
+- **The well is vertical, and the rods do not touch the tubing.** There is no Coulomb
+  friction between rods and tubing, which matters in deviated wells.
+- **The pump has no friction and no pressure loss through its valves**, and the plunger
+  does not leak in `simulate` (slippage is a calculation of its own, which
+  [`rod_pump_operating_point`](../api/nodal.md) takes off the rate).
+- **The pressure above the plunger does not change during the cycle.** The fluid in the
+  tubing is not a second wave equation: its inertia and its own pressure waves are left
+  out, and its part in the damping is Lea's term.
+- **The crank turns at a constant speed.** The motor slip and the inertia of the unit do
+  not change the polished-rod motion.
+- **The fluid in the chamber is uniform**, and no gas dissolves while the valves are
+  closed.
+
+[Scope and limitations](../scope.md) says what each of these means in practice.
+
+## References
+
+- Everitt, T.A. and Jennings, J.W. (1992). "An improved finite-difference calculation of
+  downhole dynamometer cards for sucker-rod pumps." *SPE Production Engineering*, 7(1),
+  121-127.
+- Gibbs, S.G. (1963). "Predicting the behavior of sucker-rod pumping systems."
+  *J. Pet. Technol.*, 15(7), 769-778.
+- Gibbs, S.G. and Neely, A.B. (1966). "Computer diagnosis of down-hole conditions in
+  sucker rod pumping wells." *J. Pet. Technol.*, 18(1), 91-98.
+- Hasan, A.R., Kabir, C.S. and Rahman, R. (1988). "Predicting liquid gradient in a
+  pumping-well annulus." *SPE Production Engineering*, 3(1), 113-120.
+- Lea, J.F. (1991). "Modeling forces on a beam-pump system during pumping of highly
+  viscous crude." *SPE Production Engineering*, 6(4), 420-426.
+- Patterson, J.C., Chambliss, K., Rowlan, L. and Curfew, J. (2007). "Progress report #4
+  on 'Fluid slippage in down-hole rod-drawn oil well pumps'." *Proc. 54th Southwestern
+  Petroleum Short Course*, 45-59.
+- Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional Publishing,
+  Waltham, MA.
+
+Doty and Schmidt (1983, "An improved model for sucker rod pumping", *SPE J.*, 23(1),
+33-41) describe a related formulation, by the method of characteristics.

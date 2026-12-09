@@ -417,5 +417,7 @@ from the well test to a checked pump, rod string and pumping unit.
 
 The equations behind the calculations of this page, with their assumptions and the
 accuracy of the numerical methods, are in the theory pages:
-[fluid properties](theory/fluid-properties.md) and
-[pressure gradient and traverse](theory/pressure-gradient.md).
+[fluid properties](theory/fluid-properties.md),
+[pressure gradient and traverse](theory/pressure-gradient.md),
+[rod string and pump](theory/rod-pump.md) and
+[pumping unit and torque](theory/pumping-unit.md).
