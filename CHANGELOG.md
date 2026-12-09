@@ -96,6 +96,14 @@ All notable changes to this project are documented here. The format follows
     *Scope and limitations* says what each method does at each end, how often the ends
     were met in 200 wells and 200 level lines, and which charts are still extended
     with nothing said (the holdup curve of Lockhart & Martinelli and Chawla's charts).
+- **Measured viscosities that rise with the temperature** (#213). The method
+  `astm_d341` followed two measured points of which the hotter was the more viscous, and
+  returned an oil that thickens as it is heated, with no error and no warning. Such
+  points, and two points of equal viscosity, are now refused with `InvalidInputError`
+  when the fluid is created, and by `rodlift.pvt.oil.dead_oil_viscosity`, in a message
+  that gives both points in cSt and names the likely causes (a viscosity in another
+  unit, or two values exchanged). Points that fall with the temperature give the same
+  numbers as before.
 - **A traverse that never returned** (#215). `pressure_traverse` did not return when the
   flow could not go on within the last 2 × 10⁻⁸ of the pipe length before the end of a
   pipe section, as in a last section of that length with a much smaller diameter: the
