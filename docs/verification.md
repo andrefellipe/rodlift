@@ -87,6 +87,45 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | Oil–water slip `mukhopadhyay` | ✅ | Mukherjee, Beggs & Brill (1981), the journal version of the thesis: Eqs. 18 and 20 (one exponent corrected to it) and the Froude number; the viscosity used in its Reynolds number is not yet confirmed (a page of the available copy is missing) |
 | Oil–water slip `guzhov_litvinov` | ⚙️ | Original not obtained (a Russian journal article, whose bibliographic record and abstract were checked); constants from the reference implementation only. The default `no_slip` needs no source |
 
+### Fluid properties beside McCain (1990)
+
+McCain's *The Properties of Petroleum Fluids* (2nd ed., 1990) gives in its Appendix B the
+equations behind its charts, and many are correlations that rodlift has. Each was written
+as the book prints it and evaluated beside rodlift, with eight worked examples of the book
+(`tests/pvt/test_mccain_1990.py`). Where the two are the same equation they agree to the
+rounding of the arithmetic. Where they are not, the difference is given here, and nothing
+in rodlift was changed for it.
+
+| Property | McCain (1990) | rodlift beside it |
+|---|---|---|
+| z-factor, Dranchuk & Abou-Kassem | Eqs. B-10, B-11 (p. 510); Example 6-3 | The same equation and constants: the z-factor is its root to 10⁻⁹ over 0.2 ≤ ppr < 30, 1.0 < Tpr ≤ 3.0. At the state of the example it gives 0.856 for the 0.855 read from the chart |
+| Range of that equation | p. 510 | The book adds "ppr < 1.0 for 0.7 < Tpr < 1.0". rodlift warns for every Tpr at or below 1.0, and returns the root of the equation there too |
+| Pseudo-critical properties of a gas | Eqs. B-15, B-16 (p. 512), of Sutton; Example 6-3 | rodlift has Standing's curves. For the gas of gravity 0.818 of the example: 664 psia and 425 °R for 647 and 406, and with them z = 0.823 for 0.855 (−3.8 %) |
+| Adjustment for CO₂ and H₂S, Wichert & Aziz | Eqs. 3-44, 3-45, B-17; Example 3-12 | The same, to the rounding of the arithmetic. Eq. B-17 gives 19.94 °R for the 19.9 of the example |
+| Gas viscosity, Lee et al. | Eqs. B-26 to B-29 (pp. 514–515); Example 6-11 | Other constants (below). rodlift is 6.9 % below to 1.9 % above the equations of the book, 2.4 % away on average, for gravities of 0.55 to 1.0, 100 to 340 °F and 14.7 to 8,000 psia. In the example (0.0182 cp from two charts) the book's equations give 0.0183 and rodlift 0.0180 |
+| Bubble point, Standing | Eqs. B-37, B-38 (p. 519) | The same, to 10⁻¹² |
+| Oil formation volume factor, Standing | Eqs. B-47, B-48 (p. 522) | Another form of the equation (below): rodlift is 0.04 to 0.74 % above it |
+| Oil compressibility, Vazquez & Beggs | Eq. B-49 (p. 522) | The same, to 10⁻¹² |
+| Dead-oil viscosity, `egbogah_ng` | Eq. B-53 (p. 523) | The same, to 10⁻¹², from 10 °API up. Below 10 °API rodlift takes 11 °API with a warning (197 cp at 8 °API and 150 °F, where the equation gives 538 cp); the book gives the data of the equation as 5 to 58 °API |
+| Viscosity of an oil with gas, Beggs & Robinson | Eqs. B-54 to B-56 (pp. 523–524) | The same, to 10⁻¹² |
+| Viscosity above the bubble point, Vazquez & Beggs | Eqs. B-57, B-58 (p. 524) | The book writes the power with e and rounds two constants: 1.2 × 10⁻⁴ at most |
+| Water formation volume factor | Eqs. B-62, B-63 (p. 525); Example 16-5 | rodlift has Gould's equation: 1.013 for the 1.022 of the example (−0.9 %), and from 1.05 % below to 0.45 % above the equations of the book over 100 to 300 °F and 1,000 to 5,000 psia |
+| Brine density and the solids of a water | Eq. B-64 (p. 525); Examples 16-6, 16-7 | rodlift goes from the gravity to the solids with one constant, 0.66: 7.02 % for the brine of the examples, which has 6.8 %. For the density of Eq. B-64 it finds 4.7 % more solids at 5 %, and 2.4 % less at 25 % |
+| Methane in pure water | Eqs. B-65 to B-68 (p. 526); Example 16-8 | rodlift has the chart as a table. Its 64 points from 1,000 psia up are 9.5 % below to 10.1 % above the equations, which fit the chart "to within five percent"; 2.9 % away on average, and 50 within 5 %. In the example: 16.1 scf/STB for 15.7 |
+| Correction of that solubility for solids | Eq. B-69 (p. 526); Example 16-8 | Within 0.6 % of the equation at 70, 100, 200 and 250 °F with 30 % of solids, and 4.0 % above it at 150 °F (0.260 for 0.250). In the example: a ratio of 0.733 for 0.74, and 11.8 scf/STB for 11.6 |
+| Water viscosity | Example 16-11 (p. 458) | 0.467 cp for the brine of the example at 165 °F: 6 % above its 0.44 cp at atmospheric pressure, and 5 % below its 0.49 cp at 3,176 psia, since rodlift has no effect of pressure |
+
+Two of these are equations with the same name and other numbers:
+
+- **Lee, Gonzalez & Eakin.** The book prints `K = (9.379 + 0.01607 M) T^1.5 / (209.2 +
+  19.26 M + T)`, `X = 3.448 + 986.4/T + 0.01009 M` and `Y = 2.447 − 0.2224 X`. rodlift has
+  `(9.4 + 0.02 M) T^1.5 / (209 + 19 M + T)`, `3.5 + 986/T + 0.01 M` and `2.4 − 0.2 X`, as
+  Brill & Beggs (1991) and Brill & Mukherjee (1999) print them. All three name the paper
+  of 1966, which was not read.
+- **Standing's oil formation volume factor.** The book prints `0.9759 + 12 × 10⁻⁵ F^1.2`,
+  as Brill & Mukherjee (1999, Eq. B-15) do. rodlift has `0.972 + 0.000147 F^1.175`, the
+  form of Brill & Beggs (1991), with the same `F`.
+
 ### Wells and rod pump
 
 | Item | Evidence | Checked against |
