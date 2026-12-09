@@ -1,0 +1,107 @@
+name: Mutation
+
+# Every constant of rodlift.pvt and rodlift.flow.correlations is changed by 10 % and by
+# 1 %, and the tests are asked whether they notice (tests/mutation.py; *Tests* in
+# CONTRIBUTING.md). It is hours of work, so it is not part of every pull request: it runs
+# once a week, on request, and in a pull request that changes the tool, the record or this
+# file.
+#
+# The job `record` fails when a constant is held less well than tests/mutation_record.json
+# says: a new constant that no test holds, or a test that was loosened. Its summary names
+# the constants, and its artifact has the verdict on every constant. A failure of the
+# weekly run is a finding and not a broken pull request: it gets an issue. GitHub sends the
+# notice of a failed scheduled run to whoever created this file or last changed the
+# schedule below, and switches the schedule off when the repository has had no activity
+# for 60 days.
+#
+# The weekly run and that of a pull request look only for what got worse: a change that the
+# record says no test notices is not tried again (--trust-record), which leaves a part of
+# the work. A run on request (workflow_dispatch) tries every change, and so also shows what
+# the tests have come to hold since the record was written: its artifact is what the
+# record is then written from.
+
+on:
+  schedule:
+    - cron: "43 4 * * 6"  # Saturdays, 04:43 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/mutation.yml
+      - tests/mutation.py
+      - tests/mutation_contexts.py
+      - tests/mutation_record.json
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TRUST: ${{ github.event_name != 'workflow_dispatch' && '--trust-record' || '' }}
+
+jobs:
+  # The constants in four parts, each on a machine of its own. A part takes every fourth
+  # constant, so the four take about the same time.
+  constants:
+    name: constants (part ${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          # The newest uv that this release of the action knows, not that of the day.
+          version: "latest-known"
+          python-version: "3.12"
+      # The versions of the lock file, with the packages of the cross-checks: a constant
+      # that only a comparison with another package holds counts as held.
+      - run: uv sync --locked --no-default-groups --group test --group crosscheck
+      - run: >-
+          uv run --no-sync python tests/mutation.py ${TRUST:+"$TRUST"}
+          --part "$PART/4" --details "part-$PART.json"
+        env:
+          PART: ${{ matrix.part }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: mutation-part-${{ matrix.part }}
+          path: part-${{ matrix.part }}.json
+          if-no-files-found: error
+
+  record:
+    name: record
+    needs: constants
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          # The newest uv that this release of the action knows, not that of the day.
+          version: "latest-known"
+          python-version: "3.12"
+      - run: uv sync --locked --no-default-groups --group test
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: mutation-part-*
+          path: parts
+          merge-multiple: true
+      - run: >-
+          uv run --no-sync python tests/mutation.py ${TRUST:+"$TRUST"} --from parts/part-*.json
+          --check --summary "$GITHUB_STEP_SUMMARY" --details mutation.json
+      # The verdict on every constant, with the first test that failed. To write the record
+      # from it: `uv run python tests/mutation.py --from mutation.json --update`.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: mutation
+          path: mutation.json
