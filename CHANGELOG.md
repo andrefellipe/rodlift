@@ -99,15 +99,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
-- **Project policies** (#103). `SUPPORT.md` says where to ask, what helps and what to
-  expect from a project with one maintainer; `GOVERNANCE.md` says who decides and how.
-  *Scope and limitations* has a section *Supported versions*: Python 3.11 to 3.15 and
-  NumPy from 1.26, when a version is dropped, and that a minimum is raised only in a
-  minor release, listed under *Changed*. The contributing guide says how pull requests
-  are reviewed and merged (with a merge commit, not squashed, as has been the practice)
-  and adds `test/` and `refactor/` to the kinds of branch. The roadmap of the README
-  and of the home page points at the milestones. `CODE_OF_CONDUCT.md` holds the
-  Contributor Covenant 2.1 in full, with the e-mail address for reports.
+- **API reference: a page for each module, tables of contents, and citations that are
+  links** (#95, #156). `rodlift.rodpump` was one page with eleven modules and a hundred
+  headings; each module of the rod pump, of the traverses and of the flow correlations
+  now has a page of its own, listed with one line each on an overview page, and
+  `rodlift.flow.single_phase`, which had none, has one. Every module and class begins
+  with a table of its classes and functions. A citation such as `[BrillMukherjee1999]`
+  is now a link to its reference, and the references are a list: before, 34 citations
+  on eleven pages had lost their underscore and set the text after them in italics.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
@@ -241,6 +240,15 @@ All notable changes to this project are documented here. The format follows
   forms (0.7 % apart at most); the pseudo-critical properties of a gas (Standing's curves
   here, Sutton's in the book); and the properties of water, which rodlift takes from
   charts and from Gould's equation. No number changes.
+- **Project policies** (#103). `SUPPORT.md` says where to ask, what helps and what to
+  expect from a project with one maintainer; `GOVERNANCE.md` says who decides and how.
+  *Scope and limitations* has a section *Supported versions*: Python 3.11 to 3.15 and
+  NumPy from 1.26, when a version is dropped, and that a minimum is raised only in a
+  minor release, listed under *Changed*. The contributing guide says how pull requests
+  are reviewed and merged (with a merge commit, not squashed, as has been the practice)
+  and adds `test/` and `refactor/` to the kinds of branch. The roadmap of the README
+  and of the home page points at the milestones. `CODE_OF_CONDUCT.md` holds the
+  Contributor Covenant 2.1 in full, with the e-mail address for reports.
 
 ### Internal
 
