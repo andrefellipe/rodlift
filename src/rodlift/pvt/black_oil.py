@@ -404,7 +404,8 @@ class BlackOil:
         (see :func:`rodlift.pvt.oil.dead_oil_viscosity`). The method is chosen in
         ``correlations``; measured points are refused with a method that would not use
         them, so that they are never ignored silently, and ``"astm_d341"`` refuses a
-        point below 0.21 cSt (2.1 × 10⁻⁷ m²/s), where its equation ends.
+        point below 0.21 cSt (2.1 × 10⁻⁷ m²/s), where its equation ends, and two points
+        of which the hotter is not the less viscous.
     viscosity_reference_kinematic
         Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
     pvt_table
@@ -421,8 +422,9 @@ class BlackOil:
         (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``); or if
         ``viscosity_reference`` or ``pour_point`` does not match the dead-oil viscosity
         method of ``correlations`` (missing where the method needs it, or given where
-        the method would not use it); or if a point of ``viscosity_reference`` is below
-        0.21 cSt (2.1 × 10⁻⁷ m²/s) with the method ``"astm_d341"``.
+        the method would not use it); or, with the method ``"astm_d341"``, if a point
+        of ``viscosity_reference`` is below 0.21 cSt (2.1 × 10⁻⁷ m²/s) or the hotter of
+        its two points is not the less viscous.
 
     Warns
     -----

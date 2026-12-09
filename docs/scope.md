@@ -63,6 +63,13 @@ each one has been checked.
   their line passes below 0.21 cSt. The result is then that of the equation at its end,
   which hardly falls with the temperature any more (it tends to 0.2062 cSt), and comes
   with a `CorrelationRangeWarning`.
+- **Measured viscosities that do not fall with the temperature.** Two measured points
+  of which the hotter is not the less viscous are refused with `InvalidInputError` by
+  `astm_d341`, when the fluid is created: their line would rise with the temperature,
+  or be level, and the likely cause is a viscosity in another unit or two values
+  exchanged. The points are compared as kinematic viscosities, in which the line is
+  drawn, so that two dynamic viscosities that fall by less than the density of the oil
+  does are refused too.
 - **Gas with N₂, CO₂ or H₂S.** `gas_sg` is the gravity of the whole produced gas, with
   these components. The model does not follow the composition of the gas: the free gas
   has the produced gas's fractions of them at every pressure, and is never lighter than
