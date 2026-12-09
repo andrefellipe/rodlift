@@ -42,6 +42,7 @@ PUBLISHED = {
     "aziz_govier_fogarasi": ("4.5", FlowRegime.SLUG, 0.639, 0.232),
     "chierici": ("4.6", FlowRegime.SLUG, 0.642, 0.233),
     "beggs_brill_palmer": ("4.7", None, 0.530, 0.203),
+    "mukherjee_brill": ("4.8", FlowRegime.SLUG, 0.560, 0.209),
 }
 
 
