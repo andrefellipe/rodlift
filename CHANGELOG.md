@@ -99,18 +99,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
-- **Theory pages: fluid properties, and pressure gradient and traverse** (#92). Two
-  pages state the equations that the library computes, with their sources, their
-  assumptions, the numerical methods and their accuracy. *Fluid properties*: the
-  black-oil model, the pseudo-critical properties and the compressibility factor of the
-  gas with the way its equation is solved, the oil below and above the bubble point, the
-  balance that gives the gravity of the free and of the dissolved gas, the water and the
-  liquid of oil and water. *Pressure gradient and traverse*: the local flow from the
-  rates and the fluid, the three parts of the gradient, the friction factor, the
-  temperature models, how a segment is solved, how the traverse chooses its steps from
-  an error estimate, and where it stops. Each page checks some of its equations against
-  a result in code, and says what the model does not do. The formulas are now rendered:
-  the site loaded KaTeX and never called it.
+- **API reference: a page for each module, tables of contents, and citations that are
+  links** (#95, #156). `rodlift.rodpump` was one page with eleven modules and a hundred
+  headings; each module of the rod pump, of the traverses and of the flow correlations
+  now has a page of its own, listed with one line each on an overview page, and
+  `rodlift.flow.single_phase`, which had none, has one. Every module and class begins
+  with a table of its classes and functions. A citation such as `[BrillMukherjee1999]`
+  is now a link to its reference, and the references are a list: before, 34 citations
+  on eleven pages had lost their underscore and set the text after them in italics.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
@@ -244,6 +240,18 @@ All notable changes to this project are documented here. The format follows
   forms (0.7 % apart at most); the pseudo-critical properties of a gas (Standing's curves
   here, Sutton's in the book); and the properties of water, which rodlift takes from
   charts and from Gould's equation. No number changes.
+- **Theory pages: fluid properties, and pressure gradient and traverse** (#92). Two
+  pages state the equations that the library computes, with their sources, their
+  assumptions, the numerical methods and their accuracy. *Fluid properties*: the
+  black-oil model, the pseudo-critical properties and the compressibility factor of the
+  gas with the way its equation is solved, the oil below and above the bubble point, the
+  balance that gives the gravity of the free and of the dissolved gas, the water and the
+  liquid of oil and water. *Pressure gradient and traverse*: the local flow from the
+  rates and the fluid, the three parts of the gradient, the friction factor, the
+  temperature models, how a segment is solved, how the traverse chooses its steps from
+  an error estimate, and where it stops. Each page checks some of its equations against
+  a result in code, and says what the model does not do. The formulas are now rendered:
+  the site loaded KaTeX and never called it.
 
 ### Internal
 
