@@ -295,6 +295,26 @@ ends in "from 0 to". Other forms are rendered too, as something else: the nested
 one level up, or the following items inside the nested list. `mkdocs build --strict`
 fails when the lists of a page do not come out as they are written (`mkdocs_hooks.py`).
 
+### Formulas in the documentation
+
+The theory pages (`docs/theory/`) state the equations of the library. A formula is
+written in LaTeX between dollar signs, `$R_s$` inside a sentence and `$$ ... $$` for one
+on a line of its own, and KaTeX renders it in the browser (`docs/javascripts/katex.js`).
+
+- A theory page says what the code computes. Take an equation from the code and its
+  docstring, with the equation number that the docstring gives; if you take one from a
+  publication, read it there. The rule on [sources](#what-belongs-in-rodlift) holds for a
+  page as for a function.
+- An equation that is dimensionally consistent is written without units. An empirical
+  one names the units of its source, as the code keeps them.
+- Where an equation can be checked against a result in a few lines, the page does so in
+  a Python block, which the tests run (`tests/test_docs_examples.py`).
+- KaTeX does not know all of LaTeX, and a formula that it cannot read is shown as its
+  source, in red. Look at a new formula in the built page (`uv run mkdocs serve`).
+- A formula of several lines is broken after a `+` or a `-`, not before it: a line that
+  begins with one of them and a space is a list item to Markdown, and the build refuses
+  the page ([Lists in the documentation](#lists-in-the-documentation)).
+
 ### Figures in the documentation
 
 A figure of a guide is drawn when the documentation is built, from the variables of the
