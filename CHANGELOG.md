@@ -250,6 +250,18 @@ All notable changes to this project are documented here. The format follows
   always shows the result of the version that the page describes. They follow the light
   and the dark scheme of the site, and the Portuguese pages have them with Portuguese
   labels.
+- **Theory pages: fluid properties, and pressure gradient and traverse** (#92). Two
+  pages state the equations that the library computes, with their sources, their
+  assumptions, the numerical methods and their accuracy. *Fluid properties*: the
+  black-oil model, the pseudo-critical properties and the compressibility factor of the
+  gas with the way its equation is solved, the oil below and above the bubble point, the
+  balance that gives the gravity of the free and of the dissolved gas, the water and the
+  liquid of oil and water. *Pressure gradient and traverse*: the local flow from the
+  rates and the fluid, the three parts of the gradient, the friction factor, the
+  temperature models, how a segment is solved, how the traverse chooses its steps from
+  an error estimate, and where it stops. Each page checks some of its equations against
+  a result in code, and says what the model does not do. The formulas are now rendered:
+  the site loaded KaTeX and never called it.
 
 ### Internal
 

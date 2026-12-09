@@ -414,3 +414,8 @@ and what each result reports with it.
 
 [Designing a rod-pumped well](well-design.md) puts these pieces together for one well,
 from the well test to a checked pump, rod string and pumping unit.
+
+The equations behind the calculations of this page, with their assumptions and the
+accuracy of the numerical methods, are in the theory pages:
+[fluid properties](theory/fluid-properties.md) and
+[pressure gradient and traverse](theory/pressure-gradient.md).
