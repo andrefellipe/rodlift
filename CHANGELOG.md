@@ -110,6 +110,14 @@ All notable changes to this project are documented here. The format follows
   two measured points leads far below their temperatures, now comes with a
   `CorrelationRangeWarning`, and so does a measured point above it, when the fluid is
   created and when it is evaluated. No number changes.
+- **A traverse that never returned** (#215). `pressure_traverse` did not return when the
+  flow could not go on within the last 2 × 10⁻⁸ of the pipe length before the end of a
+  pipe section, as in a last section of that length with a much smaller diameter: the
+  step that could not be solved was halved to the smallest step and then made the rest
+  of the section again, for ever. With less than two smallest steps left in a section,
+  that rest is now tried as one step, once, and the traverse ends there with its status
+  (`critical_flow`, `below_atmospheric`, ...). Every other traverse takes the same
+  steps as before.
 - **One measured viscosity that the method `singh` could not follow** (#211). The
   one-point method solves its equation for the measured point. For a thin oil the
   iteration left the values for which the equation exists, and for a point measured

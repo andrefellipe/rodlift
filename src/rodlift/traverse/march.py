@@ -805,7 +805,9 @@ def _march_adaptive(
     centimetres, and grow again after it. A step that cannot be solved (critical flow,
     a pressure below atmospheric, a state outside the correlation or the fluid model) is
     halved too, so that the traverse stops where the pipe does not allow the flow, not
-    where a long step overshot. A step never straddles two pipe sections, and the last
+    where a long step overshot. The halving ends at the smallest step, or at what is left
+    of the section when that is less than two smallest steps, which is marched as one
+    step or not at all. A step never straddles two pipe sections, and the last
     one of a section ends at the end of the section itself, not at the sum of the steps:
     that sum can fall short of the length by its rounding, which would be marched as
     one more step, of no length.
@@ -824,10 +826,14 @@ def _march_adaptive(
         except CorrelationDomainError as exc:
             return _stopped(march, start, "out_of_correlation_domain", str(exc))
         while done < span:
-            step = min(max(step, smallest), span - done)
-            last = span - done - step < smallest  # no sliver left for a step of its own
+            # With less than two smallest steps left, the least step is all that is
+            # left: half of it would leave a sliver, and is not tried.
+            left = span - done
+            least = left if left < 2.0 * smallest else smallest
+            step = min(max(step, least), left)
+            last = left - step < smallest  # no sliver left for a step of its own
             if last:
-                step = span - done
+                step = left
             p0, t0 = march.nodes["pressure"][-1], march.nodes["temperature"][-1]
 
             def node(fraction: float) -> tuple[float, float, float]:
@@ -841,8 +847,8 @@ def _march_adaptive(
                 marcher, p0, (t0, mid[2], end[2]), sec, step, gradient * step
             )
             if solved is None:
-                if step > smallest:
-                    step = max(0.5 * step, smallest)
+                if step > least:
+                    step = max(0.5 * step, least)
                     continue
                 if first is not None:  # the first half holds: keep it
                     march.append((mid[0], mid[1], first.p_end, mid[2]), first)
@@ -851,9 +857,9 @@ def _march_adaptive(
             full, first, second, g_end = solved
             error = _step_error((g_start, g_end), full, first, second, step)
             allowed = error_tolerance * min(p0, second.p_end)
-            if error > allowed and step > smallest:
+            if error > allowed and step > least:
                 factor = _SAFETY * (allowed / error) ** (1.0 / 3.0)
-                step = max(step * min(max(factor, 0.1), 0.5), smallest)
+                step = max(step * min(max(factor, 0.1), 0.5), least)
                 continue
             if error > allowed:
                 march.status = "not_converged"
