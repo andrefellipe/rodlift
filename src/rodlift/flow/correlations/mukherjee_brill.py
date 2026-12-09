@@ -37,11 +37,15 @@ from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 __all__ = ["mukherjee_brill"]
 
 # Holdup coefficients C1..C6: H_L = exp[(C1 + C2 sinθ + C3 sin²θ + C4 N_L²) N_gv^C5 / N_lv^C6]
+# (Eq. 10 and Table 1 of [MukherjeeBrill1985a]: "uphill and horizontal flow", and downhill
+# flow, "stratified" and "other")
 _C_UPHILL: Final = (-0.380113, 0.129875, -0.119788, 2.343227, 0.475686, 0.288657)
 _C_DOWN_STRATIFIED: Final = (-1.330282, 4.808139, 4.171584, 56.262268, 0.079951, 0.504887)
 _C_DOWN_OTHER: Final = (-0.516644, 0.789805, 0.551627, 15.519214, 0.371771, 0.393952)
 
-# Annular-mist friction-factor ratio f_R versus log10(H_R), H_R = λ_L / H_L
+# Annular-mist friction-factor ratio f_R versus log10(H_R), H_R = λ_L / H_L: Table 2 of
+# [MukherjeeBrill1985a], which has H_R from 0.01 to 10. The first node keeps the ratio at
+# the 1.00 of the table's first row below it.
 _LOG_HR: Final = (-3.0, -2.0, -0.699, -0.5229, -0.3979, -0.301, -0.1549, 0.0, 1.0)
 _F_R: Final = (1.0, 1.0, 0.98, 1.2, 1.25, 1.30, 1.25, 1.0, 1.0)
 
@@ -68,19 +72,27 @@ def _transition(exponent: float, s: FieldState) -> float:
 
 
 def _regime(s: FieldState) -> FlowRegime:
-    """Flow pattern from the transition equations of [MukherjeeBrill1985b]_."""
+    """Flow pattern from the four transition equations of the method.
+
+    Eqs. 6 to 9 of [MukherjeeBrill1985a]_, from [MukherjeeBrill1985b]_, asked in the order
+    of the flow chart of [BrillMukherjee1999]_ (Fig. 4.19).
+    """
     sin_t = math.sin(s.theta)
     n_l, n_lv, n_gv = s.n_l, s.n_lv, s.n_gv
     log_lv, log_gv = math.log10(n_lv), math.log10(n_gv)
+    # Eq. 7: slug to annular mist, at any inclination
     n_gv_sm = _transition(1.401 - 2.694 * n_l + 0.521 * n_lv**0.329, s)
+    # Eq. 9: the boundary of stratified flow, downhill and horizontal
     n_lv_st = _transition(
         0.321 - 0.017 * n_gv - 4.267 * sin_t - 2.972 * n_l - 0.033 * log_gv**2 - 3.925 * sin_t**2,
         s,
     )
+    # Eq. 8: bubble to slug, downhill and horizontal
     n_gv_bs = _transition(
         0.431 + 1.132 * sin_t - 3.003 * n_l - 1.138 * log_lv * sin_t - 0.429 * log_lv**2 * sin_t,
         s,
     )
+    # Eq. 6: bubble to slug, uphill
     n_lv_bs = _transition(log_gv + 0.940 + 0.074 * sin_t - 0.855 * sin_t**2 + 3.695 * n_l, s)
 
     if n_gv >= n_gv_sm:
@@ -97,7 +109,11 @@ def _regime(s: FieldState) -> FlowRegime:
 
 
 def _holdup(s: FieldState, regime: FlowRegime) -> float:
-    """Liquid holdup [MukherjeeBrill1983]_, limited to [λ_L, 1] (λ_L only for θ ≥ 0)."""
+    """Liquid holdup, limited to [λ_L, 1] (λ_L only for θ ≥ 0).
+
+    Eq. 10 and Table 1 of [MukherjeeBrill1985a]_, from [MukherjeeBrill1983]_. The limits
+    are not in the paper.
+    """
     if s.theta >= 0.0:  # "uphill and horizontal flow"
         c = _C_UPHILL
     elif regime == FlowRegime.STRATIFIED:
@@ -138,7 +154,12 @@ def _wetted_angle(hl: float) -> float:
 
 
 def _stratified(s: FieldState, hl: float) -> FieldGradient:
-    """Momentum balance on each phase of a stratified layer [MukherjeeBrill1985a]_."""
+    """Stratified flow: the sum of the momentum balances of the two layers.
+
+    Eq. 17 of [MukherjeeBrill1985a]_, with the geometry of its Eqs. 18 to 25 and the wall
+    shear of its Eqs. 26 and 27 as printed, ``f ρ v²/(2 g_c)`` with the Moody factor. The
+    paper chose the balance of the gas (Eq. 15) for its own calculations.
+    """
     if hl >= 1.0:
         msg = (
             "Mukherjee-Brill stratified-flow holdup reaches 1 (liquid viscosity number "
@@ -196,21 +217,38 @@ def _mukherjee_brill(s: FieldState) -> FieldGradient:
 def mukherjee_brill(state: FlowState) -> GradientResult:
     """Mukherjee & Brill (1985) correlation for any inclination [MukherjeeBrill1985a]_.
 
-    * **Flow pattern** from the empirical transition equations of
-      [MukherjeeBrill1985b]_: annular-mist (any inclination), bubble or slug for upward
-      flow, and bubble, slug or stratified for horizontal and downward flow.
+    * **Flow pattern** from the four empirical transition equations of the paper (its
+      Eqs. 6 to 9, from [MukherjeeBrill1985b]_), asked in the order of the flow chart of
+      [BrillMukherjee1999]_ (Fig. 4.19): annular-mist (any inclination), bubble or slug
+      for upward flow, and bubble, slug or stratified for horizontal and downward flow.
     * **Holdup** ``H_L = exp[(C1 + C2 sinθ + C3 sin²θ + C4 N_L²) N_gv^C5 / N_lv^C6]``
-      with coefficient sets for uphill, downhill stratified and other downhill flow
-      [MukherjeeBrill1983]_. Horizontal flow (θ = 0) uses the downhill sets. Holdup is
-      limited to at most 1 and, for θ ≥ 0, to at least the no-slip holdup.
+      (Eq. 10) with the coefficient sets of Table 1, from [MukherjeeBrill1983]_: one for
+      uphill and horizontal flow, one for downhill stratified flow and one for the other
+      downhill flow patterns. Horizontal flow (θ = 0) has the holdup of the uphill set
+      and the flow patterns of downhill flow. Holdup is limited to at most 1 and, for
+      θ ≥ 0, to at least the no-slip holdup; the paper gives no limits.
     * **Bubble and slug flow**: friction ``f ρ_s v_m²/(2d)`` with the Moody factor at the
-      no-slip Reynolds number. **Annular-mist flow**: friction ``f_R f ρ_n v_m²/(2d)``,
-      with the friction ratio ``f_R`` tabulated against ``H_R = λ_L/H_L``. In both cases
-      ``dp/dL = (elevation + friction)/(1 - E_k)``, ``E_k = ρ_s v_m v_sg / p``.
-    * **Stratified flow**: separate momentum balances for the liquid and gas layers
-      (wall shear from hydraulic diameters and wetted perimeters); no acceleration.
+      no-slip Reynolds number (Eq. 14). **Annular-mist flow**: friction
+      ``f_R f ρ_n v_m²/(2d)``, with the friction ratio ``f_R`` of Table 2 against
+      ``H_R = λ_L/H_L``, interpolated on ``log H_R`` and 1 beyond the table. In both
+      cases ``dp/dL = (elevation + friction)/(1 - E_k)``, ``E_k = ρ_s v_m v_sg / p``
+      (Eq. 1).
+    * **Stratified flow**: the sum of the momentum balances of the liquid and the gas
+      layers (Eq. 17), in which the shear between them cancels, with the wall shear of
+      each layer from its hydraulic diameter and wetted perimeter (Eqs. 18 to 27); no
+      acceleration. The paper gives the sum for large pipes and for a shear between
+      the layers that is not known, and chose the balance of the gas (Eq. 15) for its
+      own calculations, of tests in a pipe of 1.5 in.: rodlift has the sum for every
+      diameter. The wall shear is as printed, ``f ρ v²/2`` with the Moody factor,
+      which is four times that of single-phase flow. The two decide the result of a
+      steep descent: the *Verification* page has an example under *Modelling choices*.
+      In the sum the liquid runs at its superficial velocity over the holdup. With
+      little liquid in a descending pipe the holdup of Eq. 10 is very small, and the
+      velocity of the layer and its friction are then not physical; no warning is
+      issued (see *Scope*).
 
-    See [BrillMukherjee1999]_ for a complete description.
+    See [BrillMukherjee1999]_ for a complete description (pp. 44 to 46), with a worked
+    example of vertical flow.
 
     Raises
     ------
