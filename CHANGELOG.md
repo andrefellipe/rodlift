@@ -99,10 +99,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
-- **A page on why rodlift exists** (#94), in English and in Portuguese: the need that it
-  answers, who it is for, a table of other open-source tools for fluid properties,
-  multiphase flow and rod pumping (what each has of the subject, licence, language,
-  tests, as found on 2026-12-06), and what rodlift does not do.
+- **API reference: a page for each module, tables of contents, and citations that are
+  links** (#95, #156). `rodlift.rodpump` was one page with eleven modules and a hundred
+  headings; each module of the rod pump, of the traverses and of the flow correlations
+  now has a page of its own, listed with one line each on an overview page, and
+  `rodlift.flow.single_phase`, which had none, has one. Every module and class begins
+  with a table of its classes and functions. A citation such as `[BrillMukherjee1999]`
+  is now a link to its reference, and the references are a list: before, 34 citations
+  on eleven pages had lost their underscore and set the text after them in italics.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
@@ -236,6 +240,10 @@ All notable changes to this project are documented here. The format follows
   forms (0.7 % apart at most); the pseudo-critical properties of a gas (Standing's curves
   here, Sutton's in the book); and the properties of water, which rodlift takes from
   charts and from Gould's equation. No number changes.
+- **A page on why rodlift exists** (#94), in English and in Portuguese: the need that it
+  answers, who it is for, a table of other open-source tools for fluid properties,
+  multiphase flow and rod pumping (what each has of the subject, licence, language,
+  tests, as found on 2026-12-06), and what rodlift does not do.
 
 ### Internal
 
