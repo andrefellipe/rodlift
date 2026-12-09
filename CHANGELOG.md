@@ -300,6 +300,16 @@ All notable changes to this project are documented here. The format follows
   intake, with the share of the barrel that slippage takes and the meaning of every
   status. With this page the *Theory* group covers the library; the pages are in
   English, and the Portuguese versions follow.
+- **The theory pages in Portuguese** (#92). The five pages of the *Theory* group have a
+  Portuguese version, with the same sections, formulas and examples, and the menu of
+  the Portuguese site no longer marks the group as English only.
+- **Theory page: inflow and nodal analysis** (#92). The inflow relationships as
+  equations (constant productivity index and Darcy's law, Vogel with Standing's flow
+  efficiency, Fetkovich, the composite curve with the slope of its last part, Wiggins),
+  how the operating point of a flowing well is searched and when a change of sign is
+  not an intersection, and how the rate of a rod-pumped well is found at the pump
+  intake, with the share of the barrel that slippage takes and the meaning of every
+  status. With this page the *Theory* group covers the library.
 
 ### Internal
 
