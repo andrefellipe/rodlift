@@ -42,7 +42,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples |
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
-| `mukherjee_brill` | 📗 | Brill & Mukherjee (1999) |
+| `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices* |
 | `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
@@ -345,7 +345,7 @@ What the measure does not say:
 
 Checked against Brill & Mukherjee (1999), *Multiphase Flow in Wells*, SPE Monograph 17,
 which reproduces the original equations, Brill & Beggs (1991), *Two-Phase Flow in Pipes*,
-or the original publication. Eighteen worked examples from the two books are part of the
+or the original publication. Nineteen worked examples from the two books are part of the
 test suite (`tests/flow/test_published_examples.py`).
 
 The worked examples of fluid properties of the two books are tests as well: Example B.1
@@ -362,7 +362,8 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
 | Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
 | Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
 | Beggs & Brill coefficients, friction ratio, the two modifications of Payne et al. (holdup factors, and the normalising friction factor at the roughness of the pipe); the revised flow-pattern map: its four limits, the inequalities of each pattern and the weights of the transition region | Brill & Mukherjee (1999), the map in Eqs. 4.110–4.113 and 4.118–4.119, the modifications on p. 43; Brill & Beggs (1991), pp. 3-58 to 3-61; Example 4.7 (holdup, friction factor and the two gradients) |
-| Mukherjee & Brill holdup coefficients, flow-pattern transitions, friction and friction-ratio table | Brill & Mukherjee (1999) |
+| Mukherjee & Brill holdup coefficients, flow-pattern transitions and the flow chart that orders them (Fig. 4.19), friction and friction-ratio table | Brill & Mukherjee (1999); Example 4.8 |
+| Mukherjee & Brill on the pages of the paper: the transitions (Eqs. 6–9), the holdup equation and the 18 coefficients of Table 1 (Eq. 10), bubble and slug flow (Eq. 14), annular flow (Table 2 and the six steps below it), stratified flow (Eqs. 17–27), the elevation and the acceleration (Eq. 1). The paper writes Colebrook's equation with 1.74 and 18.7 (Eq. 4): the friction factor of rodlift within 0.2 % | Mukherjee & Brill (1985) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
 | Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10° | Barnea, Shoham & Taitel (1982), *Chem. Eng. Sci.* 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21) |
 | Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
@@ -490,6 +491,46 @@ documentation. Notable cases:
   without bound), so that the gradient has no jump where the holdup vanishes; and it
   warns. In the transition region the segregated and the intermittent holdups are each
   taken as a fraction before the interpolation.
+- **Mukherjee & Brill, stratified flow.** The paper writes a momentum balance for each
+  of the two layers (Mukherjee & Brill 1985, Eqs. 15 and 16). Either gives the
+  pressure gradient where the shear between the layers "is known or negligible", and
+  the paper has no equation for that shear. For its own calculations, of tests in a
+  pipe of 1.5 in., it chose the balance of the gas, which without the shear between
+  the layers is Eq. 4.145 of Brill & Mukherjee (1999), "for smaller-diameter pipes".
+  "For large diameter pipes", and where that shear "is not known and cannot be
+  neglected", the paper adds the two balances, so that the shear cancels (Eq. 17;
+  Eq. 4.144 of the monograph). Neither source says where a pipe becomes large.
+  `mukherjee_brill` has the sum for every diameter. The wall shear of each layer is as
+  both sources print it, `f ρ v²/2` with "Moody friction factors" (Eqs. 26 and 27;
+  Eqs. 4.152 and 4.153). With the friction factor of the paper's own Eqs. 2 and 3,
+  which is `64/Re` in laminar flow, the shear at the wall of a pipe is `f ρ v²/8`: as
+  printed, a pipe with next to no liquid has four times the friction of its gas. No
+  worked example of stratified flow was found that shows which is meant, so the
+  equations stay as printed. What the two choices mean shows in a steep descent,
+  where the sum weighs the fall of the liquid against the friction of a thin, fast
+  layer. In a pipe of 100 mm, 30° below the horizontal, with liquid at 0.4 m/s
+  (850 kg/m³, 2 mPa·s) and gas at 2 m/s (20 kg/m³), the holdup is 0.14 and the layer
+  runs at 2.8 m/s: the pressure falls by 291 Pa/m along the flow as implemented, rises
+  by 442 Pa/m with the wall shear of single-phase flow in the same sum, and rises by
+  66 Pa/m with the balance of the gas and no shear between the layers. The line of
+  [Scope](scope.md) that falls 1,500 m ends at 0.3 MPa as implemented, at 4.1 MPa with
+  the wall shear of single-phase flow in the sum, and at 2.2 MPa with the balance of
+  the gas. With little liquid the result of the sum is not physical, whichever the
+  wall shear. The sum gives the liquid its superficial velocity over the holdup, and
+  the holdup of Eq. 10 can be very small: in the same pipe with liquid at 0.02 m/s and
+  gas at 5 m/s it is 0.00008, the layer runs at 250 m/s, and the pressure falls by
+  0.68 MPa in a metre, without a warning. The balance of the gas gives a fall of
+  70 Pa/m there.
+- **Mukherjee & Brill, what the paper leaves open.** The paper gives the four
+  transitions between flow patterns and not the order in which they are asked: that is
+  the flow chart of Brill & Mukherjee (1999, Fig. 4.19). The friction-factor ratio of
+  annular flow is "interpolated" from the eight rows of the paper's Table 2: rodlift
+  interpolates on the logarithm of the holdup ratio, the axis of the paper's Fig. 4,
+  and takes 1.00, the value at both ends of the table, beyond them. The holdup
+  equation has no limits in the paper: rodlift takes at most 1 and, in uphill and
+  horizontal flow, at least the no-slip holdup. The friction factor is the Moody
+  factor of single-phase flow in this package, which is laminar up to a Reynolds
+  number of 2100 where the paper has 2000 (Eq. 3).
 - **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers
   a Martinelli parameter `X` of 0.01 to 100. Beyond it the liquid multiplier is
   continued with the form that Chisholm (1967) derived for these curves,
