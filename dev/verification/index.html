@@ -1130,6 +1130,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#fluid-properties-beside-mccain-1990" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fluid properties beside McCain (1990)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#wells-and-rod-pump" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1344,6 +1355,17 @@
     <span class="md-ellipsis">
       
         Fluid properties
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fluid-properties-beside-mccain-1990" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fluid properties beside McCain (1990)
       
     </span>
   </a>
@@ -1737,6 +1759,115 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 </tr>
 </tbody>
 </table>
+<h3 id="fluid-properties-beside-mccain-1990">Fluid properties beside McCain (1990)<a class="headerlink" href="#fluid-properties-beside-mccain-1990" title="Permanent link">&para;</a></h3>
+<p>McCain's <em>The Properties of Petroleum Fluids</em> (2nd ed., 1990) gives in its Appendix B the
+equations behind its charts, and many are correlations that rodlift has. Each was written
+as the book prints it and evaluated beside rodlift, with eight worked examples of the book
+(<code>tests/pvt/test_mccain_1990.py</code>). Where the two are the same equation they agree to the
+rounding of the arithmetic. Where they are not, the difference is given here, and nothing
+in rodlift was changed for it.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>McCain (1990)</th>
+<th>rodlift beside it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>z-factor, Dranchuk &amp; Abou-Kassem</td>
+<td>Eqs. B-10, B-11 (p. 510); Example 6-3</td>
+<td>The same equation and constants: the z-factor is its root to 10⁻⁹ over 0.2 ≤ ppr &lt; 30, 1.0 &lt; Tpr ≤ 3.0. At the state of the example it gives 0.856 for the 0.855 read from the chart</td>
+</tr>
+<tr>
+<td>Range of that equation</td>
+<td>p. 510</td>
+<td>The book adds "ppr &lt; 1.0 for 0.7 &lt; Tpr &lt; 1.0". rodlift warns for every Tpr at or below 1.0, and returns the root of the equation there too</td>
+</tr>
+<tr>
+<td>Pseudo-critical properties of a gas</td>
+<td>Eqs. B-15, B-16 (p. 512), of Sutton; Example 6-3</td>
+<td>rodlift has Standing's curves. For the gas of gravity 0.818 of the example: 664 psia and 425 °R for 647 and 406, and with them z = 0.823 for 0.855 (−3.8 %)</td>
+</tr>
+<tr>
+<td>Adjustment for CO₂ and H₂S, Wichert &amp; Aziz</td>
+<td>Eqs. 3-44, 3-45, B-17; Example 3-12</td>
+<td>The same, to the rounding of the arithmetic. Eq. B-17 gives 19.94 °R for the 19.9 of the example</td>
+</tr>
+<tr>
+<td>Gas viscosity, Lee et al.</td>
+<td>Eqs. B-26 to B-29 (pp. 514–515); Example 6-11</td>
+<td>Other constants (below). rodlift is 6.9 % below to 1.9 % above the equations of the book, 2.4 % away on average, for gravities of 0.55 to 1.0, 100 to 340 °F and 14.7 to 8,000 psia. In the example (0.0182 cp from two charts) the book's equations give 0.0183 and rodlift 0.0180</td>
+</tr>
+<tr>
+<td>Bubble point, Standing</td>
+<td>Eqs. B-37, B-38 (p. 519)</td>
+<td>The same, to 10⁻¹²</td>
+</tr>
+<tr>
+<td>Oil formation volume factor, Standing</td>
+<td>Eqs. B-47, B-48 (p. 522)</td>
+<td>Another form of the equation (below): rodlift is 0.04 to 0.74 % above it</td>
+</tr>
+<tr>
+<td>Oil compressibility, Vazquez &amp; Beggs</td>
+<td>Eq. B-49 (p. 522)</td>
+<td>The same, to 10⁻¹²</td>
+</tr>
+<tr>
+<td>Dead-oil viscosity, <code>egbogah_ng</code></td>
+<td>Eq. B-53 (p. 523)</td>
+<td>The same, to 10⁻¹², from 10 °API up. Below 10 °API rodlift takes 11 °API with a warning (197 cp at 8 °API and 150 °F, where the equation gives 538 cp); the book gives the data of the equation as 5 to 58 °API</td>
+</tr>
+<tr>
+<td>Viscosity of an oil with gas, Beggs &amp; Robinson</td>
+<td>Eqs. B-54 to B-56 (pp. 523–524)</td>
+<td>The same, to 10⁻¹²</td>
+</tr>
+<tr>
+<td>Viscosity above the bubble point, Vazquez &amp; Beggs</td>
+<td>Eqs. B-57, B-58 (p. 524)</td>
+<td>The book writes the power with e and rounds two constants: 1.2 × 10⁻⁴ at most</td>
+</tr>
+<tr>
+<td>Water formation volume factor</td>
+<td>Eqs. B-62, B-63 (p. 525); Example 16-5</td>
+<td>rodlift has Gould's equation: 1.013 for the 1.022 of the example (−0.9 %), and from 1.05 % below to 0.45 % above the equations of the book over 100 to 300 °F and 1,000 to 5,000 psia</td>
+</tr>
+<tr>
+<td>Brine density and the solids of a water</td>
+<td>Eq. B-64 (p. 525); Examples 16-6, 16-7</td>
+<td>rodlift goes from the gravity to the solids with one constant, 0.66: 7.02 % for the brine of the examples, which has 6.8 %. For the density of Eq. B-64 it finds 4.7 % more solids at 5 %, and 2.4 % less at 25 %</td>
+</tr>
+<tr>
+<td>Methane in pure water</td>
+<td>Eqs. B-65 to B-68 (p. 526); Example 16-8</td>
+<td>rodlift has the chart as a table. Its 64 points from 1,000 psia up are 9.5 % below to 10.1 % above the equations, which fit the chart "to within five percent"; 2.9 % away on average, and 50 within 5 %. In the example: 16.1 scf/STB for 15.7</td>
+</tr>
+<tr>
+<td>Correction of that solubility for solids</td>
+<td>Eq. B-69 (p. 526); Example 16-8</td>
+<td>Within 0.6 % of the equation at 70, 100, 200 and 250 °F with 30 % of solids, and 4.0 % above it at 150 °F (0.260 for 0.250). In the example: a ratio of 0.733 for 0.74, and 11.8 scf/STB for 11.6</td>
+</tr>
+<tr>
+<td>Water viscosity</td>
+<td>Example 16-11 (p. 458)</td>
+<td>0.467 cp for the brine of the example at 165 °F: 6 % above its 0.44 cp at atmospheric pressure, and 5 % below its 0.49 cp at 3,176 psia, since rodlift has no effect of pressure</td>
+</tr>
+</tbody>
+</table>
+<p>Two of these are equations with the same name and other numbers:</p>
+<ul>
+<li><strong>Lee, Gonzalez &amp; Eakin.</strong> The book prints <code>K = (9.379 + 0.01607 M) T^1.5 / (209.2 +
+  19.26 M + T)</code>, <code>X = 3.448 + 986.4/T + 0.01009 M</code> and <code>Y = 2.447 − 0.2224 X</code>. rodlift has
+  <code>(9.4 + 0.02 M) T^1.5 / (209 + 19 M + T)</code>, <code>3.5 + 986/T + 0.01 M</code> and <code>2.4 − 0.2 X</code>, as
+  Brill &amp; Beggs (1991) and Brill &amp; Mukherjee (1999) print them. All three name the paper
+  of 1966, which was not read.</li>
+<li><strong>Standing's oil formation volume factor.</strong> The book prints <code>0.9759 + 12 × 10⁻⁵ F^1.2</code>,
+  as Brill &amp; Mukherjee (1999, Eq. B-15) do. rodlift has <code>0.972 + 0.000147 F^1.175</code>, the
+  form of Brill &amp; Beggs (1991), with the same <code>F</code>.</li>
+</ul>
 <h3 id="wells-and-rod-pump">Wells and rod pump<a class="headerlink" href="#wells-and-rod-pump" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

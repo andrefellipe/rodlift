@@ -1455,14 +1455,17 @@
    temperature and pressure." <em>Ind. Eng. Chem.</em>, 28(9), 1014-1019.
 .. [DAK1975] Dranchuk, P.M. and Abou-Kassem, J.H. (1975). "Calculation of Z factors for
    natural gases using equations of state." <em>J. Can. Pet. Technol.</em>, 14(3), 34-36.
-   Constants and equation as reproduced in [Londono2002]_ (Eq. 10) and [Mahmud2018]_.
+   Constants and equation as reproduced in [Londono2002]_ (Eq. 10) and [Mahmud2018]<em>.
 .. [Londono2002] Londono, F.E., Archer, R.A. and Blasingame, T.A. (2002). "Simplified
    correlations for hydrocarbon gas viscosity and gas density." SPE 75721.
 .. [Mahmud2018] Mahmud, W.M., Elmabrouk, S. and Sbiga, H.M. (2018). "Sensitivity
    analysis of the gas compressibility factor." <em>Proc. IEOM International Conference</em>,
    Bandung, Table 1.
 .. [Lee1966] Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural
-   gases." <em>J. Pet. Technol.</em>, 18(8), 997-1000.</p>
+   gases." <em>J. Pet. Technol.</em>, 18(8), 997-1000.
+.. [McCain1990] McCain, W.D. Jr. (1990). <em>The Properties of Petroleum Fluids</em>, 2nd ed.
+   PennWell Books, Tulsa. Appendix B: the equation of [DAK1975]</em> with the same constants
+   (Eqs. B-10 and B-11), and that of [Lee1966]_ with other constants (Eqs. B-26 to B-29).</p>
 </details>
 
 
@@ -1847,6 +1850,9 @@ the gravity of the hydrocarbons alone as <code>gas_sg</code>.</p>
 the reduced density. The <em>smallest</em> positive root (the vapour root) is located by a
 coarse scan and refined with safeguarded Newton iterations, which is robust also
 for pseudo-reduced temperatures at or below 1.</p>
+<p>A <code>CorrelationRangeWarning</code> is issued outside <code>1.0 &lt; tpr &lt;= 3.0</code> and <code>ppr &lt; 30</code>.
+[McCain1990]_ (p. 510) gives that range from <code>ppr = 0.2</code> up, and a second one,
+<code>ppr &lt; 1.0</code> for <code>0.7 &lt; tpr &lt; 1.0</code>, in which this function warns as well.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2543,6 +2549,12 @@ than methane) and :func:<code>z_factor_dranchuk_abou_kassem</code>.</p>
     <div class="doc doc-contents ">
 
         <p>Gas viscosity from Lee, Gonzalez and Eakin [Lee1966]_, Pa·s.</p>
+<p>The constants are those that Brill &amp; Beggs (1991) and Brill &amp; Mukherjee (1999) print
+for the correlation: <code>9.4</code>, <code>0.02</code>, <code>209</code>, <code>19</code>; <code>3.5</code>, <code>986</code>, <code>0.01</code>;
+<code>2.4</code>, <code>0.2</code>. [McCain1990]_ prints others for the same paper (<code>9.379</code>,
+<code>0.01607</code>, <code>209.2</code>, <code>19.26</code>; <code>3.448</code>, <code>986.4</code>, <code>0.01009</code>; <code>2.447</code>,
+<code>0.2224</code>), with which the viscosity is up to 7 % higher for a gas of gravity 1.0
+(2.4 % apart on average for gravities of 0.55 to 1.0; see the Verification page).</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
