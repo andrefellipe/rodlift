@@ -1,0 +1,3243 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/theory/pressure-gradient/">
+      
+      
+        <link rel="prev" href="../fluid-properties/">
+      
+      
+        <link rel="next" href="../../api/black_oil/">
+      
+      
+        
+          <link rel="alternate" href="../../../theory/pressure-gradient/" hreflang="en">
+        
+          <link rel="alternate" href="./" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Pressure gradient and traverse - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css" integrity="sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA" crossorigin="anonymous">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#pressure-gradient-and-traverse" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../../" title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Pressure gradient and traverse
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Selecione o idioma">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../theory/pressure-gradient/" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../" title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Primeiros passos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Projeto de um poço com bombeio mecânico
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Escopo e limitações
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Teoria (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Teoria (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fluid-properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fluid properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pressure gradient and traverse
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pressure gradient and traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-local-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The local flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The gradient
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The gradient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-phase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One phase
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gas-and-liquid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gas and liquid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#critical-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Critical flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#friction-factor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Friction factor
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Temperature
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-traverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The traverse
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The traverse">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-segment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One segment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-a-traverse-stops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a traverse stops
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accuracy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-hilly-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A hilly pipeline
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-model-does-not-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the model does not do
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Referência da API (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Referência da API (em inglês)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1" id="__nav_7_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fluid properties
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Fluid properties
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiphase flow
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Multiphase flow
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_single_phase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-phase flow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flow correlations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview and registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_beggs_brill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beggs & Brill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_hagedorn_brown/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hagedorn & Brown
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_duns_ros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duns & Ros
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_orkiszewski/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orkiszewski
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_aziz_govier_fogarasi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aziz, Govier & Fogarasi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_chierici/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chierici et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_mukherjee_brill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mukherjee & Brill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_hasan_kabir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hasan & Kabir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_poettmann_carpenter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Poettmann & Carpenter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_pearson/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Griffith et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_dukler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dukler et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_eaton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eaton et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_lockhart_martinelli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lockhart & Martinelli
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_oliemans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oliemans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_olujic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Olujić
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_guzhov/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guzhov et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/flow_correlations_yocum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yocum
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Traverse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/traverse_march/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pressure traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/traverse_geometry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pipe geometry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/traverse_temperature/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Temperature profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/traverse_mixture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mixtures of streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Rod pump
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_simulate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System description
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Well and options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_kinematics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unit kinematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_torque/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Torque and counterbalance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_diagnose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagnosis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_slippage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plunger slippage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_intake/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pump intake
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_annulus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Annulus pressures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rodpump_damping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Damping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unidades
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Situação da verificação (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Como citar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Histórico de mudanças (em inglês)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-local-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The local flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The gradient
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The gradient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-phase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One phase
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gas-and-liquid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gas and liquid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#critical-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Critical flow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#friction-factor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Friction factor
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Temperature
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-traverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The traverse
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The traverse">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-segment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One segment
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The steps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-a-traverse-stops" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a traverse stops
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accuracy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-hilly-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A hilly pipeline
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-model-does-not-do" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the model does not do
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="pressure-gradient-and-traverse">Pressure gradient and traverse<a class="headerlink" href="#pressure-gradient-and-traverse" title="Permanent link">&para;</a></h1>
+<p>This page states how rodlift computes the pressure along a pipe or a well: the local
+flow from the fluid and the rates, the pressure gradient, the temperature, and the
+numerical method of <a href="../../api/traverse/"><code>pressure_traverse</code></a> with its accuracy. The
+equations of each gradient correlation are in the
+<a href="../../api/flow_correlations/">API pages of the correlations</a>, and what each was checked
+against in the <a href="../../verification/">verification status</a>.</p>
+<h2 id="the-local-flow">The local flow<a class="headerlink" href="#the-local-flow" title="Permanent link">&para;</a></h2>
+<p>A traverse carries constant stock-tank rates of oil and water, <span class="arithmatex">\(q_o\)</span> and <span class="arithmatex">\(q_w\)</span>. At a
+pressure and a temperature the <a href="../fluid-properties/">fluid model</a> gives the volume
+factors and the gas in solution, and the volumes that flow there are</p>
+<div class="arithmatex">\[q_L = q_o B_o + q_w B_w, \qquad
+  q_g = \left[(R_p - R_s)\,q_o - R_w\,q_w\right] B_g ,\]</div>
+<p>the second being zero where the liquids hold all the gas. With the area <span class="arithmatex">\(A\)</span> open to the
+flow, the superficial velocities, the velocity of the mixture and the liquid fraction of
+the flow without slip are</p>
+<div class="arithmatex">\[v_{sL} = \frac{q_L}{A}, \qquad v_{sg} = \frac{q_g}{A}, \qquad
+  v_m = v_{sL} + v_{sg}, \qquad \lambda_L = \frac{v_{sL}}{v_m} ,\]</div>
+<p>and the density and the viscosity of the mixture without slip are
+<span class="arithmatex">\(\rho_n = \rho_L \lambda_L + \rho_g (1 - \lambda_L)\)</span> and
+<span class="arithmatex">\(\mu_n = \mu_L \lambda_L + \mu_g (1 - \lambda_L)\)</span>.</p>
+<p>The liquid is one fluid for the gas-liquid correlations. Its viscosity and its surface
+tension are mixed with the water fraction of the liquid, <span class="arithmatex">\(\lambda_w = q_w B_w / q_L\)</span>
+(<a href="../fluid-properties/#the-liquid-of-oil-and-water">the liquid of oil and water</a>), and its
+density is</p>
+<div class="arithmatex">\[\rho_L = \rho_o\,(1 - H_w) + \rho_w\,H_w ,\]</div>
+<p>where the water holdup of the liquid <span class="arithmatex">\(H_w\)</span> is <span class="arithmatex">\(\lambda_w\)</span> by default. The options
+<code>"guzhov_litvinov"</code> and <code>"mukhopadhyay"</code> let the water slip in the oil, so that <span class="arithmatex">\(H_w\)</span>
+differs from <span class="arithmatex">\(\lambda_w\)</span>.</p>
+<p>In an annulus the diameter of the correlations is the hydraulic diameter, the difference
+of the two diameters, with the area between them. That is the usual way to apply pipe
+correlations to an annulus, and it leaves out what is particular to one; only the
+laminar flow of one phase has its own solution here (see
+<a href="#friction-factor">friction factor</a>).</p>
+<h2 id="the-gradient">The gradient<a class="headerlink" href="#the-gradient" title="Permanent link">&para;</a></h2>
+<p>rodlift reports a gradient as the pressure lost per unit length in the direction of the
+flow, <span class="arithmatex">\(-dp/dL\)</span> in Pa/m, in three parts:</p>
+<div class="arithmatex">\[-\frac{dp}{dL} = \left(\frac{dp}{dL}\right)_{el} + \left(\frac{dp}{dL}\right)_{f} +
+                   \left(\frac{dp}{dL}\right)_{acc} .\]</div>
+<p>The elevation part is positive where the flow goes uphill, and the friction part always
+opposes the flow. The inclination <span class="arithmatex">\(\theta\)</span> is measured from the horizontal in the
+direction of the flow, from <span class="arithmatex">\(-\pi/2\)</span> (vertical, downwards) to <span class="arithmatex">\(+\pi/2\)</span> (vertical,
+upwards).</p>
+<h3 id="one-phase">One phase<a class="headerlink" href="#one-phase" title="Permanent link">&para;</a></h3>
+<p>Where the liquid fraction <span class="arithmatex">\(\lambda_L\)</span> is 0.999 or more the flow is liquid, and where it
+is 0.001 or less it is gas, whatever the correlation chosen. With the density <span class="arithmatex">\(\rho\)</span>,
+the velocity <span class="arithmatex">\(v\)</span>, the Moody friction factor <span class="arithmatex">\(f\)</span> and the diameter <span class="arithmatex">\(d\)</span>,</p>
+<div class="arithmatex">\[\left(\frac{dp}{dL}\right)_{el} = \rho\,g \sin\theta, \qquad
+  \left(\frac{dp}{dL}\right)_{f} = \frac{f\,\rho\,v^2}{2\,d} .\]</div>
+<p>For liquid, <span class="arithmatex">\(\rho\)</span>, <span class="arithmatex">\(v\)</span> and the viscosity are those of the liquid, and the acceleration
+part is zero. For gas, the gas and the traces of liquid that it carries are one fluid
+without slip: <span class="arithmatex">\(\rho = \rho_n\)</span> and <span class="arithmatex">\(v = v_m\)</span>, so that the mass of the liquid is not lost,
+with the viscosity of the gas. A gas expands as its pressure falls, and the acceleration
+part comes from the kinetic-energy group <span class="arithmatex">\(E_k\)</span>:</p>
+<div class="arithmatex">\[E_k = \frac{\rho_n\,v_m\,v_{sg}}{p}, \qquad
+  -\frac{dp}{dL} = \frac{(dp/dL)_{el} + (dp/dL)_{f}}{1 - E_k} .\]</div>
+<h3 id="gas-and-liquid">Gas and liquid<a class="headerlink" href="#gas-and-liquid" title="Permanent link">&para;</a></h3>
+<p>Between those two limits the gradient is that of the chosen correlation. Each has its
+own liquid holdup <span class="arithmatex">\(H_L\)</span>, the fraction of the pipe that the liquid takes, which is larger
+than <span class="arithmatex">\(\lambda_L\)</span> when the gas travels faster than the liquid; its own friction term; and
+its own treatment of the acceleration. The methods, and the inclinations they were
+developed for:</p>
+<table>
+<thead>
+<tr>
+<th>Developed for</th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upward flow in wells (45° to 90°)</td>
+<td><code>poettmann_carpenter</code>, <code>baxendell_thomas</code>, <code>fancher_brown</code>, <code>hagedorn_brown</code>, <code>hagedorn_brown_modified</code>, <code>orkiszewski</code>, <code>orkiszewski_modified</code>, <code>duns_ros</code>, <code>chierici</code>, <code>aziz_govier_fogarasi</code>, <code>hasan_kabir</code></td>
+</tr>
+<tr>
+<td>Upward flow, inclined and vertical (0° to 90°)</td>
+<td><code>pearson</code></td>
+</tr>
+<tr>
+<td>Any inclination (−90° to 90°)</td>
+<td><code>beggs_brill</code>, <code>beggs_brill_palmer</code>, <code>mukherjee_brill</code></td>
+</tr>
+<tr>
+<td>Pipelines (0° to 45°)</td>
+<td><code>dukler</code>, <code>dukler_eaton</code>, <code>dukler_hughmark</code>, <code>dukler_minami</code>, <code>eaton</code>, <code>lockhart_martinelli</code>, <code>olujic</code>, <code>yocum</code>, <code>oliemans</code></td>
+</tr>
+<tr>
+<td>Pipelines within 9° of the horizontal</td>
+<td><code>guzhov</code></td>
+</tr>
+</tbody>
+</table>
+<p>A traverse that uses a method at an inclination outside its range says so once, with a
+<code>CorrelationRangeWarning</code>. The ranges are those of
+<a href="../../api/flow_correlations/"><code>correlation_limits</code></a>.</p>
+<h3 id="critical-flow">Critical flow<a class="headerlink" href="#critical-flow" title="Permanent link">&para;</a></h3>
+<p>As <span class="arithmatex">\(E_k\)</span> approaches 1 the gradient grows without bound: the mixture reaches the velocity
+at which a pressure change no longer travels upstream, and such a flow cannot exist
+along a pipe. <span class="arithmatex">\(E_k\)</span> is capped at 0.95, and a gradient computed at the cap is flagged
+(<code>critical_flow</code>). It is not a prediction of the correlation, and a traverse stops there
+with the status <code>"critical_flow"</code>.</p>
+<h3 id="friction-factor">Friction factor<a class="headerlink" href="#friction-factor" title="Permanent link">&para;</a></h3>
+<p>The Moody friction factor <span class="arithmatex">\(f\)</span> is a function of the Reynolds number <span class="arithmatex">\(Re\)</span> and the relative
+roughness <span class="arithmatex">\(\varepsilon/d\)</span> (<a href="../../api/flow_friction/"><code>moody_friction_factor</code></a>):</p>
+<ul>
+<li><strong>Laminar flow</strong>, up to <span class="arithmatex">\(Re\)</span> = 2100: <span class="arithmatex">\(f = 64/Re\)</span>. In an annulus <span class="arithmatex">\(f = 4F/Re\)</span> with the
+  Reynolds number on the hydraulic diameter, where <span class="arithmatex">\(F\)</span> follows from the exact solution
+  of laminar flow between two cylinders, on one axis or not
+  (<a href="../../api/flow_friction/"><code>annulus_friction_geometry</code></a>); <span class="arithmatex">\(F\)</span> = 16 for a pipe.</li>
+<li>
+<p><strong>Turbulent flow</strong>: Colebrook's (1939) equation,</p>
+<div class="arithmatex">\[\frac{1}{\sqrt{f}} = -2 \log_{10}\!\left(\frac{\varepsilon/d}{3.7} +
+                        \frac{2.51}{Re\,\sqrt{f}}\right) ,\]</div>
+<p>solved by Newton's method for <span class="arithmatex">\(1/\sqrt{f}\)</span> until the step is below <span class="arithmatex">\(10^{-13}\)</span> of the
+value.</p>
+</li>
+<li>
+<p><strong>Very rough walls</strong>, <span class="arithmatex">\(\varepsilon/d \ge 0.05\)</span>: the extension of Duns and Ros (1963),
+  <span class="arithmatex">\(f = 4\left[\left(4 \log_{10}(0.27\,\varepsilon/d)\right)^{-2} +
+  0.067\,(\varepsilon/d)^{1.73}\right]\)</span>.</p>
+</li>
+</ul>
+<p>Some correlations prescribe a friction factor of their own, which their API pages give.</p>
+<h2 id="temperature">Temperature<a class="headerlink" href="#temperature" title="Permanent link">&para;</a></h2>
+<p>The fluid properties need a temperature at every point. There are three ways to give it.</p>
+<p><strong>The surroundings.</strong> By default the fluid is at the temperature of its surroundings,
+which runs from the temperature given at the inlet to that at the outlet: linearly in
+elevation in a well, a geothermal gradient (Brill and Mukherjee 1999, Eq. 2.104), and
+linearly in the distance along a level pipe or a line over hills. A pipe is taken for a
+well when its net rise is at least half of the height that it travels, up and down.</p>
+<p><strong>A relaxation distance.</strong> With <code>temperature_model="shiu_beggs"</code> the fluid of a well
+enters at the temperature of the surroundings and then lags behind them. In each
+straight section, with the distance <span class="arithmatex">\(s\)</span> from the inlet, the start of the section <span class="arithmatex">\(s_0\)</span>,
+the surrounding temperature <span class="arithmatex">\(T_e\)</span> and the rate <span class="arithmatex">\(g_T\)</span> at which it falls along the section
+(the geothermal gradient times <span class="arithmatex">\(\sin\theta\)</span>; Brill and Mukherjee 1999, Eq. 2.113),
+Ramey's (1962) solution reads (Shiu and Beggs 1980, Eq. 2)</p>
+<div class="arithmatex">\[T(s) = T_e(s) + A\,g_T + \left[T(s_0) - T_e(s_0) - A\,g_T\right] e^{-(s - s_0)/A} .\]</div>
+<p>The relaxation distance <span class="arithmatex">\(A\)</span> is the correlation of Shiu and Beggs (1980, Table 2), in ft
+with the mass rate <span class="arithmatex">\(w\)</span> in lbm/s, the diameter <span class="arithmatex">\(d\)</span> in inches, the wellhead pressure
+<span class="arithmatex">\(p_{wh}\)</span> in psig and the density of the stock-tank liquid <span class="arithmatex">\(\rho_L\)</span> in lbm/ft³:</p>
+<div class="arithmatex">\[A = 0.0063\,w^{0.4882}\,d^{-0.3476}\,p_{wh}^{0.2219}\,
+      {}^\circ\mathrm{API}^{0.2519}\,\gamma_g^{4.7240}\,\rho_L^{2.9150} ,\]</div>
+<p>or, without the wellhead pressure,
+<span class="arithmatex">\(A = 0.0149\,w^{0.5253}\,d^{-0.2904}\,{}^\circ\mathrm{API}^{0.2608}\,\gamma_g^{4.4146}\,
+\rho_L^{2.9303}\)</span>. Each section has its own <span class="arithmatex">\(A\)</span>, from its diameter.</p>
+<p><strong>A profile of your own.</strong> A function of the distance from the inlet, for example a
+measured temperature log, replaces both.</p>
+<p>In all three the temperature does not depend on the pressure being computed: the
+traverse solves for the pressure alone. There is no energy balance of the fluid, and so
+no cooling of an expanding gas.</p>
+<h2 id="the-traverse">The traverse<a class="headerlink" href="#the-traverse" title="Permanent link">&para;</a></h2>
+<h3 id="one-segment">One segment<a class="headerlink" href="#one-segment" title="Permanent link">&para;</a></h3>
+<p>The pressure is known at one end of the pipe, and the march goes from there, with the
+flow or against it. Over a segment of length <span class="arithmatex">\(\Delta L\)</span> the pressure change is the
+gradient at the middle of the segment times its length, and the gradient depends on the
+pressure there. With the pressure <span class="arithmatex">\(p_0\)</span> at the start of the segment and the temperature
+<span class="arithmatex">\(\bar{T}\)</span> at its middle, the pressure change <span class="arithmatex">\(\Delta p\)</span> solves</p>
+<div class="arithmatex">\[\Delta p = g(\Delta p) = \left(-\frac{dp}{dL}\right)_{\,\bar{p},\,\bar{T}} \Delta L,
+  \qquad \bar{p} = p_0 \mp \tfrac{1}{2}\,\Delta p ,\]</div>
+<p>with the minus sign when marching with the flow. This is the iteration on a segment of
+Brill and Mukherjee (1999, ch. 1), made safe against the cases in which plain
+substitution fails:</p>
+<ol>
+<li>The first guess is the gradient of the last segment (0.2 psi/ft at the start), and
+   the first update is the substitution <span class="arithmatex">\(\Delta p \leftarrow g(\Delta p)\)</span>.</li>
+<li>Later updates are secant steps on <span class="arithmatex">\(h(\Delta p) = g(\Delta p) - \Delta p\)</span>, limited to
+   eight times <span class="arithmatex">\(|h|\)</span> beyond the last trial.</li>
+<li>Once <span class="arithmatex">\(h\)</span> has been seen with both signs, the root is bracketed: a step that would
+   leave the bracket, or that follows a trial which did not halve <span class="arithmatex">\(|h|\)</span>, is a bisection.</li>
+<li>A trial that did not reduce <span class="arithmatex">\(|h|\)</span> before there is a bracket is followed by the damped
+   update <span class="arithmatex">\(\Delta p \leftarrow \tfrac{1}{2}\left(g(\Delta p) + \Delta p\right)\)</span>.</li>
+</ol>
+<p>The segment is solved when <span class="arithmatex">\(|h| \le 10^{-6}\,|\Delta p|\)</span> (<code>tolerance</code>). If the bracket
+closes to that width while <span class="arithmatex">\(|h|\)</span> stays large, <span class="arithmatex">\(g\)</span> jumps across the solution, as it can
+where the flow regime changes inside the segment, and there is no pressure change that
+satisfies the equation: the segment is reported as <code>"not_converged"</code>.</p>
+<h3 id="the-steps">The steps<a class="headerlink" href="#the-steps" title="Permanent link">&para;</a></h3>
+<p>The mid-point rule is of second order where the gradient is smooth: halving the
+segments divides the error of the end pressure by four. Across a jump of the gradient,
+at a change of flow regime, it is only of first order, wherever the jump falls inside a
+segment, and with equal segments the end pressure then moves in small steps as the rate
+or the starting pressure moves the jump from one segment to the next.</p>
+<p>By default the traverse therefore chooses its steps. Each step is solved once whole, and
+again as two halves, which are the result. Its error is estimated as</p>
+<div class="arithmatex">\[e = \frac{|p_{2} - p_{1}|}{3} +
+    \frac{\Delta L}{4}\cdot\frac{3}{2}\left(\left|g_a - \left[g_0 + \tfrac{1}{3}(g_b - g_0)\right]\right| +
+    \left|g_b - \left[g_a + \tfrac{2}{3}(g_1 - g_a)\right]\right|\right) + r_a + r_b ,\]</div>
+<p>where <span class="arithmatex">\(p_1\)</span> and <span class="arithmatex">\(p_2\)</span> are the end pressures of the whole step and of the two halves;
+<span class="arithmatex">\(g_0\)</span>, <span class="arithmatex">\(g_a\)</span>, <span class="arithmatex">\(g_b\)</span> and <span class="arithmatex">\(g_1\)</span> are the friction and elevation gradients at the start, at
+the middles of the two halves and at the end of the step; and <span class="arithmatex">\(r_a\)</span>, <span class="arithmatex">\(r_b\)</span> are what the
+segment solver left of <span class="arithmatex">\(|h|\)</span> in the two halves. The first term is the usual estimate for
+a method of second order. The second measures how far the four gradients are from lying
+on a line: it is the size of a jump inside the step, wherever it lies, times a quarter
+of the step. It is there because a long step can settle on the far side of a regime
+change and agree with its halves all the same.</p>
+<p>A step is accepted when <span class="arithmatex">\(e \le \epsilon\,\min(p_0, p_{end})\)</span>, with <span class="arithmatex">\(\epsilon\)</span> =
+<code>error_tolerance</code> (<span class="arithmatex">\(10^{-4}\)</span> by default). The next step, and a step that is tried again,
+has the length</p>
+<div class="arithmatex">\[\Delta L_{new} = 0.9 \left(\frac{\epsilon\,p}{e}\right)^{1/3} \Delta L ,\]</div>
+<p>which grows by at most four times after an accepted step and shrinks to between a tenth
+and a half after a refused one. The first step of a pipe section is a sixteenth of its
+length, no step straddles two sections, and no step is shorter than <span class="arithmatex">\(10^{-8}\)</span> of the
+pipe. The steps shrink to centimetres at a change of flow regime and grow again after
+it.</p>
+<p><code>segments=n</code> asks for equal segments instead, for nodes at fixed places.</p>
+<h3 id="where-a-traverse-stops">Where a traverse stops<a class="headerlink" href="#where-a-traverse-stops" title="Permanent link">&para;</a></h3>
+<p>A step that cannot be solved is halved before the traverse gives up, so that it stops
+where the pipe does not allow the flow and not where a long step overshot. The result
+then holds the part computed so far and a status other than <code>"ok"</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"below_atmospheric"</code></td>
+<td>the pressure would fall below atmospheric before the end</td>
+</tr>
+<tr>
+<td><code>"critical_flow"</code></td>
+<td>the kinetic-energy group reached its cap</td>
+</tr>
+<tr>
+<td><code>"out_of_correlation_domain"</code></td>
+<td>the correlation, or the fluid model, has no value at a state of the march</td>
+</tr>
+<tr>
+<td><code>"not_converged"</code></td>
+<td>a segment, or the error estimate at the smallest step, did not meet its tolerance</td>
+</tr>
+</tbody>
+</table>
+<h3 id="accuracy">Accuracy<a class="headerlink" href="#accuracy" title="Permanent link">&para;</a></h3>
+<p><code>pressure_error</code> of the result is the sum of the estimates of the steps. It is an
+estimate and not a bound: in 887 random wells over all the correlations, the error of
+the end pressure was 0.18 of it at the median and above it in two wells, by up to 18 %.
+With the default tolerance the end pressure of a 2,000 m well is typically within 1 to
+2 kPa of the converged value.</p>
+<p>That is the error of the numerical method. The error of the result against a measured
+pressure is that of the correlation and of the fluid properties, which is far larger,
+and differs from one correlation to the next for the same well:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.traverse</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pipe</span><span class="p">,</span> <span class="n">pressure_traverse</span>
+
+<span class="n">well</span> <span class="o">=</span> <span class="n">Pipe</span><span class="o">.</span><span class="n">vertical_well</span><span class="p">(</span><span class="n">depth</span><span class="o">=</span><span class="mf">2000.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.062</span><span class="p">)</span>  <span class="c1"># m</span>
+<span class="n">fluid</span> <span class="o">=</span> <span class="n">BlackOil</span><span class="p">(</span><span class="n">api</span><span class="o">=</span><span class="mf">32.0</span><span class="p">,</span> <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span> <span class="n">gor</span><span class="o">=</span><span class="mf">80.0</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="n">case</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+    <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>
+    <span class="n">inlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">outlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">hb</span> <span class="o">=</span> <span class="n">pressure_traverse</span><span class="p">(</span><span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span> <span class="o">**</span><span class="n">case</span><span class="p">)</span>
+<span class="n">bb</span> <span class="o">=</span> <span class="n">pressure_traverse</span><span class="p">(</span><span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"beggs_brill"</span><span class="p">,</span> <span class="o">**</span><span class="n">case</span><span class="p">)</span>
+<span class="n">hb</span><span class="o">.</span><span class="n">end_pressure</span> <span class="o">/</span> <span class="mf">1e6</span>            <span class="c1"># MPa at the bottom (about 14.4)</span>
+<span class="n">bb</span><span class="o">.</span><span class="n">end_pressure</span> <span class="o">/</span> <span class="mf">1e6</span>            <span class="c1"># MPa (about 15.3)</span>
+<span class="n">hb</span><span class="o">.</span><span class="n">pressure_error</span> <span class="o">/</span> <span class="mf">1e3</span>          <span class="c1"># kPa, the estimate of the numerical error (about 5.4)</span>
+</code></pre></div>
+<h3 id="a-hilly-pipeline">A hilly pipeline<a class="headerlink" href="#a-hilly-pipeline" title="Permanent link">&para;</a></h3>
+<p>A pipeline that is level on average does not recover in its descents the liquid head
+that it spends in its climbs. <code>flanigan_rise</code>, the sum of the climbs <span class="arithmatex">\(\sum h\)</span> of a line
+of length <span class="arithmatex">\(L\)</span>, adds Flanigan's (1958) term to the elevation gradient of every level
+segment with gas and liquid:</p>
+<div class="arithmatex">\[\left(\frac{dp}{dL}\right)_{el} = F_E\,\rho_L\,g\,\frac{\sum h}{L}, \qquad
+  F_E = \frac{1}{1 + 0.3264\,v_{sg}^{1.006}} \quad (v_{sg} \text{ in ft/s}) .\]</div>
+<h2 id="what-the-model-does-not-do">What the model does not do<a class="headerlink" href="#what-the-model-does-not-do" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The flow is steady. Slugging in time, start-up and shut-in are outside it.</li>
+<li>The temperature is given or follows the surroundings; there is no energy balance.</li>
+<li>The flow pattern of a correlation is its own map, drawn for pipes. In an annulus only
+  the hydraulic diameter stands for the geometry.</li>
+<li>A correlation is a fit to the pipes, fluids and rates of its authors.
+  <a href="../../scope/">Scope and limitations</a> says more about the limits.</li>
+</ul>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in Wells</em>. SPE Monograph
+  Vol. 17, Richardson, TX.</li>
+<li>Colebrook, C.F. (1939). "Turbulent flow in pipes, with particular reference to the
+  transition region between the smooth and rough pipe laws." <em>J. Inst. Civil Eng.</em>,
+  11(4), 133-156.</li>
+<li>Duns, H. Jr. and Ros, N.C.J. (1963). "Vertical flow of gas and liquid mixtures in
+  wells." <em>Proc. 6th World Petroleum Congress</em>, Frankfurt, 451-465.</li>
+<li>Flanigan, O. (1958). "Effect of uphill flow on pressure drop in design of two-phase
+  gathering systems." <em>Oil &amp; Gas J.</em>, 56(10), 132-141.</li>
+<li>Ramey, H.J. Jr. (1962). "Wellbore heat transmission." <em>J. Pet. Technol.</em>, 14(4),
+  427-435.</li>
+<li>Shiu, K.C. and Beggs, H.D. (1980). "Predicting temperatures in flowing oil wells."
+  <em>J. Energy Resour. Technol.</em>, 102(1), 2-11.</li>
+</ul>
+<p>The papers of the gradient correlations are listed in their
+<a href="../../api/flow_correlations/">API pages</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js" integrity="sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp" crossorigin="anonymous"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+      
+        <script src="../../../javascripts/katex.js"></script>
+      
+    
+  </body>
+</html>
