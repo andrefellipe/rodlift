@@ -262,6 +262,17 @@ All notable changes to this project are documented here. The format follows
   an error estimate, and where it stops. Each page checks some of its equations against
   a result in code, and says what the model does not do. The formulas are now rendered:
   the site loaded KaTeX and never called it.
+- **Theory pages: rod string and pump, and pumping unit and torque** (#92). *Rod string
+  and pump* states the wave equation and what it is solved for, the staggered grid with
+  its integrals over rod sections of any length, the stability limit that sets the
+  number of cells, the three states of the pump chamber and the volume law of the fluid
+  between the valves, the weights of the fluid load in time, the two parts of the
+  damping, the rule by which a run decides that its cycle repeats, and the accuracy of
+  the default grid. *Pumping unit and torque* states the Fourier series of the
+  polished-rod motion, the linkage of the three geometries with its torque factor, the
+  net torque at the gearbox with crank and air counterbalance, the two ways of
+  balancing, the modified Goodman diagram and the critical pumping speed. Both check
+  equations against a simulated card in code and say what the model leaves out.
 - **A page on why rodlift exists** (#94), in English and in Portuguese: the need that it
   answers, who it is for, a table of other open-source tools for fluid properties,
   multiphase flow and rod pumping (what each has of the subject, licence, language,
