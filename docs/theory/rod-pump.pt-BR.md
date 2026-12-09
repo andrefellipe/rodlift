@@ -1,0 +1,334 @@
+# Coluna de hastes e bomba
+
+Esta página apresenta o modelo por trás de [`simulate`](../api/rodpump.md): a equação da
+onda da coluna de hastes, a sua malha, a bomba na sua extremidade inferior, o
+amortecimento e a exatidão do resultado. O movimento da haste polida na sua extremidade
+superior, e o torque que as cargas impõem ao redutor, estão em
+[Unidade de bombeio e torque](pumping-unit.md).
+
+## A equação da onda
+
+Uma coluna de hastes de bombeio é longa e delgada, e uma carga aplicada a uma das suas
+extremidades percorre a coluna como uma onda de tensão à velocidade do som no aço, em um
+tempo que não é curto diante do ciclo de bombeio. Gibbs (1963) a modelou com a equação
+da onda amortecida em uma dimensão. Com o deslocamento $u(x, t)$ da haste na posição $x$
+ao longo da coluna,
+
+$$\rho A\,\frac{\partial^2 u}{\partial t^2}
+  = \frac{\partial}{\partial x}\!\left(E A\,\frac{\partial u}{\partial x}\right) -
+  c\,\rho A\,\frac{\partial u}{\partial t} ,$$
+
+em que $\rho$ e $E$ são a massa específica e o módulo de elasticidade das hastes, $A$ a
+área da sua seção transversal, que muda de uma seção de hastes para a seguinte, e $c$ um
+coeficiente de amortecimento ([abaixo](#amortecimento)). As ondas de tensão se propagam
+a $a = \sqrt{E/\rho}$. A carga axial é $F = E A\,\partial u/\partial x$.
+
+**O que é resolvido.** A equação não contém o peso nem a pressão do fluido. Eles estão
+na coluna em repouso, com a válvula de passeio aberta: em um ponto, a carga em repouso é
+o peso das hastes abaixo dele, menos a pressão de descarga da bomba sobre a extremidade
+inferior da coluna e a pressão do fluido na coluna de produção sobre cada ressalto em
+que o diâmetro muda. As pressões são manométricas, como uma célula de carga na
+superfície as lê. A equação da onda é resolvida para o desvio em relação a esse estado,
+e os dois são somados. As cargas do resultado são, portanto, as cargas axiais reais nas
+hastes, com o empuxo incluído.
+
+## A malha
+
+A equação é resolvida com o esquema explícito de diferenças centrais em uma malha
+deslocada. A coluna é dividida em $M$ células iguais de comprimento $\Delta x = L/M$. As
+velocidades $v_j$ são guardadas nos nós $j = 0 \ldots M$ (o pistão é o nó 0 e a haste
+polida o nó $M$) nos meios níveis de tempo, e as cargas $F_k$ nas células
+$k = 0 \ldots M-1$ nos níveis de tempo inteiros. Um passo de tempo $\Delta t$ é
+
+$$m_j\,\frac{v_j^{+} - v_j^{-}}{\Delta t} + d_j\,\frac{v_j^{+} + v_j^{-}}{2}
+  = F_j - F_{j-1}, \qquad
+  F_k^{+} = F_k + \frac{\Delta t}{S_k}\left(v_{k+1}^{+} - v_k^{+}\right) ,$$
+
+a primeira para os nós no interior da coluna e a segunda para todas as células.
+
+Uma mudança de diâmetro das hastes não precisa cair em um nó. Uma célula pode conter
+partes de várias seções, e a sua flexibilidade, a massa de um nó e o seu amortecimento
+são integrais sobre elas, com a função de forma linear $\varphi_j$ do nó:
+
+$$S_k = \int_{cell} \frac{dx}{E A}, \qquad
+  m_j = \int \rho A\,\varphi_j\,dx, \qquad
+  d_j = \int c\,\rho A\,\varphi_j\,dx .$$
+
+A massa e o alongamento estático de cada seção são então exatos qualquer que seja o seu
+comprimento, inclusive alguns metros de hastes pesadas (sinker bars).
+
+**Estabilidade e número de células.** O esquema é estável enquanto o número de Courant
+$a\,\Delta t/\Delta x$ não passa de 1, e perto de 1 ele transporta uma onda de tensão
+quase sem dispersão numérica. Por isso o passo de tempo é escolhido primeiro, como o
+período dividido pelo número de pontos de uma carta, e a coluna recebe o maior número de
+células que o limite permite, $M = \lfloor L/(a\,\Delta t) \rfloor$. Com as integrais
+acima, o limite vale para seções de qualquer comprimento: a maior frequência natural
+$\omega$ de uma célula de comprimento $h$ satisfaz $\omega^2 \le 4a^2/h^2$, e o esquema
+é estável para $\omega\,\Delta t \le 2$.
+
+**A malha padrão** é o menor número de pontos por ciclo que dá um passo de tempo de no
+máximo 5 ms, pelo menos 8 células e pelo menos 200 pontos
+([`default_points_per_cycle`](../api/rodpump.md)).
+
+## A haste polida
+
+O nó superior segue o movimento da unidade de bombeio: a sua velocidade em um passo é a
+diferença entre duas posições da haste polida dividida por $\Delta t$. A carga na haste
+polida é a carga da célula de cima mais a força que acelera, e amortece, a meia célula
+acima do seu centro, com a aceleração e a velocidade da haste polida obtidas de três das
+suas posições.
+
+## A bomba
+
+### A câmara
+
+O nó inferior é o pistão: meia célula, puxada para cima pela carga da primeira célula e
+para baixo pela carga de fluido
+
+$$F_f = (p_d - p_b)\,A_p ,$$
+
+com a pressão de descarga $p_d$ acima do pistão, a pressão $p_b$ na câmara entre as duas
+válvulas e a área do pistão $A_p$. O fluido da câmara só muda através de uma válvula
+aberta, e a cada passo a câmara está em um de três estados:
+
+1. **Válvula de passeio aberta.** O fluido não caberia na câmara à pressão de descarga.
+   $p_b = p_d$, e o fluido que não cabe sai através do pistão.
+2. **Válvula de pé aberta.** O fluido não encheria a câmara à pressão de sucção
+   $p_i$. $p_b = p_i$, e entra fluido do poço.
+3. **As duas válvulas fechadas.** A câmara contém uma massa fixa, e $p_b$ é a pressão em
+   que essa massa a enche.
+
+A equação do movimento do pistão tem uma única solução entre as três, que é encontrada
+em forma fechada a cada passo; não há iteração.
+
+O comprimento da câmara segue o pistão e, quando a coluna de produção não é ancorada, o
+alongamento da coluna de produção, que encurta à medida que as hastes tiram dela a carga
+de fluido: de $(p_d - p_b)\,A_p\,L/(E_t A_t)$, com o módulo de elasticidade e a área de
+aço da coluna de produção.
+
+### O fluido entre as válvulas
+
+Enquanto as duas válvulas estão fechadas, o fluido mantém a composição que tinha na
+sucção: na fração de segundo que dura a sua compressão ou a sua expansão, nenhum gás
+entra em solução nem sai dela (Takacs 2015, Seç. 6.4). O seu gás livre segue a lei dos
+gases à temperatura da bomba, e o óleo e a água as suas compressibilidades. Por volume
+de líquido em condições de tanque, o volume do fluido a uma pressão $p$ é
+
+$$v(p) = (1 - f_w)\,B_o \exp\!\left(-\int_{p_i}^{p} c_o\,dp\right) +
+       f_w\,B_w\,e^{-c_w (p - p_i)} + G\,B_g(p) ,$$
+
+com os fatores volume-formação $B_o$ e $B_w$ e o gás livre $G$ (volume padrão por volume
+de líquido em condições de tanque, depois do gás que um separador de fundo manda pelo
+revestimento) da sucção, a fração de água $f_w$ e a compressibilidade do óleo do
+[modelo de fluido](fluid-properties.md#oleo-subsaturado). É o volume de uma massa fixa
+em função apenas da pressão, de modo que uma câmara que o segue conserva a massa.
+
+A função é tabelada uma vez por simulação, em 257 pressões de razão constante entre a
+pressão de sucção e a de descarga, e tomada como linear entre elas, o que fica a menos
+de 0,002 % dela para os fluidos com mais gás testados.
+
+**O que isso dá.** Com gás livre, parte do curso descendente comprime o fluido antes que
+a válvula de passeio abra, e parte do curso ascendente expande o que ficou entre as
+válvulas antes que a válvula de pé abra: a bomba só admite fluido ao longo do seu curso
+*efetivo*. Se o fluido pode ser comprimido e expandido ao longo de todo o curso sem
+alcançar nenhuma das duas pressões, nenhuma válvula abre: a bomba está bloqueada por gás
+(`"not_pumping"`). A vazão de líquido do resultado é o líquido do fluido que entra pela
+válvula de pé em um ciclo, dividido pelo período.
+
+### A carga de fluido no tempo
+
+A carga de fluido entra na equação do movimento do pistão de forma implícita, como uma
+média ponderada dos seus valores um passo à frente, agora, e um e dois passos atrás, com
+os pesos 8/27, 12/27, 6/27 e 1/27. A média é centrada no tempo atual e de segunda ordem,
+e o passo de tempo não é limitado pela rigidez de uma câmara cheia de líquido, que
+mantém o pistão quase parado enquanto as hastes assumem a carga. Com esses pesos, um
+erro nessa força é reduzido à metade a cada passo. Os pesos simétricos 1/4, 1/2, 1/4
+também são estáveis, mas deixam um erro desses alternando de sinal e crescendo.
+
+### O pistão na válvula de pé
+
+O contato entre o pistão e a válvula de pé não é modelado. Um pistão que alcança a
+válvula é considerado como se passasse por ela, e a simulação é a da mesma bomba com
+esse tanto a mais de espaçamento entre as válvulas. O resultado tem o status
+`"pump_tagging"`, a distância, e nenhuma vazão para a bomba com o espaçamento que ela
+tem.
+
+## Amortecimento
+
+O coeficiente $c$ é a soma de duas parcelas.
+
+**O coeficiente de Gibbs** (Gibbs 1963) representa todas as perdas ao longo da coluna
+com um único fator adimensional $\nu$:
+
+$$c_G = \frac{\pi\,a\,\nu}{2\,L} .$$
+
+**O fluido entre as hastes e a coluna de produção**, segundo Lea (1991): o escoamento
+laminar de um fluido newtoniano de viscosidade $\mu$ no anular entre uma haste em
+movimento e a coluna de produção, com o escoamento que a pressão impulsiona. Com o raio
+da haste $r$, o raio interno da coluna de produção $t$, $\ell = \ln(r/t)$, as áreas da
+haste $A_r$, do anular $A_a$ e do pistão $A_p$, e $s = \mu\,\pi\,(2r)/(\rho A_r)$,
+
+$$k_1 = \frac{a_1 - b_1}{r\,\ell\,a_1}, \quad
+  a_1 = (t^4 - r^4)\,\ell + (t^2 - r^2)^2, \quad
+  b_1 = \left(2 r^2 \ell + t^2 - r^2\right)^2, \qquad
+  k_2 = \frac{2\,(t^2 - r^2)\left(2 r^2 \ell + t^2 - r^2\right)}{r\,a_1} ,$$
+
+$$c_{up} = c_G + \max\!\left[0,\; -s\left(k_1 - k_2\,\frac{A_p - A_r}{A_a}\right)\right],
+  \qquad
+  c_{down} = c_G + \max\!\left[0,\; -s\left(k_1 + k_2\,\frac{A_r}{A_a}\right)\right] .$$
+
+Os dois diferem porque o pistão só eleva a coluna de fluido no curso ascendente. O que
+os distingue no simulador é a válvula de passeio, e não o sentido do pistão: fechada, o
+pistão carrega a coluna, que se move com ele ($c_{up}$, também enquanto o fluido da
+bomba é comprimido na descida); aberta, as hastes se movem através de um fluido que só
+elas deslocam ($c_{down}$).
+
+Lea apresenta o seu modelo como uma alternativa ao coeficiente de Gibbs. O rodlift soma
+os dois, de modo que o fator de Gibbs representa as perdas que não são viscosas, e uma
+viscosidade nula dá apenas o amortecimento de Gibbs. Lea observa que o seu coeficiente
+do curso ascendente pode ser negativo, para uma coluna de fluido elevada mais depressa
+do que as hastes; o termo do anular é então nulo, de modo que o coeficiente nunca fica
+abaixo do de Gibbs e varia continuamente com a viscosidade.
+
+## O ciclo que se repete
+
+Uma simulação parte da coluna em repouso e prossegue até o seu ciclo se repetir. Depois
+de cada ciclo a mudança é medida: a das cargas na superfície em relação à diferença
+entre a máxima e a mínima, e a do curso efetivo do pistão e do menor espaçamento entre
+as válvulas em relação ao curso da haste polida. A simulação para quando duas condições
+valem com a tolerância $10^{-3}$:
+
+- o último ciclo mudou no máximo a tolerância;
+- o mesmo valeria para todos os ciclos seguintes somados, se as mudanças continuassem a
+  diminuir tão lentamente quanto no mais lento dos últimos cinco ciclos:
+  $\delta\,r/(1 - r)$, com a última mudança $\delta$ e a maior razão $r$ entre uma
+  mudança e a anterior.
+
+A segunda condição mantém em andamento uma simulação que deriva lentamente. Uma bomba
+com muito gás livre perto da batida pode mudar uma parte em mil por ciclo durante cem
+ciclos e terminar a um décimo do seu curso de onde estava. Uma simulação que não se
+estabilizou em 100 ciclos termina com um `ConvergenceWarning`.
+
+## Exatidão
+
+O esquema é de segunda ordem onde a solução é suave. Nos cantos vivos que as válvulas
+introduzem nas cargas, o erro cai na proporção do passo de tempo. Com a malha padrão, as
+cargas máxima e mínima na haste polida ficam tipicamente a poucos décimos de por cento
+dos seus valores em uma malha muito mais fina (até 1 % na carga mínima, nos poços
+testados), e o curso do pistão, a um centésimo de por cento. Para conferir um resultado,
+dobre os pontos por ciclo: o erro é aproximadamente proporcional ao passo de tempo, e o
+tempo de execução, ao número de passos.
+
+Esse é o erro do método numérico. Diante de uma carta medida, o modelo tem o que ele
+deixa de fora ([abaixo](#o-que-o-modelo-nao-faz)) e os seus dados de entrada, dos quais
+o fator de amortecimento é o menos conhecido.
+
+## O modelo em código
+
+```python
+import numpy as np
+
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import (
+    Pump, RodSection, RodString, SurfaceMotion, Tubing, default_points_per_cycle, simulate,
+)
+
+IN = 0.0254
+rods = RodString(
+    (
+        RodSection(length=600.0, diameter=0.875 * IN),
+        RodSection(length=700.0, diameter=0.75 * IN),
+    ),
+    polished_rod_diameter=1.25 * IN,
+)
+tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
+pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
+motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+
+# A malha: primeiro o passo de tempo, depois o máximo de células no limite de estabilidade.
+a = rods.sound_speed
+dt = motion.period / default_points_per_cycle(rods, motion)
+cells = int(rods.length / (a * dt))
+a                                              # velocidade do som nas hastes, m/s (cerca de 5133)
+dt                                             # passo de tempo, s (cerca de 0.005)
+cells                                          # (cerca de 50)
+a * dt / (rods.length / cells)                 # número de Courant (cerca de 0.99)
+
+result = simulate(
+    rods, tubing, pump, motion, fluid,
+    intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+    pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+)
+
+# A carta de fundo abrange a carga de fluido, (p_d - p_i) A_p.
+fluid_load = (result.discharge_pressure - 1.5e6) * pump.area
+np.ptp(result.pump_load) / fluid_load          # (cerca de 1.000)
+
+
+def work(position, load):
+    """Work of one cycle, J: the area of a card."""
+    x, f = np.append(position, position[0]), np.append(load, load[0])
+    return float(np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(x)))
+
+
+# O amortecimento consome a diferença entre o trabalho na superfície e o trabalho na bomba.
+work(result.pump_position, result.pump_load) / work(result.surface_position, result.surface_load)  # (cerca de 0.84)
+```
+
+## Cálculos relacionados
+
+- **A carta de fundo a partir de uma carta de superfície medida**
+  ([`diagnose`](../api/rodpump.md)). A posição e a carga medidas são as duas condições
+  de contorno no topo da mesma equação da onda, que é resolvida para baixo: pelas
+  diferenças finitas de Everitt e Jennings (1992), ou pela série de Fourier de Gibbs e
+  Neely (1966). As duas amplificam as ondas curtas da posição, que em uma carta medida
+  são ruído, de modo que só os seus 20 primeiros harmônicos são usados.
+- **Escorregamento no pistão** ([`plunger_slippage`](../api/rodpump.md)). Por padrão, a
+  equação de Patterson et al. (2007), ajustada a testes com água, em bbl/d com o
+  diâmetro $D$, a folga diametral $C$ e o comprimento do pistão $L$ em polegadas, a
+  diferença de pressão em psi, a viscosidade em cP e $N$ ciclos por minuto:
+  $q = 453\,(1 + 0.14\,N)\,D\,\Delta p\,C^{1.52}/(\mu L)$.
+- **A pressão de sucção a partir de um nível de fluido**
+  ([`rodpump`](../api/rodpump.md)): a pressão na cabeça do revestimento mais a coluna de
+  gás e a coluna de líquido com gás do anular, esta última segundo Hasan, Kabir e Rahman
+  (1988).
+
+## O que o modelo não faz
+
+- **O poço é vertical, e as hastes não tocam a coluna de produção.** Não há atrito de
+  Coulomb entre as hastes e a coluna de produção, que é importante em poços desviados.
+- **A bomba não tem atrito nem perda de pressão nas suas válvulas**, e o pistão não
+  vaza em `simulate` (o escorregamento é um cálculo à parte, que
+  [`rod_pump_operating_point`](../api/nodal.md) desconta da vazão).
+- **A pressão acima do pistão não muda durante o ciclo.** O fluido na coluna de produção
+  não é uma segunda equação da onda: a sua inércia e as suas próprias ondas de pressão
+  ficam de fora, e a sua parte no amortecimento é o termo de Lea.
+- **A manivela gira a velocidade constante.** O escorregamento do motor e a inércia da
+  unidade não alteram o movimento da haste polida.
+- **O fluido na câmara é uniforme**, e nenhum gás se dissolve enquanto as válvulas estão
+  fechadas.
+
+[Escopo e limitações](../scope.md) diz o que cada um desses pontos significa na prática.
+
+## Referências
+
+- Everitt, T.A. and Jennings, J.W. (1992). "An improved finite-difference calculation of
+  downhole dynamometer cards for sucker-rod pumps." *SPE Production Engineering*, 7(1),
+  121-127.
+- Gibbs, S.G. (1963). "Predicting the behavior of sucker-rod pumping systems."
+  *J. Pet. Technol.*, 15(7), 769-778.
+- Gibbs, S.G. and Neely, A.B. (1966). "Computer diagnosis of down-hole conditions in
+  sucker rod pumping wells." *J. Pet. Technol.*, 18(1), 91-98.
+- Hasan, A.R., Kabir, C.S. and Rahman, R. (1988). "Predicting liquid gradient in a
+  pumping-well annulus." *SPE Production Engineering*, 3(1), 113-120.
+- Lea, J.F. (1991). "Modeling forces on a beam-pump system during pumping of highly
+  viscous crude." *SPE Production Engineering*, 6(4), 420-426.
+- Patterson, J.C., Chambliss, K., Rowlan, L. and Curfew, J. (2007). "Progress report #4
+  on 'Fluid slippage in down-hole rod-drawn oil well pumps'." *Proc. 54th Southwestern
+  Petroleum Short Course*, 45-59.
+- Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional Publishing,
+  Waltham, MA.
+
+Doty e Schmidt (1983, "An improved model for sucker rod pumping", *SPE J.*, 23(1),
+33-41) descrevem uma formulação relacionada, pelo método das características.
