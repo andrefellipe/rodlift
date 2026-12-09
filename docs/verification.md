@@ -65,24 +65,24 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 
 | Property and method | Evidence | Checked against |
 |---|---|---|
-| Solution GOR / bubble point: `standing`, `lasater`, `vazquez_beggs` | 📗 | Brill & Beggs (1991); worked examples |
-| Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø (1980) and Kartoatmodjo & Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo & Schmidt separator correction in one |
-| Oil FVF: `standing`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
-| Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
+| Solution GOR / bubble point: `standing`, `lasater`, `vazquez_beggs` | 📗 | Brill & Beggs (1991), Example 2.1: Lasater's two charts (499 scf/STBO, for the 507 that the example computes from its readings and the 500 that it reads from a third chart) and Standing (552.0 for 552.9: the example has `p/18` where rodlift has `p/18.2 + 1.4`). Brill & Mukherjee (1999), Example B.1: Vazquez & Beggs (281 scf/STBO); the example printed on Standing's chart (Fig. B-5): the equation is 2 % below the reading |
+| Solution GOR / bubble point: `glaso`, `kartoatmodjo_schmidt` | 📗 | Brill & Mukherjee (1999), each equation evaluated as printed beside rodlift: Glasø's bubble point (Eq. B-22: equal) and its inverse (Eq. B-10, with its numbers printed to five figures: within 0.02 %); Kartoatmodjo & Schmidt (Eqs. B-12, B-13 and B-29: within 0.08 %, where the monograph prints 11.289 for the 11.2895 of rodlift, and 460 for 459.67). Glasø (1980) and Kartoatmodjo & Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo & Schmidt separator correction in one |
+| Oil FVF: `standing`, `vazquez_beggs` | 📗 | Brill & Beggs (1991), p. 2-7 and Example 2.1 (Standing: 1.327, which is 0.6 % below the 1.335 that the example reads from the chart). Brill & Mukherjee (1999), Example B.1 with Table B-3 (Vazquez & Beggs: 1.197); the example printed on Standing's chart (Fig. B-9): the equation is 0.7 % above the reading |
+| Oil FVF: `glaso`, `kartoatmodjo_schmidt` | 📗 | Brill & Mukherjee (1999), Eqs. B-21 and B-27, evaluated as printed beside rodlift (equal); Glasø apud two theses; Kartoatmodjo & Schmidt apud one |
 | Oil compressibility: `trube` | ✅ | Trube (1957), Figs. 1–3 and Examples 1 and 2; Brill & Beggs (1991) Example 2.2 |
 | Oil compressibility: `vazquez_beggs` | 📗 | Brill & Beggs (1991); McCain (1991, Eq. 11), who finds its values low at high pressure (see "Oil compressibility not below that of the gas-free oil" under Modelling choices) |
 | Dead-oil compressibility (`dead_oil_compressibility`) | ✅ | API MPMS 11.1-2004, Addenda 1 (Eq. 17) and 2 (the scaled compressibility factor; its worked examples reproduced to 12 digits); the metric form of API MPMS 11.2.1M as reprinted in ISO 9770:1989, Annex A (the two forms agree within 0.2 %). Beyond the densities of its data (681 to 934 kg/m³): 1.1 % below to 5.5 % above the mean compressibility of a gas-free bitumen of 1,018 kg/m³ between 0.1 and 10 MPa, from its densities measured at 19 to 125 °C (Saryazdi 2012, Table B-1) |
 | Dead-oil viscosity: `astm_d341` | ✅ | ASTM D341-17; the lowest viscosity of its equation, 0.21 cSt (X1.4.2), below which a measured point is refused and a result is reported, and the highest, 2 × 10⁷ cSt, above which a measured point and a result are reported |
-| Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); the temperatures of Beggs & Robinson's data, 70 to 295 °F, outside which it warns (Brill & Mukherjee, p. 110) |
+| Dead-oil viscosity: `beal`, `beggs_robinson`, `glaso` | 📗 | Brill & Mukherjee (1999): Example B.1 (Beggs & Robinson: 2.56 cp), and Eqs. B-36 (Beal's chart, as Standing wrote it) and B-38 (Glasø) evaluated as printed beside rodlift (equal); Brill & Beggs (1991); the temperatures of Beggs & Robinson's data, 70 to 295 °F, outside which it warns (Brill & Mukherjee, p. 110) |
 | Dead-oil viscosity: `egbogah_ng` | 📗 | Egbogah & Ng (1990) apud two independent PVT references |
 | Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
 | Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants |
-| Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991); worked example |
-| Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991) |
+| Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991), Example 2.6 (Chew & Connally: 1.02 cp for the 1.01 of the example, at the 530 scf/STBO that Examples 2.1 and 2.4 carry on); Brill & Mukherjee (1999), Example B.1 (Beggs & Robinson: 0.97 cp) |
+| Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991); Brill & Mukherjee (1999), Eq. B-42 (Vazquez & Beggs), evaluated as printed beside rodlift (equal) |
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
-| Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991); worked examples |
+| Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991), Examples 2.5 and 2.7: the correction of Wichert & Aziz as the example writes it (ε = 23.8 for 10 % CO₂ and 10 % H₂S), Standing's curves within 0.5 % of what the example reads from the chart (663 psia and 422 °R), Lee et al. (0.0177 cp). For the sour gas of the example rodlift has z = 0.795, and the example 0.788 and 0.791: it corrects the pseudo-critical pressure that it reads for a gas of that gravity, and rodlift the one that it mixes from the hydrocarbons and the two other gases. Brill & Mukherjee (1999): Example B.1 (669 psia and 389 °R; 0.016 cp); the critical properties of N₂, CO₂ and H₂S of Table B-1 (those of rodlift, which has 493.1 psia for the 493 of the table) and the correction of Eqs. B-66 to B-68, in a gas with 20 % of each (within 0.05 %: rodlift has the gravities of the three gases to three figures) |
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
-| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; the gas-oil surface tension of Example B.1 of Brill & Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there) |
+| Water properties, surface tension | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; Examples 2.3, 2.4 and 2.6 of Brill & Beggs for a water with 10 % of solids at 2,625 psia and 200 °F (gas in solution 9.4 scf/STBW for 9.1, viscosity 0.38 cp for 0.39, volume factor 1.028 for the 1.029 of the chart for pure water); the gas-oil surface tension of Example B.1 of Brill & Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there) |
 | Emulsion viscosity (`woelflin`) | 📗 | Woelflin's (1942) medium-emulsion curve apud Hall (1992) and Silva et al. (2022); inversion at 60 % water from Brill & Beggs (1991) |
 | Oil–water slip `mukhopadhyay` | ✅ | Mukherjee, Beggs & Brill (1981), the journal version of the thesis: Eqs. 18 and 20 (one exponent corrected to it) and the Froude number; the viscosity used in its Reynolds number is not yet confirmed (a page of the available copy is missing) |
 | Oil–water slip `guzhov_litvinov` | ⚙️ | Original not obtained (a Russian journal article, whose bibliographic record and abstract were checked); constants from the reference implementation only. The default `no_slip` needs no source |
@@ -293,12 +293,103 @@ Its simulation models the rod string with abstract automata and its other formul
 approximate peak loads: neither is a method of rodlift, and nothing is compared. The rod
 pump and the pumping unit have no public cross-check.
 
+## Constants that the tests hold
+
+A test that runs a correlation does not always look at its numbers. To find out which
+numbers the tests look at, every constant of the fluid properties (`rodlift.pvt`) and of
+the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, by 10 %
+and then by 1 %, and the tests were run on each change
+([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
+The constants are the numbers of the equations and the points of the digitised charts,
+3,165 in all. For each of them the run says what notices the change:
+
+- **a test** that anyone can check against its source: a published example, an identity
+  or a limit, a property, a comparison with another package
+  ([Public cross-checks](#public-cross-checks));
+- **the reference data only**: no such test fails, and a comparison with the reference
+  data does ([Validation](validation.md)). The constant is guarded against a slip, by
+  numbers whose source is not public;
+- **no test**: every test passes with the constant changed.
+
+A constant is *held* when a test of the first kind fails at both sizes.
+
+| Module | Constants | Held by a test | By the reference data only | By no test at 1 % | By no test at 10 % |
+|---|---:|---:|---:|---:|---:|
+| `pvt/black_oil.py` | 30 | 22 | 0 | 0 | 8 |
+| `pvt/gas.py` | 79 | 74 | 0 | 2 | 3 |
+| `pvt/liquid.py` | 91 | 48 | 38 | 3 | 2 |
+| `pvt/oil.py` | 693 | 321 | 188 | 58 | 126 |
+| `pvt/water.py` | 133 | 39 | 90 | 0 | 4 |
+| **Fluid properties** | 1,026 | 518 | 302 | 63 | 143 |
+| `flow/correlations/__init__.py` | 11 | 10 | 0 | 0 | 1 |
+| `flow/correlations/_common.py` | 26 | 7 | 17 | 1 | 1 |
+| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 5 | 24 | 3 | 10 |
+| `flow/correlations/beggs_brill.py` | 75 | 61 | 4 | 6 | 4 |
+| `flow/correlations/chierici.py` | 34 | 2 | 22 | 2 | 8 |
+| `flow/correlations/dukler.py` | 16 | 16 | 0 | 0 | 0 |
+| `flow/correlations/duns_ros.py` | 619 | 7 | 391 | 43 | 178 |
+| `flow/correlations/eaton.py` | 84 | 24 | 58 | 1 | 1 |
+| `flow/correlations/guzhov.py` | 88 | 9 | 73 | 0 | 6 |
+| `flow/correlations/hagedorn_brown.py` | 172 | 58 | 113 | 1 | 0 |
+| `flow/correlations/hasan_kabir.py` | 58 | 26 | 21 | 10 | 1 |
+| `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 15 | 5 | 0 |
+| `flow/correlations/mukherjee_brill.py` | 84 | 9 | 47 | 11 | 17 |
+| `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
+| `flow/correlations/olujic.py` | 67 | 3 | 54 | 2 | 8 |
+| `flow/correlations/orkiszewski.py` | 203 | 10 | 133 | 5 | 55 |
+| `flow/correlations/pearson.py` | 252 | 11 | 149 | 10 | 82 |
+| `flow/correlations/poettmann_carpenter.py` | 200 | 2 | 172 | 7 | 19 |
+| `flow/correlations/yocum.py` | 71 | 4 | 24 | 1 | 42 |
+| **Flow correlations** | 2,139 | 285 | 1,313 | 108 | 433 |
+| **All** | 3,165 | 785 | 1,633 | 171 | 576 |
+
+About a quarter of the constants are held by a test: half of those of the fluid
+properties and about one in eight of those of the flow correlations. Half of all the
+constants are held by the reference data only. Two constants in three (2,046) are in
+tables of eight numbers or more, which are the digitised charts and the tables of
+coefficients, and there the tests look least: one in ten is held (190), and 572 can be
+changed at one of the two sizes without a test failing. A test reads a chart at a few
+points, and a point away from them moves unseen. Most of the constants that no test
+notices are in the method of Duns & Ros, which is mostly charts (221 of the 619
+numbers of its module), in Trube's charts of oil compressibility (129), in the S
+columns of Griffith et al. (`pearson`, 64) and in the C₂ chart of Griffith & Wallis
+(`orkiszewski`, 51). Of the other 1,119 constants, which are the numbers of the
+equations, 595 are held.
+
+The table is that of the run made for version 0.7.0. The list of the constants that are
+not held is
+[`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
+A constant in it is not known to be wrong: nothing that is public would show it if it
+were. The run is repeated every week, and fails when a constant is held less well than
+the list says, so that a new constant arrives with a test that holds it
+([Tests](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#tests) in the
+contributing guide). The summary of that run has the table of the day.
+
+What the measure does not say:
+
+- **Whether the number is the published one.** A constant that is held is one that a
+  test would notice at 1 %. That the test has the right number is the matter of the
+  tables above.
+- **Other kinds of error.** One number is multiplied by a factor. The run does not
+  exchange two numbers, change a sign, or change a whole number such as an exponent
+  written as `2`.
+- **Every way a test can depend on a number.** Running every test on every change would
+  take more than a hundred hours of processor time, so the run tries the tests that can
+  notice a change: those that run the constant, those that use a value which their file
+  or a shared fixture computed with it, and those of a file of tests that reads it by
+  its name. For one constant in thirty, every test was run on every change: the
+  verdicts were the same.
+
 ## Confirmed
 
 Checked against Brill & Mukherjee (1999), *Multiphase Flow in Wells*, SPE Monograph 17,
 which reproduces the original equations, Brill & Beggs (1991), *Two-Phase Flow in Pipes*,
 or the original publication. Nineteen worked examples from the two books are part of the
 test suite (`tests/flow/test_published_examples.py`).
+
+The worked examples of fluid properties of the two books are tests as well: Example B.1
+of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
+(`tests/pvt/test_pvt_published_examples.py`).
 
 | Item | Source checked |
 |---|---|
