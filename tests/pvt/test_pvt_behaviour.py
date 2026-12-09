@@ -87,7 +87,6 @@ def test_chew_connally_matches_table_3(rs: float, a: float, b: float) -> None:
 
 def test_chew_connally_warns_above_its_table() -> None:
     from rodlift import units  # noqa: PLC0415
-    from rodlift.exceptions import CorrelationRangeWarning  # noqa: PLC0415
     from rodlift.pvt import oil  # noqa: PLC0415
 
     with pytest.warns(CorrelationRangeWarning, match="1600"):
@@ -297,6 +296,43 @@ def test_astm_d341_judges_the_fall_of_a_dynamic_viscosity_by_its_kinematic_one()
         oil.dead_oil_viscosity(
             330.0, np.array([30.0, math.nan]), method="astm_d341", reference=points
         )
+
+
+def test_astm_d341_says_when_its_line_is_followed_above_its_equation() -> None:
+    """ASTM D341-17, X1.4.2: the equation is listed up to 2 × 10⁷ cSt. Nothing was said."""
+    points = ((300.0, 1.0e4 * 1.0e-6), (350.0, 2.0e2 * 1.0e-6))  # 10,000 and 200 cSt
+
+    def read(temperature: float) -> float:
+        return float(
+            oil.dead_oil_viscosity(
+                temperature, 10.0, method="astm_d341", reference=points, kinematic=True
+            )
+        )
+
+    # At 255 K the line is at 1.4 × 10⁷ cSt: nothing is said (a warning is an error here).
+    assert _in_cst(read(255.0), 10.0, 255.0) == pytest.approx(1.447e7, rel=1e-3)
+    with pytest.warns(CorrelationRangeWarning, match=r"evaluated above 2e\+07 cSt") as said:
+        high = read(250.0)
+    assert len(said) == 1
+    assert "far below them" in str(said[0].message)
+    # The number is that of the equation, as before.
+    assert _in_cst(high, 10.0, 250.0) == pytest.approx(4.863e7, rel=1e-3)
+
+
+def test_astm_d341_says_when_a_measured_point_is_above_its_equation() -> None:
+    """A point above 2 × 10⁷ cSt is used, and reported where the fluid is made and read."""
+    points = ((300.0, 30.0), (350.0, 1.0))  # m²/s: 3 × 10⁷ and 10⁶ cSt
+    said = r"from a measured point above 2e\+07 cSt \(20 m²/s\).*another unit"
+    with pytest.warns(CorrelationRangeWarning, match=said) as made:
+        fluid = _fluid("astm_d341", viscosity_reference=points, viscosity_reference_kinematic=True)
+    assert len(made) == 1
+    with pytest.warns(CorrelationRangeWarning, match=said) as read:
+        viscosity = float(fluid.properties(1.0e7, 350.0).dead_oil_viscosity)
+    assert len(read) == 1  # the point, and not also the result
+    assert _in_cst(viscosity, 30.0, 350.0) == pytest.approx(1.0e6, rel=1e-9)
+    # A point at the limit itself is inside, as SI writes it.
+    at_limit = ((300.0, 20.0), (350.0, 1.0))
+    _fluid("astm_d341", viscosity_reference=at_limit, viscosity_reference_kinematic=True)
 
 
 # --------------------------------------------------------------------------- #

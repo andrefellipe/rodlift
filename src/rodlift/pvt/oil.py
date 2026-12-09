@@ -1228,6 +1228,11 @@ that was converted from m²/s or returned by the inversion of the equation. Just
 limit ``Z`` falls steeply: it is 1 at 0.2062 cSt, where its double logarithm ends, and
 negative at 0.2 cSt."""
 
+_ASTM_NU_MAX: Final = 2.0e7 * (1.0 + 1e-9)
+"""Highest kinematic viscosity, cSt, of the equation of ASTM D341 ([ASTMD341]_, X1.4.2),
+with the same room for rounding. The equation has a value above it, and the line through
+two points is followed there, with a warning."""
+
 
 def _astm_z(nu: FloatArray) -> FloatArray:
     """ASTM D341 ``Z(ν) = ν + 0.7 + C − D + E − F + G − H`` (Eq. X1.2).
@@ -1282,7 +1287,8 @@ def _astm_d341_interp(
     logarithm has a value at both. The straight line through them is followed beyond
     them too. On the side of the low viscosities ``Z`` tends to 1 and the viscosity to
     0.2062 cSt, below the 0.21 cSt at which the equation ends: a value below that limit
-    is the one of the equation, returned with a warning.
+    is the one of the equation, returned with a warning. So is a value above 2 × 10⁷ cSt,
+    the other end of the equation, and a value from a measured point above it.
     """
     ll1 = np.log10(np.log10(_astm_z(nu1)))
     ll2 = np.log10(np.log10(_astm_z(nu2)))
@@ -1290,6 +1296,13 @@ def _astm_d341_interp(
     a = ll1 + b * np.log10(t1_r)
     z = 10.0 ** (10.0 ** (a - b * np.log10(t_r)))
     nu = _astm_nu_from_z(np.asarray(z))
+    if not _point_above_astm(nu1, nu2) and np.any(nu > _ASTM_NU_MAX):
+        report(
+            "ASTM D341 dead-oil viscosity evaluated above 2e+07 cSt (20 m²/s), the highest "
+            "viscosity of its equation: the line through the measured points was followed "
+            "to a temperature far below them, where the oil may no longer flow",
+            CorrelationRangeWarning,
+        )
     if np.any(nu < _ASTM_NU_MIN):
         report(
             "ASTM D341 dead-oil viscosity evaluated below 0.21 cSt (2.1e-07 m²/s), where "
@@ -1298,6 +1311,24 @@ def _astm_d341_interp(
             CorrelationRangeWarning,
         )
     return nu
+
+
+def _point_above_astm(nu_first: FloatArray, nu_second: FloatArray) -> bool:
+    """Say that a measured point is above the equation of ASTM D341, if one is.
+
+    ``nu_first`` and ``nu_second`` are the kinematic viscosities of the points, cSt. The
+    equation is listed up to 2 × 10⁷ cSt ([ASTMD341]_, X1.4.2). It has a value above
+    that, so the point is used; a viscosity so high is more likely one in another unit.
+    """
+    above = bool(np.any(nu_first > _ASTM_NU_MAX) or np.any(nu_second > _ASTM_NU_MAX))
+    if above:
+        report(
+            "ASTM D341 dead-oil viscosity from a measured point above 2e+07 cSt (20 m²/s), "
+            "the highest viscosity of its equation: is the viscosity of the point in "
+            "another unit?",
+            CorrelationRangeWarning,
+        )
+    return above
 
 
 def _reference_cst(point: tuple[float, float], sgo: FloatOrArray, kinematic: bool) -> FloatArray:
@@ -1365,6 +1396,7 @@ def _check_astm_points(
     for point, nu in zip(reference, in_cst, strict=True):
         _refuse_below_astm(point, nu)
     _refuse_rising_astm(reference, in_cst[0], in_cst[1])
+    _point_above_astm(in_cst[0], in_cst[1])
 
 
 _SINGH_SLOPE: Final = 0.28008
@@ -1617,7 +1649,9 @@ def dead_oil_viscosity(
           kinematic viscosity of the equation (X1.4.2 of the standard). The line through
           the points is followed beyond them. Where it passes below 0.21 cSt the equation
           is at its end: the viscosity hardly falls further (it tends to 0.2062 cSt), and
-          the value is returned with a warning.
+          the value is returned with a warning. So is a value above 2 × 10⁷ cSt
+          (20 m²/s), the highest viscosity of the equation, to which the line leads far
+          below the temperatures of the points.
         * ``"beal"`` – Beal's chart [Beal1946]_ as fitted by Standing [Standing1977]_.
         * ``"beggs_robinson"`` – [BeggsRobinson1975]_, fitted to 460 dead-oil
           viscosities measured between 70 and 295 °F (294.3 to 419.3 K) on oils of 16 to
@@ -1658,8 +1692,9 @@ def dead_oil_viscosity(
         For the empirical correlations (Beal, Beggs-Robinson, Egbogah-Ng and Glasø) when
         API < 10; the value 11 °API is used instead. For Beggs-Robinson also outside
         the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K). For
-        ``"astm_d341"`` where the result is below 0.21 cSt, the end of its equation.
-        For ``"singh"`` with a point that was not measured at 100 °F (310.93 K, within
+        ``"astm_d341"`` where the result is below 0.21 cSt or above 2 × 10⁷ cSt, the
+        ends of its equation, and for a measured point above 2 × 10⁷ cSt. For
+        ``"singh"`` with a point that was not measured at 100 °F (310.93 K, within
         0.05 K).
 
     Raises

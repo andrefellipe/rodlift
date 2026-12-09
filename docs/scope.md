@@ -63,6 +63,14 @@ each one has been checked.
   their line passes below 0.21 cSt. The result is then that of the equation at its end,
   which hardly falls with the temperature any more (it tends to 0.2062 cSt), and comes
   with a `CorrelationRangeWarning`.
+- **Measured viscosities of an oil that hardly flows.** The same equation is listed up
+  to 2 × 10⁷ cSt (20 m²/s). It has a value above that, and the line of `astm_d341` is
+  followed there: a result above 2 × 10⁷ cSt comes with a `CorrelationRangeWarning`,
+  and so does a measured point above it, when the fluid is created and at each
+  evaluation. The line reaches such values far below the temperatures of the points
+  (10,000 cSt at 300 K and 200 cSt at 350 K give 4.9 × 10⁷ cSt at 250 K), where an oil
+  may be below its pour point, of which the method knows nothing. The temperatures of
+  the charts of the standard are not a limit of their own here.
 - **Measured viscosities that do not fall with the temperature.** Two measured points
   of which the hotter is not the less viscous are refused with `InvalidInputError` by
   `astm_d341`, when the fluid is created: their line would rise with the temperature,

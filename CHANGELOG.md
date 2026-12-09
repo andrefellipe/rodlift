@@ -104,6 +104,12 @@ All notable changes to this project are documented here. The format follows
   that gives both points in cSt and names the likely causes (a viscosity in another
   unit, or two values exchanged). Points that fall with the temperature give the same
   numbers as before.
+- **`astm_d341` above the highest viscosity of its equation** (#212). The equation of
+  ASTM D341 is listed from 0.21 up to 2 × 10⁷ cSt (20 m²/s; ASTM D341-17, X1.4.2), and
+  only the lower end was reported. A result above 2 × 10⁷ cSt, to which the line through
+  two measured points leads far below their temperatures, now comes with a
+  `CorrelationRangeWarning`, and so does a measured point above it, when the fluid is
+  created and when it is evaluated. No number changes.
 - **One measured viscosity that the method `singh` could not follow** (#211). The
   one-point method solves its equation for the measured point. For a thin oil the
   iteration left the values for which the equation exists, and for a point measured
