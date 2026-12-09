@@ -233,6 +233,17 @@ All notable changes to this project are documented here. The format follows
   stratified flow of the method now points to it. The docstring said that
   horizontal flow uses the downhill holdup coefficients; it uses those of uphill
   flow, as the paper has it. No result of rodlift changes.
+- **Fluid properties beside McCain's Appendix B** (#237). The equations that McCain (1990)
+  gives for the charts of *The Properties of Petroleum Fluids*, and eight of its worked
+  examples, were evaluated beside rodlift. The z-factor, the adjustment for CO₂ and H₂S,
+  Standing's bubble point, the compressibility and the viscosity of Vazquez & Beggs, and
+  the viscosities of Ng & Egbogah and of Beggs & Robinson are the same equations. The
+  *Verification* page has a table of the others with the difference of each: the gas
+  viscosity of Lee et al., of which two sets of constants are in print (2.4 % apart on
+  average, up to 7 %); Standing's oil formation volume factor, of which there are two
+  forms (0.7 % apart at most); the pseudo-critical properties of a gas (Standing's curves
+  here, Sutton's in the book); and the properties of water, which rodlift takes from
+  charts and from Gould's equation. No number changes.
 
 ### Internal
 
