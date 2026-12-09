@@ -240,6 +240,16 @@ All notable changes to this project are documented here. The format follows
   forms (0.7 % apart at most); the pseudo-critical properties of a gas (Standing's curves
   here, Sutton's in the book); and the properties of water, which rodlift takes from
   charts and from Gould's equation. No number changes.
+- **Figures in the guides, drawn from their examples** (#93). *Getting started* now shows
+  what its examples compute: the pressure along the well for four correlations, the
+  surface and pump cards, the gearbox torque over the cycle with its two parts, and the
+  inflow and outflow curves with the operating point. *Validation* shows the cards of
+  Example 4.12 of Takacs (2015) beside the two loads that the handbook gives, with the
+  code that computes them. The figures are not files of the repository: each one is drawn
+  when the documentation is built, from the variables of the example above it, so a figure
+  always shows the result of the version that the page describes. They follow the light
+  and the dark scheme of the site, and the Portuguese pages have them with Portuguese
+  labels.
 - **Theory pages: fluid properties, and pressure gradient and traverse** (#92). Two
   pages state the equations that the library computes, with their sources, their
   assumptions, the numerical methods and their accuracy. *Fluid properties*: the
