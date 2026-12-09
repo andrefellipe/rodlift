@@ -46,6 +46,7 @@ plugins:
             Designing a rod-pumped well: Projeto de um poço com bombeio mecânico
             Units: Unidades
             Scope and limitations: Escopo e limitações
+            Theory: Teoria (em inglês)
             API reference: Referência da API (em inglês)
             Validation: Validação
             Verification status: Situação da verificação (em inglês)
@@ -96,6 +97,7 @@ extra:
 extra_javascript:
   - https://unpkg.com/katex@0.16.47/dist/katex.min.js
   - https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js
+  - javascripts/katex.js  # renders the formulas; after the two scripts that it calls
 extra_css:
   - https://unpkg.com/katex@0.16.47/dist/katex.min.css
 
@@ -105,6 +107,9 @@ nav:
   - Designing a rod-pumped well: well-design.md
   - Units: units.md
   - Scope and limitations: scope.md
+  - Theory:
+      - Fluid properties: theory/fluid-properties.md
+      - Pressure gradient and traverse: theory/pressure-gradient.md
   - API reference:
       - Fluid properties:
           - Black-oil model: api/black_oil.md
