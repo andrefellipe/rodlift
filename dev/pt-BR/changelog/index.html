@@ -3124,6 +3124,24 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   not an intersection, and how the rate of a rod-pumped well is found at the pump
   intake, with the share of the barrel that slippage takes and the meaning of every
   status. With this page the <em>Theory</em> group covers the library.</li>
+<li><strong>What the tests would notice</strong> (#98). A test that runs a correlation does not always
+  look at its numbers. Every constant of the fluid properties and of the flow
+  correlations, 3,165 numbers of equations and points of digitised charts, was changed
+  by 10 % and by 1 %, one at a time, to see whether a test fails. 785 are held by a
+  test that anyone can check against its source (a published example, an identity, a
+  property, another package); 1,633 more by the reference data only; and for 747 no
+  test fails at one of the two sizes, most of them points of a chart where no test
+  looks. The <em>Verification</em> page has the numbers by module under <em>Constants that the
+  tests hold</em>. No result of rodlift changes.</li>
+<li><strong>Worked examples of fluid properties</strong> (#98). Thirty-five tests from Brill &amp; Mukherjee
+  (1999), Appendix B, and Brill &amp; Beggs (1991), Chapter 2: Example B.1 step by step, the
+  equations of Glasø, of Kartoatmodjo &amp; Schmidt and of Beal as the monograph prints them,
+  its table of the critical properties of nitrogen, carbon dioxide and hydrogen sulfide,
+  and Examples 2.1 and 2.3 to 2.7. They hold 27 constants that only the reference data
+  held, or no test. The <em>Verification</em> page says where an example and rodlift differ,
+  and why: the constants that the monograph rounds (Kartoatmodjo &amp; Schmidt, 0.08 % at
+  most), and the pseudo-critical pressure of a sour gas, which Example 2.5 reads for the
+  gravity of the whole gas and rodlift mixes from its components (z = 0.795 for 0.788).</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3172,6 +3190,13 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   the times fail nothing. On the machine of a developer in December 2026: 19 ms for a
   simulation of three cycles, 9 to 29 ms for a traverse of a 2,000 m well, 0.6 s for an
   operating point.</li>
+<li><strong>Mutation testing of the constants</strong> (#98). <code>tests/mutation.py</code> changes each constant
+  of <code>rodlift.pvt</code> and of <code>rodlift.flow.correlations</code> in a copy of the project and runs
+  the tests that can notice it; <code>tests/mutation_record.json</code> lists the constants that no
+  test holds. The <em>Mutation</em> workflow repeats the run every week and fails when a
+  constant is held less well than the record says. <code>coverage</code> is named in the <code>test</code>
+  group, and the tests have a Hypothesis profile <code>mutation</code> with fixed examples.
+  <em>Tests</em> in <code>CONTRIBUTING.md</code> says how to run the tool on one module.</li>
 </ul>
 <h2 id="060-2026-12-05"><a href="https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0">0.6.0</a> - 2026-12-05<a class="headerlink" href="#060-2026-12-05" title="Permanent link">&para;</a></h2>
 <p>The API before 1.0. No equation changed but one (laminar friction in an annulus): this

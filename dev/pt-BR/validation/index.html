@@ -2816,8 +2816,13 @@ os regenera, e <code>tests/test_reference_provenance.py</code> confere que cada 
 <p>Exemplos resolvidos dos livros e artigos que reproduzem os métodos fazem parte da suíte
 de testes; a <a href="../verification/">página de verificação</a> os lista método por método.</p>
 <ul>
-<li>Escoamento multifásico e propriedades de fluidos: Brill &amp; Mukherjee (1999) e Brill &amp;
-  Beggs (1991) (<code>tests/flow/test_published_examples.py</code>).</li>
+<li>Escoamento multifásico: Brill &amp; Mukherjee (1999) e Brill &amp; Beggs (1991)
+  (<code>tests/flow/test_published_examples.py</code>).</li>
+<li>Propriedades de fluidos: o Exemplo B.1 de Brill &amp; Mukherjee (1999) e os Exemplos 2.1 a
+  2.7 de Brill &amp; Beggs (1991). As correlações para as quais o primeiro não traz exemplo
+  resolvido (Glasø, Kartoatmodjo &amp; Schmidt, Beal) são avaliadas como ele as imprime, ao
+  lado do rodlift (<code>tests/pvt/test_pvt_published_examples.py</code>, e
+  <code>test_pvt_properties.py</code> para o Exemplo 2.2).</li>
 <li>Bombeio mecânico: Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>, Exemplo 4.12 (cartas
   de superfície e de fundo previstas) e os Exemplos 4.5 e 4.6, da API RP 11L
   (<code>tests/rodpump/test_rodpump_published_examples.py</code>).</li>

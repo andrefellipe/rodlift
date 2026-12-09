@@ -2595,6 +2595,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#constants-that-the-tests-hold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants that the tests hold
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#confirmed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2823,6 +2834,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constants-that-the-tests-hold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constants that the tests hold
+      
+    </span>
+  </a>
   
 </li>
       
@@ -3065,22 +3087,22 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 <tr>
 <td>Solution GOR / bubble point: <code>standing</code>, <code>lasater</code>, <code>vazquez_beggs</code></td>
 <td>📗</td>
-<td>Brill &amp; Beggs (1991); worked examples</td>
+<td>Brill &amp; Beggs (1991), Example 2.1: Lasater's two charts (499 scf/STBO, for the 507 that the example computes from its readings and the 500 that it reads from a third chart) and Standing (552.0 for 552.9: the example has <code>p/18</code> where rodlift has <code>p/18.2 + 1.4</code>). Brill &amp; Mukherjee (1999), Example B.1: Vazquez &amp; Beggs (281 scf/STBO); the example printed on Standing's chart (Fig. B-5): the equation is 2 % below the reading</td>
 </tr>
 <tr>
 <td>Solution GOR / bubble point: <code>glaso</code>, <code>kartoatmodjo_schmidt</code></td>
 <td>📗</td>
-<td>Glasø (1980) and Kartoatmodjo &amp; Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo &amp; Schmidt separator correction in one</td>
+<td>Brill &amp; Mukherjee (1999), each equation evaluated as printed beside rodlift: Glasø's bubble point (Eq. B-22: equal) and its inverse (Eq. B-10, with its numbers printed to five figures: within 0.02 %); Kartoatmodjo &amp; Schmidt (Eqs. B-12, B-13 and B-29: within 0.08 %, where the monograph prints 11.289 for the 11.2895 of rodlift, and 460 for 459.67). Glasø (1980) and Kartoatmodjo &amp; Schmidt (1994) apud two university theses each (see the API references); the Kartoatmodjo &amp; Schmidt separator correction in one</td>
 </tr>
 <tr>
 <td>Oil FVF: <code>standing</code>, <code>vazquez_beggs</code></td>
 <td>📗</td>
-<td>Brill &amp; Beggs (1991)</td>
+<td>Brill &amp; Beggs (1991), p. 2-7 and Example 2.1 (Standing: 1.327, which is 0.6 % below the 1.335 that the example reads from the chart). Brill &amp; Mukherjee (1999), Example B.1 with Table B-3 (Vazquez &amp; Beggs: 1.197); the example printed on Standing's chart (Fig. B-9): the equation is 0.7 % above the reading</td>
 </tr>
 <tr>
 <td>Oil FVF: <code>glaso</code>, <code>kartoatmodjo_schmidt</code></td>
 <td>📗</td>
-<td>Glasø apud two theses; Kartoatmodjo &amp; Schmidt apud one</td>
+<td>Brill &amp; Mukherjee (1999), Eqs. B-21 and B-27, evaluated as printed beside rodlift (equal); Glasø apud two theses; Kartoatmodjo &amp; Schmidt apud one</td>
 </tr>
 <tr>
 <td>Oil compressibility: <code>trube</code></td>
@@ -3105,7 +3127,7 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 <tr>
 <td>Dead-oil viscosity: <code>beal</code>, <code>beggs_robinson</code>, <code>glaso</code></td>
 <td>📗</td>
-<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991); the temperatures of Beggs &amp; Robinson's data, 70 to 295 °F, outside which it warns (Brill &amp; Mukherjee, p. 110)</td>
+<td>Brill &amp; Mukherjee (1999): Example B.1 (Beggs &amp; Robinson: 2.56 cp), and Eqs. B-36 (Beal's chart, as Standing wrote it) and B-38 (Glasø) evaluated as printed beside rodlift (equal); Brill &amp; Beggs (1991); the temperatures of Beggs &amp; Robinson's data, 70 to 295 °F, outside which it warns (Brill &amp; Mukherjee, p. 110)</td>
 </tr>
 <tr>
 <td>Dead-oil viscosity: <code>egbogah_ng</code></td>
@@ -3125,12 +3147,12 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 <tr>
 <td>Live-oil viscosity: <code>chew_connally</code>, <code>beggs_robinson</code></td>
 <td>📗</td>
-<td>Brill &amp; Beggs (1991); worked example</td>
+<td>Brill &amp; Beggs (1991), Example 2.6 (Chew &amp; Connally: 1.02 cp for the 1.01 of the example, at the 530 scf/STBO that Examples 2.1 and 2.4 carry on); Brill &amp; Mukherjee (1999), Example B.1 (Beggs &amp; Robinson: 0.97 cp)</td>
 </tr>
 <tr>
 <td>Undersaturated viscosity: <code>beal</code>, <code>vazquez_beggs</code></td>
 <td>📗</td>
-<td>Brill &amp; Beggs (1991)</td>
+<td>Brill &amp; Beggs (1991); Brill &amp; Mukherjee (1999), Eq. B-42 (Vazquez &amp; Beggs), evaluated as printed beside rodlift (equal)</td>
 </tr>
 <tr>
 <td>Oil density vs temperature</td>
@@ -3140,7 +3162,7 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 <tr>
 <td>Gas: Lee et al. viscosity, pseudo-criticals, Wichert &amp; Aziz</td>
 <td>📗</td>
-<td>Brill &amp; Beggs (1991); worked examples</td>
+<td>Brill &amp; Beggs (1991), Examples 2.5 and 2.7: the correction of Wichert &amp; Aziz as the example writes it (ε = 23.8 for 10 % CO₂ and 10 % H₂S), Standing's curves within 0.5 % of what the example reads from the chart (663 psia and 422 °R), Lee et al. (0.0177 cp). For the sour gas of the example rodlift has z = 0.795, and the example 0.788 and 0.791: it corrects the pseudo-critical pressure that it reads for a gas of that gravity, and rodlift the one that it mixes from the hydrocarbons and the two other gases. Brill &amp; Mukherjee (1999): Example B.1 (669 psia and 389 °R; 0.016 cp); the critical properties of N₂, CO₂ and H₂S of Table B-1 (those of rodlift, which has 493.1 psia for the 493 of the table) and the correction of Eqs. B-66 to B-68, in a gas with 20 % of each (within 0.05 %: rodlift has the gravities of the three gases to three figures)</td>
 </tr>
 <tr>
 <td>Gas: Dranchuk &amp; Abou-Kassem z-factor</td>
@@ -3150,7 +3172,7 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 <tr>
 <td>Water properties, surface tension</td>
 <td>📗</td>
-<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; the gas-oil surface tension of Example B.1 of Brill &amp; Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there)</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; Examples 2.3, 2.4 and 2.6 of Brill &amp; Beggs for a water with 10 % of solids at 2,625 psia and 200 °F (gas in solution 9.4 scf/STBW for 9.1, viscosity 0.38 cp for 0.39, volume factor 1.028 for the 1.029 of the chart for pure water); the gas-oil surface tension of Example B.1 of Brill &amp; Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there)</td>
 </tr>
 <tr>
 <td>Emulsion viscosity (<code>woelflin</code>)</td>
@@ -3630,11 +3652,297 @@ read as well. It is a set of scripts for Python 2, not a package that can be ins
 Its simulation models the rod string with abstract automata and its other formulas are
 approximate peak loads: neither is a method of rodlift, and nothing is compared. The rod
 pump and the pumping unit have no public cross-check.</p>
+<h2 id="constants-that-the-tests-hold">Constants that the tests hold<a class="headerlink" href="#constants-that-the-tests-hold" title="Permanent link">&para;</a></h2>
+<p>A test that runs a correlation does not always look at its numbers. To find out which
+numbers the tests look at, every constant of the fluid properties (<code>rodlift.pvt</code>) and of
+the flow correlations (<code>rodlift.flow.correlations</code>) was changed, one at a time, by 10 %
+and then by 1 %, and the tests were run on each change
+(<a href="https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py"><code>tests/mutation.py</code></a>).
+The constants are the numbers of the equations and the points of the digitised charts,
+3,165 in all. For each of them the run says what notices the change:</p>
+<ul>
+<li><strong>a test</strong> that anyone can check against its source: a published example, an identity
+  or a limit, a property, a comparison with another package
+  (<a href="#public-cross-checks">Public cross-checks</a>);</li>
+<li><strong>the reference data only</strong>: no such test fails, and a comparison with the reference
+  data does (<a href="../validation/">Validation</a>). The constant is guarded against a slip, by
+  numbers whose source is not public;</li>
+<li><strong>no test</strong>: every test passes with the constant changed.</li>
+</ul>
+<p>A constant is <em>held</em> when a test of the first kind fails at both sizes.</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th style="text-align: right;">Constants</th>
+<th style="text-align: right;">Held by a test</th>
+<th style="text-align: right;">By the reference data only</th>
+<th style="text-align: right;">By no test at 1 %</th>
+<th style="text-align: right;">By no test at 10 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pvt/black_oil.py</code></td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td><code>pvt/gas.py</code></td>
+<td style="text-align: right;">79</td>
+<td style="text-align: right;">74</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>pvt/liquid.py</code></td>
+<td style="text-align: right;">91</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">38</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>pvt/oil.py</code></td>
+<td style="text-align: right;">693</td>
+<td style="text-align: right;">321</td>
+<td style="text-align: right;">188</td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">126</td>
+</tr>
+<tr>
+<td><code>pvt/water.py</code></td>
+<td style="text-align: right;">133</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td><strong>Fluid properties</strong></td>
+<td style="text-align: right;">1,026</td>
+<td style="text-align: right;">518</td>
+<td style="text-align: right;">302</td>
+<td style="text-align: right;">63</td>
+<td style="text-align: right;">143</td>
+</tr>
+<tr>
+<td><code>flow/correlations/__init__.py</code></td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>flow/correlations/_common.py</code></td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>flow/correlations/aziz_govier_fogarasi.py</code></td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td><code>flow/correlations/beggs_brill.py</code></td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">61</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td><code>flow/correlations/chierici.py</code></td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td><code>flow/correlations/dukler.py</code></td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><code>flow/correlations/duns_ros.py</code></td>
+<td style="text-align: right;">619</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">391</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">178</td>
+</tr>
+<tr>
+<td><code>flow/correlations/eaton.py</code></td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>flow/correlations/guzhov.py</code></td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td><code>flow/correlations/hagedorn_brown.py</code></td>
+<td style="text-align: right;">172</td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">113</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><code>flow/correlations/hasan_kabir.py</code></td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>flow/correlations/lockhart_martinelli.py</code></td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><code>flow/correlations/mukherjee_brill.py</code></td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">47</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">17</td>
+</tr>
+<tr>
+<td><code>flow/correlations/oliemans.py</code></td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><code>flow/correlations/olujic.py</code></td>
+<td style="text-align: right;">67</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td><code>flow/correlations/orkiszewski.py</code></td>
+<td style="text-align: right;">203</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">133</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">55</td>
+</tr>
+<tr>
+<td><code>flow/correlations/pearson.py</code></td>
+<td style="text-align: right;">252</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">149</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">82</td>
+</tr>
+<tr>
+<td><code>flow/correlations/poettmann_carpenter.py</code></td>
+<td style="text-align: right;">200</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">172</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr>
+<td><code>flow/correlations/yocum.py</code></td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">42</td>
+</tr>
+<tr>
+<td><strong>Flow correlations</strong></td>
+<td style="text-align: right;">2,139</td>
+<td style="text-align: right;">285</td>
+<td style="text-align: right;">1,313</td>
+<td style="text-align: right;">108</td>
+<td style="text-align: right;">433</td>
+</tr>
+<tr>
+<td><strong>All</strong></td>
+<td style="text-align: right;">3,165</td>
+<td style="text-align: right;">785</td>
+<td style="text-align: right;">1,633</td>
+<td style="text-align: right;">171</td>
+<td style="text-align: right;">576</td>
+</tr>
+</tbody>
+</table>
+<p>About a quarter of the constants are held by a test: half of those of the fluid
+properties and about one in eight of those of the flow correlations. Half of all the
+constants are held by the reference data only. Two constants in three (2,046) are in
+tables of eight numbers or more, which are the digitised charts and the tables of
+coefficients, and there the tests look least: one in ten is held (190), and 572 can be
+changed at one of the two sizes without a test failing. A test reads a chart at a few
+points, and a point away from them moves unseen. Most of the constants that no test
+notices are in the method of Duns &amp; Ros, which is mostly charts (221 of the 619
+numbers of its module), in Trube's charts of oil compressibility (129), in the S
+columns of Griffith et al. (<code>pearson</code>, 64) and in the C₂ chart of Griffith &amp; Wallis
+(<code>orkiszewski</code>, 51). Of the other 1,119 constants, which are the numbers of the
+equations, 595 are held.</p>
+<p>The table is that of the run made for version 0.7.0. The list of the constants that are
+not held is
+<a href="https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json"><code>tests/mutation_record.json</code></a>.
+A constant in it is not known to be wrong: nothing that is public would show it if it
+were. The run is repeated every week, and fails when a constant is held less well than
+the list says, so that a new constant arrives with a test that holds it
+(<a href="https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#tests">Tests</a> in the
+contributing guide). The summary of that run has the table of the day.</p>
+<p>What the measure does not say:</p>
+<ul>
+<li><strong>Whether the number is the published one.</strong> A constant that is held is one that a
+  test would notice at 1 %. That the test has the right number is the matter of the
+  tables above.</li>
+<li><strong>Other kinds of error.</strong> One number is multiplied by a factor. The run does not
+  exchange two numbers, change a sign, or change a whole number such as an exponent
+  written as <code>2</code>.</li>
+<li><strong>Every way a test can depend on a number.</strong> Running every test on every change would
+  take more than a hundred hours of processor time, so the run tries the tests that can
+  notice a change: those that run the constant, those that use a value which their file
+  or a shared fixture computed with it, and those of a file of tests that reads it by
+  its name. For one constant in thirty, every test was run on every change: the
+  verdicts were the same.</li>
+</ul>
 <h2 id="confirmed">Confirmed<a class="headerlink" href="#confirmed" title="Permanent link">&para;</a></h2>
 <p>Checked against Brill &amp; Mukherjee (1999), <em>Multiphase Flow in Wells</em>, SPE Monograph 17,
 which reproduces the original equations, Brill &amp; Beggs (1991), <em>Two-Phase Flow in Pipes</em>,
 or the original publication. Nineteen worked examples from the two books are part of the
 test suite (<code>tests/flow/test_published_examples.py</code>).</p>
+<p>The worked examples of fluid properties of the two books are tests as well: Example B.1
+of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill &amp; Beggs
+(<code>tests/pvt/test_pvt_published_examples.py</code>).</p>
 <table>
 <thead>
 <tr>

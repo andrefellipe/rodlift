@@ -2814,8 +2814,13 @@ them, and <code>tests/test_reference_provenance.py</code> checks that each has t
 <p>Worked examples from the books and papers that reproduce the methods are part of the
 test suite; the <a href="../verification/">verification page</a> lists them method by method.</p>
 <ul>
-<li>Multiphase flow and fluid properties: Brill &amp; Mukherjee (1999) and Brill &amp; Beggs
-  (1991) (<code>tests/flow/test_published_examples.py</code>).</li>
+<li>Multiphase flow: Brill &amp; Mukherjee (1999) and Brill &amp; Beggs (1991)
+  (<code>tests/flow/test_published_examples.py</code>).</li>
+<li>Fluid properties: Example B.1 of Brill &amp; Mukherjee (1999) and Examples 2.1 to 2.7 of
+  Brill &amp; Beggs (1991). The correlations that the first works no example for (Glasø,
+  Kartoatmodjo &amp; Schmidt, Beal) are evaluated as it prints them, beside rodlift
+  (<code>tests/pvt/test_pvt_published_examples.py</code>, and <code>test_pvt_properties.py</code> for
+  Example 2.2).</li>
 <li>Rod pump: Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>, Example 4.12 (predicted
   surface and pump cards) and the API RP 11L Examples 4.5 and 4.6
   (<code>tests/rodpump/test_rodpump_published_examples.py</code>).</li>
