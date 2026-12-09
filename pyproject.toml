@@ -51,7 +51,7 @@ test = ["pytest>=8.3", "pytest-cov>=6.0", "hypothesis>=6.120"]
 lint = ["ruff>=0.8", "mypy>=1.13"]
 docs = [
     "mkdocs-material>=9.5",
-    "mkdocstrings[python]>=0.27",
+    "mkdocstrings[python]>=1.0.8",
     "mkdocs-static-i18n>=1.3",
     "mike>=2.1",
     "matplotlib>=3.8",

@@ -99,16 +99,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
-- **Figures in the guides, drawn from their examples** (#93). *Getting started* now shows
-  what its examples compute: the pressure along the well for four correlations, the
-  surface and pump cards, the gearbox torque over the cycle with its two parts, and the
-  inflow and outflow curves with the operating point. *Validation* shows the cards of
-  Example 4.12 of Takacs (2015) beside the two loads that the handbook gives, with the
-  code that computes them. The figures are not files of the repository: each one is drawn
-  when the documentation is built, from the variables of the example above it, so a figure
-  always shows the result of the version that the page describes. They follow the light
-  and the dark scheme of the site, and the Portuguese pages have them with Portuguese
-  labels.
+- **API reference: a page for each module, tables of contents, and citations that are
+  links** (#95, #156). `rodlift.rodpump` was one page with eleven modules and a hundred
+  headings; each module of the rod pump, of the traverses and of the flow correlations
+  now has a page of its own, listed with one line each on an overview page, and
+  `rodlift.flow.single_phase`, which had none, has one. Every module and class begins
+  with a table of its classes and functions. A citation such as `[BrillMukherjee1999]`
+  is now a link to its reference, and the references are a list: before, 34 citations
+  on eleven pages had lost their underscore and set the text after them in italics.
 - **A segment with two answers** (#202). *Scope* says why a traverse from the wellhead
   down and one from its end pressure back up can differ by more than the tolerance of
   the solver when the segments are equal: where the gradient jumps with the pressure,
@@ -242,6 +240,16 @@ All notable changes to this project are documented here. The format follows
   forms (0.7 % apart at most); the pseudo-critical properties of a gas (Standing's curves
   here, Sutton's in the book); and the properties of water, which rodlift takes from
   charts and from Gould's equation. No number changes.
+- **Figures in the guides, drawn from their examples** (#93). *Getting started* now shows
+  what its examples compute: the pressure along the well for four correlations, the
+  surface and pump cards, the gearbox torque over the cycle with its two parts, and the
+  inflow and outflow curves with the operating point. *Validation* shows the cards of
+  Example 4.12 of Takacs (2015) beside the two loads that the handbook gives, with the
+  code that computes them. The figures are not files of the repository: each one is drawn
+  when the documentation is built, from the variables of the example above it, so a figure
+  always shows the result of the version that the page describes. They follow the light
+  and the dark scheme of the site, and the Portuguese pages have them with Portuguese
+  labels.
 
 ### Internal
 
