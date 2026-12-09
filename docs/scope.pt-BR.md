@@ -295,7 +295,13 @@ mostra, método por método, como cada um foi conferido.
   fase que resta. Também o são o método de Griffith, Lau, Hon & Pearson em escoamento
   turbulento, cujo multiplicador vai a 1 abaixo da curva mais baixa da sua carta (1 %
   de gás em massa), e o atrito de Dukler com o holdup de Minami & Brill, cuja equação
-  segue até o tubo cheio. Em um tubo rugoso o `beggs_brill` não coincide (*Rugosidade
+  segue até o tubo cheio. Pouco antes desse extremo este último não é confiável em
+  escoamento lento: o holdup chega muito mais perto de 1 do que o gás deixa o
+  escoamento, a massa específica de Dukler divide pelo que resta para o gás, e o atrito
+  fica várias vezes o do líquido (5,6 vezes em um tubo de 200 mm a 0,03 m/s com 0,11 %
+  de gás). Os dados do holdup começam em um número de velocidade do gás de 1,85, e
+  abaixo dele `minami_brill` e `dukler_minami` emitem um `CorrelationRangeWarning`. Em
+  um tubo rugoso o `beggs_brill` não coincide (*Rugosidade
   do tubo e Beggs & Brill*, acima). Os demais são como seus autores os publicaram:
     - *Fatores de perda de energia* (`poettmann_carpenter`, `baxendell_thomas`,
       `fancher_brown`). O fator é lido em uma carta em função do produto de diâmetro,

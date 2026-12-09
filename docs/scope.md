@@ -286,7 +286,13 @@ each one has been checked.
   gradient becomes that of the phase that is left. So are the Griffith, Lau, Hon &
   Pearson method in turbulent flow, whose multiplier goes to 1 below the lowest curve
   of its chart (1 % of gas by mass), and Dukler's friction with the holdup of Minami &
-  Brill, whose equation goes on to a full pipe. In a rough pipe `beggs_brill` does not
+  Brill, whose equation goes on to a full pipe. Just before that end the last of these
+  is not to be trusted in slow flow: the holdup comes much closer to 1 than the gas
+  leaves the flow, Dukler's density divides by what is left for the gas, and the
+  friction is several times that of the liquid (5.6 times in a pipe of 200 mm at
+  0.03 m/s with 0.11 % of gas). The data of the holdup begin at a gas velocity number
+  of 1.85, and below it `minami_brill` and `dukler_minami` issue a
+  `CorrelationRangeWarning`. In a rough pipe `beggs_brill` does not
   meet it (*Pipe roughness and Beggs & Brill*, above). The others are as their authors
   published them:
     - *Energy-loss factors* (`poettmann_carpenter`, `baxendell_thomas`,
