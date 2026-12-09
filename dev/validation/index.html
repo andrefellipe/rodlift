@@ -2621,6 +2621,40 @@ test suite; the <a href="../verification/">verification page</a> lists them meth
   surface and pump cards) and the API RP 11L Examples 4.5 and 4.6
   (<code>tests/rodpump/test_rodpump_published_examples.py</code>).</li>
 </ul>
+<p>Example 4.12 of the handbook is a well of 6,000 ft with three rod sizes, a 1.75 in
+plunger and a stroke of 88 in at 8 strokes per minute, pumping water. It prints a peak
+polished-rod load of 18,263 lbf, and its Fig. 4.11 shows a minimum load of about
+6,200 lbf. The same well in rodlift:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pump</span><span class="p">,</span> <span class="n">RodSection</span><span class="p">,</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">SurfaceMotion</span><span class="p">,</span> <span class="n">Tubing</span><span class="p">,</span> <span class="n">simulate</span>
+
+<span class="n">IN</span><span class="p">,</span> <span class="n">FT</span><span class="p">,</span> <span class="n">LBF</span> <span class="o">=</span> <span class="mf">0.0254</span><span class="p">,</span> <span class="mf">0.3048</span><span class="p">,</span> <span class="mf">4.4482216152605</span>
+<span class="n">rods</span> <span class="o">=</span> <span class="n">RodString</span><span class="p">(</span>
+    <span class="p">(</span>
+        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">2268</span> <span class="o">*</span> <span class="n">FT</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
+        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">2226</span> <span class="o">*</span> <span class="n">FT</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.75</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
+        <span class="n">RodSection</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">1506</span> <span class="o">*</span> <span class="n">FT</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.625</span> <span class="o">*</span> <span class="n">IN</span><span class="p">),</span>
+    <span class="p">),</span>
+    <span class="n">polished_rod_diameter</span><span class="o">=</span><span class="mf">1.25</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">example</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span>
+    <span class="n">rods</span><span class="p">,</span>
+    <span class="n">Tubing</span><span class="p">(</span><span class="n">inner_diameter</span><span class="o">=</span><span class="mf">2.441</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">outer_diameter</span><span class="o">=</span><span class="mf">2.875</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">anchored</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">Pump</span><span class="p">(</span><span class="n">plunger_diameter</span><span class="o">=</span><span class="mf">1.75</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">dead_space</span><span class="o">=</span><span class="mf">0.5</span><span class="p">),</span>
+    <span class="n">SurfaceMotion</span><span class="p">(</span><span class="n">stroke_length</span><span class="o">=</span><span class="mi">88</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">),</span>
+    <span class="n">BlackOil</span><span class="p">(</span><span class="n">api</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span> <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">gor</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.99</span><span class="p">,</span> <span class="n">water_sg</span><span class="o">=</span><span class="mf">1.0</span><span class="p">),</span>  <span class="c1"># water</span>
+    <span class="n">intake_pressure</span><span class="o">=</span><span class="mf">101_325.0</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">101_325.0</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">damping_factor</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">published_peak</span><span class="p">,</span> <span class="n">published_minimum</span> <span class="o">=</span> <span class="mi">18_263</span><span class="p">,</span> <span class="mi">6_200</span>  <span class="c1"># lbf</span>
+<span class="n">example</span><span class="o">.</span><span class="n">peak_polished_rod_load</span> <span class="o">/</span> <span class="n">LBF</span> <span class="o">/</span> <span class="mi">1000</span>      <span class="c1"># thousands of lbf (about 18.3)</span>
+<span class="n">example</span><span class="o">.</span><span class="n">minimum_polished_rod_load</span> <span class="o">/</span> <span class="n">LBF</span> <span class="o">/</span> <span class="mi">1000</span>   <span class="c1"># thousands of lbf (about 6.2)</span>
+</code></pre></div>
+<p><img alt="Cards of Example 4.12 of the handbook, with its published loads" src="../figures/handbook-en-light.svg#only-light" />
+<img alt="Cards of Example 4.12 of the handbook, with its published loads" src="../figures/handbook-en-dark.svg#only-dark" /></p>
+<p>The figure is drawn from <code>example</code> when the documentation is built, in the units of the
+handbook, with its two loads as dashed lines.</p>
 <h2 id="other-open-source-packages">Other open-source packages<a class="headerlink" href="#other-open-source-packages" title="Permanent link">&para;</a></h2>
 <p>Where another open-source package has a method in the same form, rodlift is compared
 with it: the friction factor and the method of Beggs &amp; Brill with

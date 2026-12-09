@@ -2694,6 +2694,23 @@ calculado em uma única chamada:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">holdup</span>         <span class="c1"># holdup de líquido em cada segmento</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pressure</span>       <span class="c1"># Pa nas extremidades dos segmentos, da entrada (fundo) à saída (cabeça)</span>
 </code></pre></div>
+<p>As correlações não concordam quanto a essa pressão, e vale a pena saber em quanto
+diferem para o poço em estudo. O mesmo perfil com quatro delas:</p>
+<div class="highlight"><pre><span></span><code><span class="n">methods</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span> <span class="s2">"beggs_brill"</span><span class="p">,</span> <span class="s2">"duns_ros"</span><span class="p">,</span> <span class="s2">"orkiszewski"</span><span class="p">)</span>
+<span class="n">profiles</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">pressure_traverse</span><span class="p">(</span>
+        <span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>
+        <span class="n">inlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">outlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
+        <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">temperature_model</span><span class="o">=</span><span class="s2">"shiu_beggs"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">methods</span>
+<span class="p">}</span>
+<span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">end_pressure</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">profiles</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>   <span class="c1"># Pa, uma para cada correlação</span>
+</code></pre></div>
+<p><img alt="Pressão ao longo da profundidade do poço, para quatro correlações" src="../../figures/traverse-pt-light.svg#only-light" />
+<img alt="Pressão ao longo da profundidade do poço, para quatro correlações" src="../../figures/traverse-pt-dark.svg#only-dark" /></p>
+<p>As figuras desta página são desenhadas a partir das variáveis dos seus exemplos quando a
+documentação é gerada: esta, a partir de <code>profiles</code>.</p>
 <h2 id="uma-simulacao-de-bombeio-mecanico">Uma simulação de bombeio mecânico<a class="headerlink" href="#uma-simulacao-de-bombeio-mecanico" title="Permanent link">&para;</a></h2>
 <p>Cartas dinamométricas preditivas, de superfície e de fundo:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
@@ -2729,6 +2746,8 @@ calculado em uma única chamada:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># a parte dele em que a bomba admite fluido, m (cerca de 2.1)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># menor distância entre as válvulas, m (cerca de 0.38)</span>
 </code></pre></div>
+<p><img alt="Cartas dinamométricas de superfície e de fundo do exemplo" src="../../figures/cards-pt-light.svg#only-light" />
+<img alt="Cartas dinamométricas de superfície e de fundo do exemplo" src="../../figures/cards-pt-dark.svg#only-dark" /></p>
 <p>A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
 volume admitido é gás livre, que precisa ser comprimido antes que a válvula de passeio
 abra, a 42 % do curso descendente; e o fluido que resta entre as válvulas volta a se
@@ -2793,6 +2812,11 @@ passe-a como o movimento:</p>
 <span class="n">torque</span><span class="o">.</span><span class="n">peak</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>              <span class="c1"># pico do torque líquido, in·lbf</span>
 <span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>   <span class="c1"># momento que iguala os picos, in·lbf</span>
 </code></pre></div>
+<p><img alt="Torque no redutor ao longo de uma volta da manivela" src="../../figures/torque-pt-light.svg#only-light" />
+<img alt="Torque no redutor ao longo de uma volta da manivela" src="../../figures/torque-pt-dark.svg#only-dark" /></p>
+<p>A figura mostra <code>torque.net</code> e as suas duas parcelas ao longo de uma volta da
+manivela: o torque da carga das hastes (<code>torque.rod</code>) e o dos contrapesos, que se
+opõe a ele.</p>
 <p>No sentido inverso, <code>diagnose</code> calcula a carta de fundo a partir de uma carta de
 superfície, por exemplo uma carta medida, dada como posição e carga igualmente
 espaçadas no tempo ao longo de um ciclo (aqui, a carta simulada):</p>
@@ -2930,10 +2954,13 @@ requerida pela coluna de produção, construída a partir de perfis de pressão:
     <span class="n">well</span><span class="p">,</span> <span class="n">oil</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
     <span class="n">bottomhole_temperature</span><span class="o">=</span><span class="mf">360.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">),</span> <span class="n">outflow</span><span class="p">)</span>
+<span class="n">inflow</span> <span class="o">=</span> <span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">)</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">inflow</span><span class="p">,</span> <span class="n">outflow</span><span class="p">)</span>
 <span class="n">r</span><span class="o">.</span><span class="n">status</span>                               <span class="c1"># "ok": as duas curvas se encontram nesta vazão</span>
 <span class="n">r</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">pressure</span>  <span class="c1"># m³/d e pressão de fluxo no fundo do poço, Pa</span>
 </code></pre></div>
+<p><img alt="Curvas do reservatório e da coluna e o ponto em que se cruzam" src="../../figures/nodal-pt-light.svg#only-light" />
+<img alt="Curvas do reservatório e da coluna e o ponto em que se cruzam" src="../../figures/nodal-pt-dark.svg#only-dark" /></p>
 <p>Também aqui <code>r.status</code> só é <code>"ok"</code> quando há de fato uma interseção; <code>"no_flow"</code>,
 <code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> (a curva de pressão requerida não pôde
 ser calculada até o cruzamento) e <code>"discontinuous"</code> dizem por que ela não existe. Com os

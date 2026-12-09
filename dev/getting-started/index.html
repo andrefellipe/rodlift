@@ -2689,6 +2689,23 @@ single call:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">holdup</span>         <span class="c1"># liquid holdup per segment</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pressure</span>       <span class="c1"># Pa at the segment ends, from the inlet (bottom) to the outlet (wellhead)</span>
 </code></pre></div>
+<p>The correlations do not agree on that pressure, and it is worth knowing by how much for
+the well at hand. The same traverse with four of them:</p>
+<div class="highlight"><pre><span></span><code><span class="n">methods</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span> <span class="s2">"beggs_brill"</span><span class="p">,</span> <span class="s2">"duns_ros"</span><span class="p">,</span> <span class="s2">"orkiszewski"</span><span class="p">)</span>
+<span class="n">profiles</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">pressure_traverse</span><span class="p">(</span>
+        <span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>
+        <span class="n">inlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">outlet_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
+        <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">temperature_model</span><span class="o">=</span><span class="s2">"shiu_beggs"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">methods</span>
+<span class="p">}</span>
+<span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">end_pressure</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">profiles</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>   <span class="c1"># Pa, one for each correlation</span>
+</code></pre></div>
+<p><img alt="Pressure against depth in the well, for four correlations" src="../figures/traverse-en-light.svg#only-light" />
+<img alt="Pressure against depth in the well, for four correlations" src="../figures/traverse-en-dark.svg#only-dark" /></p>
+<p>The figures of this page are drawn from the variables of its examples when the
+documentation is built: this one from <code>profiles</code>.</p>
 <h2 id="a-sucker-rod-pumping-simulation">A sucker-rod pumping simulation<a class="headerlink" href="#a-sucker-rod-pumping-simulation" title="Permanent link">&para;</a></h2>
 <p>Predictive surface and downhole dynamometer cards:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
@@ -2724,6 +2741,8 @@ single call:</p>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># the part of it that takes in fluid, m (about 2.1)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># smallest distance between the valves, m (about 0.38)</span>
 </code></pre></div>
+<p><img alt="Surface and pump dynamometer cards of the example" src="../figures/cards-en-light.svg#only-light" />
+<img alt="Surface and pump dynamometer cards of the example" src="../figures/cards-en-dark.svg#only-dark" /></p>
 <p>The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
 of the volume it takes in is free gas, which has to be compressed before the travelling
 valve opens, 42 % of the way down the downstroke; and the fluid left between the valves
@@ -2788,6 +2807,11 @@ motion:</p>
 <span class="n">torque</span><span class="o">.</span><span class="n">peak</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>              <span class="c1"># peak net torque, in·lbf</span>
 <span class="n">optimum_counterbalance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">IN_LBF</span>   <span class="c1"># moment for equal peaks, in·lbf</span>
 </code></pre></div>
+<p><img alt="Gearbox torque over one turn of the crank" src="../figures/torque-en-light.svg#only-light" />
+<img alt="Gearbox torque over one turn of the crank" src="../figures/torque-en-dark.svg#only-dark" /></p>
+<p>The figure shows <code>torque.net</code> with its two parts over one turn of the crank: the
+torque of the rod load (<code>torque.rod</code>) and that of the counterweights, which opposes
+it.</p>
 <p>Going the other way, <code>diagnose</code> computes the pump card from a surface card, for
 example a measured one, given as position and load equally spaced in time over one
 cycle (here the simulated card):</p>
@@ -2916,10 +2940,13 @@ outflow curve, built from pressure traverses:</p>
     <span class="n">well</span><span class="p">,</span> <span class="n">oil</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
     <span class="n">bottomhole_temperature</span><span class="o">=</span><span class="mf">360.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">),</span> <span class="n">outflow</span><span class="p">)</span>
+<span class="n">inflow</span> <span class="o">=</span> <span class="n">VogelIPR</span><span class="p">(</span><span class="mf">22e6</span><span class="p">,</span> <span class="mi">250</span> <span class="o">*</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">)</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">inflow</span><span class="p">,</span> <span class="n">outflow</span><span class="p">)</span>
 <span class="n">r</span><span class="o">.</span><span class="n">status</span>                               <span class="c1"># "ok": the two curves meet at this rate</span>
 <span class="n">r</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span><span class="p">,</span> <span class="n">r</span><span class="o">.</span><span class="n">pressure</span>  <span class="c1"># m³/d and flowing bottomhole pressure, Pa</span>
 </code></pre></div>
+<p><img alt="Inflow and outflow curves and their intersection" src="../figures/nodal-en-light.svg#only-light" />
+<img alt="Inflow and outflow curves and their intersection" src="../figures/nodal-en-dark.svg#only-dark" /></p>
 <p>Here too <code>r.status</code> is <code>"ok"</code> only for a true intersection; <code>"no_flow"</code>,
 <code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code> (the outflow curve could not be computed
 up to the crossing) and <code>"discontinuous"</code> say why there is none. With the last three
