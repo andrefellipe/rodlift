@@ -173,6 +173,10 @@ mostra, método por método, como cada um foi conferido.
   descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
   100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
   `beggs_brill`, 2,5 MPa com `beggs_brill_palmer` e 0,3 MPa com `mukherjee_brill`.
+  O último é a resposta do modelo de escoamento estratificado desse método, que as
+  suas fontes deixam em aberto de duas maneiras: a mesma linha termina com 4,1 MPa
+  ou com 2,2 MPa nas outras leituras delas (*Mukherjee & Brill, stratified flow* em
+  [Modelling choices](verification.md#modelling-choices)).
 - **Escoamento estratificado de Mukherjee & Brill.** No escoamento estratificado, que o
   método tem em tubos horizontais e descendentes, o gradiente vem dos balanços de
   quantidade de movimento das duas camadas somados, com a tensão na parede de cada
@@ -196,7 +200,8 @@ mostra, método por método, como cada um foi conferido.
       vezes o do `beggs_brill_palmer`.
 
     Em uma linha descendente, compare o gradiente do `mukherjee_brill` com o do
-    `beggs_brill_palmer` antes de confiar nele.
+    `beggs_brill_palmer` antes de confiar nele. O que o artigo traz impresso, e o que
+    ele deixa em aberto, está na entrada de *Modelling choices* citada acima.
 
 - **Não há modelo de escoamento crítico.** Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por `1 − E_k`, que se anula no escoamento crítico
