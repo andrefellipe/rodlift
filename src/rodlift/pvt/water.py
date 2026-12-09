@@ -90,7 +90,10 @@ def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
 
     ``ppm = 10⁴ S`` with the weight percent ``S = 100 (γw − 1) / (0.66 γw)``, a fit to the
     brine density versus total dissolved solids chart after McCain, as reproduced in
-    Brill & Beggs (1991), Fig. 2.19 (k = 0.65-0.67 for S = 6-25 %).
+    Brill & Beggs (1991), Fig. 2.19 (k = 0.65-0.67 for S = 6-25 %). The equation that
+    McCain (1990, *The Properties of Petroleum Fluids*, 2nd ed., Eq. B-64) fits to his
+    chart has k from 0.69 at 6 % to 0.64 at 25 %: for its density, this function finds
+    4 % more solids at 6 % and 2 % less at 25 %.
 
     Parameters
     ----------
