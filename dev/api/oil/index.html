@@ -4834,9 +4834,16 @@ The caller is responsible for any lower bound (see :class:<code>rodlift.pvt.Blac
 <li><code>"glaso"</code> – <a href="#ref-rodlift.pvt.oil-Glaso1980">[Glaso1980]</a>.</li>
 <li><code>"singh"</code> – one-point kinematic-viscosity method of Puttagunta, Miadonye &amp;
   Singh <a href="#ref-rodlift.pvt.oil-Puttagunta1992">[Puttagunta1992]</a> (equation and constants as reproduced in
-  <a href="#ref-rodlift.pvt.oil-MiadonyeDOrsay2014">[MiadonyeDOrsay2014]</a> and <a href="#ref-rodlift.pvt.oil-Santos2021">[Santos2021]</a>). Requires <code>reference</code> with one point
-  (only the first is used); the published form takes the point at 100 °F, and a
-  point at another temperature is handled by solving the same equation for it.</li>
+  <a href="#ref-rodlift.pvt.oil-MiadonyeDOrsay2014">[MiadonyeDOrsay2014]</a> and <a href="#ref-rodlift.pvt.oil-Santos2021">[Santos2021]</a>; the original was not read). Requires
+  <code>reference</code> with one point (only the first is used). The published form
+  takes the point at 100 °F (310.93 K). For a point at another temperature the
+  same equation is solved for the point, which is not in the publication and is
+  said with a warning. A point measured above 100 °F lies on two curves of the
+  equation: the one with the lower viscosity at 100 °F is taken, which joins the
+  single curve of a point at 100 °F or below. The equation has no curve through
+  a point at or below 0.135 cSt, nor through a point measured above 100 °F with
+  more than the highest viscosity of its curves at that temperature (2 × 10⁸ cSt
+  at 350 K, 397 cSt at 400 K, 12 cSt at 450 K): such a point is refused.</li>
 </ul>
               </div>
             </td>
@@ -4939,7 +4946,9 @@ Viscosities are dynamic in Pa·s, or kinematic in m²/s when <code>kinematic=Tru
 API &lt; 10; the value 11 °API is used instead. For Beggs-Robinson also outside
 the temperatures of its data, 70 to 295 °F (294.3 to 419.3 K). For
 <code>"astm_d341"</code> where the result is below 0.21 cSt or above 2 × 10⁷ cSt, the
-ends of its equation, and for a measured point above 2 × 10⁷ cSt.</p>
+ends of its equation, and for a measured point above 2 × 10⁷ cSt. For
+<code>"singh"</code> with a point that was not measured at 100 °F (310.93 K, within
+0.05 K).</p>
               </div>
             </td>
           </tr>
@@ -4964,7 +4973,9 @@ ends of its equation, and for a measured point above 2 × 10⁷ cSt.</p>
               <div class="doc-md-description">
                 <p>If required inputs are missing, or the temperature is not above the pour point.
 For <code>"astm_d341"</code>, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
-or if the hotter of the two points is not the less viscous.</p>
+or if the hotter of the two points is not the less viscous.
+For <code>"singh"</code>, if the measured point is not above 0.135 cSt (1.35 × 10⁻⁷ m²/s)
+or, measured above 100 °F, is above the highest viscosity of the equation there.</p>
               </div>
             </td>
           </tr>
