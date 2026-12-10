@@ -2582,6 +2582,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2669,7 +2686,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2738,6 +2755,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2825,7 +2859,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
+  <a href="#changed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Changed
@@ -2876,6 +2910,22 @@
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.7.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>hagedorn_brown_modified</code> takes the acceleration term of Duns &amp; Ros</strong> (#270). Its
+  kinetic-energy group uses the no-slip density (Brill &amp; Mukherjee 1999, Eq. 4.53)
+  instead of the slip density: the fourth modification of the method in that book
+  (p. 30), which says that the term of the original "was not used by Hagedorn and Brown
+  to analyze their data and is known to overpredict acceleration". It is the default
+  method of <code>tubing_outflow</code>, of <code>discharge_pressure</code> and of the tubing in
+  <code>SimulationOptions</code>, so their numbers move where the gas moves fast. Where it moves
+  fast at the wellhead (much gas, a low wellhead pressure, a high rate), a traverse that
+  the method stopped there in critical flow now reaches the bottom: the 5 such wells of
+  the sample of 200 in <em>Scope and limitations</em>. In the other 195 the bottomhole pressure
+  falls by more than 0.1 % in 25, and by 3.4 % at most. In the rod-pump cases of the
+  reference data, the discharge pressure moves by 0.011 % at most and the polished-rod
+  load by 0.006 % of its largest value. <code>hagedorn_brown</code> keeps the term as published.</li>
+</ul>
 <h2 id="070-2026-12-10"><a href="https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0">0.7.0</a> - 2026-12-10<a class="headerlink" href="#070-2026-12-10" title="Permanent link">&para;</a></h2>
 <p>Theory, figures and public validation. Five theory pages, in English and Portuguese,
 state the equations that the library computes, and the guides draw their figures from
@@ -3435,7 +3485,7 @@ for 0.5.0 runs on with other numbers until it is checked:</p>
   that overrides <code>BlackOil.properties</code> with one signature is reported by a type checker
   until it has the two overloads; nothing changes at run time.</li>
 </ul>
-<h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
+<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The arrays of a result are read-only</strong> (#90). An assignment to an array of a
   <code>TraverseResult</code>, a <code>RodPumpResult</code>, a <code>DiagnosticResult</code>, a <code>TorqueAnalysis</code>, a
@@ -4351,7 +4401,7 @@ its authors expected a considerable error, and <code>eaton</code> in a pipe outs
   documentation compares the lists of each page with their source and fails when they
   differ (<code>mkdocs_hooks.py</code>). The package is not changed.</li>
 </ul>
-<h3 id="changed_1">Changed<a class="headerlink" href="#changed_1" title="Permanent link">&para;</a></h3>
+<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>beggs_brill_palmer</code> uses the roughness of the pipe</strong> (#167). Brill &amp; Mukherjee
   (1999, p. 43) report two modifications of Payne et al. (1979) to the method of Beggs &amp;
@@ -4586,7 +4636,7 @@ wells without a rod pump are unchanged.</p>
   valve in the last cycle simulated. In the operating-point example of the tests the
   tagging limit moves from an intake pressure of 1.64 MPa to 1.44 MPa.</li>
 </ul>
-<h3 id="changed_2">Changed<a class="headerlink" href="#changed_2" title="Permanent link">&para;</a></h3>
+<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Default resolution of <code>simulate</code> and <code>rod_pump_operating_point</code>.</strong> <code>points_per_cycle</code>
   now defaults to <code>default_points_per_cycle(rods, motion)</code>: a time step of at most 5 ms
@@ -4906,7 +4956,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   (inflow curve, pump size and speed, gearbox and structure ratings, rod stresses, and the
   fluid-level check after start-up). Its examples run in the test suite.</li>
 </ul>
-<h3 id="changed_3">Changed<a class="headerlink" href="#changed_3" title="Permanent link">&para;</a></h3>
+<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Results and property records that hold arrays (<code>RodPumpResult</code>, <code>DiagnosticResult</code>,
   <code>TraverseResult</code>, <code>TorqueAnalysis</code>, <code>TorqueComponents</code>, <code>RodStringLoading</code>,
@@ -5106,7 +5156,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
   left a transient at higher pumping speeds: up to 9 % on the minimum polished-rod load
   at 15 strokes/min); a <code>ConvergenceWarning</code> reports a card that is not yet periodic.</li>
 </ul>
-<h3 id="changed_4">Changed<a class="headerlink" href="#changed_4" title="Permanent link">&para;</a></h3>
+<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Woelflin emulsion viscosity:</strong> the emulsion inverts at 60 % water (the end of
   Woelflin's data, within the 60–70 % of Brill &amp; Beggs 1991), not at 35 %, which had no
@@ -5129,7 +5179,7 @@ to the published range, and an evidence level for every method on the verificati
 <li>Verification page: the evidence each method has (original publication, a reproduction
   cited <em>apud</em>, or the reference implementation only), method by method.</li>
 </ul>
-<h3 id="changed_5">Changed<a class="headerlink" href="#changed_5" title="Permanent link">&para;</a></h3>
+<h3 id="changed_6">Changed<a class="headerlink" href="#changed_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li>The one-point dead-oil viscosity method (<code>singh</code>) is now verified through two
   independent reproductions of Puttagunta, Miadonye &amp; Singh (1992); citations and
@@ -5190,7 +5240,7 @@ Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results chang
   coefficients at v_m = 10 ft/s and the no-slip density floor in slug flow, as given by
   Brill &amp; Mukherjee (1999), Eqs. 4.80–4.84.</li>
 </ul>
-<h3 id="changed_6">Changed<a class="headerlink" href="#changed_6" title="Permanent link">&para;</a></h3>
+<h3 id="changed_7">Changed<a class="headerlink" href="#changed_7" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Trube compressibility follows Trube's (1957) procedure: the pseudo-critical
   temperature comes from the oil gravity <strong>and</strong> its bubble-point pressure at 60 °F

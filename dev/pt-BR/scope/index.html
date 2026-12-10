@@ -3107,7 +3107,8 @@ ele deixa em aberto, está na entrada de <em>Modelling choices</em> citada acima
   nesse limite não é uma previsão da correlação: o resultado traz
   <code>critical_flow = True</code>, e o perfil de pressão é interrompido ali com o status
   <code>"critical_flow"</code> e um <code>RodliftWarning</code>. Chokes e escoamento através de restrições não
-  são modelados.</p>
+  são modelados. A massa específica que entra no grupo decide quão cedo o limite é
+  atingido: veja <em>O termo de aceleração de Hagedorn &amp; Brown</em>, abaixo.</p>
 </li>
 <li><strong>Fora do domínio de uma correlação</strong>, ela levanta <code>CorrelationDomainError</code> em vez de
   devolver um número, e o perfil de pressão é interrompido ali com o status
@@ -3387,10 +3388,12 @@ reta.</p>
   número de Reynolds de 100 em 10 (5 %) e a curva de Hughmark abaixo de <code>Z</code> = 1 em
   4 (2 %), linhas lentas de óleo pesado. Os outros fins em nenhuma.</li>
 <li><em>Poços.</em> O início da carta de Thom em 24 dos 200 (12 %), onde o gás é denso no
-  fundo. Os dois métodos de Hagedorn &amp; Brown percorrem 195 dos poços (nos outros
-  cinco o escoamento na cabeça é crítico para eles). O original sai da carta do
-  número de viscosidade em 35 deles (18 %), da carta de holdup pelo seu fim em 49
-  (25 %) e da carta da correção secundária em 1; o modificado em 22, nenhum e 1.</li>
+  fundo. O método original de Hagedorn &amp; Brown percorre 195 dos poços (nos outros
+  cinco o escoamento na cabeça é crítico para ele), e o modificado todos os 200
+  (<em>O termo de aceleração de Hagedorn &amp; Brown</em>, abaixo). O original sai da carta
+  do número de viscosidade em 35 dos seus poços (18 %), da carta de holdup pelo
+  seu fim em 49 (25 %) e da carta da correção secundária em 1; o modificado em 23
+  dos seus poços, nenhum e 5.</li>
 </ul>
 </li>
 <li><strong>O método original de Hagedorn &amp; Brown em poços lentos.</strong> O holdup das suas cartas
@@ -3400,12 +3403,28 @@ reta.</p>
   <code>hagedorn_brown_modified</code> faz (ele também usa o holdup de Griffith no escoamento em
   bolhas). O <code>hagedorn_brown</code> é o método como foi publicado, e avisa onde isso
   acontece, com um <code>CorrelationRangeWarning</code>: em 170 dos 195 poços da amostra acima
-  (87 %). A pressão de fundo do método modificado nunca fica abaixo da do original
-  neles: 8 % acima na mediana, mais de 10 % acima em 86 poços (44 %) e mais que o dobro
-  em 32 (16 %), 8,8 MPa contra 2,1 MPa em um poço de 15 m³/d com coluna de 4½ pol.
-  Quanto mais lento o poço, maior a diferença: mediana de cerca de 60 % nos poços com
-  menos de 20 m³/d (como em coluna de 2⅞ pol.) e de 2 % nos de mais de 150 m³/d. Nas
-  vazões do bombeio mecânico, use o <code>hagedorn_brown_modified</code>.</li>
+  que ele percorre (87 %). Nesses 195 poços a pressão de fundo do método modificado
+  fica 8 % acima da do original na mediana, mais de 10 % acima em 86 poços (44 %) e
+  mais que o dobro em 32 (16 %), 8,8 MPa contra 2,1 MPa em um poço de 15 m³/d com
+  coluna de 4½ pol. Quanto mais lento o poço, maior a diferença: mediana de cerca de
+  60 % nos poços com menos de 20 m³/d (como em coluna de 2⅞ pol.) e de 1,4 % nos de mais
+  de 150 m³/d. Ela fica abaixo da do original em 22 poços (11 %), em no máximo 3,3 %,
+  onde o seu termo de aceleração é o menor (próximo item): poços com mais gás, 300
+  m³/m³ na mediana contra 68 nos outros. Nas vazões do bombeio mecânico, use o
+  <code>hagedorn_brown_modified</code>.</li>
+<li><strong>O termo de aceleração de Hagedorn &amp; Brown.</strong> Os livros trazem o método com o grupo
+  de energia cinética da massa específica com escorregamento, <code>E_k = ρ_s v_m v_sg / p</code>
+  (Brill &amp; Mukherjee 1999, Eqs. 4.8 e 4.9), e dizem desse termo que ele "was not used
+  by Hagedorn and Brown to analyze their data and is known to overpredict
+  acceleration" (p. 30). Onde o gás anda depressa na cabeça do poço (muito gás, pressão
+  de cabeça baixa, vazão alta), o holdup das cartas fica muito acima do holdup sem
+  escorregamento, a massa específica com escorregamento é muitas vezes a sem
+  escorregamento, e o <code>hagedorn_brown</code>, que mantém o termo, interrompe ali o perfil de
+  pressão em escoamento crítico. Isso acontece em 5 dos 200 poços da amostra acima,
+  todos na própria cabeça, onde o gás anda a 33 a 102 m/s, o holdup sem escorregamento
+  é de 0,02 a 0,05 e o das cartas de 0,40 a 0,66. O <code>hagedorn_brown_modified</code> usa o
+  termo de Duns &amp; Ros, com a massa específica sem escorregamento (Eq. 4.53), que é a
+  quarta modificação da mesma página, e percorre todos os 200.</li>
 <li><strong>A carta de atrito de Eaton com pouco gás.</strong> A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &amp;

@@ -2741,7 +2741,10 @@
 <code>f ρ_n² v_m² / (2 g_c ρ_s d)</code> <a href="#ref-rodlift.flow.correlations.hagedorn_brown-HagedornBrown1965">[HagedornBrown1965]</a>: its Eqs. 1, 8 and 12, which the
 paper writes for the liquid rate in B/D and the mass that goes with a barrel of liquid.
 The acceleration term is computed from the kinetic-energy group
-<code>E_k = ρ_s v_m v_sg / (g_c p)</code> <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a>.</p>
+<code>E_k = ρ_s v_m v_sg / (g_c p)</code>, with the slip density (<a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a>, Eqs. 4.8
+and 4.9). :func:<code>hagedorn_brown_modified</code> takes the group of Duns &amp; Ros instead,
+<code>E_k = ρ_n v_m v_sg / (g_c p)</code> with the no-slip density (<a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a>,
+Eq. 4.53).</p>
 <p>The chart curves are tabulated and interpolated linearly (<code>CN_L</code> log-log, <code>H_L/ψ</code>
 against the logarithm of its abscissa, <code>ψ</code> linear); outside the charts the end values
 are used, with a <code>CorrelationRangeWarning</code>. The curves (<a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillBeggs1991">[BrillBeggs1991]</a>, Figs. 3.6
@@ -2801,7 +2804,7 @@ gradient, by an estimate, about 3 % lower where the charts set the holdup: the
               <td><code><a class="autorefs autorefs-internal" title="hagedorn_brown_modified (rodlift.flow.correlations.hagedorn_brown.hagedorn_brown_modified)" href="#rodlift.flow.correlations.hagedorn_brown.hagedorn_brown_modified">hagedorn_brown_modified</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Hagedorn &amp; Brown with the Brill &amp; Beggs modifications <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillBeggs1991">[BrillBeggs1991]</a>.</p>
+                  <p>Hagedorn &amp; Brown with the modifications of <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillBeggs1991">[BrillBeggs1991]</a> and <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a>.</p>
                 </div>
               </td>
             </tr>
@@ -2839,9 +2842,14 @@ gradient, by an estimate, about 3 % lower where the charts set the holdup: the
         <p>Original Hagedorn &amp; Brown (1965) correlation <a href="#ref-rodlift.flow.correlations.hagedorn_brown-HagedornBrown1965">[HagedornBrown1965]</a>.</p>
 <p>Holdup from the three published charts (it can fall below the no-slip holdup, a
 known weakness of the original method; it is limited to 1). Friction from the Moody
-friction factor at the two-phase Reynolds number, acceleration from <code>E_k</code>
-(capped at 0.95 near critical flow, which the result reports as
+friction factor at the two-phase Reynolds number, acceleration from <code>E_k</code> with the
+slip density (capped at 0.95 near critical flow, which the result reports as
 <code>critical_flow</code>). The correlation identifies no flow regime.</p>
+<p>That term "was not used by Hagedorn and Brown to analyze their data and is known to
+overpredict acceleration" (<a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a>, p. 30). Where the gas moves fast,
+as at the wellhead of a well with much gas or a low wellhead pressure, the slip
+density can be many times the no-slip one, and this method then stops a traverse in
+critical flow where :func:<code>hagedorn_brown_modified</code> marches on.</p>
 <p>Developed for vertical upward flow; for an inclined pipe only the elevation term
 uses the inclination. Single-phase states are delegated to
 :func:<code>rodlift.flow.single_phase_gradient</code>.</p>
@@ -2893,7 +2901,7 @@ of that end is used.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Hagedorn &amp; Brown with the Brill &amp; Beggs modifications <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillBeggs1991">[BrillBeggs1991]</a>.</p>
+        <p>Hagedorn &amp; Brown with the modifications of <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillBeggs1991">[BrillBeggs1991]</a> and <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a>.</p>
 <ul>
 <li>Bubble flow, when the no-slip gas fraction <code>λ_G</code> is below
   <code>L_B = 1.071 - 0.2218 v_m²/d</code> (<code>v_m</code> in ft/s, <code>d</code> in ft; <code>L_B ≥ 0.13</code>), is
@@ -2901,8 +2909,15 @@ of that end is used.</p>
   as :attr:<code>~rodlift.flow.FlowRegime.BUBBLE</code>.</li>
 <li>Otherwise the chart holdup is not allowed below the no-slip holdup
   <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a> and the regime is reported as unknown.</li>
+<li>The acceleration term is that of Duns &amp; Ros, <code>E_k = ρ_n v_m v_sg / (g_c p)</code> with
+  the no-slip density (<a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a>, Eq. 4.53), in the place of the term of
+  the original method: the fourth modification of <a href="#ref-rodlift.flow.correlations.hagedorn_brown-BrillMukherjee1999">[BrillMukherjee1999]</a> (p. 30),
+  which says that the original term "was not used by Hagedorn and Brown to analyze
+  their data and is known to overpredict acceleration".</li>
 </ul>
-<p>Otherwise identical to :func:<code>hagedorn_brown</code>.</p>
+<p>The third modification of that page, the method of Duns &amp; Ros wherever it predicts
+mist or transition flow, is not taken: the book gives it no physical justification.
+Otherwise identical to :func:<code>hagedorn_brown</code>.</p>
 
 
 <p><span class="doc-section-title">Warns:</span></p>
