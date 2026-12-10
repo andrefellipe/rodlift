@@ -4105,8 +4105,8 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill &amp; Beggs
 <td>Chawla (1968), <em>Forsch. Ing.-Wes.</em> 34, Bild 12; Chawla (1969), <em>Chem.-Ing.-Tech.</em> 41, Abb. 1</td>
 </tr>
 <tr>
-<td>Griffith &amp; Wallis Taylor-bubble coefficient C₁ (chart scale) and bubble slip velocity</td>
-<td>Griffith &amp; Wallis (1961)</td>
+<td>Griffith &amp; Wallis Taylor-bubble coefficient C₁ and bubble slip velocity. The scale of the chart of C₁: Fig. 8 prints its abscissa as "N_Reb × 10" with the exponent lost. Read in thousands, its three lowest circles, which have the C₁ of the authors' runs in still water at 10 °C in pipes of ½, ¾ and 1 in. (Fig. 3: 0.30, 0.34 and 0.35), give the three runs one viscosity, 1.25 to 1.33 mPa·s, that of water between 10 and 15 °C (1.37 and 1.22 mPa·s by <code>water_viscosity</code>); read in hundreds or in ten-thousands, ten times that or a tenth of it. rodlift reads the chart in thousands</td>
+<td>Griffith &amp; Wallis (1961), Figs. 3 and 8</td>
 </tr>
 <tr>
 <td>Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor</td>
@@ -4281,8 +4281,28 @@ documentation. Notable cases:</p>
   density of the liquid, which a large positive Γ gives with viscous liquids, at that
   of the liquid. Brill &amp; Mukherjee give no rule for either case (Orkiszewski's paper
   was not read): both are rodlift's, and the method warns wherever one acts
-  (<a href="../scope/">Scope and limitations</a>, <em>Orkiszewski's slug
-  density below the no-slip density</em>).</li>
+  (<a href="../scope/">Scope and limitations</a>, <em>Orkiszewski's slug density below the no-slip
+  density</em>).</li>
+<li><strong>Orkiszewski and Chierici et al., the rise velocity of the Taylor bubble.</strong> The rise
+  velocity solves <code>v_b = C₁ C₂ √(g d)</code>, whose coefficients are read at the bubble
+  Reynolds number of <code>v_b</code> itself, and Brill &amp; Mukherjee (1999, p. 37) find it by
+  substitution "until convergence is achieved". rodlift keeps the damped substitution of
+  its reference implementation, which stops where two passes agree within 1 %, where the
+  root lies within 1 % of the value that it returns, and finds the root by bisection
+  elsewhere. Where C₁ is read near the origin of its chart, in a viscous liquid, a pass
+  gives nearly the same multiple of every guess, so that the test passes far from the root,
+  or twenty passes end without it, as at 1.73 times the root in an oil of 50 mPa·s. On the
+  charts, and on the extension of Chierici et al., the root is unique: below it
+  a pass gives more than the guess, and above it less. Orkiszewski's equations above a
+  liquid Reynolds number of 6,000 are three steps in the bubble Reynolds number, and can
+  have no fixed point, where Eq. 4.69 below a bubble Reynolds number of 8,000 and Eq. 4.68
+  above it miss each other by a few per cent, or two, a few tenths of a per cent apart
+  where Eq. 4.67 and Eq. 4.69 overlap at 3,000; the rise velocity is then within 1 % of
+  the step. Below a bubble
+  Reynolds number of 485, the lowest point measured on the chart of C₁ apart from its
+  origin (one of Dumitrescu's, at C₁ = 0.2), the methods warn
+  (<a href="../scope/">Scope and limitations</a>, <em>The Taylor bubble of Orkiszewski and of Chierici
+  et al. in viscous liquids</em>).</li>
 <li><strong>Mukherjee &amp; Brill, stratified flow.</strong> The paper writes a momentum balance for each
   of the two layers (Mukherjee &amp; Brill 1985, Eqs. 15 and 16). Either gives the
   pressure gradient where the shear between the layers "is known or negligible", and

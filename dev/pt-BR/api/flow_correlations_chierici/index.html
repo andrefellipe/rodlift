@@ -2802,6 +2802,34 @@ original chart.</p>
 </ul>
 <p>The acceleration term of Eq. 2 is included in every pattern. The paper gives no bound
 on the film thickness; rodlift limits ξ/d to 0.25.</p>
+<p>The rise velocity is found as in
+:func:<code>~rodlift.flow.correlations.orkiszewski.orkiszewski</code>, from the same chart of C1.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where the Taylor bubble rises at a bubble Reynolds number below 485, below the
+points of the chart of C1 (Griffith &amp; Wallis 1961, Fig. 8): in a viscous liquid
+the bubble hardly rises and the holdup of the slug falls towards the no-slip
+holdup.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>
