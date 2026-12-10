@@ -360,9 +360,11 @@ All notable changes to this project are documented here. The format follows
   and of the home page points at the milestones. `CODE_OF_CONDUCT.md` holds the
   Contributor Covenant 2.1 in full, with the e-mail address for reports.
 - **A page on why rodlift exists** (#94), in English and in Portuguese: the need that it
-  answers, who it is for, a table of other open-source tools for fluid properties,
-  multiphase flow and rod pumping (what each has of the subject, licence, language,
-  tests, as found on 2026-12-06), and what rodlift does not do.
+  answers and who it is for; tables of other open-source tools for fluid properties, for
+  wells and for rod pumping (what each has of the subject, licence, language and tests,
+  as found on 2026-12-06 and 2026-12-09), with the reasons for a new package; the
+  choices of its design and what each costs; where the project stands; and what rodlift
+  does not do.
 
 ### Internal
 
