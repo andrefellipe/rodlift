@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation
-from rodlift.flow._field import G_FT, RE_FIELD, to_field
+from rodlift.flow._field import G_FT, RE_FIELD, FieldState, to_field
 from rodlift.flow.correlations import orkiszewski as ork
 
 NAMES = ["orkiszewski", "duns_ros", "chierici", "aziz_govier_fogarasi"]
@@ -447,6 +447,65 @@ def test_the_rise_velocity_without_a_fixed_point_is_at_the_step() -> None:
     assert below > at_step > above  # no fixed point on either side
     assert reb == pytest.approx(8000.0, rel=0.01)
     assert said == []
+
+
+def _guess(s: FieldState, bubble_reynolds: float) -> float:
+    """The rise velocity of a bubble Reynolds number ``ρ_L v_b d/μ_L``, ft/s."""
+    return bubble_reynolds * s.mu_l / (RE_FIELD * s.rho_l * s.d)
+
+
+@pytest.mark.parametrize("bubble_reynolds", [1000.0, 3015.0, 5000.0, 8040.0, 20000.0])
+def test_above_a_liquid_reynolds_number_of_6000_the_rise_velocity_is_that_of_eqs_4_67_to_4_70(
+    bubble_reynolds: float,
+) -> None:
+    """Brill & Mukherjee (1999), p. 37, in their units: ft/s, cP, lbm/ft³ and ft.
+
+    Eq. 4.67 up to N_Reb = 3000, Eq. 4.68 from 8000, and Eq. 4.69 with Eq. 4.70 between.
+    The states just above 3000 and 8000 tell the three apart at their bounds.
+    """
+    s = to_field(STEP)
+    n_rel = RE_FIELD * s.rho_l * s.vm * s.d / s.mu_l
+    root_gd = math.sqrt(G_FT * s.d)
+    if bubble_reynolds <= 3000.0:
+        expected = (0.546 + 8.74e-6 * n_rel) * root_gd  # Eq. 4.67
+    elif bubble_reynolds >= 8000.0:
+        expected = (0.35 + 8.74e-6 * n_rel) * root_gd  # Eq. 4.68
+    else:
+        v_bs = (0.251 + 8.74e-6 * n_rel) * root_gd  # Eq. 4.70
+        expected = 0.5 * (v_bs + math.sqrt(v_bs**2 + 13.59 * s.mu_l / (s.rho_l * math.sqrt(s.d))))
+    assert n_rel > 6000.0
+    passed = ork._rise_velocity_pass(s, _guess(s, bubble_reynolds), "orkiszewski")
+    assert passed == pytest.approx(expected, rel=1e-12)
+
+
+def test_below_a_liquid_reynolds_number_of_6000_c2_above_8000_is_that_of_the_last_curve() -> None:
+    """Fig. 4.12 of Brill & Mukherjee (1999, p. 37) ends with the curve "N_Reb = 8,000+".
+
+    At N_ReL = 3000, a row of the table, and N_Reb = 8040: C2 is that of the curve of 8000,
+    and C1 is 0.35, its value beyond the end of its table (N_Reb = 4540).
+    """
+    s = to_field(STEP)
+    vm = 3000.0 * s.mu_l / (RE_FIELD * s.rho_l * s.d)
+    s = dataclasses.replace(s, vsl=0.4 * vm, vsg=0.6 * vm)
+    c2 = ork._C2[ork._C2_REL.index(3000.0)][ork._C2_REB.index(8000.0)]
+    passed = ork._rise_velocity_pass(s, _guess(s, 8040.0), "orkiszewski")
+    assert passed == pytest.approx(0.35 * c2 * math.sqrt(G_FT * s.d), rel=1e-12)
+
+
+def test_above_a_liquid_reynolds_number_of_6000_orkiszewski_says_nothing_of_the_chart_of_c1() -> (
+    None
+):
+    """An oil of 200 mPa·s: the bubble rises below the chart on either side of N_ReL = 6000.
+
+    Below 6000 the rise velocity is read on the chart of C1, which says so; above it, Eqs.
+    4.67 to 4.70 do not read the chart, and there is nothing to say.
+    """
+    for reynolds, says in ((5999.0, True), (6001.0, False)):
+        vm = reynolds * 0.2 / (850.0 * 0.062)
+        state = dataclasses.replace(VISCOUS, vsl=0.4 * vm, vsg=0.6 * vm, mu_l=0.2)
+        _, reb, said = _rise(state, "orkiszewski")
+        assert reb < ork._C1_LOWEST_POINT
+        assert said == ([ork._SLOW_BUBBLE["orkiszewski"]] if says else [])
 
 
 @pytest.mark.parametrize(
