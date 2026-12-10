@@ -91,11 +91,21 @@ rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 5. Pumping-unit kinematics, gearbox torque and counterbalance, diagnostic analysis ✅
 6. Plunger slippage, inflow performance and nodal analysis, design checks ✅
 
+What comes next is in the
+[milestones](https://github.com/andrefellipe/rodlift/milestones), one per release, and
+in the [roadmap issue](https://github.com/andrefellipe/rodlift/issues/119), which says
+what each release is for.
+
 ## Getting help
 
 Ask questions and share what you do with rodlift in
 [Discussions](https://github.com/andrefellipe/rodlift/discussions); report bugs in
 [Issues](https://github.com/andrefellipe/rodlift/issues).
+[SUPPORT.md](https://github.com/andrefellipe/rodlift/blob/main/SUPPORT.md) says what to
+expect, [GOVERNANCE.md](https://github.com/andrefellipe/rodlift/blob/main/GOVERNANCE.md)
+how decisions are made, and the documentation which
+[versions of Python and NumPy](https://rodlift.andrefellipelabs.com/scope/#supported-versions)
+are supported.
 
 ## Contributing
 

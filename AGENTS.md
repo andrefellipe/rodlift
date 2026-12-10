@@ -29,7 +29,8 @@ work (`uv run pytest tests/test_inflow.py`) and all of them before you finish.
   The [roadmap](https://github.com/andrefellipe/rodlift/issues/119) says which release an
   issue belongs to.
 - **A pull request is one method or one fix**, from a branch named `feat/…`, `fix/…`,
-  `docs/…` or `ci/…` off an up-to-date `main`. Its description names the issue it closes
+  `docs/…`, `test/…`, `refactor/…` or `ci/…` off an up-to-date `main`. Its description
+  names the issue it closes
   (`Closes #123`), its sources, and how the change was verified.
 - **Commits** follow Conventional Commits. The **title** of the pull request names the
   change and its sources, as in *"Plunger slippage (Patterson et al. 2007)"*.

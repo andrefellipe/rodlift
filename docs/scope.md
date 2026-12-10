@@ -832,6 +832,23 @@ into an error, which finds them all. From 1.0 on, the project follows semantic v
 breaking changes only in a new major version. Results may change in any release when a
 bug is fixed or an equation is corrected; such changes are listed under *Fixed*.
 
+## Supported versions
+
+- **Python.** rodlift supports Python 3.11 to 3.15, and each is tested on Linux,
+  Windows and macOS for every pull request. It follows the life cycle of Python
+  ([status of Python versions](https://devguide.python.org/versions/)): a version is
+  dropped in the first minor release of rodlift after it reaches its end of life, and a
+  new one is added once NumPy supports it.
+- **NumPy.** The oldest NumPy that is supported is the one that `pyproject.toml` names,
+  today 1.26, and the test suite runs with it for every pull request, besides the
+  newest. NumPy is the only dependency.
+- **Raising a minimum** is a change that a user has to know of: it is made in a minor
+  release, never in a patch release, and listed under *Changed* in the changelog.
+- **rodlift itself.** Fixes are made on the latest release. There are no maintenance
+  branches for older ones: to get a fix, update.
+- **Operating systems.** Linux, Windows and macOS, as GitHub's runners provide them.
+  rodlift is pure Python, and nothing in it depends on the system.
+
 ## Use of results
 
 rodlift is distributed under the Apache License 2.0, without warranty. Its results are

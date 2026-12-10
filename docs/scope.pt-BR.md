@@ -875,6 +875,24 @@ semântico: mudanças incompatíveis só em uma nova versão principal. Os resul
 mudar em qualquer versão quando um erro é corrigido ou uma equação é retificada; essas
 mudanças são listadas em *Fixed*.
 
+## Versões suportadas
+
+- **Python.** O rodlift suporta o Python da versão 3.11 à 3.15, e cada uma é testada em
+  Linux, Windows e macOS a cada pull request. Ele acompanha o ciclo de vida do Python
+  ([situação das versões do Python](https://devguide.python.org/versions/)): uma versão
+  é abandonada na primeira versão secundária do rodlift depois que ela chega ao fim da
+  vida, e uma nova é incluída assim que o NumPy a suporta.
+- **NumPy.** O NumPy mais antigo suportado é o que o `pyproject.toml` indica, hoje o
+  1.26, e o conjunto de testes é executado com ele a cada pull request, além do mais
+  novo. O NumPy é a única dependência.
+- **Elevar um mínimo** é uma mudança que o usuário precisa conhecer: é feita em uma
+  versão secundária, nunca em uma versão de correção, e listada em *Changed* no
+  histórico de mudanças.
+- **O próprio rodlift.** As correções são feitas na versão mais recente. Não há ramos
+  de manutenção para as anteriores: para receber uma correção, atualize.
+- **Sistemas operacionais.** Linux, Windows e macOS, como os executores do GitHub os
+  oferecem. O rodlift é Python puro, e nada nele depende do sistema.
+
 ## Uso dos resultados
 
 O rodlift é distribuído sob a Licença Apache 2.0, sem garantias. Os seus resultados são
