@@ -209,9 +209,11 @@ Cada escolha tem um custo, que é dito com ela.
   ([Resultados sem êxito](scope.md#resultados-sem-exito)). O custo é que quem chama
   tem de ler o status e os avisos. As regras ainda não valem em todo lugar: muitas
   correlações não têm verificação de faixa
-  ([Escopo e limitações](scope.md#propriedades-de-fluidos)), e as funções de uma só
+  ([Escopo e limitações](scope.md#propriedades-de-fluidos)), as funções de uma só
   correlação conferem menos das suas entradas do que o modelo de fluido e os cálculos
-  de um poço.
+  de um poço, e a revisão feita antes da versão 0.7.0 encontrou correlações que cortam
+  um resultado em silêncio e resultados com o status errado
+  ([abaixo](#em-que-ponto-esta)).
 - **Como publicado, com os afastamentos declarados.** Onde um método original e uma
   forma posterior dele estão ambos em uso, os dois estão lá com os seus próprios nomes
   (`beggs_brill` e `beggs_brill_palmer`, `hagedorn_brown` e `hagedorn_brown_modified`).
@@ -239,9 +241,9 @@ Cada escolha tem um custo, que é dito com ela.
   inteira foi revisada de novo, com assistência de IA: o que os métodos devolvem com
   entradas aleatórias e nos seus limites, os métodos numéricos, a verificação das
   entradas e a documentação. Não foi uma segunda conferência dos métodos com as suas
-  fontes. Os defeitos encontrados estão nas
-  [issues](https://github.com/andrefellipe/rodlift/issues), e a versão 0.7.0 não os
-  corrige.
+  fontes: as fontes foram lidas de novo só para alguns dos achados. Os defeitos
+  encontrados estão nas [issues](https://github.com/andrefellipe/rodlift/issues), e a
+  versão 0.7.0 não os corrige.
 - **Uso em pesquisa.** Não conhecemos nenhuma publicação que tenha usado o rodlift até
   agora. Toda versão é arquivada com um DOI ([Como citar](citing.md)). Se você usar o
   rodlift em um artigo, em uma tese ou em um curso, conte-nos nas

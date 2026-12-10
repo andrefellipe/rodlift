@@ -199,9 +199,10 @@ Each choice has a cost, which is named with it.
   ([Results that did not succeed](scope.md#results-that-did-not-succeed)). The cost is
   that the caller has to read the status and the warnings. The rules are not kept
   everywhere yet: many correlations have no range check
-  ([Scope and limitations](scope.md#fluid-properties)), and the functions of a single
+  ([Scope and limitations](scope.md#fluid-properties)), the functions of a single
   correlation check less of their input than the fluid model and the calculations of a
-  well do.
+  well do, and the review made before 0.7.0 found correlations that clip a result in
+  silence and results whose status is wrong ([below](#where-it-stands)).
 - **As published, with the departures named.** Where an original method and a later
   form of it are both in use, both are there under their own names (`beggs_brill` and
   `beggs_brill_palmer`, `hagedorn_brown` and `hagedorn_brown_modified`). Where rodlift
@@ -228,9 +229,10 @@ Each choice has a cost, which is named with it.
 - **Its known defects are open issues.** Before 0.7.0 the whole library was reviewed
   again, with AI assistance: what the methods return over random inputs and at their
   limits, the numerical methods, the checks of the inputs and the documentation. It
-  was not a second check of the methods against their sources. The defects that it
-  found are in the [issues](https://github.com/andrefellipe/rodlift/issues), and 0.7.0
-  does not fix them.
+  was not a second check of the methods against their sources: sources were read
+  again for a few of the findings only. The defects that it found are in the
+  [issues](https://github.com/andrefellipe/rodlift/issues), and 0.7.0 does not fix
+  them.
 - **Use in research.** We know of no publication that has used rodlift yet. Every
   release is archived with a DOI ([How to cite](citing.md)). If you use rodlift in a
   paper, a thesis or a course, please tell us in the
