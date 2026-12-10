@@ -5,6 +5,8 @@
 O rodlift é uma biblioteca de código aberto para engenharia de produção de petróleo. Ela
 oferece as correlações consagradas da indústria como funções Python simples e tipadas,
 cada uma citando a sua publicação original, e as combina em modelos de nível mais alto.
+[Por que o rodlift](why.md) diz para que ele serve e como se compara com outras
+ferramentas abertas.
 
 !!! note "Situação: beta"
     Todas as partes listadas abaixo estão disponíveis. A API ainda pode mudar antes da versão 1.0;
