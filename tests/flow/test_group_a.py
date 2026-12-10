@@ -168,12 +168,23 @@ def test_modified_bubble_flow() -> None:
     assert r.regime is FlowRegime.BUBBLE
     assert r.acceleration == 0.0
     assert s.no_slip_holdup <= r.holdup < 1.0
-    # Away from bubble flow the modified and original methods agree when H_L >= lambda.
+    # Away from bubble flow, with H_L >= lambda, the two methods share the holdup, the
+    # elevation and the friction. Their acceleration terms differ: E_k with the slip
+    # density in the original (Brill & Mukherjee 1999, Eq. 4.9), with the no-slip density
+    # in the modified method (Duns & Ros, Eq. 4.53; the fourth modification of p. 30).
     s2 = _state(vsl=0.3, vsg=5.0)
     a, b = hagedorn_brown(s2), hagedorn_brown_modified(s2)
     assert b.regime is FlowRegime.UNKNOWN
-    if a.holdup >= s2.no_slip_holdup:
-        assert a.total == pytest.approx(b.total, rel=1e-12)
+    assert a.holdup >= s2.no_slip_holdup
+    assert (b.holdup, b.elevation, b.friction) == (a.holdup, a.elevation, a.friction)
+    lam = s2.no_slip_holdup
+    for r, density in (
+        (a, s2.rho_l * a.holdup + s2.rho_g * (1.0 - a.holdup)),
+        (b, s2.rho_l * lam + s2.rho_g * (1.0 - lam)),
+    ):
+        ek = density * (s2.vsl + s2.vsg) * s2.vsg / s2.pressure
+        assert r.acceleration == pytest.approx((r.elevation + r.friction) * ek / (1.0 - ek))
+    assert 0.0 < b.acceleration < a.acceleration
 
 
 def test_hagedorn_brown_holdup_decreases_with_gas_rate() -> None:

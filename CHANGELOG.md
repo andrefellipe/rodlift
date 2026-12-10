@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **`hagedorn_brown_modified` takes the acceleration term of Duns & Ros** (#270). Its
+  kinetic-energy group uses the no-slip density (Brill & Mukherjee 1999, Eq. 4.53)
+  instead of the slip density: the fourth modification of the method in that book
+  (p. 30), which says that the term of the original "was not used by Hagedorn and Brown
+  to analyze their data and is known to overpredict acceleration". It is the default
+  method of `tubing_outflow`, of `discharge_pressure` and of the tubing in
+  `SimulationOptions`, so their numbers move where the gas moves fast. Where it moves
+  fast at the wellhead (much gas, a low wellhead pressure, a high rate), a traverse that
+  the method stopped there in critical flow now reaches the bottom: the 5 such wells of
+  the sample of 200 in *Scope and limitations*. In the other 195 the bottomhole pressure
+  falls by more than 0.1 % in 25, and by 3.4 % at most. In the rod-pump cases of the
+  reference data, the discharge pressure moves by 0.011 % at most and the polished-rod
+  load by 0.006 % of its largest value. `hagedorn_brown` keeps the term as published.
+
 ### Fixed
 
 - **Orkiszewski says where its slug density is below the no-slip density** (#275).

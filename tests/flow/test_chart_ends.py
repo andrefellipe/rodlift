@@ -934,12 +934,13 @@ LINES_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
 WELLS_MARCHED: Final[dict[CorrelationName, int]] = {
     "pearson": 200,
     "hagedorn_brown": 195,
-    "hagedorn_brown_modified": 195,
+    "hagedorn_brown_modified": 200,
     "orkiszewski": 200,
     "orkiszewski_modified": 200,
 }
 """Wells of the sample, of 200, that a method marches to the bottom: in the others the
-flow is critical at the wellhead for the method."""
+flow is critical at the wellhead for the method. The modified method takes the
+acceleration term of Duns & Ros (#270), with which none of them is critical."""
 
 WELLS_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
     "pearson": {THOM_BELOW: 24, THOM_ABOVE: 0},
@@ -948,7 +949,7 @@ WELLS_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
         HB_NO_SLIP: 170,
     },
     "hagedorn_brown_modified": {
-        HB_VISCOSITY: 22, HB_SECONDARY: 1, HB_HOLDUP_BELOW: 0, HB_HOLDUP_ABOVE: 0, HB_NO_SLIP: 0,
+        HB_VISCOSITY: 23, HB_SECONDARY: 5, HB_HOLDUP_BELOW: 0, HB_HOLDUP_ABOVE: 0, HB_NO_SLIP: 0,
     },
     "orkiszewski": {ORK_NO_SLIP: 101, ORK_GAS: 6, ORK_LIQUID: 0},
     "orkiszewski_modified": {ORK_NO_SLIP: 0, ORK_GAS: 0, ORK_LIQUID: 0},
@@ -980,22 +981,26 @@ def test_wells_of_the_sample_that_meet_an_end(method: CorrelationName) -> None:
 
 @pytest.mark.slow
 def test_bottomhole_pressure_of_the_original_hagedorn_brown_method_in_the_sample() -> None:
-    """What the modified method adds to the bottomhole pressure of the original one.
+    """What the modified method changes in the bottomhole pressure of the original one.
 
-    It takes the no-slip holdup where that of the charts is lower, and Griffith's holdup
-    in bubble flow.
+    It takes the no-slip holdup where that of the charts is lower and Griffith's holdup in
+    bubble flow, which add to the pressure, and the acceleration term of Duns & Ros, which
+    takes from it.
     """
-    places = [place for place, _, _ in _marched("wells", "hagedorn_brown")]
-    # The same wells: the flow that is critical at the wellhead is so for both methods.
-    assert places == [place for place, _, _ in _marched("wells", "hagedorn_brown_modified")]
-    original, modified = (
-        np.array([result.end_pressure for _, result, _ in _marched("wells", method)])
-        for method in ("hagedorn_brown", "hagedorn_brown_modified")
-    )
+    by_original = {place: result for place, result, _ in _marched("wells", "hagedorn_brown")}
+    marched = {place: result for place, result, _ in _marched("wells", "hagedorn_brown_modified")}
+    # Every well that the original method marches; the modified one also marches those in
+    # which the flow at the wellhead is critical for the original.
+    places = sorted(by_original)
+    assert set(places) <= set(marched)
+    original = np.array([by_original[place].end_pressure for place in places])
+    modified = np.array([marched[place].end_pressure for place in places])
     more = modified / original - 1.0
-    assert float(more.min()) > -1e-9  # never less than the original
+    # Below the original in some gassy wells, by the smaller acceleration term.
+    assert abs(int((more < -1e-9).sum()) - 22) <= SLACK
+    assert float(more.min()) == pytest.approx(-0.033, abs=0.005)
     assert float(np.median(more)) == pytest.approx(0.082, abs=0.01)
-    for above, wells in ((0.02, 130), (0.10, 86), (0.20, 70), (1.0, 32)):
+    for above, wells in ((0.02, 127), (0.10, 86), (0.20, 70), (1.0, 32)):
         assert abs(int((more > above).sum()) - wells) <= SLACK, above
     largest = int(more.argmax())
     assert float(more[largest]) == pytest.approx(3.25, rel=0.02)
@@ -1013,7 +1018,7 @@ def test_bottomhole_pressure_of_the_original_hagedorn_brown_method_in_the_sample
     assert abs(int(slow.sum()) - 64) <= SLACK
     assert abs(int(fast.sum()) - 56) <= SLACK
     assert float(np.median(more[slow])) == pytest.approx(0.62, abs=0.05)
-    assert float(np.median(more[fast])) == pytest.approx(0.016, abs=0.01)
+    assert float(np.median(more[fast])) == pytest.approx(0.014, abs=0.01)
 
 
 @pytest.mark.slow
