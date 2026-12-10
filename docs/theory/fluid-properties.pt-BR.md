@@ -89,16 +89,20 @@ com $A_1 \ldots A_{11}$ = 0,3265; −1,0700; −0,5339; 0,01569; −0,05165; 0,5
 
 $$f(\rho_r) = \rho_r\,T_r\,z(\rho_r) - 0.27\,p_r = 0$$
 
-para a massa específica reduzida. $f$ pode ter mais de uma raiz em baixas temperaturas, e
-o gás é a menor delas. Por isso a função é primeiro avaliada em 600 massas específicas
+para a massa específica reduzida. Abaixo de $T_r$ = 1,0217, calculado com as constantes,
+uma isoterma da equação tem um trecho em que a pressão cai quando a massa específica
+sobe, de modo que $f$ tem três raízes em algumas pressões; o gás é a menor delas. Onde
+ela acaba, $z$ cai para a raiz densa entre pressões vizinhas (0,17 logo acima de
+$T_r$ = 1,0 e 0,06 em 1,02); acima de 1,0217 $f$ tem uma só raiz. Por isso a função é primeiro avaliada em 600 massas específicas
 em $(0, 3]$, a primeira mudança de sinal fornece um intervalo, e o método de Newton é
 executado dentro dele: um passo que sai do intervalo, ou que encontra uma inclinação que
 não é positiva, é substituído por uma bisseção. A iteração para quando a massa específica
 varia menos de $10^{-12}$. Sem mudança de sinal não há raiz, $z$ é NaN e um
 `ConvergenceWarning` informa isso.
 
-**Faixa.** Os autores dão 1,0 < $T_r$ ≤ 3,0 e 0,2 ≤ $p_r$ < 30. Fora dela o valor é
-devolvido com um `CorrelationRangeWarning`, exceto abaixo de $p_r$ = 0,2: todo termo
+**Faixa.** Os autores dão 1,0 < $T_r$ ≤ 3,0 e 0,2 ≤ $p_r$ < 30. Fora dela, e até
+$T_r$ = 1,022 (o limite de uma só raiz, arredondado para cima), o valor é devolvido com
+um `CorrelationRangeWarning`, exceto abaixo de $p_r$ = 0,2: todo termo
 além de 1 traz uma potência da massa específica, de modo que $z \to 1$ à medida que a
 pressão cai.
 

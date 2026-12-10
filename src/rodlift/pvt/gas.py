@@ -245,6 +245,19 @@ _DAK: Final = (
     0.3265, -1.0700, -0.5339, 0.01569, -0.05165,
     0.5475, -0.7361, 0.1844, 0.1056, 0.6134, 0.7210,
 )  # fmt: skip
+_DAK_SINGLE_VALUED: Final = 1.022
+"""Pseudo-reduced temperature above which the equation gives one density for a pressure.
+
+Below 1.0217, computed from the eleven constants, an isotherm has a stretch in which the
+pressure falls as the density rises, so that some pressures have three densities; above
+it the pressure rises with the density everywhere. Rounded up."""
+_DAK_THREE_DENSITIES: Final = (
+    "Dranchuk-Abou-Kassem z-factor evaluated at Tpr <= 1.022 (its published range is 1.0 < "
+    "Tpr <= 3.0, Ppr < 30): below Tpr = 1.0217 the equation gives three densities at some "
+    "pressures, and the z-factor, taken at the smallest, can jump between neighbouring "
+    "pressures"
+)
+_DAK_OUTSIDE: Final = "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr <= 3.0, Ppr < 30"
 
 
 def _dak_terms(tr: FloatOrArray) -> tuple[FloatOrArray, ...]:
@@ -354,12 +367,19 @@ def z_factor_dranchuk_abou_kassem(
 
     The 11-constant equation of state fitted to the Standing-Katz chart is solved for
     the reduced density. The *smallest* positive root (the vapour root) is located by a
-    coarse scan and refined with safeguarded Newton iterations, which is robust also
-    for pseudo-reduced temperatures at or below 1.
+    coarse scan and refined with safeguarded Newton iterations.
 
-    A `CorrelationRangeWarning` is issued outside ``1.0 < tpr <= 3.0`` and ``ppr < 30``.
-    [McCain1990]_ (p. 510) gives that range from ``ppr = 0.2`` up, and a second one,
-    ``ppr < 1.0`` for ``0.7 < tpr < 1.0``, in which this function warns as well.
+    Below ``tpr = 1.0217`` an isotherm of the equation has a stretch in which the pressure
+    falls as the density rises, so that some pressures have three densities. The smallest
+    is taken while there is one, and where it ends z jumps to the dense root: by 0.17
+    just above ``tpr = 1.0``, 0.13 at 1.01 and 0.06 at 1.02, between pressures that differ
+    in the fifth digit. No choice of root would remove the jump. Above 1.0217 the
+    equation has one density for each pressure.
+
+    A `CorrelationRangeWarning` is issued for ``tpr <= 1.022`` (the limit above, rounded
+    up), and outside ``tpr <= 3.0`` and ``ppr < 30``. [McCain1990]_ (p. 510) gives the
+    range ``1.0 < tpr <= 3.0`` from ``ppr = 0.2`` up, and a second one, ``ppr < 1.0``
+    for ``0.7 < tpr < 1.0``, in which this function warns as well.
 
     Parameters
     ----------
@@ -380,10 +400,11 @@ def z_factor_dranchuk_abou_kassem(
     Warns
     -----
     CorrelationRangeWarning
-        For Tpr ≤ 1.0, Tpr > 3.0 or Ppr ≥ 30, outside the published range
-        1.0 < Tpr ≤ 3.0, 0.2 ≤ Ppr < 30. No warning is given below Ppr = 0.2: the
-        equation is a virial-type expansion in the reduced density that tends to the
-        ideal gas (z → 1) as the pressure tends to zero, so it stays accurate there.
+        For Tpr ≤ 1.022, where z can jump between neighbouring pressures, and for
+        Tpr > 3.0 or Ppr ≥ 30, outside the published range 1.0 < Tpr ≤ 3.0,
+        0.2 ≤ Ppr < 30. No warning is given below Ppr = 0.2: the equation is a
+        virial-type expansion in the reduced density that tends to the ideal gas
+        (z → 1) as the pressure tends to zero, so it stays accurate there.
     ConvergenceWarning
         If no root is found.
     """
@@ -394,12 +415,13 @@ def z_factor_dranchuk_abou_kassem(
         msg = "pseudo-reduced pressure and temperature must be positive"
         raise InvalidInputError(msg)
     # No lower limit on Ppr: every term of the equation beyond z = 1 carries a power of
-    # the reduced density, so z -> 1 smoothly as the pressure falls (ideal gas).
-    if np.any((tr <= 1.0) | (tr > 3.0) | (pr >= 30.0)):
-        report(
-            "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr <= 3.0, Ppr < 30",
-            CorrelationRangeWarning,
-        )
+    # the reduced density, so z -> 1 smoothly as the pressure falls (ideal gas). A state
+    # at or below the limit of one density says that, which names the published range.
+    three = tr <= _DAK_SINGLE_VALUED
+    if np.any(three):
+        report(_DAK_THREE_DENSITIES, CorrelationRangeWarning)
+    if np.any(~three & ((tr > 3.0) | (pr >= 30.0))):
+        report(_DAK_OUTSIDE, CorrelationRangeWarning)
     c = cast("tuple[FloatArray, ...]", _dak_terms(tr))
 
     lo, hi, found = _dak_bracket(pr, tr, c)
@@ -437,13 +459,13 @@ def _dak_single(
     """:func:`z_factor_dranchuk_abou_kassem` at one state, without its arrays.
 
     The same scan, the same Newton steps and the same arithmetic, so the same bits.
-    Returns z and whether the state is outside the published range, for which that
-    function warns. None where it has something else to say: a pseudo-reduced pressure
-    or temperature that is not positive, no root, or no convergence.
+    Returns z and whether the state is one for which that function warns. None where it
+    has something else to say: a pseudo-reduced pressure or temperature that is not
+    positive, no root, or no convergence.
     """
     if not (pr > 0.0 and tr > 0.0):
         return None
-    outside = tr <= 1.0 or tr > 3.0 or pr >= 30.0
+    outside = tr <= _DAK_SINGLE_VALUED or tr > 3.0 or pr >= 30.0
     c = _dak_terms(tr)
     sign_change = _dak_scan(pr, tr, c)
     if not sign_change.any():

@@ -88,16 +88,20 @@ with $A_1 \ldots A_{11}$ = 0.3265, −1.0700, −0.5339, 0.01569, −0.05165, 0.
 
 $$f(\rho_r) = \rho_r\,T_r\,z(\rho_r) - 0.27\,p_r = 0$$
 
-for the reduced density. $f$ can have more than one root at low temperatures, and the
-gas is the smallest one. The function is therefore first evaluated at 600 densities in
+for the reduced density. Below $T_r$ = 1.0217, computed from the constants, an isotherm
+of the equation has a stretch in which the pressure falls as the density rises, so that
+$f$ has three roots at some pressures; the gas is the smallest one. Where it ends, $z$
+falls to the dense root between neighbouring pressures (by 0.17 just above $T_r$ = 1.0
+and 0.06 at 1.02); above 1.0217 $f$ has one root. The function is therefore first evaluated at 600 densities in
 $(0, 3]$, the first change of sign gives a bracket, and Newton's method is run inside
 it: a step that leaves the bracket, or that meets a slope that is not positive, is
 replaced by a bisection. The iteration stops when the density moves by less than
 $10^{-12}$. Without a change of sign there is no root, $z$ is NaN and a
 `ConvergenceWarning` says so.
 
-**Range.** The authors give 1.0 < $T_r$ ≤ 3.0 and 0.2 ≤ $p_r$ < 30. Outside it the
-value is returned with a `CorrelationRangeWarning`, except below $p_r$ = 0.2: every term
+**Range.** The authors give 1.0 < $T_r$ ≤ 3.0 and 0.2 ≤ $p_r$ < 30. Outside it, and up
+to $T_r$ = 1.022 (the limit of one root, rounded up), the value is returned with a
+`CorrelationRangeWarning`, except below $p_r$ = 0.2: every term
 beyond 1 carries a power of the density, so $z \to 1$ as the pressure falls.
 
 ### Volume, density and viscosity

@@ -97,6 +97,19 @@ each one has been checked.
   methane with them. A gas whose hydrocarbons would be lighter than methane is reported
   with a `CorrelationRangeWarning`, and one whose non-hydrocarbon components alone
   weigh as much as the gas is refused.
+- **The z-factor of a gas near its pseudo-critical temperature.** Below a
+  pseudo-reduced temperature of 1.0217, computed from the constants of Dranchuk &
+  Abou-Kassem, an isotherm of their equation has a stretch in which the pressure falls
+  as the density rises, so that some pressures have three densities. The z-factor is
+  taken at the smallest while there is one, and where it ends z falls to the dense
+  root, between pressures that differ in the fifth digit: by 0.17 just above a
+  pseudo-reduced temperature of 1.0, 0.13 at 1.01 and 0.06 at 1.02. No choice of root
+  would remove the jump, since the equation has no single value there. The volume
+  factor, the density and the viscosity of the gas jump with it: a gas of gravity 1.2,
+  in that band below 33.4 °C, has at 30 °C a volume factor 41 % smaller at 4.519 MPa
+  than at 4.518 MPa. The z-factor warns up to 1.022, the limit rounded up, with that
+  reason, which is above the published range (from 1.0); a traverse passes the warning
+  on, and says nothing more.
 - **Water.** The water volume factor is Gould's equation, a function of pressure and
   temperature only (not of the salinity or of the gas in solution); cold water under
   pressure has a factor below 1. The water density includes the gas dissolved in the
