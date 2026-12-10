@@ -222,7 +222,8 @@ each one has been checked.
   kinetic-energy group `E_k` is capped at 0.95. A gradient computed at the cap is not a
   prediction of the correlation: the result carries `critical_flow = True`, and a
   traverse stops there with status `"critical_flow"` and a `RodliftWarning`. Chokes and
-  flow through restrictions are not modelled.
+  flow through restrictions are not modelled. Which density the group takes decides
+  how soon the cap is met: see *The acceleration term of Hagedorn & Brown*, below.
 - **Outside a correlation's domain** the correlation raises `CorrelationDomainError`
   instead of returning a number, and a traverse stops there with status
   `"out_of_correlation_domain"`: the Guzhov friction chart, accelerated flow for Olujić,
@@ -479,24 +480,39 @@ each one has been checked.
       number of 100 in 10 (5 %) and Hughmark's curve below `Z` = 1 in 4 (2 %), slow
       lines of heavy oil. The other ends in none.
     - *Wells.* The start of Thom's chart in 24 of the 200 (12 %), where the gas is
-      dense at the bottom. The two methods of Hagedorn & Brown march 195 of the wells
-      (in the other five the flow at the wellhead is critical for them). The original
-      one leaves the chart of the viscosity number in 35 of them (18 %), the holdup
-      chart at its end in 49 (25 %) and the chart of the secondary correction in 1;
-      the modified one in 22, none and 1.
+      dense at the bottom. The original method of Hagedorn & Brown marches 195 of the
+      wells (in the other five the flow at the wellhead is critical for it), and the
+      modified one all 200 (*The acceleration term of Hagedorn & Brown*, below). The
+      original one leaves the chart of the viscosity number in 35 of its wells (18 %),
+      the holdup chart at its end in 49 (25 %) and the chart of the secondary
+      correction in 1; the modified one in 23 of its wells, none and 5.
 - **The original method of Hagedorn & Brown in slow wells.** The holdup of its charts
   is "often" below the no-slip holdup, which upward flow does not allow: the liquid
   would travel faster than the gas. Brill & Mukherjee (1999, p. 30) replace it there
   with the no-slip holdup, which is what `hagedorn_brown_modified` does (it also takes
   Griffith's holdup in bubble flow). `hagedorn_brown` is the method as published, and
   says so where it happens, with a `CorrelationRangeWarning`: in 170 of the 195 wells
-  of the sample above (87 %). The bottomhole pressure of the modified method is never
-  below that of the original in them: 8 % above it at the median, more than 10 % above
-  in 86 wells (44 %) and more than twice it in 32 (16 %), 8.8 MPa against 2.1 MPa in a
-  well of 15 m³/d in tubing of 4½ in. The slower the well, the larger the difference:
-  a median of about 60 % in the wells under 20 m³/d (as in tubing of 2⅞ in.) and of
-  2 % in those over 150 m³/d. At the rates of rod pumping, use
-  `hagedorn_brown_modified`.
+  of the sample above that it marches (87 %). In those 195 wells the bottomhole
+  pressure of the modified method is 8 % above that of the original at the median,
+  more than 10 % above in 86 wells (44 %) and more than twice it in 32 (16 %), 8.8 MPa
+  against 2.1 MPa in a well of 15 m³/d in tubing of 4½ in. The slower the well, the
+  larger the difference: a median of about 60 % in the wells under 20 m³/d (as in
+  tubing of 2⅞ in.) and of 1.4 % in those over 150 m³/d. It is below that of the
+  original in 22 wells (11 %), by 3.3 % at most, where its acceleration term is the
+  smaller (next item): wells with more gas, 300 m³/m³ at the median against 68 in the
+  others. At the rates of rod pumping, use `hagedorn_brown_modified`.
+- **The acceleration term of Hagedorn & Brown.** The books print the method with the
+  kinetic-energy group of the slip density, `E_k = ρ_s v_m v_sg / p` (Brill & Mukherjee
+  1999, Eqs. 4.8 and 4.9), and say of that term that it "was not used by Hagedorn and
+  Brown to analyze their data and is known to overpredict acceleration" (p. 30). Where
+  the gas moves fast at the wellhead (much gas, a low wellhead pressure, a high rate),
+  the holdup of the charts stays far above the no-slip holdup, the slip density is
+  many times the no-slip one, and `hagedorn_brown`, which keeps the term, stops the
+  traverse there in critical flow. It does so in 5 of the 200 wells of the sample
+  above, all at the wellhead itself, where the gas moves at 33 to 102 m/s, the no-slip
+  holdup is 0.02 to 0.05 and that of the charts 0.40 to 0.66.
+  `hagedorn_brown_modified` takes the term of Duns & Ros, with the no-slip density
+  (Eq. 4.53), which is the fourth modification of the same page, and marches all 200.
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)

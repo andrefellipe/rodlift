@@ -30,7 +30,7 @@ from rodlift.flow import (
 from rodlift.flow._field import EK_MAX, kinetic_acceleration, to_field
 from rodlift.flow.correlations._common import duns_ros_mist
 from rodlift.pvt import BlackOil
-from rodlift.traverse import PipeSection, Rates, flow_state
+from rodlift.traverse import Pipe, PipeSection, Rates, flow_state, pressure_traverse
 
 BASE: dict[str, Any] = {
     "rho_l": 850.0, "rho_g": 60.0, "mu_l": 2e-3, "mu_g": 1.5e-5, "sigma": 0.025,
@@ -164,6 +164,59 @@ def test_flag_is_set_exactly_when_the_kinetic_group_reaches_the_cap(
     else:
         # Not capped: the published expression, to round-off.
         assert g.acceleration == pytest.approx(without * ek / (1.0 - ek), rel=1e-6, abs=1e-9)
+
+
+@settings(max_examples=200, deadline=None)
+@given(state=states)
+def test_modified_hagedorn_brown_takes_the_kinetic_group_of_duns_and_ros(
+    state: FlowState,
+) -> None:
+    """``E_k = ρ_n v_m v_sg / p`` with the no-slip density outside bubble flow (#270).
+
+    Brill & Mukherjee (1999), Eq. 4.53, which their fourth modification of the method puts
+    in the place of the term of Eq. 4.9 (p. 30). Griffith's bubble flow has no
+    acceleration term.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        g = get_correlation("hagedorn_brown_modified")(state)
+    without = g.friction + g.elevation
+    if g.regime is FlowRegime.BUBBLE:
+        assert g.acceleration == 0.0
+        assert not g.critical_flow
+        return
+    lam = state.vsl / state.vm
+    ek = (state.rho_l * lam + state.rho_g * (1.0 - lam)) * state.vm * state.vsg / state.pressure
+    if abs(ek - EK_MAX) > 1e-9:
+        assert g.critical_flow == (ek > EK_MAX)
+    expected = without * min(ek, EK_MAX) / (1.0 - min(ek, EK_MAX))
+    assert g.acceleration == pytest.approx(expected, rel=1e-6, abs=1e-9)
+
+
+def test_gassy_well_that_only_the_original_hagedorn_brown_stops_at_the_wellhead() -> None:
+    """2,240 m of 50.6 mm tubing, 63 m³/d of a 33 °API oil with 535 m³/m³ of gas and 0.5 MPa
+    at the wellhead (#270).
+
+    At the wellhead the slip density of the charts is many times the no-slip density, so
+    the kinetic-energy group of the original method, with the first, reaches its cap, and
+    that of the modified one, with the second, does not. The bottomhole pressure of the
+    modified method is that of the script of the issue, 6.282 MPa.
+    """
+    pipe = Pipe.vertical_well(depth=2240.0, diameter=0.0506)
+    fluid = BlackOil(api=33.0, gas_sg=0.88, gor=535.0)
+    flow: dict[str, Any] = {
+        "liquid_rate": 63.0 / 86400.0, "pressure": 0.5e6, "start": "outlet",
+        "inlet_temperature": 342.0, "outlet_temperature": 294.0,
+    }  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)  # cold oil, the ψ chart
+        modified = pressure_traverse(pipe, fluid, method="hagedorn_brown_modified", **flow)
+        with pytest.warns(RodliftWarning, match="critical"):
+            original = pressure_traverse(pipe, fluid, method="hagedorn_brown", **flow)
+    assert modified.status == "ok"
+    assert modified.end_pressure == pytest.approx(6.282e6, rel=1e-3)
+    assert original.status == "critical_flow"
+    assert original.pressure.size == 1  # it stops at the wellhead itself
 
 
 # --------------------------------------------------------------------------- #
