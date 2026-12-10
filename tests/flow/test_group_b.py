@@ -13,6 +13,7 @@ from hypothesis import strategies as st
 
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation
+from rodlift.flow._field import G_FT, RE_FIELD, to_field
 from rodlift.flow.correlations import orkiszewski as ork
 
 NAMES = ["orkiszewski", "duns_ros", "chierici", "aziz_govier_fogarasi"]
@@ -51,6 +52,14 @@ def _said(name: str, state: FlowState) -> tuple[GradientResult, list[str]]:
 
 ORKISZEWSKI_SAYS: tuple[str, ...] = (ork._BELOW_NO_SLIP, ork._BELOW_GAS, ork._ABOVE_LIQUID)
 """What Orkiszewski's slug flow says where its slug density leaves its bounds."""
+SLOW_BUBBLE = frozenset(ork._SLOW_BUBBLE.values())
+"""What the slug flow of Orkiszewski and of Chierici et al. says in a viscous liquid (#274)."""
+
+
+def _said_of_the_slug_density(name: str, state: FlowState) -> tuple[GradientResult, list[str]]:
+    """As :func:`_said`, without what is said of the rise of the bubble."""
+    result, texts = _said(name, state)
+    return result, [text for text in texts if text not in SLOW_BUBBLE]
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -296,7 +305,8 @@ def test_orkiszewski_below_the_density_of_the_gas_is_held_and_said(
 def test_orkiszewski_above_the_density_of_the_liquid_is_held_and_said(name: str) -> None:
     r, said = _said(name, ABOVE_LIQUID)
     assert r.regime is FlowRegime.SLUG
-    assert said == [ork._ABOVE_LIQUID]
+    # In an oil of 440 mPa·s the Taylor bubble hardly rises as well (#274).
+    assert said == [ork._SLOW_BUBBLE["orkiszewski"], ork._ABOVE_LIQUID]
     assert r.holdup == 1.0
     assert r.elevation == pytest.approx(ABOVE_LIQUID.rho_l * G, rel=1e-9)
 
@@ -325,7 +335,7 @@ def _vertical_flows(draw: st.DrawFn) -> FlowState:
 @example(state=ABOVE_LIQUID)
 def test_orkiszewski_holds_its_slug_density_only_where_it_says_so(state: FlowState) -> None:
     """Each bound on the slug density comes with its warning, and no warning without one."""
-    r, said = _said("orkiszewski", state)
+    r, said = _said_of_the_slug_density("orkiszewski", state)
     assume(r.regime is FlowRegime.SLUG)
     lam = state.no_slip_holdup
     assert len(said) <= 1
@@ -343,8 +353,158 @@ def test_orkiszewski_holds_its_slug_density_only_where_it_says_so(state: FlowSta
     if r.friction == 0.0:
         assert said == [ork._BELOW_GAS]
     # The modified method takes the no-slip density, and holds only at the liquid's.
-    m, said_m = _said("orkiszewski_modified", state)
+    m, said_m = _said_of_the_slug_density("orkiszewski_modified", state)
     assert said_m in ([], [ork._ABOVE_LIQUID])
     assert m.holdup >= lam - 1e-12
     if said_m:
         assert m.holdup == 1.0
+
+
+# --------------------------------------------------------------------------- #
+# The Taylor bubble of Orkiszewski and of Chierici et al. in a viscous liquid (#274)
+# --------------------------------------------------------------------------- #
+VISCOUS = FlowState(
+    vsl=0.05, vsg=0.5, rho_l=850.0, rho_g=10.0, mu_l=50e-3, mu_g=1.2e-5, sigma=0.03,
+    diameter=0.062, roughness=4.6e-5, pressure=1.0e6,
+)  # fmt: skip
+"""The state of #274: an oil of 50 mPa·s in tubing of 62 mm, slug flow."""
+STEP = FlowState(
+    vsl=2.05, vsg=0.328, rho_l=850.0, rho_g=20.0, mu_l=2.63e-3, mu_g=1.5e-5, sigma=0.03,
+    diameter=0.0506, roughness=4.6e-5, pressure=2.0e6,
+)  # fmt: skip
+"""N_ReL = 38,900: Orkiszewski's equations have no fixed point; v_b steps across N_Reb = 8000."""
+
+
+def _extension(name: str) -> str:
+    return "chierici" if name == "chierici" else "orkiszewski"
+
+
+def _rise(state: FlowState, extension: str) -> tuple[float, float, list[str]]:
+    """The rise velocity (ft/s), its bubble Reynolds number and what is said on the way."""
+    s = to_field(state)
+    with warnings.catch_warnings(record=True) as said:
+        warnings.simplefilter("always")
+        vb = ork._bubble_rise_velocity(s, extension)  # type: ignore[arg-type]
+    return vb, RE_FIELD * s.rho_l * vb * s.d / s.mu_l, [str(w.message) for w in said]
+
+
+@pytest.mark.parametrize(
+    ("name", "slug_says"),
+    [
+        ("orkiszewski", [ork._BELOW_GAS]),
+        ("orkiszewski_modified", []),
+        ("chierici", []),
+    ],
+)
+def test_slug_flow_of_a_viscous_liquid_says_that_the_bubble_hardly_rises(
+    name: str, slug_says: list[str]
+) -> None:
+    light, said_light = _said(name, dataclasses.replace(VISCOUS, mu_l=2e-3))
+    r, said = _said(name, VISCOUS)
+    assert light.regime is r.regime is FlowRegime.SLUG
+    assert said_light == []
+    assert said == [ork._SLOW_BUBBLE[_extension(name)], *slug_says]
+    # The holdup of the slug falls with the bubble: from 0.34 and 0.46 to no more than 0.1.
+    assert light.holdup > 0.3
+    assert r.holdup < 0.1
+
+
+def test_the_methods_that_the_warning_names_keep_the_gradient_of_the_viscous_liquid() -> None:
+    """3.9 to 4.2 kPa/m, where the three methods of the chart give 0.1 to 0.9 kPa/m."""
+    for name in ("aziz_govier_fogarasi", "hasan_kabir", "duns_ros"):
+        r, said = _said(name, VISCOUS)
+        assert said == []
+        assert 3.85e3 < r.total < 4.25e3, name
+    for name in ("orkiszewski", "orkiszewski_modified", "chierici"):
+        assert 0.09e3 < _said(name, VISCOUS)[0].total < 0.9e3, name
+
+
+@pytest.mark.parametrize("extension", ["orkiszewski", "chierici"])
+def test_the_rise_velocity_of_a_viscous_liquid_is_a_root(extension: str) -> None:
+    """The twenty passes of the substitution end without it; the bisection finds it."""
+    vb, reb, said = _rise(VISCOUS, extension)
+    s = to_field(VISCOUS)
+    assert ork._rise_velocity_pass(s, vb, extension) == pytest.approx(vb, rel=1e-9)  # type: ignore[arg-type]
+    # The iteration of 0.7.0: damped substitution from 0.35 √(g d), with the 1 % test of
+    # the ratio of two passes, for twenty passes.
+    old = 0.35 * math.sqrt(G_FT * s.d)
+    for _ in range(ork._MAX_ITER):
+        passed = ork._rise_velocity_pass(s, old, extension)  # type: ignore[arg-type]
+        assert abs(old / passed - 1.0) > ork._RATIO_TOL
+        old = 0.5 * (passed + old)
+    assert old / vb == pytest.approx(1.73, rel=0.01)
+    assert 0.0 < reb < ork._C1_LOWEST_POINT
+    assert said == [ork._SLOW_BUBBLE[extension]]
+
+
+def test_the_rise_velocity_without_a_fixed_point_is_at_the_step() -> None:
+    """Above N_ReL = 6000, Eq. 4.68 above N_Reb = 8000 and Eq. 4.69 below it miss each other."""
+    s = to_field(STEP)
+    vb, reb, said = _rise(STEP, "orkiszewski")
+    at_step = vb * 8000.0 / reb
+    below = ork._rise_velocity_pass(s, at_step * (1.0 - 1e-9), "orkiszewski")
+    above = ork._rise_velocity_pass(s, at_step * (1.0 + 1e-9), "orkiszewski")
+    assert below > at_step > above  # no fixed point on either side
+    assert reb == pytest.approx(8000.0, rel=0.01)
+    assert said == []
+
+
+@pytest.mark.parametrize(
+    ("diameter", "viscosity"),
+    [(0.0506, 12.6e-3), (0.062, 17.1e-3), (0.076, 23.2e-3), (0.1005, 35.3e-3)],
+)
+def test_in_a_still_liquid_the_bubble_rises_below_the_chart_from_a_viscosity(
+    diameter: float, viscosity: float
+) -> None:
+    """In tubing of 2⅜ to 4½ in., an oil of 850 kg/m³ that barely flows (C2 = 1)."""
+    for mu, below_the_chart in ((0.99 * viscosity, False), (1.01 * viscosity, True)):
+        state = dataclasses.replace(
+            VISCOUS, vsl=5e-4, vsg=5e-4, rho_l=850.0, mu_l=mu, diameter=diameter
+        )
+        _, reb, said = _rise(state, "orkiszewski")
+        assert (reb < ork._C1_LOWEST_POINT) is below_the_chart, mu
+        assert bool(said) is below_the_chart
+
+
+@pytest.mark.parametrize(
+    ("extension", "steps"),
+    [("orkiszewski", {20e-3: 1.26, 50e-3: 119.0}), ("chierici", {20e-3: 1.93, 50e-3: 353.0})],
+)
+def test_the_rise_velocity_of_a_viscous_liquid_steps_at_a_liquid_reynolds_number_of_6000(
+    extension: str, steps: dict[float, float]
+) -> None:
+    """Above 6000 Orkiszewski's equations do not read C1, and Chierici et al. read it faster.
+
+    An oil of 850 kg/m³ in tubing of 62 mm; the liquid Reynolds number is ``ρ_L v_m d/μ_L``.
+    """
+    for mu, step in steps.items():
+        on_either_side = []
+        for reynolds in (5999.0, 6001.0):
+            vm = reynolds * mu / (850.0 * 0.062)
+            state = dataclasses.replace(VISCOUS, vsl=0.4 * vm, vsg=0.6 * vm, mu_l=mu)
+            on_either_side.append(_rise(state, extension)[0])
+        below, above = on_either_side
+        assert above / below == pytest.approx(step, rel=0.01), mu
+
+
+@settings(max_examples=300, deadline=None)
+@given(state=_vertical_flows(), extension=st.sampled_from(["orkiszewski", "chierici"]))
+@example(state=VISCOUS, extension="orkiszewski")
+@example(state=VISCOUS, extension="chierici")
+@example(state=ABOVE_LIQUID, extension="orkiszewski")
+@example(state=STEP, extension="orkiszewski")
+def test_the_rise_velocity_is_within_1_percent_of_a_root_at_any_viscosity(
+    state: FlowState, extension: str
+) -> None:
+    """v_b solves v_b = F(v_b) within 1 %; the warning comes where C1 is read below its points."""
+    s = to_field(state)
+    vb, reb, said = _rise(state, extension)
+
+    def rises_faster_than(v: float) -> bool:
+        return ork._rise_velocity_pass(s, v, extension) > v  # type: ignore[arg-type]
+
+    assert rises_faster_than(0.99 * vb)
+    assert not rises_faster_than(1.01 * vb)
+    reads_c1 = extension == "chierici" or RE_FIELD * s.rho_l * s.d * s.vm / s.mu_l < 6000.0
+    slow = reads_c1 and reb < ork._C1_LOWEST_POINT
+    assert said == ([ork._SLOW_BUBBLE[extension]] if slow else [])

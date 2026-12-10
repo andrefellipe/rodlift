@@ -32,9 +32,22 @@ All notable changes to this project are documented here. The format follows
   gas, where rodlift holds the slug density at that of the gas and the friction at
   zero, the warning says that too; above the density of the liquid, where both methods
   hold it at that of the liquid, both warn. No number of the library changes. In a
-  sample of 200 wells `orkiszewski` warns in 102, where its bottomhole pressure is below
-  that of `orkiszewski_modified` by 3.3 % at the median and by 41 % at most. *Getting
+  sample of 200 wells `orkiszewski` warns in 105, where its bottomhole pressure is below
+  that of `orkiszewski_modified` by 3.2 % at the median and by 41 % at most. *Getting
   started* now compares `orkiszewski_modified`.
+- **The rise velocity of the Taylor bubble of Orkiszewski and of Chierici et al. is a
+  root of its equation** (#274). In a viscous liquid, where C₁ is read near the origin
+  of the chart of Griffith & Wallis, the iteration stopped far from the root, or ended
+  after twenty passes with a `ConvergenceWarning`, as at 1.73 times the root in an oil of
+  50 mPa·s. The
+  iteration is kept where its value is within 1 % of the root, and the root is found by
+  bisection elsewhere, so `orkiszewski`, `orkiszewski_modified` and `chierici` change
+  only there. Below a bubble Reynolds number of 485, the lowest point measured on the
+  chart of C₁, the three now say with a `CorrelationRangeWarning` that the bubble hardly
+  rises, and name three methods that do not read the chart; the `ConvergenceWarning` is
+  gone. In the sample of 200 wells of *Scope and limitations*, 38 meet it, where the
+  bottomhole pressure of `orkiszewski_modified` is below the median of the three by 14 %
+  at the median. *Verification* gives how the scale of the chart was confirmed.
 
 ## [0.7.0] - 2026-12-10
 

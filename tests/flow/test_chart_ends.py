@@ -73,6 +73,8 @@ HB_NO_SLIP: Final = "the holdup of the charts is below the no-slip holdup"
 ORK_NO_SLIP: Final = "the slug density is below the no-slip density"
 ORK_GAS: Final = "the slug density is below the density of the gas"
 ORK_LIQUID: Final = "the slug density is above the density of the liquid"
+ORK_SLOW: Final = "Orkiszewski: the Taylor bubble rises at a bubble Reynolds number below 485"
+CHI_SLOW: Final = "Chierici et al.: the Taylor bubble rises at a bubble Reynolds number below 485"
 
 TEXTS: Final = {
     "eaton": (hu._EATON_BELOW, hu._EATON_ABOVE),
@@ -87,7 +89,13 @@ TEXTS: Final = {
         hb._ABOVE_HOLDUP_CHART,
         hb._BELOW_NO_SLIP,
     ),
-    "orkiszewski": (ork._BELOW_NO_SLIP, ork._BELOW_GAS, ork._ABOVE_LIQUID),
+    "orkiszewski": (
+        ork._BELOW_NO_SLIP,
+        ork._BELOW_GAS,
+        ork._ABOVE_LIQUID,
+        ork._SLOW_BUBBLE["orkiszewski"],
+    ),
+    "chierici": (ork._SLOW_BUBBLE["chierici"],),
 }
 """Every text that a holdup or a method of this module can say, whatever the state."""
 
@@ -209,7 +217,7 @@ def test_texts_are_those_of_the_modules() -> None:
         EATON_BELOW, EATON_ABOVE, HUGHMARK_BELOW, HUGHMARK_ABOVE, DUKLER_BELOW_RE,
         DUKLER_ABOVE_RE, DUKLER_BELOW_FRACTION, THOM_BELOW, THOM_ABOVE, YOCUM_BELOW,
         HB_VISCOSITY, HB_SECONDARY, HB_HOLDUP_BELOW, HB_HOLDUP_ABOVE, HB_NO_SLIP,
-        ORK_NO_SLIP, ORK_GAS, ORK_LIQUID,
+        ORK_NO_SLIP, ORK_GAS, ORK_LIQUID, ORK_SLOW, CHI_SLOW,
     )  # fmt: skip
     texts = [text for group in TEXTS.values() for text in group]
     assert len(texts) == len(set(texts)) == len(looked_for) + 1  # and laminar slug flow
@@ -951,8 +959,8 @@ WELLS_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
     "hagedorn_brown_modified": {
         HB_VISCOSITY: 23, HB_SECONDARY: 5, HB_HOLDUP_BELOW: 0, HB_HOLDUP_ABOVE: 0, HB_NO_SLIP: 0,
     },
-    "orkiszewski": {ORK_NO_SLIP: 101, ORK_GAS: 6, ORK_LIQUID: 0},
-    "orkiszewski_modified": {ORK_NO_SLIP: 0, ORK_GAS: 0, ORK_LIQUID: 0},
+    "orkiszewski": {ORK_NO_SLIP: 105, ORK_GAS: 6, ORK_LIQUID: 0, ORK_SLOW: 38},
+    "orkiszewski_modified": {ORK_NO_SLIP: 0, ORK_GAS: 0, ORK_LIQUID: 0, ORK_SLOW: 38},
 }  # fmt: skip
 """Of the wells that a method marches, those that say each text."""
 
@@ -1037,10 +1045,10 @@ def test_bottomhole_pressure_of_the_original_orkiszewski_method_in_the_sample() 
     below = np.array(
         [any("the slug density is below" in t for t in original[p][1]) for p in places]
     )
-    assert abs(int(below.sum()) - 102) <= SLACK
-    # Where it says so, the original is lower: by 3.3 % at the median and by 41 % at most.
-    assert float(np.median(more[below])) == pytest.approx(-0.033, abs=0.005)
-    for under, wells in ((-0.02, 65), (-0.10, 21)):
+    assert abs(int(below.sum()) - 105) <= SLACK
+    # Where it says so, the original is lower: by 3.2 % at the median and by 41 % at most.
+    assert float(np.median(more[below])) == pytest.approx(-0.032, abs=0.005)
+    for under, wells in ((-0.02, 66), (-0.10, 21)):
         assert abs(int((more[below] < under).sum()) - wells) <= SLACK, under
     lowest = int(np.argmin(more))
     assert below[lowest]
@@ -1056,3 +1064,47 @@ def test_bottomhole_pressure_of_the_original_orkiszewski_method_in_the_sample() 
     # Where it says nothing, the two agree at the median.
     assert float(np.median(more[~below])) == pytest.approx(0.0, abs=1e-3)
     assert float(np.abs(more[~below]).max()) == pytest.approx(0.043, abs=0.005)
+
+
+THE_NAMED: Final[tuple[CorrelationName, ...]] = (
+    "aziz_govier_fogarasi",
+    "hasan_kabir",
+    "duns_ros",
+)
+"""The methods that the text of a slow Taylor bubble names: they do not read the chart of C1."""
+
+
+@pytest.mark.slow
+def test_bottomhole_pressure_where_the_taylor_bubble_hardly_rises_in_the_sample() -> None:
+    """What the chart of C1 below its lowest point takes from the bottomhole pressure (#274).
+
+    Of ``orkiszewski_modified``, against the median of the three methods that the text
+    names, in the wells where ``orkiszewski`` says it and in the others. The three agree
+    within 1.7 % of their median, at the median, in both.
+    """
+    said = {place: texts for place, _, texts in _marched("wells", "orkiszewski")}
+    modified = {place: result for place, result, _ in _marched("wells", "orkiszewski_modified")}
+    places = sorted(modified)
+    cases = list(_wells())
+    others = []
+    for method in THE_NAMED:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            results = [pressure_traverse(method=method, start="outlet", **cases[p]) for p in places]
+        assert all(r.status == "ok" for r in results), method
+        others.append([r.end_pressure for r in results])
+    median = np.median(others, axis=0)
+    spread = np.max(np.abs(np.array(others) / median - 1.0), axis=0)
+    more = np.array([modified[p].end_pressure for p in places]) / median - 1.0
+    slow = np.array([any(ORK_SLOW in t for t in said[p]) for p in places])
+    assert abs(int(slow.sum()) - 38) <= SLACK
+    for group in (slow, ~slow):
+        assert float(np.median(spread[group])) == pytest.approx(0.017, abs=0.005)
+    # Where it is said, lower: by 14 % at the median, by more than 25 % in 12 wells and by
+    # 51 % at most.
+    assert float(np.median(more[slow])) == pytest.approx(-0.139, abs=0.01)
+    assert abs(int((more[slow] < -0.25).sum()) - 12) <= SLACK
+    assert float(np.min(more)) == pytest.approx(-0.510, abs=0.01)
+    assert slow[int(np.argmin(more))]
+    # Elsewhere, within 0.8 % at the median.
+    assert float(np.median(more[~slow])) == pytest.approx(-0.008, abs=0.005)

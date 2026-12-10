@@ -540,17 +540,40 @@ mostra, método por método, como cada um foi conferido.
   `orkiszewski_modified`. Isso acontece também abaixo de 10 ft/s, onde o limite é
   `Γ ≥ −0,065 v_m`, como numa golfada com óleo contínuo a 4,9 ft/s em coluna de 3 pol.
   O `orkiszewski` mantém o método como foi publicado e avisa, com um
-  `CorrelationRangeWarning`: em 102 dos 200 poços da amostra acima (51 %). Em 6 deles a
+  `CorrelationRangeWarning`: em 105 dos 200 poços da amostra acima. Em 6 deles a
   massa específica da golfada fica também abaixo da do gás. Ali ela é mantida na do
   gás, e o atrito, que só ali é negativo, em zero, e o método também avisa isso. Nos
-  102 poços a pressão de fundo do `orkiszewski` fica abaixo da do
-  `orkiszewski_modified`: 3,3 % na mediana, mais de 10 % em 21 poços e no máximo 41 %,
+  105 poços a pressão de fundo do `orkiszewski` fica abaixo da do
+  `orkiszewski_modified`: 3,2 % na mediana, mais de 10 % em 21 poços e no máximo 41 %,
   1,8 MPa contra 3,1 MPa em um poço de 254 m³/d com coluna de 3 pol. Onde o método não
   avisa, os dois concordam na mediana e diferem em no máximo 4,3 %, acima de 10 ft/s,
   onde o método modificado tem as suas próprias equações para Γ. Com líquidos viscosos
   um Γ positivo grande pode pôr a massa específica da golfada acima da do líquido; os
   dois métodos a mantêm então na do líquido, um holdup de 1, e avisam (nenhum dos 200
   poços chega a isso). Onde o `orkiszewski` avisa, use o `orkiszewski_modified`.
+- **A bolha de Taylor de Orkiszewski e de Chierici et al. em líquidos viscosos.** No
+  escoamento em golfadas os dois métodos tiram o holdup da velocidade de ascensão da bolha
+  de Taylor, `v_b = C₁ C₂ √(g d)`, com C₁ lido na carta de Griffith & Wallis (1961,
+  Fig. 8) no número de Reynolds da bolha `ρ_L v_b d / μ_L`. A carta foi medida com ar e
+  água até um número de Reynolds da bolha de 485, um ponto de Dumitrescu em C₁ = 0,2, e
+  dali é traçada até a origem sem nenhuma medição. Num líquido viscoso o número de
+  Reynolds da bolha fica abaixo de 485, e C₁ e a velocidade de ascensão vão a zero: a
+  bolha quase não sobe, e o holdup da golfada cai a cerca do holdup sem escorregamento.
+  Num óleo de 850 kg/m³ que quase não escoa, isso acontece a partir de 12,6 mPa·s em
+  coluna de 2⅜ pol., 17,1 mPa·s em 2⅞ pol., 23,2 mPa·s em 3½ pol. e 35,3 mPa·s em
+  4½ pol. O `orkiszewski`, o `orkiszewski_modified` e o `chierici` avisam ali, com um
+  `CorrelationRangeWarning`. Num óleo de 50 mPa·s em coluna de 62 mm, com 0,05 m/s de
+  líquido e 0,5 m/s de gás, os três dão 0,1 a 0,9 kPa/m, e o `aziz_govier_fogarasi`, o
+  `hasan_kabir` e o `duns_ros`, que não leem a carta, 3,9 a 4,2 kPa/m. Dos 200 poços da
+  amostra acima, 38 chegam a isso. Neles a pressão de fundo do `orkiszewski_modified`
+  fica abaixo da mediana desses três métodos: 14 % na mediana, mais de 25 % em 12 poços
+  e no máximo 51 %; nos outros 162 poços ela fica a 0,8 % dela na mediana. Os próprios
+  três concordam a 1,7 % da sua mediana, na mediana, nos dois grupos. Acima de um número
+  de Reynolds do líquido de 6.000, onde a carta de C₂ termina, as equações de
+  Orkiszewski não leem C₁, e a extensão de Chierici et al. soma 0,2 v_m a ele, de modo
+  que a velocidade de ascensão dá um degrau ali: num óleo de 850 kg/m³ em coluna de
+  62 mm, um fator de 1,26 no `orkiszewski` e de 1,93 no `chierici` a 20 mPa·s, e de 119
+  e 353 a 50 mPa·s. Onde eles avisam, use um dos três métodos citados.
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &

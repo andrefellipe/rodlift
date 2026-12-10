@@ -165,5 +165,16 @@ def chierici(state: FlowState) -> GradientResult:
 
     The acceleration term of Eq. 2 is included in every pattern. The paper gives no bound
     on the film thickness; rodlift limits ξ/d to 0.25.
+
+    The rise velocity is found as in
+    :func:`~rodlift.flow.correlations.orkiszewski.orkiszewski`, from the same chart of C1.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        Where the Taylor bubble rises at a bubble Reynolds number below 485, below the
+        points of the chart of C1 (Griffith & Wallis 1961, Fig. 8): in a viscous liquid
+        the bubble hardly rises and the holdup of the slug falls towards the no-slip
+        holdup.
     """
     return to_result(_chierici(to_field(state)))
