@@ -23,9 +23,9 @@ import dataclasses
 import math
 from typing import Final, Literal
 
-from rodlift._interp import interp1, interp2
+from rodlift._interp import interp1_point, interp2_point
 from rodlift._report import report
-from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     G_FT,
     GC,
@@ -76,6 +76,27 @@ _C2: Final = (
 )
 _RATIO_TOL: Final = 0.01
 _MAX_ITER: Final = 20
+_MAX_BISECTIONS: Final = 200  # more than enough to reach the resolution of a float
+# The lowest point of the chart of C1 apart from its origin, N_Reb: a point of Dumitrescu's
+# at C1 = 0.2 (Griffith & Wallis 1961, Fig. 8). Below it the curve is drawn to the origin
+# through no measurement.
+_C1_LOWEST_POINT: Final = _C1_REB[2] * 1.0e4
+
+
+def _slow_bubble(method: str) -> str:
+    return (
+        f"{method}: the Taylor bubble rises at a bubble Reynolds number below "
+        f"{_C1_LOWEST_POINT:.0f}, the lowest point measured on the chart of C1 of Griffith & "
+        "Wallis (air and water), which falls to zero there; in this viscous liquid the "
+        "bubble hardly rises and the holdup of the slug falls with it. aziz_govier_fogarasi, "
+        "hasan_kabir and duns_ros do not use this chart"
+    )
+
+
+_SLOW_BUBBLE: Final = {
+    "orkiszewski": _slow_bubble("Orkiszewski"),
+    "chierici": _slow_bubble("Chierici et al."),
+}
 
 _BELOW_NO_SLIP: Final = (
     "Orkiszewski: the slug density is below the no-slip density in this flow, so the "
@@ -93,44 +114,96 @@ _ABOVE_LIQUID: Final = (
 )
 
 
-def _bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chierici"]) -> float:
-    """Taylor-bubble rise velocity v_b in slug flow, ft/s (internal, shared).
+def _rise_velocity_pass(
+    s: FieldState, vb: float, extension: Literal["orkiszewski", "chierici"]
+) -> float:
+    """One pass of the iteration for v_b: the rise velocity F(v_b) that a guess gives, ft/s.
 
-    ``v_b = C1 C2 sqrt(g d)`` with C1 and C2 from the Griffith & Wallis charts
-    [GriffithWallis1961]_, solved by successive substitution because C1 and C2 depend on
-    the bubble Reynolds number ``N_Reb = ρ_L v_b d / μ_L``. The C2 chart ends at
-    ``N_ReL = 6000``; above it Orkiszewski's equations [Orkiszewski1967]_ or Chierici et
-    al.'s extension of C2 are used, as selected by ``extension``.
+    ``F = C1 C2 sqrt(g d)`` with C1 and C2 from the Griffith & Wallis charts
+    [GriffithWallis1961]_ at the bubble Reynolds number ``N_Reb = ρ_L v_b d / μ_L`` of the
+    guess. The C2 chart ends at ``N_ReL = 6000``; above it Orkiszewski's equations
+    [Orkiszewski1967]_ or Chierici et al.'s extension of C2 are used, as selected by
+    ``extension``. The charts are read on floats (:func:`rodlift._interp.interp1_point`
+    and :func:`~rodlift._interp.interp2_point`), as the root takes many passes.
     """
     a = math.sqrt(G_FT * s.d)
     rel = RE_FIELD * s.rho_l * s.d * s.vm / s.mu_l
-    vb = 0.35 * a
-    for it in range(1, _MAX_ITER + 1):
-        reb = RE_FIELD * s.rho_l * vb * s.d / s.mu_l
-        rebp = reb / 1.0e4
-        c1 = float(interp1(rebp, _C1_REB, _C1)) if rebp <= _C1_REB[-1] else 0.35
-        reb_c = min(max(reb, 3000.0), 8000.0)
-        if rel < 6000.0:
-            c2 = float(interp2(rel, reb_c, _C2_REL, _C2_REB, _C2))
-            vbc = c1 * c2 * a
-        elif extension == "chierici":
-            # C2 = 1/(1 - 0.2 v_m/v_b)  =>  v_b = 0.2 v_m + C1 sqrt(g d)
-            vbc = 0.2 * s.vm + c1 * a
-        elif reb <= 3000.0:
-            vbc = (0.546 + 8.74e-6 * rel) * a
-        elif reb > 8000.0:
-            vbc = (0.350 + 8.74e-6 * rel) * a
+    reb = RE_FIELD * s.rho_l * vb * s.d / s.mu_l
+    rebp = reb / 1.0e4
+    c1 = interp1_point(rebp, _C1_REB, _C1) if rebp <= _C1_REB[-1] else 0.35
+    reb_c = min(max(reb, 3000.0), 8000.0)
+    if rel < 6000.0:
+        c2 = interp2_point(rel, reb_c, _C2_REL, _C2_REB, _C2)
+        return c1 * c2 * a
+    if extension == "chierici":
+        # C2 = 1/(1 - 0.2 v_m/v_b)  =>  v_b = 0.2 v_m + C1 sqrt(g d)
+        return 0.2 * s.vm + c1 * a
+    if reb <= 3000.0:
+        return (0.546 + 8.74e-6 * rel) * a
+    if reb > 8000.0:
+        return (0.350 + 8.74e-6 * rel) * a
+    vbi = (0.251 + 8.74e-6 * rel) * a
+    return 0.5 * (vbi + math.sqrt(vbi**2 + 13.59 * s.mu_l / (s.rho_l * math.sqrt(s.d))))
+
+
+def _rise_velocity_root(s: FieldState, extension: Literal["orkiszewski", "chierici"]) -> float:
+    """The root of ``v_b = F(v_b)`` by bisection, ft/s.
+
+    ``F(v) − v`` is positive at ``v = 0`` (C1 is) and negative for a large ``v`` (``F`` is
+    bounded); the bisection keeps a guess on either side and ends where it changes sign.
+    On the charts, and on Chierici et al.'s extension, that is once: at a root ``F`` grows
+    more slowly than ``v`` (the elasticity of C1 is below 1 on every piece of its table,
+    and C2 does not grow with ``N_Reb``). Orkiszewski's equations above ``N_ReL = 6000``
+    are three steps in ``N_Reb``: where they have no fixed point the sign changes at a step,
+    and where two overlap the bisection ends at one of their roots.
+    """
+    lo, hi = 0.0, 1.0
+    while _rise_velocity_pass(s, hi, extension) > hi:
+        hi *= 2.0
+    for _ in range(_MAX_BISECTIONS):
+        mid = 0.5 * (lo + hi)
+        if mid <= lo or mid >= hi:
+            break
+        if _rise_velocity_pass(s, mid, extension) > mid:
+            lo = mid
         else:
-            vbi = (0.251 + 8.74e-6 * rel) * a
-            vbc = 0.5 * (vbi + math.sqrt(vbi**2 + 13.59 * s.mu_l / (s.rho_l * math.sqrt(s.d))))
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def _bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chierici"]) -> float:
+    """Taylor-bubble rise velocity v_b in slug flow, ft/s (internal, shared).
+
+    ``v_b`` is the root of ``v_b = F(v_b)`` (:func:`_rise_velocity_pass`), because C1 and C2
+    depend on ``N_Reb``, which depends on ``v_b``: Brill & Mukherjee
+    [BrillMukherjee1999]_ (p. 37) iterate "until convergence is achieved". The damped
+    substitution of the reference implementation is kept where the root lies within 1 % of
+    what it returns. Elsewhere the root is found by bisection: where the liquid is viscous
+    enough for C1 to be read near the origin of its chart, ``F`` is nearly proportional to
+    ``v_b`` and the 1 % test of the ratio passes far from the root, or the twenty passes
+    end without it.
+
+    Below a bubble Reynolds number of 485, the lowest point measured on the chart of C1
+    apart from its origin, it warns: the chart is drawn to zero through no measurement.
+    """
+    vb = 0.35 * math.sqrt(G_FT * s.d)
+    for _ in range(_MAX_ITER):
+        vbc = _rise_velocity_pass(s, vb, extension)
         if abs(vb / vbc - 1.0) <= _RATIO_TOL:
-            return vbc
+            vb = vbc
+            break
         vb = 0.5 * (vbc + vb)
-        if it == _MAX_ITER:
-            report(
-                "bubble-rise velocity did not converge; using the last average",
-                ConvergenceWarning,
-            )
+    # F(v) − v is positive below the root and not above it: the root is within 1 % of vb
+    # where it changes sign between 0.99 vb and 1.01 vb.
+    below, above = (1.0 - _RATIO_TOL) * vb, (1.0 + _RATIO_TOL) * vb
+    if not (
+        _rise_velocity_pass(s, below, extension) > below
+        and _rise_velocity_pass(s, above, extension) <= above
+    ):
+        vb = _rise_velocity_root(s, extension)
+    reads_c1 = extension == "chierici" or RE_FIELD * s.rho_l * s.d * s.vm / s.mu_l < 6000.0
+    if reads_c1 and RE_FIELD * s.rho_l * vb * s.d / s.mu_l < _C1_LOWEST_POINT:
+        report(_SLOW_BUBBLE[extension], CorrelationRangeWarning)
     return vb
 
 
@@ -294,11 +367,20 @@ def orkiszewski(state: FlowState) -> GradientResult:
     zero. Above the density of the liquid, which a large positive Γ gives with viscous
     liquids, the slug density is held at that of the liquid (a holdup of 1).
 
+    The rise velocity solves ``v_b = C1 C2 sqrt(g d)``, whose coefficients depend on
+    ``v_b`` through the bubble Reynolds number. It is found by the substitution of
+    Brill & Mukherjee (p. 37) where that ends within 1 % of the root, and by bisection
+    elsewhere. The chart of C1 (Griffith & Wallis 1961, Fig. 8) was drawn through points of
+    air and water; below the lowest of them, a bubble Reynolds number of 485, it falls to
+    zero, and in a viscous liquid the bubble then hardly rises and the holdup of the slug
+    falls with it. The method warns there.
+
     Warns
     -----
     CorrelationRangeWarning
         Where the slug density is below the no-slip density, below the density of the gas
-        or above the density of the liquid, once for each.
+        or above the density of the liquid, once for each; and where the Taylor bubble
+        rises at a bubble Reynolds number below 485, below the points of the chart of C1.
 
     Raises
     ------
@@ -331,7 +413,8 @@ def orkiszewski_modified(state: FlowState) -> GradientResult:
     -----
     CorrelationRangeWarning
         Where the slug density is above the density of the liquid; it is held at it, as
-        in :func:`orkiszewski`.
+        in :func:`orkiszewski`. Where the Taylor bubble rises at a bubble Reynolds number
+        below 485, below the points of the chart of C1, as in :func:`orkiszewski`.
 
     Raises
     ------

@@ -522,11 +522,11 @@ each one has been checked.
   mixture without slip: that is `orkiszewski_modified`. It happens below 10 ft/s as
   well, where the bound is `Γ ≥ −0.065 v_m`, as in an oil-continuous slug at 4.9 ft/s in
   tubing of 3 in. `orkiszewski` keeps the method as published and says so with a
-  `CorrelationRangeWarning`: in 102 of the 200 wells of the sample above (51 %). In 6 of
+  `CorrelationRangeWarning`: in 105 of the 200 wells of the sample above. In 6 of
   them the slug density falls below the density of the gas as well. There it is held at
   that of the gas, and the friction, which is negative only there, at zero, and the
-  method says that too. In the 102 wells the bottomhole pressure of `orkiszewski` is
-  below that of `orkiszewski_modified`: by 3.3 % at the median, by more than 10 % in 21
+  method says that too. In the 105 wells the bottomhole pressure of `orkiszewski` is
+  below that of `orkiszewski_modified`: by 3.2 % at the median, by more than 10 % in 21
   wells and by 41 % at most, 1.8 MPa against 3.1 MPa in a well of 254 m³/d in tubing of
   3 in. Where the method says nothing the two agree at the median and differ by 4.3 %
   at most, above 10 ft/s, where the modified method has its own equations for Γ. With
@@ -534,6 +534,30 @@ each one has been checked.
   both methods then hold it at the density of the liquid, a holdup of 1, and say so
   (none of the 200 wells meets it). Where `orkiszewski` warns, use
   `orkiszewski_modified`.
+- **The Taylor bubble of Orkiszewski and of Chierici et al. in viscous liquids.** In
+  slug flow both methods take the holdup from the rise velocity of the Taylor bubble,
+  `v_b = C₁ C₂ √(g d)`, with C₁ read from the chart of Griffith & Wallis (1961, Fig. 8)
+  at the bubble Reynolds number `ρ_L v_b d / μ_L`. The chart was measured with air and
+  water down to a bubble Reynolds number of 485, a point of Dumitrescu's at C₁ = 0.2,
+  and is drawn from there to the origin through no measurement. In a viscous liquid the
+  bubble Reynolds number falls below 485, and C₁ and the rise velocity towards zero: the
+  bubble hardly rises, and the holdup of the slug falls to about the no-slip holdup. In
+  an oil of 850 kg/m³ that barely flows, this happens from 12.6 mPa·s in tubing of
+  2⅜ in., 17.1 mPa·s in 2⅞ in., 23.2 mPa·s in 3½ in. and 35.3 mPa·s in 4½ in.
+  `orkiszewski`, `orkiszewski_modified` and `chierici` say so there with a
+  `CorrelationRangeWarning`. In an oil of 50 mPa·s in tubing of 62 mm, with 0.05 m/s of
+  liquid and 0.5 m/s of gas, the three give 0.1 to 0.9 kPa/m, and `aziz_govier_fogarasi`,
+  `hasan_kabir` and `duns_ros`, which do not read the chart, 3.9 to 4.2 kPa/m. Of the 200
+  wells of the sample above, 38 meet it. In them the bottomhole pressure of
+  `orkiszewski_modified` is below the median of those three methods by 14 % at the
+  median, by more than 25 % in 12 wells and by 51 % at most; in the other 162 wells it is
+  within 0.8 % of it at the median. The three themselves agree within 1.7 % of their
+  median, at the median, in both groups. Above a liquid Reynolds number of 6,000, where
+  the chart of C₂ ends, Orkiszewski's equations do not read C₁, and the extension of
+  Chierici et al. adds 0.2 v_m to it, so that the rise velocity steps there: in an oil
+  of 850 kg/m³ in tubing of 62 mm by a factor of 1.26 with `orkiszewski` and 1.93 with
+  `chierici` at 20 mPa·s, and of 119 and 353 at 50 mPa·s. Where they warn, use one of
+  the three methods named.
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)

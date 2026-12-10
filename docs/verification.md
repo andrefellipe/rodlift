@@ -425,7 +425,7 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
 | Holdup of the charts of Hagedorn & Brown below the no-slip holdup: not possible in upward flow, and replaced with the no-slip holdup in the modified method | Brill & Mukherjee (1999), p. 30 |
 | Acceleration term of Hagedorn & Brown: the kinetic-energy group of the slip density in the original method, which "was not used by Hagedorn and Brown to analyze their data and is known to overpredict acceleration"; the group of Duns & Ros, with the no-slip density, in the modified method (the fourth modification of the page). The third modification of the page, Duns & Ros in mist and transition flow, is not taken: the book gives it no physical justification | Brill & Mukherjee (1999), p. 30 and Eqs. 4.8, 4.9, 4.52 and 4.53 |
 | Chawla method: two-phase parameter and its definitions, ε chart (re-digitised), holdup chart, validity limits | Chawla (1968), *Forsch. Ing.-Wes.* 34, Bild 12; Chawla (1969), *Chem.-Ing.-Tech.* 41, Abb. 1 |
-| Griffith & Wallis Taylor-bubble coefficient C₁ (chart scale) and bubble slip velocity | Griffith & Wallis (1961) |
+| Griffith & Wallis Taylor-bubble coefficient C₁ and bubble slip velocity. The scale of the chart of C₁: Fig. 8 prints its abscissa as "N_Reb × 10" with the exponent lost. Read in thousands, its three lowest circles, which have the C₁ of the authors' runs in still water at 10 °C in pipes of ½, ¾ and 1 in. (Fig. 3: 0.30, 0.34 and 0.35), give the three runs one viscosity, 1.25 to 1.33 mPa·s, that of water between 10 and 15 °C (1.37 and 1.22 mPa·s by `water_viscosity`); read in hundreds or in ten-thousands, ten times that or a tenth of it. rodlift reads the chart in thousands | Griffith & Wallis (1961), Figs. 3 and 8 |
 | Temperature correction of oil density (measured-viscosity methods): ASTM D1250-80 / API MPMS 11.1 crude-oil volume correction factor | The standard |
 | Factors of `rodlift.units` for force, torque and rates: the pound-force (with its exact value), the pound-force inch and foot, the psi, the barrel of 42 US gallons a day and the cubic foot a second, to the seven digits printed | NIST SP 811 (2008), Appendix B.8 |
 | Bibliographic details of about 40 references | Publisher and DOI registries |
@@ -541,8 +541,28 @@ documentation. Notable cases:
   density of the liquid, which a large positive Γ gives with viscous liquids, at that
   of the liquid. Brill & Mukherjee give no rule for either case (Orkiszewski's paper
   was not read): both are rodlift's, and the method warns wherever one acts
-  ([Scope and limitations](scope.md), *Orkiszewski's slug
-  density below the no-slip density*).
+  ([Scope and limitations](scope.md), *Orkiszewski's slug density below the no-slip
+  density*).
+- **Orkiszewski and Chierici et al., the rise velocity of the Taylor bubble.** The rise
+  velocity solves `v_b = C₁ C₂ √(g d)`, whose coefficients are read at the bubble
+  Reynolds number of `v_b` itself, and Brill & Mukherjee (1999, p. 37) find it by
+  substitution "until convergence is achieved". rodlift keeps the damped substitution of
+  its reference implementation, which stops where two passes agree within 1 %, where the
+  root lies within 1 % of the value that it returns, and finds the root by bisection
+  elsewhere. Where C₁ is read near the origin of its chart, in a viscous liquid, a pass
+  gives nearly the same multiple of every guess, so that the test passes far from the root,
+  or twenty passes end without it, as at 1.73 times the root in an oil of 50 mPa·s. On the
+  charts, and on the extension of Chierici et al., the root is unique: below it
+  a pass gives more than the guess, and above it less. Orkiszewski's equations above a
+  liquid Reynolds number of 6,000 are three steps in the bubble Reynolds number, and can
+  have no fixed point, where Eq. 4.69 below a bubble Reynolds number of 8,000 and Eq. 4.68
+  above it miss each other by a few per cent, or two, a few tenths of a per cent apart
+  where Eq. 4.67 and Eq. 4.69 overlap at 3,000; the rise velocity is then within 1 % of
+  the step. Below a bubble
+  Reynolds number of 485, the lowest point measured on the chart of C₁ apart from its
+  origin (one of Dumitrescu's, at C₁ = 0.2), the methods warn
+  ([Scope and limitations](scope.md), *The Taylor bubble of Orkiszewski and of Chierici
+  et al. in viscous liquids*).
 - **Mukherjee & Brill, stratified flow.** The paper writes a momentum balance for each
   of the two layers (Mukherjee & Brill 1985, Eqs. 15 and 16). Either gives the
   pressure gradient where the shear between the layers "is known or negligible", and
