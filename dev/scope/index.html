@@ -567,6 +567,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#supported-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-of-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2790,6 +2801,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#supported-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-of-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3750,6 +3772,23 @@ only for code run as a script; <code>python -W error::DeprecationWarning</code> 
 into an error, which finds them all. From 1.0 on, the project follows semantic versioning:
 breaking changes only in a new major version. Results may change in any release when a
 bug is fixed or an equation is corrected; such changes are listed under <em>Fixed</em>.</p>
+<h2 id="supported-versions">Supported versions<a class="headerlink" href="#supported-versions" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Python.</strong> rodlift supports Python 3.11 to 3.15, and each is tested on Linux,
+  Windows and macOS for every pull request. It follows the life cycle of Python
+  (<a href="https://devguide.python.org/versions/">status of Python versions</a>): a version is
+  dropped in the first minor release of rodlift after it reaches its end of life, and a
+  new one is added once NumPy supports it.</li>
+<li><strong>NumPy.</strong> The oldest NumPy that is supported is the one that <code>pyproject.toml</code> names,
+  today 1.26, and the test suite runs with it for every pull request, besides the
+  newest. NumPy is the only dependency.</li>
+<li><strong>Raising a minimum</strong> is a change that a user has to know of: it is made in a minor
+  release, never in a patch release, and listed under <em>Changed</em> in the changelog.</li>
+<li><strong>rodlift itself.</strong> Fixes are made on the latest release. There are no maintenance
+  branches for older ones: to get a fix, update.</li>
+<li><strong>Operating systems.</strong> Linux, Windows and macOS, as GitHub's runners provide them.
+  rodlift is pure Python, and nothing in it depends on the system.</li>
+</ul>
 <h2 id="use-of-results">Use of results<a class="headerlink" href="#use-of-results" title="Permanent link">&para;</a></h2>
 <p>rodlift is distributed under the Apache License 2.0, without warranty. Its results are
 estimates from published correlations and simplified models; engineering decisions
