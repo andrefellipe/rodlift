@@ -61,6 +61,35 @@ def test_crossing_below_the_first_scanned_rate() -> None:
     assert result.rate == pytest.approx(62.5 / 6.0 * BPD, rel=1e-6)
 
 
+@settings(max_examples=200, deadline=None)
+@given(
+    reservoir=st.floats(500.0, 5000.0),
+    pi=st.floats(0.1, 10.0),
+    crossing=st.floats(0.0, 1.0),  # the outflow curve is above the inflow curve below this
+    slope=st.floats(0.01, 10.0),  # psi per bbl/d
+    points=st.integers(2, 100),
+)
+def test_a_well_above_its_outflow_curve_at_the_maximum_rate_produces_that_rate(
+    reservoir: float, pi: float, crossing: float, slope: float, points: int
+) -> None:
+    """Above it from a rate up to the maximum rate: never "no_flow" (#269)."""
+    ipr = LinearIPR(reservoir * PSI, pi * BPD / PSI)
+    q_max, q_c, k = ipr.max_rate, crossing * ipr.max_rate, slope * PSI / BPD
+
+    def outflow(q: float) -> float:
+        return float(ipr.pressure(q)) - k * (q - q_c)
+
+    result = operating_point(ipr, outflow, points=points)
+    agreement = 100.0 * 1e-6 * ipr.reservoir_pressure
+    assert result.last_rate == q_max
+    if k * (q_max - q_c) > agreement:
+        assert result.status == "inflow_above_outflow"
+        assert math.isnan(result.rate)
+    else:  # the curves meet at the maximum rate
+        assert result.status == "ok"
+        assert result.rate == q_max
+
+
 @settings(max_examples=300, deadline=None)
 @given(
     reservoir=st.floats(500.0, 8000.0),  # psi
