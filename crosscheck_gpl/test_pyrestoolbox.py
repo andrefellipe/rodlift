@@ -57,6 +57,10 @@ def test_z_factor_of_dranchuk_and_abou_kassem(ppr: float, tpr: float) -> None:
     # The pseudo-critical properties are given to pyResToolbox, so that the equation of
     # state alone is compared. It steps in the reduced density by Newton's method until
     # a step is shorter than 1e-6; rodlift brackets the root and takes it to rounding.
+    # Below Tpr = 1.05 pyResToolbox warns (its range of calibration), and near the critical
+    # point of the equation its root is less exact: at ppr = 1.097, Tpr = 1.0221 its z is
+    # higher than rodlift's by 3.3e-4 of it, where petropt agrees with rodlift to 1e-13
+    # (tests/crosscheck/test_crosscheck_petropt.py goes down to 1.022).
     t_pc, p_pc = 400.0, 660.0  # °R and psia: any pair, they only scale the state
     theirs = their_gas.gas_z(
         p=ppr * p_pc, sg=0.7, degf=tpr * t_pc - 459.67, zmethod="DAK", tc=t_pc, pc=p_pc

@@ -38,16 +38,24 @@ All notable changes to this project are documented here. The format follows
 - **The rise velocity of the Taylor bubble of Orkiszewski and of Chierici et al. is a
   root of its equation** (#274). In a viscous liquid, where C₁ is read near the origin
   of the chart of Griffith & Wallis, the iteration stopped far from the root, or ended
-  after twenty passes with a `ConvergenceWarning`, as at 1.73 times the root in an oil of
-  50 mPa·s. The
-  iteration is kept where its value is within 1 % of the root, and the root is found by
-  bisection elsewhere, so `orkiszewski`, `orkiszewski_modified` and `chierici` change
-  only there. Below a bubble Reynolds number of 485, the lowest point measured on the
-  chart of C₁, the three now say with a `CorrelationRangeWarning` that the bubble hardly
-  rises, and name three methods that do not read the chart; the `ConvergenceWarning` is
-  gone. In the sample of 200 wells of *Scope and limitations*, 38 meet it, where the
-  bottomhole pressure of `orkiszewski_modified` is below the median of the three by 14 %
-  at the median. *Verification* gives how the scale of the chart was confirmed.
+  after twenty passes with a `ConvergenceWarning`, as at 1.73 times the root in an oil
+  of 50 mPa·s. The iteration is kept where its value is within 1 % of the root, and the
+  root is found by bisection elsewhere, so `orkiszewski`, `orkiszewski_modified` and
+  `chierici` change only there. Below a bubble Reynolds number of 485, the lowest point
+  measured on the chart of C₁, the three now say with a `CorrelationRangeWarning` that
+  the bubble hardly rises, and name three methods that do not read the chart; the
+  `ConvergenceWarning` is gone. In the sample of 200 wells of *Scope and limitations*,
+  38 meet it, where the bottomhole pressure of `orkiszewski_modified` is below the
+  median of the three by 14 % at the median. *Verification* gives how the scale of the
+  chart was confirmed.
+- **The z-factor says where it can jump** (#267). Below a pseudo-reduced temperature of
+  1.0217 the equation of Dranchuk & Abou-Kassem gives three densities at some
+  pressures, and the z-factor, taken at the smallest, falls to the dense root between
+  two pressures that differ in the fifth digit: by up to 0.17, and the volume factor of
+  the gas by about 40 % with it. Up to 1.022 it now says so with a
+  `CorrelationRangeWarning`, where it said nothing above 1.0; no number changes. A gas
+  of gravity 1.2 is in that band below 33.4 °C. The tests of the root and the
+  comparison with petropt now start at 1.022.
 
 ## [0.7.0] - 2026-12-10
 

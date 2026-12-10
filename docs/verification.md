@@ -98,7 +98,7 @@ in rodlift was changed for it.
 
 | Property | McCain (1990) | rodlift beside it |
 |---|---|---|
-| z-factor, Dranchuk & Abou-Kassem | Eqs. B-10, B-11 (p. 510); Example 6-3 | The same equation and constants: the z-factor is its root to 10⁻⁹ over 0.2 ≤ ppr < 30, 1.0 < Tpr ≤ 3.0. At the state of the example it gives 0.856 for the 0.855 read from the chart |
+| z-factor, Dranchuk & Abou-Kassem | Eqs. B-10, B-11 (p. 510); Example 6-3 | The same equation and constants: the z-factor is its root to 10⁻⁹ over 0.2 ≤ ppr < 30, 1.0 < Tpr ≤ 3.0. Below Tpr = 1.0217, computed from these constants, an isotherm has three roots at some pressures and z jumps where the smallest ends (*Scope and limitations*); above it one root, and z continuous in the pressure (tested from 1.022, where the warning ends). At the state of the example it gives 0.856 for the 0.855 read from the chart |
 | Range of that equation | p. 510 | The book adds "ppr < 1.0 for 0.7 < Tpr < 1.0". rodlift warns for every Tpr at or below 1.0, and returns the root of the equation there too |
 | Pseudo-critical properties of a gas | Eqs. B-15, B-16 (p. 512), of Sutton; Example 6-3 | rodlift has Standing's curves. For the gas of gravity 0.818 of the example: 664 psia and 425 °R for 647 and 406, and with them z = 0.823 for 0.855 (−3.8 %) |
 | Adjustment for CO₂ and H₂S, Wichert & Aziz | Eqs. 3-44, 3-45, B-17; Example 3-12 | The same, to the rounding of the arithmetic. Eq. B-17 gives 19.94 °R for the 19.9 of the example |
@@ -171,7 +171,7 @@ apart from them ([below](#a-package-under-the-gpl)).
 | Friction factor: Colebrook's equation, above a Reynolds number of 2100 and below a relative roughness of 0.05 | `moody_friction_factor` | fluids: `friction_factor` (Clamond's iteration) and `Colebrook` (a closed form, or a search on the equation where that form overflows) | 10⁻¹² and 10⁻¹⁰ |
 | Beggs & Brill, pressure gradient in a horizontal pipe: the revised map of flow patterns, the holdup of each pattern and of the transition, the two-phase friction factor, the acceleration | `pressure_gradient(method="beggs_brill_palmer")` | fluids: `Beggs_Brill` | 10⁻¹⁰ |
 | Beggs & Brill, liquid holdup in an inclined pipe, uphill and downhill: the inclination factor | The same, its holdup divided by the factor of Payne et al. | fluids: `Beggs_Brill`, the holdup taken from two of its pressure drops in laminar flow | 0.001 in the holdup: two printed constants (below) |
-| z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | neftpy: `unf_zfactor_DAK` (bisection in z); petropt: `dranchuk_z_factor` (Newton's method in the density) | 10⁻⁹ |
+| z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.022 (neftpy: above 1.05, below which it holds the temperature at 1.05) and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | neftpy: `unf_zfactor_DAK` (bisection in z); petropt: `dranchuk_z_factor` (Newton's method in the density) | 10⁻⁹ |
 | Gas density at a given z-factor | `gas_density` | neftpy: `unf_rho_gas_z_kgm3` | 10⁻⁹, at the same molar mass (below) |
 | Gas viscosity of Lee, Gonzalez & Eakin | `gas_viscosity_lee` | neftpy: `unf_mu_gas_Lee_z_cP` | 10⁻⁸, at the same molar mass |
 | Bubble point of Glasø, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
@@ -251,7 +251,7 @@ uv run --no-sync pytest crosscheck_gpl
 
 | Method | In rodlift | Compared with | Largest relative difference that the test accepts |
 |---|---|---|---|
-| z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | `gas.gas_z`, given the pseudo-critical properties (Newton's method in the density, to a step of 10⁻⁶) | 10⁻⁵; 2.1 × 10⁻⁶ was the most in a trial of 4,000 states |
+| z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | `gas.gas_z`, given the pseudo-critical properties (Newton's method in the density, to a step of 10⁻⁶) | 10⁻⁵; 2.1 × 10⁻⁶ was the most in a trial of 4,000 states. Not below 1.05, where pyResToolbox warns and, near the critical point of the equation, stops short of the root |
 | Gas viscosity of Lee, Gonzalez & Eakin | `gas_viscosity_lee` | `gas.gas_ug`, given the z-factor | 9 % below to 3 % above: another set of constants (below) |
 | Bubble point of Standing, above 14.7 psia | `bubble_point_pressure` | `oil.oil_pbub` | 10⁻¹⁰ |
 | Solution gas-oil ratio of Standing | `solution_gor` | `oil.oil_rs`, given the bubble point of the correlation | 10⁻¹⁰ |

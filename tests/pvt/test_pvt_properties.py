@@ -213,7 +213,7 @@ def test_undersaturated_viscosity_unchanged_below_bubble_point() -> None:
 # --------------------------------------------------------------------------- #
 # Gas
 # --------------------------------------------------------------------------- #
-@given(ppr=st.floats(0.2, 29.0), tpr=st.floats(1.05, 3.0))
+@given(ppr=st.floats(0.2, 29.0), tpr=st.floats(gas._DAK_SINGLE_VALUED, 3.0, exclude_min=True))
 def test_dak_root_satisfies_equation(ppr: float, tpr: float) -> None:
     z = gas.z_factor_dranchuk_abou_kassem(ppr, tpr)
     rho = 0.27 * ppr / (z * tpr)
@@ -234,7 +234,7 @@ def test_z_tends_to_one_at_low_pressure() -> None:
     # z -> 1 smoothly: (z - 1)/Ppr tends to the second virial slope, and z rises
     # steadily toward 1 as the pressure falls from the old limit Ppr = 0.2.
     ppr = np.geomspace(0.2, 1e-3, 60)
-    for tpr in (1.05, 1.2, 1.5, 2.0, 3.0):
+    for tpr in (1.0221, 1.05, 1.2, 1.5, 2.0, 3.0):
         z = np.asarray(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
         slope = _second_virial_slope(tpr)
         assert slope < 0.0
@@ -251,7 +251,7 @@ def test_z_factor_at_one_atmosphere_is_quiet() -> None:
     assert 0.99 < float(z) < 1.0
 
 
-@given(ppr=st.floats(1e-4, 0.2), tpr=st.floats(1.05, 3.0))
+@given(ppr=st.floats(1e-4, 0.2), tpr=st.floats(gas._DAK_SINGLE_VALUED, 3.0, exclude_min=True))
 def test_z_at_low_pressure_follows_the_virial_limit(ppr: float, tpr: float) -> None:
     z = float(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
     slope = _second_virial_slope(tpr)
@@ -261,6 +261,93 @@ def test_z_at_low_pressure_follows_the_virial_limit(ppr: float, tpr: float) -> N
     solver = 2.0 * 1e-12 * tpr / (0.27 * ppr)
     assert abs(z - 1.0 - slope * ppr) <= 0.1 * ppr**2 + solver
     assert z < 1.0
+
+
+@settings(max_examples=300, deadline=None)
+@given(rho=st.floats(0.01, 3.0), tpr=st.floats(0.7, 3.0))
+def test_the_slope_of_the_residual_is_its_derivative(rho: float, tpr: float) -> None:
+    """The slope that Newton's steps and the limit of one density use: d f/d ρ_r."""
+    c = gas._dak_terms(np.asarray(tpr))
+    h = 1e-5 * rho
+    f_up, _ = gas._dak_residual(np.asarray(rho + h), np.asarray(tpr), np.asarray(1.0), c)
+    f_down, _ = gas._dak_residual(np.asarray(rho - h), np.asarray(tpr), np.asarray(1.0), c)
+    _, slope = gas._dak_residual(np.asarray(rho), np.asarray(tpr), np.asarray(1.0), c)
+    numerical = (float(f_up) - float(f_down)) / (2.0 * h)
+    assert float(slope) == pytest.approx(numerical, rel=1e-6, abs=1e-8)
+
+
+def _lowest_slope_of_the_isotherm(tpr: float) -> float:
+    """The least of d(ρ_r T_r z)/dρ_r, 0.27 times the rise of the pressure with the density.
+
+    Over reduced densities up to 6, twice the end of the scan for the root.
+    """
+    rho = np.linspace(1e-4, 6.0, 60_000)
+    _, slope = gas._dak_residual(rho, tpr, 0.0, gas._dak_terms(tpr))
+    return float(np.min(slope))
+
+
+def test_the_equation_gives_one_density_for_a_pressure_above_its_limit() -> None:
+    """The warning starts at the limit of the equation, 1.0217, rounded up (#267).
+
+    Below it an isotherm has a stretch in which the pressure falls as the density rises,
+    so that some pressures have three densities; above it, up to Tpr = 3, none.
+    """
+    lo, hi = 1.0, 1.1
+    assert _lowest_slope_of_the_isotherm(lo) < 0.0 < _lowest_slope_of_the_isotherm(hi)
+    for _ in range(40):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if _lowest_slope_of_the_isotherm(mid) <= 0.0 else (lo, mid)
+    assert hi == pytest.approx(1.0217, abs=5e-5)
+    assert math.ceil(hi * 1000.0) / 1000.0 == gas._DAK_SINGLE_VALUED
+    for tpr in np.linspace(gas._DAK_SINGLE_VALUED, 3.0, 50):
+        assert _lowest_slope_of_the_isotherm(float(tpr)) > 0.0
+
+
+@pytest.mark.parametrize(
+    ("tpr", "step", "at"), [(1.0001, 0.174, 0.9719), (1.01, 0.135, 1.0224), (1.02, 0.058, 1.0820)]
+)
+def test_z_jumps_between_neighbouring_pressures_below_the_limit(
+    tpr: float, step: float, at: float
+) -> None:
+    """Where the smallest density ends, z falls to the dense root: once, and by much.
+
+    On a grid of 1e-5 in ppr; next to the jump z is steep, by 1.5e-3 a step at most.
+    """
+    ppr = np.arange(at - 0.01, at + 0.01, 1e-5)
+    with pytest.warns(CorrelationRangeWarning, match="three densities"):
+        z = np.asarray(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
+    fall = -np.diff(z)
+    k = int(np.argmax(fall))
+    assert fall[k] == pytest.approx(step, abs=1e-3)
+    assert ppr[k] == pytest.approx(at, abs=1e-4)
+    assert float(np.max(np.abs(np.delete(fall, k)))) < 0.03 * step
+
+
+@settings(max_examples=300, deadline=None)
+@given(ppr=st.floats(0.01, 29.0), tpr=st.floats(gas._DAK_SINGLE_VALUED, 3.0, exclude_min=True))
+@example(ppr=1.097, tpr=1.0221)  # where z changes fastest, on the isotherm nearest the limit
+def test_z_is_continuous_in_pressure_above_the_limit(ppr: float, tpr: float) -> None:
+    """Between two pressures 1e-7 apart, z moves by 6e-6 at most, where it jumps below."""
+    z = np.asarray(gas.z_factor_dranchuk_abou_kassem(np.array([ppr, ppr * (1.0 + 1e-7)]), tpr))
+    assert abs(float(z[1] - z[0])) <= 1e-4
+
+
+def test_a_heavy_gas_near_room_temperature_meets_the_jump() -> None:
+    """The example of #267: a gas of gravity 1.2 at 30 °C, Tpr = 1.01.
+
+    It has three densities at some pressures below 33.4 °C; its density, and the volume
+    factor of the gas of a fluid, change by about 40 % between two neighbouring pressures.
+    """
+    tpc = float(gas.pseudo_critical_properties(1.2)[1])
+    assert u.k_to_degc(1.0217 * tpc) == pytest.approx(33.4, abs=0.05)
+    with pytest.warns(CorrelationRangeWarning, match="three densities"):
+        z = np.asarray(gas.z_factor(np.array([4.515e6, 4.520e6]), 303.0, 1.2))
+    assert z == pytest.approx([0.3465, 0.1964], abs=1e-4)
+    fluid = BlackOil(api=45.0, gas_sg=1.2, gor=400.0)
+    with pytest.warns(CorrelationRangeWarning, match="three densities"):
+        bg = [fluid.properties(p, 303.0).bg for p in (4.518e6, 4.519e6)]
+    assert bg == pytest.approx([0.007899, 0.004621], rel=1e-3)
+    assert bg[1] / bg[0] == pytest.approx(0.585, abs=0.001)
 
 
 def test_z_factor_out_of_range_warns() -> None:

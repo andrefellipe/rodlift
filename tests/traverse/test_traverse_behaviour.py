@@ -22,7 +22,7 @@ from rodlift.exceptions import (
 )
 from rodlift.flow import CorrelationName, FlowRegime, correlation_limits
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
-from rodlift.pvt import BlackOil, Correlations
+from rodlift.pvt import BlackOil, Correlations, gas
 from rodlift.pvt.black_oil import AIR_DENSITY_STANDARD, WATER_DENSITY_STANDARD
 from rodlift.traverse import (
     Pipe,
@@ -1063,3 +1063,20 @@ def test_wet_gas_well_that_crosses_the_limit_sees_a_step(method: CorrelationName
     assert holdup[last + 1] > 40.0 * fraction[last + 1]
     total = (r.friction + r.elevation_gradient + r.acceleration)[down]
     assert 2.0 < total[last + 1] / total[last] < 4.5
+
+
+def test_a_traverse_through_the_jump_of_the_z_factor_passes_its_warning_on() -> None:
+    """A gas of gravity 1.2 at 30 °C, which crosses 4.52 MPa in the well (#267).
+
+    The traverse says what the z-factor says, once, and nothing more.
+    """
+    fluid = BlackOil(api=45.0, gas_sg=1.2, gor=400.0)
+    with warnings.catch_warnings(record=True) as said:
+        warnings.simplefilter("always")
+        result = pressure_traverse(
+            Pipe.vertical_well(depth=1000.0, diameter=0.062), fluid, liquid_rate=50 / 86400,
+            pressure=3.0e6, start="outlet", inlet_temperature=303.0, outlet_temperature=303.0,
+        )  # fmt: skip
+    assert result.status == "ok"
+    assert float(np.min(result.pressure)) < 4.5e6 < result.end_pressure
+    assert [str(w.message) for w in said] == [gas._DAK_THREE_DENSITIES]
