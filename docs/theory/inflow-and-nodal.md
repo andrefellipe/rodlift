@@ -115,17 +115,24 @@ $g(q) = p_{inflow}(q) - p_{outflow}(q)$ changes sign:
    by bisection, to a relative tolerance of $10^{-6}$ on the rate. An outflow curve that
    first falls and then rises with the rate can cut the inflow curve twice, and only the
    higher rate is a stable operating point: there, a rate that is a little higher needs
-   more pressure than the reservoir gives, and falls back.
-3. If the outflow curve is above the inflow curve at every rate, lower rates are tried
+   more pressure than the reservoir gives, and falls back. If $g$ is positive again at
+   the maximum rate, that is a second stable state: the crossing is returned, and a
+   diagnostic of the result names the second.
+3. Without such a crossing, a well whose $g$ is positive at the maximum rate produces
+   that rate once it flows: `"inflow_above_outflow"`, or `"ok"` if the curves meet
+   there. At lower rates $g$ may be negative, as for a well that has to be unloaded
+   before it flows.
+4. If the outflow curve is above the inflow curve at every rate, lower rates are tried
    by halving the first one twenty times, before the well is reported as not flowing.
+   An outflow curve that has a value at none of these rates is `"outflow_undefined"`.
 
 A change of sign is not always an intersection. The result is `"ok"` only if the two
 curves agree, at both ends of the last interval of the bisection, within 100 times the
 tolerance times the reservoir pressure (0.01 % of it by default). Otherwise the status
 says what was found: the outflow curve ends below the inflow curve
 (`"outflow_undefined"`), one of the curves jumps (`"discontinuous"`), the inflow curve
-is above the outflow curve at every rate (`"inflow_above_outflow"`), or the reverse
-(`"no_flow"`).
+is above the outflow curve at the maximum rate (`"inflow_above_outflow"`), or the
+outflow curve is above the inflow curve at every rate (`"no_flow"`).
 
 ### A rod-pumped well
 

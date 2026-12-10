@@ -745,14 +745,16 @@ each one has been checked.
 
 - **Empirical inflow relationships** (`rodlift.inflow`): constant productivity index,
   Vogel with Standing's flow efficiency, Fetkovich, Brown's composite curve and Wiggins'
-  three-phase curves. They describe the present stage of depletion of a vertical well
-  in boundary-dominated flow; transient flow, future performance, horizontal wells and
-  gas wells are not covered. Standing's curves for a flow efficiency `FE` above 1 end
-  at a flowing pressure of `1 − 1/FE` of the reservoir pressure, a third of it for a
-  flow efficiency of 1.5: below it the rate is held at its maximum, and a fit to a well
-  test taken there says so with a `CorrelationRangeWarning`. Harrison's extension of
-  the curves to those pressures is an unpublished work, which Lekia & Evans (1990)
-  report to underpredict the rates; it is not implemented.
+  three-phase curves. They describe the present stage of depletion of a vertical well in
+  boundary-dominated flow; transient flow, future performance, horizontal wells and gas
+  wells are not covered. Standing's curves for a flow efficiency `FE` above 1 end at a
+  flowing pressure of `1 − 1/FE` of the reservoir pressure, a third of it for a flow
+  efficiency of 1.5: below it the rate is held at its maximum, and a fit to a well test
+  taken there says so with a `CorrelationRangeWarning`. In nodal analysis such a curve
+  can stay above the outflow curve up to its maximum rate: the well then produces that
+  rate, and the operating point says so with `inflow_above_outflow`. Harrison's
+  extension of the curves to those pressures is an unpublished work, which Lekia & Evans
+  (1990) report to underpredict the rates; it is not implemented.
 - **Nodal analysis** (`rodlift.nodal`) finds a single operating point: for a flowing
   well at the bottom of the tubing (no chokes, flowline or separator), for a rod-pumped
   well at the pump intake, with the pump at the perforations or a fixed pressure
@@ -857,7 +859,7 @@ result. What the calculation did reach is under a name that says so:
 |---|---|---|---|
 | `TraverseResult` | `below_atmospheric`, `out_of_correlation_domain`, `critical_flow` | `end_pressure` | `last_pressure`, the pressure where the traverse stopped; the arrays hold the part of the pipe that was computed |
 | `RodPumpResult` | `pump_tagging` | `pump_stroke`, `effective_pump_stroke`, `pump_displacement`, `liquid_rate` | `respaced_pump_stroke`, `respaced_effective_pump_stroke`, `respaced_liquid_rate`: those of the same pump with the valve spacing that it lacks |
-| `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, the rate at which the search ended |
+| `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, the rate at which the search ended (NaN for an outflow curve that has a value at no rate) |
 | `RodPumpOperatingPoint` | `not_converged` | `rate`, `intake_pressure`, `bottomhole_pressure` | `last_intake_pressure`, the intake pressure at which the search ended |
 
 With every other status the values have a meaning, which the documentation of the result
@@ -878,8 +880,8 @@ A name means the same in every result that has it:
 | `critical_flow` | The flow is at or beyond critical (choked) flow |
 | `not_converged` | An iteration ended without reaching its tolerance |
 | `no_flow` | The well does not flow |
-| `inflow_above_outflow` | The inflow curve lies above the outflow curve at every rate up to the maximum rate of the inflow |
-| `outflow_undefined` | The outflow curve ends while it is still below the inflow curve |
+| `inflow_above_outflow` | The inflow curve lies above the outflow curve at the maximum rate of the inflow, which the well produces once it flows |
+| `outflow_undefined` | The outflow curve ends while it is still below the inflow curve, or has a value at no rate |
 | `discontinuous` | One curve jumps past the other, so that they do not meet |
 | `pump_tagging` | The plunger reaches the standing valve: the pump lacks valve spacing |
 | `not_pumping` | No fluid goes through the valves of the pump |

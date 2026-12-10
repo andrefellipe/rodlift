@@ -158,8 +158,25 @@ def test_end_of_the_outflow_curve_is_not_an_operating_point() -> None:
     whole = operating_point(ipr, lambda q: 6e6 + 2e9 * q)
     assert whole.status == "ok"
     assert whole.rate * 86_400 == pytest.approx(135.7, abs=0.05)
-    # An outflow curve that is never defined below the inflow curve: no flow.
-    assert operating_point(ipr, lambda q: math.nan).status == "no_flow"
+    # An outflow curve that has a value at no rate: nothing says that the well does not flow.
+    nowhere = operating_point(ipr, lambda q: math.nan)
+    assert nowhere.status == "outflow_undefined"
+    assert math.isnan(nowhere.rate)
+    assert math.isnan(nowhere.pressure)
+    assert math.isnan(nowhere.last_rate)
+
+
+def test_an_outflow_curve_that_a_cold_heavy_oil_cannot_climb_is_undefined() -> None:
+    """The case of #269: every traverse of an oil of 11 °API at 283 K stops on the way."""
+    heavy = BlackOil(api=11.0, gas_sg=0.75, gor=10.0)
+    cold = tubing_outflow(
+        Pipe.vertical_well(depth=1000.0, diameter=0.062), heavy, wellhead_pressure=1.0e6,
+        bottomhole_temperature=283.0, surface_temperature=283.0, method="mukherjee_brill",
+    )  # fmt: skip
+    r = operating_point(LinearIPR(15e6, 50 / 86_400 / 5e6), cold)
+    assert r.status == "outflow_undefined"
+    assert math.isnan(r.last_rate)
+    assert r.diagnostics  # what the traverses said, kept and not warned
 
 
 def test_inflow_above_outflow_everywhere() -> None:
@@ -171,6 +188,90 @@ def test_inflow_above_outflow_everywhere() -> None:
     assert math.isnan(r.rate)
     assert math.isnan(r.pressure)
     assert r.last_rate == ipr.max_rate
+
+
+@pytest.mark.parametrize("points", [10, 20, 40, 80])
+def test_an_outflow_curve_that_starts_above_the_inflow_curve_and_ends_below_it(
+    points: int,
+) -> None:
+    """Below 500 bbl/d the outflow curve is above the inflow curve, above it below (#269).
+
+    Once it flows, the well produces the maximum rate of the inflow, whatever the number of
+    rates scanned; where the curves meet exactly there, that rate is the operating point.
+    """
+    ipr = LinearIPR(2000 * PSI, 1.0 * BPD / PSI)
+
+    def outflow(q: float) -> float:
+        return float(ipr.pressure(q)) - (q - 500 * BPD) * PSI / BPD
+
+    r = operating_point(ipr, outflow, points=points)
+    assert outflow(ipr.max_rate / points) > float(ipr.pressure(ipr.max_rate / points))
+    assert r.status == "inflow_above_outflow"
+    assert math.isnan(r.rate)
+    assert r.last_rate == ipr.max_rate
+    assert r.diagnostics == ()
+
+    def meets_at_the_end(q: float) -> float:
+        return float(ipr.pressure(q)) - (q - ipr.max_rate) * PSI / BPD
+
+    end = operating_point(ipr, meets_at_the_end, points=points)
+    assert end.status == "ok"
+    assert end.rate == ipr.max_rate
+    assert end.pressure == float(ipr.pressure(ipr.max_rate))
+
+
+@pytest.mark.parametrize("points", [10, 40])
+def test_a_well_that_has_to_be_unloaded_produces_the_maximum_rate(points: int) -> None:
+    """The well of #269: Standing's curve for a flow efficiency of 2.5 ends at 5.1 MPa.
+
+    The outflow curve is above it at 3.675 m³/d, the first rate of a scan of 40, and below
+    it from 7.35 m³/d up to the maximum rate; 40 points gave "no_flow", and 10 the answer.
+    With a flow efficiency of 1 the curves meet at 98.5 m³/d.
+    """
+    well = Pipe.vertical_well(depth=1650.0, diameter=0.062)
+    oil = BlackOil(api=44.0, gas_sg=0.76, gor=106.0)
+    outflow = tubing_outflow(
+        well, oil, wellhead_pressure=0.79e6, bottomhole_temperature=354.0,
+        surface_temperature=299.0,
+    )  # fmt: skip
+    inflow = VogelIPR(8.5e6, 147 / 86_400, flow_efficiency=2.5)
+    for q, above in ((inflow.max_rate / 40, True), (2 * inflow.max_rate / 40, False)):
+        assert (outflow(q) > float(inflow.pressure(q))) is above
+    assert float(inflow.pressure(inflow.max_rate)) == pytest.approx(5.1e6)
+    assert float(inflow.pressure(inflow.max_rate)) > outflow(inflow.max_rate)
+    r = operating_point(inflow, outflow, points=points)
+    assert r.status == "inflow_above_outflow"
+    assert r.last_rate == inflow.max_rate
+    unit = operating_point(VogelIPR(8.5e6, 147 / 86_400), outflow, points=points)
+    assert unit.status == "ok"
+    assert unit.rate * 86_400 == pytest.approx(98.5, abs=0.05)
+
+
+def test_two_stable_states_the_crossing_and_a_diagnostic_that_names_the_second() -> None:
+    """The curves meet at 4.73 m³/d, and the inflow is above the outflow again from 6.9.
+
+    A well that starts from rest reaches the first state. The second, at the maximum rate
+    of the inflow (100 m³/d), is named in the diagnostics, and not warned.
+    """
+    day = 86_400.0
+    inflow = VogelIPR(20e6, 100 / day, flow_efficiency=2.0)
+
+    def outflow(q: float) -> float:
+        q_d = q * day
+        if q_d < 5.0:
+            return 15e6 + 1e6 * q_d  # below the inflow curve up to 4.73 m³/d
+        return 8e6 + 14e6 * math.exp(-(q_d - 5.0) / 10.0)  # above it up to 6.9 m³/d
+
+    r = operating_point(inflow, outflow)
+    assert r.status == "ok"
+    assert r.rate * day == pytest.approx(4.734, abs=0.001)
+    q_max = inflow.max_rate
+    assert q_max * day == pytest.approx(100.0)
+    # On the scan of 40 rates, 2.5 m³/d apart: above the outflow again at 7.5 and not at 5.
+    second = rodlift.nodal._second_state(2 * q_max / 40, 3 * q_max / 40, q_max)
+    assert r.diagnostics == (Diagnostic(RodliftWarning, second),)
+    assert outflow(7.5 / day) < float(inflow.pressure(7.5 / day))
+    assert outflow(5.0 / day) > float(inflow.pressure(5.0 / day))
 
 
 def test_curves_that_jump_past_each_other() -> None:
