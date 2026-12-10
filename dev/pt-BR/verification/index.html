@@ -3995,7 +3995,7 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill &amp; Beggs
 <td>Hagedorn &amp; Brown (1965), <em>J. Pet. Technol.</em> 17(4), 475–484 (<code>tests/flow/test_hagedorn_brown_charts.py</code>)</td>
 </tr>
 <tr>
-<td>Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84)</td>
+<td>Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84), and the slug density below the no-slip density that it replaces (p. 38)</td>
 <td>Brill &amp; Mukherjee (1999); Example 4.4</td>
 </tr>
 <tr>
@@ -4273,6 +4273,18 @@ documentation. Notable cases:</p>
   without bound), so that the gradient has no jump where the holdup vanishes; and it
   warns. In the transition region the segregated and the intermittent holdups are each
   taken as a fraction before the interpolation.</li>
+<li><strong>Orkiszewski, a slug density outside its bounds.</strong> The lower bounds of the method on
+  its distribution coefficient Γ (Brill &amp; Mukherjee 1999, Eqs. 4.77 and 4.78) do not
+  keep the slug density between the no-slip density and the density of the liquid.
+  Between the density of the gas and the no-slip density <code>orkiszewski</code> is left as
+  published, and warns; <code>orkiszewski_modified</code> takes the no-slip density there, as
+  Brill &amp; Mukherjee do (p. 38). Below the density of the gas rodlift holds the slug
+  density at it, and the friction, which is negative only there, at zero; above the
+  density of the liquid, which a large positive Γ gives with viscous liquids, at that
+  of the liquid. Brill &amp; Mukherjee give no rule for either case (Orkiszewski's paper
+  was not read): both are rodlift's, and the method warns wherever one acts
+  (<a href="../scope/">Scope and limitations</a>, <em>Orkiszewski's slug
+  density below the no-slip density</em>).</li>
 <li><strong>Mukherjee &amp; Brill, stratified flow.</strong> The paper writes a momentum balance for each
   of the two layers (Mukherjee &amp; Brill 1985, Eqs. 15 and 16). Either gives the
   pressure gradient where the shear between the layers "is known or negligible", and

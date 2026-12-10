@@ -2922,7 +2922,7 @@ calculado em uma única chamada:</p>
 </code></pre></div>
 <p>As correlações não concordam quanto a essa pressão, e vale a pena saber em quanto
 diferem para o poço em estudo. O mesmo perfil com quatro delas:</p>
-<div class="highlight"><pre><span></span><code><span class="n">methods</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span> <span class="s2">"beggs_brill"</span><span class="p">,</span> <span class="s2">"duns_ros"</span><span class="p">,</span> <span class="s2">"orkiszewski"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">methods</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span> <span class="s2">"beggs_brill"</span><span class="p">,</span> <span class="s2">"duns_ros"</span><span class="p">,</span> <span class="s2">"orkiszewski_modified"</span><span class="p">)</span>
 <span class="n">profiles</span> <span class="o">=</span> <span class="p">{</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">pressure_traverse</span><span class="p">(</span>
         <span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">liquid_rate</span><span class="o">=</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="s2">"outlet"</span><span class="p">,</span>
