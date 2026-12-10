@@ -76,7 +76,6 @@ _C2: Final = (
 )
 _RATIO_TOL: Final = 0.01
 _MAX_ITER: Final = 20
-_MAX_BISECTIONS: Final = 200  # more than enough to reach the resolution of a float
 # The lowest point of the chart of C1 apart from its origin, N_Reb: a point of Dumitrescu's
 # at C1 = 0.2 (Griffith & Wallis 1961, Fig. 8). Below it the curve is drawn to the origin
 # through no measurement.
@@ -160,10 +159,8 @@ def _rise_velocity_root(s: FieldState, extension: Literal["orkiszewski", "chieri
     lo, hi = 0.0, 1.0
     while _rise_velocity_pass(s, hi, extension) > hi:
         hi *= 2.0
-    for _ in range(_MAX_BISECTIONS):
-        mid = 0.5 * (lo + hi)
-        if mid <= lo or mid >= hi:
-            break
+    # Each step leaves fewer floats between lo and hi: it ends at two that are adjacent.
+    while lo < (mid := 0.5 * (lo + hi)) < hi:
         if _rise_velocity_pass(s, mid, extension) > mid:
             lo = mid
         else:
