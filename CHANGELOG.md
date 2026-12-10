@@ -56,6 +56,18 @@ All notable changes to this project are documented here. The format follows
   `CorrelationRangeWarning`, where it said nothing above 1.0; no number changes. A gas
   of gravity 1.2 is in that band below 33.4 °C. The tests of the root and the
   comparison with petropt now start at 1.022.
+- **`operating_point` finds the well that produces all that the reservoir gives**
+  (#269). A well whose inflow curve was above its outflow curve from a low rate up to
+  the maximum rate, but below it at the first rate scanned, was `"no_flow"`, at a rate
+  of zero; it is now `"inflow_above_outflow"`, with the maximum rate in `last_rate`, as
+  it was already when the first rate scanned was in the higher part. The verdict no
+  longer depends on `points`. Such a curve is Standing's for a flow efficiency above 1,
+  which ends above zero pressure, or one of the user's. Where the curves meet at a rate
+  and the inflow curve is above the outflow curve again at the maximum rate, the
+  crossing is returned as before, and a `Diagnostic` of the result now names the second
+  stable state. An outflow curve that has a value at no rate is `"outflow_undefined"`,
+  with `last_rate` NaN, where it was `"no_flow"`: nothing was computed. The *Returns*
+  section of `operating_point` now says what the code returns.
 
 ## [0.7.0] - 2026-12-10
 

@@ -31,10 +31,13 @@ MEANINGS: Final[Mapping[str, str]] = MappingProxyType(
         # The operating point of a flowing well.
         "no_flow": "the well does not flow",
         "inflow_above_outflow": (
-            "the inflow curve lies above the outflow curve at every rate up to the maximum "
-            "rate of the inflow"
+            "the inflow curve lies above the outflow curve at the maximum rate of the inflow, "
+            "which the well produces once it flows"
         ),
-        "outflow_undefined": ("the outflow curve ends while it is still below the inflow curve"),
+        "outflow_undefined": (
+            "the outflow curve ends while it is still below the inflow curve, or has a value "
+            "at no rate"
+        ),
         "discontinuous": "one curve jumps past the other, so that they do not meet",
         # A rod pump and the operating point of a pumped well.
         "pump_tagging": ("the plunger reaches the standing valve: the pump lacks valve spacing"),

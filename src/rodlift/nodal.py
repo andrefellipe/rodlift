@@ -46,6 +46,7 @@ from rodlift.exceptions import (
     ConvergenceWarning,
     Diagnostic,
     InvalidInputError,
+    RodliftWarning,
     SimulationWarning,
     UnitsWarning,
 )
@@ -103,10 +104,15 @@ class NodalResult(Result):
         Otherwise no intersection of the curves was found, ``rate`` and ``pressure`` are
         NaN, and ``last_rate`` is where the search ended:
 
-        * ``"inflow_above_outflow"``: the inflow curve lies above the outflow curve at
-          every scanned rate, up to the maximum inflow rate (``last_rate``);
+        * ``"inflow_above_outflow"``: the inflow curve lies above the outflow curve at the
+          maximum inflow rate (``last_rate``), and the outflow curve does not pass above
+          it on the way there: once it flows, the well produces all that the reservoir
+          gives. At lower rates the outflow curve may be above the inflow curve, as for a
+          well that has to be unloaded before it flows;
         * ``"outflow_undefined"``: the outflow curve stops (NaN) while still below the
-          inflow curve; ``last_rate`` is the highest rate at which it could be computed;
+          inflow curve; ``last_rate`` is the highest rate at which it could be computed.
+          Also an outflow curve that has a value at no rate of the search: nothing was
+          computed, and ``last_rate`` is NaN;
         * ``"discontinuous"``: one curve jumps past the other at ``last_rate`` (for
           example at a flow-regime boundary of the outflow curve), so they pass each
           other without meeting.
@@ -119,8 +125,10 @@ class NodalResult(Result):
         What the outflow curve reported at the rates of the search, each distinct
         :class:`~rodlift.exceptions.Diagnostic` once, in the order of the search: for a
         curve of :func:`tubing_outflow`, what its pressure traverses reported (a
-        traverse that stopped, an input outside the range of a correlation). None of
-        it is issued as a warning.
+        traverse that stopped, an input outside the range of a correlation). And, where
+        the curves meet but the inflow curve is above the outflow curve again at the
+        maximum inflow rate, a :class:`~rodlift.exceptions.RodliftWarning` that names
+        that second stable state. None of it is issued as a warning.
 
     Notes
     -----
@@ -251,12 +259,16 @@ def operating_point(
 
     ``outflow(q)`` is the pressure the well needs at the node to carry the stock-tank
     liquid rate ``q`` (m³/s), for example :func:`tubing_outflow`. The difference between
-    the two curves is scanned at ``points`` rates up to the maximum inflow rate and the
-    highest-rate crossing is refined by bisection: an outflow curve that first falls and
-    then rises with the rate can cut the inflow curve twice, and only the higher rate is
-    a stable operating point. If the outflow curve is above the inflow curve at every
-    scanned rate, rates below the first one are tried by halving it (down to about a
-    millionth of it) before reporting ``"no_flow"``.
+    the two curves is scanned at ``points`` rates up to the maximum inflow rate, and the
+    highest-rate crossing at which the outflow curve passes above the inflow curve is
+    refined by bisection: an outflow curve that first falls and then rises with the rate
+    can cut the inflow curve twice, and only the higher rate is a stable operating point.
+    If the inflow curve is above the outflow curve again at the maximum rate, that is a
+    second stable state: the crossing is returned, and a diagnostic names the second.
+    Without such a crossing, a well whose inflow curve is above its outflow curve at the
+    maximum rate is ``"inflow_above_outflow"``. If the outflow curve is above the inflow
+    curve at every scanned rate, rates below the first one are tried by halving it (down
+    to about a millionth of it) before reporting ``"no_flow"``.
 
     The result is ``"ok"`` only if the two curves agree to within ``100 × tolerance``
     times the reservoir pressure (0.01 % of it by default) at both ends of the last
@@ -281,12 +293,12 @@ def operating_point(
     -------
     NodalResult
         Stock-tank liquid rate (m³/s) and node pressure (Pa, absolute) at the operating
-        point, with ``status`` ``"ok"``. If the inflow curve is above the outflow curve
-        at every scanned rate, the maximum inflow rate and its pressure (``status``
-        ``"inflow_above_outflow"``, or ``"ok"`` if the curves meet exactly there); if
-        the outflow curve is above the inflow curve at every rate (``"no_flow"``), a
-        rate of 0 and the reservoir pressure; for ``"outflow_undefined"`` and
-        ``"discontinuous"``, the rate at which the difference changes sign.
+        point, with ``status`` ``"ok"``; ``"ok"`` at the maximum inflow rate if the
+        curves meet exactly there. If the outflow curve is above the inflow curve at
+        every rate (``"no_flow"``), a rate of 0 and the reservoir pressure. Otherwise
+        (``"inflow_above_outflow"``, ``"outflow_undefined"``, ``"discontinuous"``)
+        ``rate`` and ``pressure`` are NaN, and ``last_rate`` says where the search ended
+        (:class:`NodalResult`).
 
     Examples
     --------
@@ -318,10 +330,15 @@ def _intersection(
     """The search of :func:`operating_point`, with its arguments checked."""
     q_max = inflow.max_rate
     agreement = _AGREEMENT_FACTOR * tolerance * inflow.reservoir_pressure
+    computed = False  # whether the outflow curve had a value at a rate of the search
 
     def gap(q: float) -> float:
+        nonlocal computed
         g = float(inflow.pressure(q)) - outflow(q)
-        return -math.inf if math.isnan(g) else g  # no outflow value: too high
+        if math.isnan(g):
+            return -math.inf  # no outflow value: too high
+        computed = True
+        return g
 
     def refine(lo_q: float, hi_q: float, lo_gap: float, hi_gap: float) -> NodalResult:
         # Bisection with inflow above outflow at lo_q and below at hi_q.
@@ -346,8 +363,13 @@ def _intersection(
     gaps = [gap(q) for q in rates]
     for i in range(points - 1, 0, -1):
         if gaps[i - 1] >= 0.0 > gaps[i]:  # inflow above outflow at i - 1, below at i
-            return refine(rates[i - 1], rates[i], gaps[i - 1], gaps[i])
-    if gaps[0] >= 0.0:  # inflow above outflow over the whole range scanned
+            found = refine(rates[i - 1], rates[i], gaps[i - 1], gaps[i])
+            if gaps[-1] >= 0.0:  # and not below it again at the maximum rate
+                j = next(j for j in range(i + 1, points) if gaps[j] >= 0.0)
+                report(_second_state(rates[j - 1], rates[j], q_max), RodliftWarning)
+            return found
+    # No crossing from above to below: the gaps that are not negative come last.
+    if gaps[-1] >= 0.0:  # inflow above outflow at the maximum rate
         if gaps[-1] > agreement:
             return _no_intersection("inflow_above_outflow", q_max)
         return NodalResult(rate=q_max, pressure=float(inflow.pressure(q_max)), last_rate=q_max)
@@ -360,8 +382,21 @@ def _intersection(
         if lo_gap >= 0.0:
             return refine(lo_q, hi_q, lo_gap, hi_gap)
         hi_q, hi_gap = lo_q, lo_gap
+    if not computed:  # no outflow pressure at any rate: nothing says that it does not flow
+        return _no_intersection("outflow_undefined", math.nan)
     return NodalResult(
         rate=0.0, pressure=inflow.reservoir_pressure, status="no_flow", last_rate=0.0
+    )
+
+
+def _second_state(below: float, above: float, max_rate: float) -> str:
+    """What is said of a well that is above its outflow curve again at the maximum rate."""
+    return (
+        "operating_point: the inflow curve is at or above the outflow curve again from a "
+        f"rate between {below:.4g} and {above:.4g} m³/s up to the maximum inflow rate, "
+        f"{max_rate:.4g} m³/s: a second stable state, at the maximum rate, which a well "
+        "reaches if it is brought above that rate. The crossing at the lower rate is "
+        "returned"
     )
 
 
