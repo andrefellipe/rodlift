@@ -3105,15 +3105,19 @@ específica reduzida</p>
 0,1844; 0,1056; 0,6134; 0,7210.</p>
 <p><strong>Método numérico.</strong> A equação é implícita em <span class="arithmatex">\(z\)</span>. O rodlift resolve</p>
 <div class="arithmatex">\[f(\rho_r) = \rho_r\,T_r\,z(\rho_r) - 0.27\,p_r = 0\]</div>
-<p>para a massa específica reduzida. <span class="arithmatex">\(f\)</span> pode ter mais de uma raiz em baixas temperaturas, e
-o gás é a menor delas. Por isso a função é primeiro avaliada em 600 massas específicas
+<p>para a massa específica reduzida. Abaixo de <span class="arithmatex">\(T_r\)</span> = 1,0217, calculado com as constantes,
+uma isoterma da equação tem um trecho em que a pressão cai quando a massa específica
+sobe, de modo que <span class="arithmatex">\(f\)</span> tem três raízes em algumas pressões; o gás é a menor delas. Onde
+ela acaba, <span class="arithmatex">\(z\)</span> cai para a raiz densa entre pressões vizinhas (0,17 logo acima de
+<span class="arithmatex">\(T_r\)</span> = 1,0 e 0,06 em 1,02); acima de 1,0217 <span class="arithmatex">\(f\)</span> tem uma só raiz. Por isso a função é primeiro avaliada em 600 massas específicas
 em <span class="arithmatex">\((0, 3]\)</span>, a primeira mudança de sinal fornece um intervalo, e o método de Newton é
 executado dentro dele: um passo que sai do intervalo, ou que encontra uma inclinação que
 não é positiva, é substituído por uma bisseção. A iteração para quando a massa específica
 varia menos de <span class="arithmatex">\(10^{-12}\)</span>. Sem mudança de sinal não há raiz, <span class="arithmatex">\(z\)</span> é NaN e um
 <code>ConvergenceWarning</code> informa isso.</p>
-<p><strong>Faixa.</strong> Os autores dão 1,0 &lt; <span class="arithmatex">\(T_r\)</span> ≤ 3,0 e 0,2 ≤ <span class="arithmatex">\(p_r\)</span> &lt; 30. Fora dela o valor é
-devolvido com um <code>CorrelationRangeWarning</code>, exceto abaixo de <span class="arithmatex">\(p_r\)</span> = 0,2: todo termo
+<p><strong>Faixa.</strong> Os autores dão 1,0 &lt; <span class="arithmatex">\(T_r\)</span> ≤ 3,0 e 0,2 ≤ <span class="arithmatex">\(p_r\)</span> &lt; 30. Fora dela, e até
+<span class="arithmatex">\(T_r\)</span> = 1,022 (o limite de uma só raiz, arredondado para cima), o valor é devolvido com
+um <code>CorrelationRangeWarning</code>, exceto abaixo de <span class="arithmatex">\(p_r\)</span> = 0,2: todo termo
 além de 1 traz uma potência da massa específica, de modo que <span class="arithmatex">\(z \to 1\)</span> à medida que a
 pressão cai.</p>
 <h3 id="volume-massa-especifica-e-viscosidade">Volume, massa específica e viscosidade<a class="headerlink" href="#volume-massa-especifica-e-viscosidade" title="Permanent link">&para;</a></h3>

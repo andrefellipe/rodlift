@@ -3102,15 +3102,19 @@ pressure <span class="arithmatex">\(p_r = p/p'_{pc}\)</span> and temperature <sp
 0.1844, 0.1056, 0.6134, 0.7210.</p>
 <p><strong>Numerical method.</strong> The equation is implicit in <span class="arithmatex">\(z\)</span>. rodlift solves</p>
 <div class="arithmatex">\[f(\rho_r) = \rho_r\,T_r\,z(\rho_r) - 0.27\,p_r = 0\]</div>
-<p>for the reduced density. <span class="arithmatex">\(f\)</span> can have more than one root at low temperatures, and the
-gas is the smallest one. The function is therefore first evaluated at 600 densities in
+<p>for the reduced density. Below <span class="arithmatex">\(T_r\)</span> = 1.0217, computed from the constants, an isotherm
+of the equation has a stretch in which the pressure falls as the density rises, so that
+<span class="arithmatex">\(f\)</span> has three roots at some pressures; the gas is the smallest one. Where it ends, <span class="arithmatex">\(z\)</span>
+falls to the dense root between neighbouring pressures (by 0.17 just above <span class="arithmatex">\(T_r\)</span> = 1.0
+and 0.06 at 1.02); above 1.0217 <span class="arithmatex">\(f\)</span> has one root. The function is therefore first evaluated at 600 densities in
 <span class="arithmatex">\((0, 3]\)</span>, the first change of sign gives a bracket, and Newton's method is run inside
 it: a step that leaves the bracket, or that meets a slope that is not positive, is
 replaced by a bisection. The iteration stops when the density moves by less than
 <span class="arithmatex">\(10^{-12}\)</span>. Without a change of sign there is no root, <span class="arithmatex">\(z\)</span> is NaN and a
 <code>ConvergenceWarning</code> says so.</p>
-<p><strong>Range.</strong> The authors give 1.0 &lt; <span class="arithmatex">\(T_r\)</span> ≤ 3.0 and 0.2 ≤ <span class="arithmatex">\(p_r\)</span> &lt; 30. Outside it the
-value is returned with a <code>CorrelationRangeWarning</code>, except below <span class="arithmatex">\(p_r\)</span> = 0.2: every term
+<p><strong>Range.</strong> The authors give 1.0 &lt; <span class="arithmatex">\(T_r\)</span> ≤ 3.0 and 0.2 ≤ <span class="arithmatex">\(p_r\)</span> &lt; 30. Outside it, and up
+to <span class="arithmatex">\(T_r\)</span> = 1.022 (the limit of one root, rounded up), the value is returned with a
+<code>CorrelationRangeWarning</code>, except below <span class="arithmatex">\(p_r\)</span> = 0.2: every term
 beyond 1 carries a power of the density, so <span class="arithmatex">\(z \to 1\)</span> as the pressure falls.</p>
 <h3 id="volume-density-and-viscosity">Volume, density and viscosity<a class="headerlink" href="#volume-density-and-viscosity" title="Permanent link">&para;</a></h3>
 <p>The gas law gives the volume factor and the density of the free gas, with the molar mass

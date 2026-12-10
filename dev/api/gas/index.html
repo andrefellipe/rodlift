@@ -3425,11 +3425,17 @@ the gravity of the hydrocarbons alone as <code>gas_sg</code>.</p>
         <p>Gas compressibility factor from Dranchuk &amp; Abou-Kassem <a href="#ref-rodlift.pvt.gas-DAK1975">[DAK1975]</a>.</p>
 <p>The 11-constant equation of state fitted to the Standing-Katz chart is solved for
 the reduced density. The <em>smallest</em> positive root (the vapour root) is located by a
-coarse scan and refined with safeguarded Newton iterations, which is robust also
-for pseudo-reduced temperatures at or below 1.</p>
-<p>A <code>CorrelationRangeWarning</code> is issued outside <code>1.0 &lt; tpr &lt;= 3.0</code> and <code>ppr &lt; 30</code>.
-<a href="#ref-rodlift.pvt.gas-McCain1990">[McCain1990]</a> (p. 510) gives that range from <code>ppr = 0.2</code> up, and a second one,
-<code>ppr &lt; 1.0</code> for <code>0.7 &lt; tpr &lt; 1.0</code>, in which this function warns as well.</p>
+coarse scan and refined with safeguarded Newton iterations.</p>
+<p>Below <code>tpr = 1.0217</code> an isotherm of the equation has a stretch in which the pressure
+falls as the density rises, so that some pressures have three densities. The smallest
+is taken while there is one, and where it ends z jumps to the dense root: by 0.17
+just above <code>tpr = 1.0</code>, 0.13 at 1.01 and 0.06 at 1.02, between pressures that differ
+in the fifth digit. No choice of root would remove the jump. Above 1.0217 the
+equation has one density for each pressure.</p>
+<p>A <code>CorrelationRangeWarning</code> is issued for <code>tpr &lt;= 1.022</code> (the limit above, rounded
+up), and outside <code>tpr &lt;= 3.0</code> and <code>ppr &lt; 30</code>. <a href="#ref-rodlift.pvt.gas-McCain1990">[McCain1990]</a> (p. 510) gives the
+range <code>1.0 &lt; tpr &lt;= 3.0</code> from <code>ppr = 0.2</code> up, and a second one, <code>ppr &lt; 1.0</code>
+for <code>0.7 &lt; tpr &lt; 1.0</code>, in which this function warns as well.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3549,10 +3555,11 @@ for pseudo-reduced temperatures at or below 1.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>For Tpr ≤ 1.0, Tpr &gt; 3.0 or Ppr ≥ 30, outside the published range
-1.0 &lt; Tpr ≤ 3.0, 0.2 ≤ Ppr &lt; 30. No warning is given below Ppr = 0.2: the
-equation is a virial-type expansion in the reduced density that tends to the
-ideal gas (z → 1) as the pressure tends to zero, so it stays accurate there.</p>
+                <p>For Tpr ≤ 1.022, where z can jump between neighbouring pressures, and for
+Tpr &gt; 3.0 or Ppr ≥ 30, outside the published range 1.0 &lt; Tpr ≤ 3.0,
+0.2 ≤ Ppr &lt; 30. No warning is given below Ppr = 0.2: the equation is a
+virial-type expansion in the reduced density that tends to the ideal gas
+(z → 1) as the pressure tends to zero, so it stays accurate there.</p>
               </div>
             </td>
           </tr>

@@ -3237,7 +3237,7 @@ in rodlift was changed for it.</p>
 <tr>
 <td>z-factor, Dranchuk &amp; Abou-Kassem</td>
 <td>Eqs. B-10, B-11 (p. 510); Example 6-3</td>
-<td>The same equation and constants: the z-factor is its root to 10⁻⁹ over 0.2 ≤ ppr &lt; 30, 1.0 &lt; Tpr ≤ 3.0. At the state of the example it gives 0.856 for the 0.855 read from the chart</td>
+<td>The same equation and constants: the z-factor is its root to 10⁻⁹ over 0.2 ≤ ppr &lt; 30, 1.0 &lt; Tpr ≤ 3.0. Below Tpr = 1.0217, computed from these constants, an isotherm has three roots at some pressures and z jumps where the smallest ends (<em>Scope and limitations</em>); above it one root, and z continuous in the pressure (tested from 1.022, where the warning ends). At the state of the example it gives 0.856 for the 0.855 read from the chart</td>
 </tr>
 <tr>
 <td>Range of that equation</td>
@@ -3462,7 +3462,7 @@ apart from them (<a href="#a-package-under-the-gpl">below</a>).</p>
 <td>0.001 in the holdup: two printed constants (below)</td>
 </tr>
 <tr>
-<td>z-factor of Dranchuk &amp; Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30</td>
+<td>z-factor of Dranchuk &amp; Abou-Kassem, at a pseudo-reduced temperature above 1.022 (neftpy: above 1.05, below which it holds the temperature at 1.05) and up to 3, and a pseudo-reduced pressure from 0.01 to 30</td>
 <td><code>z_factor_dranchuk_abou_kassem</code></td>
 <td>neftpy: <code>unf_zfactor_DAK</code> (bisection in z); petropt: <code>dranchuk_z_factor</code> (Newton's method in the density)</td>
 <td>10⁻⁹</td>
@@ -3600,7 +3600,7 @@ uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> <
 <td>z-factor of Dranchuk &amp; Abou-Kassem, at a pseudo-reduced temperature above 1.05 and up to 3, and a pseudo-reduced pressure from 0.01 to 30</td>
 <td><code>z_factor_dranchuk_abou_kassem</code></td>
 <td><code>gas.gas_z</code>, given the pseudo-critical properties (Newton's method in the density, to a step of 10⁻⁶)</td>
-<td>10⁻⁵; 2.1 × 10⁻⁶ was the most in a trial of 4,000 states</td>
+<td>10⁻⁵; 2.1 × 10⁻⁶ was the most in a trial of 4,000 states. Not below 1.05, where pyResToolbox warns and, near the critical point of the equation, stops short of the root</td>
 </tr>
 <tr>
 <td>Gas viscosity of Lee, Gonzalez &amp; Eakin</td>
