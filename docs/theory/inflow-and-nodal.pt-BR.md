@@ -119,18 +119,26 @@ $g(q) = p_{inflow}(q) - p_{outflow}(q)$ muda de sinal:
    por bisseção, até uma tolerância relativa de $10^{-6}$ na vazão. Uma curva de pressão
    requerida que primeiro cai e depois sobe com a vazão pode cortar a curva de influxo
    duas vezes, e só a vazão mais alta é um ponto de operação estável: ali, uma vazão um
-   pouco maior precisa de mais pressão do que o reservatório fornece, e volta a cair.
-3. Se a curva de pressão requerida fica acima da curva de influxo em todas as vazões,
+   pouco maior precisa de mais pressão do que o reservatório fornece, e volta a cair. Se
+   $g$ volta a ser positiva na vazão máxima, esse é um segundo estado estável: o
+   cruzamento é devolvido, e um diagnóstico do resultado cita o segundo.
+3. Sem um cruzamento assim, um poço cuja $g$ é positiva na vazão máxima produz essa
+   vazão quando surge: `"inflow_above_outflow"`, ou `"ok"` se as curvas se encontram
+   ali. Em vazões menores $g$ pode ser negativa, como em um poço que precisa ser
+   descarregado antes de surgir.
+4. Se a curva de pressão requerida fica acima da curva de influxo em todas as vazões,
    vazões menores são tentadas, dividindo a primeira pela metade vinte vezes, antes que
-   o poço seja dado como não surgente.
+   o poço seja dado como não surgente. Uma curva de pressão requerida que não tem valor
+   em nenhuma dessas vazões é `"outflow_undefined"`.
 
 Uma mudança de sinal nem sempre é uma interseção. O resultado só é `"ok"` se as duas
 curvas coincidem, nas duas extremidades do último intervalo da bisseção, dentro de 100
 vezes a tolerância vezes a pressão do reservatório (0,01 % dela por padrão). Caso
 contrário, o status diz o que foi encontrado: a curva de pressão requerida termina
 abaixo da curva de influxo (`"outflow_undefined"`), uma das curvas salta
-(`"discontinuous"`), a curva de influxo fica acima da curva de pressão requerida em
-todas as vazões (`"inflow_above_outflow"`), ou o inverso (`"no_flow"`).
+(`"discontinuous"`), a curva de influxo fica acima da curva de pressão requerida na
+vazão máxima (`"inflow_above_outflow"`), ou a curva de pressão requerida fica acima da
+curva de influxo em todas as vazões (`"no_flow"`).
 
 ### Um poço com bombeio mecânico
 

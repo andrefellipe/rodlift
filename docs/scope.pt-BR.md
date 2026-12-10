@@ -780,17 +780,19 @@ mostra, método por método, como cada um foi conferido.
 ## Desempenho do influxo e análise nodal
 
 - **Relações empíricas de influxo** (`rodlift.inflow`): índice de produtividade
-  constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta
-  de Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção
-  de um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
+  constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta de
+  Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção de
+  um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
   desempenho futuro, os poços horizontais e os poços de gás não são cobertos. As curvas
   de Standing para uma eficiência de fluxo `FE` acima de 1 terminam em uma pressão de
   fluxo no fundo do poço de `1 − 1/FE` da pressão do reservatório, um terço dela para
   uma eficiência de fluxo de 1,5: abaixo disso a vazão é mantida no seu máximo, e um
   ajuste a um teste de produção feito nessa zona avisa disso com um
-  `CorrelationRangeWarning`. A extensão de Harrison das curvas para essas pressões é um
-  trabalho não publicado, que segundo Lekia & Evans (1990) subestima as vazões; ela
-  não está implementada.
+  `CorrelationRangeWarning`. Na análise nodal, uma curva assim pode ficar acima da curva
+  de pressão requerida até a sua vazão máxima: o poço produz então essa vazão, e o ponto
+  de operação diz isso com `inflow_above_outflow`. A extensão de Harrison das curvas
+  para essas pressões é um trabalho não publicado, que segundo Lekia & Evans (1990)
+  subestima as vazões; ela não está implementada.
 - **Análise nodal** (`rodlift.nodal`): encontra um único ponto de operação. Em um poço
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
@@ -906,7 +908,7 @@ resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:
 |---|---|---|---|
 | `TraverseResult` | `below_atmospheric`, `out_of_correlation_domain`, `critical_flow` | `end_pressure` | `last_pressure`, a pressão onde o perfil parou; os vetores guardam o trecho do tubo que foi calculado |
 | `RodPumpResult` | `pump_tagging` | `pump_stroke`, `effective_pump_stroke`, `pump_displacement`, `liquid_rate` | `respaced_pump_stroke`, `respaced_effective_pump_stroke`, `respaced_liquid_rate`: os da mesma bomba com o espaçamento entre as válvulas que lhe falta |
-| `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, a vazão em que a busca terminou |
+| `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, a vazão em que a busca terminou (NaN para uma curva de pressão requerida sem valor em nenhuma vazão) |
 | `RodPumpOperatingPoint` | `not_converged` | `rate`, `intake_pressure`, `bottomhole_pressure` | `last_intake_pressure`, a pressão de sucção em que a busca terminou |
 
 Com qualquer outro status os valores têm significado, dado na documentação do resultado:
@@ -926,8 +928,8 @@ Um nome significa o mesmo em todos os resultados que o têm:
 | `critical_flow` | O escoamento está no regime crítico (bloqueado) ou além dele |
 | `not_converged` | Uma iteração terminou sem atingir a sua tolerância |
 | `no_flow` | O poço não produz por surgência |
-| `inflow_above_outflow` | A curva de influxo fica acima da curva de pressão requerida em todas as vazões, até a vazão máxima do influxo |
-| `outflow_undefined` | A curva de pressão requerida termina ainda abaixo da curva de influxo |
+| `inflow_above_outflow` | A curva de influxo fica acima da curva de pressão requerida na vazão máxima do influxo, que o poço produz quando surge |
+| `outflow_undefined` | A curva de pressão requerida termina ainda abaixo da curva de influxo, ou não tem valor em nenhuma vazão |
 | `discontinuous` | Uma curva salta por cima da outra, de modo que não se encontram |
 | `pump_tagging` | O pistão alcança a válvula de pé: falta espaçamento entre as válvulas da bomba |
 | `not_pumping` | Nenhum fluido passa pelas válvulas da bomba |
