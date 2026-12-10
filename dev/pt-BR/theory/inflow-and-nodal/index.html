@@ -3011,18 +3011,26 @@ chegar ao fundo.</p>
    por bisseção, até uma tolerância relativa de <span class="arithmatex">\(10^{-6}\)</span> na vazão. Uma curva de pressão
    requerida que primeiro cai e depois sobe com a vazão pode cortar a curva de influxo
    duas vezes, e só a vazão mais alta é um ponto de operação estável: ali, uma vazão um
-   pouco maior precisa de mais pressão do que o reservatório fornece, e volta a cair.</li>
+   pouco maior precisa de mais pressão do que o reservatório fornece, e volta a cair. Se
+   <span class="arithmatex">\(g\)</span> volta a ser positiva na vazão máxima, esse é um segundo estado estável: o
+   cruzamento é devolvido, e um diagnóstico do resultado cita o segundo.</li>
+<li>Sem um cruzamento assim, um poço cuja <span class="arithmatex">\(g\)</span> é positiva na vazão máxima produz essa
+   vazão quando surge: <code>"inflow_above_outflow"</code>, ou <code>"ok"</code> se as curvas se encontram
+   ali. Em vazões menores <span class="arithmatex">\(g\)</span> pode ser negativa, como em um poço que precisa ser
+   descarregado antes de surgir.</li>
 <li>Se a curva de pressão requerida fica acima da curva de influxo em todas as vazões,
    vazões menores são tentadas, dividindo a primeira pela metade vinte vezes, antes que
-   o poço seja dado como não surgente.</li>
+   o poço seja dado como não surgente. Uma curva de pressão requerida que não tem valor
+   em nenhuma dessas vazões é <code>"outflow_undefined"</code>.</li>
 </ol>
 <p>Uma mudança de sinal nem sempre é uma interseção. O resultado só é <code>"ok"</code> se as duas
 curvas coincidem, nas duas extremidades do último intervalo da bisseção, dentro de 100
 vezes a tolerância vezes a pressão do reservatório (0,01 % dela por padrão). Caso
 contrário, o status diz o que foi encontrado: a curva de pressão requerida termina
 abaixo da curva de influxo (<code>"outflow_undefined"</code>), uma das curvas salta
-(<code>"discontinuous"</code>), a curva de influxo fica acima da curva de pressão requerida em
-todas as vazões (<code>"inflow_above_outflow"</code>), ou o inverso (<code>"no_flow"</code>).</p>
+(<code>"discontinuous"</code>), a curva de influxo fica acima da curva de pressão requerida na
+vazão máxima (<code>"inflow_above_outflow"</code>), ou a curva de pressão requerida fica acima da
+curva de influxo em todas as vazões (<code>"no_flow"</code>).</p>
 <h3 id="um-poco-com-bombeio-mecanico">Um poço com bombeio mecânico<a class="headerlink" href="#um-poco-com-bombeio-mecanico" title="Permanent link">&para;</a></h3>
 <p>O nó é a sucção da bomba, como em Schmidt e Doty (1989). A uma pressão de sucção <span class="arithmatex">\(p\)</span>:</p>
 <ul>

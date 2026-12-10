@@ -3638,14 +3638,16 @@ lines.</p>
 <ul>
 <li><strong>Empirical inflow relationships</strong> (<code>rodlift.inflow</code>): constant productivity index,
   Vogel with Standing's flow efficiency, Fetkovich, Brown's composite curve and Wiggins'
-  three-phase curves. They describe the present stage of depletion of a vertical well
-  in boundary-dominated flow; transient flow, future performance, horizontal wells and
-  gas wells are not covered. Standing's curves for a flow efficiency <code>FE</code> above 1 end
-  at a flowing pressure of <code>1 − 1/FE</code> of the reservoir pressure, a third of it for a
-  flow efficiency of 1.5: below it the rate is held at its maximum, and a fit to a well
-  test taken there says so with a <code>CorrelationRangeWarning</code>. Harrison's extension of
-  the curves to those pressures is an unpublished work, which Lekia &amp; Evans (1990)
-  report to underpredict the rates; it is not implemented.</li>
+  three-phase curves. They describe the present stage of depletion of a vertical well in
+  boundary-dominated flow; transient flow, future performance, horizontal wells and gas
+  wells are not covered. Standing's curves for a flow efficiency <code>FE</code> above 1 end at a
+  flowing pressure of <code>1 − 1/FE</code> of the reservoir pressure, a third of it for a flow
+  efficiency of 1.5: below it the rate is held at its maximum, and a fit to a well test
+  taken there says so with a <code>CorrelationRangeWarning</code>. In nodal analysis such a curve
+  can stay above the outflow curve up to its maximum rate: the well then produces that
+  rate, and the operating point says so with <code>inflow_above_outflow</code>. Harrison's
+  extension of the curves to those pressures is an unpublished work, which Lekia &amp; Evans
+  (1990) report to underpredict the rates; it is not implemented.</li>
 <li><strong>Nodal analysis</strong> (<code>rodlift.nodal</code>) finds a single operating point: for a flowing
   well at the bottom of the tubing (no chokes, flowline or separator), for a rod-pumped
   well at the pump intake, with the pump at the perforations or a fixed pressure
@@ -3770,7 +3772,7 @@ result. What the calculation did reach is under a name that says so:</p>
 <td><code>NodalResult</code></td>
 <td><code>inflow_above_outflow</code>, <code>outflow_undefined</code>, <code>discontinuous</code></td>
 <td><code>rate</code>, <code>pressure</code></td>
-<td><code>last_rate</code>, the rate at which the search ended</td>
+<td><code>last_rate</code>, the rate at which the search ended (NaN for an outflow curve that has a value at no rate)</td>
 </tr>
 <tr>
 <td><code>RodPumpOperatingPoint</code></td>
@@ -3822,11 +3824,11 @@ well.</p>
 </tr>
 <tr>
 <td><code>inflow_above_outflow</code></td>
-<td>The inflow curve lies above the outflow curve at every rate up to the maximum rate of the inflow</td>
+<td>The inflow curve lies above the outflow curve at the maximum rate of the inflow, which the well produces once it flows</td>
 </tr>
 <tr>
 <td><code>outflow_undefined</code></td>
-<td>The outflow curve ends while it is still below the inflow curve</td>
+<td>The outflow curve ends while it is still below the inflow curve, or has a value at no rate</td>
 </tr>
 <tr>
 <td><code>discontinuous</code></td>

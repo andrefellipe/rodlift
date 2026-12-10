@@ -3112,10 +3112,15 @@ the outflow curve lies above the inflow curve at every rate (<code>rate</code> i
 Otherwise no intersection of the curves was found, <code>rate</code> and <code>pressure</code> are
 NaN, and <code>last_rate</code> is where the search ended:</p>
 <ul>
-<li><code>"inflow_above_outflow"</code>: the inflow curve lies above the outflow curve at
-  every scanned rate, up to the maximum inflow rate (<code>last_rate</code>);</li>
+<li><code>"inflow_above_outflow"</code>: the inflow curve lies above the outflow curve at the
+  maximum inflow rate (<code>last_rate</code>), and the outflow curve does not pass above
+  it on the way there: once it flows, the well produces all that the reservoir
+  gives. At lower rates the outflow curve may be above the inflow curve, as for a
+  well that has to be unloaded before it flows;</li>
 <li><code>"outflow_undefined"</code>: the outflow curve stops (NaN) while still below the
-  inflow curve; <code>last_rate</code> is the highest rate at which it could be computed;</li>
+  inflow curve; <code>last_rate</code> is the highest rate at which it could be computed.
+  Also an outflow curve that has a value at no rate of the search: nothing was
+  computed, and <code>last_rate</code> is NaN;</li>
 <li><code>"discontinuous"</code>: one curve jumps past the other at <code>last_rate</code> (for
   example at a flow-regime boundary of the outflow curve), so they pass each
   other without meeting.</li>
@@ -3147,8 +3152,10 @@ it.</p>
                 <p>What the outflow curve reported at the rates of the search, each distinct
 :class:<code>~rodlift.exceptions.Diagnostic</code> once, in the order of the search: for a
 curve of :func:<code>tubing_outflow</code>, what its pressure traverses reported (a
-traverse that stopped, an input outside the range of a correlation). None of
-it is issued as a warning.</p>
+traverse that stopped, an input outside the range of a correlation). And, where
+the curves meet but the inflow curve is above the outflow curve again at the
+maximum inflow rate, a :class:<code>~rodlift.exceptions.RodliftWarning</code> that names
+that second stable state. None of it is issued as a warning.</p>
               </div>
             </td>
           </tr>
@@ -3794,12 +3801,16 @@ to the wellhead; NaN if the traverse cannot reach the bottom.</p>
         <p>Rate at which the inflow and outflow curves intersect.</p>
 <p><code>outflow(q)</code> is the pressure the well needs at the node to carry the stock-tank
 liquid rate <code>q</code> (m³/s), for example :func:<code>tubing_outflow</code>. The difference between
-the two curves is scanned at <code>points</code> rates up to the maximum inflow rate and the
-highest-rate crossing is refined by bisection: an outflow curve that first falls and
-then rises with the rate can cut the inflow curve twice, and only the higher rate is
-a stable operating point. If the outflow curve is above the inflow curve at every
-scanned rate, rates below the first one are tried by halving it (down to about a
-millionth of it) before reporting <code>"no_flow"</code>.</p>
+the two curves is scanned at <code>points</code> rates up to the maximum inflow rate, and the
+highest-rate crossing at which the outflow curve passes above the inflow curve is
+refined by bisection: an outflow curve that first falls and then rises with the rate
+can cut the inflow curve twice, and only the higher rate is a stable operating point.
+If the inflow curve is above the outflow curve again at the maximum rate, that is a
+second stable state: the crossing is returned, and a diagnostic names the second.
+Without such a crossing, a well whose inflow curve is above its outflow curve at the
+maximum rate is <code>"inflow_above_outflow"</code>. If the outflow curve is above the inflow
+curve at every scanned rate, rates below the first one are tried by halving it (down
+to about a millionth of it) before reporting <code>"no_flow"</code>.</p>
 <p>The result is <code>"ok"</code> only if the two curves agree to within <code>100 × tolerance</code>
 times the reservoir pressure (0.01 % of it by default) at both ends of the last
 bisection interval, which encloses the returned rate. A sign change of their
@@ -3909,12 +3920,12 @@ must agree in pressure for the status <code>"ok"</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>Stock-tank liquid rate (m³/s) and node pressure (Pa, absolute) at the operating
-point, with <code>status</code> <code>"ok"</code>. If the inflow curve is above the outflow curve
-at every scanned rate, the maximum inflow rate and its pressure (<code>status</code>
-<code>"inflow_above_outflow"</code>, or <code>"ok"</code> if the curves meet exactly there); if
-the outflow curve is above the inflow curve at every rate (<code>"no_flow"</code>), a
-rate of 0 and the reservoir pressure; for <code>"outflow_undefined"</code> and
-<code>"discontinuous"</code>, the rate at which the difference changes sign.</p>
+point, with <code>status</code> <code>"ok"</code>; <code>"ok"</code> at the maximum inflow rate if the
+curves meet exactly there. If the outflow curve is above the inflow curve at
+every rate (<code>"no_flow"</code>), a rate of 0 and the reservoir pressure. Otherwise
+(<code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code>, <code>"discontinuous"</code>)
+<code>rate</code> and <code>pressure</code> are NaN, and <code>last_rate</code> says where the search ended
+(:class:<code>NodalResult</code>).</p>
               </div>
             </td>
           </tr>
@@ -4573,7 +4584,7 @@ of the fluid (a curve that has a <code>water_cut</code>, as
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code>RodliftWarning</code>
+                  <code><a class="autorefs autorefs-internal" title="RodliftWarning (rodlift.exceptions.RodliftWarning)" href="../exceptions/#rodlift.exceptions.RodliftWarning">RodliftWarning</a></code>
             </td>
             <td>
               <div class="doc-md-description">

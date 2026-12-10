@@ -3005,17 +3005,24 @@ traverse cannot reach the bottom.</p>
    by bisection, to a relative tolerance of <span class="arithmatex">\(10^{-6}\)</span> on the rate. An outflow curve that
    first falls and then rises with the rate can cut the inflow curve twice, and only the
    higher rate is a stable operating point: there, a rate that is a little higher needs
-   more pressure than the reservoir gives, and falls back.</li>
+   more pressure than the reservoir gives, and falls back. If <span class="arithmatex">\(g\)</span> is positive again at
+   the maximum rate, that is a second stable state: the crossing is returned, and a
+   diagnostic of the result names the second.</li>
+<li>Without such a crossing, a well whose <span class="arithmatex">\(g\)</span> is positive at the maximum rate produces
+   that rate once it flows: <code>"inflow_above_outflow"</code>, or <code>"ok"</code> if the curves meet
+   there. At lower rates <span class="arithmatex">\(g\)</span> may be negative, as for a well that has to be unloaded
+   before it flows.</li>
 <li>If the outflow curve is above the inflow curve at every rate, lower rates are tried
-   by halving the first one twenty times, before the well is reported as not flowing.</li>
+   by halving the first one twenty times, before the well is reported as not flowing.
+   An outflow curve that has a value at none of these rates is <code>"outflow_undefined"</code>.</li>
 </ol>
 <p>A change of sign is not always an intersection. The result is <code>"ok"</code> only if the two
 curves agree, at both ends of the last interval of the bisection, within 100 times the
 tolerance times the reservoir pressure (0.01 % of it by default). Otherwise the status
 says what was found: the outflow curve ends below the inflow curve
 (<code>"outflow_undefined"</code>), one of the curves jumps (<code>"discontinuous"</code>), the inflow curve
-is above the outflow curve at every rate (<code>"inflow_above_outflow"</code>), or the reverse
-(<code>"no_flow"</code>).</p>
+is above the outflow curve at the maximum rate (<code>"inflow_above_outflow"</code>), or the
+outflow curve is above the inflow curve at every rate (<code>"no_flow"</code>).</p>
 <h3 id="a-rod-pumped-well">A rod-pumped well<a class="headerlink" href="#a-rod-pumped-well" title="Permanent link">&para;</a></h3>
 <p>The node is the pump intake, as in Schmidt and Doty (1989). At an intake pressure <span class="arithmatex">\(p\)</span>:</p>
 <ul>

@@ -3670,17 +3670,19 @@ reta.</p>
 <h2 id="desempenho-do-influxo-e-analise-nodal">Desempenho do influxo e análise nodal<a class="headerlink" href="#desempenho-do-influxo-e-analise-nodal" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Relações empíricas de influxo</strong> (<code>rodlift.inflow</code>): índice de produtividade
-  constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta
-  de Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção
-  de um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
+  constante, Vogel com a eficiência de fluxo de Standing, Fetkovich, a curva composta de
+  Brown e as curvas trifásicas de Wiggins. Elas descrevem o estágio atual de depleção de
+  um poço vertical em regime dominado pelas fronteiras; o regime transiente, o
   desempenho futuro, os poços horizontais e os poços de gás não são cobertos. As curvas
   de Standing para uma eficiência de fluxo <code>FE</code> acima de 1 terminam em uma pressão de
   fluxo no fundo do poço de <code>1 − 1/FE</code> da pressão do reservatório, um terço dela para
   uma eficiência de fluxo de 1,5: abaixo disso a vazão é mantida no seu máximo, e um
   ajuste a um teste de produção feito nessa zona avisa disso com um
-  <code>CorrelationRangeWarning</code>. A extensão de Harrison das curvas para essas pressões é um
-  trabalho não publicado, que segundo Lekia &amp; Evans (1990) subestima as vazões; ela
-  não está implementada.</li>
+  <code>CorrelationRangeWarning</code>. Na análise nodal, uma curva assim pode ficar acima da curva
+  de pressão requerida até a sua vazão máxima: o poço produz então essa vazão, e o ponto
+  de operação diz isso com <code>inflow_above_outflow</code>. A extensão de Harrison das curvas
+  para essas pressões é um trabalho não publicado, que segundo Lekia &amp; Evans (1990)
+  subestima as vazões; ela não está implementada.</li>
 <li><strong>Análise nodal</strong> (<code>rodlift.nodal</code>): encontra um único ponto de operação. Em um poço
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
@@ -3816,7 +3818,7 @@ resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:</p
 <td><code>NodalResult</code></td>
 <td><code>inflow_above_outflow</code>, <code>outflow_undefined</code>, <code>discontinuous</code></td>
 <td><code>rate</code>, <code>pressure</code></td>
-<td><code>last_rate</code>, a vazão em que a busca terminou</td>
+<td><code>last_rate</code>, a vazão em que a busca terminou (NaN para uma curva de pressão requerida sem valor em nenhuma vazão)</td>
 </tr>
 <tr>
 <td><code>RodPumpOperatingPoint</code></td>
@@ -3867,11 +3869,11 @@ vazão na qual o seu perfil não chega ao fundo do poço.</p>
 </tr>
 <tr>
 <td><code>inflow_above_outflow</code></td>
-<td>A curva de influxo fica acima da curva de pressão requerida em todas as vazões, até a vazão máxima do influxo</td>
+<td>A curva de influxo fica acima da curva de pressão requerida na vazão máxima do influxo, que o poço produz quando surge</td>
 </tr>
 <tr>
 <td><code>outflow_undefined</code></td>
-<td>A curva de pressão requerida termina ainda abaixo da curva de influxo</td>
+<td>A curva de pressão requerida termina ainda abaixo da curva de influxo, ou não tem valor em nenhuma vazão</td>
 </tr>
 <tr>
 <td><code>discontinuous</code></td>

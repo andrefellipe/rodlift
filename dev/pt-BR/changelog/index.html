@@ -2982,6 +2982,18 @@
   <code>CorrelationRangeWarning</code>, where it said nothing above 1.0; no number changes. A gas
   of gravity 1.2 is in that band below 33.4 °C. The tests of the root and the
   comparison with petropt now start at 1.022.</li>
+<li><strong><code>operating_point</code> finds the well that produces all that the reservoir gives</strong>
+  (#269). A well whose inflow curve was above its outflow curve from a low rate up to
+  the maximum rate, but below it at the first rate scanned, was <code>"no_flow"</code>, at a rate
+  of zero; it is now <code>"inflow_above_outflow"</code>, with the maximum rate in <code>last_rate</code>, as
+  it was already when the first rate scanned was in the higher part. The verdict no
+  longer depends on <code>points</code>. Such a curve is Standing's for a flow efficiency above 1,
+  which ends above zero pressure, or one of the user's. Where the curves meet at a rate
+  and the inflow curve is above the outflow curve again at the maximum rate, the
+  crossing is returned as before, and a <code>Diagnostic</code> of the result now names the second
+  stable state. An outflow curve that has a value at no rate is <code>"outflow_undefined"</code>,
+  with <code>last_rate</code> NaN, where it was <code>"no_flow"</code>: nothing was computed. The <em>Returns</em>
+  section of <code>operating_point</code> now says what the code returns.</li>
 </ul>
 <h2 id="070-2026-12-10"><a href="https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0">0.7.0</a> - 2026-12-10<a class="headerlink" href="#070-2026-12-10" title="Permanent link">&para;</a></h2>
 <p>Theory, figures and public validation. Five theory pages, in English and Portuguese,
