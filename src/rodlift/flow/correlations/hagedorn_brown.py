@@ -14,7 +14,10 @@ The friction factor is read from the Moody diagram at the two-phase Reynolds num
 ``f ρ_n² v_m² / (2 g_c ρ_s d)`` [HagedornBrown1965]_: its Eqs. 1, 8 and 12, which the
 paper writes for the liquid rate in B/D and the mass that goes with a barrel of liquid.
 The acceleration term is computed from the kinetic-energy group
-``E_k = ρ_s v_m v_sg / (g_c p)`` [BrillMukherjee1999]_.
+``E_k = ρ_s v_m v_sg / (g_c p)``, with the slip density ([BrillMukherjee1999]_, Eqs. 4.8
+and 4.9). :func:`hagedorn_brown_modified` takes the group of Duns & Ros instead,
+``E_k = ρ_n v_m v_sg / (g_c p)`` with the no-slip density ([BrillMukherjee1999]_,
+Eq. 4.53).
 
 The chart curves are tabulated and interpolated linearly (``CN_L`` log-log, ``H_L/ψ``
 against the logarithm of its abscissa, ``ψ`` linear); outside the charts the end values
@@ -191,7 +194,9 @@ def _hagedorn_brown(s: FieldState, *, modified: bool) -> FieldGradient:
     f = moody_friction_factor(re, s.ed)
     friction = f * rho_n**2 * s.vm**2 / (2.0 * GC * rho_s * s.d * 144.0)
 
-    ek = rho_s * s.vm * s.vsg / (GC * s.p * 144.0)
+    # The original: Eq. 4.9 of Brill & Mukherjee, with the slip density. The modified method:
+    # the term of Duns & Ros, with the no-slip density (their Eq. 4.53 and p. 30).
+    ek = (rho_n if modified else rho_s) * s.vm * s.vsg / (GC * s.p * 144.0)
     _, accel, capped = kinetic_acceleration(elevation, friction, ek)
     return FieldGradient(friction, elevation, accel, hl, FlowRegime.UNKNOWN, capped)
 
@@ -202,9 +207,15 @@ def hagedorn_brown(state: FlowState) -> GradientResult:
 
     Holdup from the three published charts (it can fall below the no-slip holdup, a
     known weakness of the original method; it is limited to 1). Friction from the Moody
-    friction factor at the two-phase Reynolds number, acceleration from ``E_k``
-    (capped at 0.95 near critical flow, which the result reports as
+    friction factor at the two-phase Reynolds number, acceleration from ``E_k`` with the
+    slip density (capped at 0.95 near critical flow, which the result reports as
     ``critical_flow``). The correlation identifies no flow regime.
+
+    That term "was not used by Hagedorn and Brown to analyze their data and is known to
+    overpredict acceleration" ([BrillMukherjee1999]_, p. 30). Where the gas moves fast,
+    as at the wellhead of a well with much gas or a low wellhead pressure, the slip
+    density can be many times the no-slip one, and this method then stops a traverse in
+    critical flow where :func:`hagedorn_brown_modified` marches on.
 
     Developed for vertical upward flow; for an inclined pipe only the elevation term
     uses the inclination. Single-phase states are delegated to
@@ -228,7 +239,7 @@ def hagedorn_brown(state: FlowState) -> GradientResult:
 
 @two_phase
 def hagedorn_brown_modified(state: FlowState) -> GradientResult:
-    """Hagedorn & Brown with the Brill & Beggs modifications [BrillBeggs1991]_.
+    """Hagedorn & Brown with the modifications of [BrillBeggs1991]_ and [BrillMukherjee1999]_.
 
     * Bubble flow, when the no-slip gas fraction ``λ_G`` is below
       ``L_B = 1.071 - 0.2218 v_m²/d`` (``v_m`` in ft/s, ``d`` in ft; ``L_B ≥ 0.13``), is
@@ -236,7 +247,14 @@ def hagedorn_brown_modified(state: FlowState) -> GradientResult:
       as :attr:`~rodlift.flow.FlowRegime.BUBBLE`.
     * Otherwise the chart holdup is not allowed below the no-slip holdup
       [BrillMukherjee1999]_ and the regime is reported as unknown.
+    * The acceleration term is that of Duns & Ros, ``E_k = ρ_n v_m v_sg / (g_c p)`` with
+      the no-slip density ([BrillMukherjee1999]_, Eq. 4.53), in the place of the term of
+      the original method: the fourth modification of [BrillMukherjee1999]_ (p. 30),
+      which says that the original term "was not used by Hagedorn and Brown to analyze
+      their data and is known to overpredict acceleration".
 
+    The third modification of that page, the method of Duns & Ros wherever it predicts
+    mist or transition flow, is not taken: the book gives it no physical justification.
     Otherwise identical to :func:`hagedorn_brown`.
 
     Warns
