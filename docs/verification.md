@@ -397,7 +397,7 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
 | Hagedorn & Brown chart abscissas, mixture viscosity, friction and acceleration terms; modified method | Brill & Mukherjee (1999); Example 4.2 |
 | Hagedorn & Brown CN_L chart and the rising limb of the Duns & Ros F6 chart (mean of the two reproductions, which agree within 1.3 % and 0.01–0.1 respectively); Duns & Ros F5 and F7 (the code matches Brill & Mukherjee; Brill & Beggs differ by 4–8 % at high N_L) | Brill & Mukherjee (1999), Figs. 4.3 and 4.9; Brill & Beggs (1991), ch. 3. Brill & Beggs' Hagedorn & Brown example reads CN_L about 4 % below its own chart |
 | Hagedorn & Brown: the four groups (Eq. 14), the abscissas of the three charts (pp. 479 and 482), the mixture viscosity (Eq. 8), and the elevation and friction terms of the gradient equation (Eqs. 1 and 2, with the Reynolds number of Eq. 12), whose printed constants rodlift gives within 0.1 %. For the pressure p_a of the holdup chart the paper says "atmospheric"; the 14.7 psia are those of Brill & Mukherjee's Example 4.2. The acceleration term is the kinetic-energy group of Brill & Mukherjee, where the paper has the change of v_m²/2g_c along an increment of depth; the book says that the paper did not use this term to analyse its data, and the modified method takes that of Duns & Ros (row *Acceleration term of Hagedorn & Brown*, below) | Hagedorn & Brown (1965), *J. Pet. Technol.* 17(4), 475–484 (`tests/flow/test_hagedorn_brown_charts.py`) |
-| Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84) | Brill & Mukherjee (1999); Example 4.4 |
+| Orkiszewski bubble/slug boundary, bubble-rise velocity (Eqs. 4.67–4.70) and liquid-distribution coefficients (Eqs. 4.72–4.78); modified method (Eqs. 4.80–4.84), and the slug density below the no-slip density that it replaces (p. 38) | Brill & Mukherjee (1999); Example 4.4 |
 | Aziz, Govier & Fogarasi flow-pattern map, holdup and friction (Eqs. 4.85–4.102) | Brill & Mukherjee (1999); Example 4.5 |
 | Chierici et al. slug flow (Eqs. 4.103–4.106) | Brill & Mukherjee (1999); Example 4.6 |
 | Beggs & Brill coefficients, friction ratio, the two modifications of Payne et al. (holdup factors, and the normalising friction factor at the roughness of the pipe); the revised flow-pattern map: its four limits, the inequalities of each pattern and the weights of the transition region | Brill & Mukherjee (1999), the map in Eqs. 4.110–4.113 and 4.118–4.119, the modifications on p. 43; Brill & Beggs (1991), pp. 3-58 to 3-61; Example 4.7 (holdup, friction factor and the two gradients) |
@@ -531,6 +531,18 @@ documentation. Notable cases:
   without bound), so that the gradient has no jump where the holdup vanishes; and it
   warns. In the transition region the segregated and the intermittent holdups are each
   taken as a fraction before the interpolation.
+- **Orkiszewski, a slug density outside its bounds.** The lower bounds of the method on
+  its distribution coefficient Γ (Brill & Mukherjee 1999, Eqs. 4.77 and 4.78) do not
+  keep the slug density between the no-slip density and the density of the liquid.
+  Between the density of the gas and the no-slip density `orkiszewski` is left as
+  published, and warns; `orkiszewski_modified` takes the no-slip density there, as
+  Brill & Mukherjee do (p. 38). Below the density of the gas rodlift holds the slug
+  density at it, and the friction, which is negative only there, at zero; above the
+  density of the liquid, which a large positive Γ gives with viscous liquids, at that
+  of the liquid. Brill & Mukherjee give no rule for either case (Orkiszewski's paper
+  was not read): both are rodlift's, and the method warns wherever one acts
+  ([Scope and limitations](scope.md), *Orkiszewski's slug
+  density below the no-slip density*).
 - **Mukherjee & Brill, stratified flow.** The paper writes a momentum balance for each
   of the two layers (Mukherjee & Brill 1985, Eqs. 15 and 16). Either gives the
   pressure gradient where the shear between the layers "is known or negligible", and

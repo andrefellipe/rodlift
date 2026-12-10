@@ -101,7 +101,7 @@ The correlations do not agree on that pressure, and it is worth knowing by how m
 the well at hand. The same traverse with four of them:
 
 ```python
-methods = ("hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski")
+methods = ("hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski_modified")
 profiles = {
     method: pressure_traverse(
         well, fluid, liquid_rate=300 / 86400, pressure=1.5e6, start="outlet",

@@ -46,6 +46,7 @@ from rodlift.flow import (
 from rodlift.flow import holdup as hu
 from rodlift.flow._field import to_field
 from rodlift.flow.correlations import hagedorn_brown as hb
+from rodlift.flow.correlations import orkiszewski as ork
 from rodlift.flow.correlations import pearson as pe
 from rodlift.flow.correlations import yocum as yo
 from rodlift.pvt import BlackOil
@@ -69,6 +70,9 @@ HB_SECONDARY: Final = "the chart of the secondary correction ends at an abscissa
 HB_HOLDUP_BELOW: Final = "the holdup chart starts at an abscissa of 2.3e-6"
 HB_HOLDUP_ABOVE: Final = "the holdup chart ends at an abscissa of 5.2e-3"
 HB_NO_SLIP: Final = "the holdup of the charts is below the no-slip holdup"
+ORK_NO_SLIP: Final = "the slug density is below the no-slip density"
+ORK_GAS: Final = "the slug density is below the density of the gas"
+ORK_LIQUID: Final = "the slug density is above the density of the liquid"
 
 TEXTS: Final = {
     "eaton": (hu._EATON_BELOW, hu._EATON_ABOVE),
@@ -83,6 +87,7 @@ TEXTS: Final = {
         hb._ABOVE_HOLDUP_CHART,
         hb._BELOW_NO_SLIP,
     ),
+    "orkiszewski": (ork._BELOW_NO_SLIP, ork._BELOW_GAS, ork._ABOVE_LIQUID),
 }
 """Every text that a holdup or a method of this module can say, whatever the state."""
 
@@ -204,6 +209,7 @@ def test_texts_are_those_of_the_modules() -> None:
         EATON_BELOW, EATON_ABOVE, HUGHMARK_BELOW, HUGHMARK_ABOVE, DUKLER_BELOW_RE,
         DUKLER_ABOVE_RE, DUKLER_BELOW_FRACTION, THOM_BELOW, THOM_ABOVE, YOCUM_BELOW,
         HB_VISCOSITY, HB_SECONDARY, HB_HOLDUP_BELOW, HB_HOLDUP_ABOVE, HB_NO_SLIP,
+        ORK_NO_SLIP, ORK_GAS, ORK_LIQUID,
     )  # fmt: skip
     texts = [text for group in TEXTS.values() for text in group]
     assert len(texts) == len(set(texts)) == len(looked_for) + 1  # and laminar slug flow
@@ -929,6 +935,8 @@ WELLS_MARCHED: Final[dict[CorrelationName, int]] = {
     "pearson": 200,
     "hagedorn_brown": 195,
     "hagedorn_brown_modified": 200,
+    "orkiszewski": 200,
+    "orkiszewski_modified": 200,
 }
 """Wells of the sample, of 200, that a method marches to the bottom: in the others the
 flow is critical at the wellhead for the method. The modified method takes the
@@ -943,6 +951,8 @@ WELLS_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
     "hagedorn_brown_modified": {
         HB_VISCOSITY: 23, HB_SECONDARY: 5, HB_HOLDUP_BELOW: 0, HB_HOLDUP_ABOVE: 0, HB_NO_SLIP: 0,
     },
+    "orkiszewski": {ORK_NO_SLIP: 101, ORK_GAS: 6, ORK_LIQUID: 0},
+    "orkiszewski_modified": {ORK_NO_SLIP: 0, ORK_GAS: 0, ORK_LIQUID: 0},
 }  # fmt: skip
 """Of the wells that a method marches, those that say each text."""
 
@@ -1009,3 +1019,40 @@ def test_bottomhole_pressure_of_the_original_hagedorn_brown_method_in_the_sample
     assert abs(int(fast.sum()) - 56) <= SLACK
     assert float(np.median(more[slow])) == pytest.approx(0.62, abs=0.05)
     assert float(np.median(more[fast])) == pytest.approx(0.014, abs=0.01)
+
+
+@pytest.mark.slow
+def test_bottomhole_pressure_of_the_original_orkiszewski_method_in_the_sample() -> None:
+    """What the slug density below the no-slip density takes from the bottomhole pressure.
+
+    Against the modified method, which takes the no-slip density there (Brill & Mukherjee
+    1999, p. 38). Above 10 ft/s the modified method has a distribution coefficient of its
+    own, so the two also differ a little in the wells where the original says nothing.
+    """
+    original = {place: (result, said) for place, result, said in _marched("wells", "orkiszewski")}
+    modified = {place: result for place, result, _ in _marched("wells", "orkiszewski_modified")}
+    assert sorted(original) == sorted(modified)
+    places = sorted(original)
+    more = np.array([original[p][0].end_pressure / modified[p].end_pressure - 1.0 for p in places])
+    below = np.array(
+        [any("the slug density is below" in t for t in original[p][1]) for p in places]
+    )
+    assert abs(int(below.sum()) - 102) <= SLACK
+    # Where it says so, the original is lower: by 3.3 % at the median and by 41 % at most.
+    assert float(np.median(more[below])) == pytest.approx(-0.033, abs=0.005)
+    for under, wells in ((-0.02, 65), (-0.10, 21)):
+        assert abs(int((more[below] < under).sum()) - wells) <= SLACK, under
+    lowest = int(np.argmin(more))
+    assert below[lowest]
+    assert float(more[lowest]) == pytest.approx(-0.408, abs=0.005)
+    place = places[lowest]
+    assert (original[place][0].end_pressure, modified[place].end_pressure) == pytest.approx(
+        (18.1e5, 30.6e5), rel=0.01
+    )
+    case = list(_wells())[place]
+    assert (case["liquid_rate"] * 86400.0, case["pipe"].sections[0].diameter) == pytest.approx(
+        (254.0, 0.076), abs=0.5
+    )
+    # Where it says nothing, the two agree at the median.
+    assert float(np.median(more[~below])) == pytest.approx(0.0, abs=1e-3)
+    assert float(np.abs(more[~below]).max()) == pytest.approx(0.043, abs=0.005)

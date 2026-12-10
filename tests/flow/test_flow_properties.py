@@ -50,3 +50,4 @@ def test_correlation_is_finite_and_physical(method: str, state: FlowState) -> No
             return  # documented: outside the method's domain
     assert all(math.isfinite(v) for v in (r.friction, r.elevation, r.acceleration))
     assert 0.0 <= r.holdup <= 1.0
+    assert r.friction >= 0.0  # the flow is in the direction of the pipe

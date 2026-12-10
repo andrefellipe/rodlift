@@ -22,6 +22,20 @@ All notable changes to this project are documented here. The format follows
   reference data, the discharge pressure moves by 0.011 % at most and the polished-rod
   load by 0.006 % of its largest value. `hagedorn_brown` keeps the term as published.
 
+### Fixed
+
+- **Orkiszewski says where its slug density is below the no-slip density** (#275).
+  The bounds of the method on its distribution coefficient do not keep the slug density
+  at or above the no-slip density, at any mixture velocity, and `orkiszewski` now says
+  so with a `CorrelationRangeWarning` that names `orkiszewski_modified`, which takes
+  the no-slip density there (Brill & Mukherjee 1999, p. 38). Below the density of the
+  gas, where rodlift holds the slug density at that of the gas and the friction at
+  zero, the warning says that too; above the density of the liquid, where both methods
+  hold it at that of the liquid, both warn. No number of the library changes. In a
+  sample of 200 wells `orkiszewski` warns in 102, where its bottomhole pressure is below
+  that of `orkiszewski_modified` by 3.3 % at the median and by 41 % at most. *Getting
+  started* now compares `orkiszewski_modified`.
+
 ## [0.7.0] - 2026-12-10
 
 Theory, figures and public validation. Five theory pages, in English and Portuguese,

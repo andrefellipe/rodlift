@@ -513,6 +513,27 @@ each one has been checked.
   holdup is 0.02 to 0.05 and that of the charts 0.40 to 0.66.
   `hagedorn_brown_modified` takes the term of Duns & Ros, with the no-slip density
   (Eq. 4.53), which is the fourth modification of the same page, and marches all 200.
+- **Orkiszewski's slug density below the no-slip density.** The lower bounds of the
+  method on its distribution coefficient Γ (Brill & Mukherjee 1999, Eqs. 4.77 and 4.78)
+  do not keep the slug density at or above the no-slip density: the liquid would travel
+  faster than the gas. Brill & Mukherjee (p. 38) say that Γ "can become too large a
+  negative number for high flow rates corresponding to large values of v_m", and replace
+  the slug density there with the no-slip density, and the friction with that of the
+  mixture without slip: that is `orkiszewski_modified`. It happens below 10 ft/s as
+  well, where the bound is `Γ ≥ −0.065 v_m`, as in an oil-continuous slug at 4.9 ft/s in
+  tubing of 3 in. `orkiszewski` keeps the method as published and says so with a
+  `CorrelationRangeWarning`: in 102 of the 200 wells of the sample above (51 %). In 6 of
+  them the slug density falls below the density of the gas as well. There it is held at
+  that of the gas, and the friction, which is negative only there, at zero, and the
+  method says that too. In the 102 wells the bottomhole pressure of `orkiszewski` is
+  below that of `orkiszewski_modified`: by 3.3 % at the median, by more than 10 % in 21
+  wells and by 41 % at most, 1.8 MPa against 3.1 MPa in a well of 254 m³/d in tubing of
+  3 in. Where the method says nothing the two agree at the median and differ by 4.3 %
+  at most, above 10 ft/s, where the modified method has its own equations for Γ. With
+  viscous liquids a large positive Γ can put the slug density above that of the liquid;
+  both methods then hold it at the density of the liquid, a holdup of 1, and say so
+  (none of the 200 wells meets it). Where `orkiszewski` warns, use
+  `orkiszewski_modified`.
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)

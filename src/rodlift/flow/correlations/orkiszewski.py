@@ -25,7 +25,7 @@ from typing import Final, Literal
 
 from rodlift._interp import interp1, interp2
 from rodlift._report import report
-from rodlift.exceptions import ConvergenceWarning
+from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
 from rodlift.flow._field import (
     G_FT,
     GC,
@@ -76,6 +76,21 @@ _C2: Final = (
 )
 _RATIO_TOL: Final = 0.01
 _MAX_ITER: Final = 20
+
+_BELOW_NO_SLIP: Final = (
+    "Orkiszewski: the slug density is below the no-slip density in this flow, so the "
+    "liquid would move faster than the gas; the method is kept as published, and "
+    "orkiszewski_modified takes the no-slip density there (Brill & Mukherjee 1999)"
+)
+_BELOW_GAS: Final = (
+    "Orkiszewski: the slug density is below the density of the gas in this flow; it is "
+    "held at that of the gas and the friction at zero where it would be negative, and "
+    "orkiszewski_modified takes the no-slip density there (Brill & Mukherjee 1999)"
+)
+_ABOVE_LIQUID: Final = (
+    "Orkiszewski: the slug density is above the density of the liquid in this flow, a "
+    "holdup above 1; it is held at that of the liquid"
+)
 
 
 def _bubble_rise_velocity(s: FieldState, extension: Literal["orkiszewski", "chierici"]) -> float:
@@ -188,7 +203,17 @@ def _slug(s: FieldState, *, modified: bool = False) -> FieldGradient:
         if gamma < gamma_min:
             gamma = gamma_min
             rho_s = rho0 + s.rho_l * gamma
-    # Physical bounds (the published lower bounds on Γ do not always ensure them).
+    # The published lower bounds on Γ do not keep the slug density between the no-slip
+    # density and that of the liquid. Below the no-slip density the modified method takes
+    # the no-slip one (below); the original says so, and is held at the density of the gas
+    # (and the friction at zero, which is negative only below it). Above the density of the
+    # liquid both are held at it.
+    if rho_s > s.rho_l:
+        report(_ABOVE_LIQUID, CorrelationRangeWarning)
+    elif not modified and rho_s < s.rho_g:
+        report(_BELOW_GAS, CorrelationRangeWarning)
+    elif not modified and rho_s < s.rho_ns:
+        report(_BELOW_NO_SLIP, CorrelationRangeWarning)
     rho_s = min(max(rho_s, s.rho_g), s.rho_l)
     hl = (rho_s - s.rho_g) / (s.rho_l - s.rho_g)
     elevation = rho_s * math.sin(s.theta) / 144.0
@@ -257,9 +282,23 @@ def orkiszewski(state: FlowState) -> GradientResult:
       Duns & Ros.
 
     The acceleration term is neglected except in mist flow. The holdup reported in slug
-    flow is the one equivalent to the slug mixture density; since Γ may be negative it
-    can be slightly below the no-slip holdup. Formulas as summarised by
+    flow is the one equivalent to the slug mixture density. Formulas as summarised by
     Brill & Mukherjee [BrillMukherjee1999]_.
+
+    The lower bounds on Γ (``Γ ≥ −0.065 v_m`` up to 10 ft/s, and
+    ``Γ ≥ −v_b/(v_m + v_b) (1 − ρ_s/ρ_L)`` above, evaluated once with the ``ρ_s`` of the
+    unbounded Γ) do not keep the slug density at or above the no-slip density, at any
+    mixture velocity. Below it the method is kept as published and warns;
+    :func:`orkiszewski_modified` takes the no-slip density there. Below the density of the
+    gas the slug density is held at it, and the friction, which is negative only there, at
+    zero. Above the density of the liquid, which a large positive Γ gives with viscous
+    liquids, the slug density is held at that of the liquid (a holdup of 1).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        Where the slug density is below the no-slip density, below the density of the gas
+        or above the density of the liquid, once for each.
 
     Raises
     ------
@@ -287,6 +326,12 @@ def orkiszewski_modified(state: FlowState) -> GradientResult:
       is used, with friction ``f ρ_n v_m²/(2d)`` and the no-slip Reynolds number.
 
     Units in the formulas: μ in cP, d in ft, v in ft/s.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        Where the slug density is above the density of the liquid; it is held at it, as
+        in :func:`orkiszewski`.
 
     Raises
     ------
