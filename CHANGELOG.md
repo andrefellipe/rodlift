@@ -6,6 +6,44 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+Theory, figures and public validation. Five theory pages, in English and Portuguese,
+state the equations that the library computes, and the guides draw their figures from
+their examples. Five methods are now checked against the publications themselves, the
+fluid properties beside McCain's Appendix B, and the library against four open-source
+packages; a mutation test measures which constants the tests hold. Those checks found
+the defects fixed here: a traverse that never returned, segments of no length, measured
+viscosities that gave NaN, and flows beyond the end of a chart with nothing said. A
+new page says why rodlift exists and how it stands beside other open-source tools.
+
+**Upgrading from 0.6.0.** No name of the API was removed or renamed; `rodlift.units`
+gains converters. One change moves numbers that every user sees:
+
+- **Every rod-pump result changes a little** (#159). The rod-fluid damping now changes
+  when a valve opens or closes, not from the next time step on. With the default time
+  step the peak polished-rod load moves by 0.02 % of the load range or less in 99 of
+  100 wells; with time steps much longer than the default the loads of a card move by
+  up to 2 % of their range.
+
+The other changes refuse or report what passed before without a word:
+
+- **Errors.** Measured viscosities that a method cannot use are refused with
+  `InvalidInputError` when the fluid is created, where they gave NaN or an oil that
+  thickens as it is heated: for `astm_d341` a point below 0.21 cSt and two points of
+  which the hotter is not the less viscous (#203, #213); for `singh` a point at or
+  below 0.135 cSt, and a point measured above 100 °F with more than the highest
+  viscosity of the equation there (#211).
+- **Warnings.** A `CorrelationRangeWarning`, with no change of number, for a flow beyond
+  the end of a chart in eight pressure-gradient methods and three holdup functions
+  (#201, #217), for Minami & Brill's holdup below the gas velocities of its data
+  (#218), for `astm_d341` beyond either end of its equation (#203, #212), and for a
+  `singh` point not measured at 100 °F (#211). Code that turns warnings into errors may
+  meet them.
+- **Traverses.** Every pipe section ends at a node at its end, with no segment of no
+  length (#197), and a traverse that cannot go on in the last sliver of a section ends
+  there with its status, where it did not return (#215).
+
 ### Added
 
 - **Converters for force, torque and rates** (#102). `rodlift.units` gains `lbf_to_n`
@@ -320,18 +358,10 @@ All notable changes to this project are documented here. The format follows
   how the operating point of a flowing well is searched and when a change of sign is
   not an intersection, and how the rate of a rod-pumped well is found at the pump
   intake, with the share of the barrel that slippage takes and the meaning of every
-  status. With this page the *Theory* group covers the library; the pages are in
-  English, and the Portuguese versions follow.
+  status. With this page the *Theory* group covers the library.
 - **The theory pages in Portuguese** (#92). The five pages of the *Theory* group have a
   Portuguese version, with the same sections, formulas and examples, and the menu of
   the Portuguese site no longer marks the group as English only.
-- **Theory page: inflow and nodal analysis** (#92). The inflow relationships as
-  equations (constant productivity index and Darcy's law, Vogel with Standing's flow
-  efficiency, Fetkovich, the composite curve with the slope of its last part, Wiggins),
-  how the operating point of a flowing well is searched and when a change of sign is
-  not an intersection, and how the rate of a rod-pumped well is found at the pump
-  intake, with the share of the barrel that slippage takes and the meaning of every
-  status. With this page the *Theory* group covers the library.
 - **What the tests would notice** (#98). A test that runs a correlation does not always
   look at its numbers. Every constant of the fluid properties and of the flow
   correlations, 3,165 numbers of equations and points of digitised charts, was changed
@@ -2309,7 +2339,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/andrefellipe/rodlift/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/andrefellipe/rodlift/compare/v0.3.1...v0.4.0
