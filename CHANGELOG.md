@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-09
+## [0.7.0] - 2026-12-10
 
 Theory, figures and public validation. Five theory pages, in English and Portuguese,
 state the equations that the library computes, and the guides draw their figures from
@@ -14,7 +14,8 @@ their examples. Five methods are now checked against the publications themselves
 fluid properties beside McCain's Appendix B, and the library against four open-source
 packages; a mutation test measures which constants the tests hold. Those checks found
 the defects fixed here: a traverse that never returned, segments of no length, measured
-viscosities that gave NaN, and flows beyond the end of a chart with nothing said.
+viscosities that gave NaN, and flows beyond the end of a chart with nothing said. A
+new page says why rodlift exists and how it stands beside other open-source tools.
 
 **Upgrading from 0.6.0.** No name of the API was removed or renamed; `rodlift.units`
 gains converters. One change moves numbers that every user sees:

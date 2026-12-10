@@ -16,7 +16,7 @@ identifiers:
     value: 10.5281/zenodo.24734404
     description: All versions (resolves to the latest release)
 version: 0.7.0
-date-released: "2026-12-09"
+date-released: "2026-12-10"
 keywords:
   - petroleum engineering
   - production engineering
