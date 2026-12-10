@@ -16,10 +16,12 @@ from rodlift.traverse import Pipe, PipeSection, pressure_traverse
 SECTION = PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.06)
 
 
-def solution(p_end: float, gradient: float = 1000.0, residual: float = 0.0) -> Any:
+def solution(
+    p_end: float, gradient: float = 1000.0, residual: float = 0.0, jump: float = 0.0
+) -> Any:
     """Stand-in for the solution of a segment."""
     parts = SimpleNamespace(friction=0.0, elevation=gradient, acceleration=0.0, total=gradient)
-    return SimpleNamespace(p_end=p_end, dp=-1.0, residual=residual, gradient=parts)
+    return SimpleNamespace(p_end=p_end, dp=-1.0, residual=residual, gradient=parts, jump=jump)
 
 
 class Marcher:
@@ -29,6 +31,7 @@ class Marcher:
 
     def __init__(self, gradient: float | None = 1000.0) -> None:
         self.gradient = gradient
+        self.work = march._Work()
 
     def at(self, p: float, t: float, sec: PipeSection) -> float:
         if self.gradient is None:
@@ -108,6 +111,27 @@ def test_error_estimate_of_a_step() -> None:
     first, second = solution(1100.0, 1050.0), solution(1030.0, 1150.0)
     linear = march._step_error((1000.0, 1200.0), whole, first, second, 8.0)
     assert linear == pytest.approx(30.0 / 3.0)
+
+
+def test_error_estimate_of_a_step_that_follows_a_jump() -> None:
+    """The whole step and its halves end at the jump: a third of the difference alone.
+
+    The gradients alternate between the two sides of the jump, and what the solvers left is
+    the jump again; neither is an error of a pressure that the jump itself sets.
+    """
+    whole = solution(1000.0, jump=200.0)
+    first = solution(1100.0, 1600.0, residual=90.0, jump=200.0)
+    second = solution(1030.0, 1000.0, residual=110.0, jump=200.0)
+    follows = march._step_error((1000.0, 1600.0), whole, first, second, 8.0)
+    assert follows == pytest.approx(30.0 / 3.0)
+    # One of the three with a solution: the step crosses the jump, and the jump counts.
+    for crossing in (
+        (solution(1000.0), first, second),
+        (whole, solution(1100.0, 1600.0, residual=90.0), second),
+        (whole, first, solution(1030.0, 1000.0, residual=110.0)),
+    ):
+        error = march._step_error((1000.0, 1600.0), *crossing, 8.0)
+        assert error > 30.0 / 3.0 + 90.0 + 110.0
 
 
 def adaptive(marcher: Any = None, tolerance: float = 1e-4, length: float = 100.0) -> Any:

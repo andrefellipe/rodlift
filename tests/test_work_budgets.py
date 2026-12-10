@@ -21,6 +21,7 @@ from typing import Any
 import pytest
 
 import rodlift.nodal
+import rodlift.traverse.march as march
 from rodlift import units
 from rodlift._typing import to_output
 from rodlift.exceptions import RodliftWarning
@@ -172,6 +173,60 @@ def test_traverse_states_on_arrays(
     assert oil.calls + liquid.calls <= BUDGETS["traverse_states_on_arrays"]
 
 
+# The wells of #268. Beggs & Brill: the pressure stays at the boundary between segregated
+# and intermittent flow from 68 to 337 m. Chierici et al.: from the wellhead down, as
+# tubing_outflow marches, it stays where the gradient of their slug flow jumps between
+# about 0.6 and 2.8 kPa/m, from 267 to 613 m. The third asks for an error of 1e-12 of the
+# pressure in each step.
+ALONG_A_JUMP: dict[str, tuple[Pipe, BlackOil, dict[str, Any]]] = {
+    "beggs_brill": (
+        Pipe.vertical_well(depth=400.0, diameter=0.0506),
+        BlackOil(api=21.4, gas_sg=0.71, gor=632.0),
+        {"liquid_rate": 17.1 / 86_400, "pressure": 1.84e6},
+    ),
+    "chierici": (
+        Pipe.vertical_well(depth=2000.0, diameter=0.062),
+        BlackOil(api=25.0, gas_sg=0.72, gor=1375.0, water_cut=0.16),
+        {"liquid_rate": 2.5 / 86_400, "pressure": 275e3, "start": "outlet", "method": "chierici"},
+    ),
+    "error_tolerance": (
+        Pipe.vertical_well(depth=300.0, diameter=0.062),
+        BlackOil(api=35.0, gas_sg=0.8, gor=80.0),
+        {
+            "liquid_rate": 300 / 86_400,
+            "pressure": 1.0e6,
+            "start": "outlet",
+            "error_tolerance": 1e-12,
+        },
+    ),
+}
+TEMPERATURES: dict[str, tuple[float, float]] = {
+    "beggs_brill": (398.0, 294.0), "chierici": (380.0, 297.0), "error_tolerance": (350.0, 300.0),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("case", sorted(ALONG_A_JUMP))
+def test_traverse_gradients_along_a_jump(monkeypatch: pytest.MonkeyPatch, case: str) -> None:
+    # The pressure gradient evaluated, not the iterations of the segments kept: a step is
+    # solved three times. The march with chosen steps took 125,000 evaluations and about 6 s
+    # in the first well, 950,000 and about a minute in the second, and 177,000 and 9 s in
+    # the third.
+    counter = _Counter(march._Marcher.gradient)
+
+    def gradient(self: Any, *args: Any) -> Any:  # a bound method
+        return counter(self, *args)
+
+    monkeypatch.setattr(march._Marcher, "gradient", gradient)
+    pipe, fluid, kw = ALONG_A_JUMP[case]
+    inlet, outlet = TEMPERATURES[case]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = pressure_traverse(pipe, fluid, inlet_temperature=inlet, outlet_temperature=outlet, **kw)
+    assert r.status == "ok"
+    print(f"traverse along a jump, {case}: {counter.calls} evaluations of the gradient")
+    assert counter.calls <= BUDGETS[f"jump_{case}"]
+
+
 def test_operating_point_outflow_evaluations() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
@@ -216,6 +271,9 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     "traverse_beggs_brill": 190,  # 150
     "traverse_duns_ros": 190,  # 151
     "traverse_states_on_arrays": 0,  # 0 of the 178 to 329 states
+    "jump_beggs_brill": 2_700,  # 2,173
+    "jump_chierici": 9_800,  # 7,854
+    "jump_error_tolerance": 30_500,  # 24,419
     "operating_point": 70,  # 56: 40 scanned rates and 16 bisection steps
     # 12 on the default grid, about 0.04 s each.
     "rod_pump_operating_point": 15,

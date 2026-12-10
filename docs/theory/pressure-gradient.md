@@ -189,10 +189,17 @@ substitution fails:
 4. A trial that did not reduce $|h|$ before there is a bracket is followed by the damped
    update $\Delta p \leftarrow \tfrac{1}{2}\left(g(\Delta p) + \Delta p\right)$.
 
-The segment is solved when $|h| \le 10^{-6}\,|\Delta p|$ (`tolerance`). If the bracket
-closes to that width while $|h|$ stays large, $g$ jumps across the solution, as it can
-where the flow regime changes inside the segment, and there is no pressure change that
-satisfies the equation: the segment is reported as `"not_converged"`.
+The segment is solved when $|h| \le 10^{-6}\,|\Delta p|$ (`tolerance`); when the
+traverse chooses its steps, to `error_tolerance` where that is smaller, down to
+$10^{-8}$. If the bracket closes to that width while $|h|$ stays large, $g$ jumps across
+the solution, as it can where the flow regime changes inside the segment, and there is
+no pressure change that satisfies the equation. The segment then ends where the pressure
+at its middle is that of the jump, and the jump of $h$ across the bracket, the jump of
+the gradient times the length of the segment, is the error that this can cause in its
+pressure change. With equal segments the segment is kept when that is within the error
+allowed, `error_tolerance` of the pressure, and the result says where such segments are
+in `diagnostics`; otherwise it is reported as `"not_converged"`. With chosen steps the
+error estimate of the step judges it.
 
 ### The steps
 
@@ -218,6 +225,16 @@ on a line: it is the size of a jump inside the step, wherever it lies, times a q
 of the step. It is there because a long step can settle on the far side of a regime
 change and agree with its halves all the same.
 
+Where the gradient on each side of a jump takes the pressure back across it, the
+pressure of the pipe stays at that of the jump, which moves along the pipe with the
+temperature and the elevation: in one well of 400 m, from 68 to 337 m along the boundary
+between the segregated and intermittent flow of Beggs and Brill. The whole step and its
+halves then all end at the jump, their gradients alternate between its two sides, and
+what the solver left of $|h|$ is the jump again: neither is an error of a pressure that
+the jump itself sets. The error of such a step is the first term alone, which measures
+how well the step follows the pressure of the jump, and the result says where in
+`diagnostics`.
+
 A step is accepted when $e \le \epsilon\,\min(p_0, p_{end})$, with $\epsilon$ =
 `error_tolerance` ($10^{-4}$ by default). The next step, and a step that is tried again,
 has the length
@@ -227,8 +244,16 @@ $$\Delta L_{new} = 0.9 \left(\frac{\epsilon\,p}{e}\right)^{1/3} \Delta L ,$$
 which grows by at most four times after an accepted step and shrinks to between a tenth
 and a half after a refused one. The first step of a pipe section is a sixteenth of its
 length, no step straddles two sections, and no step is shorter than $10^{-8}$ of the
-pipe. The steps shrink to centimetres at a change of flow regime and grow again after
-it.
+pipe. The steps shrink to centimetres where the pipe crosses a change of flow regime and
+grow again after it. `error_tolerance` is at least $10^{-12}$: below it the error of a
+step nears the rounding of the pressure in double precision.
+
+A traverse that chooses its steps evaluates the gradient at most 100,000 times and 1,000
+more for each section of the pipe; a step costs three solutions of a segment, of a few
+evaluations each. At that bound it marches the rest of the pipe in equal segments, of a
+sixteenth of a section at most, without an estimate of their error, and says so with a
+warning; the status is `"not_converged"` and `pressure_error` is NaN. In 5,643 random
+traverses with chosen steps over all the correlations the most was 11,654 evaluations.
 
 `segments=n` asks for equal segments instead, for nodes at fixed places.
 
@@ -243,7 +268,7 @@ then holds the part computed so far and a status other than `"ok"`:
 | `"below_atmospheric"` | the pressure would fall below atmospheric before the end |
 | `"critical_flow"` | the kinetic-energy group reached its cap |
 | `"out_of_correlation_domain"` | the correlation, or the fluid model, has no value at a state of the march |
-| `"not_converged"` | a segment, or the error estimate at the smallest step, did not meet its tolerance |
+| `"not_converged"` | a segment, or the error estimate at the smallest step, did not meet its tolerance; a jump inside an equal segment can cause more error than `error_tolerance` allows; or the traverse reached its bound of work |
 
 ### Accuracy
 
@@ -251,7 +276,10 @@ then holds the part computed so far and a status other than `"ok"`:
 estimate and not a bound: in 887 random wells over all the correlations, the error of
 the end pressure was 0.18 of it at the median and above it in two wells, by up to 18 %.
 With the default tolerance the end pressure of a 2,000 m well is typically within 1 to
-2 kPa of the converged value.
+2 kPa of the converged value. Where the pressure follows a jump the errors of the steps
+do not add up, since the jump sets the pressure again at each step, and the sum
+overstates the error: in the well of 400 m above it is 1,469 Pa, and the end pressure is
+32 Pa from that of a tolerance a thousand times smaller.
 
 That is the error of the numerical method. The error of the result against a measured
 pressure is that of the correlation and of the fluid properties, which is far larger,

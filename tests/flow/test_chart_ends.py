@@ -945,10 +945,14 @@ WELLS_MARCHED: Final[dict[CorrelationName, int]] = {
     "hagedorn_brown_modified": 200,
     "orkiszewski": 200,
     "orkiszewski_modified": 200,
+    "chierici": 200,
 }
 """Wells of the sample, of 200, that a method marches to the bottom: in the others the
 flow is critical at the wellhead for the method. The modified method takes the
-acceleration term of Duns & Ros (#270), with which none of them is critical."""
+acceleration term of Duns & Ros (#270), with which none of them is critical. Chierici
+et al. march them all; well 170, whose pressure stays where the gradient of the method
+jumps for 240 m, took 17,426 steps before the march followed such a jump in long steps
+(#268), and takes 100."""
 
 WELLS_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
     "pearson": {THOM_BELOW: 24, THOM_ABOVE: 0},
@@ -961,6 +965,7 @@ WELLS_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
     },
     "orkiszewski": {ORK_NO_SLIP: 105, ORK_GAS: 6, ORK_LIQUID: 0, ORK_SLOW: 38},
     "orkiszewski_modified": {ORK_NO_SLIP: 0, ORK_GAS: 0, ORK_LIQUID: 0, ORK_SLOW: 38},
+    "chierici": {CHI_SLOW: 39},
 }  # fmt: skip
 """Of the wells that a method marches, those that say each text."""
 

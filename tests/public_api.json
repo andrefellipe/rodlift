@@ -3347,7 +3347,8 @@
     "status:TraverseStatus",
     "pattern:tuple[FlowPattern, ...] | None",
     "pressure_error:float",
-    "start:Literal['inlet', 'outlet']"
+    "start:Literal['inlet', 'outlet']",
+    "diagnostics:tuple[Diagnostic, ...]"
    ],
    "init": [
     "distance:KEYWORD_ONLY:FloatArray",
@@ -3367,7 +3368,8 @@
     "status:KEYWORD_ONLY:TraverseStatus='ok'",
     "pattern:KEYWORD_ONLY:tuple[FlowPattern, ...] | None=None",
     "pressure_error:KEYWORD_ONLY:float=nan",
-    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'"
+    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'",
+    "diagnostics:KEYWORD_ONLY:tuple[Diagnostic, ...]=tuple"
    ],
    "members": {
     "complete": "property -> bool",
@@ -3517,7 +3519,8 @@
     "status:TraverseStatus",
     "pattern:tuple[FlowPattern, ...] | None",
     "pressure_error:float",
-    "start:Literal['inlet', 'outlet']"
+    "start:Literal['inlet', 'outlet']",
+    "diagnostics:tuple[Diagnostic, ...]"
    ],
    "init": [
     "distance:KEYWORD_ONLY:FloatArray",
@@ -3537,7 +3540,8 @@
     "status:KEYWORD_ONLY:TraverseStatus='ok'",
     "pattern:KEYWORD_ONLY:tuple[FlowPattern, ...] | None=None",
     "pressure_error:KEYWORD_ONLY:float=nan",
-    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'"
+    "start:KEYWORD_ONLY:Literal['inlet', 'outlet']='inlet'",
+    "diagnostics:KEYWORD_ONLY:tuple[Diagnostic, ...]=tuple"
    ],
    "members": {
     "complete": "property -> bool",
