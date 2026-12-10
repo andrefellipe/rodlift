@@ -86,7 +86,8 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 ## Making a change
 
 1. **Branch** from an up-to-date `main`, named after the kind of change:
-   `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>` or `ci/<short-name>`.
+   `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`, `test/<short-name>`,
+   `refactor/<short-name>` or `ci/<short-name>`.
 2. **Commit** with [Conventional Commits](https://www.conventionalcommits.org/):
    `feat: …`, `fix: …`, `docs: …`, `test: …`, `refactor: …`, `ci: …`, `chore: …`.
 3. **Keep pull requests focused**: one method or one fix per pull request. A defect that
@@ -94,7 +95,9 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 4. **Title the pull request** after the change and its sources, e.g.
    *"Plunger slippage (Patterson et al. 1998–2007, laminar gap flow)"* or
    *"Fix Mukhopadhyay downhill holdup exponent (Mukherjee, Beggs & Brill 1981)"*.
-   Pull requests are squash-merged, so the title becomes the commit message on `main`.
+   Pull requests are merged with a merge commit, so the title of the pull request and
+   every commit of the branch stay in the history of `main`: give each commit a message
+   that can be read on its own.
 5. **Add a line to `CHANGELOG.md`** under *Unreleased* (Added, Changed, Fixed or
    Breaking changes), written from a user's point of view.
 6. **Fill in the pull-request template**, including how you verified the change.
@@ -495,6 +498,18 @@ A maintainer reviews every pull request for correctness against the source, test
 documentation and style. Expect questions about the source and the tolerances: they
 are the heart of the review.
 
+- **Who merges.** Only a maintainer merges, and nothing reaches `main` in another way:
+  the branch is protected, and it takes a pull request with the `all-green` check
+  passed. This holds for the maintainer's own changes.
+- **How.** With a merge commit. The branch is not rebased or force-pushed once it is
+  under review: new commits are added, so that a reviewer sees what changed since the
+  last look. When `main` has moved, merge it into the branch.
+- **When.** rodlift has one maintainer, who reviews in the time available
+  ([SUPPORT.md](SUPPORT.md)). A pull request that is small, closes an agreed issue and
+  says how it was verified is reviewed first.
+- **Disagreement** is settled as [GOVERNANCE.md](GOVERNANCE.md) says: by the source and
+  the tests, and by the maintainer where no agreement is reached.
+
 ## Releases
 
 Releases are made by the maintainers, with a pull request and then a GitHub release.
@@ -557,3 +572,5 @@ git ignores.
 Ask questions in [Discussions](https://github.com/andrefellipe/rodlift/discussions),
 including when anything in this guide is unclear; improving it is a welcome contribution
 too. Report bugs in [Issues](https://github.com/andrefellipe/rodlift/issues).
+[SUPPORT.md](SUPPORT.md) says what to expect, and [GOVERNANCE.md](GOVERNANCE.md) how
+decisions are made.

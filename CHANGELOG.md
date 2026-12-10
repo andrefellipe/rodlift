@@ -350,6 +350,15 @@ All notable changes to this project are documented here. The format follows
   and why: the constants that the monograph rounds (Kartoatmodjo & Schmidt, 0.08 % at
   most), and the pseudo-critical pressure of a sour gas, which Example 2.5 reads for the
   gravity of the whole gas and rodlift mixes from its components (z = 0.795 for 0.788).
+- **Project policies** (#103). `SUPPORT.md` says where to ask, what helps and what to
+  expect from a project with one maintainer; `GOVERNANCE.md` says who decides and how.
+  *Scope and limitations* has a section *Supported versions*: Python 3.11 to 3.15 and
+  NumPy from 1.26, when a version is dropped, and that a minimum is raised only in a
+  minor release, listed under *Changed*. The contributing guide says how pull requests
+  are reviewed and merged (with a merge commit, not squashed, as has been the practice)
+  and adds `test/` and `refactor/` to the kinds of branch. The roadmap of the README
+  and of the home page points at the milestones. `CODE_OF_CONDUCT.md` holds the
+  Contributor Covenant 2.1 in full, with the e-mail address for reports.
 
 ### Internal
 

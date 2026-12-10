@@ -35,3 +35,8 @@ original publication — and composes them into higher-level models.
    (pump cards from measured surface cards) — available since 0.2.0
 6. Plunger slippage, inflow performance and nodal analysis, design checks for the rods
    and the pumping unit — available since 0.3.0
+
+What comes next is in the
+[milestones](https://github.com/andrefellipe/rodlift/milestones), one per release, and
+in the [roadmap issue](https://github.com/andrefellipe/rodlift/issues/119), which says
+what each release is for.
