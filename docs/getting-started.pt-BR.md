@@ -104,7 +104,7 @@ As correlações não concordam quanto a essa pressão, e vale a pena saber em q
 diferem para o poço em estudo. O mesmo perfil com quatro delas:
 
 ```python
-methods = ("hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski")
+methods = ("hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski_modified")
 profiles = {
     method: pressure_traverse(
         well, fluid, liquid_rate=300 / 86400, pressure=1.5e6, start="outlet",

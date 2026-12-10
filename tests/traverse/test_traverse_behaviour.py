@@ -729,8 +729,12 @@ def test_error_estimate_bounds_the_error_of_the_end_pressure(method: Correlation
     five times in this well, with jumps of the gradient of up to 3 kPa/m.
     """
     kw: dict[str, Any] = {"liquid_rate": 300.0 / 86400.0, "method": method, **FROM_WELLHEAD}
-    r = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
-    exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
+    with warnings.catch_warnings():
+        # Orkiszewski's slug density is below the no-slip density in most of this well,
+        # and it says so (tests/flow/test_group_b.py); here only the steps are looked at.
+        warnings.filterwarnings("ignore", "Orkiszewski: the slug density", CorrelationRangeWarning)
+        r = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
+        exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
     assert r.status == exact.status == "ok"
     assert exact.pressure_error < 100.0
     error = abs(r.end_pressure - exact.end_pressure)
@@ -903,12 +907,18 @@ def test_downward_traverse_with_a_method_for_wells_says_so_once(
     with pytest.warns(CorrelationRangeWarning) as record:
         r = _traverse(pipe=DOWNWARD, start="inlet", p=5.0e6, method=method, segments=segments)
     assert r.status == "ok"
-    assert len(record) == 1
-    assert str(record[0].message) == (
+    said = [w for w in record if "was developed for upward flow" in str(w.message)]
+    assert len(said) == 1
+    assert str(said[0].message) == (
         f"{method} was developed for upward flow in vertical wells and is used here "
         f"{OUTSIDE}, 45° to 90° from the horizontal in the direction of flow"
     )
-    assert record[0].filename == __file__
+    assert said[0].filename == __file__
+    # Orkiszewski also says where its slug density leaves its bounds, each text once.
+    others = [str(w.message) for w in record if w not in said]
+    assert len(others) == len(set(others))
+    assert all(text.startswith("Orkiszewski: the slug density") for text in others)
+    assert others == [] or method == "orkiszewski"
 
 
 @pytest.mark.parametrize("method", ["beggs_brill", "beggs_brill_palmer", "mukherjee_brill"])

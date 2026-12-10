@@ -511,6 +511,27 @@ mostra, método por método, como cada um foi conferido.
   Quanto mais lento o poço, maior a diferença: mediana de cerca de 60 % nos poços com
   menos de 20 m³/d (como em coluna de 2⅞ pol.) e de 2 % nos de mais de 150 m³/d. Nas
   vazões do bombeio mecânico, use o `hagedorn_brown_modified`.
+- **A massa específica da golfada de Orkiszewski abaixo da sem escorregamento.** Os
+  limites inferiores do método para o seu coeficiente de distribuição Γ (Brill &
+  Mukherjee 1999, Eqs. 4.77 e 4.78) não mantêm a massa específica da golfada igual ou
+  acima da sem escorregamento: o líquido andaria mais depressa que o gás. Brill &
+  Mukherjee (p. 38) dizem que Γ "can become too large a negative number for high flow
+  rates corresponding to large values of v_m", e substituem ali a massa específica da
+  golfada pela sem escorregamento, e o atrito pelo da mistura sem escorregamento: é o
+  `orkiszewski_modified`. Isso acontece também abaixo de 10 ft/s, onde o limite é
+  `Γ ≥ −0,065 v_m`, como numa golfada com óleo contínuo a 4,9 ft/s em coluna de 3 pol.
+  O `orkiszewski` mantém o método como foi publicado e avisa, com um
+  `CorrelationRangeWarning`: em 102 dos 200 poços da amostra acima (51 %). Em 6 deles a
+  massa específica da golfada fica também abaixo da do gás. Ali ela é mantida na do
+  gás, e o atrito, que só ali é negativo, em zero, e o método também avisa isso. Nos
+  102 poços a pressão de fundo do `orkiszewski` fica abaixo da do
+  `orkiszewski_modified`: 3,3 % na mediana, mais de 10 % em 21 poços e no máximo 41 %,
+  1,8 MPa contra 3,1 MPa em um poço de 254 m³/d com coluna de 3 pol. Onde o método não
+  avisa, os dois concordam na mediana e diferem em no máximo 4,3 %, acima de 10 ft/s,
+  onde o método modificado tem as suas próprias equações para Γ. Com líquidos viscosos
+  um Γ positivo grande pode pôr a massa específica da golfada acima da do líquido; os
+  dois métodos a mantêm então na do líquido, um holdup de 1, e avisam (nenhum dos 200
+  poços chega a isso). Onde o `orkiszewski` avisa, use o `orkiszewski_modified`.
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &
