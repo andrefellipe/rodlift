@@ -38,8 +38,8 @@ its gas, moved by the kinematics of the unit, in the fluid and the flow of its w
 
 rodlift is that model and its chain, as a library:
 
-- each method **as published**, with its source cited in the code, and every departure
-  from a source stated ([Verification status](verification.md));
+- each method **as published**, with its source cited in the code and the known
+  departures from a source stated ([Verification status](verification.md));
 - **checked** against the worked examples of the publications, against a separately
   maintained reference implementation, against other open-source packages where they
   have the same method, and against physical identities ([Validation](validation.md));
@@ -188,14 +188,20 @@ Each choice has a cost, which is named with it.
 - **Arrays where a method is one formula, one state at a time where it branches.** Fluid
   properties take arrays. A pressure-gradient correlation, which may have to choose a
   flow pattern, evaluates one state. A traverse asks for the fluid at one state
-  thousands of times, so one state has a second path, which returns the numbers of the
-  path on arrays to the last bit, and the tests guard the speed by counting the work,
-  not by timing it.
-- **A calculation that fails returns a result.** An input that cannot describe a well
-  raises an error. A value outside the range of a correlation gets a warning, and is not
-  clipped in silence. A calculation that ran and did not succeed returns what it
-  reached, with a `status` that says why and NaN where a number would have no meaning
-  ([Results that did not succeed](scope.md#results-that-did-not-succeed)).
+  thousands of times, so one state has a second path. That is two paths to keep the
+  same: the tests hold the second to the numbers of the first for that state alone, bit
+  for bit, and they guard the speed by counting the work, not by timing it.
+- **A calculation that fails returns a result.** The rules are three. An input that
+  cannot describe a well raises an error. A value outside the coded range of a
+  correlation gets a warning and is not clipped in silence. A calculation that ran and
+  did not succeed returns what it reached, with a `status` that says why and NaN where
+  a number would have no meaning
+  ([Results that did not succeed](scope.md#results-that-did-not-succeed)). The cost is
+  that the caller has to read the status and the warnings. The rules are not kept
+  everywhere yet: many correlations have no range check
+  ([Scope and limitations](scope.md#fluid-properties)), and the functions of a single
+  correlation check less of their input than the fluid model and the calculations of a
+  well do.
 - **As published, with the departures named.** Where an original method and a later
   form of it are both in use, both are there under their own names (`beggs_brill` and
   `beggs_brill_palmer`, `hagedorn_brown` and `hagedorn_brown_modified`). Where rodlift
@@ -219,6 +225,12 @@ Each choice has a cost, which is named with it.
   reproduces it, or the reference implementation alone
   ([Evidence by method](verification.md#evidence-by-method),
   [Open items](verification.md#open-items)).
+- **Its known defects are open issues.** Before 0.7.0 the whole library was reviewed
+  again, with AI assistance: what the methods return over random inputs and at their
+  limits, the numerical methods, the checks of the inputs and the documentation. It
+  was not a second check of the methods against their sources. The defects that it
+  found are in the [issues](https://github.com/andrefellipe/rodlift/issues), and 0.7.0
+  does not fix them.
 - **Use in research.** We know of no publication that has used rodlift yet. Every
   release is archived with a DOI ([How to cite](citing.md)). If you use rodlift in a
   paper, a thesis or a course, please tell us in the

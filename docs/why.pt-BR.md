@@ -42,8 +42,8 @@ unidade, no fluido e no escoamento do seu poço.
 
 O rodlift é esse modelo e a sua cadeia, na forma de uma biblioteca:
 
-- cada método **como foi publicado**, com a fonte citada no código, e todo afastamento
-  de uma fonte declarado ([situação da verificação](verification.md));
+- cada método **como foi publicado**, com a fonte citada no código e os afastamentos
+  conhecidos de uma fonte declarados ([situação da verificação](verification.md));
 - **conferido** com os exemplos resolvidos das publicações, com uma implementação de
   referência mantida à parte, com outros pacotes de código aberto onde eles têm o mesmo
   método, e com identidades físicas ([Validação](validation.md));
@@ -198,13 +198,20 @@ Cada escolha tem um custo, que é dito com ela.
   propriedades de fluidos recebem arrays. Uma correlação de gradiente de pressão, que
   pode ter de escolher um padrão de escoamento, avalia um estado. Um perfil de pressão
   pede o fluido em um estado milhares de vezes, e por isso um estado tem um segundo
-  caminho, que devolve os números do caminho com arrays até o último bit, e os testes
-  guardam a velocidade contando o trabalho, não medindo o tempo.
-- **Um cálculo que falha devolve um resultado.** Uma entrada que não pode descrever um
-  poço gera um erro. Um valor fora da faixa de uma correlação recebe um aviso, e não é
-  cortado em silêncio. Um cálculo que foi executado e não teve êxito devolve o que
-  alcançou, com um `status` que diz por quê e NaN onde um número não teria significado
-  ([Resultados sem êxito](scope.md#resultados-sem-exito)).
+  caminho. São dois caminhos a manter iguais: os testes prendem o segundo aos números
+  do primeiro para aquele estado sozinho, bit a bit, e guardam a velocidade contando o
+  trabalho, não medindo o tempo.
+- **Um cálculo que falha devolve um resultado.** As regras são três. Uma entrada que
+  não pode descrever um poço gera um erro. Um valor fora da faixa programada de uma
+  correlação recebe um aviso e não é cortado em silêncio. Um cálculo que foi executado
+  e não teve êxito devolve o que alcançou, com um `status` que diz por quê e NaN onde
+  um número não teria significado
+  ([Resultados sem êxito](scope.md#resultados-sem-exito)). O custo é que quem chama
+  tem de ler o status e os avisos. As regras ainda não valem em todo lugar: muitas
+  correlações não têm verificação de faixa
+  ([Escopo e limitações](scope.md#propriedades-de-fluidos)), e as funções de uma só
+  correlação conferem menos das suas entradas do que o modelo de fluido e os cálculos
+  de um poço.
 - **Como publicado, com os afastamentos declarados.** Onde um método original e uma
   forma posterior dele estão ambos em uso, os dois estão lá com os seus próprios nomes
   (`beggs_brill` e `beggs_brill_palmer`, `hagedorn_brown` e `hagedorn_brown_modified`).
@@ -228,6 +235,13 @@ Cada escolha tem um custo, que é dito com ela.
   que a reproduz, ou só a implementação de referência
   ([Evidence by method](verification.md#evidence-by-method),
   [Open items](verification.md#open-items)).
+- **Os defeitos conhecidos são issues abertas.** Antes da versão 0.7.0 a biblioteca
+  inteira foi revisada de novo, com assistência de IA: o que os métodos devolvem com
+  entradas aleatórias e nos seus limites, os métodos numéricos, a verificação das
+  entradas e a documentação. Não foi uma segunda conferência dos métodos com as suas
+  fontes. Os defeitos encontrados estão nas
+  [issues](https://github.com/andrefellipe/rodlift/issues), e a versão 0.7.0 não os
+  corrige.
 - **Uso em pesquisa.** Não conhecemos nenhuma publicação que tenha usado o rodlift até
   agora. Toda versão é arquivada com um DOI ([Como citar](citing.md)). Se você usar o
   rodlift em um artigo, em uma tese ou em um curso, conte-nos nas
