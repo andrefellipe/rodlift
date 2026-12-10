@@ -22,6 +22,7 @@ every run.
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Sequence
 
 import numpy as np
@@ -81,12 +82,14 @@ def test_the_z_factor_is_the_root_of_the_equation_of_the_book() -> None:
     Over the range that the book gives first, "0.2 ≤ ppr < 30 for 1.0 < Tpr ≤ 3.0": with
     the pseudo-reduced density of Eq. B-11 for the z-factor of rodlift, Eq. B-10 gives
     that z-factor back. A constant of rodlift that was off by 1 % moves the root by far
-    more than the tolerance.
+    more than the tolerance. rodlift warns up to Tpr = 1.022, where z can jump between
+    neighbouring pressures; it is a root of the equation there too.
     """
     temperature, pressure = grid(
         np.linspace(1.01, 3.0, 40).tolist(), np.geomspace(0.2, 29.9, 60).tolist()
     )
-    z = gas.z_factor_dranchuk_abou_kassem(pressure, temperature)
+    with pytest.warns(CorrelationRangeWarning, match="three densities"):
+        z = gas.z_factor_dranchuk_abou_kassem(pressure, temperature)
     density = 0.27 * pressure / (z * temperature)  # Eq. B-11
     assert z == pytest.approx(z_of_the_book(density, temperature), rel=1e-9)
     assert float(np.max(density)) > 2.4  # the term with the exponential is at work
@@ -98,19 +101,28 @@ def test_the_z_factor_warns_outside_the_first_range_of_the_book() -> None:
     "The range of applicability is 0.2 ≤ ppr < 30 for 1.0 < Tpr ≤ 3.0 and ppr < 1.0 for
     0.7 < Tpr < 1.0". rodlift warns outside the first part, whatever the pressure: in the
     second part too, where the book has the equation apply. Its root is that of the
-    equation there as well. Below ppr = 0.2 rodlift does not warn: the equation tends to
-    the ideal gas.
+    equation there as well. From Tpr = 1.0 to 1.022 it warns too, with the reason: the
+    equation gives three densities at some pressures there. Below ppr = 0.2 rodlift does
+    not warn: the equation tends to the ideal gas.
     """
     inside = gas.z_factor_dranchuk_abou_kassem(
-        np.array([0.2, 29.9, 0.01]), np.array([1.01, 3.0, 2.0])
+        np.array([0.2, 29.9, 0.01]), np.array([1.023, 3.0, 2.0])
     )
-    assert inside == pytest.approx([0.9279, 1.8226, 0.9996], abs=1e-4)  # and no warning
+    assert inside == pytest.approx([0.9310, 1.8226, 0.9996], abs=1e-4)  # and no warning
 
-    for ppr, tpr in ((30.0, 2.0), (5.0, 3.01), (5.0, 1.0)):
+    for ppr, tpr in ((30.0, 2.0), (5.0, 3.01)):
         with pytest.warns(CorrelationRangeWarning, match="outside 1.0 < Tpr <= 3.0, Ppr < 30"):
             gas.z_factor_dranchuk_abou_kassem(ppr, tpr)
 
-    with pytest.warns(CorrelationRangeWarning, match="outside 1.0 < Tpr <= 3.0, Ppr < 30"):
+    # Up to Tpr = 1.022 the text gives the published range and the reason, once a state.
+    for ppr, tpr in ((0.2, 1.01), (5.0, 1.0), (30.0, 1.0)):
+        with warnings.catch_warnings(record=True) as said:
+            warnings.simplefilter("always")
+            gas.z_factor_dranchuk_abou_kassem(ppr, tpr)
+        assert [str(w.message) for w in said] == [gas._DAK_THREE_DENSITIES], (ppr, tpr)
+    assert "published range is 1.0 < Tpr <= 3.0, Ppr < 30" in gas._DAK_THREE_DENSITIES
+
+    with pytest.warns(CorrelationRangeWarning, match="three densities"):
         z = gas.z_factor_dranchuk_abou_kassem(0.1, 0.9)  # in the second part of the range
     density, temperature = np.array(0.27 * 0.1 / (z * 0.9)), np.array(0.9)
     assert z == pytest.approx(float(z_of_the_book(density, temperature)), rel=1e-9)

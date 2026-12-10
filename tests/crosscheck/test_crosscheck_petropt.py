@@ -81,13 +81,15 @@ def test_solution_gor_of_standing(
 @settings(max_examples=200, deadline=None)
 @given(
     ppr=_log_uniform(0.01, 30.0).filter(lambda value: value < 30.0),
-    tpr=st.floats(1.05, 3.0, exclude_min=True),
+    tpr=st.floats(1.022, 3.0, exclude_min=True),
 )
 @example(ppr=2.0, tpr=1.5)
 @example(ppr=1.5, tpr=1.0501)
+@example(ppr=1.097, tpr=1.0221)  # where z changes fastest, on the isotherm nearest 1.022
 @example(ppr=29.9, tpr=3.0)
 def test_z_factor_of_dranchuk_and_abou_kassem(ppr: float, tpr: float) -> None:
     # One equation of state and two ways to its root: petropt steps in the reduced density
     # by Newton's method, from that of an ideal gas, until a step is shorter than 1e-12.
+    # From Tpr = 1.022 up, where rodlift does not warn, the equation has one root.
     theirs = correlations.dranchuk_z_factor(ppr, tpr)
     assert gas.z_factor_dranchuk_abou_kassem(ppr, tpr) == pytest.approx(theirs, rel=1e-9)

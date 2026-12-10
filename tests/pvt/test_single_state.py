@@ -621,7 +621,7 @@ def test_chart_of_two_variables_at_a_point(
 @settings(max_examples=400, deadline=None)
 @given(
     pr=st.one_of(st.floats(1e-3, 35.0), st.floats(0.2, 15.0)),
-    tr=st.one_of(st.floats(0.7, 3.5), st.floats(1.05, 3.0)),
+    tr=st.one_of(st.floats(0.7, 3.5), st.floats(1.022, 3.0)),
 )
 def test_z_factor_of_one_state_is_that_of_the_arrays(pr: float, tr: float) -> None:
     values, error, said = outcome(gas.z_factor_dranchuk_abou_kassem, pr, tr)
@@ -633,7 +633,10 @@ def test_z_factor_of_one_state_is_that_of_the_arrays(pr: float, tr: float) -> No
         assert reported
     else:
         assert not reported
-        assert solved == (values[0], tr <= 1.0 or tr > 3.0 or pr >= 30.0)
+        # And it says where the arrays warn of the range.
+        ranged = CorrelationRangeWarning in [category for category, *_ in said]
+        assert solved == (values[0], ranged)
+        assert ranged is (tr <= gas._DAK_SINGLE_VALUED or tr > 3.0 or pr >= 30.0)
 
 
 @pytest.mark.parametrize(("pr", "tr"), [(0.0, 1.5), (-1.0, 1.5), (2.0, 0.0), (math.nan, 1.5)])
