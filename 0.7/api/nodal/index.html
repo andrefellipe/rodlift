@@ -1,0 +1,4710 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python.">
+      
+      
+      
+        <link rel="canonical" href="https://rodlift.andrefellipelabs.com/0.7/api/nodal/">
+      
+      
+        <link rel="prev" href="../inflow/">
+      
+      
+        <link rel="next" href="../units/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../pt-BR/api/nodal/" hreflang="pt-BR">
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Nodal analysis - rodlift</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="https://unpkg.com/katex@0.16.47/dist/katex.min.css" integrity="sha384-nH0MfJ44wi1dd7w6jinlyBgljjS8EJAh2JBoRad8a3VDw2K69vfaaqm4WnR+gXtA" crossorigin="anonymous">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#rodliftnodal" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="rodlift" class="md-header__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            rodlift
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Nodal analysis
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../pt-BR/api/nodal/" hreflang="pt-BR" class="md-select__link">
+              Português (Brasil)
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/andrefellipe/rodlift" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="rodlift" class="md-nav__button md-logo" aria-label="rodlift" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    rodlift
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/andrefellipe/rodlift" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    andrefellipe/rodlift
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../why/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why rodlift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../well-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designing a rod-pumped well
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../scope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theory
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Theory
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/fluid-properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fluid properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/pressure-gradient/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pressure gradient and traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/rod-pump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod string and pump
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/pumping-unit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pumping unit and torque
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/inflow-and-nodal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow and nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_1" id="__nav_8_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fluid properties
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Fluid properties
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../black_oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Black-oil model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../oil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Water
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../liquid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid mixture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_2" id="__nav_8_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiphase flow
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Multiphase flow
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow (overview)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_single_phase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single-phase flow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_holdup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Liquid holdup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow patterns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_friction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Friction factors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_oil_water/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oil-water slip
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_3" id="__nav_8_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow correlations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flow correlations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview and registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_beggs_brill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beggs & Brill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_hagedorn_brown/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hagedorn & Brown
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_duns_ros/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duns & Ros
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_orkiszewski/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orkiszewski
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_aziz_govier_fogarasi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Aziz, Govier & Fogarasi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_chierici/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chierici et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_mukherjee_brill/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mukherjee & Brill
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_hasan_kabir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hasan & Kabir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_poettmann_carpenter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Poettmann & Carpenter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_pearson/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Griffith et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_dukler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dukler et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_eaton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Eaton et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_lockhart_martinelli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lockhart & Martinelli
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_oliemans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Oliemans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_olujic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Olujić
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_guzhov/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guzhov et al.
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow_correlations_yocum/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Yocum
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_4" id="__nav_8_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Traverse
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Traverse
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traverse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traverse_march/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pressure traverse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traverse_geometry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pipe geometry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traverse_temperature/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Temperature profiles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../traverse_mixture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mixtures of streams
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_5" id="__nav_8_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rod pump
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Rod pump
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_simulate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System description
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Well and options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_kinematics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unit kinematics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_torque/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Torque and counterbalance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_diagnose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Diagnosis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_slippage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plunger slippage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_intake/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pump intake
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_annulus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Annulus pressures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rodpump_damping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Damping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../inflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inflow performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodal analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.nodal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nodal
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nodal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NodalResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NodalResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RodPumpOperatingPoint
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="RodPumpOperatingPoint">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.tubing_outflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tubing_outflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operating_point
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.rod_pump_operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_operating_point
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../units/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Units
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exceptions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Warnings and errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verification status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How to cite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift.nodal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        nodal
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="nodal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NodalResult
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NodalResult">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.NodalResult.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RodPumpOperatingPoint
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="RodPumpOperatingPoint">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.ok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ok
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        raise_for_status
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.tubing_outflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        tubing_outflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operating_point
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.nodal.rod_pump_operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_operating_point
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="rodliftnodal"><code>rodlift.nodal</code><a class="headerlink" href="#rodliftnodal" title="Permanent link">&para;</a></h1>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h2 id="rodlift.nodal" class="doc doc-heading">
+            <span class="doc doc-object-name doc-module-name">rodlift.nodal</span>
+
+
+<a href="#rodlift.nodal" class="headerlink" title="Permanent link">&para;</a></h2>
+
+    <div class="doc doc-contents first">
+
+        <p>Nodal (systems) analysis: the rate at which the reservoir and the well work together.</p>
+<p>The production system is split at a node, here the bottom of the well (flowing wells) or
+the pump intake (rod-pumped wells). Upstream of the node the reservoir delivers the rate
+given by its inflow performance relationship; downstream the well needs a certain
+pressure at the node to carry a rate to the surface. The operating point is where the
+two agree <a href="#ref-rodlift.nodal-Mach1979">[Mach1979]</a> <a href="#ref-rodlift.nodal-Brown1985">[Brown1985]</a>; Takacs <a href="#ref-rodlift.nodal-Takacs2015">[Takacs2015]</a> §2.5 and §5.3 describes the same
+procedure for flowing and rod-pumped wells.</p>
+<ul>
+<li>:func:<code>operating_point</code> — intersection of an inflow relationship with any outflow curve
+  <code>p_node(q)</code>; :func:<code>tubing_outflow</code> builds that curve for a flowing well from a
+  pressure traverse down the tubing.</li>
+<li>:func:<code>rod_pump_operating_point</code> — the rate of a rod-pumped well: the pump intake
+  pressure at which the liquid the pump delivers (from :func:<code>rodlift.rodpump.simulate</code>,
+  less plunger slippage) equals what the reservoir supplies, with the node at the pump
+  intake as in Schmidt &amp; Doty <a href="#ref-rodlift.nodal-Schmidt1989">[Schmidt1989]</a>. The liquid that slips past the plunger
+  fills part of the barrel in place of fluid from the well, so the slippage comes off
+  the volume that the pump takes in (Takacs, Eq. 4.91).</li>
+</ul>
+
+
+<details class="references" open>
+  <summary>References</summary>
+  <ul>
+<li><a id="ref-rodlift.nodal-Mach1979"></a><strong>[Mach1979]</strong> Mach, J., Proaño, E., Brown, K.E. (1979). "A nodal approach for applying
+   systems analysis to the flowing and artificial lift oil or gas well." Paper SPE 8025.</li>
+<li><a id="ref-rodlift.nodal-Brown1985"></a><strong>[Brown1985]</strong> Brown, K.E., Lea, J.F. (1985). "Nodal systems analysis of oil and gas
+   wells." <em>J. Pet. Technol.</em>, 37(10), 1751-1763.</li>
+<li><a id="ref-rodlift.nodal-Schmidt1989"></a><strong>[Schmidt1989]</strong> Schmidt, Z., Doty, D.R. (1989). "System analysis for sucker-rod
+   pumping." <em>SPE Production Engineering</em>, 4(2), 125-130.</li>
+<li><a id="ref-rodlift.nodal-Takacs2015"></a><strong>[Takacs2015]</strong> Takacs, G. (2015). <em>Sucker-Rod Pumping Handbook</em>. Gulf Professional
+   Publishing, Waltham, MA.</li>
+</ul>
+</details>
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Classes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="NodalResult
+
+
+  
+      dataclass
+   (rodlift.nodal.NodalResult)" href="#rodlift.nodal.NodalResult">NodalResult</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Operating point of a flowing well.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="RodPumpOperatingPoint
+
+
+  
+      dataclass
+   (rodlift.nodal.RodPumpOperatingPoint)" href="#rodlift.nodal.RodPumpOperatingPoint">RodPumpOperatingPoint</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Operating point of a rod-pumped well.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+<p><span class="doc-section-title">Functions:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="tubing_outflow (rodlift.nodal.tubing_outflow)" href="#rodlift.nodal.tubing_outflow">tubing_outflow</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Outflow curve of a flowing well: bottomhole pressure needed for a liquid rate.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="operating_point (rodlift.nodal.operating_point)" href="#rodlift.nodal.operating_point">operating_point</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Rate at which the inflow and outflow curves intersect.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="rod_pump_operating_point (rodlift.nodal.rod_pump_operating_point)" href="#rodlift.nodal.rod_pump_operating_point">rod_pump_operating_point</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Rate and pump intake pressure at which a rod pump matches the well's inflow.</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.nodal.NodalResult" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">NodalResult</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.nodal.NodalResult" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">NodalResult</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">NodalStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
+    <span class="n">last_rate</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">diagnostics</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
+
+
+
+        <p>Operating point of a flowing well.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.NodalResult.rate">rate</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank liquid rate at which the well produces, m³/s: 0 if the well does not
+flow, and NaN if the curves were not found to meet (see <code>status</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.NodalResult.pressure">pressure</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pressure at the node (flowing bottomhole pressure), Pa: the pressure of the
+inflow curve at <code>rate</code>; the reservoir pressure if the well does not flow, and
+NaN if the curves were not found to meet.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.NodalResult.status">status</span></code></td>
+            <td>
+                  <code><span title="rodlift.nodal.NodalStatus">NodalStatus</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"ok"</code> if the inflow and outflow curves meet at <code>rate</code>, and <code>"no_flow"</code> if
+the outflow curve lies above the inflow curve at every rate (<code>rate</code> is 0).
+Otherwise no intersection of the curves was found, <code>rate</code> and <code>pressure</code> are
+NaN, and <code>last_rate</code> is where the search ended:</p>
+<ul>
+<li><code>"inflow_above_outflow"</code>: the inflow curve lies above the outflow curve at
+  every scanned rate, up to the maximum inflow rate (<code>last_rate</code>);</li>
+<li><code>"outflow_undefined"</code>: the outflow curve stops (NaN) while still below the
+  inflow curve; <code>last_rate</code> is the highest rate at which it could be computed;</li>
+<li><code>"discontinuous"</code>: one curve jumps past the other at <code>last_rate</code> (for
+  example at a flow-regime boundary of the outflow curve), so they pass each
+  other without meeting.</li>
+</ul>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.NodalResult.last_rate">last_rate</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rate at which the search ended, m³/s: <code>rate</code> when the curves meet or the well
+does not flow, and what <code>status</code> says otherwise. The pressure of the inflow
+curve there is <code>inflow.pressure(last_rate)</code>. NaN for a result built without
+it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.NodalResult.diagnostics">diagnostics</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="Diagnostic (rodlift.exceptions.Diagnostic)" href="../exceptions/#rodlift.exceptions.Diagnostic">Diagnostic</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the outflow curve reported at the rates of the search, each distinct
+:class:<code>~rodlift.exceptions.Diagnostic</code> once, in the order of the search: for a
+curve of :func:<code>tubing_outflow</code>, what its pressure traverses reported (a
+traverse that stopped, an input outside the range of a correlation). None of
+it is issued as a warning.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>ok</code> and <code>raise_for_status()</code> are the same in every result of rodlift that has
+a <code>status</code>; "Results that did not succeed" in <em>Scope</em> has the list of the status
+names and says which values are NaN for each.</p>
+</details>
+
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="raise_for_status (rodlift.nodal.NodalResult.raise_for_status)" href="#rodlift.nodal.NodalResult.raise_for_status">raise_for_status</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Raise :class:<code>~rodlift.exceptions.StatusError</code> unless <code>status</code> is <code>"ok"</code>.</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.nodal.NodalResult.ok" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">ok</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.nodal.NodalResult.ok" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether the curves meet: <code>status</code> is <code>"ok"</code>.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.nodal.NodalResult.raise_for_status" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">raise_for_status</span>
+
+
+<a href="#rodlift.nodal.NodalResult.raise_for_status" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">raise_for_status</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Raise :class:<code>~rodlift.exceptions.StatusError</code> unless <code>status</code> is <code>"ok"</code>.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rodlift.nodal.RodPumpOperatingPoint" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">RodPumpOperatingPoint</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#rodlift.nodal.RodPumpOperatingPoint" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">RodPumpOperatingPoint</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">bottomhole_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">slippage</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump</span><span class="p">:</span> <span class="n">RodPumpResult</span><span class="p">,</span>
+    <span class="n">status</span><span class="p">:</span> <span class="n">OperatingPointStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
+    <span class="n">last_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">diagnostics</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
+
+
+
+        <p>Operating point of a rod-pumped well.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.rate">rate</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank liquid rate, m³/s. NaN if no balance was found (<code>"not_converged"</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.intake_pressure">intake_pressure</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pump intake pressure, Pa. NaN if no balance was found.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.bottomhole_pressure">bottomhole_pressure</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Flowing bottomhole pressure, Pa. NaN if no balance was found.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.slippage">slippage</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Plunger slippage at the operating point, m³/s at pump conditions (0 if not
+requested).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.pump">pump</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodPumpResult
+
+
+  
+      dataclass
+   (rodlift.rodpump.simulate.RodPumpResult)" href="../rodpump_simulate/#rodlift.rodpump.simulate.RodPumpResult">RodPumpResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The :func:<code>~rodlift.rodpump.simulate</code> result at <code>last_intake_pressure</code>: at
+the operating point, when there is one.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.status">status</span></code></td>
+            <td>
+                  <code><span title="rodlift.nodal.OperatingPointStatus">OperatingPointStatus</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"ok"</code> if, at <code>intake_pressure</code>, the simulation ran normally and the pump's
+delivery less slippage equals the reservoir's supply within the tolerance.
+Otherwise the point is not a balance of pump and reservoir, and <code>rate</code> is only
+what the reservoir supplies at <code>intake_pressure</code>:</p>
+<ul>
+<li><code>"pumped_off"</code>: the pump could lift more than the reservoir supplies even
+  at the lowest intake pressure allowed: the well then produces what the
+  reservoir delivers at that pressure and the pump runs partly empty (fluid
+  pound), which the simulator does not model;</li>
+<li><code>"flowing"</code>: delivery and supply balance at an intake pressure that is not
+  below the pump discharge pressure, where both valves stay open and the well
+  flows through the pump, which the simulator does not model (it counts the
+  plunger displacement only, so <code>rate</code> is a lower bound);</li>
+<li><code>"pump_tagging"</code>: the plunger reaches the standing valve at the intake
+  pressure where delivery balances supply. The pump as it is spaced cannot run
+  there. The point returned is the balance of the same pump with the valve
+  spacing that it lacks, which is <code>-pump.min_valve_spacing</code>: with that much
+  more <code>dead_space</code> the well produces <code>rate</code> at <code>intake_pressure</code> (the
+  delivery is <code>pump.respaced_liquid_rate</code>, less slippage). If that pump
+  would be pumped off, or the well would flow through it, the point is the
+  one that those statuses describe, and the status still says that the pump
+  tags there;</li>
+<li><code>"not_pumping"</code>: no fluid goes through the valves of the pump (a gas-locked
+  pump, or a plunger travel taken up by the stretch of the tubing; see
+  :class:<code>~rodlift.rodpump.RodPumpResult</code>) at any intake pressure up to the
+  static pressure of the reservoir, where the point is returned: the well does
+  not produce;</li>
+<li><code>"plunger_not_converged"</code>: no longer returned (since 0.4.0 the plunger
+  equation of the simulator is solved in closed form); the value will be removed
+  in rodlift 1.0;</li>
+<li><code>"not_converged"</code>: no intake pressure was found at which delivery and
+  supply agree within the tolerance (the delivery jumps past the supply at
+  <code>last_intake_pressure</code>). <code>rate</code>, <code>intake_pressure</code> and
+  <code>bottomhole_pressure</code> are NaN.</li>
+</ul>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.last_intake_pressure">last_intake_pressure</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Intake pressure at which the search ended, Pa: <code>intake_pressure</code> when a point
+was found, and the pressure at which the delivery jumps past the supply when
+none was. NaN for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.diagnostics">diagnostics</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="Diagnostic (rodlift.exceptions.Diagnostic)" href="../exceptions/#rodlift.exceptions.Diagnostic">Diagnostic</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the simulations of the search reported, each distinct
+:class:<code>~rodlift.exceptions.Diagnostic</code> once, in the order of the search. Only
+what the simulation returned (<code>pump</code>) reported is issued as warnings; the rest
+is here alone. A search tries intake pressures far from the operating point, so
+most of it says nothing about the point.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p><code>ok</code> and <code>raise_for_status()</code> are the same in every result of rodlift that has
+a <code>status</code>; "Results that did not succeed" in <em>Scope</em> has the list of the status
+names and says which values are NaN for each.</p>
+</details>
+
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Methods:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="raise_for_status (rodlift.nodal.RodPumpOperatingPoint.raise_for_status)" href="#rodlift.nodal.RodPumpOperatingPoint.raise_for_status">raise_for_status</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Raise :class:<code>~rodlift.exceptions.StatusError</code> unless <code>status</code> is <code>"ok"</code>.</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h4 id="rodlift.nodal.RodPumpOperatingPoint.ok" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">ok</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#rodlift.nodal.RodPumpOperatingPoint.ok" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether pump and reservoir balance in a normal pumping cycle: <code>status</code> is <code>"ok"</code>.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">raise_for_status</span>
+
+
+<a href="#rodlift.nodal.RodPumpOperatingPoint.raise_for_status" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">raise_for_status</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Raise :class:<code>~rodlift.exceptions.StatusError</code> unless <code>status</code> is <code>"ok"</code>.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.nodal.tubing_outflow" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">tubing_outflow</span>
+
+
+<a href="#rodlift.nodal.tubing_outflow" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">tubing_outflow</span><span class="p">(</span>
+    <span class="n">pipe</span><span class="p">:</span> <span class="n">Pipe</span><span class="p">,</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">bottomhole_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
+    <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Outflow curve of a flowing well: bottomhole pressure needed for a liquid rate.</p>
+<p>Each call marches :func:<code>rodlift.traverse.pressure_traverse</code> from the wellhead down to
+the bottom of <code>pipe</code> (sections ordered from the bottom up) and returns the pressure
+there, Pa; NaN if the traverse cannot reach the bottom.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>pipe</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Pipe
+
+
+  
+      dataclass
+   (rodlift.traverse.Pipe)" href="../traverse_geometry/#rodlift.traverse.geometry.Pipe">Pipe</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Tubing geometry, sections ordered from the bottom of the well (inlet) to the
+wellhead (outlet).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fluid</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="BlackOil
+
+
+  
+      dataclass
+   (rodlift.pvt.BlackOil)" href="../black_oil/#rodlift.pvt.black_oil.BlackOil">BlackOil</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Produced black-oil fluid (GOR and water cut define the stream).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>wellhead_pressure</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Flowing wellhead pressure, Pa (absolute).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>bottomhole_temperature</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding (geothermal) temperatures at the bottom of the well and at the
+wellhead, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>surface_temperature</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Surrounding (geothermal) temperatures at the bottom of the well and at the
+wellhead, K.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>method</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationMethod
+
+
+  
+      module-attribute
+   (rodlift.flow.CorrelationMethod)" href="../flow_flow/#rodlift.flow.CorrelationMethod">CorrelationMethod</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Pressure-gradient correlation (see :func:<code>rodlift.flow.available_correlations</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;hagedorn_brown_modified&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>segments</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of equal segments of each traverse. Default: steps chosen by the
+traverse for its error tolerance, which keeps the curve free of the steps that
+a change of flow pattern leaves in a march with equal segments.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="float">float</span>], <span title="float">float</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Function <code>outflow(rate)</code>: the absolute pressure at the bottom of <code>pipe</code>, Pa,
+needed to carry the stock-tank liquid rate <code>rate</code> (oil + water, m³/s, positive)
+to the wellhead; NaN if the traverse cannot reach the bottom.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.nodal</span><span class="w"> </span><span class="kn">import</span> <span class="n">tubing_outflow</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.traverse</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pipe</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">well</span> <span class="o">=</span> <span class="n">Pipe</span><span class="o">.</span><span class="n">vertical_well</span><span class="p">(</span><span class="n">depth</span><span class="o">=</span><span class="mf">2000.0</span><span class="p">,</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">0.062</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fluid</span> <span class="o">=</span> <span class="n">BlackOil</span><span class="p">(</span><span class="n">api</span><span class="o">=</span><span class="mf">32.0</span><span class="p">,</span> <span class="n">gas_sg</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span> <span class="n">gor</span><span class="o">=</span><span class="mf">80.0</span><span class="p">,</span> <span class="n">water_cut</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">outflow</span> <span class="o">=</span> <span class="n">tubing_outflow</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">well</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">bottomhole_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="n">units</span><span class="o">.</span><span class="n">degc_to_k</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">segments</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">outflow</span><span class="p">(</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">))</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa at 300 m³/d</span>
+<span class="go">14.36</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.nodal.operating_point" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">operating_point</span>
+
+
+<a href="#rodlift.nodal.operating_point" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">operating_point</span><span class="p">(</span>
+    <span class="n">inflow</span><span class="p">:</span> <span class="n">InflowPerformance</span><span class="p">,</span>
+    <span class="n">outflow</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">points</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">40</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-06</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NodalResult</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Rate at which the inflow and outflow curves intersect.</p>
+<p><code>outflow(q)</code> is the pressure the well needs at the node to carry the stock-tank
+liquid rate <code>q</code> (m³/s), for example :func:<code>tubing_outflow</code>. The difference between
+the two curves is scanned at <code>points</code> rates up to the maximum inflow rate and the
+highest-rate crossing is refined by bisection: an outflow curve that first falls and
+then rises with the rate can cut the inflow curve twice, and only the higher rate is
+a stable operating point. If the outflow curve is above the inflow curve at every
+scanned rate, rates below the first one are tried by halving it (down to about a
+millionth of it) before reporting <code>"no_flow"</code>.</p>
+<p>The result is <code>"ok"</code> only if the two curves agree to within <code>100 × tolerance</code>
+times the reservoir pressure (0.01 % of it by default) at both ends of the last
+bisection interval, which encloses the returned rate. A sign change of their
+difference that is not an intersection is reported by its own <code>status</code> (see
+:class:<code>NodalResult</code>): the outflow curve ending (NaN) below the inflow curve, or a
+jump of one of the curves.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>inflow</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InflowPerformance (rodlift.inflow.InflowPerformance)" href="../inflow/#rodlift.inflow.InflowPerformance">InflowPerformance</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Inflow performance relationship (:mod:<code>rodlift.inflow</code>).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>outflow</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="float">float</span>], <span title="float">float</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Node pressure needed at a rate, Pa (NaN where it cannot be computed).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>points</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of rates scanned.</p>
+              </div>
+            </td>
+            <td>
+                  <code>40</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tolerance</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relative tolerance on the rate (positive); it also sets how closely the curves
+must agree in pressure for the status <code>"ok"</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1e-06</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="NodalResult
+
+
+  
+      dataclass
+   (rodlift.nodal.NodalResult)" href="#rodlift.nodal.NodalResult">NodalResult</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank liquid rate (m³/s) and node pressure (Pa, absolute) at the operating
+point, with <code>status</code> <code>"ok"</code>. If the inflow curve is above the outflow curve
+at every scanned rate, the maximum inflow rate and its pressure (<code>status</code>
+<code>"inflow_above_outflow"</code>, or <code>"ok"</code> if the curves meet exactly there); if
+the outflow curve is above the inflow curve at every rate (<code>"no_flow"</code>), a
+rate of 0 and the reservoir pressure; for <code>"outflow_undefined"</code> and
+<code>"discontinuous"</code>, the rate at which the difference changes sign.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <p>A well with a constant productivity index and an outflow curve that rises linearly
+with the rate:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.inflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinearIPR</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.nodal</span><span class="w"> </span><span class="kn">import</span> <span class="n">operating_point</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">inflow</span> <span class="o">=</span> <span class="n">LinearIPR</span><span class="o">.</span><span class="n">from_test</span><span class="p">(</span><span class="mf">20e6</span><span class="p">,</span> <span class="mi">100</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="mf">12e6</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">point</span> <span class="o">=</span> <span class="n">operating_point</span><span class="p">(</span><span class="n">inflow</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">q</span><span class="p">:</span> <span class="mf">6e6</span> <span class="o">+</span> <span class="mf">2e9</span> <span class="o">*</span> <span class="n">q</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">point</span><span class="o">.</span><span class="n">status</span>
+<span class="go">'ok'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">point</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span> <span class="o">*</span> <span class="mi">86400</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># m³/d</span>
+<span class="go">135.7</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">point</span><span class="o">.</span><span class="n">pressure</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa</span>
+<span class="go">9.14</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.nodal.rod_pump_operating_point" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">rod_pump_operating_point</span>
+
+
+<a href="#rodlift.nodal.rod_pump_operating_point" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">rod_pump_operating_point</span><span class="p">(</span>
+    <span class="n">inflow</span><span class="p">:</span> <span class="n">InflowPerformance</span><span class="p">,</span>
+    <span class="n">system</span><span class="p">:</span> <span class="n">RodPumpSystem</span><span class="p">,</span>
+    <span class="o">/</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure_below_pump</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">minimum_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">P_STANDARD</span><span class="p">,</span>
+    <span class="n">plunger_clearance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">plunger_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">slippage_method</span><span class="p">:</span> <span class="n">SlippageMethod</span> <span class="o">=</span> <span class="s2">"patterson_2007"</span><span class="p">,</span>
+    <span class="n">slippage_viscosity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpOperatingPoint</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">rod_pump_operating_point</span><span class="p">(</span>
+    <span class="n">inflow</span><span class="p">:</span> <span class="n">InflowPerformance</span><span class="p">,</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span>
+    <span class="n">tubing</span><span class="p">:</span> <span class="n">Tubing</span><span class="p">,</span>
+    <span class="n">pump</span><span class="p">:</span> <span class="n">Pump</span><span class="p">,</span>
+    <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span><span class="p">,</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure_below_pump</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">minimum_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">P_STANDARD</span><span class="p">,</span>
+    <span class="n">plunger_clearance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">plunger_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">slippage_method</span><span class="p">:</span> <span class="n">SlippageMethod</span> <span class="o">=</span> <span class="s2">"patterson_2007"</span><span class="p">,</span>
+    <span class="n">slippage_viscosity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpOperatingPoint</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">rod_pump_operating_point</span><span class="p">(</span>
+    <span class="n">inflow</span><span class="p">:</span> <span class="n">InflowPerformance</span><span class="p">,</span>
+    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span> <span class="o">|</span> <span class="n">RodPumpSystem</span><span class="p">,</span>
+    <span class="n">tubing</span><span class="p">:</span> <span class="n">Tubing</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">pump</span><span class="p">:</span> <span class="n">Pump</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">pressure_below_pump</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+    <span class="n">minimum_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">units</span><span class="o">.</span><span class="n">P_STANDARD</span><span class="p">,</span>
+    <span class="n">plunger_clearance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">plunger_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">slippage_method</span><span class="p">:</span> <span class="n">SlippageMethod</span> <span class="o">=</span> <span class="s2">"patterson_2007"</span><span class="p">,</span>
+    <span class="n">slippage_viscosity</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">,</span>
+    <span class="n">options</span><span class="p">:</span> <span class="n">SimulationOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodPumpOperatingPoint</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Rate and pump intake pressure at which a rod pump matches the well's inflow.</p>
+<p>The bottomhole pressure is the pump intake pressure plus <code>pressure_below_pump</code>
+(the static pressure of the fluid between the pump intake and the mid-perforations;
+0 when the pump is set there). At an intake pressure <code>p</code> the reservoir supplies
+<code>inflow.rate(p + pressure_below_pump)</code> and the pump delivers the stock-tank liquid
+of the fluid it takes in (<code>liquid_rate</code> of the simulation, from the effective
+plunger stroke) less the plunger slippage (when a clearance is given); the delivered
+rate rises with <code>p</code> while the supply falls, and the intake pressure where they
+agree is found by bisection.</p>
+<p>The liquid that slips past the plunger on the upstroke comes back into the barrel
+and fills part of it in place of fluid from the well. The volume that the pump takes
+in is therefore shared between the two, as in Takacs' Eq. 4.91 <a href="#ref-rodlift.nodal-Takacs2015">[Takacs2015]</a>, and
+the liquid delivered falls in proportion to the volume left for the well's fluid.
+With free gas at the intake, a volume of slippage displaces that volume of gas and
+liquid together, so the liquid delivered falls by less than the slippage.</p>
+<p>The result is <code>"ok"</code> only if the simulation at the returned intake pressure ran
+normally (<code>pump.status</code> <code>"ok"</code>) and its delivery matches the supply within
+<code>tolerance</code>; any other outcome has its own <code>status</code> (see
+:class:<code>RodPumpOperatingPoint</code>). Warnings from the intermediate simulations (for
+example correlation-range warnings at low intake pressures) are not repeated; those
+of the simulation that is returned are.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>inflow</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InflowPerformance (rodlift.inflow.InflowPerformance)" href="../inflow/#rodlift.inflow.InflowPerformance">InflowPerformance</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Inflow performance relationship of the well (liquid rate).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>rods</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tubing</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pump</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>motion</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fluid</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>wellhead_pressure</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pump_temperature</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>surface_temperature</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>damping_viscosity</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>points_per_cycle</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodString
+
+
+  
+      dataclass
+   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a> | <a class="autorefs autorefs-internal" title="RodPumpSystem
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.RodPumpSystem)" href="../rodpump_system/#rodlift.rodpump.system.RodPumpSystem">RodPumpSystem</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :func:<code>~rodlift.rodpump.simulate</code>. In place of the five parts of the
+well, the second argument may be a :class:<code>~rodlift.rodpump.RodPumpSystem</code>
+that holds them: <code>rod_pump_operating_point(inflow, system, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>options</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationOptions
+
+
+  
+      dataclass
+   (rodlift.rodpump.system.SimulationOptions)" href="../rodpump_system/#rodlift.rodpump.system.SimulationOptions">SimulationOptions</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Numerical choices of every simulation of the search
+(:class:<code>~rodlift.rodpump.SimulationOptions</code>): the number of cycles, the damping
+factor, the correlation and the roughness of the tubing traverse, and the
+points of a cycle, in place of <code>points_per_cycle</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pressure_below_pump</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Bottomhole pressure minus pump intake pressure, Pa.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>minimum_intake_pressure</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Lowest pump intake pressure considered, Pa (absolute).</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="P_STANDARD
+
+
+  
+      module-attribute
+   (rodlift.units.P_STANDARD)" href="../units/#rodlift.units.P_STANDARD">P_STANDARD</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>plunger_clearance</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Diametral plunger-barrel clearance and plunger length, m. When both are given,
+the slippage of :func:<code>~rodlift.rodpump.plunger_slippage</code> is subtracted from the
+volume that the pump takes in over its effective stroke.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>plunger_length</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Diametral plunger-barrel clearance and plunger length, m. When both are given,
+the slippage of :func:<code>~rodlift.rodpump.plunger_slippage</code> is subtracted from the
+volume that the pump takes in over its effective stroke.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>slippage_method</code>
+            </td>
+            <td>
+                  <code><span title="rodlift.rodpump.slippage.SlippageMethod">SlippageMethod</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Slippage method (default <code>"patterson_2007"</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;patterson_2007&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>slippage_viscosity</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Viscosity of the leaking liquid at pump conditions, Pa·s (default:
+<code>damping_viscosity</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>tolerance</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Relative tolerance on the rate: the largest difference between the pump's
+delivery and the reservoir's supply, as a fraction of the larger of the two.
+Rates below this fraction of the maximum inflow rate count as zero (a pump that
+delivers nothing balances the reservoir at its static pressure).</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.001</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodPumpOperatingPoint
+
+
+  
+      dataclass
+   (rodlift.nodal.RodPumpOperatingPoint)" href="#rodlift.nodal.RodPumpOperatingPoint">RodPumpOperatingPoint</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stock-tank liquid rate (m³/s), pump intake and flowing bottomhole pressures (Pa,
+absolute), plunger slippage (m³/s at pump conditions) and the pump simulation at
+the operating point. <code>status</code> is <code>"ok"</code> only for a balance of pump and
+reservoir; for example it is <code>"pumped_off"</code> when the pump could lift more
+than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the reservoir pressure is too low for the well to produce above the minimum
+intake pressure; if <code>points_per_cycle</code> is too small to divide the rod string
+into two grid cells; if the tubing traverse for the discharge pressure cannot
+reach the pump; or if the inflow curve was made for another water cut than that
+of the fluid (a curve that has a <code>water_cut</code>, as
+:class:<code>~rodlift.inflow.CompositeIPR</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>RodliftWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The warnings of the simulation that is returned (for example a
+:class:<code>~rodlift.exceptions.SimulationWarning</code> when the well would flow without
+the pump).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationWarning (rodlift.exceptions.SimulationWarning)" href="../exceptions/#rodlift.exceptions.SimulationWarning">SimulationWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the plunger reaches the standing valve where the pump would balance the
+reservoir (<code>status</code> <code>"pump_tagging"</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="ConvergenceWarning (rodlift.exceptions.ConvergenceWarning)" href="../exceptions/#rodlift.exceptions.ConvergenceWarning">ConvergenceWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If no balance was found (<code>status</code> <code>"not_converged"</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UnitsWarning (rodlift.exceptions.UnitsWarning)" href="../exceptions/#rodlift.exceptions.UnitsWarning">UnitsWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a pressure or temperature looks like psi/bar or °C/°F.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>The "Designing a rod-pumped well" guide of the documentation works through a
+complete example, from the inflow relationship to the operating point.</p>
+</details>
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Andre Fellipe — Apache-2.0
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/katex.min.js" integrity="sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp" crossorigin="anonymous"></script>
+      
+        <script src="https://unpkg.com/katex@0.16.47/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+      
+        <script src="../../javascripts/katex.js"></script>
+      
+    
+  </body>
+</html>
