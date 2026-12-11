@@ -3205,7 +3205,14 @@ então todos no salto, os seus gradientes alternam entre os dois lados dele, e o
 método de solução deixou de <span class="arithmatex">\(|h|\)</span> é de novo o salto: nenhum dos dois é um erro de uma
 pressão que o próprio salto fixa. O erro de um passo assim é só o primeiro termo, que
 mede quão bem o passo segue a pressão do salto, e o resultado diz onde em
-<code>diagnostics</code>.</p>
+<code>diagnostics</code>. A pressão fica no salto enquanto ele se desloca ao longo do tubo a uma
+taxa entre os gradientes dos seus dois lados, e sai dele onde a taxa sai dessa faixa.
+Cada um dos três segmentos só vê isso no seu meio; por isso, um passo só é tomado como
+um que segue o salto se o salto ainda mantém a pressão no fim do passo: uma parábola
+pelas pressões do salto nos meios dos três segmentos dá a pressão do salto ali e a taxa
+com que ele se desloca, e o gradiente é avaliado dos dois lados dessa pressão. O erro de
+um passo em cujo fim a pressão já saiu do salto é estimado pelos dois termos, e o passo
+é encurtado até terminar perto de onde a pressão sai.</p>
 <p>Um passo é aceito quando <span class="arithmatex">\(e \le \epsilon\,\min(p_0, p_{end})\)</span>, com <span class="arithmatex">\(\epsilon\)</span> =
 <code>error_tolerance</code> (<span class="arithmatex">\(10^{-4}\)</span> por padrão). O passo seguinte, e um passo que é tentado de
 novo, tem o comprimento</p>
