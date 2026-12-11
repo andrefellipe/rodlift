@@ -335,6 +335,18 @@ def test_astm_d341_says_when_a_measured_point_is_above_its_equation() -> None:
     _fluid("astm_d341", viscosity_reference=at_limit, viscosity_reference_kinematic=True)
 
 
+def test_astm_d341_leaves_room_for_rounding_at_its_highest_viscosity() -> None:
+    """2 × 10⁷ cSt and a part in 10⁹ of it more, for a viscosity converted from m²/s.
+
+    A point just inside that room is taken without a word; one just beyond it is reported.
+    """
+    inside = ((300.0, 20.0 * (1.0 + 0.995e-9)), (350.0, 1.0))
+    _fluid("astm_d341", viscosity_reference=inside, viscosity_reference_kinematic=True)
+    beyond = ((300.0, 20.0 * (1.0 + 1.005e-9)), (350.0, 1.0))
+    with pytest.warns(CorrelationRangeWarning, match=r"from a measured point above 2e\+07 cSt"):
+        _fluid("astm_d341", viscosity_reference=beyond, viscosity_reference_kinematic=True)
+
+
 # --------------------------------------------------------------------------- #
 # The one-point method and the points that its equation can follow (#211)
 # --------------------------------------------------------------------------- #
@@ -384,6 +396,11 @@ def test_singh_refuses_a_point_below_its_equation(temperature: float) -> None:
             _fluid("singh", viscosity_reference=point, viscosity_reference_kinematic=True)
     just_above = _singh_cst((AT_100F, lowest * (1.0 + 1e-9)), AT_100F)
     assert just_above == pytest.approx(lowest, rel=1e-8)
+    # The viscosity is said in m²/s too.
+    with pytest.raises(InvalidInputError, match=re.escape("0.13 cSt (1.3e-07 m²/s)")):
+        oil.dead_oil_viscosity(
+            330.0, 30.0, method="singh", reference=((temperature, 0.13 * CST),), kinematic=True
+        )
 
 
 def test_singh_refuses_a_hot_point_above_its_curves() -> None:
@@ -399,7 +416,8 @@ def test_singh_refuses_a_hot_point_above_its_curves() -> None:
     assert highest == pytest.approx(146.5, abs=0.05)
     assert oil._singh_highest(410.0) == pytest.approx(highest, rel=1e-12)
     point = ((410.0, 500.0 * CST),)
-    with pytest.raises(InvalidInputError, match=r"500 cSt .*above 146\.5\d* cSt") as error:
+    said = r"500 cSt \(0\.0005 m²/s\), above 146\.5\d* cSt"
+    with pytest.raises(InvalidInputError, match=said) as error:
         oil.dead_oil_viscosity(330.0, 15.0, method="singh", reference=point, kinematic=True)
     assert "410 K" in str(error.value)
     assert "'singh'" in str(error.value)
@@ -418,6 +436,38 @@ def test_singh_refuses_a_hot_point_above_its_curves() -> None:
     assert inside == pytest.approx(highest, rel=1e-8)
     with pytest.raises(InvalidInputError, match="above 146"):
         _singh_cst((410.0, highest * (1.0 + 1e-9)), 410.0)
+
+
+def test_singh_judges_a_dynamic_point_next_to_its_highest_viscosity() -> None:
+    """At 410 K, a part in a thousand on either side of 146.5 cSt, in Pa·s for a 10 °API oil.
+
+    The point is divided by the density of the oil at its temperature, from the specific
+    gravity ``141.5/(131.5 + API)`` at 60 °F.
+    """
+    at_highest = 0.115 * oil._singh_highest(410.0) / _in_cst(0.115, 10.0, 410.0)  # Pa·s
+    below = ((410.0, at_highest * (1.0 - 1e-3)),)
+    with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+        oil.dead_oil_viscosity(410.0, 10.0, method="singh", reference=below)
+    above = ((410.0, at_highest * (1.0 + 1e-3)),)
+    with pytest.raises(InvalidInputError, match="above 146"):
+        oil.dead_oil_viscosity(410.0, 10.0, method="singh", reference=above)
+    # And so is the point of a fluid, when it is built: here a 30 °API oil.
+    at_highest = 0.115 * oil._singh_highest(410.0) / _in_cst(0.115, 30.0, 410.0)
+    _fluid("singh", viscosity_reference=((410.0, at_highest * (1.0 - 1e-3)),))
+    with pytest.raises(InvalidInputError, match="above 146"):
+        _fluid("singh", viscosity_reference=((410.0, at_highest * (1.0 + 1e-3)),))
+
+
+def test_singh_highest_viscosity_past_1e300_cst_is_infinite() -> None:
+    """Next to 100 °F the highest viscosity of a curve grows without end.
+
+    Past 10³⁰⁰ cSt it is taken as infinite, and not raised to a power of ten that
+    overflows: 10²⁹⁹ cSt at 312.2853 K, more than 10³⁰¹ at 312.2742 K, and 10 to the
+    power of about 41,000 at 310.94 K.
+    """
+    assert math.log10(oil._singh_highest(312.2853)) == pytest.approx(299.0, abs=0.01)
+    assert oil._singh_highest(312.2742) == math.inf
+    assert oil._singh_highest(310.94) == math.inf
 
 
 def test_singh_has_no_highest_viscosity_at_100f_or_below() -> None:
@@ -506,6 +556,12 @@ def test_singh_says_nothing_of_a_point_at_100f() -> None:
         with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F) as caught:
             _singh_cst((measured_at, 25.0), 350.0)
         assert [w.filename for w in caught] == [__file__]
+    # The room is 0.05 K, on either side: what a conversion needs, and no more.
+    for measured_at in (AT_100F - 0.0498, AT_100F + 0.0498):
+        _singh_cst((measured_at, 25.0), 350.0)
+    for measured_at in (AT_100F - 0.0502, AT_100F + 0.0502):
+        with pytest.warns(CorrelationRangeWarning, match=NOT_AT_100F):
+            _singh_cst((measured_at, 25.0), 350.0)
 
 
 @settings(max_examples=400, deadline=None)
