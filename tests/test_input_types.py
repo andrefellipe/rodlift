@@ -381,10 +381,6 @@ CALLS: dict[str, Callable[[], tuple[Callable[..., Any], dict[str, Any]]]] = {
         lambda **kw: rodlift.rodpump.free_gas_fraction(FLUID, **kw),
         {"pressure": 1.5e6, "temperature": 340.0, "gas_separation_efficiency": 0.5},
     ),
-    "rodlift.rodpump.intake.liquid_compressibility": lambda: (
-        lambda **kw: rodlift.rodpump.liquid_compressibility(FLUID, **kw),
-        {"pressure": 1.5e6, "temperature": 340.0, "water_compressibility": 4.9e-10},
-    ),
     "rodlift.rodpump.intake.pump_fluid": lambda: (
         lambda **kw: rodlift.rodpump.pump_fluid(FLUID, **kw),
         {"pressure": 1.5e6, "temperature": 340.0, "gas_separation_efficiency": 0.5},

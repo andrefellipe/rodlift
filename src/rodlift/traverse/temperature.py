@@ -20,7 +20,7 @@ from typing import Literal, TypeAlias, TypeGuard, cast, overload
 import numpy as np
 
 from rodlift import units
-from rodlift._deprecate import keyword_only_after, keyword_only_fields
+from rodlift._deprecate import keyword_only_fields
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import number_field, require_finite, require_number
 from rodlift.exceptions import InvalidInputError
@@ -44,16 +44,6 @@ def _several(value: object) -> TypeGuard[Iterable[float]]:
     return isinstance(value, Iterable) and not isinstance(value, (str, bytes, np.ma.MaskedArray))
 
 
-@keyword_only_after(
-    1,
-    "diameter",
-    "api",
-    "gas_sg",
-    "liquid_density",
-    "wellhead_pressure",
-    since="0.3.0",
-    removal="1.0",
-)
 def shiu_beggs_relaxation_distance(
     mass_rate: float,
     *,

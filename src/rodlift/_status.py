@@ -47,9 +47,6 @@ MEANINGS: Final[Mapping[str, str]] = MappingProxyType(
             "pressure allowed"
         ),
         "flowing": "the well flows through the pump, which the simulator does not model",
-        # No longer returned; removed in 1.0.
-        "plunger_not_converged": "no longer returned",
-        "under_resolved": "no longer returned",
     }
 )
 """Every status name that a result of rodlift can have, with what it means in one line.

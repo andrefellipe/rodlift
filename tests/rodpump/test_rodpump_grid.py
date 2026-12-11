@@ -48,11 +48,10 @@ from rodlift.rodpump import (
     damping_coefficients,
     default_points_per_cycle,
     diagnose,
-    minimum_points_per_cycle,
     rod_string_loading,
     simulate,
 )
-from rodlift.rodpump.simulate import _LOAD_WEIGHTS, _cells, _lumped_grid
+from rodlift.rodpump.simulate import _LOAD_WEIGHTS, _cells, _lumped_grid, _minimum_points
 
 IN, FT, PSI = 0.0254, 0.3048, 6894.757
 P_ATM = 101_325.0
@@ -247,14 +246,9 @@ def test_default_points_per_cycle_is_the_smallest_that_meets_its_rules(
     assert fewer < 200 or period / fewer > 0.005 or cells_before_rounding(fewer) < 8.0
 
 
-def test_minimum_points_per_cycle_is_deprecated() -> None:
-    with pytest.warns(
-        DeprecationWarning,
-        match=r"since rodlift 0\.4\.0 .* in rodlift 1\.0: .*use default_points_per_cycle\(\)",
-    ):
-        n = minimum_points_per_cycle(WELLS[TWO_TAPERS].rods, MOTION)
+def test_the_fewest_points_divide_the_string_into_two_cells() -> None:
     # Two cells in 1,500 m: 2 a T / L = 51.3 steps per cycle.
-    assert n == 52
+    assert _minimum_points(WELLS[TWO_TAPERS].rods, MOTION.period) == 52
 
 
 @settings(max_examples=50, deadline=None)
@@ -272,8 +266,7 @@ def test_simulate_runs_with_the_minimum_points_and_not_with_one_fewer(
         rods=string(*((x, 0.875) for x in lengths), modulus=modulus),
         motion=SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute),
     )
-    with pytest.warns(DeprecationWarning, match="removed in rodlift 1.0"):
-        n = minimum_points_per_cycle(well.rods, well.motion)
+    n = _minimum_points(well.rods, well.motion.period)
     assert 2 <= n <= 25_000
     assert _cells(well.rods, well.motion.period, n) >= 2
     with warnings.catch_warnings():

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from rodlift._deprecate import renamed_arguments
 from rodlift._typing import FloatOrArray
 from rodlift._validate import number_field, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
@@ -84,7 +83,6 @@ def _check_water_cut(rates: Rates, fluid: BlackOil) -> None:
         raise InvalidInputError(msg)
 
 
-@renamed_arguments(since="0.3.0", removal="1.0", props="properties")
 def flow_state(
     fluid: BlackOil,
     properties: FluidProperties,
