@@ -2985,7 +2985,10 @@ constant over the cycle.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Depth of the grid nodes, m (surface first; taper junctions included).</p>
+                <p>Depth of the points of the load envelope, m, from the surface (0) down to the
+pump: the nodes of the grid. The end of a rod section appears twice, with the
+loads just above and just below it (they differ by the fluid pressure on the
+shoulder), as in :class:<code>~rodlift.rodpump.RodPumpResult</code>.</p>
               </div>
             </td>
           </tr>
@@ -2995,8 +2998,9 @@ constant over the cycle.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Smallest and largest axial load at each node over the cycle, N (at a junction,
-in the rod above it; at the surface, the polished-rod load).</p>
+                <p>Smallest and largest axial load at each depth over the cycle, N. At the surface
+that of the top rod: the polished-rod load plus the force of the wellhead
+pressure on the shoulder of the polished rod.</p>
               </div>
             </td>
           </tr>
@@ -3006,7 +3010,7 @@ in the rod above it; at the surface, the polished-rod load).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Corresponding stresses in the rod above each node, Pa.</p>
+                <p>Corresponding stresses, Pa (each load over the cross-section of its rod).</p>
               </div>
             </td>
           </tr>
@@ -3017,11 +3021,11 @@ in the rod above it; at the surface, the polished-rod load).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Minimum effective load at each node, N: <code>min_load</code> plus the tubing fluid
-pressure at the node (gauge, the linear profile of the static loads) times the
-cross-section of the rod above it. A rod tends to buckle where it is negative;
-the true load also holds the hydrostatic pressure on the rod's lower end, which
-cannot buckle it. <code>None</code> for a result built without it.</p>
+                <p>Minimum effective load at each depth, N: <code>min_load</code> plus the tubing fluid
+pressure there (gauge, the linear profile of the static loads) times the
+cross-section of the rod. A rod tends to buckle where it is negative; the true
+load also holds the hydrostatic pressure on the rod's lower end, which cannot
+buckle it. <code>None</code> for a result built without it.</p>
               </div>
             </td>
           </tr>

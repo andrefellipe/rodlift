@@ -3010,6 +3010,23 @@
   error that the jump can cause is within <code>error_tolerance</code>; it was always
   <code>"not_converged"</code>. In 9,600 random traverses only two end pressures moved, by 83 and
   29 Pa, each within its new estimate.</li>
+<li><strong>The check of a diagnosed card agrees with that of the simulated card</strong> (#266). The
+  bottom section of every card from <code>diagnose</code> was in compression, so
+  <code>rod_string_loading(...).ok</code> was never true: the effective load at the pump end is
+  zero while the travelling valve is open, and <code>diagnose</code> reaches it with the error of
+  its solution of the wave equation, which leaves it slightly below zero. The
+  compression check of a diagnosed card now allows for 3 % of its fluid load (the range
+  of its pump load): compression shallower than that is not reported for it, and the
+  error can hide some that is deeper. The largest error found in random wells whose
+  pump lifts more than 100 kPa was 2.4 %, on cards with a time step of 5 ms or less, as
+  on the default grid of <code>simulate</code>; at 10 ms it was 10 %. The load envelope of
+  <code>diagnose</code> now has the form of that of <code>simulate</code>: a change of rod diameter appears
+  twice in <code>depth</code> and in the arrays along the string, with the loads in the rods above
+  and below the shoulder, which differ by the fluid pressure on it, and the surface
+  point is the load of the top rod, where it was the polished-rod load. The loading of
+  each section now takes the load in its own rods: in the two wells of the issue, that
+  of a tapered string was 0.2 and 0.7 points low and that of sinker bars 13.5 % where
+  the simulated card gives 9.0 %; they now differ by 0.03 and 0.10 points.</li>
 </ul>
 <h2 id="070-2026-12-10"><a href="https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0">0.7.0</a> - 2026-12-10<a class="headerlink" href="#070-2026-12-10" title="Permanent link">&para;</a></h2>
 <p>Theory, figures and public validation. Five theory pages, in English and Portuguese,

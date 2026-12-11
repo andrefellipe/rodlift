@@ -3530,9 +3530,11 @@ Table 3.14, after Brown 1980). Field records of the well are a better guide.</p>
               <div class="doc-md-description">
                 <p>Whether the minimum <strong>effective</strong> load anywhere in the section is negative: the
 true load plus the local fluid pressure times the rod cross-section, i.e. a
-tendency to buckle (compression is outside the modified Goodman diagram). The
-stresses above are true stresses; a negative <code>min_stress</code> at the bottom of
-the string is the hydrostatic pressure on the rod end and does not count.</p>
+tendency to buckle (compression is outside the modified Goodman diagram). For a
+diagnosed card, more negative than 3 % of its fluid load, an allowance for its
+error (see :func:<code>rod_string_loading</code>). The stresses above are true stresses; a
+negative <code>min_stress</code> at the bottom of the string is the hydrostatic pressure
+on the rod end and does not count.</p>
               </div>
             </td>
           </tr>
@@ -4150,10 +4152,10 @@ of the inputs is one (broadcast together).</p>
 or :func:<code>~rodlift.rodpump.diagnose</code> result are divided by the area of the section
 they belong to, and <code>S_max/S_a</code> is evaluated at every point with
 :func:<code>goodman_allowable_stress</code>; each section reports its most heavily loaded point.
-Where the rod diameter changes, a <code>simulate</code> result has two points, with the loads
-just below and just above the shoulder (they differ by the fluid pressure on it):
-each section takes the point on its own side. A single point there, as in a
-<code>diagnose</code> result, counts for both sections.</p>
+Where the rod diameter changes, a <code>simulate</code> or <code>diagnose</code> result has two points,
+with the loads just below and just above the shoulder (they differ by the fluid
+pressure on it): each section takes the point on its own side. A single point there,
+as in an envelope built by hand, counts for both sections.</p>
 <p>The two checks use different loads. The Goodman check uses the <strong>true</strong> load (axial
 force in the rod, <code>min_load</code> and <code>max_load</code>), as the published examples do.
 Compression is judged on the <strong>effective</strong> load, the true load plus the local fluid
@@ -4162,6 +4164,17 @@ true load at the bottom of the string is negative on every downstroke by the
 tubing pressure on the rod end, which cannot buckle a rod, whereas a negative
 effective load can. A result without <code>min_effective_load</code> (built by hand, with
 loads that hold no fluid pressure) is judged on <code>min_load</code>.</p>
+<p>A diagnosed card is judged with an allowance for its error: its effective load counts
+as compression only below minus 3 % of its fluid load (the range of its
+<code>pump_load</code>). The effective load at the pump end of a sound design falls to zero
+when the travelling valve opens, and :func:<code>~rodlift.rodpump.diagnose</code> reaches that
+node with the error of its solution of the wave equation: up to 2.4 % of the fluid
+load in random wells whose pump lifts more than 100 kPa, simulated on a fine grid
+and diagnosed from cards with a time step of 5 ms or less. Compression shallower
+than the allowance is not reported for a diagnosed card, and the error can hide some
+that is deeper. On a card with a longer time step the error grows (to 10 % of the
+fluid load at 10 ms, in the same wells), as it does relative to a fluid load near
+zero, and a flag on the bottom section can then come from it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
