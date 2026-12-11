@@ -3722,7 +3722,9 @@ wellhead, K.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Number of equal segments of each traverse. Default: steps chosen by the
+                <p>Number of segments of each traverse, as in
+:func:<code>~rodlift.traverse.pressure_traverse</code>: at least the number of sections of
+the pipe. Default: steps chosen by the
 traverse for its error tolerance, which keeps the curve free of the steps that
 a change of flow pattern leaves in a march with equal segments.</p>
               </div>
@@ -3928,6 +3930,31 @@ every rate (<code>"no_flow"</code>), a rate of 0 and the reservoir pressure. Oth
 (<code>"inflow_above_outflow"</code>, <code>"outflow_undefined"</code>, <code>"discontinuous"</code>)
 <code>rate</code> and <code>pressure</code> are NaN, and <code>last_rate</code> says where the search ended
 (:class:<code>NodalResult</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>inflow</code> lacks <code>rate</code>, <code>pressure</code>, <code>max_rate</code> or
+<code>reservoir_pressure</code>; if <code>outflow</code> cannot be called; if <code>points</code> is not an
+integer of at least 2; or if <code>tolerance</code> is not positive and finite.</p>
               </div>
             </td>
           </tr>
@@ -4395,7 +4422,8 @@ points of a cycle, in place of <code>points_per_cycle</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Bottomhole pressure minus pump intake pressure, Pa.</p>
+                <p>Bottomhole pressure minus pump intake pressure, Pa: negative for a pump set
+below the perforations.</p>
               </div>
             </td>
             <td>
@@ -4411,7 +4439,10 @@ points of a cycle, in place of <code>points_per_cycle</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Lowest pump intake pressure considered, Pa (absolute).</p>
+                <p>Lowest pump intake pressure considered, Pa (absolute). With a pump below the
+perforations the search starts higher if the bottomhole pressure would be
+negative here: at <code>-pressure_below_pump</code>, where it is zero, and the reservoir
+supplies <code>inflow.max_rate</code>.</p>
               </div>
             </td>
             <td>
@@ -4503,6 +4534,7 @@ volume that the pump takes in over its effective stroke.</p>
               <div class="doc-md-description">
                 <p>Relative tolerance on the rate: the largest difference between the pump's
 delivery and the reservoir's supply, as a fraction of the larger of the two.
+Positive and finite.
 Rates below this fraction of the maximum inflow rate count as zero (a pump that
 delivers nothing balances the reservoir at its static pressure).</p>
               </div>
@@ -4562,7 +4594,9 @@ than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the reservoir pressure is too low for the well to produce above the minimum
+                <p>If <code>inflow</code> lacks <code>rate</code>, <code>pressure</code>, <code>max_rate</code> or
+<code>reservoir_pressure</code>; if <code>tolerance</code> is not positive and finite; if the
+reservoir pressure is too low for the well to produce above the minimum
 intake pressure; if <code>points_per_cycle</code> is too small to divide the rod string
 into two grid cells; if the tubing traverse for the discharge pressure cannot
 reach the pump; or if the inflow curve was made for another water cut than that

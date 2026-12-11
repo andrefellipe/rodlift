@@ -3048,6 +3048,22 @@
   <code>required_inputs</code> that is not a tuple or a list (<code>"temperature"</code> was read letter by
   letter, <code>None</code> raised <code>TypeError</code>), a <code>developed_for</code> that is not text, and a
   <code>segment_ends</code> or <code>replace</code> that is not True or False (<code>"no"</code> was read as True).</li>
+<li><strong>The traverse keeps its count, and the nodal searches check what they are given</strong>
+  (#306). <code>segments=n</code> gives exactly <code>n</code> segments, at least one in each section, the
+  rest shared in proportion to the lengths by the largest remainders: two sections of
+  500 m in 5 segments gave 4, and in 7 gave 8. Fewer segments than sections are
+  refused, by <code>tubing_outflow</code> too. A <code>TemperatureProfile</code> refuses a distance off the
+  pipe (−500 m gave 375 K, NaN gave NaN) and takes an array of distances, which raised
+  <code>TypeError</code>. <code>flow_state</code> refuses rates of another water cut than the fluid's: the
+  state took its velocities from the rates and its gas-liquid ratio and liquid gravity
+  from the fluid. <code>rod_pump_operating_point</code> refuses a <code>tolerance</code> that is not positive
+  and finite, which searched to the end for nothing (or, infinite, took any rate), and
+  with a pump below the perforations starts its search where the bottomhole pressure is
+  zero if the minimum intake pressure is below that: the default minimum raised an
+  error about a negative bottomhole pressure that the caller had not given.
+  <code>operating_point</code> and <code>rod_pump_operating_point</code> refuse an inflow curve without
+  <code>rate</code>, <code>pressure</code>, <code>max_rate</code> and <code>reservoir_pressure</code>, and <code>operating_point</code> an
+  outflow curve that cannot be called, which raised <code>AttributeError</code> or <code>TypeError</code>.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

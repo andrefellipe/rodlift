@@ -3937,9 +3937,11 @@ down to the bottom).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Number of equal segments (distributed over the sections by length). Default:
-<code>None</code>, the traverse chooses its steps from <code>error_tolerance</code>, which is
-the better choice unless the nodes are wanted at fixed places.</p>
+                <p>Number of segments, exactly: at least one in each section of the pipe, the rest
+shared by the sections in proportion to their lengths (by the largest
+remainders), and equal within a section. At least the number of sections.
+Default: <code>None</code>, the traverse chooses its steps from <code>error_tolerance</code>,
+which is the better choice unless the nodes are wanted at fixed places.</p>
               </div>
             </td>
             <td>

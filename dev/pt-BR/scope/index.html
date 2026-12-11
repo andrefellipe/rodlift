@@ -3834,7 +3834,9 @@ reta.</p>
   que devolve a temperatura do fluido ali (K):
   <code>pressure_traverse(..., temperature_profile=f)</code> no lugar das duas temperaturas. Um
   perfil medido, interpolado, é um deles; um <code>TemperatureProfile</code> construído à mão é
-  outro.</li>
+  outro. Um <code>TemperatureProfile</code> dá a temperatura somente sobre o tubo, de 0 ao seu
+  comprimento, em uma distância ou em um array delas; uma distância fora do tubo gera
+  <code>InvalidInputError</code>.</li>
 <li><strong>O fluido é um <code>BlackOil</code>.</strong> Um modelo de fluido seu não é um ponto de extensão da
   versão 1.0: uma tabela de dados de laboratório entra por <code>PVTTable</code>.</li>
 </ul>

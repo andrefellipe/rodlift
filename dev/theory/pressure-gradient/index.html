@@ -3218,7 +3218,9 @@ evaluations each. At that bound it marches the rest of the pipe in equal segment
 sixteenth of a section at most, without an estimate of their error, and says so with a
 warning; the status is <code>"not_converged"</code> and <code>pressure_error</code> is NaN. In 5,643 random
 traverses with chosen steps over all the correlations the most was 11,654 evaluations.</p>
-<p><code>segments=n</code> asks for equal segments instead, for nodes at fixed places.</p>
+<p><code>segments=n</code> asks for equal segments instead, for nodes at fixed places: exactly <code>n</code>,
+at least one in each section of the pipe, the rest shared by the sections in proportion
+to their lengths (by the largest remainders), and equal within a section.</p>
 <h3 id="where-a-traverse-stops">Where a traverse stops<a class="headerlink" href="#where-a-traverse-stops" title="Permanent link">&para;</a></h3>
 <p>A step that cannot be solved is halved before the traverse gives up, so that it stops
 where the pipe does not allow the flow and not where a long step overshot. The result

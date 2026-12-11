@@ -3231,7 +3231,9 @@ segmentos iguais, de no máximo um dezesseis avos de um trecho, sem uma estimati
 erro, e o diz com um aviso; o status é <code>"not_converged"</code> e <code>pressure_error</code> é NaN. Em
 5.643 perfis de pressão aleatórios com passos escolhidos, com todas as correlações, o
 máximo foi de 11.654 avaliações.</p>
-<p><code>segments=n</code> pede segmentos iguais, para nós em posições fixas.</p>
+<p><code>segments=n</code> pede segmentos iguais, para nós em posições fixas: exatamente <code>n</code>, ao
+menos um em cada seção do tubo, o restante repartido entre as seções na proporção dos
+seus comprimentos (pelos maiores restos), e iguais dentro de uma seção.</p>
 <h3 id="onde-um-perfil-de-pressao-para">Onde um perfil de pressão para<a class="headerlink" href="#onde-um-perfil-de-pressao-para" title="Permanent link">&para;</a></h3>
 <p>Um passo que não pode ser resolvido é dividido ao meio antes que o perfil de pressão
 desista, de modo que ele para onde o tubo não permite o escoamento e não onde um passo

@@ -3334,7 +3334,11 @@ pipe. Default: <code>None</code>, the fluid is at the surrounding temperature.</
 
 
 <a href="#rodlift.traverse.temperature.TemperatureProfile.surrounding" class="headerlink" title="Permanent link">&para;</a></h4>
+          <div class="doc-overloads">
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">surrounding</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">surrounding</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">surrounding</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3358,11 +3362,12 @@ pipe. Default: <code>None</code>, the fluid is at the surrounding temperature.</
                 <code>distance</code>
             </td>
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Distance from the pipe inlet, measured along the pipe, m.</p>
+                <p>Distance from the pipe inlet, measured along the pipe, m: one number or an
+array, from 0 to <code>length</code>.</p>
               </div>
             </td>
             <td>
@@ -3384,11 +3389,35 @@ pipe. Default: <code>None</code>, the fluid is at the surrounding temperature.</
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="float">float</span></code>
+                  <code><span title="float">float</span> or ndarray</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Surrounding (geothermal) temperature at that distance, K.</p>
+                <p>Surrounding (geothermal) temperature at that distance, K; a <code>float</code> for one
+distance.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a distance is not a number, or not on the pipe (NaN included).</p>
               </div>
             </td>
           </tr>
@@ -3408,12 +3437,94 @@ pipe. Default: <code>None</code>, the fluid is at the surrounding temperature.</
 
 
 <a href="#rodlift.traverse.temperature.TemperatureProfile.__call__" class="headerlink" title="Permanent link">&para;</a></h4>
+          <div class="doc-overloads">
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">__call__</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">__call__</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">__call__</span><span class="p">(</span><span class="n">distance</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Fluid temperature at <code>distance</code> m from the inlet, K.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>distance</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Distance from the pipe inlet, measured along the pipe, m: one number or an
+array, from 0 to <code>length</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Fluid temperature at that distance, K; a <code>float</code> for one distance.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a distance is not a number, or not on the pipe (NaN included).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     </div>

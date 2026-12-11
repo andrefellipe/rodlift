@@ -3136,7 +3136,8 @@ oil-water slip (:mod:<code>rodlift.flow.oil_water</code>).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Standard-condition oil and water rates, m³/s.</p>
+                <p>Standard-condition oil and water rates, m³/s, of the water cut of the fluid
+(:meth:<code>Rates.from_liquid</code>).</p>
               </div>
             </td>
             <td>
@@ -3267,6 +3268,30 @@ phase densities (kg/m³), viscosities (Pa·s), surface tension (N/m), the pipe
 diameter (the hydraulic diameter of an annulus, with its flow area), roughness
 (m) and inclination (rad from horizontal) and the stream
 data some correlations need. With no free gas, <code>vsg</code> is 0.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the water cut of <code>rates</code> is not that of the fluid, or the pressure or
+temperature is not a number.</p>
               </div>
             </td>
           </tr>
