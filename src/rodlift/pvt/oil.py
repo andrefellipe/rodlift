@@ -99,7 +99,7 @@ from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_number
+from rodlift._validate import number_field, require_number
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
@@ -172,8 +172,8 @@ class Separator:
     temperature: float = units.T_STANDARD
 
     def __post_init__(self) -> None:
-        require_number("pressure", self.pressure, finite=False)
-        require_number("temperature", self.temperature, finite=False)
+        number_field(self, "pressure", finite=False)
+        number_field(self, "temperature", finite=False)
 
 
 _DEFAULT_SEPARATOR: Final = Separator()
@@ -1588,21 +1588,25 @@ _REFERENCE_POINTS: Final = {"astm_d341": 2, "singh": 1}
 """Measured viscosity points that each dead-oil viscosity method uses."""
 
 
-def _check_reference_points(name: str, points: tuple[tuple[float, float], ...]) -> None:
-    """Refuse measured viscosity points that are not positive, finite and distinct."""
+def _check_reference_points(
+    name: str, points: tuple[tuple[float, float], ...]
+) -> tuple[tuple[float, float], ...]:
+    """Measured viscosity points as floats; refused unless positive, finite and distinct."""
+    checked = []
     for point in points:
-        for value in point:
-            require_number(name, value, finite=False)
-        if len(point) != 2 or not all(math.isfinite(x) and x > 0.0 for x in point):
+        values = [require_number(name, value, finite=False) for value in point]
+        if len(values) != 2 or not all(math.isfinite(x) and x > 0.0 for x in values):
             msg = (
                 "a reference viscosity point is (temperature in K, viscosity), both "
                 f"positive and finite; got {point!r}"
             )
             raise InvalidInputError(msg)
-    temperatures = [t for t, _ in points]
+        checked.append((values[0], values[1]))
+    temperatures = [t for t, _ in checked]
     if len(set(temperatures)) != len(temperatures):
         msg = f"reference viscosity points need different temperatures, got {temperatures!r}"
         raise InvalidInputError(msg)
+    return tuple(checked)
 
 
 def _points_used(
@@ -1613,8 +1617,7 @@ def _points_used(
     if reference is None or len(reference) < needed:
         msg = f"method {method!r} needs {needed} reference viscosity point(s)"
         raise InvalidInputError(msg)
-    _check_reference_points("reference", reference[:needed])
-    return reference[:needed]
+    return _check_reference_points("reference", reference[:needed])
 
 
 @overload

@@ -14,7 +14,7 @@ from dataclasses import KW_ONLY, dataclass, field
 
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
 from rodlift._results import Result
-from rodlift._validate import require_number
+from rodlift._validate import number_field
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
@@ -184,11 +184,11 @@ class FlowState:
         """Refuse a field that is not a number (or ``None``, where it may be left out)."""
         for name in _GIVEN:
             if type(getattr(self, name)) is not float:  # what a traverse gives passes at once
-                require_number(name, getattr(self, name), finite=False)
+                number_field(self, name, finite=False)
         for name in _MAY_BE_NONE:
             value = getattr(self, name)
             if type(value) is not float and value is not None:
-                require_number(name, value, finite=False)
+                number_field(self, name, finite=False)
 
     def _check_liquid_split(self) -> None:
         """Refuse oil and water velocities that are negative or do not add up to ``vsl``."""

@@ -121,7 +121,10 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       `CorrelationRangeWarning` outside the range the method was developed for,
       `UnitsWarning` for values that look like the wrong units, and
       `ConvergenceWarning` when an iteration stops early. Do not clip inputs silently.
-      The warning is a call of `report` ([Warnings](#warnings)).
+      The warning is a call of `report` ([Warnings](#warnings)). An argument of type
+      `float` is one number: compute with the float that `require_number` returns, and
+      keep it in a field of an input class with `number_field`.
+      `tests/test_input_types.py` finds each such argument by its annotation.
 - [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
       signatures. A function that takes a number or an array has two overloads: every
       array argument a `float`, which returns `float`, and its own signature, which

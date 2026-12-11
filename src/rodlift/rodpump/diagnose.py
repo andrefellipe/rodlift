@@ -373,9 +373,9 @@ def diagnose(
     if not (np.all(np.isfinite(y)) and np.all(np.isfinite(load))):
         msg = "the surface card must be finite (no NaN)"
         raise InvalidInputError(msg)
-    require_finite("strokes_per_minute", strokes_per_minute, positive=True)
-    require_finite("discharge_pressure", discharge_pressure, positive=True)
-    require_finite("wellhead_pressure", wellhead_pressure, positive=True)
+    strokes_per_minute, discharge_pressure, wellhead_pressure = _speed_and_pressures(
+        strokes_per_minute, discharge_pressure, wellhead_pressure
+    )
     if method not in ("finite_difference", "fourier"):
         msg = f"unknown method {method!r}"
         raise InvalidInputError(msg)
@@ -386,13 +386,12 @@ def diagnose(
     ):
         if count is not None:
             require_count(name, count)
-    require_number("damping_factor", damping_factor, finite=False)
+    damping_factor = require_number("damping_factor", damping_factor, finite=False)
     if damping_coefficient is None:
         require_finite("damping_factor", damping_factor)
         c = math.pi * rods.sound_speed * damping_factor / (2.0 * rods.length)
     else:
-        require_finite("damping_coefficient", damping_coefficient)
-        c = damping_coefficient
+        c = require_number("damping_coefficient", damping_coefficient)
     if c < 0.0:
         msg = "damping must be non-negative"
         raise InvalidInputError(msg)
@@ -437,6 +436,17 @@ def diagnose(
         polished_rod_power=float(np.mean(load * _ddt(y, dt_out))),
         pump_power=float(np.mean(pump_load * _ddt(pump_position, dt_out))),
         min_effective_load=low + pressure * area,
+    )
+
+
+def _speed_and_pressures(
+    strokes_per_minute: float, discharge_pressure: float, wellhead_pressure: float
+) -> tuple[float, float, float]:
+    """The pumping speed and the two pressures of a diagnosis, as floats, each positive."""
+    return (
+        require_number("strokes_per_minute", strokes_per_minute, positive=True),
+        require_number("discharge_pressure", discharge_pressure, positive=True),
+        require_number("wellhead_pressure", wellhead_pressure, positive=True),
     )
 
 
@@ -503,8 +513,11 @@ def estimate_damping(
     The surface card is used as in :func:`diagnose` (finite-difference method); see the
     Getting started page of the documentation for a worked example of that function.
     """
-    require_finite("hydraulic_power", hydraulic_power, positive=True)
-    require_number("tolerance", tolerance, finite=False)
+    strokes_per_minute, discharge_pressure, wellhead_pressure = _speed_and_pressures(
+        strokes_per_minute, discharge_pressure, wellhead_pressure
+    )
+    hydraulic_power = require_number("hydraulic_power", hydraulic_power, positive=True)
+    tolerance = require_number("tolerance", tolerance, finite=False)
     max_iterations = require_count("max_iterations", max_iterations, minimum=0)
     y = as_array(surface_position, "surface_position")
     surface_load = as_array(surface_load, "surface_load")

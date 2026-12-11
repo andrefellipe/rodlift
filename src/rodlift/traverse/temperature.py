@@ -21,7 +21,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_after, keyword_only_fields
-from rodlift._validate import require_finite, require_number
+from rodlift._validate import number_field, require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.traverse.geometry import Pipe
 
@@ -35,8 +35,11 @@ Ramey-type transient profile with Shiu & Beggs' relaxation distance."""
 def _several(value: object) -> TypeGuard[Iterable[float]]:
     """Whether a relaxation distance is given as several values, one for each section.
 
-    Text and a masked array are not: they are refused as one value would be.
+    Text, a masked array and an array of no dimension are not: the first two are refused
+    as one value would be, and the last is one value.
     """
+    if isinstance(value, np.ndarray) and value.ndim == 0:
+        return False
     return isinstance(value, Iterable) and not isinstance(value, (str, bytes, np.ma.MaskedArray))
 
 
@@ -101,16 +104,18 @@ def shiu_beggs_relaxation_distance(
     >>> round(a / u.FT, 1)
     2085.7
     """
-    for name, value in (
-        ("mass_rate", mass_rate),
-        ("diameter", diameter),
-        ("api", api),
-        ("gas_sg", gas_sg),
-        ("liquid_density", liquid_density),
-    ):
-        require_finite(name, value, positive=True)
+    mass_rate, diameter, api, gas_sg, liquid_density = (
+        require_number(name, value, positive=True)
+        for name, value in (
+            ("mass_rate", mass_rate),
+            ("diameter", diameter),
+            ("api", api),
+            ("gas_sg", gas_sg),
+            ("liquid_density", liquid_density),
+        )
+    )
     if wellhead_pressure is not None:
-        require_finite("wellhead_pressure", wellhead_pressure, positive=True)
+        wellhead_pressure = require_number("wellhead_pressure", wellhead_pressure, positive=True)
     w = mass_rate / units.LBM
     d_in = diameter / units.INCH
     rho = liquid_density / units.LBM_PER_FT3
@@ -212,10 +217,10 @@ class TemperatureProfile:
     sections: tuple[tuple[float, float], ...] | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
-        require_number("inlet_temperature", self.inlet_temperature, positive=True)
-        require_number("outlet_temperature", self.outlet_temperature, positive=True)
-        require_number("length", self.length, positive=True)
-        require_number("rise", self.rise)
+        number_field(self, "inlet_temperature", positive=True)
+        number_field(self, "outlet_temperature", positive=True)
+        number_field(self, "length", positive=True)
+        number_field(self, "rise")
         count = 1
         if self.sections is not None:
             sections = tuple((float(length), float(rise)) for length, rise in self.sections)
@@ -226,11 +231,11 @@ class TemperatureProfile:
         if relaxation is None:
             return
         if not _several(relaxation):
-            require_finite("relaxation_distance", relaxation, positive=True)
+            number_field(self, "relaxation_distance", positive=True)
             return
-        for a in relaxation:
-            require_number("relaxation_distance", a, finite=False)
-        distances = tuple(float(a) for a in relaxation)
+        distances = tuple(
+            require_number("relaxation_distance", a, finite=False) for a in relaxation
+        )
         object.__setattr__(self, "relaxation_distance", distances)
         if len(distances) != count:
             msg = (
@@ -298,7 +303,7 @@ class TemperatureProfile:
     def _temperatures(self, distance: float) -> tuple[float, float]:
         """Surrounding and fluid temperatures at ``distance`` m from the inlet, K."""
         if type(distance) is not float:
-            require_number("distance", distance, finite=False)
+            distance = require_number("distance", distance, finite=False)
         sections = self.sections or ((self.length, self.rise),)
         net = sum(rise for _, rise in sections)
         travelled = sum(abs(rise) for _, rise in sections)

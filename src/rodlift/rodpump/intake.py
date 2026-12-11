@@ -10,7 +10,7 @@ import numpy as np
 from rodlift._deprecate import deprecated
 from rodlift._report import collect
 from rodlift._typing import FloatArray, FloatOrArray, as_array
-from rodlift._validate import require_finite, require_fraction, require_number
+from rodlift._validate import require_fraction, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
@@ -26,6 +26,8 @@ __all__ = [
 
 WATER_COMPRESSIBILITY: Final = 4.9e-10
 """Default isothermal compressibility of produced water, 1/Pa."""
+
+_STATE_AND_SEPARATION: Final = ("pressure", "temperature", "gas_separation_efficiency")
 
 
 def _f(x: FloatOrArray) -> float:
@@ -76,7 +78,12 @@ def liquid_compressibility(
         Isothermal compressibility of the liquid at ``pressure`` and ``temperature``,
         1/Pa (an oil compressibility below zero is taken as zero).
     """
-    require_number("water_compressibility", water_compressibility, finite=False)
+    pressure, temperature, water_compressibility = require_numbers(
+        ("pressure", "temperature", "water_compressibility"),
+        pressure,
+        temperature,
+        water_compressibility,
+    )
     props = fluid.properties(pressure, temperature)
     co = _f(
         _oil.oil_compressibility(
@@ -221,7 +228,9 @@ def pump_fluid(
     >>> round(admitted.gor, 1)
     11.3
     """
-    require_number("gas_separation_efficiency", gas_separation_efficiency, finite=False)
+    pressure, temperature, gas_separation_efficiency = require_numbers(
+        _STATE_AND_SEPARATION, pressure, temperature, gas_separation_efficiency
+    )
     if not 0.0 <= gas_separation_efficiency <= 1.0:
         msg = "gas_separation_efficiency must be in [0, 1]"
         raise InvalidInputError(msg)
@@ -270,6 +279,9 @@ def free_gas_fraction(
     >>> round(free_gas_fraction(fluid, 1.5e6, 340.0, gas_separation_efficiency=0.6), 2)
     0.21
     """
+    pressure, temperature, gas_separation_efficiency = require_numbers(
+        _STATE_AND_SEPARATION, pressure, temperature, gas_separation_efficiency
+    )
     require_fraction("gas_separation_efficiency", gas_separation_efficiency)
     if fluid.water_cut >= 1.0 - 1e-5:
         return 0.0
@@ -328,7 +340,10 @@ def surface_liquid_rate(
     >>> round(q * 86400, 1)
     30.6
     """
-    require_finite("displacement", displacement)
+    pressure, temperature, gas_separation_efficiency = require_numbers(
+        _STATE_AND_SEPARATION, pressure, temperature, gas_separation_efficiency
+    )
+    displacement = require_number("displacement", displacement)
     require_fraction("gas_separation_efficiency", gas_separation_efficiency)
     if displacement < 0.0:
         msg = f"displacement must be non-negative, got {displacement!r}"

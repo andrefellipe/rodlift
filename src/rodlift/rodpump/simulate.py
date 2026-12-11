@@ -114,6 +114,10 @@ _DISCHARGE_ARGUMENTS = (
     "liquid_rate", "wellhead_pressure", "pump_temperature", "surface_temperature",
     "gas_separation_efficiency", "roughness",
 )  # fmt: skip
+_SIMULATE_NUMBERS = (
+    "intake_pressure", "wellhead_pressure", "pump_temperature", "surface_temperature",
+    "damping_viscosity",
+)  # fmt: skip
 _P_ATM: float = units.P_STANDARD
 
 
@@ -375,12 +379,15 @@ def discharge_pressure(
     >>> round(p / 1e6, 2)  # MPa
     8.4
     """
-    require_numbers(
+    (
+        liquid_rate, wellhead_pressure, pump_temperature, surface_temperature,
+        gas_separation_efficiency, roughness,
+    ) = require_numbers(
         _DISCHARGE_ARGUMENTS, liquid_rate, wellhead_pressure, pump_temperature,
         surface_temperature, gas_separation_efficiency, roughness,
     )  # fmt: skip
     if intake_pressure is not None:
-        require_number("intake_pressure", intake_pressure, finite=False)
+        intake_pressure = require_number("intake_pressure", intake_pressure, finite=False)
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
             msg = "intake_pressure is needed when gas_separation_efficiency is positive"
@@ -1276,14 +1283,27 @@ def _check_inputs(
     water_compressibility: float,
     damping_viscosity: float,
     damping_factor: float,
-) -> None:
-    """Validate the scalar inputs of :func:`simulate` (warn on suspicious units)."""
+) -> tuple[float, float, float, float, float, float | None]:
+    """Validate the scalar inputs of :func:`simulate` (warn on suspicious units).
+
+    Returns the intake pressure, the wellhead pressure, the pump and the surface
+    temperatures, the damping viscosity and the discharge pressure (None when not given),
+    as floats.
+    """
     if points_per_cycle is not None:
         require_count(
             "points_per_cycle", points_per_cycle, minimum=2, maximum=_MAX_POINTS_PER_CYCLE
         )
     if cycles is not None:
         require_count("cycles", cycles)
+    intake_pressure, wellhead_pressure, pump_temperature, surface_temperature, damping_viscosity = (
+        require_numbers(
+            _SIMULATE_NUMBERS, intake_pressure, wellhead_pressure, pump_temperature,
+            surface_temperature, damping_viscosity,
+        )
+    )  # fmt: skip
+    if discharge_pressure is not None:
+        discharge_pressure = require_number("discharge_pressure", discharge_pressure, finite=False)
     for name, value in (
         ("intake_pressure", intake_pressure),
         ("wellhead_pressure", wellhead_pressure),
@@ -1306,6 +1326,10 @@ def _check_inputs(
     check_pressure("wellhead_pressure", wellhead_pressure)
     check_temperature("pump_temperature", pump_temperature)
     check_temperature("surface_temperature", surface_temperature)
+    return (
+        intake_pressure, wellhead_pressure, pump_temperature, surface_temperature,
+        damping_viscosity, discharge_pressure,
+    )  # fmt: skip
 
 
 def _warn_about_result(
@@ -1626,7 +1650,10 @@ def simulate(
         options.water_compressibility,
     )
     _check_rods_fit(rods, tubing)
-    _check_inputs(
+    (
+        intake_pressure, wellhead_pressure, pump_temperature, surface_temperature,
+        damping_viscosity, discharge_pressure,
+    ) = _check_inputs(
         points_per_cycle=points_per_cycle,
         cycles=cycles,
         discharge_pressure=discharge_pressure,
@@ -1637,7 +1664,7 @@ def simulate(
         water_compressibility=water_compressibility,
         damping_viscosity=damping_viscosity,
         damping_factor=damping_factor,
-    )
+    )  # fmt: skip
     es = pump.gas_separation_efficiency
     t_cycle = motion.period
     n_min = cycles if cycles is not None else int(15.0 / t_cycle + 1.0)

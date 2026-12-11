@@ -19,7 +19,7 @@ import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_field, warn_deprecated
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
-from rodlift._validate import as_sections, require_number
+from rodlift._validate import as_sections, number_field, require_number
 from rodlift.exceptions import InvalidInputError
 
 __all__ = [
@@ -51,8 +51,8 @@ class RodSection:
     diameter: float
 
     def __post_init__(self) -> None:
-        require_number("rod section length", self.length, positive=True)
-        require_number("rod section diameter", self.diameter, positive=True)
+        number_field(self, "length", "rod section length", positive=True)
+        number_field(self, "diameter", "rod section diameter", positive=True)
 
     @property
     def area(self) -> float:
@@ -95,10 +95,10 @@ class RodString:
         if not self.sections:
             msg = "a rod string needs at least one section"
             raise InvalidInputError(msg)
-        require_number("polished_rod_diameter", self.polished_rod_diameter, positive=True)
-        require_number("rod density", self.density, positive=True)
-        require_number("rod elastic_modulus", self.elastic_modulus, positive=True)
-        require_number("weight_factor", self.weight_factor, positive=True)
+        number_field(self, "polished_rod_diameter", positive=True)
+        number_field(self, "density", "rod density", positive=True)
+        number_field(self, "elastic_modulus", "rod elastic_modulus", positive=True)
+        number_field(self, "weight_factor", positive=True)
 
     @property
     def length(self) -> float:
@@ -131,12 +131,12 @@ class Tubing:
     elastic_modulus: float = _STEEL_E
 
     def __post_init__(self) -> None:
-        require_number("tubing inner_diameter", self.inner_diameter, finite=False)
-        require_number("tubing outer_diameter", self.outer_diameter, finite=False)
+        number_field(self, "inner_diameter", "tubing inner_diameter", finite=False)
+        number_field(self, "outer_diameter", "tubing outer_diameter", finite=False)
         if not 0 < self.inner_diameter < self.outer_diameter < math.inf:
             msg = "tubing needs 0 < inner_diameter < outer_diameter (finite)"
             raise InvalidInputError(msg)
-        require_number("tubing elastic_modulus", self.elastic_modulus, positive=True)
+        number_field(self, "elastic_modulus", "tubing elastic_modulus", positive=True)
 
     @property
     def flow_area(self) -> float:
@@ -180,9 +180,9 @@ class Pump:
     gas_separation_efficiency: float = 0.0
 
     def __post_init__(self) -> None:
-        require_number("plunger_diameter", self.plunger_diameter, positive=True)
-        require_number("dead_space", self.dead_space, positive=True)
-        require_number("gas_separation_efficiency", self.gas_separation_efficiency, finite=False)
+        number_field(self, "plunger_diameter", positive=True)
+        number_field(self, "dead_space", positive=True)
+        number_field(self, "gas_separation_efficiency", finite=False)
         if not 0.0 <= self.gas_separation_efficiency <= 1.0:
             msg = "gas_separation_efficiency must be in [0, 1]"
             raise InvalidInputError(msg)
@@ -299,12 +299,12 @@ class SurfaceMotion:
     position_offset: float = _CONV_C0
 
     def __post_init__(self) -> None:
-        require_number("stroke_length", self.stroke_length, positive=True)
-        require_number("strokes_per_minute", self.strokes_per_minute, positive=True)
+        number_field(self, "stroke_length", positive=True)
+        number_field(self, "strokes_per_minute", positive=True)
         for name in ("cosine_coefficients", "sine_coefficients"):
-            for c in getattr(self, name):
-                require_number(name, c, finite=False)
-        require_number("position_offset", self.position_offset, finite=False)
+            numbers = tuple(require_number(name, c, finite=False) for c in getattr(self, name))
+            object.__setattr__(self, name, numbers)
+        number_field(self, "position_offset", finite=False)
         coefficients = (*self.cosine_coefficients, *self.sine_coefficients, self.position_offset)
         if not all(math.isfinite(c) for c in coefficients):
             msg = "Fourier coefficients must be finite"

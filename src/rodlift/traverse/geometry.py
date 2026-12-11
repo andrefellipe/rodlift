@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from rodlift._deprecate import keyword_only_after
-from rodlift._validate import as_sections, require_number
+from rodlift._validate import as_sections, number_field, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import annulus_friction_geometry
 
@@ -68,11 +68,11 @@ class PipeSection:
     inner_string_eccentricity: float = 0.0
 
     def __post_init__(self) -> None:
-        require_number("section length", self.length, positive=True)
-        require_number("section diameter", self.diameter, positive=True)
-        require_number("inclination", self.inclination)
-        require_number("roughness", self.roughness)
-        require_number("inner_string_diameter", self.inner_string_diameter)
+        number_field(self, "length", "section length", positive=True)
+        number_field(self, "diameter", "section diameter", positive=True)
+        number_field(self, "inclination")
+        number_field(self, "roughness")
+        number_field(self, "inner_string_diameter")
         if not 0.0 <= self.inner_string_diameter < self.diameter:
             msg = (
                 "inner_string_diameter is the outside diameter of a string inside the "
@@ -80,7 +80,7 @@ class PipeSection:
                 f"{self.inner_string_diameter!r} in a pipe of {self.diameter!r}"
             )
             raise InvalidInputError(msg)
-        require_number("inner_string_eccentricity", self.inner_string_eccentricity)
+        number_field(self, "inner_string_eccentricity")
         if not 0.0 <= self.inner_string_eccentricity <= 1.0:
             msg = (
                 "inner_string_eccentricity is 0 for a string on the axis of the pipe and 1 "
@@ -183,7 +183,7 @@ class Pipe:
         >>> well.length, well.rise  # m
         (2000.0, 2000.0)
         """
-        require_number("depth", depth, finite=False)
+        depth = require_number("depth", depth, finite=False)
         return cls(
             (
                 PipeSection(

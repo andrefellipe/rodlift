@@ -73,7 +73,7 @@ from rodlift._deprecate import (
 )
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_finite, require_number
+from rodlift._validate import number_field, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.diagnose import DiagnosticResult
 from rodlift.rodpump.kinematics import UnitGeometry
@@ -256,15 +256,12 @@ class RodStringLoading(Result):
 
 def _per_section(value: float | Sequence[float], n: int, name: str) -> list[float]:
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        for v in value:
-            require_number(name, v, finite=False)
-        items = [float(v) for v in value]
+        items = [require_number(name, v, finite=False) for v in value]
         if len(items) != n:
             msg = f"{name} needs one value per rod section ({n}), got {len(items)}"
             raise InvalidInputError(msg)
         return items
-    require_number(name, value, finite=False)
-    return [float(value)] * n
+    return [require_number(name, value, finite=False)] * n
 
 
 def _section_of_each_point(depth: FloatArray, sections: int) -> NDArray[np.intp] | None:
@@ -392,7 +389,7 @@ def rod_string_loading(
     n = len(rods.sections)
     strengths = _per_section(tensile_strength, n, "tensile_strength")
     deratings = _per_section(derating, n, "derating")
-    require_finite("service_factor", service_factor, positive=True)
+    service_factor = require_number("service_factor", service_factor, positive=True)
     for d in deratings:
         if not 0.0 < d <= 1.0:
             msg = "derating factors must be in (0, 1]"
@@ -531,8 +528,7 @@ def critical_pumping_speed(
             raise InvalidInputError(msg)
         c = _CRITICAL_C[geometry]
     else:
-        require_finite("constant", constant, positive=True)
-        c = constant
+        c = require_number("constant", constant, positive=True)
     s = as_array(stroke_length, "stroke_length")
     if np.any(~(s > 0.0)):
         msg = "stroke_length must be positive"
@@ -616,9 +612,9 @@ class UnitRating:
     reduction_letter: str = ""
 
     def __post_init__(self) -> None:
-        require_number("torque_rating", self.torque_rating, positive=True)
-        require_number("structure_capacity", self.structure_capacity, positive=True)
-        require_number("max_stroke", self.max_stroke, positive=True)
+        number_field(self, "torque_rating", positive=True)
+        number_field(self, "structure_capacity", positive=True)
+        number_field(self, "max_stroke", positive=True)
 
     @property
     def unit_geometry(self) -> UnitGeometry | None:
@@ -806,7 +802,7 @@ def check_pumping_unit(
     if strokes_per_minute is None:
         speed_pct = math.nan
     else:
-        require_finite("strokes_per_minute", strokes_per_minute, positive=True)
+        strokes_per_minute = require_number("strokes_per_minute", strokes_per_minute, positive=True)
         if math.isfinite(simulated) and not math.isclose(strokes_per_minute, simulated):
             msg = (
                 f"strokes_per_minute = {strokes_per_minute!r} is not the speed that the "

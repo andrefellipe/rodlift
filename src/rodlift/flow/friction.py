@@ -134,7 +134,9 @@ def moody_friction_factor(
         :func:`annulus_friction_geometry`. Turbulent flow does not use it.
     """
     if type(laminar_limit) is not float or type(friction_geometry) is not float:
-        require_numbers(_LIMITS, laminar_limit, friction_geometry)
+        laminar_limit, friction_geometry = require_numbers(
+            _LIMITS, laminar_limit, friction_geometry
+        )
     if not (math.isfinite(friction_geometry) and friction_geometry > 0.0):
         msg = "friction_geometry must be positive and finite"
         raise InvalidInputError(msg)
@@ -215,7 +217,7 @@ def smooth_pipe_fanning(reynolds: ArrayLike, *, laminar_limit: float = 2300.0) -
     and returns a ``float`` for scalar input.
     """
     if type(laminar_limit) is not float:
-        require_number("laminar_limit", laminar_limit, finite=False)
+        laminar_limit = require_number("laminar_limit", laminar_limit, finite=False)
     re = as_array(reynolds, "reynolds")
     if re.ndim == 0:
         r = float(re)

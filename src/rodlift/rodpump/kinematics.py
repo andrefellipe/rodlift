@@ -50,7 +50,7 @@ from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
 import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
-from rodlift._validate import require_number
+from rodlift._validate import number_field
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["PolishedRodMotion", "PumpingUnit", "UnitGeometry"]
@@ -218,7 +218,7 @@ class PumpingUnit:
             msg = f"unknown geometry {name!r}; valid: class_i, class_iii, air_balanced"
             raise InvalidInputError(msg)
         for label in ("a", "c", "p", "r", "k", "i", "strokes_per_minute"):
-            require_number(label, getattr(self, label), positive=True)
+            number_field(self, label, positive=True)
         if self.i >= self.k:
             msg = "the horizontal offset i must be smaller than k"
             raise InvalidInputError(msg)

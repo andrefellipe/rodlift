@@ -47,6 +47,7 @@ from rodlift._validate import (
     require_count,
     require_finite,
     require_number,
+    require_numbers,
 )
 from rodlift.exceptions import (
     ConvergenceWarning,
@@ -222,7 +223,12 @@ def tubing_outflow(
     >>> round(float(outflow(300 / 86400)) / 1e6, 2)  # MPa at 300 m³/d
     14.36
     """
-    require_finite("wellhead_pressure", wellhead_pressure, positive=True)
+    wellhead_pressure = require_number("wellhead_pressure", wellhead_pressure, positive=True)
+    bottomhole_temperature, surface_temperature = require_numbers(
+        ("bottomhole_temperature", "surface_temperature"),
+        bottomhole_temperature,
+        surface_temperature,
+    )
     if segments is not None:
         require_count("segments", segments)
     # Unit mistakes are reported once here. What the traverses report is not a warning of
@@ -257,6 +263,10 @@ _LOW_RATE_HALVINGS = 20  # below the first scanned rate, down to about 1e-6 of i
 # logarithmic slope is a few reservoir pressures at most (5 for Vogel's curve at its
 # maximum rate, twice the node pressure for a friction-dominated outflow curve).
 _AGREEMENT_FACTOR = 100.0
+_OPERATING_POINT_NUMBERS = (
+    "wellhead_pressure", "pump_temperature", "surface_temperature", "damping_viscosity",
+    "pressure_below_pump", "minimum_intake_pressure", "tolerance",
+)  # fmt: skip
 
 
 def operating_point(
@@ -327,7 +337,7 @@ def operating_point(
     >>> round(float(point.pressure) / 1e6, 2)  # MPa
     9.14
     """
-    require_finite("tolerance", tolerance, positive=True)
+    tolerance = require_number("tolerance", tolerance, positive=True)
     require_count("points", points, minimum=2)
     # What the outflow curve reports at the rates of the search is kept, not warned.
     with collect() as said:
@@ -682,6 +692,21 @@ surface_temperature, damping_viscosity, points_per_cycle
     pump, motion = well.pump, well.motion
     options = _as_options(options, points_per_cycle=points_per_cycle)
     _check_water_cut(inflow, well.fluid)
+    (
+        wellhead_pressure, pump_temperature, surface_temperature, damping_viscosity,
+        pressure_below_pump, minimum_intake_pressure, tolerance,
+    ) = require_numbers(
+        _OPERATING_POINT_NUMBERS, wellhead_pressure, pump_temperature, surface_temperature,
+        damping_viscosity, pressure_below_pump, minimum_intake_pressure, tolerance,
+    )  # fmt: skip
+    plunger_clearance, plunger_length, slippage_viscosity = (
+        None if value is None else require_number(name, value, finite=False)
+        for name, value in (
+            ("plunger_clearance", plunger_clearance),
+            ("plunger_length", plunger_length),
+            ("slippage_viscosity", slippage_viscosity),
+        )
+    )
     p_top = _checked_top_pressure(
         inflow,
         pressure_below_pump=pressure_below_pump,
@@ -691,9 +716,6 @@ surface_temperature, damping_viscosity, points_per_cycle
         surface_temperature=surface_temperature,
         plunger=(plunger_clearance, plunger_length),
     )
-    if slippage_viscosity is not None:
-        require_number("slippage_viscosity", slippage_viscosity, finite=False)
-    require_number("tolerance", tolerance, finite=False)
     viscosity = damping_viscosity if slippage_viscosity is None else slippage_viscosity
 
     searched: list[Diagnostic] = []  # what the simulations of the search reported
@@ -836,9 +858,6 @@ def _checked_top_pressure(
     if (plunger[0] is None) != (plunger[1] is None):
         msg = "give both plunger_clearance and plunger_length, or neither"
         raise InvalidInputError(msg)
-    for name, value in zip(("plunger_clearance", "plunger_length"), plunger, strict=True):
-        if value is not None:
-            require_number(name, value, finite=False)
     p_top = inflow.reservoir_pressure - pressure_below_pump
     if p_top <= minimum_intake_pressure:
         msg = (

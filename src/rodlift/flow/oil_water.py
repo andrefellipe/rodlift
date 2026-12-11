@@ -86,9 +86,11 @@ def in_situ_water_holdup(
           rodlift interpolates linearly between −30° and +30° (a modelling choice). For
           a liquid at rest the input fraction is returned.
     """
-    require_numbers(
-        _ARGUMENTS, water_fraction, liquid_velocity, rho_oil, rho_water, diameter,
-        inclination, mu_liquid,
+    water_fraction, liquid_velocity, rho_oil, rho_water, diameter, inclination, mu_liquid = (
+        require_numbers(
+            _ARGUMENTS, water_fraction, liquid_velocity, rho_oil, rho_water, diameter,
+            inclination, mu_liquid,
+        )
     )  # fmt: skip
     return _water_holdup(
         water_fraction, liquid_velocity, rho_oil, rho_water, diameter, inclination, mu_liquid,
@@ -164,11 +166,13 @@ def liquid_mixture_density(
     ``ρ_L = ρ_o (1 − H_w) + ρ_w H_w`` with ``H_w`` from :func:`in_situ_water_holdup`
     (same parameters).
     """
-    require_fraction("water_fraction", water_fraction)
-    require_numbers(
-        _ARGUMENTS, water_fraction, liquid_velocity, rho_oil, rho_water, diameter,
-        inclination, mu_liquid,
+    water_fraction, liquid_velocity, rho_oil, rho_water, diameter, inclination, mu_liquid = (
+        require_numbers(
+            _ARGUMENTS, water_fraction, liquid_velocity, rho_oil, rho_water, diameter,
+            inclination, mu_liquid,
+        )
     )  # fmt: skip
+    require_fraction("water_fraction", water_fraction)
     hw = _water_holdup(
         water_fraction, liquid_velocity, rho_oil, rho_water, diameter, inclination, mu_liquid,
         method,

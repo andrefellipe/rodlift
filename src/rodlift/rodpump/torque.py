@@ -47,7 +47,7 @@ import numpy as np
 from rodlift._deprecate import keyword_only_fields, renamed_field
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_finite, require_number, require_numbers
+from rodlift._validate import number_field, require_finite, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.kinematics import PumpingUnit
 from rodlift.rodpump.simulate import RodPumpResult
@@ -83,11 +83,11 @@ class CrankCounterbalance:
     phase: float = 0.0
 
     def __post_init__(self) -> None:
-        require_number("max_moment", self.max_moment)
+        number_field(self, "max_moment")
         if self.max_moment < 0.0:
             msg = "max_moment must be non-negative"
             raise InvalidInputError(msg)
-        require_number("phase", self.phase)
+        number_field(self, "phase")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -114,9 +114,9 @@ class AirCounterbalance:
     top_pressure: float
 
     def __post_init__(self) -> None:
-        require_number("area_factor", self.area_factor, positive=True)
+        number_field(self, "area_factor", positive=True)
         for name in ("unbalance_pressure", "bottom_pressure", "top_pressure"):
-            require_number(name, getattr(self, name))
+            number_field(self, name)
 
     @overload
     def effect(self, position_fraction: float) -> float: ...
@@ -266,8 +266,8 @@ def gearbox_torque(
     """
     _check(unit, counterbalance)
     require_finite("load", load)
-    require_finite("structural_unbalance", structural_unbalance)
-    require_finite("beam_inertia", beam_inertia)
+    structural_unbalance = require_number("structural_unbalance", structural_unbalance)
+    beam_inertia = require_number("beam_inertia", beam_inertia)
     f = to_output(as_array(load, "load"))
     # Array-like is typed as an array; a number among it is a float at run time.
     tf: FloatOrArray = unit.torque_factor(theta)
@@ -322,7 +322,7 @@ def max_moment_from_cbe(
     float
         Maximum counterbalance moment ``M`` about the crankshaft, N·m.
     """
-    require_numbers(
+    cbe, phase, structural_unbalance, api_crank_angle = require_numbers(
         ("cbe", "phase", "structural_unbalance", "api_crank_angle"),
         cbe, phase, structural_unbalance, api_crank_angle,
     )  # fmt: skip
@@ -371,8 +371,11 @@ def permissible_load(
         torque factor vanishes.
     """
     _check(unit, counterbalance)
-    require_finite("rating", rating, positive=True)
-    require_number("structural_unbalance", structural_unbalance, finite=False)
+    theta = require_number("theta", theta, finite=False)
+    rating = require_number("rating", rating, positive=True)
+    structural_unbalance = require_number(
+        "structural_unbalance", structural_unbalance, finite=False
+    )
     tf = unit.torque_factor(theta)
     if abs(tf) < 1e-9 * unit.stroke_length:
         return -math.inf, math.inf
@@ -482,6 +485,9 @@ def torque_analysis(
     runs the complete calculation: ``torque_analysis(result, unit,
     CrankCounterbalance(max_moment=moment))`` on the result of simulating with ``unit``.
     """
+    structural_unbalance, beam_inertia = require_numbers(
+        ("structural_unbalance", "beam_inertia"), structural_unbalance, beam_inertia
+    )
     thetas = _card_angles(result, unit)
     parts = [
         gearbox_torque(
@@ -563,6 +569,9 @@ def optimum_counterbalance(
     if criterion not in ("equal_peaks", "minimum_load_factor"):
         msg = f"criterion must be 'equal_peaks' or 'minimum_load_factor', got {criterion!r}"
         raise InvalidInputError(msg)
+    phase, structural_unbalance, beam_inertia = require_numbers(
+        ("phase", "structural_unbalance", "beam_inertia"), phase, structural_unbalance, beam_inertia
+    )
     base = torque_analysis(
         result,
         unit,

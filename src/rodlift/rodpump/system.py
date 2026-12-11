@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from rodlift._validate import require_integer, require_number
+from rodlift._validate import number_field, require_integer
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow import CorrelationMethod
 from rodlift.pvt import BlackOil
@@ -114,7 +114,7 @@ class SimulationOptions:
             if getattr(self, name) is not None:
                 require_integer(name, getattr(self, name))
         for name in ("damping_factor", "water_compressibility", "tubing_roughness"):
-            require_number(name, getattr(self, name), finite=False)
+            number_field(self, name, finite=False)
 
 
 def _as_system(

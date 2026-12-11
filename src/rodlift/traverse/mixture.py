@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from rodlift._deprecate import renamed_arguments
 from rodlift._typing import FloatOrArray
-from rodlift._validate import require_finite, require_number
+from rodlift._validate import number_field, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.oil_water import LiquidDensityMethod, liquid_mixture_density
 from rodlift.flow.state import FlowState
@@ -31,8 +31,9 @@ class Rates:
     water: float
 
     def __post_init__(self) -> None:
-        for name, value in (("oil rate", self.oil), ("water rate", self.water)):
-            require_finite(name, value)
+        for attribute in ("oil", "water"):
+            name = f"{attribute} rate"
+            value = number_field(self, attribute, name)
             if value < 0.0:
                 msg = f"{name} must be non-negative, got {value!r}"
                 raise InvalidInputError(msg)
@@ -53,8 +54,8 @@ class Rates:
         Rates
             Stock-tank oil and water rates, m³/s.
         """
-        require_number("liquid_rate", liquid_rate, finite=False)
-        require_finite("water_cut", water_cut)
+        liquid_rate = require_number("liquid_rate", liquid_rate, finite=False)
+        water_cut = require_number("water_cut", water_cut)
         if not 0.0 <= water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {water_cut!r}"
             raise InvalidInputError(msg)
@@ -108,6 +109,8 @@ def flow_state(
         (m) and inclination (rad from horizontal) and the stream
         data some correlations need. With no free gas, ``vsg`` is 0.
     """
+    if type(pressure) is not float or type(temperature) is not float:  # a traverse's are
+        pressure, temperature = require_numbers(("pressure", "temperature"), pressure, temperature)
     area = section.area
     annulus = section.inner_string_diameter > 0.0
     bo, bw, bg = _f(properties.bo), _f(properties.bw), _f(properties.bg)

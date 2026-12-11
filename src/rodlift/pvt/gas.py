@@ -410,7 +410,7 @@ def z_factor_dranchuk_abou_kassem(
         If no root is found.
     """
     pr, tr = np.broadcast_arrays(as_array(ppr, "ppr"), as_array(tpr, "tpr"))
-    require_number("tolerance", tolerance, finite=False)
+    tolerance = require_number("tolerance", tolerance, finite=False)
     max_iterations = require_count("max_iterations", max_iterations, minimum=0)
     pr = pr.astype(np.float64, copy=True)
     tr = tr.astype(np.float64, copy=True)
