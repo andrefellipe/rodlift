@@ -2616,6 +2616,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2667,7 +2678,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -2811,6 +2822,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2862,7 +2884,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -3182,6 +3204,14 @@
   added. The docstrings of <code>RodPumpResult</code>, <em>Verification</em> and the theory of the rod pump
   now say so, and the tests hold that bound in wells of 500 to 2,500 m at up to 20
   strokes/min, and one of the five wells.</li>
+</ul>
+<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The workflow that re-runs CI asks for its permission on its job</strong> (#340). The library
+  is not changed. <code>retry.yml</code> granted <code>actions: write</code> to the whole workflow; its one job
+  now asks for it, and the workflow for nothing, as <code>scorecard.yml</code> does. This is the form
+  to which the OpenSSF Scorecard gives its highest score for the permissions of a
+  workflow.</li>
 </ul>
 <h2 id="070-2026-12-10"><a href="https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0">0.7.0</a> - 2026-12-10<a class="headerlink" href="#070-2026-12-10" title="Permanent link">&para;</a></h2>
 <p>Theory, figures and public validation. Five theory pages, in English and Portuguese,
@@ -3575,7 +3605,7 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   choices of its design and what each costs; where the project stands; and what rodlift
   does not do.</li>
 </ul>
-<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<h3 id="internal_1">Internal<a class="headerlink" href="#internal_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Reference data that say where they come from</strong> (#101). Each of the 44 files of
   <code>tests/reference/</code> now has, beside its source, the date on which it was generated, a
@@ -3935,7 +3965,7 @@ for 0.5.0 runs on with other numbers until it is checked:</p>
   factor as <code>friction_geometry</code>. Three of the equations of the monograph are corrected,
   with the evidence in the documentation of the function.</li>
 </ul>
-<h3 id="internal_1">Internal<a class="headerlink" href="#internal_1" title="Permanent link">&para;</a></h3>
+<h3 id="internal_2">Internal<a class="headerlink" href="#internal_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The API snapshot covers every public module</strong> (#87): 52 modules where it had 13, with
   the types of the arguments, of the results and of the fields. A test fails when a
@@ -4753,7 +4783,7 @@ its authors expected a considerable error, and <code>eaton</code> in a pipe outs
 <li><code>TraverseResult.pressure_error</code>: the estimate of the error of the end pressure that
   the step size leaves, Pa (NaN with equal segments).</li>
 </ul>
-<h3 id="internal_2">Internal<a class="headerlink" href="#internal_2" title="Permanent link">&para;</a></h3>
+<h3 id="internal_3">Internal<a class="headerlink" href="#internal_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>A test that failed on some CI machines</strong> (#171). A test of the integral of Trube's
   chart with a floor compared two numbers that are equal up to rounding, <code>475</code> and the
@@ -4953,7 +4983,7 @@ wells without a rod pump are unchanged.</p>
   the slippage. No result changes: the review of 0.3.0 had taken this for an error. The
   handbook's Examples 4.14 (leakage) and 4.15 (free gas) are now tests.</li>
 </ul>
-<h3 id="internal_3">Internal<a class="headerlink" href="#internal_3" title="Permanent link">&para;</a></h3>
+<h3 id="internal_4">Internal<a class="headerlink" href="#internal_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Release checks</strong> (#136). The release workflow now refuses a tag that does not match
   <code>CITATION.cff</code> and a dated changelog section, or that is not on <code>main</code>, and installs
