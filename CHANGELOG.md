@@ -81,23 +81,24 @@ All notable changes to this project are documented here. The format follows
   with `last_rate` NaN, where it was `"no_flow"`: nothing was computed. The *Returns*
   section of `operating_point` now says what the code returns.
 - **A traverse that chooses its steps follows a change of flow regime, and its work is
-  bounded** (#268). Where the gradient on each side of a jump takes the pressure back
-  across it, the pressure of the pipe stays at that of the jump, and the error estimate
-  of a step held the jump, which the step does not cross: the steps stayed centimetres
-  long, or shorter. A step whose solutions all end at the jump is now judged by how well
-  it follows it: a well of 400 m took 3,588 steps and about 6 s, and takes 74 steps and
-  0.1 s; one of 2,000 m, marched from the wellhead down with `chierici` as
-  `tubing_outflow` marches, took 23,528 steps and about a minute, and takes 296 steps
-  and 0.6 s. Such a traverse is `"ok"`, and the new `diagnostics` of `TraverseResult`
-  say where it followed a jump. A traverse evaluates the gradient at most 100,000 times
-  and 1,000 more for each section of the pipe, then marches the rest in equal segments,
-  with a `ConvergenceWarning` and the status `"not_converged"`; the most in 5,643 random
-  traverses was 11,654. `error_tolerance` is at least 1e-12, and with chosen steps a
-  segment is solved to it where it is tighter than `tolerance`, down to 1e-8. A segment
-  of equal `segments` that holds a jump is kept, and said in `diagnostics`, when the
-  error that the jump can cause is within `error_tolerance`; it was always
-  `"not_converged"`. In 9,600 random traverses only two end pressures moved, by 83 and
-  29 Pa, each within its new estimate.
+  bounded** (#268, #326). Where the gradient on each side of a jump takes the pressure
+  back across it, the pressure of the pipe stays at that of the jump, and the error
+  estimate of a step held the jump, which the step does not cross: the steps stayed
+  centimetres long, or shorter. A step whose solutions all end at the jump, and at whose
+  end the jump still holds the pressure, is now judged by how well it follows it; a step
+  that ends past where the pressure leaves the jump is shortened. A well of 400 m took
+  3,588 steps and about 6 s, and takes 74 steps and 0.1 s; one of 2,000 m, marched from
+  the wellhead down with `chierici` as `tubing_outflow` marches, took 23,528 steps and
+  about a minute, and takes 296 steps and 0.6 s. Such a traverse is `"ok"`, and the new
+  `diagnostics` of `TraverseResult` say where it followed a jump. A traverse evaluates
+  the gradient at most 100,000 times and 1,000 more for each section of the pipe, then
+  marches the rest in equal segments, with a `ConvergenceWarning` and the status
+  `"not_converged"`; the most in 5,643 random traverses was 11,654. `error_tolerance` is
+  at least 1e-12, and with chosen steps a segment is solved to it where it is tighter
+  than `tolerance`, down to 1e-8. A segment of equal `segments` that holds a jump is
+  kept, and said in `diagnostics`, when the error that the jump can cause is within
+  `error_tolerance`; it was always `"not_converged"`. In 9,600 random traverses only two
+  end pressures moved, by 83 and 29 Pa, each within its new estimate.
 - **The check of a diagnosed card agrees with that of the simulated card** (#266). The
   bottom section of every card from `diagnose` was in compression, so
   `rod_string_loading(...).ok` was never true: the effective load at the pump end is

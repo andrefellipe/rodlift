@@ -17,11 +17,15 @@ SECTION = PipeSection(length=100.0, inclination=math.pi / 2, diameter=0.06)
 
 
 def solution(
-    p_end: float, gradient: float = 1000.0, residual: float = 0.0, jump: float = 0.0
+    p_end: float,
+    gradient: float = 1000.0,
+    residual: float = 0.0,
+    jump: float = 0.0,
+    dp: float = -1.0,
 ) -> Any:
     """Stand-in for the solution of a segment."""
     parts = SimpleNamespace(friction=0.0, elevation=gradient, acceleration=0.0, total=gradient)
-    return SimpleNamespace(p_end=p_end, dp=-1.0, residual=residual, gradient=parts, jump=jump)
+    return SimpleNamespace(p_end=p_end, dp=dp, residual=residual, gradient=parts, jump=jump)
 
 
 class Marcher:
@@ -67,7 +71,7 @@ def test_step_is_solved_whole_and_as_two_halves(monkeypatch: pytest.MonkeyPatch)
     whole, first, second = solution(1.0), solution(2.0), solution(3.0)
     asked = scripted(monkeypatch, whole, first, second)
     solved, kept, stop, reason = solve_step()
-    assert solved == (whole, first, second, 1000.0)
+    assert solved == (whole, first, second, 1000.0, False)
     assert (kept, stop, reason) == (None, None, "")
     assert asked == [8.0, 4.0, 4.0]
 
@@ -96,7 +100,7 @@ def test_step_that_cannot_be_solved_reports_why_and_what_holds(
 def test_error_estimate_of_a_step() -> None:
     """A third of the difference to the whole step, a jump of the gradient, what is unsolved."""
     whole, first, second = solution(1000.0), solution(1100.0), solution(1030.0, residual=2.0)
-    smooth = march._step_error((1000.0, 1000.0), whole, first, second, 8.0)
+    smooth = march._step_error((1000.0, 1000.0), whole, first, second, 8.0, follows=False)
     assert smooth == pytest.approx(30.0 / 3.0 + 2.0)
     # A jump of 600 Pa/m between the first half and the second: its size, wherever it is.
     for gradients in (
@@ -105,33 +109,123 @@ def test_error_estimate_of_a_step() -> None:
         (1000.0, 1000.0, 1000.0, 1600.0),
     ):
         first, second = solution(1100.0, gradients[1]), solution(1030.0, gradients[2])
-        error = march._step_error((gradients[0], gradients[3]), whole, first, second, 8.0)
+        ends = (gradients[0], gradients[3])
+        error = march._step_error(ends, whole, first, second, 8.0, follows=False)
         assert error == pytest.approx(30.0 / 3.0 + 600.0 * 0.25 * 8.0)
     # A gradient that varies linearly along the step has no jump.
     first, second = solution(1100.0, 1050.0), solution(1030.0, 1150.0)
-    linear = march._step_error((1000.0, 1200.0), whole, first, second, 8.0)
+    linear = march._step_error((1000.0, 1200.0), whole, first, second, 8.0, follows=False)
     assert linear == pytest.approx(30.0 / 3.0)
 
 
 def test_error_estimate_of_a_step_that_follows_a_jump() -> None:
-    """The whole step and its halves end at the jump: a third of the difference alone.
+    """A step that follows the jump to its end: a third of the difference alone.
 
     The gradients alternate between the two sides of the jump, and what the solvers left is
-    the jump again; neither is an error of a pressure that the jump itself sets.
+    the jump again; neither is an error of a pressure that the jump itself sets. A step
+    that does not follow it to its end is estimated as any step, and the jump counts.
     """
     whole = solution(1000.0, jump=200.0)
     first = solution(1100.0, 1600.0, residual=90.0, jump=200.0)
     second = solution(1030.0, 1000.0, residual=110.0, jump=200.0)
-    follows = march._step_error((1000.0, 1600.0), whole, first, second, 8.0)
+    follows = march._step_error((1000.0, 1600.0), whole, first, second, 8.0, follows=True)
     assert follows == pytest.approx(30.0 / 3.0)
-    # One of the three with a solution: the step crosses the jump, and the jump counts.
-    for crossing in (
-        (solution(1000.0), first, second),
-        (whole, solution(1100.0, 1600.0, residual=90.0), second),
-        (whole, first, solution(1030.0, 1000.0, residual=110.0)),
-    ):
-        error = march._step_error((1000.0, 1600.0), *crossing, 8.0)
-        assert error > 30.0 / 3.0 + 90.0 + 110.0
+    leaves = march._step_error((1000.0, 1600.0), whole, first, second, 8.0, follows=False)
+    assert leaves > 30.0 / 3.0 + 90.0 + 110.0
+
+
+def test_step_follows_a_jump_that_all_three_hold_and_that_holds_at_its_end(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whether the jump still holds the pressure at the end is asked of such a step alone."""
+    held = (solution(1.0, jump=200.0), solution(2.0, jump=200.0), solution(3.0, jump=200.0))
+    answers: list[Any] = []
+
+    def still_at_jump(*args: Any) -> bool:
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return bool(answer)
+
+    monkeypatch.setattr(march, "_still_at_jump", still_at_jump)
+    outside = CorrelationDomainError("outside")
+    for answer, follows in ((True, True), (False, False), (outside, False)):
+        answers.append(answer)
+        scripted(monkeypatch, *held)
+        assert solve_step()[0][4] is follows
+    # One of the three with a solution: the step crosses the jump, and is not asked.
+    for i in range(3):
+        crossing = list(held)
+        crossing[i] = solution(float(i + 1))
+        scripted(monkeypatch, *crossing)
+        assert solve_step()[0][4] is False
+
+
+class AtJump:
+    """Stand-in for the object that solves segments, where the gradient jumps.
+
+    At the end of the step the jump is ``at`` from the pressure at its start, in the
+    direction of the march; the gradient is ``near`` on the side of the start and ``far``
+    beyond. It records where it is asked, in the same terms.
+    """
+
+    tolerance = 1e-6
+
+    def __init__(self, near: float, far: float, at: float, *, with_flow: bool = True) -> None:
+        self.near, self.far, self.at, self.with_flow = near, far, at, with_flow
+        self.asked: list[float] = []
+
+    def gradient(self, p0: float, p1: float, t0: float, t1: float, sec: Any, dl: float) -> Any:
+        change = 2.0e6 - p0 if self.with_flow else p0 - 2.0e6
+        self.asked.append(change)
+        return SimpleNamespace(total=self.near if change < self.at else self.far), None
+
+
+def along(rate: float, curvature: float = 0.0) -> tuple[Any, Any, Any]:
+    """A step of 8 m and its halves, each ending where the pressure at its middle is that of
+    a jump, ``rate x + curvature x²`` from the pressure at the start at ``x`` m."""
+
+    def jump(x: float) -> float:
+        return rate * x + curvature * x * x
+
+    first, whole = 2.0 * jump(2.0), 2.0 * jump(4.0)
+    second = 2.0 * (jump(6.0) - first)
+    return tuple(solution(0.0, jump=1.0, dp=dp) for dp in (whole, first, second))
+
+
+@pytest.mark.parametrize("with_flow", [True, False])
+def test_pressure_stays_at_a_jump_that_moves_between_the_gradients_on_its_sides(
+    with_flow: bool,
+) -> None:
+    """The jump moves at 1,200 Pa/m: 9,600 Pa from the start at the end of the step.
+
+    The gradient on the side of the start takes the pressure faster than the jump moves,
+    and that on the other side slower; where one of the two does not, the pressure
+    leaves the jump.
+    """
+
+    def stays(near: float, far: float) -> bool:
+        marcher: Any = AtJump(near, far, 9600.0, with_flow=with_flow)
+        answer = march._still_at_jump(marcher, 2.0e6, 300.0, SECTION, 8.0, along(1200.0))
+        assert marcher.asked[0] < 9600.0 < marcher.asked[1]  # on its two sides
+        return answer
+
+    assert stays(1600.0, 1000.0)
+    assert not stays(1600.0, 1300.0)  # beyond the jump the pressure moves faster than it
+    assert not stays(1100.0, 1000.0)  # the jump moves faster than the pressure behind it
+
+
+def test_pressure_leaves_a_jump_by_the_rate_at_the_end_of_the_step() -> None:
+    """A jump 1,200 x + 50 x² Pa from the start at x m: at 2,000 Pa/m at the end of 8 m.
+
+    Its mean rate along the step, 1,600 Pa/m, lies between gradients of 1,900 and
+    1,000 Pa/m on its two sides, but its rate at the end does not: the pressure has left
+    the jump before the end of the step (issue 326).
+    """
+    leaves: Any = AtJump(1900.0, 1000.0, 12800.0)
+    assert not march._still_at_jump(leaves, 2.0e6, 300.0, SECTION, 8.0, along(1200.0, 50.0))
+    stays: Any = AtJump(2400.0, 1000.0, 12800.0)
+    assert march._still_at_jump(stays, 2.0e6, 300.0, SECTION, 8.0, along(1200.0, 50.0))
 
 
 def adaptive(marcher: Any = None, tolerance: float = 1e-4, length: float = 100.0) -> Any:
@@ -181,7 +275,7 @@ def test_march_reports_a_step_that_stays_above_the_tolerance(
 
     def solve(marcher: Any, p0: float, temperatures: Any, sec: Any, step: float, dp: float) -> Any:
         # The whole step and its halves disagree by 3 kPa, whatever the step.
-        return (solution(p0 + 3.0e3), solution(p0), solution(p0), 1000.0), None, None, ""
+        return (solution(p0 + 3.0e3), solution(p0), solution(p0), 1000.0, False), None, None, ""
 
     monkeypatch.setattr(march, "_solve_step", solve)
     with pytest.warns(ConvergenceWarning, match="keeps an error estimate of 1e\\+03 Pa") as caught:
@@ -226,7 +320,7 @@ def test_march_takes_a_sliver_whose_error_stays_above_the_tolerance(
     def solve(marcher: Any, p0: float, temperatures: Any, sec: Any, step: float, dp: float) -> Any:
         steps.append(step)
         assert len(steps) < 10, "the march does not end"
-        return (solution(p0 + 3.0e3), solution(p0), solution(p0), 1000.0), None, None, ""
+        return (solution(p0 + 3.0e3), solution(p0), solution(p0), 1000.0, False), None, None, ""
 
     monkeypatch.setattr(march, "_solve_step", solve)
     with pytest.warns(ConvergenceWarning, match="a step of 37.5 m") as caught:
@@ -254,6 +348,28 @@ def test_march_still_halves_a_step_with_two_smallest_steps_left(
         result = adaptive(length=60.0)
     assert steps == [60.0, 30.0, 25.0]
     assert result.status == "critical_flow"
+
+
+# The top of these wells, at 294 K, is just below the temperatures of the viscosity data.
+@pytest.mark.filterwarnings("ignore:Beggs-Robinson:rodlift.exceptions.CorrelationRangeWarning")
+@pytest.mark.parametrize(("rate", "gor"), [(12.8, 874.0), (12.5, 860.0)])
+def test_traverse_sees_where_the_pressure_leaves_a_jump(rate: float, gor: float) -> None:
+    """Gassy oil up 300 m of 2 3/8 in. tubing (issue 326).
+
+    The pressure stays at the change from segregated to intermittent flow of Beggs & Brill
+    for some 150 m and leaves it inside a step. The traverse did not see it, and ended
+    6.9 and 2.9 kPa from one with error_tolerance=1e-8, 24 and 7.4 times its estimate.
+    """
+    pipe = Pipe.vertical_well(300.0, 0.0506)
+    oil = BlackOil(api=18.0, gas_sg=0.71, gor=gor)
+    kw: dict[str, Any] = {
+        "liquid_rate": rate / 86400.0, "pressure": 1.4e6, "inlet_temperature": 398.0,
+        "outlet_temperature": 294.0,
+    }  # fmt: skip
+    loose = pressure_traverse(pipe, oil, **kw)
+    tight = pressure_traverse(pipe, oil, error_tolerance=1e-8, **kw)
+    assert loose.status == tight.status == "ok"
+    assert abs(loose.end_pressure - tight.end_pressure) <= loose.pressure_error
 
 
 # In the pipe of 2 mm the flow is beyond the charts of the method, which it reports.

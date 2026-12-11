@@ -271,8 +271,8 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     "traverse_beggs_brill": 190,  # 150
     "traverse_duns_ros": 190,  # 151
     "traverse_states_on_arrays": 0,  # 0 of the 178 to 329 states
-    "jump_beggs_brill": 2_700,  # 2,173
-    "jump_chierici": 9_800,  # 7,854
+    "jump_beggs_brill": 2_700,  # 2,213
+    "jump_chierici": 9_800,  # 8,054
     "jump_error_tolerance": 30_500,  # 24,419
     "operating_point": 70,  # 56: 40 scanned rates and 16 bisection steps
     # 12 on the default grid, about 0.04 s each.
