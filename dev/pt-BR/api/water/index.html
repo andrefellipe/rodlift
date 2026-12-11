@@ -3149,7 +3149,7 @@ negative.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a gravity is below 1.</p>
+                <p>If <code>pressure</code> or <code>temperature</code> is not positive, or a gravity is below 1.</p>
               </div>
             </td>
           </tr>
@@ -3173,6 +3173,17 @@ negative.</p>
             <td>
               <div class="doc-md-description">
                 <p>If a gravity is above 1.2071 (see :func:<code>salinity_ppm</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>UnitsWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>pressure</code> is outside 5 kPa to 1 GPa, or <code>temperature</code> outside 200 to
+700 K: a value in other units than Pa and K.</p>
               </div>
             </td>
           </tr>
@@ -3287,6 +3298,53 @@ volume than at the surface: 0.989 at 80 °F and 4,000 psia.</p>
             <td>
               <div class="doc-md-description">
                 <p>Water formation volume factor, m³/m³.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>pressure</code> or <code>temperature</code> is not positive.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>UnitsWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>pressure</code> is outside 5 kPa to 1 GPa, or <code>temperature</code> outside 200 to
+700 K: a value in other units than Pa and K.</p>
               </div>
             </td>
           </tr>
@@ -3432,7 +3490,7 @@ Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a gravity is below 1.</p>
+                <p>If <code>temperature</code> is not positive, or a gravity is below 1.</p>
               </div>
             </td>
           </tr>
@@ -3458,6 +3516,16 @@ Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa
                 <p>If a temperature is outside 30 to 320 °F (272.0 to 433.2 K), the temperatures of
 the chart; if a gravity is above 1.1882, where the solids pass the 24 % at which
 Frick's chart ends.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>UnitsWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>temperature</code> is outside 200 to 700 K, as one in °C or °F would be.</p>
               </div>
             </td>
           </tr>

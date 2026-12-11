@@ -3744,7 +3744,12 @@ reta.</p>
 <li>Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
   <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
-  <code>SimulationWarning</code>.</li>
+  <code>SimulationWarning</code>. As funções de uma correlação em <code>rodlift.pvt</code> verificam o
+  estado como o modelo de fluido: uma pressão fora de 5 kPa a 1 GPa ou uma temperatura
+  fora de 200 a 700 K é relatada, e uma pressão, uma temperatura ou uma densidade do
+  óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se conhece, é
+  aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um cálculo de
+  bombeio as avalia, o estado é verificado uma vez, pelo cálculo.</li>
 <li><strong>Um número é um número.</strong> Onde uma função recebe números, ela recebe um <code>int</code>, um
   <code>float</code>, um inteiro ou um float do NumPy, ou um array ou uma lista deles. Texto (mesmo
   <code>"8e6"</code>), <code>None</code>, um booleano, um número complexo e um masked array levantam

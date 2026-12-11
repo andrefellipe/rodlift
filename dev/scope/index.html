@@ -3704,7 +3704,13 @@ lines.</p>
   distinct category and message once.</li>
 <li>Inputs that look like the wrong units (for example °C instead of K) emit a
   <code>UnitsWarning</code>; non-physical inputs raise <code>InvalidInputError</code>, a subclass of
-  <code>ValueError</code>. Rod-pump simulations that need attention emit <code>SimulationWarning</code>.</li>
+  <code>ValueError</code>. Rod-pump simulations that need attention emit <code>SimulationWarning</code>.
+  The functions of one correlation in <code>rodlift.pvt</code> check their state as the fluid
+  model does: a pressure outside 5 kPa to 1 GPa or a temperature outside 200 to 700 K
+  is reported, and a pressure, a temperature or an oil or gas gravity that is not
+  positive is refused. NaN, a value that is not known, is taken and gives NaN. When
+  the fluid model, a traverse or a rod-pump calculation evaluates them, the state is
+  checked once, by the calculation.</li>
 <li><strong>A number is a number.</strong> Where a function takes numbers it takes an <code>int</code>, a
   <code>float</code>, a NumPy integer or float, or an array or a list of them. Text (even
   <code>"8e6"</code>), <code>None</code>, a boolean, a complex number and a masked array raise
