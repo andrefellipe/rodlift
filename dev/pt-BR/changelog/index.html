@@ -2975,6 +2975,19 @@
   <code>np.array(200.0)</code> is taken, where it raised <code>TypeError</code>; the columns of a <code>PVTTable</code>,
   the coefficients of a <code>SurfaceMotion</code> and measured viscosity points are kept as tuples
   of floats.</li>
+<li><strong>A water is not lighter than pure water, and a separator is at a real state</strong> (#273).
+  <code>water_sg</code> below 1 raises <code>InvalidInputError</code>, in <code>BlackOil</code> and in the functions of
+  <code>rodlift.pvt.water</code>: the solids of a water are found from how much heavier than pure
+  water at 60 °F it is, and 0.99 gave −15,305 ppm, a lower viscosity and more gas in
+  solution, and 0.5 a negative viscosity. A liquid lighter than water is an oil. Above a
+  gravity of 1.1882 the solids pass the 24 % at which Frick's chart of the brine
+  viscosity ends, and above 1.2071 the 26 % of the chart of brine density from which
+  they are found: a <code>CorrelationRangeWarning</code> says so, once when a fluid with water is
+  created and at each call of those functions. A <code>Separator</code> refuses a pressure or a
+  temperature that is not positive and finite (at 0 Pa the bubble point of Vazquez &amp;
+  Beggs was one atmosphere, and NaN gave NaN), and gives the <code>UnitsWarning</code> of the
+  state of a fluid. <code>BlackOil</code> refuses a <code>separator</code>, <code>correlations</code> or <code>pvt_table</code>
+  that is not an object of its class, which failed later with an <code>AttributeError</code>.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

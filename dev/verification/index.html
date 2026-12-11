@@ -3197,7 +3197,7 @@ form are compared with that package as well (<a href="#public-cross-checks">Publ
 <tr>
 <td>Water properties, surface tension</td>
 <td>📗</td>
-<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19), brine-viscosity factor as printed; Examples 2.3, 2.4 and 2.6 of Brill &amp; Beggs for a water with 10 % of solids at 2,625 psia and 200 °F (gas in solution 9.4 scf/STBW for 9.1, viscosity 0.38 cp for 0.39, volume factor 1.028 for the 1.029 of the chart for pure water); the gas-oil surface tension of Example B.1 of Brill &amp; Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there)</td>
+<td>Brill &amp; Mukherjee (1999), Brill &amp; Beggs (1991): gas-in-water solubility re-digitised (11 × 8 nodes), one salinity conversion from the brine-density chart (Fig. 2.19, whose curve ends at 26 % of solids), brine-viscosity factor as printed (Fig. 2.33, to 24 %), with a warning beyond either end; Examples 2.3, 2.4 and 2.6 of Brill &amp; Beggs for a water with 10 % of solids at 2,625 psia and 200 °F (gas in solution 9.4 scf/STBW for 9.1, viscosity 0.38 cp for 0.39, volume factor 1.028 for the 1.029 of the chart for pure water); the gas-oil surface tension of Example B.1 of Brill &amp; Mukherjee within 6 % (8.9 mN/m for the 8.41 read from the charts there)</td>
 </tr>
 <tr>
 <td>Emulsion viscosity (<code>woelflin</code>)</td>
@@ -3294,8 +3294,8 @@ in rodlift was changed for it.</p>
 </tr>
 <tr>
 <td>Brine density and the solids of a water</td>
-<td>Eq. B-64 (p. 525); Examples 16-6, 16-7</td>
-<td>rodlift goes from the gravity to the solids with one constant, 0.66: 7.02 % for the brine of the examples, which has 6.8 %. For the density of Eq. B-64 it finds 4.7 % more solids at 5 %, and 2.4 % less at 25 %</td>
+<td>Eq. B-64 (p. 525), Fig. 16-8 (p. 449); Examples 16-6, 16-7</td>
+<td>rodlift goes from the gravity to the solids with one constant, 0.66: 7.02 % for the brine of the examples, which has 6.8 %. For the density of Eq. B-64 it finds 4.7 % more solids at 5 %, and 2.4 % less at 25 %. The curve of Fig. 16-8, which the equation fits, ends at 26.0 % and 75.1 lb/ft³ (measured on the page against its grid); rodlift warns above 26 % of solids, a gravity of 1.2071</td>
 </tr>
 <tr>
 <td>Methane in pure water</td>

@@ -3808,7 +3808,8 @@ only, without their range warnings.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Water specific gravity (pure water = 1).</p>
+                <p>Specific gravity of the water relative to pure water at 60 °F, 1 or more. Its
+dissolved solids are found from it (see :func:<code>rodlift.pvt.water.salinity_ppm</code>).</p>
               </div>
             </td>
           </tr>
@@ -3936,7 +3937,9 @@ created (Rs is limited to <code>gor</code> in any case).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a value is outside its range; if the fluid produces gas and its
+                <p>If a value is outside its range, <code>water_sg</code> below 1 included; if
+<code>separator</code>, <code>correlations</code> or <code>pvt_table</code> is not an object of its class;
+if the fluid produces gas and its
 non-hydrocarbon components alone weigh as much as the gas or more
 (<code>0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s &gt;= gas_sg</code>); or if
 <code>viscosity_reference</code> or <code>pour_point</code> does not match the dead-oil viscosity
@@ -3971,9 +3974,13 @@ methane: <code>gas_sg</code> is the gravity of the whole gas, and the gravity of
 hydrocarbons alone given with the fractions of the other components has their
 weight taken off twice (see
 :func:<code>rodlift.pvt.gas.pseudo_critical_properties</code>). It is said once, here, and
-not at each evaluation. Also if a point of <code>viscosity_reference</code> is above
-2 × 10⁷ cSt (20 m²/s) with the method <code>"astm_d341"</code>, the highest viscosity of
-its equation: here, and at each evaluation.</p>
+not at each evaluation. If the fluid has water and <code>water_sg</code> is above 1.1882,
+where its dissolved solids pass the 24 % at which Frick's chart of the brine
+viscosity ends, and above 1.2071, where they pass the 26 % of the chart of brine
+density from which they are found: here too, once. Also if a point of
+<code>viscosity_reference</code> is above 2 × 10⁷ cSt (20 m²/s) with the method
+<code>"astm_d341"</code>, the highest viscosity of its equation: here, and at each
+evaluation.</p>
               </div>
             </td>
           </tr>

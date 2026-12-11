@@ -2985,6 +2985,15 @@ each one has been checked.</p>
   water, which is taken from the free gas. A fluid can be water alone
   (<code>water_cut = 1</code>): it then produces no gas, because the gas-oil ratio counts the gas
   of the oil.</li>
+<li><strong>Brine.</strong> <code>water_sg</code> is the specific gravity of the water relative to pure water at
+  60 °F, and its dissolved solids are found from how much heavier than pure water it
+  is, with one constant fitted to the chart of brine density of McCain (Brill &amp; Beggs
+  1991, Fig. 2.19). A gravity below 1 would have less than no solids, and is refused; a
+  liquid lighter than water is an oil. The charts that take the solids end at 24 %
+  (Frick's ratio of brine to pure-water viscosity, Fig. 2.33), a gravity of 1.1882, and
+  at 26 % (the chart of density itself), 1.2071. A fluid with water above them says so
+  once, when it is created, with a <code>CorrelationRangeWarning</code>; the functions of
+  <code>rodlift.pvt.water</code> say it at each call.</li>
 <li><strong>Hot water.</strong> The water viscosity is the fit of Van Wingen's chart by Brill &amp; Beggs
   (1991), whose points run from about 30 to 320 °F (272 to 433 K); a temperature
   outside them is reported with a <code>CorrelationRangeWarning</code>. The fit has its minimum at

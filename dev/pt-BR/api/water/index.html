@@ -2889,6 +2889,8 @@ Brill &amp; Beggs (1991), Fig. 2.19 (k = 0.65-0.67 for S = 6-25 %). The equation
 McCain (1990, <em>The Properties of Petroleum Fluids</em>, 2nd ed., Eq. B-64) fits to his
 chart has k from 0.69 at 6 % to 0.64 at 25 %: for its density, this function finds
 4 % more solids at 6 % and 2 % less at 25 %.</p>
+<p>The curve of the chart ends at 26 % of solids and 75.0 lb/ft³, near a saturated
+brine: a heavier water, above a gravity of 1.2071 by this equation, is warned about.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2911,7 +2913,8 @@ chart has k from 0.69 at 6 % to 0.64 at 25 %: for its density, this function fin
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Water specific gravity (pure water = 1), scalar or array.</p>
+                <p>Specific gravity of the water relative to pure water at 60 °F, 1 or more; scalar
+or array.</p>
               </div>
             </td>
             <td>
@@ -2943,6 +2946,60 @@ chart has k from 0.69 at 6 % to 0.64 at 25 %: for its density, this function fin
           </tr>
       </tbody>
     </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a gravity is below 1, which would give less than no solids.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a gravity is above 1.2071, where the solids pass the 26 % at which the chart
+ends.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">water</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">water</span><span class="o">.</span><span class="n">salinity_ppm</span><span class="p">(</span><span class="mf">1.07</span><span class="p">))</span>
+<span class="go">99122</span>
+</code></pre></div>
 
 
     </div>
@@ -2984,6 +3041,10 @@ salinity with the chart of Dodson &amp; Standing <a href="#ref-rodlift.pvt.water
 interpolated bilinearly (linear extrapolation outside the chart). The chart starts
 at atmospheric pressure, where the water holds no gas: the solubility is zero there
 and below, and wherever the extrapolation would take it below zero.</p>
+<p>The salinity is that of :func:<code>salinity_ppm</code>. The chart of Dodson &amp; Standing goes to
+300,000 ppm (Brill &amp; Beggs <a href="#ref-rodlift.pvt.water-BrillBeggs1991">[BrillBeggs1991]</a>, Fig. 2.11), beyond the 26 % of solids
+of the chart of brine density from which the salinity is found: that one bounds the
+gravity, at 1.2071.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3038,7 +3099,7 @@ and below, and wherever the extrapolation would take it below zero.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Water specific gravity (pure water = 1).</p>
+                <p>Specific gravity of the water relative to pure water at 60 °F, 1 or more.</p>
               </div>
             </td>
             <td>
@@ -3066,6 +3127,52 @@ and below, and wherever the extrapolation would take it below zero.</p>
               <div class="doc-md-description">
                 <p>Gas in solution in the water, standard m³ of gas per standard m³ of water; never
 negative.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a gravity is below 1.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a gravity is above 1.2071 (see :func:<code>salinity_ppm</code>).</p>
               </div>
             </td>
           </tr>
@@ -3229,7 +3336,8 @@ volume than at the surface: 0.989 at 80 °F and 4,000 psia.</p>
 <code>μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)</code> cP with T in °F. It is multiplied by
 the salinity factor <code>1 + (0.5/24) S</code> for Frick's brine-viscosity chart <a href="#ref-rodlift.pvt.water-Frick1962">[Frick1962]</a>
 as printed by Brill &amp; Beggs (1991) for about 220 °F, where S is the total dissolved
-solids in weight percent (see :func:<code>salinity_ppm</code>).</p>
+solids in weight percent (see :func:<code>salinity_ppm</code>). The chart goes to 24 % of solids
+(Brill &amp; Beggs, Fig. 2.33), a gravity of 1.1882.</p>
 <p>The points of the chart run from about 30 to 320 °F (272.0 to 433.2 K). The exponent
 of the fit is a parabola with its minimum at 373.1 °F (462.7 K, 189.5 °C), beyond
 which the fit would rise with temperature, as the viscosity of water does not. The
@@ -3275,7 +3383,7 @@ Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Water specific gravity (pure water = 1).</p>
+                <p>Specific gravity of the water relative to pure water at 60 °F, 1 or more.</p>
               </div>
             </td>
             <td>
@@ -3309,6 +3417,29 @@ Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a gravity is below 1.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Warns:</span></p>
     <table>
       <thead>
@@ -3325,7 +3456,8 @@ Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa
             <td>
               <div class="doc-md-description">
                 <p>If a temperature is outside 30 to 320 °F (272.0 to 433.2 K), the temperatures of
-the chart.</p>
+the chart; if a gravity is above 1.1882, where the solids pass the 24 % at which
+Frick's chart ends.</p>
               </div>
             </td>
           </tr>
