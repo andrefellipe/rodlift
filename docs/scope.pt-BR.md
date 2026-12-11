@@ -118,6 +118,16 @@ mostra, método por método, como cada um foi conferido.
   pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
   nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`):
   nesse caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo.
+- **Água salgada.** `water_sg` é a densidade relativa da água em relação à água pura a
+  60 °F, e os seus sólidos dissolvidos são obtidos de quanto ela é mais pesada que a
+  água pura, com uma constante ajustada ao gráfico de massa específica da água salgada
+  de McCain (Brill & Beggs 1991, Fig. 2.19). Uma densidade abaixo de 1 teria menos que
+  nenhum sólido, e é recusada; um líquido mais leve que a água é um óleo. Os gráficos
+  que recebem os sólidos terminam em 24 % (a razão de Frick entre as viscosidades da
+  água salgada e da água pura, Fig. 2.33), uma densidade de 1,1882, e em 26 % (o
+  próprio gráfico de massa específica), 1,2071. Um fluido com água acima delas o diz uma vez,
+  quando é criado, com um `CorrelationRangeWarning`; as funções de `rodlift.pvt.water`
+  o dizem a cada chamada.
 - **Água quente.** A viscosidade da água é o ajuste do gráfico de Van Wingen feito por
   Brill & Beggs (1991), cujos pontos vão de cerca de 30 a 320 °F (272 a 433 K); uma
   temperatura fora deles é informada com um `CorrelationRangeWarning`. O ajuste tem o

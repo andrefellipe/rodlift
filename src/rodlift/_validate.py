@@ -95,6 +95,17 @@ def number_field(
     return number
 
 
+def require_instance(name: str, value: object, kind: type) -> None:
+    """Raise InvalidInputError unless ``value`` is a ``kind``, naming the argument.
+
+    For a field that holds an object of rodlift, which would otherwise fail later, where
+    it is used, with an error that does not name it.
+    """
+    if not isinstance(value, kind):
+        msg = f"{name} must be a {kind.__name__}, got {value!r}"
+        raise InvalidInputError(msg)
+
+
 def as_sections(name: str, sections: object, kind: type[T]) -> tuple[T, ...]:
     """The sections of a rod string or of a pipe as a tuple, each one checked.
 

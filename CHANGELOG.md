@@ -49,6 +49,19 @@ All notable changes to this project are documented here. The format follows
   `np.array(200.0)` is taken, where it raised `TypeError`; the columns of a `PVTTable`,
   the coefficients of a `SurfaceMotion` and measured viscosity points are kept as tuples
   of floats.
+- **A water is not lighter than pure water, and a separator is at a real state** (#273).
+  `water_sg` below 1 raises `InvalidInputError`, in `BlackOil` and in the functions of
+  `rodlift.pvt.water`: the solids of a water are found from how much heavier than pure
+  water at 60 °F it is, and 0.99 gave −15,305 ppm, a lower viscosity and more gas in
+  solution, and 0.5 a negative viscosity. A liquid lighter than water is an oil. Above a
+  gravity of 1.1882 the solids pass the 24 % at which Frick's chart of the brine
+  viscosity ends, and above 1.2071 the 26 % of the chart of brine density from which
+  they are found: a `CorrelationRangeWarning` says so, once when a fluid with water is
+  created and at each call of those functions. A `Separator` refuses a pressure or a
+  temperature that is not positive and finite (at 0 Pa the bubble point of Vazquez &
+  Beggs was one atmosphere, and NaN gave NaN), and gives the `UnitsWarning` of the
+  state of a fluid. `BlackOil` refuses a `separator`, `correlations` or `pvt_table`
+  that is not an object of its class, which failed later with an `AttributeError`.
 
 ### Fixed
 

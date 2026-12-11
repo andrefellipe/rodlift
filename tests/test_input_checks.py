@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -23,7 +24,7 @@ from rodlift.flow import FlowState
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
 from rodlift.inflow import VogelIPR
 from rodlift.nodal import operating_point
-from rodlift.pvt import BlackOil, PVTTable
+from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, water
 from rodlift.rodpump import (
     Pump,
     PumpingUnit,
@@ -165,6 +166,78 @@ def test_pvt_table_checks_its_values(column: str, values: Any, message: str) -> 
     table[column] = values
     with pytest.raises(InvalidInputError, match=message):
         PVTTable(**table)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("pressure", 0.0, "Separator.pressure must be positive, got 0.0"),
+        ("pressure", -1.0e5, "Separator.pressure must be positive"),
+        ("pressure", math.nan, "Separator.pressure must be finite"),
+        ("pressure", math.inf, "Separator.pressure must be finite"),
+        ("temperature", 0.0, "Separator.temperature must be positive"),
+        ("temperature", math.nan, "Separator.temperature must be finite"),
+    ],
+)
+def test_a_separator_is_at_a_positive_finite_state(field: str, value: float, message: str) -> None:
+    """#273: a separator at 0 Pa made the bubble point one atmosphere; NaN gave NaN."""
+    with pytest.raises(InvalidInputError, match=message):
+        Separator(**{field: value})
+
+
+def test_a_separator_makes_the_unit_checks_of_a_state() -> None:
+    """#273: at 2,000 Pa and 400 K the solution GOR of Vazquez-Beggs was -8.8 m³/m³ unsaid."""
+    with pytest.warns(UnitsWarning, match=r"Separator.pressure = 2000 Pa is outside"):
+        Separator(pressure=2000.0, temperature=400.0)
+    with pytest.warns(UnitsWarning, match=r"Separator.temperature = 60 K is outside"):
+        Separator(temperature=60.0)  # 60 °F given as kelvin
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        Separator()
+        Separator(pressure=101_325.0, temperature=250.0)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("separator", "oops", "separator must be a Separator, got 'oops'"),
+        ("separator", Correlations(), "separator must be a Separator, got Correlations"),
+        ("correlations", "standing", "correlations must be a Correlations, got 'standing'"),
+        ("correlations", Separator(), "correlations must be a Correlations, got Separator"),
+        ("pvt_table", "table", "pvt_table must be a PVTTable, got 'table'"),
+    ],
+)
+def test_the_objects_of_a_fluid_are_of_their_class(field: str, value: Any, message: str) -> None:
+    """#273: they were taken, and failed where used with an ``AttributeError``."""
+    with pytest.raises(InvalidInputError, match=message):
+        BlackOil(api=30.0, gas_sg=0.7, gor=80.0, **{field: value})
+
+
+@pytest.mark.parametrize("water_sg", [0.999, 0.99, 0.76, 0.5, 1e-9])
+def test_a_water_is_not_lighter_than_pure_water(water_sg: float) -> None:
+    """#273: its solids were negative, -15,305 ppm at 0.99, and its viscosity at 0.5 too."""
+    with pytest.raises(InvalidInputError, match=rf"water_sg must be 1 or more, got {water_sg}: "):
+        BlackOil(api=30.0, gas_sg=0.7, gor=80.0, water_cut=0.5, water_sg=water_sg)
+    with pytest.raises(InvalidInputError, match="relative to pure water at 60 °F"):
+        BlackOil(api=30.0, gas_sg=0.7, gor=80.0, water_sg=water_sg)  # without water too
+    gravities = np.array([1.07, water_sg, math.nan])
+    calls: tuple[Callable[[], object], ...] = (
+        lambda: water.salinity_ppm(gravities),
+        lambda: water.water_viscosity(350.0, gravities),
+        lambda: water.water_gas_solubility(1e7, 350.0, gravities),
+    )
+    for call in calls:
+        with pytest.raises(InvalidInputError, match=rf"got {water_sg}: .* give an oil"):
+            call()
+
+
+def test_pure_water_and_a_missing_gravity_are_taken() -> None:
+    assert BlackOil(api=30.0, gas_sg=0.7, gor=80.0, water_sg=1.0).water_sg == 1.0
+    assert water.salinity_ppm(1.0) == 0.0
+    np.testing.assert_array_equal(water.salinity_ppm([1.0, math.nan]), [0.0, math.nan])
+    for value in (math.nan, math.inf, -1.0):
+        with pytest.raises(InvalidInputError, match="water_sg must be"):
+            BlackOil(api=30.0, gas_sg=0.7, gor=80.0, water_sg=value)
 
 
 def test_fluid_state_must_be_positive() -> None:

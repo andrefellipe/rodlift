@@ -31,7 +31,7 @@ from rodlift import units
 from rodlift._interp import interp2, interp2_point
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 
 __all__ = ["salinity_ppm", "water_fvf", "water_gas_solubility", "water_viscosity"]
 
@@ -95,22 +95,105 @@ def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     chart has k from 0.69 at 6 % to 0.64 at 25 %: for its density, this function finds
     4 % more solids at 6 % and 2 % less at 25 %.
 
+    The curve of the chart ends at 26 % of solids and 75.0 lb/ft³, near a saturated
+    brine: a heavier water, above a gravity of 1.2071 by this equation, is warned about.
+
     Parameters
     ----------
     water_sg
-        Water specific gravity (pure water = 1), scalar or array.
+        Specific gravity of the water relative to pure water at 60 °F, 1 or more; scalar
+        or array.
 
     Returns
     -------
     float or ndarray
         Total dissolved solids, ppm by weight (mg of salt per kg of brine).
+
+    Raises
+    ------
+    InvalidInputError
+        If a gravity is below 1, which would give less than no solids.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If a gravity is above 1.2071, where the solids pass the 26 % at which the chart
+        ends.
+
+    Examples
+    --------
+    >>> from rodlift.pvt import water
+    >>> round(water.salinity_ppm(1.07))
+    99122
     """
-    return to_output(1.0e4 * _salt_percent(as_array(water_sg, "water_sg")))
+    sg = as_array(water_sg, "water_sg")
+    salt_pct = _brine_salt_percent(sg)
+    _report_solids(sg, salt_pct, _SOLIDS_DENSITY_CHART)
+    return to_output(1.0e4 * salt_pct)
 
 
 def _salt_percent(sg: FloatOrArray) -> FloatArray:
     """Total dissolved solids, weight percent, from the water specific gravity."""
     return np.asarray(100.0 * (sg - 1.0) / (0.66 * sg), dtype=np.float64)
+
+
+def _gravity_of(salt_pct: float) -> float:
+    """The water specific gravity that has ``salt_pct`` weight percent of solids."""
+    return 1.0 / (1.0 - 0.66 * salt_pct / 100.0)
+
+
+_SOLIDS_DENSITY_CHART: Final = 26.0
+"""Solids, weight percent, at which the curve of brine density that :func:`salinity_ppm`
+fits ends (Brill & Beggs 1991, Fig. 2.19, after McCain), at 75.0 lb/ft³."""
+_SOLIDS_VISCOSITY_CHART: Final = 24.0
+"""Solids, weight percent, at which Frick's chart of the ratio of brine to pure-water
+viscosity ends (Brill & Beggs 1991, Fig. 2.33)."""
+_CHARTS: Final = {
+    _SOLIDS_DENSITY_CHART: (
+        "the dissolved solids found from water_sg are",
+        "the chart of brine density that gives them (Brill & Beggs 1991, Fig. 2.19)",
+    ),
+    _SOLIDS_VISCOSITY_CHART: (
+        "the brine viscosity is",
+        "Frick's chart of its ratio to that of pure water (Brill & Beggs 1991, Fig. 2.33)",
+    ),
+}
+"""What each limit on the solids bounds, and the chart where it is read."""
+
+
+def _require_brine(sg: FloatOrArray) -> None:
+    """Refuse a water specific gravity below 1; NaN, a missing value, passes."""
+    values = np.atleast_1d(sg)
+    below = values < 1.0
+    if np.any(below):
+        msg = (
+            f"water_sg must be 1 or more, got {float(values[below][0])!r}: it is the "
+            "specific gravity of the water relative to pure water at 60 °F, and its "
+            "dissolved solids are found from how much heavier than pure water it is. For "
+            "a liquid lighter than water, give an oil of that gravity (api)"
+        )
+        raise InvalidInputError(msg)
+
+
+def _brine_salt_percent(sg: FloatOrArray) -> FloatArray:
+    """The solids of the water specific gravity ``sg``, weight percent, checked."""
+    _require_brine(sg)
+    return _salt_percent(sg)
+
+
+def _report_solids(sg: FloatOrArray, salt_pct: FloatOrArray, limit: float) -> None:
+    """Warn if the solids of a gravity are above ``limit``, where a chart ends."""
+    salt = np.atleast_1d(salt_pct)
+    beyond = salt > limit
+    if np.any(beyond):
+        what, chart = _CHARTS[limit]
+        first = int(np.flatnonzero(beyond)[0])
+        report(
+            f"{what} extrapolated: water_sg = {float(np.atleast_1d(sg)[first]):.4g} has "
+            f"{float(salt[first]):.3g} % of dissolved solids, beyond the {limit:g} % "
+            f"(water_sg {_gravity_of(limit):.4f}) at which {chart} ends",
+            CorrelationRangeWarning,
+        )
 
 
 @overload
@@ -130,6 +213,11 @@ def water_gas_solubility(
     at atmospheric pressure, where the water holds no gas: the solubility is zero there
     and below, and wherever the extrapolation would take it below zero.
 
+    The salinity is that of :func:`salinity_ppm`. The chart of Dodson & Standing goes to
+    300,000 ppm (Brill & Beggs [BrillBeggs1991]_, Fig. 2.11), beyond the 26 % of solids
+    of the chart of brine density from which the salinity is found: that one bounds the
+    gravity, at 1.2071.
+
     Parameters
     ----------
     pressure
@@ -137,13 +225,23 @@ def water_gas_solubility(
     temperature
         Temperature, K.
     water_sg
-        Water specific gravity (pure water = 1).
+        Specific gravity of the water relative to pure water at 60 °F, 1 or more.
 
     Returns
     -------
     float or ndarray
         Gas in solution in the water, standard m³ of gas per standard m³ of water; never
         negative.
+
+    Raises
+    ------
+    InvalidInputError
+        If a gravity is below 1.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        If a gravity is above 1.2071 (see :func:`salinity_ppm`).
 
     Examples
     --------
@@ -155,8 +253,17 @@ def water_gas_solubility(
     """
     p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
+    return _gas_solubility(p, t, as_array(salinity_ppm(water_sg)))
+
+
+def _gas_solubility(p: FloatArray, t: FloatArray, ppm: FloatArray) -> FloatOrArray:
+    """:func:`water_gas_solubility`, m³/m³, at ``p`` in psia and ``t`` in °F.
+
+    ``ppm`` is the salinity, which the caller has checked: a :class:`BlackOil` says once,
+    when it is created, what the water functions say at every evaluation.
+    """
     rw_pure = interp2(p, t, _CM_P, _CM_T, _CM_RW)
-    log_ratio = interp2(t, as_array(salinity_ppm(water_sg)), _SAL_T, _SAL_PPM, _SAL_LOGR)
+    log_ratio = interp2(t, ppm, _SAL_T, _SAL_PPM, _SAL_LOGR)
     return units.scf_per_stb_to_m3_per_m3(_brine_solubility_field(rw_pure, log_ratio))
 
 
@@ -246,7 +353,8 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     ``μ = exp(1.003 − 1.479·10⁻² T + 1.982·10⁻⁵ T²)`` cP with T in °F. It is multiplied by
     the salinity factor ``1 + (0.5/24) S`` for Frick's brine-viscosity chart [Frick1962]_
     as printed by Brill & Beggs (1991) for about 220 °F, where S is the total dissolved
-    solids in weight percent (see :func:`salinity_ppm`).
+    solids in weight percent (see :func:`salinity_ppm`). The chart goes to 24 % of solids
+    (Brill & Beggs, Fig. 2.33), a gravity of 1.1882.
 
     The points of the chart run from about 30 to 320 °F (272.0 to 433.2 K). The exponent
     of the fit is a parabola with its minimum at 373.1 °F (462.7 K, 189.5 °C), beyond
@@ -261,18 +369,24 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     temperature
         Temperature, K.
     water_sg
-        Water specific gravity (pure water = 1).
+        Specific gravity of the water relative to pure water at 60 °F, 1 or more.
 
     Returns
     -------
     float or ndarray
         Water viscosity, Pa·s.
 
+    Raises
+    ------
+    InvalidInputError
+        If a gravity is below 1.
+
     Warns
     -----
     CorrelationRangeWarning
         If a temperature is outside 30 to 320 °F (272.0 to 433.2 K), the temperatures of
-        the chart.
+        the chart; if a gravity is above 1.1882, where the solids pass the 24 % at which
+        Frick's chart ends.
 
     Examples
     --------
@@ -281,7 +395,9 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     0.471
     """
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
-    salt_pct = _salt_percent(as_array(water_sg, "water_sg"))
+    sg = as_array(water_sg, "water_sg")
+    salt_pct = _brine_salt_percent(sg)
+    _report_solids(sg, salt_pct, _SOLIDS_VISCOSITY_CHART)
     return units.cp_to_pa_s(_viscosity_field(t, salt_pct))
 
 

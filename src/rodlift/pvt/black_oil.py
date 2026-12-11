@@ -70,6 +70,7 @@ from rodlift._validate import (
     check_temperature,
     number_field,
     require_finite,
+    require_instance,
     require_number,
 )
 from rodlift.exceptions import (
@@ -400,7 +401,8 @@ class BlackOil:
         and the properties of the oil and of the gas are reported for completeness
         only, without their range warnings.
     water_sg
-        Water specific gravity (pure water = 1).
+        Specific gravity of the water relative to pure water at 60 °F, 1 or more. Its
+        dissolved solids are found from it (see :func:`rodlift.pvt.water.salinity_ppm`).
     y_n2, y_co2, y_h2s
         Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas. The
         free gas has the same fractions at every pressure.
@@ -433,7 +435,9 @@ class BlackOil:
     Raises
     ------
     InvalidInputError
-        If a value is outside its range; if the fluid produces gas and its
+        If a value is outside its range, ``water_sg`` below 1 included; if
+        ``separator``, ``correlations`` or ``pvt_table`` is not an object of its class;
+        if the fluid produces gas and its
         non-hydrocarbon components alone weigh as much as the gas or more
         (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``); or if
         ``viscosity_reference`` or ``pour_point`` does not match the dead-oil viscosity
@@ -450,9 +454,13 @@ class BlackOil:
         hydrocarbons alone given with the fractions of the other components has their
         weight taken off twice (see
         :func:`rodlift.pvt.gas.pseudo_critical_properties`). It is said once, here, and
-        not at each evaluation. Also if a point of ``viscosity_reference`` is above
-        2 × 10⁷ cSt (20 m²/s) with the method ``"astm_d341"``, the highest viscosity of
-        its equation: here, and at each evaluation.
+        not at each evaluation. If the fluid has water and ``water_sg`` is above 1.1882,
+        where its dissolved solids pass the 24 % at which Frick's chart of the brine
+        viscosity ends, and above 1.2071, where they pass the 26 % of the chart of brine
+        density from which they are found: here too, once. Also if a point of
+        ``viscosity_reference`` is above 2 × 10⁷ cSt (20 m²/s) with the method
+        ``"astm_d341"``, the highest viscosity of its equation: here, and at each
+        evaluation.
     RodliftWarning
         If the Rs of ``pvt_table`` at its bubble point and ``gor`` differ by more than
         1 %.
@@ -503,8 +511,12 @@ class BlackOil:
     def __post_init__(self) -> None:
         number_field(self, "api", positive=True)
         number_field(self, "gas_sg", positive=True)
-        number_field(self, "water_sg", positive=True)
+        _water._require_brine(number_field(self, "water_sg"))
         number_field(self, "gor")
+        require_instance("separator", self.separator, _oil.Separator)
+        require_instance("correlations", self.correlations, Correlations)
+        if self.pvt_table is not None:
+            require_instance("pvt_table", self.pvt_table, PVTTable)
         for name in ("water_cut", "y_n2", "y_co2", "y_h2s"):
             number_field(self, name, finite=False)
         impurities = (self.y_n2, self.y_co2, self.y_h2s)
@@ -517,6 +529,10 @@ class BlackOil:
         if not 0.0 <= self.water_cut <= 1.0:
             msg = "water_cut must be in [0, 1]"
             raise InvalidInputError(msg)
+        if self.water_cut > 0.0:  # a fluid without water says nothing of its range
+            salt_pct = _water._salt_percent(self.water_sg)
+            for limit in (_water._SOLIDS_VISCOSITY_CHART, _water._SOLIDS_DENSITY_CHART):
+                _water._report_solids(self.water_sg, salt_pct, limit)
         if self.gor < 0.0:
             msg = "gor must be non-negative"
             raise InvalidInputError(msg)
@@ -871,8 +887,11 @@ class BlackOil:
         A fluid without water says nothing of the range of the correlation: its water is
         reported for completeness only.
         """
+        salt_pct = _water._salt_percent(self.water_sg)  # its range said once, when created
         with collect() as said:
-            mu_w = as_array(_water.water_viscosity(t, self.water_sg))
+            mu_w = as_array(
+                units.cp_to_pa_s(_water._viscosity_field(as_array(units.k_to_degf(t)), salt_pct))
+            )
         if self.water_cut > 0.0:
             _pass_on(said)
         return mu_w
@@ -1209,7 +1228,13 @@ class BlackOil:
         # Water
         fw = self.water_cut
         if fw > 0.0:
-            rw = as_array(_water.water_gas_solubility(p, t, self.water_sg))
+            rw = as_array(
+                _water._gas_solubility(
+                    as_array(units.pa_to_psi(p)),
+                    as_array(units.k_to_degf(t)),
+                    as_array(1.0e4 * _water._salt_percent(self.water_sg)),
+                )
+            )
             # The water cannot dissolve more gas than is produced with it. For a tiny
             # water cut the cap overflows to inf, which leaves rw unchanged.
             with np.errstate(over="ignore"):

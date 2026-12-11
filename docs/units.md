@@ -40,7 +40,7 @@ textbooks:
 | Name | Meaning |
 |---|---|
 | `api` | oil gravity, °API |
-| `gas_sg`, `water_sg` | specific gravity of the gas (air = 1) and the water (water = 1) |
+| `gas_sg`, `water_sg` | specific gravity of the gas (air = 1) and the water (pure water at 60 °F = 1; 1 or more) |
 | `gor` | producing gas-oil ratio, m³/m³ |
 | `rs`, `rw` | gas in solution in the oil and the water, m³/m³ |
 | `bo`, `bw`, `bg` | formation volume factors, m³/m³ |
