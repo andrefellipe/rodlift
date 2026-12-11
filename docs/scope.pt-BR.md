@@ -798,7 +798,10 @@ mostra, método por método, como cada um foi conferido.
   atrito é menor do que esse (veja `PipeSection.inner_string_eccentricity` para um
   perfil de pressão próprio). Para um óleo muito viscoso, em que o atrito é grande parte
   da pressão e as luvas e o movimento das hastes pesam, informe uma `discharge_pressure`
-  medida ou calculada à parte.
+  medida ou calculada à parte. A parede da coluna tem a rugosidade do aço comercial,
+  0,0457 mm, como todo tubo do rodlift (`COMMERCIAL_STEEL_ROUGHNESS`); para outra parede,
+  informe `roughness` a `discharge_pressure`, ou `SimulationOptions.tubing_roughness` a
+  `simulate`.
 
 ## Desempenho do influxo e análise nodal
 

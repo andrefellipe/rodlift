@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import math
 import warnings
 from dataclasses import replace
@@ -19,6 +20,7 @@ from rodlift.rodpump import (
     RodPumpResult,
     RodSection,
     RodString,
+    SimulationOptions,
     SurfaceMotion,
     Tubing,
     damping_coefficients,
@@ -30,6 +32,7 @@ from rodlift.rodpump import (
 )
 from rodlift.rodpump.damping import annulus_k1, annulus_k2
 from rodlift.traverse import Pipe, PipeSection, pressure_traverse
+from rodlift.traverse.geometry import COMMERCIAL_STEEL_ROUGHNESS
 
 IN = 0.0254
 RODS = RodString(
@@ -637,7 +640,6 @@ def test_discharge_pressure_is_the_traverse_of_the_annulus_around_each_rod_secti
                 length=750.0,
                 inclination=math.pi / 2,
                 diameter=TUBING.inner_diameter,
-                roughness=1.83e-4,
                 inner_string_diameter=d * IN,
             )
             for d in (0.75, 0.875)
@@ -653,6 +655,27 @@ def test_discharge_pressure_is_the_traverse_of_the_annulus_around_each_rod_secti
     upside_down = tapered((750.0, 0.75), (750.0, 0.875))
     other = discharge_pressure(upside_down, TUBING, LIVE_OIL, **TUBING_FLOW)
     assert other != pytest.approx(expected.end_pressure, rel=1e-4)
+
+
+def test_every_pipe_and_tubing_has_the_roughness_of_commercial_steel() -> None:
+    """One default roughness behind the five signatures (issue #283).
+
+    The tubing of the rod pump took 1.83e-4 m and every other pipe 4.572e-5 m, so one
+    annulus had two discharge pressures; the test above holds them equal.
+    """
+    feet = COMMERCIAL_STEEL_ROUGHNESS / 0.3048
+    assert feet == pytest.approx(0.00015, rel=1e-15)
+    defaults = {
+        "PipeSection": inspect.signature(PipeSection).parameters["roughness"].default,
+        "Pipe.vertical_well": inspect.signature(Pipe.vertical_well).parameters["roughness"].default,
+        "Pipe.straight": inspect.signature(Pipe.straight).parameters["roughness"].default,
+        "discharge_pressure": inspect.signature(discharge_pressure).parameters["roughness"].default,
+        "SimulationOptions": SimulationOptions().tubing_roughness,
+    }
+    assert defaults == dict.fromkeys(defaults, COMMERCIAL_STEEL_ROUGHNESS)
+    section = PipeSection(length=1.0, inclination=0.0, diameter=0.05)
+    assert section.roughness == COMMERCIAL_STEEL_ROUGHNESS
+    assert Pipe.vertical_well(1000.0, 0.062).sections[0].roughness == COMMERCIAL_STEEL_ROUGHNESS
 
 
 def test_short_section_of_sinker_bars_hardly_changes_the_discharge_pressure() -> None:

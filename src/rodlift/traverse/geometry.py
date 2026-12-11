@@ -5,13 +5,23 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Final
 
 from rodlift._deprecate import keyword_only_after
 from rodlift._validate import as_sections, number_field, require_inclination, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import annulus_friction_geometry
 
-__all__ = ["Pipe", "PipeSection"]
+__all__ = ["COMMERCIAL_STEEL_ROUGHNESS", "Pipe", "PipeSection"]
+
+COMMERCIAL_STEEL_ROUGHNESS: Final = 4.572e-5
+"""Absolute roughness of the wall of a commercial steel pipe, m (0.00015 ft).
+
+The default roughness of every pipe and every tubing of rodlift: :class:`PipeSection`,
+:meth:`Pipe.vertical_well`, :meth:`Pipe.straight`,
+:func:`~rodlift.rodpump.discharge_pressure` and
+:class:`~rodlift.rodpump.SimulationOptions`.
+"""
 
 
 @lru_cache(maxsize=256)
@@ -34,7 +44,8 @@ class PipeSection:
     diameter
         Inside diameter, m.
     roughness
-        Absolute wall roughness, m (default: commercial steel, 0.0457 mm).
+        Absolute wall roughness, m (default: commercial steel, 0.0457 mm,
+        :data:`COMMERCIAL_STEEL_ROUGHNESS`).
     inner_string_diameter
         Outside diameter of a string that runs inside the pipe, m: the rods inside the
         tubing of a pumping well, or the tubing for flow up the casing-tubing annulus.
@@ -63,7 +74,7 @@ class PipeSection:
     length: float
     inclination: float
     diameter: float
-    roughness: float = 4.572e-5
+    roughness: float = COMMERCIAL_STEEL_ROUGHNESS
     inner_string_diameter: float = 0.0
     inner_string_eccentricity: float = 0.0
 
@@ -154,7 +165,9 @@ class Pipe:
 
     @classmethod
     @keyword_only_after(3, "roughness", since="0.6.0", removal="2.0")
-    def vertical_well(cls, depth: float, diameter: float, *, roughness: float = 4.572e-5) -> Pipe:
+    def vertical_well(
+        cls, depth: float, diameter: float, *, roughness: float = COMMERCIAL_STEEL_ROUGHNESS
+    ) -> Pipe:
         """A vertical well of ``depth`` metres, flow upward.
 
         Parameters
@@ -164,7 +177,8 @@ class Pipe:
         diameter
             Inside diameter of the flow conduit, m.
         roughness
-            Absolute wall roughness, m (default: commercial steel, 0.0457 mm).
+            Absolute wall roughness, m (default: commercial steel, 0.0457 mm,
+            :data:`COMMERCIAL_STEEL_ROUGHNESS`).
 
         Returns
         -------
@@ -198,7 +212,7 @@ class Pipe:
         inclination: float,
         diameter: float,
         *,
-        roughness: float = 4.572e-5,
+        roughness: float = COMMERCIAL_STEEL_ROUGHNESS,
     ) -> Pipe:
         """A single straight section.
 
@@ -212,7 +226,8 @@ class Pipe:
         diameter
             Inside diameter, m.
         roughness
-            Absolute wall roughness, m (default: commercial steel, 0.0457 mm).
+            Absolute wall roughness, m (default: commercial steel, 0.0457 mm,
+            :data:`COMMERCIAL_STEEL_ROUGHNESS`).
 
         Returns
         -------

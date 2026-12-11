@@ -1992,7 +1992,7 @@
     "damping_factor:KEYWORD_ONLY:float=0.05",
     "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
     "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
-    "tubing_roughness:KEYWORD_ONLY:float=0.000183"
+    "tubing_roughness:KEYWORD_ONLY:float=4.572e-05"
    ],
    "members": {}
   },
@@ -2203,7 +2203,7 @@
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
    "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
-   "roughness:KEYWORD_ONLY:float=0.000183",
+   "roughness:KEYWORD_ONLY:float=4.572e-05",
    "-> float"
   ],
   "estimate_damping": [
@@ -2994,7 +2994,7 @@
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
    "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
-   "roughness:KEYWORD_ONLY:float=0.000183",
+   "roughness:KEYWORD_ONLY:float=4.572e-05",
    "-> float"
   ],
   "minimum_points_per_cycle": [
@@ -3089,7 +3089,7 @@
     "damping_factor:KEYWORD_ONLY:float=0.05",
     "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
     "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
-    "tubing_roughness:KEYWORD_ONLY:float=0.000183"
+    "tubing_roughness:KEYWORD_ONLY:float=4.572e-05"
    ],
    "members": {}
   }
@@ -3448,6 +3448,7 @@
   ]
  },
  "rodlift.traverse.geometry": {
+  "COMMERCIAL_STEEL_ROUGHNESS": "float",
   "Pipe": {
    "fields": [
     "sections:tuple[PipeSection, ...]"
