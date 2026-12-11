@@ -76,7 +76,7 @@ from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_ou
 from rodlift._validate import number_field, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.diagnose import DiagnosticResult
-from rodlift.rodpump.kinematics import UnitGeometry
+from rodlift.rodpump.kinematics import PumpingUnit, UnitGeometry
 from rodlift.rodpump.model import RodString
 from rodlift.rodpump.simulate import RodPumpResult
 from rodlift.rodpump.torque import TorqueAnalysis
@@ -254,14 +254,23 @@ class RodStringLoading(Result):
         return all(self.passed) and not any(self.in_compression)
 
 
-def _per_section(value: float | Sequence[float], n: int, name: str) -> list[float]:
+def _per_section(
+    value: float | Sequence[float] | FloatArray, n: int, name: str, *, positive: bool = False
+) -> list[float]:
+    """One finite number for each of ``n`` sections.
+
+    Given as one number for all of them, or as ``n`` numbers in a sequence or in an array
+    of one dimension.
+    """
+    if isinstance(value, np.ndarray) and not np.ma.isMaskedArray(value) and value.ndim == 1:
+        value = list(value)
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        items = [require_number(name, v, finite=False) for v in value]
+        items = [require_number(name, v, positive=positive) for v in value]
         if len(items) != n:
             msg = f"{name} needs one value per rod section ({n}), got {len(items)}"
             raise InvalidInputError(msg)
         return items
-    return [require_number(name, value, finite=False)] * n
+    return [require_number(name, value, positive=positive)] * n
 
 
 def _section_of_each_point(depth: FloatArray, sections: int) -> NDArray[np.intp] | None:
@@ -315,10 +324,10 @@ def rod_string_loading(
     result: RodPumpResult | DiagnosticResult,
     rods: RodString | None = None,
     *,
-    tensile_strength: float | Sequence[float] = ROD_GRADE_TENSILE_STRENGTH["D"],
+    tensile_strength: float | Sequence[float] | FloatArray = ROD_GRADE_TENSILE_STRENGTH["D"],
     service_factor: float = 1.0,
     method: GoodmanMethod = "api",
-    derating: float | Sequence[float] = 1.0,
+    derating: float | Sequence[float] | FloatArray = 1.0,
 ) -> RodStringLoading:
     """Stress loading of each rod section on the modified Goodman diagram.
 
@@ -363,14 +372,16 @@ def rod_string_loading(
         result that has none (one of :func:`~rodlift.rodpump.diagnose`, or built by
         hand). A string that is not the one of the result is refused.
     tensile_strength
-        Minimum tensile strength, Pa: one value, or one per section (top first).
+        Minimum tensile strength, Pa: one value, or one per section (top first) in a
+        sequence or an array.
     service_factor
         ``SF``, dimensionless, positive.
     method
         Form of the allowable-stress line (see :func:`goodman_allowable_stress`).
     derating
         Factor on the allowable stress, e.g. for slimhole couplings (Takacs Table 3.15),
-        dimensionless, in (0, 1]: one value or one per section.
+        dimensionless, in (0, 1]: one value, or one per section in a sequence or an
+        array.
 
     Returns
     -------
@@ -383,11 +394,13 @@ def rod_string_loading(
     ------
     InvalidInputError
         If the result has no rod string and none is given, or if the string given is
-        not the one that the result was computed for.
+        not the one that the result was computed for; if a tensile strength is not a
+        positive finite number, a derating is not within (0, 1], or there is not one of
+        either per section.
     """
     rods = _rods_of(result, rods)
     n = len(rods.sections)
-    strengths = _per_section(tensile_strength, n, "tensile_strength")
+    strengths = _per_section(tensile_strength, n, "tensile_strength", positive=True)
     deratings = _per_section(derating, n, "derating")
     service_factor = require_number("service_factor", service_factor, positive=True)
     for d in deratings:
@@ -469,6 +482,11 @@ _CRITICAL_C: Final[Mapping[str, float]] = MappingProxyType(
 _GEOMETRY_LETTERS: Final[Mapping[str, UnitGeometry | None]] = MappingProxyType(
     {"B": "class_i", "C": "class_i", "A": "air_balanced", "M": "class_iii", "RM": None}
 )
+# The linkage of each letter, as PumpingUnit names it: a phased crank (RM) on the Class I
+# linkage has no critical-speed constant of its own, but its linkage is that of Class I.
+_LETTER_LINKAGE: Final[Mapping[str, UnitGeometry]] = MappingProxyType(
+    {"B": "class_i", "C": "class_i", "RM": "class_i", "A": "air_balanced", "M": "class_iii"}
+)
 
 
 @overload
@@ -517,6 +535,11 @@ def critical_pumping_speed(
     float or ndarray
         Critical pumping speed, strokes/min (an array for an array of stroke lengths).
 
+    Raises
+    ------
+    InvalidInputError
+        If a stroke length is not a positive finite number, or the geometry is unknown.
+
     Examples
     --------
     >>> round(critical_pumping_speed(120 * 0.0254), 2)  # 120 in, conventional
@@ -530,8 +553,8 @@ def critical_pumping_speed(
     else:
         c = require_number("constant", constant, positive=True)
     s = as_array(stroke_length, "stroke_length")
-    if np.any(~(s > 0.0)):
-        msg = "stroke_length must be positive"
+    if not np.all((s > 0.0) & np.isfinite(s)):
+        msg = "stroke_length must be positive and finite"
         raise InvalidInputError(msg)
     return to_output(c * np.sqrt(60_000.0 / (s / units.INCH)))
 
@@ -572,10 +595,15 @@ def reducer_rating_speed(torque_rating: ArrayLike) -> FloatOrArray:
     float or ndarray
         Nominal pumping speed of the rating, strokes/min (an array for an array of
         ratings).
+
+    Raises
+    ------
+    InvalidInputError
+        If a rating is not a positive finite number.
     """
     t = as_array(torque_rating, "torque_rating") / _INLBF
-    if np.any(~(t > 0.0)):
-        msg = "torque_rating must be positive"
+    if not np.all((t > 0.0) & np.isfinite(t)):
+        msg = "torque_rating must be positive and finite"
         raise InvalidInputError(msg)
     # Relative tolerance so that a rating converted from in·lbf falls on its size.
     eps = 1e-9
@@ -660,6 +688,12 @@ def parse_unit_designation(designation: str) -> UnitRating:
         Peak torque rating (N·m), structure capacity (N) and maximum stroke (m),
         converted to SI, with the geometry and reduction letters.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``designation`` is not text, cannot be read, or has an unknown geometry
+        letter.
+
     Examples
     --------
     >>> from rodlift import units
@@ -669,7 +703,11 @@ def parse_unit_designation(designation: str) -> UnitRating:
     >>> round(r.max_stroke / units.INCH), r.geometry_letter, r.reduction_letter
     (120, 'M', 'D')
     """
-    m = _DESIGNATION.match(designation.strip().upper().replace("–", "-"))
+    text: object = designation  # typed as text, but given by a user
+    if not isinstance(text, str):
+        msg = f"designation must be text such as 'C-228D-213-86', got {text!r}"
+        raise InvalidInputError(msg)
+    m = _DESIGNATION.match(text.strip().upper().replace("–", "-"))
     if m is None:
         msg = f"cannot read pumping-unit designation {designation!r} (e.g. 'C-228D-213-86')"
         raise InvalidInputError(msg)
@@ -740,6 +778,29 @@ class PumpingUnitCheck(Result):
         return all(w for w, v in zip(within, values, strict=True) if not math.isnan(v))
 
 
+def _check_linkage(
+    rating: UnitRating, geometry: UnitGeometry | None, result: RodPumpResult
+) -> None:
+    """Refuse a geometry that is not that of the unit the card was simulated with."""
+    if not isinstance(result.motion, PumpingUnit):
+        return  # a card of a measured motion, or one built by hand, carries no unit
+    simulated = result.motion.geometry
+    named = geometry if geometry is not None else _LETTER_LINKAGE.get(rating.geometry_letter)
+    if named is None or named == simulated:
+        return
+    given = (
+        f"geometry = {geometry!r}"
+        if geometry is not None
+        else f"the geometry letter {rating.geometry_letter!r} of the designation"
+    )
+    msg = (
+        f"{given} names the geometry {named!r}, but the card was simulated with a unit of "
+        f"geometry {simulated!r}: the critical speed and the loads of one unit say nothing "
+        "of the other"
+    )
+    raise InvalidInputError(msg)
+
+
 @renamed_arguments(since="0.6.0", removal="2.0", unit="geometry")
 def check_pumping_unit(
     rating: UnitRating | str,
@@ -777,7 +838,9 @@ def check_pumping_unit(
     Raises
     ------
     InvalidInputError
-        If ``strokes_per_minute`` is not the speed that the result was simulated at.
+        If ``strokes_per_minute`` is not the speed that the result was simulated at, or
+        if the geometry letter of the designation, or ``geometry``, is not the geometry
+        of the pumping unit that the result was simulated with.
 
     Examples
     --------
@@ -787,6 +850,7 @@ def check_pumping_unit(
     """
     if isinstance(rating, str):
         rating = parse_unit_designation(rating)
+    _check_linkage(rating, geometry, result)
     kind = geometry if geometry is not None else rating.unit_geometry
     stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
     if torque is None:

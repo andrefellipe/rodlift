@@ -505,8 +505,9 @@ def estimate_damping(
     Raises
     ------
     InvalidInputError
-        If the pump card without damping carries no more power than ``hydraulic_power``,
-        or if the iteration does not converge.
+        If ``tolerance`` is not a positive finite number, if the pump card without
+        damping carries no more power than ``hydraulic_power``, or if the iteration does
+        not converge.
 
     Notes
     -----
@@ -517,7 +518,7 @@ def estimate_damping(
         strokes_per_minute, discharge_pressure, wellhead_pressure
     )
     hydraulic_power = require_number("hydraulic_power", hydraulic_power, positive=True)
-    tolerance = require_number("tolerance", tolerance, finite=False)
+    tolerance = require_number("tolerance", tolerance, positive=True)
     max_iterations = require_count("max_iterations", max_iterations, minimum=0)
     y = as_array(surface_position, "surface_position")
     surface_load = as_array(surface_load, "surface_load")

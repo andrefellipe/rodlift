@@ -2351,10 +2351,10 @@
   "rod_string_loading": [
    "result:POSITIONAL_OR_KEYWORD:RodPumpResult | DiagnosticResult",
    "rods:POSITIONAL_OR_KEYWORD:RodString | None=None",
-   "tensile_strength:KEYWORD_ONLY:float | Sequence[float]=792897088.7143615",
+   "tensile_strength:KEYWORD_ONLY:float | Sequence[float] | FloatArray=792897088.7143615",
    "service_factor:KEYWORD_ONLY:float=1.0",
    "method:KEYWORD_ONLY:GoodmanMethod='api'",
-   "derating:KEYWORD_ONLY:float | Sequence[float]=1.0",
+   "derating:KEYWORD_ONLY:float | Sequence[float] | FloatArray=1.0",
    "-> RodStringLoading"
   ],
   "simulate": [
@@ -2601,10 +2601,10 @@
   "rod_string_loading": [
    "result:POSITIONAL_OR_KEYWORD:RodPumpResult | DiagnosticResult",
    "rods:POSITIONAL_OR_KEYWORD:RodString | None=None",
-   "tensile_strength:KEYWORD_ONLY:float | Sequence[float]=792897088.7143615",
+   "tensile_strength:KEYWORD_ONLY:float | Sequence[float] | FloatArray=792897088.7143615",
    "service_factor:KEYWORD_ONLY:float=1.0",
    "method:KEYWORD_ONLY:GoodmanMethod='api'",
-   "derating:KEYWORD_ONLY:float | Sequence[float]=1.0",
+   "derating:KEYWORD_ONLY:float | Sequence[float] | FloatArray=1.0",
    "-> RodStringLoading"
   ]
  },

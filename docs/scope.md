@@ -818,6 +818,12 @@ each one has been checked.
   positive is refused. NaN, a value that is not known, is taken and gives NaN. When
   the fluid model, a traverse or a rod-pump calculation evaluates them, the state is
   checked once, by the calculation.
+- In the rod pump a value that is not known has no place. The state at the pump intake
+  (`free_gas_fraction`, `surface_liquid_rate`, `pump_fluid`, `pump_intake_pressure`,
+  `discharge_pressure`), a crank angle (of `gearbox_torque`, `permissible_load`,
+  `max_moment_from_cbe` and the motions `PumpingUnit` and `SurfaceMotion`) and the
+  other numbers of the torque functions raise `InvalidInputError` when they are NaN or
+  infinite.
 - **A number is a number.** Where a function takes numbers it takes an `int`, a
   `float`, a NumPy integer or float, or an array or a list of them. Text (even
   `"8e6"`), `None`, a boolean, a complex number and a masked array raise
@@ -850,7 +856,10 @@ each one has been checked.
   point of its cards, the pumping speed, the stroke length, the motion and the rod
   string. `torque_analysis`, `check_pumping_unit` and `rod_string_loading` read them
   from the result, and refuse a pumping unit, a speed or a rod string that is not the
-  one of the result.
+  one of the result. `check_pumping_unit` refuses too a designation whose geometry
+  letter (or a `geometry`) is not that of the unit the card was simulated with: `A`
+  for a card of a Class I unit. A card of a measured motion carries no unit, and takes
+  any letter.
 - **Types that follow the values.** The package is typed, and a script that uses it
   passes `mypy --strict`: a function that takes a number or an array returns a `float`
   for numbers and an array for an array, for the type checker as at run time, and

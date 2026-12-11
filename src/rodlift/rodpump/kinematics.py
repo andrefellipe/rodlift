@@ -50,7 +50,7 @@ from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
 import numpy as np
 
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
-from rodlift._validate import number_field
+from rodlift._validate import number_field, require_finite
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["PolishedRodMotion", "PumpingUnit", "UnitGeometry"]
@@ -326,8 +326,12 @@ class PumpingUnit:
         return _TWO_PI - span if self.reverse_rotation else span
 
     def _evaluate(self, method: Callable[[Any, _Ops], Any], theta: ArrayLike) -> FloatOrArray:
-        """Apply ``method`` with the ``math`` backend to scalars, with NumPy to arrays."""
+        """Apply ``method`` with the ``math`` backend to scalars, with NumPy to arrays.
+
+        A crank angle is finite: at NaN or infinity the linkage has no position.
+        """
         x = as_array(theta, "theta")
+        require_finite("theta", float(x) if x.ndim == 0 else x)
         if x.ndim == 0:
             return float(method(float(x), _MATH))
         return np.asarray(method(x, _NUMPY), dtype=np.float64)

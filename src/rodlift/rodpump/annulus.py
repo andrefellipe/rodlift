@@ -59,9 +59,7 @@ from rodlift._validate import (
     check_pressure,
     check_temperature,
     require_count,
-    require_finite,
     require_number,
-    require_numbers,
 )
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.pvt import gas as _gas
@@ -88,6 +86,7 @@ _INTAKE_NUMBERS: Final = (
     "surface_temperature", "pump_temperature", "annular_gas_rate", "surface_tension", "y_n2",
     "y_co2", "y_h2s",
 )  # fmt: skip
+_POSITIVE_INTAKE_NUMBERS: Final = ("casing_pressure", "surface_temperature", "pump_temperature")
 """Gas-oil surface tension used by default, N/m (the 20 dyn/cm typical of crudes quoted
 by Hasan, Kabir & Rahman)."""
 
@@ -430,6 +429,13 @@ def pump_intake_pressure(
         Absolute pressures at the pump depth and at the fluid level, Pa, and the mean
         gradient correction factor of the liquid column (dimensionless).
 
+    Raises
+    ------
+    InvalidInputError
+        If a number is NaN or infinite; if ``casing_pressure`` or a temperature is not
+        positive; if the depths, the density, the gas rate, the surface tension or the
+        diameters are out of their ranges; or if the gas is not one that can be.
+
     Examples
     --------
     Takacs (2015) Example 4.23 (negligible gas): 30 psig at the casinghead, fluid level
@@ -445,14 +451,23 @@ def pump_intake_pressure(
     >>> round(r.intake_pressure / units.PSI - 14.696)
     1054
     """
+    # One well: a value that is not known has no place, and an absolute pressure and
+    # temperature are positive.
     (
         casing_pressure, fluid_level, pump_depth, gas_sg, liquid_density,
         surface_temperature, pump_temperature, annular_gas_rate, surface_tension, y_n2,
         y_co2, y_h2s,
-    ) = require_numbers(
-        _INTAKE_NUMBERS, casing_pressure, fluid_level, pump_depth, gas_sg, liquid_density,
-        surface_temperature, pump_temperature, annular_gas_rate, surface_tension, y_n2,
-        y_co2, y_h2s,
+    ) = (
+        require_number(name, value, positive=name in _POSITIVE_INTAKE_NUMBERS)
+        for name, value in zip(
+            _INTAKE_NUMBERS,
+            (
+                casing_pressure, fluid_level, pump_depth, gas_sg, liquid_density,
+                surface_temperature, pump_temperature, annular_gas_rate, surface_tension,
+                y_n2, y_co2, y_h2s,
+            ),
+            strict=True,
+        )
     )  # fmt: skip
     tubing_outer_diameter, casing_inner_diameter = (
         None if diameter is None else require_number(name, diameter, finite=False)
@@ -461,15 +476,6 @@ def pump_intake_pressure(
             ("casing_inner_diameter", casing_inner_diameter),
         )
     )
-    for name, value in (
-        ("casing_pressure", casing_pressure),
-        ("fluid_level", fluid_level),
-        ("pump_depth", pump_depth),
-        ("liquid_density", liquid_density),
-        ("annular_gas_rate", annular_gas_rate),
-        ("surface_tension", surface_tension),
-    ):
-        require_finite(name, value)
     if fluid_level < 0.0 or pump_depth <= 0.0:
         msg = "need fluid_level >= 0 and pump_depth > 0"
         raise InvalidInputError(msg)

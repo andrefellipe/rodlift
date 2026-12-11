@@ -855,6 +855,12 @@ mostra, método por método, como cada um foi conferido.
   óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se conhece, é
   aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um cálculo de
   bombeio as avalia, o estado é verificado uma vez, pelo cálculo.
+- No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão
+  da bomba (`free_gas_fraction`, `surface_liquid_rate`, `pump_fluid`,
+  `pump_intake_pressure`, `discharge_pressure`), um ângulo da manivela (de
+  `gearbox_torque`, `permissible_load`, `max_moment_from_cbe` e dos movimentos
+  `PumpingUnit` e `SurfaceMotion`) e os demais números das funções de torque levantam
+  `InvalidInputError` quando são NaN ou infinitos.
 - **Um número é um número.** Onde uma função recebe números, ela recebe um `int`, um
   `float`, um inteiro ou um float do NumPy, ou um array ou uma lista deles. Texto (mesmo
   `"8e6"`), `None`, um booleano, um número complexo e um masked array levantam
@@ -889,7 +895,10 @@ mostra, método por método, como cada um foi conferido.
   cada ponto das suas cartas, a velocidade de bombeio, o curso, o movimento e a coluna de
   hastes. `torque_analysis`, `check_pumping_unit` e `rod_string_loading` os leem do
   resultado, e recusam uma unidade de bombeio, uma velocidade ou uma coluna de hastes
-  que não seja a do resultado.
+  que não seja a do resultado. `check_pumping_unit` recusa também uma designação cuja
+  letra de geometria (ou uma `geometry`) não seja a da unidade com que a carta foi
+  simulada: `A` para a carta de uma unidade Classe I. A carta de um movimento medido
+  não traz unidade, e aceita qualquer letra.
 - **Tipos que acompanham os valores.** O pacote é tipado, e um script que o usa passa em
   `mypy --strict`: uma função que recebe um número ou um array devolve um `float` para
   números e um array para um array, tanto para o verificador de tipos quanto na
