@@ -126,6 +126,27 @@ def test_equal_segments_that_hold_a_jump_are_judged_by_the_error_that_it_can_cau
     assert math.isnan(loose.pressure_error)
 
 
+def test_an_equal_segment_out_of_iterations_is_not_converged_without_a_jump() -> None:
+    """A segment that runs out of iterations away from any jump is not judged as one.
+
+    The 2,000 m well of *Getting started* in ten segments of 200 m, solved in three
+    iterations: the first segment needs a fourth.
+    """
+    well = Pipe.vertical_well(depth=2000.0, diameter=0.062)
+    oil = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
+    r, said = _run(
+        well, oil, liquid_rate=300 / DAY, pressure=1.5e6, start="outlet",
+        inlet_temperature=353.15, outlet_temperature=303.15, segments=10, max_iterations=3,
+    )  # fmt: skip
+    assert r.status == "not_converged"
+    assert r.complete
+    assert r.diagnostics == ()
+    assert said == [
+        "segment 1 of 10, 0 to 200 m from the start of the traverse, did not converge in 3 "
+        "iterations"
+    ]
+
+
 def test_a_traverse_at_its_bound_of_work_marches_the_rest_in_equal_segments(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
