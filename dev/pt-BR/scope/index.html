@@ -3735,12 +3735,19 @@ reta.</p>
   <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
   <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
   <code>SimulationWarning</code>.</li>
-<li><strong>Um número é um número.</strong> Onde uma função recebe um número, ela recebe um <code>int</code>, um
+<li><strong>Um número é um número.</strong> Onde uma função recebe números, ela recebe um <code>int</code>, um
   <code>float</code>, um inteiro ou um float do NumPy, ou um array ou uma lista deles. Texto (mesmo
   <code>"8e6"</code>), <code>None</code>, um booleano, um número complexo e um masked array levantam
   <code>InvalidInputError</code>, cuja mensagem nomeia o argumento. Um valor ausente é NaN: passe
   um masked array como <code>values.filled(np.nan)</code>. Uma contagem (<code>segments</code>,
   <code>max_iterations</code>, <code>points_per_cycle</code>, <code>cycles</code>) é um inteiro, e <code>20.0</code> é recusado.</li>
+<li><strong>Um número onde se espera um.</strong> Um argumento ou um campo do tipo <code>float</code> (<code>api</code>,
+  <code>wellhead_pressure</code>, <code>structural_unbalance</code>) recebe um número, ou um array sem
+  dimensão que guarde um, como <code>np.array(100.0)</code>. Uma lista ou um array com dimensão
+  levanta <code>InvalidInputError</code> ali, mesmo de um elemento. O número é lido como um <code>float</code>
+  do Python, e as classes de entrada o guardam assim, de modo que um <code>np.float32</code> é
+  calculado em precisão dupla. Onde vários números são guardados, como nas colunas de
+  uma <code>PVTTable</code>, eles são guardados como uma tupla de floats.</li>
 </ul>
 <h2 id="trabalhando-com-os-resultados">Trabalhando com os resultados<a class="headerlink" href="#trabalhando-com-os-resultados" title="Permanent link">&para;</a></h2>
 <ul>

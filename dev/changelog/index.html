@@ -2957,6 +2957,22 @@
   with <code>InvalidInputError</code> where it raised <code>TypeError</code> or was taken. A result made by
   hand or with <code>dataclasses.replace</code> takes only a status of its type, where
   <code>raise_for_status</code> raised <code>KeyError</code> for any other.</li>
+<li><strong>One number is one number</strong> (#271). An argument or a field of type <code>float</code> takes one
+  number, and refuses a list or an array with a dimension, even of one element, with
+  <code>InvalidInputError</code>. An array of one element was taken by many of them: as the
+  <code>structural_unbalance</code> or the <code>beam_inertia</code> of <code>torque_analysis</code> it gave curves of
+  shape <code>(n, 1)</code>, and of <code>optimum_counterbalance</code> a moment computed over a table of <code>n</code>
+  by <code>n</code> (191,854 N·m where 100.0 gives 39,526 N·m, and 0 with
+  <code>criterion="minimum_load_factor"</code>); <code>LinearIPR</code> kept an array of two reservoir
+  pressures, and <code>critical_pumping_speed</code> returned an array for its <code>constant</code>.
+  Elsewhere such an array failed with an error of NumPy or of Python. An array of no
+  dimension, <code>np.array(100.0)</code>, is one number everywhere, where the input classes
+  refused it. The number is read as a Python <code>float</code>, and the input classes keep it as
+  one: a <code>np.float32</code> given to <code>BlackOil</code> or <code>RodSection</code> was kept, and what was
+  computed from it came out in single precision. A relaxation distance given as
+  <code>np.array(200.0)</code> is taken, where it raised <code>TypeError</code>; the columns of a <code>PVTTable</code>,
+  the coefficients of a <code>SurfaceMotion</code> and measured viscosity points are kept as tuples
+  of floats.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

@@ -3696,12 +3696,19 @@ lines.</p>
 <li>Inputs that look like the wrong units (for example °C instead of K) emit a
   <code>UnitsWarning</code>; non-physical inputs raise <code>InvalidInputError</code>, a subclass of
   <code>ValueError</code>. Rod-pump simulations that need attention emit <code>SimulationWarning</code>.</li>
-<li><strong>A number is a number.</strong> Where a function takes a number it takes an <code>int</code>, a
+<li><strong>A number is a number.</strong> Where a function takes numbers it takes an <code>int</code>, a
   <code>float</code>, a NumPy integer or float, or an array or a list of them. Text (even
   <code>"8e6"</code>), <code>None</code>, a boolean, a complex number and a masked array raise
   <code>InvalidInputError</code>, whose message names the argument. A missing value is NaN: pass a
   masked array as <code>values.filled(np.nan)</code>. A count (<code>segments</code>, <code>max_iterations</code>,
   <code>points_per_cycle</code>, <code>cycles</code>) is an integer, and <code>20.0</code> is refused.</li>
+<li><strong>One number is one number.</strong> An argument or a field of type <code>float</code> (<code>api</code>,
+  <code>wellhead_pressure</code>, <code>structural_unbalance</code>) takes one number, or an array of no
+  dimension that holds one, such as <code>np.array(100.0)</code>. A list or an array with a
+  dimension raises <code>InvalidInputError</code> there, even of one element. The number is read as
+  a Python <code>float</code>, and the input classes keep it as one, so that a <code>np.float32</code> is
+  computed in double precision. Where several numbers are kept, as in the columns of a
+  <code>PVTTable</code>, they are kept as a tuple of floats.</li>
 </ul>
 <h2 id="working-with-results">Working with results<a class="headerlink" href="#working-with-results" title="Permanent link">&para;</a></h2>
 <ul>
