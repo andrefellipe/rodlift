@@ -91,7 +91,16 @@ _SHELTERING: Final = 0.01
 
 
 class FlowPattern(FormerIntEnum, since="0.6.0", removal="2.0"):
-    """Flow pattern predicted by the mechanistic map."""
+    """Flow pattern predicted by the mechanistic map.
+
+    The members have no order: the order in which the class lists them means nothing to
+    rely on, and ``<``, ``sorted`` and ``max`` of two members raise ``TypeError``. Up to
+    0.5.0, when the members were integers, they compared by number. To sort them in the
+    order of the class, give its index as the key:
+
+    >>> sorted([FlowPattern.SLUG, FlowPattern.ANNULAR], key=list(FlowPattern).index)
+    [<FlowPattern.ANNULAR: 'annular'>, <FlowPattern.SLUG: 'slug'>]
+    """
 
     SINGLE_PHASE = "single_phase"
     """Liquid or gas only (no-slip holdup ≤ 0.001 or ≥ 0.999)."""

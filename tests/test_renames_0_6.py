@@ -226,8 +226,17 @@ def test_regimes_and_patterns_have_names_for_values(
         assert cls.SLUG != cls.ANNULAR
         with pytest.raises(ValueError, match="is not a valid"):
             cls("no such name")
+        # Two members have no order (#312), and the docstring says so with the replacement.
         with pytest.raises(TypeError):
             _ = cls.SLUG < cls.ANNULAR
+        with pytest.raises(TypeError):
+            sorted([cls.SLUG, cls.ANNULAR])
+        with pytest.raises(TypeError):
+            max(cls.SLUG, cls.ANNULAR)
+        backwards = list(cls)[::-1]
+        assert sorted(backwards, key=list(cls).index) == list(cls)
+        assert "The members have no order" in (cls.__doc__ or "")
+        assert f"key=list({name}).index" in (cls.__doc__ or "")
     for member in cls:
         number = numbers[member.name]
         with renamed(f"{name}({number})", f"use {name}.{member.name} or {name}({member.value!r})"):
