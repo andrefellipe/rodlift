@@ -107,6 +107,21 @@ All notable changes to this project are documented here. The format follows
   10⁻⁹: π/2 rounded through single precision, which `FlowState` took, is now taken by
   `PipeSection`, and a method made for any inclination no longer says it is outside
   its range.
+- **What a correlation of your own returns is checked** (#297). Its friction,
+  elevation, acceleration and holdup must be finite numbers, the friction not negative
+  and the holdup from 0 to 1, as those of the package's correlations; the regime a
+  `FlowRegime` and `critical_flow` True or False. They went on into the traverse: a
+  holdup of NaN or of 1.2, a negative friction or a regime that is text ended with the
+  status `ok`; NaN or infinity in a term stopped it with a message about the fluid;
+  arrays raised `ValueError` and text `TypeError`. A number of NumPy is returned as a
+  `float`.
+  `register_correlation` refuses a function that has a name already, of yours or of
+  the package's: passed itself as `method=`, the function took the limits of its first
+  name, and `beggs_brill` registered under a name of yours took that name. Register a
+  wrapper, `lambda state: f(state)`, to use it with other limits. It also refuses a
+  `required_inputs` that is not a tuple or a list (`"temperature"` was read letter by
+  letter, `None` raised `TypeError`), a `developed_for` that is not text, and a
+  `segment_ends` or `replace` that is not True or False (`"no"` was read as True).
 
 ### Fixed
 

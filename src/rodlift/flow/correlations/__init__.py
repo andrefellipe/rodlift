@@ -14,6 +14,7 @@ References
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import math
 from collections.abc import Callable, Mapping, Sequence
@@ -21,9 +22,11 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, Literal, TypeAlias, get_args
 
-from rodlift._validate import ANGLE_SLACK, require_number
+import numpy as np
+
+from rodlift._validate import ANGLE_SLACK, _one_number, require_number
 from rodlift.exceptions import InvalidInputError
-from rodlift.flow.state import FlowState, GradientResult
+from rodlift.flow.state import FlowRegime, FlowState, GradientResult
 
 __all__ = [
     "CorrelationFunction",
@@ -252,7 +255,81 @@ class _Entry:
                 "rodlift.flow.GradientResult"
             )
             raise InvalidInputError(msg)
+        return self._checked(result)
+
+    def _checked(self, result: GradientResult) -> GradientResult:
+        """The result of a function of the user's, if a correlation could return it.
+
+        Finite numbers, a friction loss that is not negative and a holdup from 0 to 1,
+        as those of the package give; a number of NumPy is returned as a ``float``, and
+        a boolean of NumPy as a ``bool``.
+        """
+        friction, elevation, acceleration, holdup = (
+            self._number(result, field) for field in _RESULT_NUMBERS
+        )
+        if friction < 0.0:
+            msg = (
+                f"the correlation {self.name} returned a friction of {friction!r} Pa/m: "
+                "friction is a loss of pressure in the direction of flow, not negative"
+            )
+            raise InvalidInputError(msg)
+        if not 0.0 <= holdup <= 1.0:
+            msg = (
+                f"the correlation {self.name} returned a holdup of {holdup!r}: the holdup is "
+                "the fraction of the pipe that the liquid fills, from 0 to 1"
+            )
+            raise InvalidInputError(msg)
+        regime: object = result.regime
+        if not isinstance(regime, FlowRegime):
+            msg = (
+                f"the correlation {self.name} returned a regime of {regime!r}: a "
+                "GradientResult holds a rodlift.flow.FlowRegime"
+            )
+            raise InvalidInputError(msg)
+        critical: object = result.critical_flow
+        if not isinstance(critical, (bool, np.bool_)):
+            msg = (
+                f"the correlation {self.name} returned a critical_flow of {critical!r}: a "
+                "GradientResult holds True or False"
+            )
+            raise InvalidInputError(msg)
+        if type(critical) is not bool or any(
+            type(getattr(result, field)) is not float for field in _RESULT_NUMBERS
+        ):
+            result = dataclasses.replace(
+                result,
+                friction=friction,
+                elevation=elevation,
+                acceleration=acceleration,
+                holdup=holdup,
+                critical_flow=bool(critical),
+            )
         return result
+
+    def _number(self, result: GradientResult, field: str) -> float:
+        """A number of the result as a ``float``, refused unless it is one and finite."""
+        given: object = getattr(result, field)
+        if type(given) is float:
+            number = given
+        else:
+            try:
+                number = _one_number(field, given)
+            except InvalidInputError:
+                number = math.nan
+        if not math.isfinite(number):
+            unit = "" if field == "holdup" else " Pa/m"
+            article = "an" if field[0] in "aeiou" else "a"
+            msg = (
+                f"the correlation {self.name} returned {article} {field} of {given!r}{unit}: a "
+                "GradientResult holds one finite number in each of friction, elevation, "
+                "acceleration and holdup"
+            )
+            raise InvalidInputError(msg)
+        return number
+
+
+# The numbers of a GradientResult, checked when a function of the user's returns one.
+_RESULT_NUMBERS: Final = ("friction", "elevation", "acceleration", "holdup")
 
 
 def _outside_text(name: str, limits: CorrelationLimits) -> str:
@@ -387,6 +464,11 @@ def register_correlation(
         ``f(state: FlowState) -> GradientResult``: the friction, elevation and
         acceleration components of the pressure loss per unit length in the direction of
         flow (Pa/m), the liquid holdup and the flow regime, from a state in SI units.
+        What it returns is checked at every call: finite numbers, a friction that is not
+        negative and a holdup from 0 to 1. A function has one name, which it brings when
+        it is passed itself as ``method=``: one that is registered already, or one of the
+        package's, is refused here. To use it with other limits, register a wrapper,
+        such as ``lambda state: f(state)``.
     inclination
         Lowest and highest pipe inclination in which the correlation is used without a
         :class:`~rodlift.exceptions.CorrelationRangeWarning`, rad from the horizontal in
@@ -395,8 +477,8 @@ def register_correlation(
         The flow that the method was developed for, in a few words: part of that
         warning.
     required_inputs
-        Optional fields of :class:`~rodlift.flow.FlowState` that the function reads
-        (``"temperature"``, ``"z"``, ``"gas_sg"``, ``"gas_liquid_ratio"``,
+        Tuple or list of the optional fields of :class:`~rodlift.flow.FlowState` that the
+        function reads (``"temperature"``, ``"z"``, ``"gas_sg"``, ``"gas_liquid_ratio"``,
         ``"liquid_sg_standard"``): a state without one of them is refused by name before
         the function is called.
     segment_ends
@@ -411,8 +493,11 @@ def register_correlation(
     ------
     InvalidInputError
         If the name is not an identifier, is one of the package's own, or is taken; if
-        ``function`` is not callable; or if the range of inclinations or a required
-        input is not valid.
+        ``function`` is not callable, or has a name already; if the range of
+        inclinations is not two angles from −π/2 to π/2, lowest first; if
+        ``required_inputs`` is not a tuple or a list of the names above (a single name is
+        a tuple of one, ``("temperature",)``); if ``developed_for`` is not text; or if
+        ``segment_ends`` or ``replace`` is not True or False.
 
     Examples
     --------
@@ -451,6 +536,7 @@ def register_correlation(
     if not callable(given):
         msg = f"function must be callable, got {type(function).__name__}"
         raise InvalidInputError(msg)
+    _refuse_a_second_name(name, function)
     angles = tuple(inclination) if isinstance(inclination, (tuple, list)) else ()
     if len(angles) != 2:
         msg = f"inclination must be a lowest and a highest angle, got {inclination!r}"
@@ -462,7 +548,14 @@ def register_correlation(
             f"got {inclination!r}"
         )
         raise InvalidInputError(msg)
-    required = tuple(required_inputs)
+    names: object = required_inputs  # checked at run time, whatever its type
+    if not isinstance(names, (tuple, list)):
+        msg = (
+            "required_inputs must be a tuple or a list of the names of fields, such as "
+            f"('temperature',), got {required_inputs!r}"
+        )
+        raise InvalidInputError(msg)
+    required = tuple(names)
     unknown = [field for field in required if field not in _HOW_TO_GIVE]
     if unknown:
         msg = (
@@ -470,6 +563,15 @@ def register_correlation(
             f"{', '.join(map(repr, unknown))}"
         )
         raise InvalidInputError(msg)
+    text: object = developed_for
+    if not isinstance(text, str):
+        msg = f"developed_for must be text, a few words on the flow, got {developed_for!r}"
+        raise InvalidInputError(msg)
+    flags: tuple[tuple[str, object], ...] = (("segment_ends", segment_ends), ("replace", replace))
+    for flag, value in flags:
+        if not isinstance(value, (bool, np.bool_)):
+            msg = f"{flag} must be True or False, got {value!r}"
+            raise InvalidInputError(msg)
     limits = CorrelationLimits((low, high), developed_for)
     _REGISTERED[name] = _Entry(
         name,
@@ -480,6 +582,30 @@ def register_correlation(
         _outside_text(name, limits),
         builtin=False,
     )
+
+
+def _refuse_a_second_name(name: str, function: CorrelationFunction) -> None:
+    """Refuse a function that has a name already, of the user's or of the package.
+
+    A function passed itself as ``method=`` is found by identity, with the limits of its
+    name, so it has one name.
+    """
+    label = getattr(function, "__name__", type(function).__name__)
+    wrapper = f"register a wrapper, such as lambda state: {label}(state)"
+    for entry in _REGISTERED.values():
+        if entry.function is function and entry.name != name:
+            msg = (
+                f"{label} is registered as {entry.name!r} already, and passed itself as "
+                f"method= it is that correlation, with its limits: for a second name, "
+                f"{wrapper}"
+            )
+            raise InvalidInputError(msg)
+    if label in _REGISTRY and _builtin(label).function is function:
+        msg = (
+            f"{label} is the correlation {label!r} of rodlift: choose it by that name, or "
+            f"for other limits {wrapper}"
+        )
+        raise InvalidInputError(msg)
 
 
 def unregister_correlation(name: str) -> None:
