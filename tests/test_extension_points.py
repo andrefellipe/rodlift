@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import numpy as np
 import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
 
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError, UnitsWarning
 from rodlift.flow import (
@@ -209,6 +212,152 @@ def test_what_the_function_returns_is_checked() -> None:
         pressure_gradient(state(), method="number")
 
 
+def returning(**changes: Any) -> Callable[[FlowState], GradientResult]:
+    """A correlation that returns the result of ``no_slip`` with ``changes``."""
+
+    def changed(s: FlowState) -> GradientResult:
+        return dataclasses.replace(no_slip(s), **changes)
+
+    return changed
+
+
+# What a function of the user's returns that no correlation could (#297): the field named
+# in the message, and the start of what it says.
+NOT_A_RESULT: dict[str, tuple[dict[str, Any], str]] = {
+    "NaN everywhere": (
+        {"friction": math.nan, "elevation": math.nan, "acceleration": math.nan,
+         "holdup": math.nan},
+        "a friction of nan Pa/m: a GradientResult holds one finite number",
+    ),
+    "NaN holdup": ({"holdup": math.nan}, "a holdup of nan: a GradientResult holds"),
+    "infinite friction": ({"friction": math.inf}, "a friction of inf Pa/m"),
+    "infinite elevation": ({"elevation": -math.inf}, "an? elevation of -inf Pa/m"),
+    "NaN acceleration": ({"acceleration": math.nan}, "an? acceleration of nan Pa/m"),
+    "arrays": ({"friction": np.array([1.0, 2.0])}, r"a friction of array\(\[1., 2.\]\)"),
+    "an array of one": ({"elevation": np.array([1.0])}, r"an elevation of array\(\[1.\]\)"),
+    "text": ({"friction": "10"}, "a friction of '10' Pa/m"),
+    "None": ({"holdup": None}, "a holdup of None"),
+    "a holdup above 1": ({"holdup": 1.2}, "a holdup of 1.2: the holdup is the fraction"),
+    "a negative holdup": ({"holdup": -0.1}, "a holdup of -0.1: the holdup is the fraction"),
+    "a negative friction": ({"friction": -10.0}, "a friction of -10.0 Pa/m: friction is a loss"),
+    "a regime that is text": ({"regime": "slug"}, "a regime of 'slug': a GradientResult holds a"),
+    "a critical flow that is text": ({"critical_flow": "no"}, "a critical_flow of 'no': a Gra"),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("case", NOT_A_RESULT)
+def test_a_result_that_no_correlation_could_give_is_refused(case: str) -> None:
+    """It went on into the traverse: NaN, arrays or text in the fields (#297)."""
+    changes, said = NOT_A_RESULT[case]
+    mine = returning(**changes)
+    register_correlation("mine", mine)
+    for method in ("mine", mine):
+        with pytest.raises(InvalidInputError, match=f"^the correlation mine returned {said}"):
+            pressure_gradient(state(), method=method)
+    with pytest.raises(InvalidInputError, match=r"^the correlation mine returned"):
+        pressure_traverse(WELL, FLUID, method="mine", **TRAVERSE, **ENDS)
+    unregister_correlation("mine")
+    # Not registered, it is named by its own name.
+    with pytest.raises(InvalidInputError, match=r"^the correlation changed returned"):
+        pressure_gradient(state(), method=mine)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"friction": np.float32(10.0), "holdup": np.float64(0.5)},
+        {"elevation": np.array(5000.0), "acceleration": 0},
+        {"critical_flow": np.True_},
+        {"holdup": np.float16(1.0)},
+    ],
+)
+def test_numbers_of_numpy_in_a_result_are_taken_as_floats(changes: dict[str, Any]) -> None:
+    result = pressure_gradient(state(), method=returning(**changes))
+    for field in ("friction", "elevation", "acceleration", "holdup"):
+        assert type(getattr(result, field)) is float
+    assert type(result.critical_flow) is bool
+    for field, value in changes.items():
+        assert getattr(result, field) == value
+
+
+finite = st.floats(allow_nan=True, allow_infinity=True, width=64)
+
+
+@given(friction=finite, elevation=finite, acceleration=finite, holdup=finite)
+@example(friction=0.0, elevation=-3000.0, acceleration=-5.0, holdup=0.0)
+@example(friction=0.0, elevation=0.0, acceleration=0.0, holdup=1.0)
+@example(friction=-0.0, elevation=0.0, acceleration=0.0, holdup=-0.0)
+@example(friction=-5e-324, elevation=0.0, acceleration=0.0, holdup=0.5)
+@example(friction=1.0, elevation=0.0, acceleration=0.0, holdup=1.0000000000000002)
+def test_a_result_is_taken_exactly_when_a_correlation_could_give_it(
+    friction: float, elevation: float, acceleration: float, holdup: float
+) -> None:
+    """Finite terms, a friction that is not negative and a holdup from 0 to 1: as the
+    correlations of the package give, and as it was returned."""
+    given_back = GradientResult(
+        friction=friction, elevation=elevation, acceleration=acceleration, holdup=holdup
+    )
+
+    def mine(s: FlowState) -> GradientResult:
+        return given_back
+
+    could = (
+        all(math.isfinite(v) for v in (friction, elevation, acceleration, holdup))
+        and friction >= 0.0
+        and 0.0 <= holdup <= 1.0
+    )
+    try:
+        result = pressure_gradient(state(), method=mine)
+    except InvalidInputError:
+        assert not could
+    else:
+        assert could
+        assert result is given_back
+
+
+def test_a_function_has_one_name() -> None:
+    """Passed itself as ``method=``, a function is the correlation of its name, with its
+    limits: a second name would give it the limits of the first (#297)."""
+    register_correlation("upward", no_slip, inclination=(0.0, math.pi / 2))
+    with pytest.raises(
+        InvalidInputError,
+        match=r"^no_slip is registered as 'upward' already, .* register a wrapper, such as "
+        r"lambda state: no_slip\(state\)",
+    ):
+        register_correlation("anywhere", no_slip)
+    assert "anywhere" not in available_correlations()
+    register_correlation("upward", no_slip, inclination=(0.0, 1.0), replace=True)  # itself
+
+    def anywhere(s: FlowState) -> GradientResult:
+        return no_slip(s)
+
+    register_correlation("anywhere", anywhere)
+    with pytest.warns(CorrelationRangeWarning, match="^upward was developed for"):
+        pressure_gradient(state(inclination=-0.5), method=no_slip)
+    unregister_correlation("upward")
+    register_correlation("anywhere_too", no_slip)
+
+
+@pytest.mark.parametrize("name", ["beggs_brill", "hagedorn_brown", "dukler"])
+def test_a_function_of_the_package_keeps_its_name(name: str) -> None:
+    """Registered under a name of the user's, the function of ``beggs_brill`` passed itself
+    took that name and its limits (#297)."""
+    own = get_correlation(name)
+    with pytest.raises(
+        InvalidInputError,
+        match=rf"^{name} is the correlation '{name}' of rodlift: choose it by that name, or "
+        rf"for other limits register a wrapper, such as lambda state: {name}\(state\)",
+    ):
+        register_correlation("mine", own, inclination=(0.0, 0.1))
+
+    def wrapper(s: FlowState) -> GradientResult:
+        return own(s)
+
+    register_correlation("mine", wrapper, inclination=(0.0, 0.1))
+    inside = state(inclination=correlation_limits(name).inclination[1])
+    assert pressure_gradient(inside, method=own) == pressure_gradient(inside, method=name)
+
+
 def test_what_cannot_be_registered() -> None:
     with pytest.raises(InvalidInputError, match="letters, digits and underscores, got 'my model'"):
         register_correlation("my model", no_slip)
@@ -226,6 +375,22 @@ def test_what_cannot_be_registered() -> None:
             register_correlation("bad", no_slip, inclination=angles)  # type: ignore[arg-type]
     with pytest.raises(InvalidInputError, match=r"required_inputs must be among .*; got 'vsl'"):
         register_correlation("bad", no_slip, required_inputs=("temperature", "vsl"))
+    for names in ("temperature", "z", None, {"z"}, 3):  # not a tuple or a list (#297)
+        with pytest.raises(
+            InvalidInputError,
+            match=r"required_inputs must be a tuple or a list .*\('temperature',\)",
+        ):
+            register_correlation("bad", no_slip, required_inputs=names)  # type: ignore[arg-type]
+    with pytest.raises(InvalidInputError, match=r"required_inputs must be among .*; got 3"):
+        register_correlation("bad", no_slip, required_inputs=["z", 3])  # type: ignore[list-item]
+    for words in (3, None, ("upward", "flow")):
+        with pytest.raises(InvalidInputError, match="developed_for must be text"):
+            register_correlation("bad", no_slip, developed_for=words)  # type: ignore[arg-type]
+    for flag in ("segment_ends", "replace"):
+        for value in ("no", 1, None):
+            options: dict[str, Any] = {flag: value}
+            with pytest.raises(InvalidInputError, match=f"{flag} must be True or False"):
+                register_correlation("bad", no_slip, **options)
     assert "bad" not in available_correlations()
     register_correlation("taken", no_slip)
     with pytest.raises(InvalidInputError, match="already registered as 'taken': pass replace=True"):

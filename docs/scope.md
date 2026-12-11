@@ -887,11 +887,20 @@ each one has been checked.
   also takes the pipe inclinations it was made for and the optional fields of the state
   that it reads. The package calls it for two-phase states only, checks what the state
   holds before the call and what the function returns after it, and marches, warns and
-  reports with it as with one of its own. The registry belongs to the running program.
+  reports with it as with one of its own. What it returns holds finite numbers, a
+  friction that is not negative and a holdup from 0 to 1, as the package's own give;
+  anything else is refused with the name of the correlation and of the field. A
+  function has one name, which it brings when it is passed itself as `method=`: a
+  second name, or a name for a function of the package, is refused, and a wrapper
+  (`lambda state: f(state)`) registers it with other limits. The registry belongs to
+  the running program.
 - **A temperature profile of your own** is a function of the distance from the inlet of
   the pipe (m) that returns the temperature of the fluid there (K):
   `pressure_traverse(..., temperature_profile=f)` in place of the two temperatures. A
   measured log, interpolated, is one; a `TemperatureProfile` built by hand is another.
+  A `TemperatureProfile` gives the temperature on the pipe only, from 0 to its length,
+  at one distance or at an array of them; a distance off the pipe raises
+  `InvalidInputError`.
 - **The fluid is a `BlackOil`.** A fluid model of your own is not an extension point of
   1.0: a table of laboratory data goes in through `PVTTable`.
 

@@ -67,6 +67,23 @@ def _f(x: FloatOrArray) -> float:
     return float(x)
 
 
+def _check_water_cut(rates: Rates, fluid: BlackOil) -> None:
+    """Refuse rates of another water cut than the fluid's.
+
+    The gas-liquid ratio and the gravity of the stock-tank liquid of the state are of the
+    fluid, and the velocities of the rates: the two must be one stream.
+    """
+    liquid = rates.oil + rates.water
+    if abs(rates.water - fluid.water_cut * liquid) > 1e-9 * liquid:
+        msg = (
+            f"the rates have a water cut of {rates.water / liquid!r} and the fluid one of "
+            f"{fluid.water_cut!r}: the state would mix two streams. Give the rates of the "
+            "fluid, Rates.from_liquid(liquid_rate, fluid.water_cut), or a fluid of their "
+            "water cut, dataclasses.replace(fluid, water_cut=...)"
+        )
+        raise InvalidInputError(msg)
+
+
 @renamed_arguments(since="0.3.0", removal="1.0", props="properties")
 def flow_state(
     fluid: BlackOil,
@@ -93,7 +110,8 @@ def flow_state(
     properties
         ``fluid.properties(pressure, temperature)`` evaluated at this point (scalar).
     rates
-        Standard-condition oil and water rates, m³/s.
+        Standard-condition oil and water rates, m³/s, of the water cut of the fluid
+        (:meth:`Rates.from_liquid`).
     section
         Pipe section at this point.
     pressure, temperature
@@ -109,9 +127,16 @@ def flow_state(
         diameter (the hydraulic diameter of an annulus, with its flow area), roughness
         (m) and inclination (rad from horizontal) and the stream
         data some correlations need. With no free gas, ``vsg`` is 0.
+
+    Raises
+    ------
+    InvalidInputError
+        If the water cut of ``rates`` is not that of the fluid, or the pressure or
+        temperature is not a number.
     """
     if type(pressure) is not float or type(temperature) is not float:  # a traverse's are
         pressure, temperature = require_numbers(("pressure", "temperature"), pressure, temperature)
+    _check_water_cut(rates, fluid)
     area = section.area
     annulus = section.inner_string_diameter > 0.0
     bo, bw, bg = _f(properties.bo), _f(properties.bw), _f(properties.bg)

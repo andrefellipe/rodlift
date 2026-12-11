@@ -107,6 +107,37 @@ All notable changes to this project are documented here. The format follows
   10⁻⁹: π/2 rounded through single precision, which `FlowState` took, is now taken by
   `PipeSection`, and a method made for any inclination no longer says it is outside
   its range.
+- **What a correlation of your own returns is checked** (#297). Its friction,
+  elevation, acceleration and holdup must be finite numbers, the friction not negative
+  and the holdup from 0 to 1, as those of the package's correlations; the regime a
+  `FlowRegime` and `critical_flow` True or False. They went on into the traverse: a
+  holdup of NaN or of 1.2, a negative friction or a regime that is text ended with the
+  status `ok`; NaN or infinity in a term stopped it with a message about the fluid;
+  arrays raised `ValueError` and text `TypeError`. A number of NumPy is returned as a
+  `float`.
+  `register_correlation` refuses a function that has a name already, of yours or of
+  the package's: passed itself as `method=`, the function took the limits of its first
+  name, and `beggs_brill` registered under a name of yours took that name. Register a
+  wrapper, `lambda state: f(state)`, to use it with other limits. It also refuses a
+  `required_inputs` that is not a tuple or a list (`"temperature"` was read letter by
+  letter, `None` raised `TypeError`), a `developed_for` that is not text, and a
+  `segment_ends` or `replace` that is not True or False (`"no"` was read as True).
+- **The traverse keeps its count, and the nodal searches check what they are given**
+  (#306). `segments=n` gives exactly `n` segments, at least one in each section, the
+  rest shared in proportion to the lengths by the largest remainders: two sections of
+  500 m in 5 segments gave 4, and in 7 gave 8. Fewer segments than sections are
+  refused, by `tubing_outflow` too. A `TemperatureProfile` refuses a distance off the
+  pipe (−500 m gave 375 K, NaN gave NaN) and takes an array of distances, which raised
+  `TypeError`. `flow_state` refuses rates of another water cut than the fluid's: the
+  state took its velocities from the rates and its gas-liquid ratio and liquid gravity
+  from the fluid. `rod_pump_operating_point` refuses a `tolerance` that is not positive
+  and finite, which searched to the end for nothing (or, infinite, took any rate), and
+  with a pump below the perforations starts its search where the bottomhole pressure is
+  zero if the minimum intake pressure is below that: the default minimum raised an
+  error about a negative bottomhole pressure that the caller had not given.
+  `operating_point` and `rod_pump_operating_point` refuse an inflow curve without
+  `rate`, `pressure`, `max_rate` and `reservoir_pressure`, and `operating_point` an
+  outflow curve that cannot be called, which raised `AttributeError` or `TypeError`.
 
 ### Fixed
 
@@ -190,6 +221,21 @@ All notable changes to this project are documented here. The format follows
   each section now takes the load in its own rods: in the two wells of the issue, that
   of a tapered string was 0.2 and 0.7 points low and that of sinker bars 13.5 % where
   the simulated card gives 9.0 %; they now differ by 0.03 and 0.10 points.
+
+### Documentation
+
+- **The effective stroke is what the pump takes in, and it can pass the stroke** (#277).
+  The documentation said that `effective_pump_stroke` is a part of `pump_stroke` in a
+  cycle that repeats. In some fast wells the plunger rises, falls back and rises again
+  within one stroke of the polished rod, and the pump takes in fluid on each rise. The
+  effective stroke is then above the stroke, with the status `"ok"`, and `liquid_rate` is
+  above the liquid of `pump_displacement` in the same ratio: a volumetric efficiency above
+  100 %. In 4,800 random wells this happened in 5, all at 14.7 to 18.3 strokes/min, by up
+  to 4.3 %. The numbers do not change: `pump_displacement` stays the volume that the
+  stroke sweeps, and what a pump takes in stays bounded by all the rises of its plunger,
+  added. The docstrings of `RodPumpResult`, *Verification* and the theory of the rod pump
+  now say so, and the tests hold that bound in wells of 500 to 2,500 m at up to 20
+  strokes/min, and one of the five wells.
 
 ### Internal
 

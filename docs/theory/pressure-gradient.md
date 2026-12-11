@@ -263,7 +263,9 @@ sixteenth of a section at most, without an estimate of their error, and says so 
 warning; the status is `"not_converged"` and `pressure_error` is NaN. In 5,643 random
 traverses with chosen steps over all the correlations the most was 11,654 evaluations.
 
-`segments=n` asks for equal segments instead, for nodes at fixed places.
+`segments=n` asks for equal segments instead, for nodes at fixed places: exactly `n`,
+at least one in each section of the pipe, the rest shared by the sections in proportion
+to their lengths (by the largest remainders), and equal within a section.
 
 ### Where a traverse stops
 

@@ -13,14 +13,15 @@ References
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import KW_ONLY, dataclass, field
-from typing import Literal, TypeAlias, TypeGuard, cast
+from typing import Literal, TypeAlias, TypeGuard, cast, overload
 
 import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_after, keyword_only_fields
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import number_field, require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.traverse.geometry import Pipe
@@ -300,10 +301,14 @@ class TemperatureProfile:
             sections=tuple((s.length, s.rise) for s in pipe.sections),
         )
 
-    def _temperatures(self, distance: float) -> tuple[float, float]:
-        """Surrounding and fluid temperatures at ``distance`` m from the inlet, K."""
-        if type(distance) is not float:
-            distance = require_number("distance", distance, finite=False)
+    def _walk(self) -> Iterator[_Section]:
+        """The sections from the inlet, each with the temperatures at its start.
+
+        Each is ``(last, start, length, t_e0, t_e1, ahead, relaxation)``: whether it is
+        the last, the distance of its start (m), its length (m), the surrounding
+        temperatures at its start and end (K), the fluid minus the surrounding
+        temperature at its start (K) and the relaxation distance (m) or ``None``.
+        """
         sections = self.sections or ((self.length, self.rise),)
         net = sum(rise for _, rise in sections)
         travelled = sum(abs(rise) for _, rise in sections)
@@ -317,44 +322,134 @@ class TemperatureProfile:
         covered = 0.0  # elevation (or distance) of the end of the section
         t_e0 = t_in  # surrounding temperature at the start of the section
         ahead = 0.0  # fluid minus surrounding temperature at the start of the section
-        i = 0
-        while True:
-            length, rise = sections[i]
+        for i, (length, rise) in enumerate(sections):
             covered += rise if well else length
             t_e1 = t_out if i == last else t_in + (t_out - t_in) * (covered / span)
-            # The section of the point, or one on the way to it, crossed to its end.
-            here = i == last or distance <= start + length
-            along = distance - start if here else length
-            t_e = t_e0 + (t_e1 - t_e0) * (along / length)
-            t = t_e
-            if relaxation is not None:
-                a = relaxation[i] if isinstance(relaxation, tuple) else relaxation
-                decay = math.exp(-along / a)
-                t += a * ((t_e0 - t_e1) / length) * (1.0 - decay)
-                if ahead != 0.0:
-                    t += ahead * decay
-            if here:
-                return t_e, t
+            a = relaxation[i] if isinstance(relaxation, tuple) else relaxation
+            yield (i == last, start, length, t_e0, t_e1, ahead, a)
+            # The section crossed to its end.
+            t_e, t = _section_at(length, length, t_e0, t_e1, ahead, a)
             start += length
             t_e0 = t_e1
             ahead = t - t_e
-            i += 1
 
-    def surrounding(self, distance: float) -> float:
+    def _check_distance(self, distance: FloatOrArray) -> None:
+        """Refuse a distance that is not on the pipe (NaN included)."""
+        slack = 1e-9 * self.length  # the sum of the sections, rounded
+        if type(distance) is float:  # a traverse's: no NumPy
+            if -slack <= distance <= self.length + slack:
+                return
+            first = distance
+        else:
+            inside = (distance >= -slack) & (distance <= self.length + slack)
+            if np.all(inside):
+                return
+            first = float(np.asarray(distance)[~inside].flat[0])
+        msg = (
+            f"distance must be on the pipe, from 0 to {self.length!r} m from the inlet, "
+            f"got {first!r}"
+        )
+        raise InvalidInputError(msg)
+
+    def _temperatures(self, distance: float) -> tuple[float, float]:
+        """Surrounding and fluid temperatures at ``distance`` m from the inlet, K."""
+        self._check_distance(distance)
+        for last, start, length, t_e0, t_e1, ahead, a in self._walk():
+            # The section of the point: the first that ends at or beyond it.
+            if last or distance <= start + length:
+                return _section_at(distance - start, length, t_e0, t_e1, ahead, a)
+        raise AssertionError  # pragma: no cover - the last section returns
+
+    def _temperature_arrays(self, distance: FloatArray) -> tuple[FloatArray, FloatArray]:
+        """:meth:`_temperatures` for an array of distances, with NumPy."""
+        self._check_distance(distance)
+        table = list(self._walk())
+        start, length, t_e0, t_e1, ahead = (
+            np.array([section[k] for section in table]) for k in range(1, 6)
+        )
+        i = np.searchsorted((start + length)[:-1], distance, side="left")
+        along = distance - start[i]
+        t_e = t_e0[i] + (t_e1[i] - t_e0[i]) * (along / length[i])
+        if table[0][6] is None:
+            return t_e, t_e.copy()
+        a = np.array([section[6] for section in table])[i]
+        decay = np.exp(-along / a)
+        t = t_e + a * ((t_e0[i] - t_e1[i]) / length[i]) * (1.0 - decay) + ahead[i] * decay
+        return t_e, t
+
+    def _at(self, distance: ArrayLike, which: int) -> FloatOrArray:
+        if type(distance) is float:  # a traverse's
+            return self._temperatures(distance)[which]
+        values = as_array(distance, "distance")
+        if values.ndim == 0:
+            return self._temperatures(float(values))[which]
+        return self._temperature_arrays(values)[which]
+
+    @overload
+    def surrounding(self, distance: float) -> float: ...
+    @overload
+    def surrounding(self, distance: ArrayLike) -> FloatArray: ...
+    def surrounding(self, distance: ArrayLike) -> FloatOrArray:
         """Surrounding temperature at ``distance`` m from the inlet, K.
 
         Parameters
         ----------
         distance
-            Distance from the pipe inlet, measured along the pipe, m.
+            Distance from the pipe inlet, measured along the pipe, m: one number or an
+            array, from 0 to ``length``.
 
         Returns
         -------
-        float
-            Surrounding (geothermal) temperature at that distance, K.
-        """
-        return self._temperatures(distance)[0]
+        float or ndarray
+            Surrounding (geothermal) temperature at that distance, K; a ``float`` for one
+            distance.
 
-    def __call__(self, distance: float) -> float:
-        """Fluid temperature at ``distance`` m from the inlet, K."""
-        return self._temperatures(distance)[1]
+        Raises
+        ------
+        InvalidInputError
+            If a distance is not a number, or not on the pipe (NaN included).
+        """
+        return self._at(distance, 0)
+
+    @overload
+    def __call__(self, distance: float) -> float: ...
+    @overload
+    def __call__(self, distance: ArrayLike) -> FloatArray: ...
+    def __call__(self, distance: ArrayLike) -> FloatOrArray:
+        """Fluid temperature at ``distance`` m from the inlet, K.
+
+        Parameters
+        ----------
+        distance
+            Distance from the pipe inlet, measured along the pipe, m: one number or an
+            array, from 0 to ``length``.
+
+        Returns
+        -------
+        float or ndarray
+            Fluid temperature at that distance, K; a ``float`` for one distance.
+
+        Raises
+        ------
+        InvalidInputError
+            If a distance is not a number, or not on the pipe (NaN included).
+        """
+        return self._at(distance, 1)
+
+
+# A section of a profile, with the temperatures at its start (TemperatureProfile._walk).
+_Section: TypeAlias = tuple[bool, float, float, float, float, float, float | None]
+
+
+def _section_at(
+    along: float, length: float, t_e0: float, t_e1: float, ahead: float, a: float | None
+) -> tuple[float, float]:
+    """Surrounding and fluid temperatures ``along`` m into a section, K."""
+    t_e = t_e0 + (t_e1 - t_e0) * (along / length)
+    t = t_e
+    if a is not None:
+        decay = math.exp(-along / a)
+        t += a * ((t_e0 - t_e1) / length) * (1.0 - decay)
+        if ahead != 0.0:
+            t += ahead * decay
+    return t_e, t

@@ -467,7 +467,7 @@ def test_default_grid_against_finer_grids(name: str) -> None:
     errors, a few hundredths of a percent where the card is smooth there, also depend
     on where the changes of diameter fall inside the cells and do not fall steadily, so
     they are only bounded. The liquid rate follows the effective plunger stroke, the
-    part of the stroke with the standing valve open: free gas does not make it less
+    travel of the plunger with the standing valve open: free gas does not make it less
     accurate.
     """
     well = WELLS[name]

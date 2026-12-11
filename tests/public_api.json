@@ -3323,8 +3323,8 @@
      "-> TemperatureProfile"
     ],
     "surrounding": [
-     "distance:POSITIONAL_OR_KEYWORD:float",
-     "-> float"
+     "distance:POSITIONAL_OR_KEYWORD:ArrayLike",
+     "-> FloatOrArray"
     ]
    }
   },
@@ -3662,8 +3662,8 @@
      "-> TemperatureProfile"
     ],
     "surrounding": [
-     "distance:POSITIONAL_OR_KEYWORD:float",
-     "-> float"
+     "distance:POSITIONAL_OR_KEYWORD:ArrayLike",
+     "-> FloatOrArray"
     ]
    }
   },

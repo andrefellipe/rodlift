@@ -17,6 +17,7 @@ from rodlift._validate import ANGLE_SLACK
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow import (
     FlowState,
+    GradientResult,
     available_correlations,
     correlation_limits,
     get_correlation,
@@ -103,13 +104,18 @@ def test_an_end_that_is_a_flow_state_is_taken(end: str) -> None:
 # --------------------------------------------------------------------------- #
 # A vertical angle
 # --------------------------------------------------------------------------- #
+def beggs_brill_again(state: FlowState) -> GradientResult:
+    """Beggs & Brill, as a function of the user's: the package's own has its name."""
+    return get_correlation("beggs_brill")(state)
+
+
 @pytest.fixture
 def any_inclination() -> Iterator[str]:
     """A correlation of the user's, made for every inclination, for the test only."""
     name = "made_for_any_inclination"
     register_correlation(
         name,
-        get_correlation("beggs_brill"),
+        beggs_brill_again,
         inclination=(-math.pi / 2, math.pi / 2),
         developed_for="flow at any inclination",
     )
@@ -152,7 +158,7 @@ def test_the_three_places_agree_on_a_vertical_angle(beyond: float, sign: float) 
         lambda: PipeSection(length=100.0, diameter=0.0762, inclination=angle),
         lambda: register_correlation(
             "near_vertical",
-            get_correlation("beggs_brill"),
+            beggs_brill_again,
             inclination=(min(0.0, angle), max(0.0, angle)),
             developed_for="a test",
             replace=True,
