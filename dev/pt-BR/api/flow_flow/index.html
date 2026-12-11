@@ -4625,7 +4625,8 @@ and a correlation that lacks one says so by name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Superficial oil and water velocities, m/s. Default: all liquid is oil.</p>
+                <p>Superficial oil and water velocities, m/s, given together and adding up to
+<code>vsl</code>. Default (neither given): all liquid is oil.</p>
               </div>
             </td>
           </tr>
@@ -4709,7 +4710,8 @@ those correlations give an acceleration term of zero.</p>
               <div class="doc-md-description">
                 <p>Cross-sectional area open to the flow, m², when it is not that of a circular
 pipe of <code>diameter</code> (an annulus): the superficial velocities refer to it, and
-the correlations that use mass rates get them from it. Default: π·diameter²/4.</p>
+the correlations that use mass rates get them from it. Positive and finite.
+Default: π·diameter²/4.</p>
               </div>
             </td>
           </tr>
