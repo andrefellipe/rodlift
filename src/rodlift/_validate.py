@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import operator
 from collections.abc import Iterable
-from typing import TypeVar
+from typing import Final, TypeVar
 
 import numpy as np
 
@@ -20,6 +20,20 @@ _P_MAX = 1.0e9  # Pa
 _T_MIN = 200.0  # K; lower values are almost certainly °C or °F
 _T_MAX = 700.0  # K
 _SMALLEST_POSITIVE = math.ulp(0.0)
+ANGLE_SLACK: Final = 1e-6
+"""How far an inclination, rad, may pass ±π/2 and still be vertical.
+
+π/2 rounded through single precision is 4.4e-8 too large. ``FlowState``, ``PipeSection``
+and the ranges of inclination of the correlations share this one value, so that an angle
+that one of them takes is not refused or reported by another.
+"""
+
+
+def require_inclination(name: str, value: float) -> None:
+    """Refuse an inclination, rad, beyond ±π/2 by more than :data:`ANGLE_SLACK`."""
+    if not abs(value) <= math.pi / 2 + ANGLE_SLACK:  # NaN is refused too
+        msg = f"{name} must be within [-pi/2, pi/2] rad, got {value!r}"
+        raise InvalidInputError(msg)
 
 
 def require_number(

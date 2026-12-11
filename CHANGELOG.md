@@ -96,6 +96,17 @@ All notable changes to this project are documented here. The format follows
   `ZeroDivisionError`), and `parse_unit_designation` what is not text. The tensile
   strength and the derating of `rod_string_loading` take an array of one value per
   section, as they took a list.
+- **A `FlowState` is checked whole** (#296). `vso` and `vsw` are given together, or
+  neither for a liquid that is all oil: `vsw` alone was read as that water beside all
+  the liquid as oil, and `vso` alone as no water, so that `orkiszewski` took a liquid
+  that is mostly water as oil-continuous and gave 6 % more gradient. `flow_area` must be
+  positive and finite: 0 raised `ZeroDivisionError` or `ValueError`, NaN gave NaN, and
+  a negative area a number. `upstream` and `downstream` must be `FlowState`s. A
+  vertical angle has one tolerance, 10⁻⁶ rad, in `FlowState`, `PipeSection`,
+  `register_correlation` and the ranges of the correlations, where the last three had
+  10⁻⁹: π/2 rounded through single precision, which `FlowState` took, is now taken by
+  `PipeSection`, and a method made for any inclination no longer says it is outside
+  its range.
 
 ### Fixed
 

@@ -181,6 +181,9 @@ mostra, método por método, como cada um foi conferido.
     Fora da sua faixa, um método ainda fornece um gradiente, com um
     `CorrelationRangeWarning`, uma só vez em um perfil de pressão. O escoamento de uma
     fase sozinha é escoamento monofásico, qualquer que seja o método, e não gera aviso.
+    Um ângulo até 10⁻⁶ rad além de ±90° é vertical (90° arredondado em precisão simples
+    fica 4,4 × 10⁻⁸ rad além), igualmente para um `FlowState`, uma `PipeSection` e a
+    faixa de cada método.
     Os 45° entre os métodos para poços e os métodos para dutos são uma convenção deste
     pacote, não um limite de algum artigo, e um método não é exato de um lado e errado
     do outro. Um método para poços verticais é levado a um poço desviado com a distância

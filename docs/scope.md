@@ -175,7 +175,9 @@ each one has been checked.
 
     Outside its range a method still gives a gradient, with a `CorrelationRangeWarning`,
     once in a traverse. Flow of one phase alone is single-phase flow whatever the
-    method, and says nothing. The 45° between the methods for wells and those for
+    method, and says nothing. An angle up to 10⁻⁶ rad beyond ±90° is vertical (90°
+    rounded through single precision is 4.4 × 10⁻⁸ rad beyond it), alike for a
+    `FlowState`, a `PipeSection` and the range of each method. The 45° between the methods for wells and those for
     pipelines is a convention of this package, not a limit of any paper, and a method
     is not exact on one side of it and wrong on the other. A method for vertical wells
     is taken to a deviated well with the vertical distance in the hydrostatic term, as

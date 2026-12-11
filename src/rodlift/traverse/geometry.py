@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from rodlift._deprecate import keyword_only_after
-from rodlift._validate import as_sections, number_field, require_number
+from rodlift._validate import as_sections, number_field, require_inclination, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import annulus_friction_geometry
 
@@ -90,9 +90,7 @@ class PipeSection:
         if self.inner_string_eccentricity > 0.0 and self.inner_string_diameter == 0.0:
             msg = "inner_string_eccentricity needs an inner_string_diameter"
             raise InvalidInputError(msg)
-        if abs(self.inclination) > math.pi / 2 + 1e-9:
-            msg = "inclination must be within [-pi/2, pi/2] rad"
-            raise InvalidInputError(msg)
+        require_inclination("inclination", self.inclination)
         if not 0.0 <= self.roughness < self.hydraulic_diameter:
             msg = (
                 "roughness is an absolute height in metres, not negative and smaller than "

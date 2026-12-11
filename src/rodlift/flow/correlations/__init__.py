@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final, Literal, TypeAlias, get_args
 
-from rodlift._validate import require_number
+from rodlift._validate import ANGLE_SLACK, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.state import FlowState, GradientResult
 
@@ -153,10 +153,9 @@ class CorrelationLimits:
         if type(inclination) is not float:
             inclination = require_number("inclination", inclination, finite=False)
         low, high = self.inclination
-        return low - _ANGLE_SLACK <= inclination <= high + _ANGLE_SLACK
+        return low - ANGLE_SLACK <= inclination <= high + ANGLE_SLACK
 
 
-_ANGLE_SLACK: Final = 1e-9
 _DEG: Final = math.pi / 180.0
 # Upward flow within 45° of the vertical: the methods made from tests in vertical pipes
 # and wells. [BrillBeggs1991]_ (p. 5-3) take them to directional wells with the vertical
@@ -457,7 +456,7 @@ def register_correlation(
         msg = f"inclination must be a lowest and a highest angle, got {inclination!r}"
         raise InvalidInputError(msg)
     low, high = (require_number("inclination", angle, finite=False) for angle in angles)
-    if not -math.pi / 2 - _ANGLE_SLACK <= low <= high <= math.pi / 2 + _ANGLE_SLACK:
+    if not -math.pi / 2 - ANGLE_SLACK <= low <= high <= math.pi / 2 + ANGLE_SLACK:
         msg = (
             "inclination must be a lowest and a highest angle within [-pi/2, pi/2] rad, "
             f"got {inclination!r}"

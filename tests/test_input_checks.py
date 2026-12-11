@@ -12,6 +12,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from rodlift import units as u
 from rodlift._validate import (
     _first_outside,
     check_pressure,
@@ -21,6 +22,7 @@ from rodlift._validate import (
 )
 from rodlift.exceptions import InvalidInputError, UnitsWarning
 from rodlift.flow import FlowState
+from rodlift.flow._field import to_field
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
 from rodlift.inflow import VogelIPR
 from rodlift.nodal import operating_point
@@ -299,10 +301,9 @@ STATE: dict[str, Any] = {
     [
         {"vso": 0.3, "vsw": 0.3},  # 0.6 of a liquid velocity of 1
         {"vso": 0.8, "vsw": 0.8},
-        {"vso": 1.5},
-        {"vsw": 1.2},
         {"vso": -0.1, "vsw": 1.1},
         {"vso": math.nan, "vsw": 1.0},
+        {"vso": 1.0, "vsw": math.inf},
     ],
 )
 def test_oil_and_water_velocities_add_up_to_the_liquid(split: dict[str, Any]) -> None:
@@ -311,10 +312,31 @@ def test_oil_and_water_velocities_add_up_to_the_liquid(split: dict[str, Any]) ->
 
 
 @pytest.mark.parametrize(
-    "split", [{}, {"vso": 0.4, "vsw": 0.6}, {"vso": 1.0}, {"vsw": 0.25}, {"vso": 1.0, "vsw": 0.0}]
+    ("split", "missing"),
+    [({"vso": 1.0}, "vsw"), ({"vso": 0.3}, "vsw"), ({"vsw": 0.25}, "vso"), ({"vsw": 1.2}, "vso")],
 )
-def test_oil_and_water_velocities_that_are_consistent(split: dict[str, Any]) -> None:
-    assert FlowState(**STATE, **split).vsl == 1.0
+def test_oil_and_water_velocities_are_given_together(split: dict[str, Any], missing: str) -> None:
+    """One of the two alone was read as all the liquid in oil, or as no water (#296)."""
+    with pytest.raises(InvalidInputError, match=f"given together.*Give {missing} too"):
+        FlowState(**STATE, **split)
+
+
+@pytest.mark.parametrize(
+    ("split", "oil", "water"),
+    [
+        ({}, 1.0, 0.0),
+        ({"vso": 0.4, "vsw": 0.6}, 0.4, 0.6),
+        ({"vso": 1.0, "vsw": 0.0}, 1.0, 0.0),
+        ({"vso": 0.0, "vsw": 1.0}, 0.0, 1.0),
+    ],
+)
+def test_oil_and_water_velocities_that_are_consistent(
+    split: dict[str, Any], oil: float, water: float
+) -> None:
+    """What a correlation reads is the split given, or all oil when none is."""
+    field = to_field(FlowState(**STATE, **split))
+    assert field.vso * u.FT == pytest.approx(oil, abs=1e-15)
+    assert field.vsw * u.FT == pytest.approx(water, abs=1e-15)
 
 
 # --------------------------------------------------------------------------- #

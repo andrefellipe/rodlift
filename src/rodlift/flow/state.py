@@ -14,13 +14,11 @@ from dataclasses import KW_ONLY, dataclass, field
 
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
 from rodlift._results import Result
-from rodlift._validate import number_field
+from rodlift._validate import number_field, require_inclination, require_instance
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
 
-# Allows angles rounded through single precision (pi/2 in float32 is 4.4e-8 too large).
-_ANGLE_SLACK = 1e-6
 # The numbers of a state: those always given, and those that may be None.
 _GIVEN = (
     "vsl", "vsg", "rho_l", "rho_g", "mu_l", "mu_g", "sigma", "diameter", "roughness",
@@ -86,7 +84,8 @@ class FlowState:
         :func:`rodlift.flow.required_inputs` says which of them a correlation needs,
         and a correlation that lacks one says so by name.
     vso, vsw
-        Superficial oil and water velocities, m/s. Default: all liquid is oil.
+        Superficial oil and water velocities, m/s, given together and adding up to
+        ``vsl``. Default (neither given): all liquid is oil.
     gas_sg
         Free-gas specific gravity (air = 1), for correlations that use the gas law.
     z
@@ -108,7 +107,8 @@ class FlowState:
     flow_area
         Cross-sectional area open to the flow, m², when it is not that of a circular
         pipe of ``diameter`` (an annulus): the superficial velocities refer to it, and
-        the correlations that use mass rates get them from it. Default: π·diameter²/4.
+        the correlations that use mass rates get them from it. Positive and finite.
+        Default: π·diameter²/4.
     friction_geometry
         Friction-geometry parameter ``F`` of laminar flow in the conduit, dimensionless:
         the Fanning friction factor is ``F/Re`` on ``diameter``. 16 for a circular pipe;
@@ -163,7 +163,9 @@ class FlowState:
         if self.vsl + self.vsg <= 0:
             msg = "at least one superficial velocity must be positive"
             raise InvalidInputError(msg)
-        for name in ("temperature", "gas_sg", "z", "liquid_sg_standard", "segment_length"):
+        for name in (
+            "temperature", "gas_sg", "z", "liquid_sg_standard", "segment_length", "flow_area"
+        ):  # fmt: skip
             value = getattr(self, name)
             if value is not None and not (math.isfinite(value) and value > 0.0):
                 msg = f"{name} must be positive and finite, or None when not given; got {value!r}"
@@ -176,9 +178,11 @@ class FlowState:
             )
             raise InvalidInputError(msg)
         self._check_liquid_split()
-        if not -math.pi / 2 - _ANGLE_SLACK <= self.inclination <= math.pi / 2 + _ANGLE_SLACK:
-            msg = "inclination must be within [-pi/2, pi/2] rad"
-            raise InvalidInputError(msg)
+        require_inclination("inclination", self.inclination)
+        for name in ("upstream", "downstream"):
+            end = getattr(self, name)
+            if end is not None:
+                require_instance(name, end, FlowState)
 
     def _check_types(self) -> None:
         """Refuse a field that is not a number (or ``None``, where it may be left out)."""
@@ -191,17 +195,24 @@ class FlowState:
                 number_field(self, name, finite=False)
 
     def _check_liquid_split(self) -> None:
-        """Refuse oil and water velocities that are negative or do not add up to ``vsl``."""
-        given = [v for v in (self.vso, self.vsw) if v is not None]
-        if not given:
-            return
+        """Refuse oil and water velocities given apart, negative or not adding up to vsl."""
+        if self.vso is None and self.vsw is None:
+            return  # all the liquid is oil
+        if self.vso is None or self.vsw is None:
+            alone, other = ("vso", "vsw") if self.vsw is None else ("vsw", "vso")
+            msg = (
+                "vso and vsw are given together, or neither for a liquid that is all oil; "
+                f"got {alone} = {getattr(self, alone)!r} alone. Give {other} too, with "
+                f"vso + vsw = vsl = {self.vsl!r}"
+            )
+            raise InvalidInputError(msg)
+        given = [self.vso, self.vsw]
         if not all(math.isfinite(v) and v >= 0.0 for v in given):
             msg = "vso and vsw must be finite and non-negative"
             raise InvalidInputError(msg)
-        # One of the two alone cannot exceed the liquid; both together make it up.
         total = sum(given)
         slack = 1e-6 * self.vsl
-        if total > self.vsl + slack or (len(given) == 2 and total < self.vsl - slack):
+        if not self.vsl - slack <= total <= self.vsl + slack:
             msg = (
                 f"vso and vsw must add up to vsl: vso = {self.vso!r}, vsw = {self.vsw!r}, "
                 f"vsl = {self.vsl!r}"
