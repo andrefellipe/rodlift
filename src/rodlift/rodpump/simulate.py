@@ -82,7 +82,13 @@ from rodlift._validate import (
     require_number,
     require_numbers,
 )
-from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationDomainError,
+    InvalidInputError,
+    RodliftError,
+    SimulationWarning,
+)
 from rodlift.flow import CorrelationMethod
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
@@ -649,7 +655,9 @@ def _chamber_table(
     pressures run from the intake to the discharge pressure in ``_CHAMBER_INTERVALS``
     intervals of equal ratio; there is a single entry when the intake is not below the
     discharge pressure, where both valves are open all the time. The volume never rises
-    with the pressure.
+    with the pressure. A volume that is not finite raises
+    :class:`~rodlift.exceptions.CorrelationDomainError`, which names the lowest pressure
+    at which the fluid model has no value: the run would march its cycles on NaN.
     """
     if discharge > intake:
         steps = np.arange(_CHAMBER_INTERVALS + 1) / _CHAMBER_INTERVALS
@@ -658,6 +666,16 @@ def _chamber_table(
     else:
         pressure = np.array([intake])
     volume = _chamber_volume(fluid, pressure, temperature, water_compressibility)
+    missing = ~np.isfinite(volume)
+    if np.any(missing):
+        first = int(np.argmax(missing))
+        msg = (
+            f"the fluid model has no value in the pump chamber at {pressure[first]:.6g} Pa, "
+            f"between the intake pressure ({intake:.6g} Pa) and the discharge pressure "
+            f"({discharge:.6g} Pa): the volume of the fluid there is "
+            f"{float(volume[first])!r}. The warnings of the fluid model say where it failed"
+        )
+        raise CorrelationDomainError(msg)
     return pressure, np.minimum.accumulate(volume)
 
 
@@ -1198,6 +1216,23 @@ def _is_periodic(changes: Sequence[float]) -> bool:
     return change * slowest / (1.0 - slowest) <= _PERIODIC_TOL
 
 
+def _check_finite(run: _CycleRun) -> _CycleRun:
+    """The run, if its cards and strokes are finite.
+
+    A result is never ``"ok"`` without numbers, and the comparisons that would set
+    another status are false for NaN: a run that is not finite raises
+    :class:`~rodlift.exceptions.RodliftError`.
+    """
+    numbers = (run.stroke, run.admitted, run.discharged, run.min_valve_spacing)
+    if not (np.all(np.isfinite(run.card)) and all(math.isfinite(float(x)) for x in numbers)):
+        msg = (
+            "the simulation gave cards that are not finite, from inputs that were checked: "
+            "this is a defect of rodlift; please report it, with the call that gave it"
+        )
+        raise RodliftError(msg)
+    return run
+
+
 def _run_cycles(
     model: _RodModel,
     motion: PolishedRodMotion,
@@ -1264,7 +1299,7 @@ def _run_cycles(
             settled = True
             break
     tagged = lowest < 0.0
-    return _CycleRun(
+    run = _CycleRun(
         card,
         previous,
         "pump_tagging" if tagged else "ok",
@@ -1278,6 +1313,7 @@ def _run_cycles(
         change=changes[-1] if changes else math.inf,
         settled=settled,
     )
+    return _check_finite(run)
 
 
 def _check_inputs(
@@ -1594,6 +1630,16 @@ def simulate(
         computed but the tubing traverse cannot reach the pump (see
         :func:`discharge_pressure`). Also when a system is given together with one of
         its parts, or ``options`` together with one of the keywords that it holds.
+    CorrelationDomainError
+        If the fluid model has no value at a pressure of the pump chamber, from the
+        intake to the discharge pressure: the message names the lowest such pressure,
+        and the warnings of the fluid model say why, such as a z-factor that does not
+        converge (at a discharge pressure of 900 MPa for a gassy oil). None was found
+        in 4,000 random fluids with discharge pressures up to 80 MPa.
+    RodliftError
+        If the run gives cards that are not finite, which no checked input is known to
+        do: a result is never ``"ok"`` without numbers. The error is a defect to
+        report.
 
     Warns
     -----

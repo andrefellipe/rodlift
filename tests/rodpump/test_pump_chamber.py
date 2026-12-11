@@ -18,6 +18,7 @@ from __future__ import annotations
 import cmath
 import itertools
 import math
+import re
 import sys
 import warnings
 from dataclasses import dataclass, field
@@ -31,7 +32,9 @@ from hypothesis import strategies as st
 from rodlift import units
 from rodlift.exceptions import (
     ConvergenceWarning,
+    CorrelationDomainError,
     CorrelationRangeWarning,
+    RodliftError,
     RodliftWarning,
     SimulationWarning,
     StatusError,
@@ -252,6 +255,87 @@ def test_undersaturated_oil_is_compressed_as_the_fluid_model_compresses_it(
         warnings.simplefilter("ignore", RodliftWarning)
         bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
     np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
+
+
+# --------------------------------------------------------------------------- #
+# A fluid model without a value in the chamber (issue #278)
+# --------------------------------------------------------------------------- #
+def _gassy_at(discharge_pressure: float, **kw: Any) -> RodPumpResult:
+    """The gassy oil in the well of the tests, warnings left to the caller."""
+    return simulate(
+        RODS, ANCHORED, PUMP, MOTION, GASSY, intake_pressure=INTAKE,
+        discharge_pressure=discharge_pressure, wellhead_pressure=1.0e6,
+        pump_temperature=TEMPERATURE, surface_temperature=300.0, damping_viscosity=0.01, **kw,
+    )  # fmt: skip
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
+def test_a_chamber_where_the_fluid_model_has_no_value_is_an_error() -> None:
+    """At 900 MPa the z-factor of the gassy oil does not converge: the run is refused.
+
+    Before, it marched 100 cycles on NaN and returned cards of NaN with the status
+    "ok". The table of the chamber has no value at its top, the discharge pressure.
+    """
+    with (
+        pytest.warns(ConvergenceWarning, match="z-factor did not converge"),
+        pytest.raises(
+            CorrelationDomainError,
+            match=(
+                r"^the fluid model has no value in the pump chamber at 9e\+08 Pa, between "
+                r"the intake pressure \(1\.5e\+06 Pa\) and the discharge pressure "
+                r"\(9e\+08 Pa\): the volume of the fluid there is nan\. The warnings of "
+                r"the fluid model say where it failed$"
+            ),
+        ),
+    ):
+        _gassy_at(9.0e8)
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
+def test_a_chamber_where_the_fluid_model_has_values_runs() -> None:
+    """At 800 MPa the z-factor converges: the pump runs, and does not pump."""
+    result = _gassy_at(8.0e8, cycles=3)
+    assert result.status == "not_pumping"
+    assert np.all(np.isfinite(result.surface_load))
+    assert result.liquid_rate == 0.0
+
+
+@pytest.mark.parametrize("missing", [math.nan, math.inf, -math.inf])
+def test_the_error_names_the_lowest_pressure_without_a_value(
+    missing: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first pressure of the table, from the intake, at which the volume is not finite."""
+
+    def volume_with_gaps(*args: Any) -> np.ndarray:
+        volume = np.asarray(_chamber_volume(*args), dtype=float)
+        volume[[100, 180]] = missing
+        return volume
+
+    monkeypatch.setattr(simulator, "_chamber_volume", volume_with_gaps)
+    pressure = INTAKE * (DISCHARGE / INTAKE) ** (100 / 256)
+    at, value = re.escape(f"{pressure:.6g} Pa,"), re.escape(f"{missing!r}.")
+    with pytest.raises(
+        CorrelationDomainError, match=rf"no value in the pump chamber at {at} .* there is {value}"
+    ):
+        simulator._chamber_table(DEAD_OIL, INTAKE, DISCHARGE, TEMPERATURE, WATER_COMPRESSIBILITY)
+
+
+def test_cards_that_are_not_finite_are_never_ok(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard where the status is set: a table of NaN past the check gives an error.
+
+    No checked input is known to give cards that are not finite; this one is made by
+    removing the check of the table, the way the defect of issue #278 got through.
+    """
+    table = simulator._chamber_table
+
+    def table_of_nan(*args: Any) -> tuple[np.ndarray, np.ndarray]:
+        pressure, volume = table(*args)
+        return pressure, np.full_like(volume, math.nan)
+
+    monkeypatch.setattr(simulator, "_chamber_table", table_of_nan)
+    with pytest.raises(RodliftError, match="cards that are not finite") as caught:
+        run(cycles=2)
+    assert caught.type is RodliftError  # not one of its subclasses
 
 
 # A 32 °API oil with 40 m³/m³ of gas and a bubble point of 6 MPa, with rows measured up

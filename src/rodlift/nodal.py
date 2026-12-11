@@ -706,6 +706,9 @@ surface_temperature, damping_viscosity, points_per_cycle
         reach the pump; or if the inflow curve was made for another water cut than that
         of the fluid (a curve that has a ``water_cut``, as
         :class:`~rodlift.inflow.CompositeIPR`).
+    CorrelationDomainError
+        From :func:`~rodlift.rodpump.simulate`, if the fluid model has no value at a
+        pressure of the pump chamber.
 
     Warns
     -----
