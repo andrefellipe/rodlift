@@ -3750,6 +3750,12 @@ reta.</p>
   óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se conhece, é
   aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um cálculo de
   bombeio as avalia, o estado é verificado uma vez, pelo cálculo.</li>
+<li>No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão
+  da bomba (<code>free_gas_fraction</code>, <code>surface_liquid_rate</code>, <code>pump_fluid</code>,
+  <code>pump_intake_pressure</code>, <code>discharge_pressure</code>), um ângulo da manivela (de
+  <code>gearbox_torque</code>, <code>permissible_load</code>, <code>max_moment_from_cbe</code> e dos movimentos
+  <code>PumpingUnit</code> e <code>SurfaceMotion</code>) e os demais números das funções de torque levantam
+  <code>InvalidInputError</code> quando são NaN ou infinitos.</li>
 <li><strong>Um número é um número.</strong> Onde uma função recebe números, ela recebe um <code>int</code>, um
   <code>float</code>, um inteiro ou um float do NumPy, ou um array ou uma lista deles. Texto (mesmo
   <code>"8e6"</code>), <code>None</code>, um booleano, um número complexo e um masked array levantam
@@ -3784,7 +3790,10 @@ reta.</p>
   cada ponto das suas cartas, a velocidade de bombeio, o curso, o movimento e a coluna de
   hastes. <code>torque_analysis</code>, <code>check_pumping_unit</code> e <code>rod_string_loading</code> os leem do
   resultado, e recusam uma unidade de bombeio, uma velocidade ou uma coluna de hastes
-  que não seja a do resultado.</li>
+  que não seja a do resultado. <code>check_pumping_unit</code> recusa também uma designação cuja
+  letra de geometria (ou uma <code>geometry</code>) não seja a da unidade com que a carta foi
+  simulada: <code>A</code> para a carta de uma unidade Classe I. A carta de um movimento medido
+  não traz unidade, e aceita qualquer letra.</li>
 <li><strong>Tipos que acompanham os valores.</strong> O pacote é tipado, e um script que o usa passa em
   <code>mypy --strict</code>: uma função que recebe um número ou um array devolve um <code>float</code> para
   números e um array para um array, tanto para o verificador de tipos quanto na

@@ -3817,6 +3817,31 @@ gradient correction factor of the liquid column (dimensionless).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a number is NaN or infinite; if <code>casing_pressure</code> or a temperature is not
+positive; if the depths, the density, the gas rate, the surface tension or the
+diameters are out of their ranges; or if the gas is not one that can be.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <p>Takacs (2015) Example 4.23 (negligible gas): 30 psig at the casinghead, fluid level
 at 1,449 ft, pump at 4,329 ft, oil of specific gravity 0.82 (1,055 psig with a

@@ -3711,6 +3711,12 @@ lines.</p>
   positive is refused. NaN, a value that is not known, is taken and gives NaN. When
   the fluid model, a traverse or a rod-pump calculation evaluates them, the state is
   checked once, by the calculation.</li>
+<li>In the rod pump a value that is not known has no place. The state at the pump intake
+  (<code>free_gas_fraction</code>, <code>surface_liquid_rate</code>, <code>pump_fluid</code>, <code>pump_intake_pressure</code>,
+  <code>discharge_pressure</code>), a crank angle (of <code>gearbox_torque</code>, <code>permissible_load</code>,
+  <code>max_moment_from_cbe</code> and the motions <code>PumpingUnit</code> and <code>SurfaceMotion</code>) and the
+  other numbers of the torque functions raise <code>InvalidInputError</code> when they are NaN or
+  infinite.</li>
 <li><strong>A number is a number.</strong> Where a function takes numbers it takes an <code>int</code>, a
   <code>float</code>, a NumPy integer or float, or an array or a list of them. Text (even
   <code>"8e6"</code>), <code>None</code>, a boolean, a complex number and a masked array raise
@@ -3743,7 +3749,10 @@ lines.</p>
   point of its cards, the pumping speed, the stroke length, the motion and the rod
   string. <code>torque_analysis</code>, <code>check_pumping_unit</code> and <code>rod_string_loading</code> read them
   from the result, and refuse a pumping unit, a speed or a rod string that is not the
-  one of the result.</li>
+  one of the result. <code>check_pumping_unit</code> refuses too a designation whose geometry
+  letter (or a <code>geometry</code>) is not that of the unit the card was simulated with: <code>A</code>
+  for a card of a Class I unit. A card of a measured motion carries no unit, and takes
+  any letter.</li>
 <li><strong>Types that follow the values.</strong> The package is typed, and a script that uses it
   passes <code>mypy --strict</code>: a function that takes a number or an array returns a <code>float</code>
   for numbers and an array for an array, for the type checker as at run time, and

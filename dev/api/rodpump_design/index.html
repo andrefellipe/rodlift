@@ -4138,10 +4138,11 @@ of the inputs is one (broadcast together).</p>
     <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">tensile_strength</span><span class="p">:</span> <span class="nb">float</span>
-    <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="n">ROD_GRADE_TENSILE_STRENGTH</span><span class="p">[</span><span class="s2">"D"</span><span class="p">],</span>
+    <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+    <span class="o">|</span> <span class="n">FloatArray</span> <span class="o">=</span> <span class="n">ROD_GRADE_TENSILE_STRENGTH</span><span class="p">[</span><span class="s2">"D"</span><span class="p">],</span>
     <span class="n">service_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">GoodmanMethod</span> <span class="o">=</span> <span class="s2">"api"</span><span class="p">,</span>
-    <span class="n">derating</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">derating</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="n">FloatArray</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RodStringLoading</span>
 </code></pre></div>
 
@@ -4244,11 +4245,12 @@ hand). A string that is not the one of the result is refused.</p>
                 <code>tensile_strength</code>
             </td>
             <td>
-                  <code><span title="float">float</span> | <span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>]</code>
+                  <code><span title="float">float</span> | <span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>] | <span title="rodlift._typing.FloatArray">FloatArray</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Minimum tensile strength, Pa: one value, or one per section (top first).</p>
+                <p>Minimum tensile strength, Pa: one value, or one per section (top first) in a
+sequence or an array.</p>
               </div>
             </td>
             <td>
@@ -4302,12 +4304,13 @@ hand). A string that is not the one of the result is refused.</p>
                 <code>derating</code>
             </td>
             <td>
-                  <code><span title="float">float</span> | <span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>]</code>
+                  <code><span title="float">float</span> | <span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>] | <span title="rodlift._typing.FloatArray">FloatArray</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Factor on the allowable stress, e.g. for slimhole couplings (Takacs Table 3.15),
-dimensionless, in (0, 1]: one value or one per section.</p>
+dimensionless, in (0, 1]: one value, or one per section in a sequence or an
+array.</p>
               </div>
             </td>
             <td>
@@ -4364,7 +4367,9 @@ load becomes negative.</p>
             <td>
               <div class="doc-md-description">
                 <p>If the result has no rod string and none is given, or if the string given is
-not the one that the result was computed for.</p>
+not the one that the result was computed for; if a tensile strength is not a
+positive finite number, a derating is not within (0, 1], or there is not one of
+either per section.</p>
               </div>
             </td>
           </tr>
@@ -4510,6 +4515,29 @@ in strokes/min, as in the formula above).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a stroke length is not a positive finite number, or the geometry is unknown.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">critical_pumping_speed</span><span class="p">(</span><span class="mi">120</span> <span class="o">*</span> <span class="mf">0.0254</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># 120 in, conventional</span>
 <span class="go">15.65</span>
@@ -4604,6 +4632,29 @@ ratings).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a rating is not a positive finite number.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -4684,6 +4735,30 @@ ignored; the geometry and reduction letters are optional).</p>
               <div class="doc-md-description">
                 <p>Peak torque rating (N·m), structure capacity (N) and maximum stroke (m),
 converted to SI, with the geometry and reduction letters.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>designation</code> is not text, cannot be read, or has an unknown geometry
+letter.</p>
               </div>
             </td>
           </tr>
@@ -4891,7 +4966,9 @@ torque analysis; no speed, for a result built by hand without one) are NaN.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>strokes_per_minute</code> is not the speed that the result was simulated at.</p>
+                <p>If <code>strokes_per_minute</code> is not the speed that the result was simulated at, or
+if the geometry letter of the designation, or <code>geometry</code>, is not the geometry
+of the pumping unit that the result was simulated with.</p>
               </div>
             </td>
           </tr>

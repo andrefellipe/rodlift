@@ -3822,6 +3822,30 @@ drives the crank in its direction of rotation).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the counterbalance is not of the unit's kind, or if a crank angle, a load or
+another number is NaN or infinite.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <p>A conventional C-228D-213-86 unit with 250,000 in·lbf of counterbalance, a quarter
 of a turn after the bottom of the stroke, under a polished-rod load of 40 kN:</p>
@@ -3994,6 +4018,30 @@ convention of the unit's geometry (not from the bottom of the stroke).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>unit</code> is air-balanced, if a number is NaN or infinite, or if the
+counterweights exert no torque at <code>api_crank_angle</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -4143,6 +4191,31 @@ air-balanced units, whose <code>unbalance_pressure</code> plays its part.</p>
                 <p>Lowest and highest polished-rod load at this crank angle, N, for which the net
 torque stays between <code>−rating</code> and <code>+rating</code>; <code>(-inf, inf)</code> where the
 torque factor vanishes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the counterbalance is not of the unit's kind, if <code>theta</code> or
+<code>structural_unbalance</code> is NaN or infinite, or if <code>rating</code> is not a positive
+finite number.</p>
               </div>
             </td>
           </tr>

@@ -3212,6 +3212,30 @@ free gas at the intake, a dead oil or water alone).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>pressure</code> or <code>temperature</code> is not a finite number, or
+<code>gas_separation_efficiency</code> is not within 0 to 1.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <p>Venting 60 % of the free gas at a 1.5 MPa, 340 K intake:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
@@ -3350,6 +3374,30 @@ free gas at the intake, a dead oil or water alone).</p>
               <div class="doc-md-description">
                 <p>Free-gas volume over the total (gas + oil + water) volume at intake conditions,
 after separation, as a fraction 0-1 (0 for water alone).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>pressure</code> or <code>temperature</code> is not a finite number, or
+<code>gas_separation_efficiency</code> is not within 0 to 1.</p>
               </div>
             </td>
           </tr>
@@ -3513,6 +3561,31 @@ free gas and liquid; the liquid part is converted to stock-tank conditions.</p>
             <td>
               <div class="doc-md-description">
                 <p>Liquid rate (oil + water) at stock-tank conditions, m³/s.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>pressure</code>, <code>temperature</code> or <code>displacement</code> is not a finite number,
+<code>displacement</code> is negative, or <code>gas_separation_efficiency</code> is not within 0
+to 1.</p>
               </div>
             </td>
           </tr>

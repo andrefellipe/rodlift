@@ -3001,6 +3001,27 @@
   <code>units.api_to_sg</code> a gravity of −131.5 °API or less, which have no specific gravity.
   The fluid model, the traverse and the rod pump check a state once and evaluate the
   correlations without these checks, so a state is reported once and costs no more.</li>
+<li><strong>The rod pump refuses what it cannot compute with</strong> (#281). In a calculation on one
+  well a value that is not known has no place: <code>free_gas_fraction</code>,
+  <code>surface_liquid_rate</code> and <code>pump_fluid</code> refuse a NaN or infinite pressure or
+  temperature, which gave NaN (and <code>free_gas_fraction</code> 0 for water alone).
+  <code>pump_intake_pressure</code> refuses NaN in its temperatures, gas gravity and fractions,
+  which gave NaN without a word, and a temperature that is not positive (−5 K gave
+  7.76 MPa); a casing pressure that is not positive is refused by its name, where it was
+  refused as a pseudo-reduced pressure.
+  A crank angle is finite: <code>PumpingUnit</code> and <code>SurfaceMotion</code> refuse NaN and infinity,
+  and so <code>gearbox_torque</code> and <code>permissible_load</code>, which gave NaN. <code>max_moment_from_cbe</code>
+  refuses NaN and infinity in its numbers, which gave NaN or −inf or raised
+  <code>ValueError</code>, and an air-balanced unit, which has no crank counterweights.
+  <code>check_pumping_unit</code> refuses a designation whose geometry letter is not that of the
+  unit the card was simulated with: <code>A</code> gave the critical speed of an air-balanced unit
+  for the card of a Class I unit. <code>annulus_k1</code> and <code>annulus_k2</code> need
+  <code>0 &lt; rod_radius &lt; tubing_radius</code>: a rod wider than its tubing gave a factor of the
+  other sign. <code>critical_pumping_speed</code> and <code>reducer_rating_speed</code> refuse an infinite
+  size, <code>estimate_damping</code> a tolerance that is not positive (0 raised
+  <code>ZeroDivisionError</code>), and <code>parse_unit_designation</code> what is not text. The tensile
+  strength and the derating of <code>rod_string_loading</code> take an array of one value per
+  section, as they took a list.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
