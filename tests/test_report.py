@@ -19,6 +19,7 @@ from rodlift.exceptions import (
     Diagnostic,
     RodliftWarning,
     SimulationWarning,
+    UnitsWarning,
 )
 from rodlift.flow import FlowState
 from rodlift.flow import holdup as holdup_module
@@ -175,7 +176,10 @@ def test_the_default_filter_shows_a_report_for_each_line_that_caused_it() -> Non
 
 def test_public_functions_point_at_their_caller() -> None:
     with pytest.warns(CorrelationRangeWarning) as record:
-        z_factor(1e5, 900.0, 0.7)
+        z_factor(1e5, 680.0, 0.7)
+    assert {w.filename for w in record} == {__file__}
+    with pytest.warns(UnitsWarning) as record:
+        z_factor(1160.0, 350.0, 0.7)
     assert {w.filename for w in record} == {__file__}
     with pytest.warns(CorrelationRangeWarning) as record:
         BlackOil(api=30.0, gas_sg=0.75, gor=90.0).properties(3e6, 280.0)

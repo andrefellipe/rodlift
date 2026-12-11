@@ -54,7 +54,10 @@ rodlift warns instead of failing silently. All warnings derive from
 - `CorrelationRangeWarning` — a correlation whose published range is coded was used
   outside it (the value is still returned). Many correlations have no range check.
 - `ConvergenceWarning` — an iterative solver stopped before its tolerance.
-- `UnitsWarning` — an input looks like the wrong units (e.g. °C instead of K).
+- `UnitsWarning` — an input looks like the wrong units (e.g. °C instead of K): a
+  pressure outside 5 kPa to 1 GPa, or a temperature outside 200 to 700 K. The functions
+  of one correlation check it as the fluid model does, and refuse a pressure, a
+  temperature or a gravity that is not positive with `InvalidInputError`.
 - `SimulationWarning` — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's `status`.
 - `RodliftWarning` itself — a traverse stopped early (see the result's `status`), or

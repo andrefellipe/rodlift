@@ -37,7 +37,13 @@ from rodlift import units
 from rodlift._deprecate import renamed_arguments
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_count, require_number
+from rodlift._validate import (
+    require_count,
+    require_gravity,
+    require_number,
+    require_pressure,
+    require_temperature,
+)
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
@@ -205,9 +211,9 @@ def pseudo_critical_properties(
     Raises
     ------
     InvalidInputError
-        If a mole fraction is negative or they sum to 1 or more; or if the
-        non-hydrocarbon components alone weigh as much as the gas or more
-        (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``).
+        If ``gas_sg`` is not positive; if a mole fraction is negative or they sum to 1
+        or more; or if the non-hydrocarbon components alone weigh as much as the gas or
+        more (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``).
 
     Warns
     -----
@@ -225,6 +231,7 @@ def pseudo_critical_properties(
     >>> round(pc.pressure / 1e6, 3), round(pc.temperature, 1)
     (4.613, 216.3)
     """
+    require_gravity("gas_sg", gas_sg)
     sg = as_array(gas_sg, "gas_sg")
     n2, co2, h2s = as_array(y_n2, "y_n2"), as_array(y_co2, "y_co2"), as_array(y_h2s, "y_h2s")
     _check_composition(sg, n2, co2, h2s)
@@ -548,13 +555,17 @@ def z_factor(
     Raises
     ------
     InvalidInputError
-        As :func:`pseudo_critical_properties`.
+        If ``pressure`` or ``temperature`` is not positive; and as
+        :func:`pseudo_critical_properties`.
 
     Warns
     -----
     CorrelationRangeWarning
         As :func:`pseudo_critical_properties` (a gas whose hydrocarbon part is lighter
         than methane) and :func:`z_factor_dranchuk_abou_kassem`.
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
 
     Examples
     --------
@@ -564,6 +575,9 @@ def z_factor(
     >>> round(gas.z_factor(10e6, 350.0, 0.7, y_co2=0.05), 3)
     0.877
     """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    require_gravity("gas_sg", gas_sg)
     sg = as_array(gas_sg, "gas_sg")
     n2, co2, h2s = as_array(y_n2, "y_n2"), as_array(y_co2, "y_co2"), as_array(y_h2s, "y_h2s")
     _check_composition(sg, n2, co2, h2s)
@@ -609,11 +623,33 @@ def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatO
     float or ndarray
         Gas formation volume factor, m³/m³.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure`` or ``temperature`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+
     Examples
     --------
     >>> from rodlift.pvt import gas
     >>> round(gas.gas_fvf(10e6, 350.0, 0.9), 5)
     0.01106
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    return _gas_fvf(pressure, temperature, z)
+
+
+def _gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatOrArray:
+    """:func:`gas_fvf` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     p, t, za = (
         as_array(pressure, "pressure"),
@@ -657,11 +693,36 @@ def gas_density(
     float or ndarray
         Gas density, kg/m³.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure``, ``temperature`` or ``gas_sg`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+
     Examples
     --------
     >>> from rodlift.pvt import gas
     >>> round(gas.gas_density(10e6, 350.0, 0.7, 0.9), 2)
     77.43
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    require_gravity("gas_sg", gas_sg)
+    return _gas_density(pressure, temperature, gas_sg, z)
+
+
+def _gas_density(
+    pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
+) -> FloatOrArray:
+    """:func:`gas_density` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     p, t, sg, za = (
         as_array(pressure, "pressure"),
@@ -712,10 +773,35 @@ def gas_viscosity_lee(
     -------
     float or ndarray
         Gas viscosity, Pa·s.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure``, ``temperature`` or ``gas_sg`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    require_gravity("gas_sg", gas_sg)
+    return _gas_viscosity_lee(pressure, temperature, gas_sg, z)
+
+
+def _gas_viscosity_lee(
+    pressure: ArrayLike, temperature: ArrayLike, gas_sg: ArrayLike, z: ArrayLike
+) -> FloatOrArray:
+    """:func:`gas_viscosity_lee` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     t_r = as_array(units.k_to_degr(as_array(temperature, "temperature")))
     sg = as_array(gas_sg, "gas_sg")
-    rho_gcc = as_array(gas_density(pressure, temperature, gas_sg, z)) * 1.0e-3
+    rho_gcc = as_array(_gas_density(pressure, temperature, gas_sg, z)) * 1.0e-3
     return to_output(as_array(_lee_field(t_r, sg, rho_gcc) * units.CP))
 
 

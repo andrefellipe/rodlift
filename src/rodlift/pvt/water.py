@@ -31,6 +31,7 @@ from rodlift import units
 from rodlift._interp import interp2, interp2_point
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._validate import require_pressure, require_temperature
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 
 __all__ = ["salinity_ppm", "water_fvf", "water_gas_solubility", "water_viscosity"]
@@ -236,12 +237,15 @@ def water_gas_solubility(
     Raises
     ------
     InvalidInputError
-        If a gravity is below 1.
+        If ``pressure`` or ``temperature`` is not positive, or a gravity is below 1.
 
     Warns
     -----
     CorrelationRangeWarning
         If a gravity is above 1.2071 (see :func:`salinity_ppm`).
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
 
     Examples
     --------
@@ -251,6 +255,8 @@ def water_gas_solubility(
     >>> water.water_gas_solubility(50e3, 350.0, 1.05)
     0.0
     """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
     p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     return _gas_solubility(p, t, as_array(salinity_ppm(water_sg)))
@@ -310,6 +316,17 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     float or ndarray
         Water formation volume factor, m³/m³.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure`` or ``temperature`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+
     Examples
     --------
     >>> from rodlift import units
@@ -317,6 +334,17 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     >>> p, t = units.psi_to_pa(4000.0), units.degf_to_k(80.0)
     >>> round(float(water.water_fvf(p, t)), 4)
     0.9895
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    return _water_fvf(pressure, temperature)
+
+
+def _water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
+    """:func:`water_fvf` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
     return to_output(
@@ -379,7 +407,7 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     Raises
     ------
     InvalidInputError
-        If a gravity is below 1.
+        If ``temperature`` is not positive, or a gravity is below 1.
 
     Warns
     -----
@@ -387,6 +415,8 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
         If a temperature is outside 30 to 320 °F (272.0 to 433.2 K), the temperatures of
         the chart; if a gravity is above 1.1882, where the solids pass the 24 % at which
         Frick's chart ends.
+    UnitsWarning
+        If ``temperature`` is outside 200 to 700 K, as one in °C or °F would be.
 
     Examples
     --------
@@ -394,6 +424,7 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     >>> round(water.water_viscosity(350.0, 1.07) * 1e3, 3)
     0.471
     """
+    require_temperature("temperature", temperature)
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     sg = as_array(water_sg, "water_sg")
     salt_pct = _brine_salt_percent(sg)

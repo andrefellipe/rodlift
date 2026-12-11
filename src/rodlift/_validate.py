@@ -19,6 +19,7 @@ _P_MIN = 5.0e3  # Pa absolute; lower values are almost certainly psi or bar
 _P_MAX = 1.0e9  # Pa
 _T_MIN = 200.0  # K; lower values are almost certainly °C or °F
 _T_MAX = 700.0  # K
+_SMALLEST_POSITIVE = math.ulp(0.0)
 
 
 def require_number(
@@ -233,3 +234,55 @@ def check_temperature(
             "rodlift expects temperature in kelvin (did you pass °C or °F?)",
             UnitsWarning,
         )
+
+
+def _within(name: str, value: ArrayLike, low: float, high: float) -> bool:
+    """Whether every element of ``value`` is in ``[low, high]``: NaN is not."""
+    if type(value) is float:
+        return low <= value <= high
+    v = as_array(value, name)
+    return v.size == 0 or bool(low <= np.min(v) and np.max(v) <= high)
+
+
+def _require_positive(name: str, value: ArrayLike, unit: str) -> None:
+    """Refuse a value that is zero or negative; NaN, a missing value, passes."""
+    if type(value) is float:
+        if not value <= 0.0:
+            return
+        first = value
+    else:
+        values = np.atleast_1d(as_array(value, name))
+        if not np.any(values <= 0.0):
+            return
+        first = float(values[values <= 0.0][0])
+    msg = f"{name} must be positive{unit}, got {first!r}"
+    raise InvalidInputError(msg)
+
+
+def require_pressure(name: str, value: ArrayLike) -> None:
+    """Refuse a pressure that is not positive, and warn if it looks like psi or bar.
+
+    At the entry of a public function of one correlation, which a user may call with a
+    pressure of any unit. The functions of the package that evaluate a fluid many times
+    check its state once and call the kernels, which do not. A pressure within the range
+    of :func:`check_pressure` is positive, and is not looked at again.
+    """
+    if _within(name, value, _P_MIN, _P_MAX):
+        return
+    _require_positive(name, value, " (Pa, absolute)")
+    check_pressure(name, value)
+
+
+def require_temperature(name: str, value: ArrayLike) -> None:
+    """Refuse a temperature that is not positive, and warn if it looks like °C or °F."""
+    if _within(name, value, _T_MIN, _T_MAX):
+        return
+    _require_positive(name, value, " (K)")
+    check_temperature(name, value)
+
+
+def require_gravity(name: str, value: ArrayLike) -> None:
+    """Refuse a gravity (°API or specific) that is not positive."""
+    if _within(name, value, _SMALLEST_POSITIVE, math.inf):
+        return
+    _require_positive(name, value, "")

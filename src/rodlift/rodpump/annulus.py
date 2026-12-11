@@ -517,8 +517,8 @@ def pump_intake_pressure(
             return liquid_density * _G
         t = temperature(z)
         zf = float(_z(p, t, gas))
-        rho_g = float(_gas.gas_density(p, t, gas_sg, zf))
-        vsg = annular_gas_rate * float(_gas.gas_fvf(p, t, zf)) / area
+        rho_g = float(_gas._gas_density(p, t, gas_sg, zf))
+        vsg = annular_gas_rate * float(_gas._gas_fvf(p, t, zf)) / area
         fg = float(
             annulus_void_fraction(
                 vsg,

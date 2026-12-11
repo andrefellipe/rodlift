@@ -86,7 +86,7 @@ def liquid_compressibility(
     )
     props = fluid.properties(pressure, temperature)
     co = _f(
-        _oil.oil_compressibility(
+        _oil._oil_compressibility(
             pressure,
             temperature,
             fluid.api,
@@ -180,7 +180,7 @@ def _chamber_volume(
         # The composition of the gas was checked when the fluid was created.
         gas = (_f(props.free_gas_sg), fluid.y_n2, fluid.y_co2, fluid.y_h2s)
         z = _gas._z_factor(pressure, as_array(temperature), *(as_array(x) for x in gas))
-        volume = volume + free * np.asarray(_gas.gas_fvf(pressure, temperature, z), dtype=float)
+        volume = volume + free * np.asarray(_gas._gas_fvf(pressure, temperature, z), dtype=float)
     return np.asarray(volume, dtype=float)
 
 
