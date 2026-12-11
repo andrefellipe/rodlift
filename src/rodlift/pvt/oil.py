@@ -99,7 +99,15 @@ from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import check_pressure, check_temperature, number_field, require_number
+from rodlift._validate import (
+    check_pressure,
+    check_temperature,
+    number_field,
+    require_gravity,
+    require_number,
+    require_pressure,
+    require_temperature,
+)
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
@@ -360,6 +368,17 @@ def solution_gor(
     float or ndarray
         Solution GOR, standard m³ gas per standard m³ oil.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+
     Examples
     --------
     >>> from rodlift import units
@@ -370,6 +389,27 @@ def solution_gor(
     >>> rs = oil.solution_gor([5e6, 10e6], t, 30.0, 0.75, method="vazquez_beggs")
     >>> [round(v, 2) for v in rs.tolist()]
     [21.72, 46.36]
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
+    require_gravity("gas_sg", gas_sg)
+    return _solution_gor(pressure, temperature, api, gas_sg, method=method, separator=separator)
+
+
+def _solution_gor(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: SolutionGORMethod = "standing",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """:func:`solution_gor` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     method = resolve("solution GOR", method, SolutionGORMethod)
     p, t = _field_pt(pressure, temperature)
@@ -481,6 +521,16 @@ def bubble_point_pressure(
     float or ndarray
         Bubble-point pressure, Pa (absolute).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``temperature``, ``api`` or ``gas_sg`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``temperature`` is outside 200 to 700 K, as one in °C or °F would be.
+
     Examples
     --------
     >>> from rodlift import units
@@ -489,6 +539,26 @@ def bubble_point_pressure(
     >>> pb = oil.bubble_point_pressure(rs, units.degf_to_k(180.0), 30.0, 0.75)
     >>> round(pb / 1e6, 3)
     16.855
+    """
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
+    require_gravity("gas_sg", gas_sg)
+    return _bubble_point_pressure(rs, temperature, api, gas_sg, method=method, separator=separator)
+
+
+def _bubble_point_pressure(
+    rs: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: BubblePointMethod = "standing",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """:func:`bubble_point_pressure` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     method = resolve("bubble-point", method, BubblePointMethod)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs")))
@@ -589,6 +659,16 @@ def saturated_oil_fvf(
         Oil formation volume factor, m³ at ``temperature`` and the saturation pressure
         per standard m³ of stock-tank oil.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``temperature``, ``api`` or ``gas_sg`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``temperature`` is outside 200 to 700 K, as one in °C or °F would be.
+
     Examples
     --------
     >>> from rodlift import units
@@ -596,6 +676,26 @@ def saturated_oil_fvf(
     >>> rs = units.scf_per_stb_to_m3_per_m3(500.0)
     >>> round(oil.saturated_oil_fvf(rs, units.degf_to_k(180.0), 30.0, 0.75), 3)
     1.289
+    """
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
+    require_gravity("gas_sg", gas_sg)
+    return _saturated_oil_fvf(rs, temperature, api, gas_sg, method=method, separator=separator)
+
+
+def _saturated_oil_fvf(
+    rs: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    *,
+    method: OilFVFMethod = "standing",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """:func:`saturated_oil_fvf` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     method = resolve("oil FVF", method, OilFVFMethod)
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs")))
@@ -1090,11 +1190,19 @@ def oil_compressibility(
         Vazquez-Beggs value can be negative outside the range of its data (a warning is
         issued).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive.
+
     Warns
     -----
     CorrelationRangeWarning
         Vazquez-Beggs when the result is negative; Trube when the inputs fall outside
         the charts.
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
 
     Notes
     -----
@@ -1108,6 +1216,30 @@ def oil_compressibility(
     The two examples of the paper compare the method with five measured
     compressibilities: Trube's own values are 12 % above to 10 % below them, and those
     of this function 19 % above to 9 % below.
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
+    require_gravity("gas_sg", gas_sg)
+    return _oil_compressibility(
+        pressure, temperature, api, gas_sg, rs, method=method, separator=separator
+    )
+
+
+def _oil_compressibility(
+    pressure: ArrayLike,
+    temperature: ArrayLike,
+    api: ArrayLike,
+    gas_sg: ArrayLike,
+    rs: ArrayLike,
+    *,
+    method: OilCompressibilityMethod = "vazquez_beggs",
+    separator: Separator = _DEFAULT_SEPARATOR,
+) -> FloatOrArray:
+    """:func:`oil_compressibility` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     method = resolve("oil compressibility", method, OilCompressibilityMethod)
     p, t = _field_pt(pressure, temperature)
@@ -1180,6 +1312,16 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
     float or ndarray
         Compressibility of the oil, ``−(1/V) dV/dp`` at constant temperature, 1/Pa.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``temperature`` or ``api`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``temperature`` is outside 200 to 700 K, as one in °C or °F would be.
+
     Examples
     --------
     >>> from rodlift import units
@@ -1188,6 +1330,8 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
     >>> print(f"{float(units.per_pa_to_per_psi(c)) * 1e6:.2f}")  # 10⁻⁶ per psi
     7.80
     """
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     return units.per_psi_to_per_pa(
         to_output(_dead_oil_compressibility_field(t, as_array(api, "api")))
@@ -1218,6 +1362,21 @@ def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
     -------
     float or ndarray
         Dissolved-gas specific gravity (air = 1), dimensionless.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``api`` is not positive.
+    """
+    require_gravity("api", api)
+    return _dissolved_gas_sg_katz(api, rs)
+
+
+def _dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
+    """:func:`dissolved_gas_sg_katz` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     api_a = as_array(api, "api")
     rs_f = as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs")))
@@ -1725,10 +1884,14 @@ def dead_oil_viscosity(
         ends of its equation, and for a measured point above 2 × 10⁷ cSt. For
         ``"singh"`` with a point that was not measured at 100 °F (310.93 K, within
         0.05 K).
+    UnitsWarning
+        If ``temperature`` or ``pour_point`` is outside 200 to 700 K, as one in °C or °F
+        would be.
 
     Raises
     ------
     InvalidInputError
+        If ``temperature``, ``api`` or ``pour_point`` is not positive.
         If required inputs are missing, or the temperature is not above the pour point.
         For ``"astm_d341"``, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
         or if the hotter of the two points is not the less viscous.
@@ -1748,6 +1911,34 @@ def dead_oil_viscosity(
     3.313
     >>> round(oil.dead_oil_viscosity(t, 30.0, method="glaso") * 1e3, 3)
     3.13
+    """
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
+    if pour_point is not None:
+        require_temperature("pour_point", pour_point)
+    return _dead_oil_viscosity(
+        temperature,
+        api,
+        method=method,
+        pour_point=pour_point,
+        reference=reference,
+        kinematic=kinematic,
+    )
+
+
+def _dead_oil_viscosity(
+    temperature: ArrayLike,
+    api: ArrayLike,
+    *,
+    method: DeadOilViscosityMethod = "beggs_robinson",
+    pour_point: ArrayLike | None = None,
+    reference: tuple[tuple[float, float], ...] | None = None,
+    kinematic: bool = False,
+) -> FloatOrArray:
+    """:func:`dead_oil_viscosity` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     method = resolve("dead-oil viscosity", method, DeadOilViscosityMethod)
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
@@ -1964,6 +2155,34 @@ def undersaturated_oil_viscosity(
     -------
     float or ndarray
         Oil viscosity at ``pressure``, Pa·s.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure`` or ``bubble_point`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` or ``bubble_point`` is outside 5 kPa to 1 GPa, as one in psi or
+        bar would be.
+    """
+    require_pressure("pressure", pressure)
+    require_pressure("bubble_point", bubble_point)
+    return _undersaturated_oil_viscosity(saturated_viscosity, pressure, bubble_point, method=method)
+
+
+def _undersaturated_oil_viscosity(
+    saturated_viscosity: ArrayLike,
+    pressure: ArrayLike,
+    bubble_point: ArrayLike,
+    *,
+    method: UndersaturatedViscosityMethod = "vazquez_beggs",
+) -> FloatOrArray:
+    """:func:`undersaturated_oil_viscosity` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     method = resolve("undersaturated viscosity", method, UndersaturatedViscosityMethod)
     mu_ob = as_array(units.pa_s_to_cp(as_array(saturated_viscosity, "saturated_viscosity")))

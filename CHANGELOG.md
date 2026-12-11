@@ -62,6 +62,19 @@ All notable changes to this project are documented here. The format follows
   Beggs was one atmosphere, and NaN gave NaN), and gives the `UnitsWarning` of the
   state of a fluid. `BlackOil` refuses a `separator`, `correlations` or `pvt_table`
   that is not an object of its class, which failed later with an `AttributeError`.
+- **The functions of one correlation check their state** (#272). The public functions
+  of `rodlift.pvt.oil`, `gas`, `water` and `liquid` give the `UnitsWarning` of the
+  fluid model for a pressure outside 5 kPa to 1 GPa or a temperature outside 200 to
+  700 K, and refuse a pressure, a temperature or an oil or gas gravity that is not
+  positive with `InvalidInputError`, as Getting started and *Scope and limitations*
+  said they did. They took them: `oil.solution_gor(8e6, 77.0, ...)`, a temperature in
+  °C, gave 165 m³/m³ where 350 K gives 48, a gas gravity of −0.8 gave −47.8 m³/m³, and
+  `gas.gas_fvf(0.0, ...)` gave an infinity with a `RuntimeWarning` of NumPy. The
+  `pour_point` of `dead_oil_viscosity` and of `BlackOil` is a temperature too.
+  `units.sg_to_api` refuses a specific gravity that is not positive, and
+  `units.api_to_sg` a gravity of −131.5 °API or less, which have no specific gravity.
+  The fluid model, the traverse and the rod pump check a state once and evaluate the
+  correlations without these checks, so a state is reported once and costs no more.
 
 ### Fixed
 

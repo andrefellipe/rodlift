@@ -601,6 +601,7 @@ class BlackOil:
             raise InvalidInputError(msg)
         if self.pour_point is not None:
             number_field(self, "pour_point", positive=True)
+            check_temperature("pour_point", self.pour_point)
 
     @property
     def oil_sg(self) -> float:
@@ -668,7 +669,7 @@ class BlackOil:
             return to_output(np.full(t.shape, self.pvt_table.bubble_point))
         if self.gor <= 0.0:
             return to_output(np.full(t.shape, units.P_STANDARD))
-        pb = _oil.bubble_point_pressure(
+        pb = _oil._bubble_point_pressure(
             self.gor,
             t,
             self.api,
@@ -759,7 +760,7 @@ class BlackOil:
             # Evaluated at min(p, pb): only the saturated values are used, and
             # correlations should not warn about pressures above the bubble point.
             rs_sat = as_array(
-                _oil.solution_gor(
+                _oil._solution_gor(
                     np.minimum(p, pb),
                     t,
                     self.api,
@@ -770,13 +771,13 @@ class BlackOil:
             )
             rs_sat = np.clip(rs_sat, 0.0, self.gor)
         bo_sat = as_array(
-            _oil.saturated_oil_fvf(
+            _oil._saturated_oil_fvf(
                 rs_sat, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
             )
         )
         co, compression = self._undersaturated_co(p, pb, pb, t, self.gor, bool(np.any(~saturated)))
         bob = as_array(
-            _oil.saturated_oil_fvf(
+            _oil._saturated_oil_fvf(
                 self.gor, t, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
             )
         )
@@ -818,7 +819,7 @@ class BlackOil:
         total = fo * self.gor  # total gas, per unit of produced liquid
         dissolved = rs * fo + rw * fw  # gas in solution in oil and water
         free = total - dissolved
-        sggd = as_array(_oil.dissolved_gas_sg_katz(self.api, rs))
+        sggd = as_array(_oil._dissolved_gas_sg_katz(self.api, rs))
         # Eq. B-33: γ_gd ≥ γ_gt, which is not below γ_min.
         sggd = np.maximum(sggd, sgg)
         # Material-balance limit so that Eq. B-35 gives γ_gf ≥ γ_min (Eq. B-34).
@@ -866,7 +867,7 @@ class BlackOil:
         """Dead-oil and in-situ oil viscosity."""
         c = self.correlations
         mu_od = as_array(
-            _oil.dead_oil_viscosity(
+            _oil._dead_oil_viscosity(
                 t,
                 self.api,
                 method=c.dead_oil_viscosity,
@@ -877,7 +878,7 @@ class BlackOil:
         )
         mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
         mu = as_array(
-            _oil.undersaturated_oil_viscosity(mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
+            _oil._undersaturated_oil_viscosity(mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
         )
         return mu_od, mu
 
@@ -1239,7 +1240,7 @@ class BlackOil:
             # water cut the cap overflows to inf, which leaves rw unchanged.
             with np.errstate(over="ignore"):
                 rw = np.minimum(rw, (1.0 - fw) * (self.gor - rs) / fw)
-            bw = as_array(_water.water_fvf(p, t))
+            bw = as_array(_water._water_fvf(p, t))
         else:
             rw = np.zeros(p.shape)
             bw = np.ones(p.shape)
@@ -1259,9 +1260,9 @@ class BlackOil:
         # No gas: its properties are reported for completeness only, and what they say of
         # their ranges (thousands of times in a simulation of a dead liquid) is noise.
         _pass_on(said, ranges=self._produces_gas)
-        bg = as_array(_gas.gas_fvf(p, t, z))
-        mu_g = as_array(_gas.gas_viscosity_lee(p, t, sggf, z))
-        rho_g = as_array(_gas.gas_density(p, t, sggf, z))
+        bg = as_array(_gas._gas_fvf(p, t, z))
+        mu_g = as_array(_gas._gas_viscosity_lee(p, t, sggf, z))
+        rho_g = as_array(_gas._gas_density(p, t, sggf, z))
 
         # Each liquid carries the gas in solution in it: the gas that the water holds is
         # taken from the free gas, and its mass is the water's.

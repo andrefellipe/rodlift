@@ -11,7 +11,8 @@ from rodlift.exceptions import InvalidInputError
 from rodlift.flow.oil_water import LiquidDensityMethod, liquid_mixture_density
 from rodlift.flow.state import FlowState
 from rodlift.pvt import BlackOil, FluidProperties
-from rodlift.pvt.liquid import LiquidViscosityMethod, liquid_surface_tension, liquid_viscosity
+from rodlift.pvt import liquid as _liquid
+from rodlift.pvt.liquid import LiquidViscosityMethod, liquid_viscosity
 from rodlift.traverse.geometry import PipeSection
 
 __all__ = ["Rates", "flow_state"]
@@ -129,7 +130,7 @@ def flow_state(
             properties.oil_viscosity, properties.water_viscosity, fw, method=liquid_viscosity_method
         )
     )
-    sigma = _f(liquid_surface_tension(pressure, temperature, fluid.api, fw))
+    sigma = _f(_liquid._liquid_surface_tension(pressure, temperature, fluid.api, fw))
     vsl = q_liq / area
     rho_l = liquid_mixture_density(
         fw,

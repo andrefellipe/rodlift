@@ -352,9 +352,12 @@ def test_water_never_holds_a_negative_amount_of_gas(
     """The chart starts at atmospheric pressure, with none; below it there is none.
 
     Until #74 the straight line through its first two pressures was followed below the
-    first one: −0.0098 m³/m³ at 50 kPa and 350 K.
+    first one: −0.0098 m³/m³ at 50 kPa and 350 K. Below 5 kPa the pressure is also
+    reported as one in other units than pascal.
     """
-    rw = float(water.water_gas_solubility(pressure, temperature, water_sg))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UnitsWarning)
+        rw = float(water.water_gas_solubility(pressure, temperature, water_sg))
     assert rw >= 0.0
     if pressure <= u.P_STANDARD:
         assert rw == 0.0
@@ -670,16 +673,17 @@ def test_gas_oil_surface_tension_is_not_taken_below_one_millinewton_per_metre(ap
     the dead-oil value: 0.58 mN/m for the oil of 33 °API at 180 °F.
     """
     t = float(u.degf_to_k(180.0))
-    psia = np.array([0.0, 1000.0, 2800.0, 3300.0, 3350.0, 3500.0, 5000.0, 9500.0])
+    psia = np.array([1000.0, 2800.0, 3300.0, 3350.0, 3500.0, 5000.0, 9500.0])
     sigma = 1e3 * np.asarray(liquid.gas_oil_surface_tension(u.psi_to_pa(psia), t, api))
-    dead = sigma[0]
-    assert sigma[1] == pytest.approx(0.48 * dead, rel=1e-12)
-    assert sigma[2] == pytest.approx(0.12 * dead, rel=1e-12)
+    # The first point of the chart, at 0 psia, is no pressure for the public function.
+    dead = 1e3 * float(liquid._gas_oil_surface_tension(0.0, t, api))
+    assert sigma[0] == pytest.approx(0.48 * dead, rel=1e-12)
+    assert sigma[1] == pytest.approx(0.12 * dead, rel=1e-12)
     # The last segment of the chart: 8 % less for each 600 psi.
-    assert sigma[3] == pytest.approx(dead * (12.0 - 8.0 * 500.0 / 600.0) / 100.0, rel=1e-12)
+    assert sigma[2] == pytest.approx(dead * (12.0 - 8.0 * 500.0 / 600.0) / 100.0, rel=1e-12)
     assert np.all(np.diff(sigma) <= 0.0)
-    assert sigma[4] > 1.0
-    np.testing.assert_array_equal(sigma[5:], 1.0)
+    assert sigma[3] > 1.0
+    np.testing.assert_array_equal(sigma[4:], 1.0)
 
 
 def test_surface_tension_of_the_example_of_the_monograph() -> None:

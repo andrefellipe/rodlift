@@ -28,7 +28,12 @@ from rodlift import units
 from rodlift._interp import interp1, interp1_point
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, is_one_number, to_output
-from rodlift._validate import require_fraction
+from rodlift._validate import (
+    require_fraction,
+    require_gravity,
+    require_pressure,
+    require_temperature,
+)
 from rodlift.exceptions import InvalidInputError
 
 __all__ = [
@@ -280,6 +285,17 @@ def gas_oil_surface_tension(
     float or ndarray
         Gas-oil surface tension, N/m; never below 0.001 (1 mN/m).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure``, ``temperature`` or ``api`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+
     Examples
     --------
     >>> from rodlift import units
@@ -288,6 +304,20 @@ def gas_oil_surface_tension(
     >>> sigma = liquid.gas_oil_surface_tension(units.psi_to_pa([1700.0, 5000.0]), t, 33.0)
     >>> [round(v * 1e3, 2) for v in sigma.tolist()]
     [8.89, 1.0]
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
+    return _gas_oil_surface_tension(pressure, temperature, api)
+
+
+def _gas_oil_surface_tension(
+    pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike
+) -> FloatOrArray:
+    """:func:`gas_oil_surface_tension` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
@@ -317,6 +347,28 @@ def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> Fl
     -------
     float or ndarray
         Gas-water surface tension, N/m.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure`` or ``temperature`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    return _gas_water_surface_tension(pressure, temperature)
+
+
+def _gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
+    """:func:`gas_water_surface_tension` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
@@ -357,6 +409,31 @@ def liquid_surface_tension(
     -------
     float or ndarray
         Gas-liquid surface tension, N/m.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure``, ``temperature`` or ``api`` is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
+        700 K: a value in other units than Pa and K.
+    """
+    require_pressure("pressure", pressure)
+    require_temperature("temperature", temperature)
+    require_gravity("api", api)
+    return _liquid_surface_tension(pressure, temperature, api, water_fraction)
+
+
+def _liquid_surface_tension(
+    pressure: ArrayLike, temperature: ArrayLike, api: ArrayLike, water_fraction: ArrayLike
+) -> FloatOrArray:
+    """:func:`liquid_surface_tension` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     if (
         is_one_number(pressure)
@@ -370,6 +447,6 @@ def liquid_surface_tension(
         if math.isfinite(single):
             return single
     fw = as_array(water_fraction, "water_fraction")
-    s_o = as_array(gas_oil_surface_tension(pressure, temperature, api))
-    s_w = as_array(gas_water_surface_tension(pressure, temperature))
+    s_o = as_array(_gas_oil_surface_tension(pressure, temperature, api))
+    s_w = as_array(_gas_water_surface_tension(pressure, temperature))
     return to_output(as_array(_mixed_tension_field(fw, s_o, s_w)))

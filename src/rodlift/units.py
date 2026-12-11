@@ -47,7 +47,11 @@ from __future__ import annotations
 
 from typing import Final, overload
 
+import numpy as np
+
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._validate import require_gravity
+from rodlift.exceptions import InvalidInputError
 
 __all__ = [
     "BBL",
@@ -924,13 +928,24 @@ def api_to_sg(api: ArrayLike) -> FloatOrArray:
     float or ndarray
         Oil specific gravity at 60 °F (water = 1), dimensionless.
 
+    Raises
+    ------
+    InvalidInputError
+        If a gravity is at or below -131.5 °API, where the specific gravity would be
+        infinite or not positive.
+
     Examples
     --------
     >>> from rodlift.units import api_to_sg
     >>> round(api_to_sg(30.0), 4)
     0.8762
     """
-    return to_output(141.5 / (131.5 + as_array(api, "api")))
+    a = as_array(api, "api")
+    if np.any(a <= -131.5):
+        first = float(np.atleast_1d(a)[np.atleast_1d(a) <= -131.5][0])
+        msg = f"api must be above -131.5, where the specific gravity is infinite, got {first!r}"
+        raise InvalidInputError(msg)
+    return to_output(141.5 / (131.5 + a))
 
 
 @overload
@@ -949,5 +964,11 @@ def sg_to_api(sg: ArrayLike) -> FloatOrArray:
     -------
     float or ndarray
         Oil gravity, °API.
+
+    Raises
+    ------
+    InvalidInputError
+        If a specific gravity is not positive.
     """
+    require_gravity("sg", sg)
     return to_output(141.5 / as_array(sg, "sg") - 131.5)
