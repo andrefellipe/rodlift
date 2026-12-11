@@ -164,8 +164,11 @@ class RodPumpResult(Result):
         plunger just reaches the valve).
     pump_displacement
         Volume swept per unit time by the plunger stroke relative to the pump barrel
-        (``pump_stroke``; tubing stretch removed), at pump conditions, m³/s. With free
-        gas in the pump only part of it admits fluid: see ``effective_pump_stroke``. NaN
+        (``pump_stroke``; tubing stretch removed), at pump conditions, m³/s: the
+        displacement of the pump. What the pump takes in, as a part of it, is the
+        volumetric efficiency ``effective_pump_stroke / pump_stroke``. It is below 1
+        with free gas in the pump, and it can be above 1 where the plunger rises more
+        than once in a cycle, as in some fast wells: see ``effective_pump_stroke``. NaN
         for a tagging pump.
     liquid_rate
         Stock-tank liquid rate delivered, m³/s: the liquid of the fluid that comes in
@@ -197,12 +200,18 @@ class RodPumpResult(Result):
         Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m.
         NaN for a tagging pump, and for a result built without it.
     effective_pump_stroke
-        Part of ``pump_stroke`` in which the standing valve is open and the pump takes
-        in fluid (net stroke), m. The rest goes into expanding the fluid left between
-        the valves until the chamber is down to the intake pressure; with free gas in
-        the pump that can be a large part of the stroke. It is counted as the fluid
-        that comes in during the last cycle, as a length of the pump chamber at the
-        intake pressure. NaN for a tagging pump, and for a result built without it.
+        Fluid that comes in through the standing valve during the last cycle, as a
+        length of the pump chamber at the intake pressure (net stroke), m: the travel
+        of the plunger with the standing valve open. Where the plunger rises once in
+        the cycle, it is a part of ``pump_stroke``. The rest goes into expanding the
+        fluid left between the valves until the chamber is down to the intake
+        pressure; with free gas in the pump that can be a large part of the stroke. In
+        some fast wells the plunger rises, falls back and rises again within one stroke
+        of the polished rod, and the pump takes in fluid on more than one rise. The
+        effective stroke can then pass ``pump_stroke`` by a few percent, and
+        ``liquid_rate`` the liquid of ``pump_displacement`` in the same ratio. It is
+        never more than all the rises of the plunger in the cycle, added. NaN for a
+        tagging pump, and for a result built without it.
     respaced_pump_stroke, respaced_effective_pump_stroke, respaced_liquid_rate
         ``pump_stroke`` (m), ``effective_pump_stroke`` (m) and ``liquid_rate`` (m³/s) of
         the pump that was simulated: for a tagging pump, the same pump with the valve
@@ -210,13 +219,13 @@ class RodPumpResult(Result):
         the pump would deliver once it is spaced again. Equal to ``pump_stroke``,
         ``effective_pump_stroke`` and ``liquid_rate`` for a pump that does not tag. NaN
         for a result built without them. For a tagging pump, the pump that was
-        simulated has no fluid left between its valves and takes in over its whole
-        stroke: the two strokes are equal in the cycle that repeats. Where the last
-        cycle does not repeat the one before (``cycles`` given, or within the tolerance
-        of a run that ended by itself), they differ, and the effective stroke can be
-        the larger one: both belong to one period of the polished rod, in which the
-        plunger of such a cycle can take in the first fluid of its next upstroke
-        besides that of its own.
+        simulated has no fluid left between its valves: where its plunger rises once in
+        the cycle that repeats, it takes in over its whole stroke, and the two strokes
+        are equal. Where the last cycle does not repeat the one before (``cycles``
+        given, or within the tolerance of a run that ended by itself), they differ, and
+        the effective stroke can be the larger one: both belong to one period of the
+        polished rod, in which the plunger of such a cycle can take in the first fluid
+        of its next upstroke besides that of its own.
     crank_angle
         Angle of the motion at each point of the cards, rad: the argument that
         :class:`~rodlift.rodpump.PolishedRodMotion` takes, from just after the bottom of

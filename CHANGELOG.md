@@ -222,6 +222,21 @@ All notable changes to this project are documented here. The format follows
   of a tapered string was 0.2 and 0.7 points low and that of sinker bars 13.5 % where
   the simulated card gives 9.0 %; they now differ by 0.03 and 0.10 points.
 
+### Documentation
+
+- **The effective stroke is what the pump takes in, and it can pass the stroke** (#277).
+  The documentation said that `effective_pump_stroke` is a part of `pump_stroke` in a
+  cycle that repeats. In some fast wells the plunger rises, falls back and rises again
+  within one stroke of the polished rod, and the pump takes in fluid on each rise. The
+  effective stroke is then above the stroke, with the status `"ok"`, and `liquid_rate` is
+  above the liquid of `pump_displacement` in the same ratio: a volumetric efficiency above
+  100 %. In 4,800 random wells this happened in 5, all at 14.7 to 18.3 strokes/min, by up
+  to 4.3 %. The numbers do not change: `pump_displacement` stays the volume that the
+  stroke sweeps, and what a pump takes in stays bounded by all the rises of its plunger,
+  added. The docstrings of `RodPumpResult`, *Verification* and the theory of the rod pump
+  now say so, and the tests hold that bound in wells of 500 to 2,500 m at up to 20
+  strokes/min, and one of the five wells.
+
 ## [0.7.0] - 2026-12-10
 
 Theory, figures and public validation. Five theory pages, in English and Portuguese,

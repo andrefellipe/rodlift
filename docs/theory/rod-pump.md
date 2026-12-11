@@ -129,7 +129,10 @@ valves before the standing valve opens: the pump takes in fluid over its *effect
 stroke only. If the fluid can be compressed and expanded over the whole stroke without
 reaching either pressure, no valve opens: the pump is gas-locked (`"not_pumping"`). The
 liquid rate of the result is the liquid of the fluid that comes in through the standing
-valve in a cycle, over the period.
+valve in a cycle, over the period, and the effective stroke is that fluid as a length of
+the chamber at the intake pressure. In some fast wells the plunger rises, falls back and
+rises again within one stroke of the polished rod, and the pump takes in fluid on each
+rise: the effective stroke can then pass the plunger stroke, by a few percent.
 
 ### The fluid load in time
 
