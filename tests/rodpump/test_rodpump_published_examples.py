@@ -56,7 +56,10 @@ def _trapezoid(y: Any, x: Any) -> float:
 
 
 def _fluid(sg: float) -> BlackOil:
-    """Dead liquid of the given specific gravity (water with a trace of oil)."""
+    """Dead liquid of the given specific gravity: water with a trace of oil, or an oil
+    where the liquid is lighter than water, which a water never is."""
+    if sg < 1.0:
+        return BlackOil(api=141.5 / sg - 131.5, gas_sg=0.7, gor=0.0)
     return BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99, water_sg=sg)
 
 

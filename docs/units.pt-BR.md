@@ -40,7 +40,7 @@ consagrados da área, usados como nos livros-texto:
 | Nome | Significado |
 |---|---|
 | `api` | grau API do óleo, °API |
-| `gas_sg`, `water_sg` | densidade relativa do gás (ar = 1) e da água (água = 1) |
+| `gas_sg`, `water_sg` | densidade relativa do gás (ar = 1) e da água (água pura a 60 °F = 1; 1 ou mais) |
 | `gor` | razão gás-óleo de produção (RGO), m³/m³ |
 | `rs`, `rw` | gás em solução no óleo e na água, m³/m³ |
 | `bo`, `bw`, `bg` | fatores volume-formação, m³/m³ |

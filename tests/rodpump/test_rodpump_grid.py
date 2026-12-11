@@ -147,7 +147,9 @@ WELLS = {
         tubing=replace(TUBING, anchored=False),
         pump=Pump(plunger_diameter=1.5 * IN, dead_space=0.5),
         motion=SurfaceMotion(stroke_length=120 * IN, strokes_per_minute=10.0),
-        fluid=BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.99, water_sg=0.95),
+        # A dead liquid of specific gravity 0.95: an oil, since a water is never lighter
+        # than pure water.
+        fluid=BlackOil(api=141.5 / 0.95 - 131.5, gas_sg=0.7, gor=0.0),
         conditions={
             "intake_pressure": P_ATM + 0.433 * 0.95 * PSI * 200.0,
             "wellhead_pressure": P_ATM,
@@ -442,7 +444,7 @@ GRID_ERRORS = {
     SINKER_BARS: (0.12, 0.17, 0.005, 0.1),  # 0.062 (0.022), 0.087 (0.008), 0.0024, 0.050
     FOUR_TAPERS: (0.06, 0.2, 0.002, 0.16),  # 0.030 (0.017), 0.071 (0.005), 0.0006, 0.079
     SINGLE: (0.37, 0.85, 0.001, 0.06),  # 0.193 (0.067), 0.374 (0.143), 0.0004, 0.032
-    EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.350 (0.083), 0.913 (0.316), 0.0043, 0.042
+    EXAMPLE_4_5: (0.7, 1.8, 0.009, 0.085),  # 0.325 (0.117), 0.997 (0.399), 0.0037, 0.040
     SOME_GAS: (0.075, 1.3, 0.0015, 0.07),  # 0.045 (0.016), 0.592 (0.182), 0.0005, 0.037
     GASSY: (0.01, 0.2, 0.006, 0.045),  # 0.001 (0.0004), 0.102 (0.063), 0.0004, 0.023
     # With the damping of a step all that of one valve state, the liquid rate of this

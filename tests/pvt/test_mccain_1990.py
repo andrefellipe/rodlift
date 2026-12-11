@@ -585,13 +585,21 @@ def test_the_correction_for_solids_beside_the_equation_of_the_book(
     300,000 ppm, and takes it in proportion to the solids. At 70, 100, 200 and 250 °F the
     ratio of rodlift at 30 % of solids is within 0.6 % of the equation. At 150 °F it is
     4.0 % above it: 0.260 for 0.250. With 10 % of solids the difference there is 1.3 %.
+
+    30 % is beyond the 26 % at which the chart of brine density ends (Fig. 16-8 of the
+    book), from which rodlift finds the solids of a gravity: it says so.
     """
     pressure, temperature = u.psi_to_pa(3000.0), u.degf_to_k(fahrenheit)
     pure = water.water_gas_solubility(pressure, temperature)
     for solids, difference in ((30.0, with_30_percent), (10.0, with_10_percent)):
         gravity = 1.0 / (1.0 - 0.0066 * solids)  # by the conversion of rodlift
-        assert water.salinity_ppm(gravity) == pytest.approx(1.0e4 * solids, rel=1e-12)
-        ours = water.water_gas_solubility(pressure, temperature, gravity) / pure
+        with warnings.catch_warnings(record=True) as said:
+            warnings.simplefilter("always")
+            assert water.salinity_ppm(gravity) == pytest.approx(1.0e4 * solids, rel=1e-12)
+            ours = water.water_gas_solubility(pressure, temperature, gravity) / pure
+        assert [str(w.message).partition(":")[0] for w in said] == [
+            "the dissolved solids found from water_sg are extrapolated"
+        ] * (2 if solids > 26.0 else 0)
         printed = salinity_ratio_of_the_book(solids, fahrenheit)
         assert ours / printed - 1.0 == pytest.approx(difference, abs=1e-4)
 

@@ -99,7 +99,7 @@ from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import number_field, require_number
+from rodlift._validate import check_pressure, check_temperature, number_field, require_number
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
@@ -166,14 +166,28 @@ class Separator:
         Separator pressure, Pa (absolute).
     temperature
         Separator temperature, K. Must be above 0 °F for Kartoatmodjo-Schmidt.
+
+    Raises
+    ------
+    InvalidInputError
+        If the pressure or the temperature is not a positive, finite number.
+
+    Warns
+    -----
+    UnitsWarning
+        If the pressure is outside 5 kPa to 1 GPa or the temperature outside 200 to
+        700 K, as for the state of a fluid: a pressure in psi or bar, or a gauge pressure
+        given as an absolute one; a temperature in °C or °F.
     """
 
     pressure: float = 114.7 * units.PSI
     temperature: float = units.T_STANDARD
 
     def __post_init__(self) -> None:
-        number_field(self, "pressure", finite=False)
-        number_field(self, "temperature", finite=False)
+        number_field(self, "pressure", "Separator.pressure", positive=True)
+        number_field(self, "temperature", "Separator.temperature", positive=True)
+        check_pressure("Separator.pressure", self.pressure)
+        check_temperature("Separator.temperature", self.temperature)
 
 
 _DEFAULT_SEPARATOR: Final = Separator()

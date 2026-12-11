@@ -478,6 +478,109 @@ def test_fluid_reports_its_hot_water_at_the_line_of_the_caller() -> None:
 
 
 # --------------------------------------------------------------------------- #
+# A brine beyond the charts of its solids (#273)
+# --------------------------------------------------------------------------- #
+def test_the_gravities_at_which_the_charts_of_solids_end() -> None:
+    """Where each chart that takes the solids of a water ends, and the gravity of rodlift.
+
+    Brill & Beggs (1991): Frick's ratio of brine to pure-water viscosity (Fig. 2.33) goes
+    to 24 % of solids; the curve of brine density from which the solids are found
+    (Fig. 2.19, after McCain 1990, Fig. 16-8) ends at 26 % and 75.0 lb/ft³ (75.1 in
+    McCain); Dodson & Standing's ratio of gas in solution (Fig. 2.11) goes to 300,000
+    ppm, beyond it. rodlift finds the solids with ``S = 100 (γw − 1)/(0.66 γw)``, which
+    reaches 24 and 26 % at gravities of 1.1882 and 1.2071.
+    """
+    assert water._SOLIDS_VISCOSITY_CHART == 24.0
+    assert water._SOLIDS_DENSITY_CHART == 26.0
+    assert water._SAL_PPM[-1] == 300_000.0 > 1.0e4 * water._SOLIDS_DENSITY_CHART
+    for solids, gravity in ((24.0, 1.18821), (26.0, 1.20715)):
+        assert water._gravity_of(solids) == pytest.approx(gravity, abs=1e-5)
+        assert float(water._salt_percent(water._gravity_of(solids))) == pytest.approx(solids)
+
+
+def test_a_brine_beyond_the_charts_of_its_solids_is_reported() -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        water.water_viscosity(350.0, 1.188)  # 23.98 % of solids
+        water.salinity_ppm(np.array([1.0, 1.207]))  # 25.99 %
+        water.water_gas_solubility(1e7, 350.0, 1.207)
+    viscosity = (
+        r"^the brine viscosity is extrapolated: water_sg = 1.19 has 24.2 % of dissolved "
+        r"solids, beyond the 24 % \(water_sg 1.1882\) at which Frick's chart of its ratio "
+        r"to that of pure water \(Brill & Beggs 1991, Fig. 2.33\) ends$"
+    )
+    with pytest.warns(CorrelationRangeWarning, match=viscosity) as record:
+        water.water_viscosity(350.0, np.array([1.07, 1.19, 1.3]))
+    assert [w.filename for w in record] == [__file__]
+    solids = (
+        r"^the dissolved solids found from water_sg are extrapolated: water_sg = 1.21 has "
+        r"26.3 % of dissolved solids, beyond the 26 % \(water_sg 1.2071\) at which the "
+        r"chart of brine density that gives them \(Brill & Beggs 1991, Fig. 2.19\) ends$"
+    )
+    with pytest.warns(CorrelationRangeWarning, match=solids):
+        water.salinity_ppm(np.array([1.0, 1.21, 1.3]))
+    with pytest.warns(CorrelationRangeWarning, match=solids):
+        water.water_gas_solubility(1e7, 350.0, 1.21)
+
+
+def test_a_fluid_reports_its_brine_once_when_it_is_created() -> None:
+    """As it says that its gas is lighter than methane: here, and not at each evaluation."""
+    kw: dict[str, Any] = {"api": 30.0, "gas_sg": 0.75, "gor": 90.0, "water_cut": 0.3}
+    with pytest.warns(CorrelationRangeWarning) as record:
+        heavy = BlackOil(water_sg=1.25, **kw)
+    assert [str(w.message)[:24] for w in record] == [
+        "the brine viscosity is e",
+        "the dissolved solids fou",
+    ]
+    assert [w.filename for w in record] == [__file__] * 2
+    with pytest.warns(CorrelationRangeWarning, match="brine viscosity") as record:
+        BlackOil(water_sg=1.2, **kw)  # 25.3 %: beyond the viscosity chart only
+    assert len(record) == 1
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        heavy.properties(1e7, 350.0)
+        heavy.properties(np.array([1e7, 2e7]), np.array([350.0, 360.0]))
+        BlackOil(water_sg=1.25, **{**kw, "water_cut": 0.0})  # no water, nothing to say
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    water_sg=st.floats(1.0, 1.5),
+    pressure=st.floats(2.0e5, 4.0e7),
+    temperature=st.floats(280.0, 420.0),
+)
+def test_a_fluid_has_the_water_of_the_water_functions(
+    water_sg: float, pressure: float, temperature: float
+) -> None:
+    """The fluid calls the kernels of the water functions, which say nothing of the solids.
+
+    Its water viscosity and the gas in solution in its water are theirs to the last bit,
+    on the path for one state beside the functions given numbers, and on the path on
+    arrays beside the functions given arrays (NumPy's ``exp`` of an array may differ in
+    the last bit from that of a number). Neither path reports the solids again.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        fluid = BlackOil(api=30.0, gas_sg=0.75, gor=50.0, water_cut=0.5, water_sg=water_sg)
+        states = ((pressure, temperature), (np.array([pressure]), np.array([temperature])))
+        expected = [
+            (water.water_viscosity(t, water_sg), water.water_gas_solubility(p, t, water_sg))
+            for p, t in states
+        ]
+    with warnings.catch_warnings(record=True) as said:
+        warnings.simplefilter("always")
+        found = [fluid.properties(p, t) for p, t in states]
+    assert not [w for w in said if "dissolved solids" in str(w.message)]
+    for props, (mu, rw) in zip(found, expected, strict=True):
+        viscosity, solution, rs = (
+            np.ravel(x)[0] for x in (props.water_viscosity, props.rw, props.rs)
+        )
+        assert viscosity == np.ravel(mu)[0]
+        held = (1.0 - 0.5) * (50.0 - rs) / 0.5  # what the water can be given
+        assert solution == min(np.ravel(rw)[0], held)
+
+
+# --------------------------------------------------------------------------- #
 # Dead-oil viscosity outside the temperatures of its correlation
 # --------------------------------------------------------------------------- #
 def test_beggs_robinson_reports_a_temperature_outside_its_data() -> None:

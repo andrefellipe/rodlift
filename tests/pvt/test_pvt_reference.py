@@ -228,11 +228,18 @@ def test_water_solubility_and_fvf() -> None:
 def test_water_viscosity() -> None:
     cases = load_reference("pvt", "water_viscosity")["cases"]
     t = _col(cases, "inputs", "t")
+    sg = _col(cases, "inputs", "water_sg")
     # Eight of the cases are above the 320 °F of the chart, and all of them below the
-    # minimum of the fit, up to which the fit is used as it is printed.
+    # minimum of the fit, up to which the fit is used as it is printed. Six are above a
+    # gravity of 1.1882, where the solids pass the 24 % of Frick's chart.
     assert 320.0 < float(np.max(t)) < 373.0
-    with pytest.warns(CorrelationRangeWarning, match="Van Wingen water viscosity"):
-        mu = water.water_viscosity(u.degf_to_k(t), _col(cases, "inputs", "water_sg"))
+    assert np.count_nonzero(sg > 1.1882) == 6
+    with pytest.warns(CorrelationRangeWarning) as said:
+        mu = water.water_viscosity(u.degf_to_k(t), sg)
+    assert sorted(str(w.message)[:20] for w in said) == [
+        "Van Wingen water vis",
+        "the brine viscosity ",
+    ]
     assert_close(u.pa_s_to_cp(mu), _col(cases, "outputs", "mu"), *tolerance("water_viscosity"))
 
 
