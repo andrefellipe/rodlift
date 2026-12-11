@@ -120,7 +120,8 @@ def _by_position(instance: Any) -> Any:
 @pytest.mark.parametrize("cls", RESULTS, ids=lambda cls: cls.__name__)
 def test_result_fields_by_position(cls: type) -> None:
     names = _fields(cls)
-    values = {name: float(k) for k, name in enumerate(names)}
+    # Any value in each field, but a status that the result can have (issue #287).
+    values = {name: "ok" if name == "status" else float(k) for k, name in enumerate(names)}
     result = cls(**values)
     again = _by_position(result)
     assert _values(again) == values

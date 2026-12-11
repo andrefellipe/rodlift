@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import pickle
 import re
@@ -12,7 +13,7 @@ import numpy as np
 import pytest
 
 from rodlift._status import MEANINGS
-from rodlift.exceptions import RodliftError, StatusError
+from rodlift.exceptions import InvalidInputError, RodliftError, StatusError
 from rodlift.nodal import NodalResult, NodalStatus, OperatingPointStatus, RodPumpOperatingPoint
 from rodlift.rodpump import RodPumpResult, RodPumpStatus
 from rodlift.traverse import TraverseResult, TraverseStatus
@@ -88,6 +89,16 @@ def test_every_result_with_a_status_reports_it_alike(cls: type) -> None:
         with pytest.raises(StatusError, match=re.escape(expected)) as caught:
             result.raise_for_status()
         assert caught.value.status == status
+
+
+@pytest.mark.parametrize("cls", STATUS_TYPES, ids=lambda cls: cls.__name__)
+def test_a_result_has_one_of_its_statuses(cls: type) -> None:
+    """A result made by hand or with ``dataclasses.replace`` has a known status (#287)."""
+    expected = f"{cls.__name__} has no status 'finished'; its statuses are 'ok', "
+    with pytest.raises(InvalidInputError, match=re.escape(expected)):
+        dataclasses.replace(_result(cls, "ok"), status="finished")
+    with pytest.raises(InvalidInputError, match=re.escape(expected)):
+        _result(cls, "finished")
 
 
 def test_status_error() -> None:

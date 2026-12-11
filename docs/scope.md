@@ -803,6 +803,12 @@ each one has been checked.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
+- **A number is a number.** Where a function takes a number it takes an `int`, a
+  `float`, a NumPy integer or float, or an array or a list of them. Text (even
+  `"8e6"`), `None`, a boolean, a complex number and a masked array raise
+  `InvalidInputError`, whose message names the argument. A missing value is NaN: pass a
+  masked array as `values.filled(np.nan)`. A count (`segments`, `max_iterations`,
+  `points_per_cycle`, `cycles`) is an integer, and `20.0` is refused.
 
 ## Working with results
 
@@ -867,6 +873,9 @@ why. It does not raise: an exception is for an input that cannot describe a well
 - `ok`, which is true when the status is `"ok"`;
 - `raise_for_status()`, which raises `StatusError` when it is not, for code that prefers
   an exception: `pressure_traverse(...).raise_for_status()`.
+
+A result made by hand or with `dataclasses.replace` takes only a status of its type:
+another raises `InvalidInputError`.
 
 A value that has no meaning with a status is NaN, so that it cannot be taken for a
 result. What the calculation did reach is under a name that says so:

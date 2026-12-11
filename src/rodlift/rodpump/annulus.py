@@ -55,7 +55,13 @@ from rodlift._deprecate import keyword_only_fields, renamed_arguments
 from rodlift._report import collect, report
 from rodlift._results import Result
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import check_pressure, check_temperature, require_finite
+from rodlift._validate import (
+    check_pressure,
+    check_temperature,
+    require_count,
+    require_finite,
+    require_number,
+)
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.pvt import gas as _gas
 
@@ -92,7 +98,12 @@ def _checked_gas(
     y_h2s: ArrayLike,
 ) -> _Gas:
     """The gas of a public function, checked once (:func:`rodlift.pvt.gas.z_factor`)."""
-    gas = (as_array(gas_sg), as_array(y_n2), as_array(y_co2), as_array(y_h2s))
+    gas = (
+        as_array(gas_sg, "gas_sg"),
+        as_array(y_n2, "y_n2"),
+        as_array(y_co2, "y_co2"),
+        as_array(y_h2s, "y_h2s"),
+    )
     _gas._check_composition(*gas)
     return gas
 
@@ -197,11 +208,12 @@ def gas_column_pressure(
     >>> round(p / units.PSI, 1)
     332.6
     """
-    if segments < 1:
-        msg = "segments must be at least 1"
-        raise InvalidInputError(msg)
-    p0, h = as_array(surface_pressure), as_array(height)
-    t0, t1 = as_array(surface_temperature), as_array(bottom_temperature)
+    segments = require_count("segments", segments)
+    p0, h = as_array(surface_pressure, "surface_pressure"), as_array(height, "height")
+    t0, t1 = (
+        as_array(surface_temperature, "surface_temperature"),
+        as_array(bottom_temperature, "bottom_temperature"),
+    )
     check_pressure("surface_pressure", p0)
     check_temperature("surface_temperature", t0)
     check_temperature("bottom_temperature", t1)
@@ -297,9 +309,19 @@ def annulus_void_fraction(
         Gas void fraction ``f_g`` (gas volume over total volume in the annulus), as a
         fraction 0-1 (an array when any argument is an array, broadcast together).
     """
-    vsg, vsl = as_array(superficial_gas_velocity), as_array(superficial_liquid_velocity)
-    rho_l, rho_g, sigma = as_array(liquid_density), as_array(gas_density), as_array(surface_tension)
-    dt, dc = as_array(tubing_outer_diameter), as_array(casing_inner_diameter)
+    vsg, vsl = (
+        as_array(superficial_gas_velocity, "superficial_gas_velocity"),
+        as_array(superficial_liquid_velocity, "superficial_liquid_velocity"),
+    )
+    rho_l, rho_g, sigma = (
+        as_array(liquid_density, "liquid_density"),
+        as_array(gas_density, "gas_density"),
+        as_array(surface_tension, "surface_tension"),
+    )
+    dt, dc = (
+        as_array(tubing_outer_diameter, "tubing_outer_diameter"),
+        as_array(casing_inner_diameter, "casing_inner_diameter"),
+    )
     if np.any(~(vsg >= 0.0)) or np.any(~(vsl >= 0.0)):
         msg = "superficial velocities must be non-negative"
         raise InvalidInputError(msg)
@@ -432,9 +454,13 @@ def pump_intake_pressure(
     if liquid_density <= 0.0 or annular_gas_rate < 0.0 or surface_tension <= 0.0:
         msg = "need liquid_density > 0, annular_gas_rate >= 0 and surface_tension > 0"
         raise InvalidInputError(msg)
-    if segments < 1:
-        msg = "segments must be at least 1"
-        raise InvalidInputError(msg)
+    segments = require_count("segments", segments)
+    for name, diameter in (
+        ("tubing_outer_diameter", tubing_outer_diameter),
+        ("casing_inner_diameter", casing_inner_diameter),
+    ):
+        if diameter is not None:
+            require_number(name, diameter, finite=False)
     check_pressure("casing_pressure", casing_pressure)
     check_temperature("surface_temperature", surface_temperature)
     check_temperature("pump_temperature", pump_temperature)
@@ -456,10 +482,10 @@ def pump_intake_pressure(
     level = min(fluid_level, pump_depth)
     p_level = float(
         _gas_column(
-            as_array(casing_pressure),
+            as_array(casing_pressure, "casing_pressure"),
             as_array(level),
             gas,
-            as_array(surface_temperature),
+            as_array(surface_temperature, "surface_temperature"),
             as_array(temperature(level)),
             max(1, math.ceil(segments * level / pump_depth)),
         )

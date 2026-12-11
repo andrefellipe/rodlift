@@ -324,7 +324,7 @@ def _broadcast(
     fn: Callable[..., float], arrays: dict[str, ArrayLike | None], **fixed: object
 ) -> FloatOrArray:
     """Evaluate a scalar function over broadcast array arguments (None passed through)."""
-    given = {k: as_array(v) for k, v in arrays.items() if v is not None}
+    given = {k: as_array(v, k) for k, v in arrays.items() if v is not None}
     nones = {k: None for k, v in arrays.items() if v is None}
     shaped = dict(zip(given, np.broadcast_arrays(*given.values()), strict=True))
     shape = np.broadcast_shapes(*(a.shape for a in given.values()))

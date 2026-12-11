@@ -327,7 +327,7 @@ class PumpingUnit:
 
     def _evaluate(self, method: Callable[[Any, _Ops], Any], theta: ArrayLike) -> FloatOrArray:
         """Apply ``method`` with the ``math`` backend to scalars, with NumPy to arrays."""
-        x = as_array(theta)
+        x = as_array(theta, "theta")
         if x.ndim == 0:
             return float(method(float(x), _MATH))
         return np.asarray(method(x, _NUMPY), dtype=np.float64)

@@ -172,7 +172,7 @@ def psi_to_pa(p: ArrayLike) -> FloatOrArray:
     >>> round(psi_to_pa(1000.0), 1)
     6894757.3
     """
-    return to_output(as_array(p) * PSI)
+    return to_output(as_array(p, "p") * PSI)
 
 
 @overload
@@ -192,7 +192,7 @@ def pa_to_psi(p: ArrayLike) -> FloatOrArray:
     float or ndarray
         Pressure, psi.
     """
-    return to_output(as_array(p) / PSI)
+    return to_output(as_array(p, "p") / PSI)
 
 
 # --------------------------------------------------------------------------- #
@@ -221,7 +221,7 @@ def degf_to_k(t: ArrayLike) -> FloatOrArray:
     >>> [round(v, 2) for v in degf_to_k([32.0, 212.0]).tolist()]
     [273.15, 373.15]
     """
-    return to_output((as_array(t) + 459.67) / 1.8)
+    return to_output((as_array(t, "t") + 459.67) / 1.8)
 
 
 @overload
@@ -241,7 +241,7 @@ def k_to_degf(t: ArrayLike) -> FloatOrArray:
     float or ndarray
         Temperature, °F.
     """
-    return to_output(as_array(t) * 1.8 - 459.67)
+    return to_output(as_array(t, "t") * 1.8 - 459.67)
 
 
 @overload
@@ -261,7 +261,7 @@ def degf_to_degr(t: ArrayLike) -> FloatOrArray:
     float or ndarray
         Absolute temperature, °R.
     """
-    return to_output(as_array(t) + 459.67)
+    return to_output(as_array(t, "t") + 459.67)
 
 
 @overload
@@ -281,7 +281,7 @@ def degr_to_k(t: ArrayLike) -> FloatOrArray:
     float or ndarray
         Temperature, K.
     """
-    return to_output(as_array(t) / 1.8)
+    return to_output(as_array(t, "t") / 1.8)
 
 
 @overload
@@ -301,7 +301,7 @@ def k_to_degr(t: ArrayLike) -> FloatOrArray:
     float or ndarray
         Absolute temperature, °R.
     """
-    return to_output(as_array(t) * 1.8)
+    return to_output(as_array(t, "t") * 1.8)
 
 
 @overload
@@ -321,7 +321,7 @@ def degc_to_k(t: ArrayLike) -> FloatOrArray:
     float or ndarray
         Temperature, K.
     """
-    return to_output(as_array(t) + 273.15)
+    return to_output(as_array(t, "t") + 273.15)
 
 
 @overload
@@ -341,7 +341,7 @@ def k_to_degc(t: ArrayLike) -> FloatOrArray:
     float or ndarray
         Temperature, °C.
     """
-    return to_output(as_array(t) - 273.15)
+    return to_output(as_array(t, "t") - 273.15)
 
 
 # --------------------------------------------------------------------------- #
@@ -364,7 +364,7 @@ def ft_to_m(x: ArrayLike) -> FloatOrArray:
     float or ndarray
         Length, m.
     """
-    return to_output(as_array(x) * FT)
+    return to_output(as_array(x, "x") * FT)
 
 
 @overload
@@ -384,7 +384,7 @@ def m_to_ft(x: ArrayLike) -> FloatOrArray:
     float or ndarray
         Length, ft.
     """
-    return to_output(as_array(x) / FT)
+    return to_output(as_array(x, "x") / FT)
 
 
 @overload
@@ -404,7 +404,7 @@ def in_to_m(x: ArrayLike) -> FloatOrArray:
     float or ndarray
         Length, m.
     """
-    return to_output(as_array(x) * INCH)
+    return to_output(as_array(x, "x") * INCH)
 
 
 @overload
@@ -424,7 +424,7 @@ def m_to_in(x: ArrayLike) -> FloatOrArray:
     float or ndarray
         Length, in.
     """
-    return to_output(as_array(x) / INCH)
+    return to_output(as_array(x, "x") / INCH)
 
 
 # --------------------------------------------------------------------------- #
@@ -453,7 +453,7 @@ def lbf_to_n(force: ArrayLike) -> FloatOrArray:
     >>> round(lbf_to_n(21_300.0))  # the structure of a C-228D-213-86 unit
     94747
     """
-    return to_output(as_array(force) * LBF)
+    return to_output(as_array(force, "force") * LBF)
 
 
 @overload
@@ -473,7 +473,7 @@ def n_to_lbf(force: ArrayLike) -> FloatOrArray:
     float or ndarray
         Force, lbf.
     """
-    return to_output(as_array(force) / LBF)
+    return to_output(as_array(force, "force") / LBF)
 
 
 @overload
@@ -500,7 +500,7 @@ def in_lbf_to_n_m(torque: ArrayLike) -> FloatOrArray:
     >>> round(in_lbf_to_n_m(228_000.0))
     25761
     """
-    return to_output(as_array(torque) * IN_LBF)
+    return to_output(as_array(torque, "torque") * IN_LBF)
 
 
 @overload
@@ -520,7 +520,7 @@ def n_m_to_in_lbf(torque: ArrayLike) -> FloatOrArray:
     float or ndarray
         Torque, in·lbf.
     """
-    return to_output(as_array(torque) / IN_LBF)
+    return to_output(as_array(torque, "torque") / IN_LBF)
 
 
 # --------------------------------------------------------------------------- #
@@ -549,7 +549,7 @@ def m3_per_day_to_m3_per_s(rate: ArrayLike) -> FloatOrArray:
     >>> m3_per_day_to_m3_per_s(43.2)
     0.0005
     """
-    return to_output(as_array(rate) / _DAY)
+    return to_output(as_array(rate, "rate") / _DAY)
 
 
 @overload
@@ -569,7 +569,7 @@ def m3_per_s_to_m3_per_day(rate: ArrayLike) -> FloatOrArray:
     float or ndarray
         Volumetric rate, m³/d.
     """
-    return to_output(as_array(rate) * _DAY)
+    return to_output(as_array(rate, "rate") * _DAY)
 
 
 @overload
@@ -595,7 +595,7 @@ def bbl_per_day_to_m3_per_s(rate: ArrayLike) -> FloatOrArray:
     >>> round(bbl_per_day_to_m3_per_s(150.0), 7)
     0.000276
     """
-    return to_output(as_array(rate) * BBL_PER_DAY)
+    return to_output(as_array(rate, "rate") * BBL_PER_DAY)
 
 
 @overload
@@ -615,7 +615,7 @@ def m3_per_s_to_bbl_per_day(rate: ArrayLike) -> FloatOrArray:
     float or ndarray
         Volumetric rate, bbl/d.
     """
-    return to_output(as_array(rate) / BBL_PER_DAY)
+    return to_output(as_array(rate, "rate") / BBL_PER_DAY)
 
 
 @overload
@@ -646,7 +646,7 @@ def scf_per_day_to_m3_per_s(rate: ArrayLike) -> FloatOrArray:
     >>> round(scf_per_day_to_m3_per_s(50_000.0), 5)  # 50 Mscf/d
     0.01639
     """
-    return to_output(as_array(rate) * SCF_PER_DAY)
+    return to_output(as_array(rate, "rate") * SCF_PER_DAY)
 
 
 @overload
@@ -669,7 +669,7 @@ def m3_per_s_to_scf_per_day(rate: ArrayLike) -> FloatOrArray:
     float or ndarray
         Gas rate at standard conditions, scf/d.
     """
-    return to_output(as_array(rate) / SCF_PER_DAY)
+    return to_output(as_array(rate, "rate") / SCF_PER_DAY)
 
 
 # --------------------------------------------------------------------------- #
@@ -698,7 +698,7 @@ def scf_per_stb_to_m3_per_m3(r: ArrayLike) -> FloatOrArray:
     >>> round(scf_per_stb_to_m3_per_m3(500.0), 3)
     89.054
     """
-    return to_output(as_array(r) * SCF_PER_STB)
+    return to_output(as_array(r, "r") * SCF_PER_STB)
 
 
 @overload
@@ -718,7 +718,7 @@ def m3_per_m3_to_scf_per_stb(r: ArrayLike) -> FloatOrArray:
     float or ndarray
         Gas-oil ratio, scf/STB.
     """
-    return to_output(as_array(r) / SCF_PER_STB)
+    return to_output(as_array(r, "r") / SCF_PER_STB)
 
 
 @overload
@@ -738,7 +738,7 @@ def bbl_per_stb_to_m3_per_m3(b: ArrayLike) -> FloatOrArray:
     float or ndarray
         Liquid formation volume factor, m³/m³ (numerically unchanged).
     """
-    return to_output(as_array(b) * 1.0)
+    return to_output(as_array(b, "b") * 1.0)
 
 
 @overload
@@ -758,7 +758,7 @@ def ft3_per_scf_to_m3_per_m3(b: ArrayLike) -> FloatOrArray:
     float or ndarray
         Gas formation volume factor, m³/m³ (numerically unchanged).
     """
-    return to_output(as_array(b) * 1.0)
+    return to_output(as_array(b, "b") * 1.0)
 
 
 # --------------------------------------------------------------------------- #
@@ -781,7 +781,7 @@ def cp_to_pa_s(mu: ArrayLike) -> FloatOrArray:
     float or ndarray
         Dynamic viscosity, Pa·s.
     """
-    return to_output(as_array(mu) * CP)
+    return to_output(as_array(mu, "mu") * CP)
 
 
 @overload
@@ -801,7 +801,7 @@ def pa_s_to_cp(mu: ArrayLike) -> FloatOrArray:
     float or ndarray
         Dynamic viscosity, cP.
     """
-    return to_output(as_array(mu) / CP)
+    return to_output(as_array(mu, "mu") / CP)
 
 
 @overload
@@ -821,7 +821,7 @@ def per_psi_to_per_pa(c: ArrayLike) -> FloatOrArray:
     float or ndarray
         Compressibility, 1/Pa.
     """
-    return to_output(as_array(c) / PSI)
+    return to_output(as_array(c, "c") / PSI)
 
 
 @overload
@@ -841,7 +841,7 @@ def per_pa_to_per_psi(c: ArrayLike) -> FloatOrArray:
     float or ndarray
         Compressibility, 1/psi.
     """
-    return to_output(as_array(c) * PSI)
+    return to_output(as_array(c, "c") * PSI)
 
 
 @overload
@@ -861,7 +861,7 @@ def lbm_per_ft3_to_kg_per_m3(rho: ArrayLike) -> FloatOrArray:
     float or ndarray
         Density, kg/m³.
     """
-    return to_output(as_array(rho) * LBM_PER_FT3)
+    return to_output(as_array(rho, "rho") * LBM_PER_FT3)
 
 
 @overload
@@ -881,7 +881,7 @@ def kg_per_m3_to_lbm_per_ft3(rho: ArrayLike) -> FloatOrArray:
     float or ndarray
         Density, lbm/ft³.
     """
-    return to_output(as_array(rho) / LBM_PER_FT3)
+    return to_output(as_array(rho, "rho") / LBM_PER_FT3)
 
 
 @overload
@@ -901,7 +901,7 @@ def dyn_per_cm_to_n_per_m(sigma: ArrayLike) -> FloatOrArray:
     float or ndarray
         Surface tension, N/m.
     """
-    return to_output(as_array(sigma) * 1.0e-3)
+    return to_output(as_array(sigma, "sigma") * 1.0e-3)
 
 
 # --------------------------------------------------------------------------- #
@@ -930,7 +930,7 @@ def api_to_sg(api: ArrayLike) -> FloatOrArray:
     >>> round(api_to_sg(30.0), 4)
     0.8762
     """
-    return to_output(141.5 / (131.5 + as_array(api)))
+    return to_output(141.5 / (131.5 + as_array(api, "api")))
 
 
 @overload
@@ -950,4 +950,4 @@ def sg_to_api(sg: ArrayLike) -> FloatOrArray:
     float or ndarray
         Oil gravity, °API.
     """
-    return to_output(141.5 / as_array(sg) - 131.5)
+    return to_output(141.5 / as_array(sg, "sg") - 131.5)

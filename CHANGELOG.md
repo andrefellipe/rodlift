@@ -21,6 +21,18 @@ All notable changes to this project are documented here. The format follows
   falls by more than 0.1 % in 25, and by 3.4 % at most. In the rod-pump cases of the
   reference data, the discharge pressure moves by 0.011 % at most and the polished-rod
   load by 0.006 % of its largest value. `hagedorn_brown` keeps the term as published.
+- **What is not a number is refused** (#287). Where a public function or an input class
+  takes a number, text, `None`, a boolean, a complex number and a masked array raise
+  `InvalidInputError`, whose message names the argument. NumPy read them as numbers:
+  `oil.solution_gor("8e6", ...)` returned a solution GOR, `fluid.properties(None, ...)`
+  NaN, `water_cut=True` was kept as a water cut of 1, a complex pressure lost its
+  imaginary part with a `ComplexWarning`, and a masked array lost its mask, so that the
+  masked values were computed as values. A missing value is NaN, as before: the message
+  for a masked array says to pass `values.filled(np.nan)`. A count (`segments`,
+  `max_iterations`, `points_per_cycle`, `cycles`) is an integer, so `20.0` is refused
+  with `InvalidInputError` where it raised `TypeError` or was taken. A result made by
+  hand or with `dataclasses.replace` takes only a status of its type, where
+  `raise_for_status` raised `KeyError` for any other.
 
 ### Fixed
 

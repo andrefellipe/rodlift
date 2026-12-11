@@ -131,6 +131,8 @@ class Tubing:
     elastic_modulus: float = _STEEL_E
 
     def __post_init__(self) -> None:
+        require_number("tubing inner_diameter", self.inner_diameter, finite=False)
+        require_number("tubing outer_diameter", self.outer_diameter, finite=False)
         if not 0 < self.inner_diameter < self.outer_diameter < math.inf:
             msg = "tubing needs 0 < inner_diameter < outer_diameter (finite)"
             raise InvalidInputError(msg)
@@ -180,6 +182,7 @@ class Pump:
     def __post_init__(self) -> None:
         require_number("plunger_diameter", self.plunger_diameter, positive=True)
         require_number("dead_space", self.dead_space, positive=True)
+        require_number("gas_separation_efficiency", self.gas_separation_efficiency, finite=False)
         if not 0.0 <= self.gas_separation_efficiency <= 1.0:
             msg = "gas_separation_efficiency must be in [0, 1]"
             raise InvalidInputError(msg)
@@ -298,6 +301,10 @@ class SurfaceMotion:
     def __post_init__(self) -> None:
         require_number("stroke_length", self.stroke_length, positive=True)
         require_number("strokes_per_minute", self.strokes_per_minute, positive=True)
+        for name in ("cosine_coefficients", "sine_coefficients"):
+            for c in getattr(self, name):
+                require_number(name, c, finite=False)
+        require_number("position_offset", self.position_offset, finite=False)
         coefficients = (*self.cosine_coefficients, *self.sine_coefficients, self.position_offset)
         if not all(math.isfinite(c) for c in coefficients):
             msg = "Fourier coefficients must be finite"
@@ -357,7 +364,7 @@ class SurfaceMotion:
 
         Scalars are evaluated with ``math``, arrays element by element with NumPy.
         """
-        x = as_array(theta)
+        x = as_array(theta, "theta")
         t: Any = float(x) if x.ndim == 0 else x
         cos: Callable[[Any], Any] = math.cos if x.ndim == 0 else np.cos
         sin: Callable[[Any], Any] = math.sin if x.ndim == 0 else np.sin

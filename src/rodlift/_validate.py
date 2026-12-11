@@ -10,7 +10,7 @@ from typing import TypeVar
 import numpy as np
 
 from rodlift._report import report
-from rodlift._typing import ArrayLike
+from rodlift._typing import ArrayLike, as_array, is_one_number
 from rodlift.exceptions import InvalidInputError, UnitsWarning
 
 T = TypeVar("T")
@@ -21,25 +21,34 @@ _T_MIN = 200.0  # K; lower values are almost certainly °C or °F
 _T_MAX = 700.0  # K
 
 
-def _numbers_only(name: str, value: object) -> None:
-    """Raise InvalidInputError for text: NumPy would read ``"32"`` as the number 32."""
-    if isinstance(value, (str, bytes)) or np.asarray(value).dtype.kind in "USO":
-        msg = f"{name} must be a number, got {value!r}"
-        raise InvalidInputError(msg)
-
-
-def require_number(name: str, value: object, *, positive: bool = False) -> None:
+def require_number(
+    name: str, value: object, *, positive: bool = False, finite: bool = True
+) -> None:
     """Raise InvalidInputError unless ``value`` is one finite real number.
 
     For the fields of the input classes and the scalar arguments of the functions that
-    work on one well: a list, an array, a string or a boolean is refused here, with the
-    name of the argument, where it would otherwise fail later with a ``TypeError`` or be
-    stored as it came.
+    work on one well: a list, an array, a string, ``None``, a boolean, a complex number
+    or a masked array is refused here, with the name of the argument, where it would
+    otherwise fail later with a ``TypeError`` or be stored as it came. With
+    ``finite=False`` only that is checked, and NaN and infinity pass, for an argument
+    whose values the function checks itself.
     """
     if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
         msg = f"{name} must be one number, got {value!r}"
         raise InvalidInputError(msg)
-    require_finite(name, float(value), positive=positive)
+    if finite or positive:
+        require_finite(name, float(value), positive=positive)
+
+
+def require_numbers(names: tuple[str, ...], *values: object) -> None:
+    """:func:`require_number` with ``finite=False`` for each of ``values``, by its name.
+
+    A ``float`` passes at once, so that a function called at every state of a traverse
+    pays little for the check.
+    """
+    for name, value in zip(names, values, strict=True):
+        if type(value) is not float:
+            require_number(name, value, finite=False)
 
 
 def as_sections(name: str, sections: object, kind: type[T]) -> tuple[T, ...]:
@@ -66,21 +75,22 @@ def as_sections(name: str, sections: object, kind: type[T]) -> tuple[T, ...]:
 def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> None:
     """Raise InvalidInputError if ``value`` is NaN or infinite (or not > 0 when ``positive``).
 
-    Arrays are checked element by element.
+    Arrays are checked element by element, and anything but numbers is refused as
+    :func:`~rodlift._typing.as_array` refuses it.
     """
-    if not isinstance(value, float) and np.ndim(value) != 0:
-        _numbers_only(name, value)
-        v = np.asarray(value, dtype=float)
-        if not np.all(np.isfinite(v)):
-            msg = f"{name} must be finite"
-            raise InvalidInputError(msg)
-        if positive and not np.all(v > 0.0):
-            msg = f"{name} must be positive, got {float(np.min(v))!r}"
-            raise InvalidInputError(msg)
-        return
-    if not isinstance(value, float):
-        _numbers_only(name, value)
-    scalar = value if isinstance(value, float) else float(np.asarray(value, dtype=float))
+    if isinstance(value, float):
+        scalar = value
+    else:
+        v = as_array(value, name)
+        if v.ndim != 0:
+            if not np.all(np.isfinite(v)):
+                msg = f"{name} must be finite"
+                raise InvalidInputError(msg)
+            if positive and not np.all(v > 0.0):
+                msg = f"{name} must be positive, got {float(np.min(v))!r}"
+                raise InvalidInputError(msg)
+            return
+        scalar = float(v)
     if not math.isfinite(scalar):
         msg = f"{name} must be finite, got {value!r}"
         raise InvalidInputError(msg)
@@ -89,43 +99,55 @@ def require_finite(name: str, value: ArrayLike, *, positive: bool = False) -> No
         raise InvalidInputError(msg)
 
 
-def require_count(name: str, value: object, *, minimum: int = 1, maximum: int | None = None) -> int:
-    """``value`` as an ``int``; InvalidInputError unless it is an integer within the limits.
+def require_integer(name: str, value: object) -> int:
+    """``value`` as an ``int``; InvalidInputError unless it is an integer.
 
     A float is refused even when it is whole: 2.0 cycles would pass, 2.5 would not, and a
-    count that came out of a division is better rounded where it is computed.
+    count that came out of a division is better rounded where it is computed. A boolean
+    is refused too.
     """
     try:
-        if isinstance(value, bool):
+        if isinstance(value, (bool, np.bool_, np.ma.MaskedArray)):
             raise TypeError
-        count = operator.index(value)  # type: ignore[arg-type]
+        return int(operator.index(value))  # type: ignore[arg-type]
     except TypeError:
         msg = f"{name} must be an integer, got {value!r}"
         raise InvalidInputError(msg) from None
+
+
+def require_count(name: str, value: object, *, minimum: int = 1, maximum: int | None = None) -> int:
+    """``value`` as an ``int``; InvalidInputError unless it is an integer within the limits.
+
+    What is an integer is :func:`require_integer`'s.
+    """
+    count = require_integer(name, value)
     if maximum is not None and not minimum <= count <= maximum:
         msg = f"{name} must be between {minimum} and {maximum}, got {count}"
         raise InvalidInputError(msg)
     if count < minimum:
         msg = f"{name} must be at least {minimum}, got {count}"
         raise InvalidInputError(msg)
-    return int(count)
+    return count
 
 
 def require_fraction(name: str, value: ArrayLike) -> None:
-    """Raise InvalidInputError unless every element of ``value`` is finite and within [0, 1]."""
-    if isinstance(value, (float, int)):  # one number, as at each point of a traverse
+    """Raise InvalidInputError unless every element of ``value`` is finite and within [0, 1].
+
+    What is not a number is refused first, as :func:`~rodlift._typing.as_array` refuses it.
+    """
+    if is_one_number(value):  # one number, as at each point of a traverse
         valid = 0.0 <= value <= 1.0  # False for NaN
     else:
-        v = np.asarray(value, dtype=float)
+        v = as_array(value, name)
         valid = bool(np.all(np.isfinite(v) & (v >= 0.0) & (v <= 1.0)))
     if not valid:
         msg = f"{name} must be within [0, 1]"
         raise InvalidInputError(msg)
 
 
-def _first_outside(value: ArrayLike, low: float, high: float) -> float | None:
+def _first_outside(name: str, value: ArrayLike, low: float, high: float) -> float | None:
     """The first finite element of ``value`` outside ``[low, high]``, or None."""
-    v = np.atleast_1d(np.asarray(value, dtype=float)).ravel()
+    v = np.atleast_1d(as_array(value, name)).ravel()
     outside = np.flatnonzero(np.isfinite(v) & ((v < low) | (v > high)))
     return float(v[outside[0]]) if outside.size else None
 
@@ -135,7 +157,7 @@ def check_pressure(
     value: ArrayLike,
 ) -> None:
     """Warn if an absolute pressure in Pa looks like psi or bar."""
-    outside = _first_outside(value, _P_MIN, _P_MAX)
+    outside = _first_outside(name, value, _P_MIN, _P_MAX)
     if outside is not None:
         report(
             f"{name} = {outside:.4g} Pa is outside {_P_MIN:g}-{_P_MAX:g} Pa; "
@@ -149,7 +171,7 @@ def check_temperature(
     value: ArrayLike,
 ) -> None:
     """Warn if a temperature in K looks like °C or °F."""
-    outside = _first_outside(value, _T_MIN, _T_MAX)
+    outside = _first_outside(name, value, _T_MIN, _T_MAX)
     if outside is not None:
         report(
             f"{name} = {outside:.4g} K is outside {_T_MIN:g}-{_T_MAX:g} K; "

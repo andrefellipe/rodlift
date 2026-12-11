@@ -23,7 +23,7 @@ from typing import Literal, TypeAlias
 
 from rodlift import units
 from rodlift._methods import resolve
-from rodlift._validate import require_fraction
+from rodlift._validate import require_fraction, require_numbers
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow._field import G_FT, RE_FIELD
 
@@ -33,6 +33,10 @@ LiquidDensityMethod: TypeAlias = Literal["no_slip", "guzhov_litvinov", "mukhopad
 """Methods for the in-situ water holdup of an oil-water liquid."""
 
 _INTERP_ANGLE = math.radians(30.0)
+_ARGUMENTS = (
+    "water_fraction", "liquid_velocity", "rho_oil", "rho_water", "diameter", "inclination",
+    "mu_liquid",
+)  # fmt: skip
 
 
 def _mukhopadhyay_up(fw: float, nre: float, fr: float, theta: float) -> float:
@@ -82,6 +86,27 @@ def in_situ_water_holdup(
           rodlift interpolates linearly between −30° and +30° (a modelling choice). For
           a liquid at rest the input fraction is returned.
     """
+    require_numbers(
+        _ARGUMENTS, water_fraction, liquid_velocity, rho_oil, rho_water, diameter,
+        inclination, mu_liquid,
+    )  # fmt: skip
+    return _water_holdup(
+        water_fraction, liquid_velocity, rho_oil, rho_water, diameter, inclination, mu_liquid,
+        method,
+    )  # fmt: skip
+
+
+def _water_holdup(
+    water_fraction: float,
+    liquid_velocity: float,
+    rho_oil: float,
+    rho_water: float,
+    diameter: float,
+    inclination: float,
+    mu_liquid: float,
+    method: LiquidDensityMethod,
+) -> float:
+    """:func:`in_situ_water_holdup` of arguments that are numbers."""
     method = resolve("oil-water holdup", method, LiquidDensityMethod)
     fw = water_fraction
     name: str = method  # runtime check of user input beyond the static Literal type
@@ -140,14 +165,12 @@ def liquid_mixture_density(
     (same parameters).
     """
     require_fraction("water_fraction", water_fraction)
-    hw = in_situ_water_holdup(
-        water_fraction,
-        liquid_velocity,
-        rho_oil,
-        rho_water,
-        diameter=diameter,
-        inclination=inclination,
-        mu_liquid=mu_liquid,
-        method=method,
-    )
+    require_numbers(
+        _ARGUMENTS, water_fraction, liquid_velocity, rho_oil, rho_water, diameter,
+        inclination, mu_liquid,
+    )  # fmt: skip
+    hw = _water_holdup(
+        water_fraction, liquid_velocity, rho_oil, rho_water, diameter, inclination, mu_liquid,
+        method,
+    )  # fmt: skip
     return rho_oil * (1.0 - hw) + rho_water * hw

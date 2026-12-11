@@ -160,9 +160,10 @@ def _vogel_inverse(u: float) -> float:
     return 0.125 * (-1.0 + math.sqrt(max(81.0 - 80.0 * u, 1.0)))
 
 
-def _each(fn: Callable[[float], FloatOrArray], x: ArrayLike) -> FloatOrArray:
-    """Apply a scalar method element by element to an array."""
-    out: FloatArray = np.vectorize(lambda v: float(fn(float(v))), otypes=[np.float64])(as_array(x))
+def _each(fn: Callable[[float], FloatOrArray], x: ArrayLike, name: str) -> FloatOrArray:
+    """Apply a scalar method element by element to an array (the argument ``name``)."""
+    values = as_array(x, name)
+    out: FloatArray = np.vectorize(lambda v: float(fn(float(v))), otypes=[np.float64])(values)
     return out
 
 
@@ -336,8 +337,8 @@ class LinearIPR:
             Stock-tank rate, m³/s; a ``float`` for a scalar pressure.
         """
         if np.ndim(pressure):
-            return _each(self.rate, pressure)
-        pressure = float(as_array(pressure))
+            return _each(self.rate, pressure, "pressure")
+        pressure = float(as_array(pressure, "pressure"))
         _check_pwf(pressure, self.reservoir_pressure)
         return self.productivity_index * (self.reservoir_pressure - pressure)
 
@@ -359,8 +360,8 @@ class LinearIPR:
             Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
         """
         if np.ndim(rate):
-            return _each(self.pressure, rate)
-        rate = float(as_array(rate))
+            return _each(self.pressure, rate, "rate")
+        rate = float(as_array(rate, "rate"))
         _check_rate(rate, self.max_rate)
         return max(self.reservoir_pressure - rate / self.productivity_index, 0.0)
 
@@ -496,8 +497,8 @@ class VogelIPR:
             Stock-tank oil rate, m³/s; a ``float`` for a scalar pressure.
         """
         if np.ndim(pressure):
-            return _each(self.rate, pressure)
-        pressure = float(as_array(pressure))
+            return _each(self.rate, pressure, "pressure")
+        pressure = float(as_array(pressure, "pressure"))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_rate_undamaged * _vogel(self._equivalent(x))
 
@@ -522,8 +523,8 @@ class VogelIPR:
             Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
         """
         if np.ndim(rate):
-            return _each(self.pressure, rate)
-        rate = float(as_array(rate))
+            return _each(self.pressure, rate, "rate")
+        rate = float(as_array(rate, "rate"))
         _check_rate(rate, self.max_rate)
         x_eq = _vogel_inverse(rate / self.max_rate_undamaged)
         x = 1.0 - (1.0 - x_eq) / self.flow_efficiency
@@ -611,6 +612,9 @@ class FetkovichIPR:
         if len(rates) != len(pressures) or len(rates) < 2:
             msg = "from_tests needs at least two (rate, pressure) pairs of equal length"
             raise InvalidInputError(msg)
+        for name, values in (("rates", rates), ("pressures", pressures)):
+            for value in values:
+                require_number(name, value, finite=False)
         xs = [_check_test(reservoir_pressure, q, p) for q, p in zip(rates, pressures, strict=True)]
         log_dp = np.log([1.0 - x * x for x in xs])
         if float(np.ptp(log_dp)) == 0.0:
@@ -638,8 +642,8 @@ class FetkovichIPR:
             Stock-tank rate, m³/s; a ``float`` for a scalar pressure.
         """
         if np.ndim(pressure):
-            return _each(self.rate, pressure)
-        pressure = float(as_array(pressure))
+            return _each(self.rate, pressure, "pressure")
+        pressure = float(as_array(pressure, "pressure"))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return float(self.max_rate * (1.0 - x * x) ** self.exponent)
 
@@ -661,8 +665,8 @@ class FetkovichIPR:
             Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
         """
         if np.ndim(rate):
-            return _each(self.pressure, rate)
-        rate = float(as_array(rate))
+            return _each(self.pressure, rate, "rate")
+        rate = float(as_array(rate, "rate"))
         _check_rate(rate, self.max_rate)
         u = min(rate / self.max_rate, 1.0)
         return self.reservoir_pressure * math.sqrt(1.0 - u ** (1.0 / self.exponent))
@@ -835,8 +839,8 @@ class CompositeIPR:
             Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
         """
         if np.ndim(rate):
-            return _each(self.pressure, rate)
-        rate = float(as_array(rate))
+            return _each(self.pressure, rate, "rate")
+        rate = float(as_array(rate, "rate"))
         _check_rate(rate, self.max_rate)
         return self._p(rate)
 
@@ -859,8 +863,8 @@ class CompositeIPR:
             Stock-tank liquid rate (oil + water), m³/s; a ``float`` for a scalar pressure.
         """
         if np.ndim(pressure):
-            return _each(self.rate, pressure)
-        pressure = float(as_array(pressure))
+            return _each(self.rate, pressure, "pressure")
+        pressure = float(as_array(pressure, "pressure"))
         _check_pwf(pressure, self.reservoir_pressure)
         lo, hi = 0.0, self.max_rate
         while hi - lo > 1e-14 * self.max_rate:
@@ -926,9 +930,9 @@ class WigginsIPR:
             Relationship whose oil and water curves pass through the test point
             (``max_oil_rate`` and ``max_water_rate`` in m³/s).
         """
-        x = _check_test(reservoir_pressure, oil_rate + water_rate, pressure)
         require_finite("oil_rate", oil_rate)
         require_finite("water_rate", water_rate)
+        x = _check_test(reservoir_pressure, oil_rate + water_rate, pressure)
         if oil_rate < 0.0 or water_rate < 0.0:
             msg = "oil_rate and water_rate must be >= 0"
             raise InvalidInputError(msg)
@@ -962,8 +966,8 @@ class WigginsIPR:
             Stock-tank oil rate, m³/s; a ``float`` for a scalar pressure.
         """
         if np.ndim(pressure):
-            return _each(self.oil_rate, pressure)
-        pressure = float(as_array(pressure))
+            return _each(self.oil_rate, pressure, "pressure")
+        pressure = float(as_array(pressure, "pressure"))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_oil_rate * (1.0 - 0.52 * x - 0.48 * x * x)
 
@@ -986,8 +990,8 @@ class WigginsIPR:
             Stock-tank water rate, m³/s; a ``float`` for a scalar pressure.
         """
         if np.ndim(pressure):
-            return _each(self.water_rate, pressure)
-        pressure = float(as_array(pressure))
+            return _each(self.water_rate, pressure, "pressure")
+        pressure = float(as_array(pressure, "pressure"))
         x = _check_pwf(pressure, self.reservoir_pressure)
         return self.max_water_rate * (1.0 - 0.72 * x - 0.28 * x * x)
 
@@ -1010,8 +1014,8 @@ class WigginsIPR:
             Stock-tank liquid rate (oil + water), m³/s; a ``float`` for a scalar pressure.
         """
         if np.ndim(pressure):
-            return _each(self.rate, pressure)
-        pressure = float(as_array(pressure))
+            return _each(self.rate, pressure, "pressure")
+        pressure = float(as_array(pressure, "pressure"))
         return self.oil_rate(pressure) + self.water_rate(pressure)
 
     @overload
@@ -1033,8 +1037,8 @@ class WigginsIPR:
             Flowing bottomhole pressure, Pa (absolute); a ``float`` for a scalar rate.
         """
         if np.ndim(rate):
-            return _each(self.pressure, rate)
-        rate = float(as_array(rate))
+            return _each(self.pressure, rate, "rate")
+        rate = float(as_array(rate, "rate"))
         _check_rate(rate, self.max_rate)
         qo, qw = self.max_oil_rate, self.max_water_rate
         a = 0.48 * qo + 0.28 * qw  # q = Q - b x - a x², solved for x in [0, 1]

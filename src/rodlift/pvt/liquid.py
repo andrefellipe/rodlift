@@ -27,7 +27,7 @@ import numpy as np
 from rodlift import units
 from rodlift._interp import interp1, interp1_point
 from rodlift._methods import resolve
-from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, is_one_number, to_output
 from rodlift._validate import require_fraction
 from rodlift.exceptions import InvalidInputError
 
@@ -146,16 +146,20 @@ def liquid_viscosity(
     require_fraction("water_fraction", water_fraction)
     name: str = method
     if (
-        isinstance(oil_viscosity, (float, int))
-        and isinstance(water_viscosity, (float, int))
-        and isinstance(water_fraction, (float, int))
+        is_one_number(oil_viscosity)
+        and is_one_number(water_viscosity)
+        and is_one_number(water_fraction)
     ):  # one state: the same arithmetic without the arrays, so the same bits
         single = _viscosity_point(
             name, float(oil_viscosity), float(water_viscosity), float(water_fraction)
         )
         if math.isfinite(single):
             return single
-    mu_o, mu_w, fw = as_array(oil_viscosity), as_array(water_viscosity), as_array(water_fraction)
+    mu_o, mu_w, fw = (
+        as_array(oil_viscosity, "oil_viscosity"),
+        as_array(water_viscosity, "water_viscosity"),
+        as_array(water_fraction, "water_fraction"),
+    )
     if name == "volumetric":
         return to_output(as_array(_volumetric_field(mu_o, mu_w, fw)))
     if name == "woelflin":
@@ -285,11 +289,11 @@ def gas_oil_surface_tension(
     >>> [round(v * 1e3, 2) for v in sigma.tolist()]
     [8.89, 1.0]
     """
-    p = as_array(units.pa_to_psi(pressure))
-    t = as_array(units.k_to_degf(temperature))
+    p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     tc = np.clip(t, 68.0, 100.0)
     pct = interp1(p, _BS_P, _BS_PCT)  # continued along its last segment
-    sigma = np.maximum(_gas_oil_field(tc, as_array(api), pct), _MIN_GAS_OIL_TENSION)
+    sigma = np.maximum(_gas_oil_field(tc, as_array(api, "api"), pct), _MIN_GAS_OIL_TENSION)
     return units.dyn_per_cm_to_n_per_m(sigma)
 
 
@@ -314,8 +318,8 @@ def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> Fl
     float or ndarray
         Gas-water surface tension, N/m.
     """
-    p = as_array(units.pa_to_psi(pressure))
-    t = as_array(units.k_to_degf(temperature))
+    p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     s74 = interp1(p, _HR_P, _HR_74)
     s280 = interp1(p, _HR_P, _HR_280)
     tc = np.clip(t, 74.0, 280.0)
@@ -355,17 +359,17 @@ def liquid_surface_tension(
         Gas-liquid surface tension, N/m.
     """
     if (
-        isinstance(pressure, (float, int))
-        and isinstance(temperature, (float, int))
-        and isinstance(api, (float, int))
-        and isinstance(water_fraction, (float, int))
+        is_one_number(pressure)
+        and is_one_number(temperature)
+        and is_one_number(api)
+        and is_one_number(water_fraction)
     ):  # one state, as at each point of a traverse
         single = _surface_tension_point(
             float(pressure), float(temperature), float(api), float(water_fraction)
         )
         if math.isfinite(single):
             return single
-    fw = as_array(water_fraction)
+    fw = as_array(water_fraction, "water_fraction")
     s_o = as_array(gas_oil_surface_tension(pressure, temperature, api))
     s_w = as_array(gas_water_surface_tension(pressure, temperature))
     return to_output(as_array(_mixed_tension_field(fw, s_o, s_w)))

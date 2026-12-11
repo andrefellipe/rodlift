@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from rodlift._validate import require_integer, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow import CorrelationMethod
 from rodlift.pvt import BlackOil
@@ -80,7 +81,8 @@ class RodPumpSystem:
 class SimulationOptions:
     """Numerical choices of :func:`~rodlift.rodpump.simulate`.
 
-    The values are checked by the function that uses them.
+    That each is a number, or an integer, is checked here; the values are checked by the
+    function that uses them.
 
     Attributes
     ----------
@@ -106,6 +108,13 @@ class SimulationOptions:
     water_compressibility: float = WATER_COMPRESSIBILITY
     tubing_correlation: CorrelationMethod = "hagedorn_brown_modified"
     tubing_roughness: float = 1.83e-4
+
+    def __post_init__(self) -> None:
+        for name in ("points_per_cycle", "cycles"):
+            if getattr(self, name) is not None:
+                require_integer(name, getattr(self, name))
+        for name in ("damping_factor", "water_compressibility", "tubing_roughness"):
+            require_number(name, getattr(self, name), finite=False)
 
 
 def _as_system(

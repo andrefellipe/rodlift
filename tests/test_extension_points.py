@@ -221,6 +221,9 @@ def test_what_cannot_be_registered() -> None:
     for bad in ((1.0, 0.5), (-2.0, 1.0), (0.0, 2.0), (math.nan, 1.0)):
         with pytest.raises(InvalidInputError, match="inclination must be a lowest and a highest"):
             register_correlation("bad", no_slip, inclination=bad)
+    for angles in (1.0, (0.0,), (0.0, 0.5, 1.0), "0, 1"):  # not two angles (#287)
+        with pytest.raises(InvalidInputError, match="inclination must be a lowest and a highest"):
+            register_correlation("bad", no_slip, inclination=angles)  # type: ignore[arg-type]
     with pytest.raises(InvalidInputError, match=r"required_inputs must be among .*; got 'vsl'"):
         register_correlation("bad", no_slip, required_inputs=("temperature", "vsl"))
     assert "bad" not in available_correlations()

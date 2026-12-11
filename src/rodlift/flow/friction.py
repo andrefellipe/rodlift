@@ -20,6 +20,7 @@ import numpy as np
 
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._validate import require_number, require_numbers
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
 ]
 
 _ROUGH_LIMIT: Final = 0.05
+_LIMITS: Final = ("laminar_limit", "friction_geometry")
 _LN10: Final = math.log(10.0)
 _MAX_ITERATIONS = 100  # Colebrook converges in under 10 from the initial guess
 
@@ -131,13 +133,15 @@ def moody_friction_factor(
         number and the relative roughness on its hydraulic diameter, the value of
         :func:`annulus_friction_geometry`. Turbulent flow does not use it.
     """
+    if type(laminar_limit) is not float or type(friction_geometry) is not float:
+        require_numbers(_LIMITS, laminar_limit, friction_geometry)
     if not (math.isfinite(friction_geometry) and friction_geometry > 0.0):
         msg = "friction_geometry must be positive and finite"
         raise InvalidInputError(msg)
     laminar_constant = 4.0 * friction_geometry
     if type(reynolds) is float and type(relative_roughness) is float:  # fast path
         return _moody_scalar(reynolds, relative_roughness, laminar_limit, laminar_constant)
-    re, ed = as_array(reynolds), as_array(relative_roughness)
+    re, ed = as_array(reynolds, "reynolds"), as_array(relative_roughness, "relative_roughness")
     if re.ndim == 0 and ed.ndim == 0:
         return _moody_scalar(float(re), float(ed), laminar_limit, laminar_constant)
     _check_reynolds(re)
@@ -210,7 +214,9 @@ def smooth_pipe_fanning(reynolds: ArrayLike, *, laminar_limit: float = 2300.0) -
     but unlike the 2100 of :func:`moody_friction_factor`). Accepts a scalar or an array
     and returns a ``float`` for scalar input.
     """
-    re = as_array(reynolds)
+    if type(laminar_limit) is not float:
+        require_number("laminar_limit", laminar_limit, finite=False)
+    re = as_array(reynolds, "reynolds")
     if re.ndim == 0:
         r = float(re)
         if r <= 0:
@@ -380,7 +386,9 @@ def annulus_friction_geometry(
     >>> round(annulus_friction_geometry(0.875 / 2.441, 1.0), 2)
     10.89
     """
-    k, e = np.broadcast_arrays(as_array(diameter_ratio), as_array(eccentricity))
+    k, e = np.broadcast_arrays(
+        as_array(diameter_ratio, "diameter_ratio"), as_array(eccentricity, "eccentricity")
+    )
     if np.any(~((k >= 0.0) & (k < 1.0))):
         msg = "diameter_ratio must be at least 0 and less than 1"
         raise InvalidInputError(msg)

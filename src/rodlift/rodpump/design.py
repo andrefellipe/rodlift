@@ -191,7 +191,11 @@ def goodman_allowable_stress(
         msg = f"unknown method {method!r}; valid: {', '.join(_GOODMAN)}"
         raise InvalidInputError(msg)
     k, m = _GOODMAN[method]
-    s_min, t, sf = as_array(min_stress), as_array(tensile_strength), as_array(service_factor)
+    s_min, t, sf = (
+        as_array(min_stress, "min_stress"),
+        as_array(tensile_strength, "tensile_strength"),
+        as_array(service_factor, "service_factor"),
+    )
     if np.any(~(t > 0.0)) or np.any(~(sf > 0.0)):
         msg = "tensile_strength and service_factor must be positive"
         raise InvalidInputError(msg)
@@ -251,12 +255,15 @@ class RodStringLoading(Result):
 
 
 def _per_section(value: float | Sequence[float], n: int, name: str) -> list[float]:
-    if isinstance(value, Sequence):
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+        for v in value:
+            require_number(name, v, finite=False)
         items = [float(v) for v in value]
         if len(items) != n:
             msg = f"{name} needs one value per rod section ({n}), got {len(items)}"
             raise InvalidInputError(msg)
         return items
+    require_number(name, value, finite=False)
     return [float(value)] * n
 
 
@@ -526,7 +533,7 @@ def critical_pumping_speed(
     else:
         require_finite("constant", constant, positive=True)
         c = constant
-    s = as_array(stroke_length)
+    s = as_array(stroke_length, "stroke_length")
     if np.any(~(s > 0.0)):
         msg = "stroke_length must be positive"
         raise InvalidInputError(msg)
@@ -570,7 +577,7 @@ def reducer_rating_speed(torque_rating: ArrayLike) -> FloatOrArray:
         Nominal pumping speed of the rating, strokes/min (an array for an array of
         ratings).
     """
-    t = as_array(torque_rating) / _INLBF
+    t = as_array(torque_rating, "torque_rating") / _INLBF
     if np.any(~(t > 0.0)):
         msg = "torque_rating must be positive"
         raise InvalidInputError(msg)

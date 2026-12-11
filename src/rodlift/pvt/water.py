@@ -105,7 +105,7 @@ def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     float or ndarray
         Total dissolved solids, ppm by weight (mg of salt per kg of brine).
     """
-    return to_output(1.0e4 * _salt_percent(as_array(water_sg)))
+    return to_output(1.0e4 * _salt_percent(as_array(water_sg, "water_sg")))
 
 
 def _salt_percent(sg: FloatOrArray) -> FloatArray:
@@ -153,8 +153,8 @@ def water_gas_solubility(
     >>> water.water_gas_solubility(50e3, 350.0, 1.05)
     0.0
     """
-    p = as_array(units.pa_to_psi(pressure))
-    t = as_array(units.k_to_degf(temperature))
+    p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     rw_pure = interp2(p, t, _CM_P, _CM_T, _CM_RW)
     log_ratio = interp2(t, as_array(salinity_ppm(water_sg)), _SAL_T, _SAL_PPM, _SAL_LOGR)
     return units.scf_per_stb_to_m3_per_m3(_brine_solubility_field(rw_pure, log_ratio))
@@ -211,8 +211,10 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     >>> round(float(water.water_fvf(p, t)), 4)
     0.9895
     """
-    p = as_array(units.pa_to_psi(pressure))
-    return to_output(as_array(_fvf_field(p, as_array(units.k_to_degf(temperature)))))
+    p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
+    return to_output(
+        as_array(_fvf_field(p, as_array(units.k_to_degf(as_array(temperature, "temperature")))))
+    )
 
 
 def _fvf_field(p: FloatOrArray, t: FloatOrArray) -> FloatOrArray:
@@ -278,8 +280,8 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     >>> round(water.water_viscosity(350.0, 1.07) * 1e3, 3)
     0.471
     """
-    t = as_array(units.k_to_degf(temperature))
-    salt_pct = _salt_percent(as_array(water_sg))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
+    salt_pct = _salt_percent(as_array(water_sg, "water_sg"))
     return units.cp_to_pa_s(_viscosity_field(t, salt_pct))
 
 

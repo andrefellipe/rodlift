@@ -34,14 +34,20 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, replace
-from typing import Final, Literal, TypeAlias, overload
+from typing import Final, Literal, TypeAlias, get_args, overload
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
 from rodlift._report import collect, distinct, relay, report
 from rodlift._results import Result
-from rodlift._status import raise_for_status
-from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
+from rodlift._status import raise_for_status, require_status
+from rodlift._validate import (
+    check_pressure,
+    check_temperature,
+    require_count,
+    require_finite,
+    require_number,
+)
 from rodlift.exceptions import (
     ConvergenceWarning,
     Diagnostic,
@@ -144,6 +150,9 @@ class NodalResult(Result):
     last_rate: float = math.nan
     diagnostics: tuple[Diagnostic, ...] = ()
 
+    def __post_init__(self) -> None:
+        require_status(self, get_args(NodalStatus))
+
     @property
     def ok(self) -> bool:
         """Whether the curves meet: ``status`` is ``"ok"``."""
@@ -214,6 +223,8 @@ def tubing_outflow(
     14.36
     """
     require_finite("wellhead_pressure", wellhead_pressure, positive=True)
+    if segments is not None:
+        require_count("segments", segments)
     # Unit mistakes are reported once here. What the traverses report is not a warning of
     # the curve: it goes to a function that collects it (operating_point), if there is one.
     check_pressure("wellhead_pressure", wellhead_pressure)
@@ -487,6 +498,9 @@ class RodPumpOperatingPoint(Result):
     last_intake_pressure: float = math.nan
     diagnostics: tuple[Diagnostic, ...] = ()
 
+    def __post_init__(self) -> None:
+        require_status(self, get_args(OperatingPointStatus))
+
     @property
     def ok(self) -> bool:
         """Whether pump and reservoir balance in a normal pumping cycle: ``status`` is ``"ok"``."""
@@ -677,6 +691,9 @@ surface_temperature, damping_viscosity, points_per_cycle
         surface_temperature=surface_temperature,
         plunger=(plunger_clearance, plunger_length),
     )
+    if slippage_viscosity is not None:
+        require_number("slippage_viscosity", slippage_viscosity, finite=False)
+    require_number("tolerance", tolerance, finite=False)
     viscosity = damping_viscosity if slippage_viscosity is None else slippage_viscosity
 
     searched: list[Diagnostic] = []  # what the simulations of the search reported
@@ -819,6 +836,9 @@ def _checked_top_pressure(
     if (plunger[0] is None) != (plunger[1] is None):
         msg = "give both plunger_clearance and plunger_length, or neither"
         raise InvalidInputError(msg)
+    for name, value in zip(("plunger_clearance", "plunger_length"), plunger, strict=True):
+        if value is not None:
+            require_number(name, value, finite=False)
     p_top = inflow.reservoir_pressure - pressure_below_pump
     if p_top <= minimum_intake_pressure:
         msg = (

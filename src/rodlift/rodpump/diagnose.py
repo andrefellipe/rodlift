@@ -59,8 +59,8 @@ from numpy.typing import ArrayLike
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
 from rodlift._results import Result, read_only
-from rodlift._typing import FloatArray
-from rodlift._validate import require_count, require_finite
+from rodlift._typing import FloatArray, as_array
+from rodlift._validate import require_count, require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.model import RodString
 
@@ -365,8 +365,8 @@ def diagnose(
     The Getting started page of the documentation has a worked example that computes
     the pump card from a simulated surface card.
     """
-    y = np.asarray(surface_position, dtype=float)
-    load = np.asarray(surface_load, dtype=float)
+    y = as_array(surface_position, "surface_position")
+    load = as_array(surface_load, "surface_load")
     if y.ndim != 1 or y.shape != load.shape or y.size < 8:
         msg = "surface_position and surface_load must be 1-D arrays of equal length (>= 8)"
         raise InvalidInputError(msg)
@@ -386,6 +386,7 @@ def diagnose(
     ):
         if count is not None:
             require_count(name, count)
+    require_number("damping_factor", damping_factor, finite=False)
     if damping_coefficient is None:
         require_finite("damping_factor", damping_factor)
         c = math.pi * rods.sound_speed * damping_factor / (2.0 * rods.length)
@@ -421,7 +422,7 @@ def diagnose(
     total = f[1:] + static[1:, None]
     pump_position = -u[-1] - float(np.min(-u[-1]))
     pump_load = total[-1]
-    surface = (load.min() - shoulder, load.max() - shoulder)  # the top rod
+    surface = (float(np.min(load)) - shoulder, float(np.max(load)) - shoulder)  # the top rod
     depth, low, high, area, pressure = _envelope(grid, gauge, total, surface)
     dt_out = period / n
     return DiagnosticResult(
@@ -503,7 +504,10 @@ def estimate_damping(
     Getting started page of the documentation for a worked example of that function.
     """
     require_finite("hydraulic_power", hydraulic_power, positive=True)
-    y = np.asarray(surface_position, dtype=float)
+    require_number("tolerance", tolerance, finite=False)
+    max_iterations = require_count("max_iterations", max_iterations, minimum=0)
+    y = as_array(surface_position, "surface_position")
+    surface_load = as_array(surface_load, "surface_load")
 
     def power(c: float) -> float:
         return diagnose(

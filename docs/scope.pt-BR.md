@@ -840,6 +840,12 @@ mostra, método por método, como cada um foi conferido.
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem
   `SimulationWarning`.
+- **Um número é um número.** Onde uma função recebe um número, ela recebe um `int`, um
+  `float`, um inteiro ou um float do NumPy, ou um array ou uma lista deles. Texto (mesmo
+  `"8e6"`), `None`, um booleano, um número complexo e um masked array levantam
+  `InvalidInputError`, cuja mensagem nomeia o argumento. Um valor ausente é NaN: passe
+  um masked array como `values.filled(np.nan)`. Uma contagem (`segments`,
+  `max_iterations`, `points_per_cycle`, `cycles`) é um inteiro, e `20.0` é recusado.
 
 ## Trabalhando com os resultados
 
@@ -910,6 +916,9 @@ tem
 - `ok`, verdadeiro quando o status é `"ok"`;
 - `raise_for_status()`, que levanta `StatusError` quando não é, para o código que prefere
   uma exceção: `pressure_traverse(...).raise_for_status()`.
+
+Um resultado feito à mão ou com `dataclasses.replace` só aceita um status do seu tipo:
+outro levanta `InvalidInputError`.
 
 Um valor que não tem significado com um status é NaN, para que não seja tomado por um
 resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:

@@ -10,7 +10,7 @@ import numpy as np
 from rodlift._deprecate import deprecated
 from rodlift._report import collect
 from rodlift._typing import FloatArray, FloatOrArray, as_array
-from rodlift._validate import require_finite, require_fraction
+from rodlift._validate import require_finite, require_fraction, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
@@ -76,6 +76,7 @@ def liquid_compressibility(
         Isothermal compressibility of the liquid at ``pressure`` and ``temperature``,
         1/Pa (an oil compressibility below zero is taken as zero).
     """
+    require_number("water_compressibility", water_compressibility, finite=False)
     props = fluid.properties(pressure, temperature)
     co = _f(
         _oil.oil_compressibility(
@@ -220,6 +221,7 @@ def pump_fluid(
     >>> round(admitted.gor, 1)
     11.3
     """
+    require_number("gas_separation_efficiency", gas_separation_efficiency, finite=False)
     if not 0.0 <= gas_separation_efficiency <= 1.0:
         msg = "gas_separation_efficiency must be in [0, 1]"
         raise InvalidInputError(msg)

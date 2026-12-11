@@ -734,9 +734,15 @@ def test_liquid_of_one_state_does_not_go_through_the_arrays(
     )
 
 
-@pytest.mark.parametrize("value", [0.0, 1.0, 0.5, 0, 1, True, [0.0, 0.5, 1.0], np.asarray(0.3)])
+@pytest.mark.parametrize("value", [0.0, 1.0, 0.5, 0, 1, [0.0, 0.5, 1.0], np.asarray(0.3)])
 def test_a_fraction_is_within_zero_and_one(value: Any) -> None:
     _validate.require_fraction("water_fraction", value)
+
+
+@pytest.mark.parametrize("value", [True, np.True_, [0.5, True], "0.3", None, 0.3j])
+def test_a_fraction_is_a_number(value: Any) -> None:
+    with pytest.raises(InvalidInputError, match="water_fraction must be a number"):
+        _validate.require_fraction("water_fraction", value)
 
 
 @pytest.mark.parametrize(

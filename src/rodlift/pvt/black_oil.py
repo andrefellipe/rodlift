@@ -52,7 +52,15 @@ from rodlift._interp import interp1, interp1_slope
 from rodlift._methods import resolve
 from rodlift._report import collect, report
 from rodlift._results import Result, frozen
-from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
+from rodlift._typing import (
+    ArrayLike,
+    FloatArray,
+    FloatOrArray,
+    ValueT_co,
+    as_array,
+    is_one_number,
+    to_output,
+)
 from rodlift._validate import (
     _P_MAX,
     _P_MIN,
@@ -239,6 +247,9 @@ class PVTTable:
     bubble_point: float
 
     def __post_init__(self) -> None:
+        for name in ("pressure", "rs", "bo"):
+            for value in getattr(self, name):
+                require_number(f"PVTTable.{name}", value, finite=False)
         n = len(self.pressure)
         if n < 2 or len(self.rs) != n or len(self.bo) != n:
             msg = "PVTTable needs at least two points and equal-length columns"
@@ -492,6 +503,8 @@ class BlackOil:
         require_number("gas_sg", self.gas_sg, positive=True)
         require_number("water_sg", self.water_sg, positive=True)
         require_number("gor", self.gor)
+        for name in ("water_cut", "y_n2", "y_co2", "y_h2s"):
+            require_number(name, getattr(self, name), finite=False)
         impurities = (self.y_n2, self.y_co2, self.y_h2s)
         if (
             not all(math.isfinite(y) and 0.0 <= y < 1.0 for y in impurities)
@@ -545,7 +558,7 @@ class BlackOil:
                 )
             raise InvalidInputError(msg)
         if self.viscosity_reference is not None:
-            _oil._check_reference_points(self.viscosity_reference)
+            _oil._check_reference_points("viscosity_reference", self.viscosity_reference)
             if method == "astm_d341":
                 _oil._check_astm_points(
                     self.viscosity_reference, self.api, self.viscosity_reference_kinematic
@@ -631,7 +644,7 @@ class BlackOil:
         >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
         16.855
         """
-        t = as_array(temperature)
+        t = as_array(temperature, "temperature")
         if self.pvt_table is not None:
             return to_output(np.full(t.shape, self.pvt_table.bubble_point))
         if self.gor <= 0.0:
@@ -1155,13 +1168,15 @@ class BlackOil:
         >>> round(float(props.z[1]), 4)
         0.8817
         """
-        if isinstance(pressure, (float, int)) and isinstance(temperature, (float, int)):
+        if is_one_number(pressure) and is_one_number(temperature):
             single = self._single_state(pressure, temperature)
             if single is not None:
                 return single
         check_pressure("pressure", pressure)
         check_temperature("temperature", temperature)
-        p, t = np.broadcast_arrays(as_array(pressure), as_array(temperature))
+        p, t = np.broadcast_arrays(
+            as_array(pressure, "pressure"), as_array(temperature, "temperature")
+        )
         if np.any(p <= 0.0) or np.any(t <= 0.0):
             msg = "pressure (Pa, absolute) and temperature (K) must be positive"
             raise InvalidInputError(msg)

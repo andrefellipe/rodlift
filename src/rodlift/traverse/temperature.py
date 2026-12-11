@@ -15,7 +15,9 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import KW_ONLY, dataclass, field
-from typing import Literal, TypeAlias
+from typing import Literal, TypeAlias, TypeGuard, cast
+
+import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_after, keyword_only_fields
@@ -28,6 +30,14 @@ __all__ = ["TemperatureModel", "TemperatureProfile", "shiu_beggs_relaxation_dist
 TemperatureModel: TypeAlias = Literal["linear", "shiu_beggs"]
 """``"linear"``: fluid at the surrounding (geothermal) temperature; ``"shiu_beggs"``:
 Ramey-type transient profile with Shiu & Beggs' relaxation distance."""
+
+
+def _several(value: object) -> TypeGuard[Iterable[float]]:
+    """Whether a relaxation distance is given as several values, one for each section.
+
+    Text and a masked array are not: they are refused as one value would be.
+    """
+    return isinstance(value, Iterable) and not isinstance(value, (str, bytes, np.ma.MaskedArray))
 
 
 @keyword_only_after(
@@ -215,9 +225,11 @@ class TemperatureProfile:
         relaxation = self.relaxation_distance
         if relaxation is None:
             return
-        if not isinstance(relaxation, Iterable):
+        if not _several(relaxation):
             require_finite("relaxation_distance", relaxation, positive=True)
             return
+        for a in relaxation:
+            require_number("relaxation_distance", a, finite=False)
         distances = tuple(float(a) for a in relaxation)
         object.__setattr__(self, "relaxation_distance", distances)
         if len(distances) != count:
@@ -278,14 +290,15 @@ class TemperatureProfile:
             outlet_temperature=outlet_temperature,
             length=pipe.length,
             rise=pipe.rise,
-            relaxation_distance=tuple(relaxation_distance)
-            if isinstance(relaxation_distance, Iterable)
-            else relaxation_distance,
+            # The profile makes a tuple of several values, and refuses text.
+            relaxation_distance=cast("float | tuple[float, ...] | None", relaxation_distance),
             sections=tuple((s.length, s.rise) for s in pipe.sections),
         )
 
     def _temperatures(self, distance: float) -> tuple[float, float]:
         """Surrounding and fluid temperatures at ``distance`` m from the inlet, K."""
+        if type(distance) is not float:
+            require_number("distance", distance, finite=False)
         sections = self.sections or ((self.length, self.rise),)
         net = sum(rise for _, rise in sections)
         travelled = sum(abs(rise) for _, rise in sections)
