@@ -133,7 +133,11 @@ válvulas antes que a válvula de pé abra: a bomba só admite fluido ao longo d
 *efetivo*. Se o fluido pode ser comprimido e expandido ao longo de todo o curso sem
 alcançar nenhuma das duas pressões, nenhuma válvula abre: a bomba está bloqueada por gás
 (`"not_pumping"`). A vazão de líquido do resultado é o líquido do fluido que entra pela
-válvula de pé em um ciclo, dividido pelo período.
+válvula de pé em um ciclo, dividido pelo período, e o curso efetivo é esse fluido
+como um comprimento da câmara na pressão de sucção. Em alguns poços rápidos o
+pistão sobe, volta um pouco e sobe de novo dentro de um curso da haste polida, e a
+bomba admite fluido a cada subida: o curso efetivo pode então passar o curso do
+pistão, em alguns por cento.
 
 ### A carga de fluido no tempo
 

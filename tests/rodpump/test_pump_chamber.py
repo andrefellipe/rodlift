@@ -128,9 +128,18 @@ class Trace:
 
     def rises(self, points: int) -> float:
         """All the rises of the plunger in the last cycle, added, m (its falls left out)."""
+        return math.fsum(self.each_rise(points))
+
+    def each_rise(self, points: int) -> list[float]:
+        """Each rise of the plunger in the last cycle, from where it turns up to where it
+        turns down, m."""
         start = self.spacing[-points - 1] if len(self.spacing) > points else self.rest
         travel = np.diff(np.asarray([start, *self.spacing[-points:]]))
-        return float(np.sum(travel[travel > 0.0]))
+        up = travel > 0.0
+        # A rise is a run of steps up; it ends at the first step that is not.
+        first = np.flatnonzero(up & ~np.concatenate([[False], up[:-1]]))
+        last = np.flatnonzero(up & ~np.concatenate([up[1:], [False]]))
+        return [float(np.sum(travel[i : j + 1])) for i, j in zip(first, last, strict=True)]
 
 
 def recording(monkeypatch: pytest.MonkeyPatch) -> Trace:
@@ -510,7 +519,7 @@ def test_free_gas_shortens_the_effective_stroke() -> None:
     separation=st.floats(0.0, 0.9),
     anchored=st.booleans(),
 )
-def test_strokes_rate_and_status_agree_for_any_fluid_and_pump(
+def test_strokes_rate_and_status_agree_for_any_fluid_and_pump_at_8_strokes_a_minute(
     gor: float,
     water_cut: float,
     intake: float,
@@ -519,6 +528,14 @@ def test_strokes_rate_and_status_agree_for_any_fluid_and_pump(
     separation: float,
     anchored: bool,
 ) -> None:
+    """In the well of the tests, at 8 strokes/min, whatever the fluid and the pump.
+
+    There the effective stroke is a part of the stroke. In a fast well the plunger can
+    rise more than once in a cycle and take in more than its stroke
+    (test_a_plunger_that_rises_twice_in_a_cycle_takes_in_more_than_its_stroke): the
+    bound of any well is all the rises of the plunger, added
+    (test_a_pump_takes_in_no_more_than_its_plunger_rises_in_any_well).
+    """
     fluid = BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=water_cut)
     pump = Pump(
         plunger_diameter=1.75 * IN, dead_space=dead_space, gas_separation_efficiency=separation
@@ -529,26 +546,168 @@ def test_strokes_rate_and_status_agree_for_any_fluid_and_pump(
     )  # fmt: skip
     assume(result.status != "pump_tagging")
     assert result.status in ("ok", "not_pumping")
-    # The pump takes in fluid over part of its stroke, or over none of it.
+    # In this well the pump takes in fluid over part of its stroke, or over none of it.
     assert 0.0 <= result.effective_pump_stroke <= result.pump_stroke * (1.0 + 1e-12)
     assert (result.effective_pump_stroke > 0.0) == (result.status == "ok")
     assert (result.liquid_rate > 0.0) == (result.status == "ok")
-    # The liquid delivered is the stock-tank liquid of that volume of the fluid admitted
-    # after separation, at the intake.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RodliftWarning)
-        admitted = pump_fluid(fluid, intake, TEMPERATURE, gas_separation_efficiency=separation)
-        at_intake = _chamber_volume(
-            admitted, np.array([intake]), TEMPERATURE, WATER_COMPRESSIBILITY
-        )[0]
-    taken_in = result.effective_pump_stroke * pump.area / MOTION.period
-    assert result.liquid_rate == pytest.approx(taken_in / at_intake, rel=1e-9, abs=1e-18)
-    assert result.pump_displacement == pytest.approx(
-        result.pump_stroke * pump.area / MOTION.period, rel=1e-12
-    )
+    _assert_rate_and_displacement(result, fluid, pump, MOTION, intake, TEMPERATURE)
     # The chamber pressure stays between the intake and the discharge pressure.
     assert float(np.ptp(result.pump_load)) <= (discharge - intake) * pump.area * (1.0 + 1e-9)
     assert np.all(np.isfinite(result.surface_load))
+
+
+def _assert_rate_and_displacement(
+    result: RodPumpResult,
+    fluid: BlackOil,
+    pump: Pump,
+    motion: SurfaceMotion,
+    intake: float,
+    temperature: float,
+) -> None:
+    """The liquid delivered and the displacement are what the two strokes say.
+
+    The liquid is the stock-tank liquid of the fluid taken in after separation, the
+    effective stroke at the intake; the displacement is the volume that the stroke sweeps.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        admitted = pump_fluid(
+            fluid, intake, temperature, gas_separation_efficiency=pump.gas_separation_efficiency
+        )
+        at_intake = _chamber_volume(
+            admitted, np.array([intake]), temperature, WATER_COMPRESSIBILITY
+        )[0]
+    taken_in = result.effective_pump_stroke * pump.area / motion.period
+    assert result.liquid_rate == pytest.approx(taken_in / at_intake, rel=1e-9, abs=1e-18)
+    assert result.pump_displacement == pytest.approx(
+        result.pump_stroke * pump.area / motion.period, rel=1e-12
+    )
+
+
+# Wells of two rod sections, 500 to 2,500 m deep, at up to 20 strokes/min: in about three
+# runs of ten the plunger rises more than once in a cycle, by more than a millimetre (593
+# of 2,000 drawn so), and in about one of a hundred it takes in more than its stroke.
+@settings(max_examples=40, deadline=None)
+@given(
+    depth=st.floats(500.0, 2500.0),
+    upper=st.floats(0.3, 0.7),
+    stroke_length=st.floats(1.0, 5.0),
+    strokes_per_minute=st.floats(5.0, 20.0),
+    plunger=st.floats(1.25, 2.25),
+    dead_space=st.floats(0.1, 1.5),
+    gor=st.one_of(st.just(0.0), st.floats(5.0, 200.0)),
+    water_cut=st.floats(0.0, 1.0),
+    intake=st.floats(4.0e5, 1.5e7),
+    lift=st.floats(5.0e5, 1.2e7),
+    anchored=st.booleans(),
+)
+def test_a_pump_takes_in_no_more_than_its_plunger_rises_in_any_well(
+    depth: float,
+    upper: float,
+    stroke_length: float,
+    strokes_per_minute: float,
+    plunger: float,
+    dead_space: float,
+    gor: float,
+    water_cut: float,
+    intake: float,
+    lift: float,
+    anchored: bool,
+) -> None:
+    """What a pump takes in is never more than all the rises of its plunger, added.
+
+    Not its stroke: a plunger that rises more than once in a cycle takes in fluid on each
+    rise (test_a_plunger_that_rises_twice_in_a_cycle_takes_in_more_than_its_stroke).
+    """
+    rods = RodString(
+        (
+            RodSection(length=upper * depth, diameter=0.875 * IN),
+            RodSection(length=(1.0 - upper) * depth, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
+    pump = Pump(plunger_diameter=plunger * IN, dead_space=dead_space)
+    motion = SurfaceMotion(stroke_length=stroke_length, strokes_per_minute=strokes_per_minute)
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=water_cut)
+    with pytest.MonkeyPatch.context() as patch:
+        trace = recording(patch)
+        result = run(
+            rods=rods, tubing=ANCHORED if anchored else FREE, pump=pump, motion=motion,
+            fluid=fluid, intake_pressure=intake, discharge_pressure=intake + lift,
+            points_per_cycle=None, cycles=4,
+        )  # fmt: skip
+    assume(result.status != "pump_tagging")
+    assert result.status in ("ok", "not_pumping")
+    points = result.pump_position.size
+    assert 0.0 <= result.effective_pump_stroke <= trace.rises(points) * (1.0 + 1e-12)
+    assert (result.effective_pump_stroke > 0.0) == (result.status == "ok")
+    _assert_rate_and_displacement(result, fluid, pump, motion, intake, TEMPERATURE)
+
+
+# A well of the review of 0.7.0 (issue #277), one of 5 in 4,800 random wells whose plunger
+# rises more than once in a cycle, with its values rounded: 1,781 m, 17 strokes/min, water.
+FAST_WELL: dict[str, Any] = {
+    "rods": RodString(
+        (
+            RodSection(length=1238.472, diameter=1.0 * IN),
+            RodSection(length=37.438, diameter=0.875 * IN),
+            RodSection(length=505.238, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    ),
+    "tubing": Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN),
+    "pump": Pump(plunger_diameter=1.4819 * IN, dead_space=0.3078),
+    "motion": SurfaceMotion(stroke_length=2.2882, strokes_per_minute=17.001),
+    "fluid": BlackOil(api=35.0, gas_sg=0.7, gor=0.0, water_cut=1.0),
+    "intake_pressure": 14295700.0,
+    "wellhead_pressure": 2353981.0,
+    "pump_temperature": 301.7704,
+    "surface_temperature": 295.5087,
+    "damping_viscosity": 0.001544319,
+    "discharge_pressure": 19875200.0,
+}
+
+
+@pytest.mark.parametrize(
+    ("more", "points"),
+    [({}, 706), ({"points_per_cycle": 2 * 706}, 2 * 706), ({"cycles": 60}, 706)],
+    ids=["default", "twice the points", "60 cycles"],
+)
+def test_a_plunger_that_rises_twice_in_a_cycle_takes_in_more_than_its_stroke(
+    more: dict[str, Any], points: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A volumetric efficiency of 103 %, in the cycle that repeats, with the status "ok".
+
+    The plunger rises over its stroke less 7 mm, falls back and rises again by 87 mm in
+    each stroke of the polished rod, and with ideal valves the pump takes in fluid on both
+    rises: 1.030 times its stroke, and 1.030 times the liquid of its displacement, which
+    is the volume that the stroke sweeps. The same at twice the points and after 60
+    cycles, and with no warning, since the suite makes warnings errors.
+    """
+    trace = recording(monkeypatch)
+    well = dict(FAST_WELL)
+    result = simulate(
+        well.pop("rods"), well.pop("tubing"), well.pop("pump"), well.pop("motion"),
+        well.pop("fluid"), **well, **more,
+    )  # fmt: skip
+    assert result.status == "ok"
+    assert result.pump_position.size == points
+    rises = [rise for rise in trace.each_rise(points) if rise > 1e-3]  # and three below 0.2 mm
+    assert rises == pytest.approx([2.4109, 0.0870], abs=5e-4)
+    assert result.pump_stroke - rises[0] == pytest.approx(0.0072, abs=3e-4)
+    efficiency = result.effective_pump_stroke / result.pump_stroke
+    assert efficiency == pytest.approx(1.0301, abs=1e-4)
+    assert result.effective_pump_stroke <= trace.rises(points) * (1.0 + 1e-12)
+    _assert_rate_and_displacement(
+        result, FAST_WELL["fluid"], FAST_WELL["pump"], FAST_WELL["motion"],
+        FAST_WELL["intake_pressure"], FAST_WELL["pump_temperature"],
+    )  # fmt: skip
+    # The liquid rate over the liquid of the displacement is the same ratio.
+    liquid_displaced = result.liquid_rate / efficiency
+    assert surface_liquid_rate(
+        FAST_WELL["fluid"], FAST_WELL["intake_pressure"], FAST_WELL["pump_temperature"],
+        result.pump_displacement,
+    ) == pytest.approx(liquid_displaced, rel=1e-9)  # fmt: skip
 
 
 # --------------------------------------------------------------------------- #
@@ -1293,8 +1452,8 @@ def test_plunger_that_reaches_the_standing_valve_in_the_periodic_cycle(
     own = (result.pump_stroke, result.effective_pump_stroke)
     assert all(math.isnan(value) for value in (*own, result.pump_displacement, result.liquid_rate))
     # With no fluid left between its valves, the simulated pump takes in over its whole
-    # stroke: the two are equal in the cycle that repeats, and the run ends within a
-    # tolerance of it.
+    # stroke where its plunger rises once in a cycle, as here: the two are equal in the
+    # cycle that repeats, and the run ends within a tolerance of it.
     assert result.respaced_effective_pump_stroke == pytest.approx(
         result.respaced_pump_stroke, rel=TOL
     )
@@ -1412,14 +1571,14 @@ def test_cycle_that_does_not_repeat_can_take_in_more_than_its_stroke(
     no room between its valves is empty when it turns, and it takes in fluid from the
     first millimetre that its plunger rises.
 
-    In a cycle that repeats, the period holds what one upstroke takes in, wherever it is
-    cut. In a cycle that does not, the plunger turns lower or higher, sooner or later
-    than it did a period before, and the period can hold the start of the next upstroke
-    besides the whole of its own, or an upstroke that starts below the lowest point of
-    the period (where the plunger is when the period starts is not a point of it). The
-    pump then takes in more fluid than its stroke sweeps: 9.2 mm and 0.9 mm more in
-    these two runs (issue #214). Never more than its plunger rises in the period, all
-    the rises added.
+    In a cycle that repeats, the period holds what the rises of the plunger in a cycle
+    take in, wherever it is cut. In a cycle that does not, the plunger turns lower or
+    higher, sooner or later than it did a period before, and the period can hold the
+    start of the next upstroke besides the whole of its own, or an upstroke that starts
+    below the lowest point of the period (where the plunger is when the period starts is
+    not a point of it). The pump then takes in more fluid than its stroke sweeps: 9.2 mm
+    and 0.9 mm more in these two runs (issue #214). Never more than its plunger rises in
+    the period, all the rises added.
     """
     result, trace = _started(
         monkeypatch,
