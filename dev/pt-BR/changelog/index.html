@@ -2607,6 +2607,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2647,7 +2658,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#documentation" class="md-nav__link">
+  <a href="#documentation_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Documentation
@@ -2791,6 +2802,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2831,7 +2853,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#documentation" class="md-nav__link">
+  <a href="#documentation_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Documentation
@@ -3148,6 +3170,21 @@
   of a tapered string was 0.2 and 0.7 points low and that of sinker bars 13.5 % where
   the simulated card gives 9.0 %; they now differ by 0.03 and 0.10 points.</li>
 </ul>
+<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The effective stroke is what the pump takes in, and it can pass the stroke</strong> (#277).
+  The documentation said that <code>effective_pump_stroke</code> is a part of <code>pump_stroke</code> in a
+  cycle that repeats. In some fast wells the plunger rises, falls back and rises again
+  within one stroke of the polished rod, and the pump takes in fluid on each rise. The
+  effective stroke is then above the stroke, with the status <code>"ok"</code>, and <code>liquid_rate</code> is
+  above the liquid of <code>pump_displacement</code> in the same ratio: a volumetric efficiency above
+  100 %. In 4,800 random wells this happened in 5, all at 14.7 to 18.3 strokes/min, by up
+  to 4.3 %. The numbers do not change: <code>pump_displacement</code> stays the volume that the
+  stroke sweeps, and what a pump takes in stays bounded by all the rises of its plunger,
+  added. The docstrings of <code>RodPumpResult</code>, <em>Verification</em> and the theory of the rod pump
+  now say so, and the tests hold that bound in wells of 500 to 2,500 m at up to 20
+  strokes/min, and one of the five wells.</li>
+</ul>
 <h2 id="070-2026-12-10"><a href="https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0">0.7.0</a> - 2026-12-10<a class="headerlink" href="#070-2026-12-10" title="Permanent link">&para;</a></h2>
 <p>Theory, figures and public validation. Five theory pages, in English and Portuguese,
 state the equations that the library computes, and the guides draw their figures from
@@ -3318,7 +3355,7 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   paper could not be read; the equation is as two later papers reproduce it. Values
   that existed move by 1 × 10⁻¹² of themselves at most.</li>
 </ul>
-<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_1">Documentation<a class="headerlink" href="#documentation_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>API reference: a page for each module, tables of contents, and citations that are
   links</strong> (#95, #156). <code>rodlift.rodpump</code> was one page with eleven modules and a hundred
@@ -5043,7 +5080,7 @@ rejects them; code that ignores <code>status</code> should start checking it.</p
 <li><code>min_effective_load</code> on <code>RodPumpResult</code> and <code>DiagnosticResult</code>: the minimum effective
   load along the string, used by the compression check.</li>
 </ul>
-<h3 id="documentation_1">Documentation<a class="headerlink" href="#documentation_1" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_2">Documentation<a class="headerlink" href="#documentation_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Reference implementation:</strong> the README and the docs no longer call it "independent".
   It is a separately maintained, non-public implementation of the same equations, and the
@@ -5163,7 +5200,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
 <li><code>shiu_beggs_relaxation_distance</code>: all arguments after <code>mass_rate</code> are now
   keyword-only; passing them by position warns.</li>
 </ul>
-<h3 id="documentation_2">Documentation<a class="headerlink" href="#documentation_2" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_3">Documentation<a class="headerlink" href="#documentation_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Versions:</strong> the documentation site now keeps one copy per release, with a version
   selector in the header: <code>latest</code> is the newest release and <code>dev</code> follows the <code>main</code>

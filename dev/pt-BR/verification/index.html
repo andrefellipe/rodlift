@@ -4622,26 +4622,42 @@ documentation. Notable cases:</p>
   The rate and the stroke of the pump as it is spaced are then NaN, and those of the
   simulated pump are reported as <code>respaced_liquid_rate</code> and <code>respaced_pump_stroke</code>. Only the last cycle is judged: a run starts from rest, and its
   first cycles can reach lower than the periodic cycle does.</li>
-<li><strong>Strokes of a cycle that does not repeat</strong>: <code>pump_stroke</code> is the range of the plunger
-  positions in the last cycle, a period of the polished rod from one bottom of its
-  stroke to the next, and <code>effective_pump_stroke</code> and the liquid rate are the fluid
-  that came in during that period. In the cycle that repeats, the period holds what one
-  upstroke takes in, wherever it is cut, and the effective stroke is a part of the
-  stroke: all of it for the pump that is simulated in place of a tagging pump, which
-  has no fluid left between its valves. A run ends within a tolerance of that cycle,
-  or after the <code>cycles</code> asked for. Its plunger then turns lower or higher, sooner or
-  later than a period before, and a plunger with nothing under it takes in fluid from
-  the first millimetre that it rises: the period can hold the first fluid of the next
-  upstroke besides that of its own, and <code>respaced_effective_pump_stroke</code> is then above
-  <code>respaced_pump_stroke</code>. In the well of the tests (1,500 m, a 2.5 m stroke), with a
-  gas-oil ratio of 5 to 20 m³/m³ and 0.4 to 0.7 MPa at the intake, that happened in
-  110 of 7,510 tagging runs of one to six cycles from rest, by up to 11 mm, and in 35
-  of 2,442 tagging runs that ended by themselves, by 0.14 mm at most, a difference
-  that goes away as the run goes on. With up to 200 m³/m³ and up to 6 MPa it happened
-  in 7 of 6,973 tagging runs of one to six cycles and in none of 1,179 that ended by
-  themselves. It did not happen with no gas (1,647 tagging runs), nor in a pump that
-  does not tag (32,896 runs). What a pump takes in is never more than its plunger
-  rises in the period, all the rises added, which the tests hold for any run.</li>
+<li><strong>Strokes of a period</strong>: <code>pump_stroke</code> is the range of the plunger positions in the
+  last cycle, a period of the polished rod from one bottom of its stroke to the next, and
+  <code>effective_pump_stroke</code> and the liquid rate are the fluid that came in during that
+  period. What a pump takes in is never more than its plunger rises in the period, all
+  the rises added, which the tests hold for any run: of the well of the tests, and of
+  wells of 500 to 2,500 m at 5 to 20 strokes/min. Where the plunger rises once in a cycle
+  that repeats, the period holds what that rise takes in, wherever it is cut, and the
+  effective stroke is a part of the stroke: all of it for the pump that is simulated in
+  place of a tagging pump, which has no fluid left between its valves.</li>
+<li><strong>A plunger that rises more than once in a cycle</strong>: in some fast wells the plunger
+  rises, falls back and rises again within one stroke of the polished rod, and with ideal
+  valves the pump takes in fluid on each rise. The effective stroke is then above the
+  stroke in the cycle that repeats, and the liquid rate above the liquid of
+  <code>pump_displacement</code> in the same ratio: a volumetric efficiency above 100 %, with the
+  status <code>"ok"</code> and no warning of it. <code>pump_displacement</code> stays the volume that the stroke
+  sweeps, the usual displacement of a pump. In 4,800 random wells of 200 to 4,000 m, at 2
+  to 20 strokes/min and with strokes of 0.6 to 5 m (3,563 of them <code>"ok"</code>), this happened
+  in 5, all at 14.7 to 18.3 strokes/min and with no free gas at the pump (two of them
+  with the warning of a polished-rod load below zero, the other three with none). Each
+  plunger rose over the stroke and a second time by 56 to 251 mm, four of them by a few
+  millimetres more besides, and the effective stroke was 1.00002 to 1.043 times the
+  stroke, the same after 300 cycles. One of these wells is in the tests, at 1.030 times
+  its stroke.</li>
+<li><strong>Strokes of a cycle that does not repeat</strong>: a run ends within a tolerance of the cycle
+  that repeats, or after the <code>cycles</code> asked for. Its plunger then turns lower or higher,
+  sooner or later than a period before, and a plunger with nothing under it takes in
+  fluid from the first millimetre that it rises: the period can hold the first fluid of
+  the next upstroke besides that of its own, and <code>respaced_effective_pump_stroke</code> is then
+  above <code>respaced_pump_stroke</code>. In the well of the tests (1,500 m, a 2.5 m stroke), with
+  a gas-oil ratio of 5 to 20 m³/m³ and 0.4 to 0.7 MPa at the intake, that happened in
+  110 of 7,510 tagging runs of one to six cycles from rest, by up to 11 mm, and in 35 of
+  2,442 tagging runs that ended by themselves, by 0.14 mm at most, a difference that goes
+  away as the run goes on. With up to 200 m³/m³ and up to 6 MPa it happened in 7 of 6,973
+  tagging runs of one to six cycles and in none of 1,179 that ended by themselves. It did
+  not happen with no gas (1,647 tagging runs), nor in a pump of that well that does not
+  tag (32,896 runs).</li>
 <li><strong>Loads</strong> are counted from atmospheric pressure: the fluid pressure on the lower end
   of the rods, on the shoulders at the changes of rod diameter and on the polished rod
   is gauge, which is what a load cell at the surface reads.</li>
