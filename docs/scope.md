@@ -898,6 +898,9 @@ each one has been checked.
   the pipe (m) that returns the temperature of the fluid there (K):
   `pressure_traverse(..., temperature_profile=f)` in place of the two temperatures. A
   measured log, interpolated, is one; a `TemperatureProfile` built by hand is another.
+  A `TemperatureProfile` gives the temperature on the pipe only, from 0 to its length,
+  at one distance or at an array of them; a distance off the pipe raises
+  `InvalidInputError`.
 - **The fluid is a `BlackOil`.** A fluid model of your own is not an extension point of
   1.0: a table of laboratory data goes in through `PVTTable`.
 

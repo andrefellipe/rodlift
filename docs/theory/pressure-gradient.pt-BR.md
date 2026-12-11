@@ -274,7 +274,9 @@ erro, e o diz com um aviso; o status é `"not_converged"` e `pressure_error` é 
 5.643 perfis de pressão aleatórios com passos escolhidos, com todas as correlações, o
 máximo foi de 11.654 avaliações.
 
-`segments=n` pede segmentos iguais, para nós em posições fixas.
+`segments=n` pede segmentos iguais, para nós em posições fixas: exatamente `n`, ao
+menos um em cada seção do tubo, o restante repartido entre as seções na proporção dos
+seus comprimentos (pelos maiores restos), e iguais dentro de uma seção.
 
 ### Onde um perfil de pressão para
 

@@ -27,8 +27,9 @@ References
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import KW_ONLY, dataclass, field, replace
+from fractions import Fraction
 from typing import Any, Final, Literal, TypeAlias, get_args
 
 import numpy as np
@@ -307,13 +308,55 @@ _Segment: TypeAlias = tuple[float, float, float, float, PipeSection]
 """(start distance, start elevation, end distance, end elevation, section)."""
 
 
-def _segments(pipe: Pipe, segments: int) -> list[_Segment]:
-    """Segments in inlet-to-outlet order; ``segments`` is distributed by length."""
-    total = pipe.length
+def _segment_counts(lengths: Sequence[float], segments: int) -> list[int]:
+    """How many of ``segments`` equal segments each section of these lengths gets.
+
+    Exactly ``segments`` in all, at least one in each section, and the rest in
+    proportion to the lengths by the largest remainders (Hamilton's method): a section
+    whose share is below one gets one, and the others share what is left, until every
+    share is one or more. The shares are exact fractions, so that a longer section never
+    gets fewer segments than a shorter one; between sections of the same length the one
+    nearer the inlet comes first. ``segments`` is at least the number of sections.
+    """
+    exact = [Fraction(length) for length in lengths]
+    small: set[int] = set()  # the sections given one segment
+    while True:
+        # Never empty: the shares add up to ``seats``, at least the sections left.
+        rest = [i for i in range(len(exact)) if i not in small]
+        seats = segments - len(small)
+        total = sum(exact[i] for i in rest)
+        share = {i: seats * exact[i] / total for i in rest}
+        below = {i for i in rest if share[i] < 1}
+        if not below:
+            break
+        small |= below
+    counts = [1] * len(exact)
+    for i in rest:
+        counts[i] = math.floor(share[i])
+    left = seats - sum(counts[i] for i in rest)
+    for i in sorted(rest, key=lambda i: (counts[i] - share[i], i))[:left]:
+        counts[i] += 1
+    return counts
+
+
+def _check_segments(segments: int, pipe: Pipe) -> None:
+    """Refuse a count of segments that is not an integer, or below one for each section."""
+    require_count("segments", segments)
+    if segments < len(pipe.sections):
+        msg = (
+            f"segments must be at least the number of sections of the pipe, "
+            f"{len(pipe.sections)}, for one segment in each; got {segments!r}"
+        )
+        raise InvalidInputError(msg)
+
+
+def _segments(pipe: Pipe, segments: int | None) -> list[_Segment]:
+    """Segments in inlet-to-outlet order, ``segments`` of them or the sections with None."""
+    lengths = [sec.length for sec in pipe.sections]
+    counts = [1] * len(lengths) if segments is None else _segment_counts(lengths, segments)
     out: list[_Segment] = []
     s = z = 0.0
-    for sec in pipe.sections:
-        n = max(1, round(segments * sec.length / total))
+    for sec, n in zip(pipe.sections, counts, strict=True):
         out.extend(
             (
                 s + sec.length * k / n,
@@ -1260,9 +1303,11 @@ def pressure_traverse(
         ``f(state) -> GradientResult`` of your own (see
         :func:`rodlift.flow.register_correlation`).
     segments
-        Number of equal segments (distributed over the sections by length). Default:
-        ``None``, the traverse chooses its steps from ``error_tolerance``, which is
-        the better choice unless the nodes are wanted at fixed places.
+        Number of segments, exactly: at least one in each section of the pipe, the rest
+        shared by the sections in proportion to their lengths (by the largest
+        remainders), and equal within a section. At least the number of sections.
+        Default: ``None``, the traverse chooses its steps from ``error_tolerance``,
+        which is the better choice unless the nodes are wanted at fixed places.
     temperature_model
         ``"linear"``: the fluid is at the surrounding temperature. ``"shiu_beggs"``:
         the fluid of a well follows it with the relaxation distance of Shiu & Beggs,
@@ -1356,7 +1401,7 @@ def pressure_traverse(
         max_iterations=max_iterations,
     )
     if segments is not None:
-        require_count("segments", segments)
+        _check_segments(segments, pipe)
     error_tolerance = require_number("error_tolerance", error_tolerance, positive=True)
     if error_tolerance < _SMALLEST_ERROR_TOLERANCE:
         msg = (
@@ -1380,7 +1425,7 @@ def pressure_traverse(
         temperature_profile,
     )
     # Equal segments, or the pipe sections themselves for the steps to be chosen in.
-    segs = _segments(pipe, 1 if segments is None else segments)
+    segs = _segments(pipe, segments)
     if where == "outlet":
         # March from the outlet: reverse the order and the ends of every segment.
         segs = [(s1, z1, s0, z0, sec) for (s0, z0, s1, z1, sec) in reversed(segs)]
