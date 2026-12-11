@@ -122,6 +122,22 @@ All notable changes to this project are documented here. The format follows
   `required_inputs` that is not a tuple or a list (`"temperature"` was read letter by
   letter, `None` raised `TypeError`), a `developed_for` that is not text, and a
   `segment_ends` or `replace` that is not True or False (`"no"` was read as True).
+- **The traverse keeps its count, and the nodal searches check what they are given**
+  (#306). `segments=n` gives exactly `n` segments, at least one in each section, the
+  rest shared in proportion to the lengths by the largest remainders: two sections of
+  500 m in 5 segments gave 4, and in 7 gave 8. Fewer segments than sections are
+  refused, by `tubing_outflow` too. A `TemperatureProfile` refuses a distance off the
+  pipe (−500 m gave 375 K, NaN gave NaN) and takes an array of distances, which raised
+  `TypeError`. `flow_state` refuses rates of another water cut than the fluid's: the
+  state took its velocities from the rates and its gas-liquid ratio and liquid gravity
+  from the fluid. `rod_pump_operating_point` refuses a `tolerance` that is not positive
+  and finite, which searched to the end for nothing (or, infinite, took any rate), and
+  with a pump below the perforations starts its search where the bottomhole pressure is
+  zero if the minimum intake pressure is below that: the default minimum raised an
+  error about a negative bottomhole pressure that the caller had not given.
+  `operating_point` and `rod_pump_operating_point` refuse an inflow curve without
+  `rate`, `pressure`, `max_rate` and `reservoir_pressure`, and `operating_point` an
+  outflow curve that cannot be called, which raised `AttributeError` or `TypeError`.
 
 ### Fixed
 

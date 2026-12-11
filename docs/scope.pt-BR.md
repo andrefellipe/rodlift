@@ -939,7 +939,9 @@ mostra, método por método, como cada um foi conferido.
   que devolve a temperatura do fluido ali (K):
   `pressure_traverse(..., temperature_profile=f)` no lugar das duas temperaturas. Um
   perfil medido, interpolado, é um deles; um `TemperatureProfile` construído à mão é
-  outro.
+  outro. Um `TemperatureProfile` dá a temperatura somente sobre o tubo, de 0 ao seu
+  comprimento, em uma distância ou em um array delas; uma distância fora do tubo gera
+  `InvalidInputError`.
 - **O fluido é um `BlackOil`.** Um modelo de fluido seu não é um ponto de extensão da
   versão 1.0: uma tabela de dados de laboratório entra por `PVTTable`.
 

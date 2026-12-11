@@ -125,7 +125,8 @@ def _users_own(state: FlowState) -> GradientResult:  # a correlation of a user's
 VALUES: dict[str, Any] = {
     "api": 30.0, "b": 1.2, "bottom_temperature": 340.0, "bubble_point": 6e6, "c": 1e-9,
     "casing_inner_diameter": 0.15, "clearance": 1e-4, "dead_viscosity": 5e-3,
-    "diameter_ratio": 0.5, "drainage_radius": 300.0, "eccentricity": 0.0, "force": 1e4,
+    "diameter_ratio": 0.5, "distance": 500.0, "drainage_radius": 300.0,
+    "eccentricity": 0.0, "force": 1e4,
     "gas_density": 50.0, "gas_sg": 0.75, "height": 500.0, "liquid_density": 900.0,
     "min_stress": 5e7, "mu": 1e-3, "oil_viscosity": 2e-3, "p": 1e6, "permeability": 1e-13,
     "plunger_diameter": 0.0444, "plunger_length": 1.2, "position_fraction": 0.5,

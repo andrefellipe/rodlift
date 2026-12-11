@@ -66,6 +66,7 @@ from rodlift.rodpump.simulate import RodPumpResult, simulate
 from rodlift.rodpump.slippage import SlippageMethod, plunger_slippage
 from rodlift.rodpump.system import RodPumpSystem, SimulationOptions, _as_options, _as_system
 from rodlift.traverse import Pipe, pressure_traverse
+from rodlift.traverse.march import _check_segments
 
 __all__ = [
     "NodalResult",
@@ -196,7 +197,9 @@ def tubing_outflow(
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
     segments
-        Number of equal segments of each traverse. Default: steps chosen by the
+        Number of segments of each traverse, as in
+        :func:`~rodlift.traverse.pressure_traverse`: at least the number of sections of
+        the pipe. Default: steps chosen by the
         traverse for its error tolerance, which keeps the curve free of the steps that
         a change of flow pattern leaves in a march with equal segments.
 
@@ -230,7 +233,7 @@ def tubing_outflow(
         surface_temperature,
     )
     if segments is not None:
-        require_count("segments", segments)
+        _check_segments(segments, pipe)
     # Unit mistakes are reported once here. What the traverses report is not a warning of
     # the curve: it goes to a function that collects it (operating_point), if there is one.
     check_pressure("wellhead_pressure", wellhead_pressure)
@@ -321,6 +324,13 @@ def operating_point(
         ``rate`` and ``pressure`` are NaN, and ``last_rate`` says where the search ended
         (:class:`NodalResult`).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``inflow`` lacks ``rate``, ``pressure``, ``max_rate`` or
+        ``reservoir_pressure``; if ``outflow`` cannot be called; if ``points`` is not an
+        integer of at least 2; or if ``tolerance`` is not positive and finite.
+
     Examples
     --------
     A well with a constant productivity index and an outflow curve that rises linearly
@@ -337,12 +347,33 @@ def operating_point(
     >>> round(float(point.pressure) / 1e6, 2)  # MPa
     9.14
     """
+    _check_inflow(inflow)
+    given: object = outflow  # checked at run time, whatever its type
+    if not callable(given):
+        msg = (
+            "outflow must be a function of the rate that returns the pressure the well "
+            f"needs at the node, such as tubing_outflow(...); got {type(outflow).__name__}"
+        )
+        raise InvalidInputError(msg)
     tolerance = require_number("tolerance", tolerance, positive=True)
     require_count("points", points, minimum=2)
     # What the outflow curve reports at the rates of the search is kept, not warned.
     with collect() as said:
         found = _intersection(inflow, outflow, points, tolerance)
     return replace(found, diagnostics=distinct(said))
+
+
+def _check_inflow(inflow: object) -> None:
+    """Refuse an inflow curve that lacks what a search of the operating point reads."""
+    missing = [name for name in ("rate", "pressure") if not callable(getattr(inflow, name, None))]
+    missing += [name for name in ("max_rate", "reservoir_pressure") if not hasattr(inflow, name)]
+    if missing:
+        msg = (
+            "inflow must be an inflow performance relationship (rodlift.inflow), with the "
+            "methods rate and pressure and the properties max_rate and reservoir_pressure; "
+            f"{type(inflow).__name__} has no {' and no '.join(missing)}"
+        )
+        raise InvalidInputError(msg)
 
 
 def _intersection(
@@ -632,9 +663,13 @@ surface_temperature, damping_viscosity, points_per_cycle
         factor, the correlation and the roughness of the tubing traverse, and the
         points of a cycle, in place of ``points_per_cycle``.
     pressure_below_pump
-        Bottomhole pressure minus pump intake pressure, Pa.
+        Bottomhole pressure minus pump intake pressure, Pa: negative for a pump set
+        below the perforations.
     minimum_intake_pressure
-        Lowest pump intake pressure considered, Pa (absolute).
+        Lowest pump intake pressure considered, Pa (absolute). With a pump below the
+        perforations the search starts higher if the bottomhole pressure would be
+        negative here: at ``-pressure_below_pump``, where it is zero, and the reservoir
+        supplies ``inflow.max_rate``.
     plunger_clearance, plunger_length
         Diametral plunger-barrel clearance and plunger length, m. When both are given,
         the slippage of :func:`~rodlift.rodpump.plunger_slippage` is subtracted from the
@@ -647,6 +682,7 @@ surface_temperature, damping_viscosity, points_per_cycle
     tolerance
         Relative tolerance on the rate: the largest difference between the pump's
         delivery and the reservoir's supply, as a fraction of the larger of the two.
+        Positive and finite.
         Rates below this fraction of the maximum inflow rate count as zero (a pump that
         delivers nothing balances the reservoir at its static pressure).
 
@@ -662,7 +698,9 @@ surface_temperature, damping_viscosity, points_per_cycle
     Raises
     ------
     InvalidInputError
-        If the reservoir pressure is too low for the well to produce above the minimum
+        If ``inflow`` lacks ``rate``, ``pressure``, ``max_rate`` or
+        ``reservoir_pressure``; if ``tolerance`` is not positive and finite; if the
+        reservoir pressure is too low for the well to produce above the minimum
         intake pressure; if ``points_per_cycle`` is too small to divide the rod string
         into two grid cells; if the tubing traverse for the discharge pressure cannot
         reach the pump; or if the inflow curve was made for another water cut than that
@@ -688,6 +726,7 @@ surface_temperature, damping_viscosity, points_per_cycle
     The "Designing a rod-pumped well" guide of the documentation works through a
     complete example, from the inflow relationship to the operating point.
     """
+    _check_inflow(inflow)
     well = _as_system(rods, tubing, pump, motion, fluid)
     pump, motion = well.pump, well.motion
     options = _as_options(options, points_per_cycle=points_per_cycle)
@@ -707,7 +746,7 @@ surface_temperature, damping_viscosity, points_per_cycle
             ("slippage_viscosity", slippage_viscosity),
         )
     )
-    p_top = _checked_top_pressure(
+    lowest, p_top = _search_range(
         inflow,
         pressure_below_pump=pressure_below_pump,
         minimum_intake_pressure=minimum_intake_pressure,
@@ -715,6 +754,7 @@ surface_temperature, damping_viscosity, points_per_cycle
         pump_temperature=pump_temperature,
         surface_temperature=surface_temperature,
         plunger=(plunger_clearance, plunger_length),
+        tolerance=tolerance,
     )
     viscosity = damping_viscosity if slippage_viscosity is None else slippage_viscosity
 
@@ -787,7 +827,7 @@ surface_temperature, damping_viscosity, points_per_cycle
             or max(s, trial.rate) <= negligible
         )
 
-    lo = pumped(minimum_intake_pressure)
+    lo = pumped(lowest)
     if lo.rate >= supplied(lo.pressure):
         return point(lo, "pumped_off")
     # Bisection on the intake pressure: at ``lo`` the pump delivers less than the
@@ -834,7 +874,7 @@ def _check_water_cut(inflow: InflowPerformance, fluid: BlackOil) -> None:
         raise InvalidInputError(msg)
 
 
-def _checked_top_pressure(
+def _search_range(
     inflow: InflowPerformance,
     *,
     pressure_below_pump: float,
@@ -843,11 +883,15 @@ def _checked_top_pressure(
     pump_temperature: float,
     surface_temperature: float,
     plunger: tuple[float | None, float | None],
-) -> float:
+    tolerance: float,
+) -> tuple[float, float]:
     """Check the arguments of :func:`rod_pump_operating_point`.
 
-    Returns the highest intake pressure of the search, Pa: that of the static well.
+    Returns the lowest and the highest intake pressure of the search, Pa: the minimum
+    intake pressure, or the one at which the bottomhole pressure is zero if that is
+    higher (a pump below the perforations), and that of the static well.
     """
+    require_finite("tolerance", tolerance, positive=True)
     require_finite("pressure_below_pump", pressure_below_pump)
     # Unit mistakes are reported once here, and left out of what the simulations report.
     check_pressure("wellhead_pressure", wellhead_pressure)
@@ -865,7 +909,9 @@ def _checked_top_pressure(
             "intake pressure: the well cannot produce"
         )
         raise InvalidInputError(msg)
-    return p_top
+    # Below the perforations the intake carries the liquid between them: its pressure
+    # is never below -pressure_below_pump, where the bottomhole pressure is zero.
+    return max(minimum_intake_pressure, -pressure_below_pump), p_top
 
 
 def _delivered_rate(liquid_rate: float, taken_in: float, slippage: float) -> float:
