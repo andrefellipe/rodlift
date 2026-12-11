@@ -776,12 +776,57 @@ def _smooth_part(gradient: GradientResult) -> float:
     return gradient.friction + gradient.elevation
 
 
+def _still_at_jump(
+    marcher: _Marcher,
+    p0: float,
+    t_end: float,
+    sec: PipeSection,
+    step: float,
+    solutions: tuple[_SegmentSolution, _SegmentSolution, _SegmentSolution],
+) -> bool:
+    """Whether the jump that a step follows still holds the pressure at its end.
+
+    The pressure stays at a jump of the gradient while the jump moves along the pipe at
+    a rate between the gradients on its two sides: the gradient on the side of the
+    start of the step takes the pressure faster than the jump moves, that on the other
+    side slower, and both take it back to the jump. It leaves the jump where the rate
+    leaves that range. The whole step and its two halves (``solutions``) each hold the
+    jump at its middle, where it was in range, so the pressure leaves it, if at all,
+    after three quarters of the step; and their ends do not show it, because each ends
+    where the pressure at its middle is that of the jump.
+
+    So the rate is tested at the end of the step. The three middles give the pressure of
+    the jump at a quarter, a half and three quarters of the step; a parabola through
+    them gives the pressure of the jump at the end and the rate at which it moves there.
+    The gradient is evaluated on the two sides of that pressure, at a distance from it
+    beyond what the parabola leaves uncertain. The test is made in the pressure change
+    from the start of the step, which grows with the gradient both with the flow and
+    against it.
+    """
+    full, first, second = solutions
+    a, b, c = 0.5 * first.dp, 0.5 * full.dp, first.dp + 0.5 * second.dp
+    jump = a - 3.0 * b + 3.0 * c  # pressure change from the start to the jump at the end
+    rate = (1.5 * a - 4.0 * b + 2.5 * c) / (0.25 * step)  # at which the jump moves, Pa/m
+    width = 4.0 * max(
+        abs(a - 2.0 * b + c),  # the curvature of the parabola
+        abs(jump - (first.dp + second.dp)),  # how far the end of the step is from it
+        4.0 * marcher.tolerance * abs(full.dp),  # what the solvers left of the middles
+    )
+    sign = 1.0 if marcher.with_flow else -1.0
+    near, far = p0 - sign * (jump - width), p0 - sign * (jump + width)
+    on_near_side, _ = marcher.gradient(near, near, t_end, t_end, sec, 1.0)
+    on_far_side, _ = marcher.gradient(far, far, t_end, t_end, sec, 1.0)
+    return on_far_side.total <= rate <= on_near_side.total
+
+
 def _step_error(
     ends: tuple[float, float],
     full: _SegmentSolution,
     first: _SegmentSolution,
     second: _SegmentSolution,
     step: float,
+    *,
+    follows: bool,
 ) -> float:
     """Error estimate of a step solved as two halves, Pa.
 
@@ -802,18 +847,21 @@ def _step_error(
     through its neighbours. The two deviations add up to the size of a jump wherever
     it lies, and the pressure is uncertain by that jump times a quarter of the step.
 
-    A step whose whole and two halves all hold a jump (``_SegmentSolution.jump``)
-    follows it. The gradient on each side of the jump takes the pressure back across
+    A step whose whole and two halves all hold a jump (``_SegmentSolution.jump``), and
+    at whose end the jump still holds the pressure (``_still_at_jump``), follows it
+    (``follows``). The gradient on each side of the jump takes the pressure back across
     it, so the pressure of the pipe stays at the pressure of the jump, which moves
     along the pipe with the temperature and the elevation; and each of the three
     segments ends where the pressure at its middle is that of the jump. The pressure of
     the step is then that of the jump, not that of either gradient, and the second
     part, and what the solvers left, which is the jump again, say nothing of its error.
     The first part alone is the estimate: a march that has strayed from the pressure of
-    the jump has the whole step and its halves end on its two sides.
+    the jump has the whole step and its halves end on its two sides. A step at whose
+    end the pressure has left the jump is estimated as any other, so that it is
+    shortened until it ends near where the pressure leaves.
     """
     difference = abs(second.p_end - full.p_end)
-    if full.jump > 0.0 and first.jump > 0.0 and second.jump > 0.0:
+    if follows:
         return difference / 3.0
     g0, g1 = ends
     gf, gs = _smooth_part(first.gradient), _smooth_part(second.gradient)
@@ -822,8 +870,9 @@ def _step_error(
     return difference / 3.0 + jump * 0.25 * step + first.residual + second.residual
 
 
-_Step: TypeAlias = tuple[_SegmentSolution, _SegmentSolution, _SegmentSolution, float]
-"""A step solved whole and as its two halves, and the gradient at its end."""
+_Step: TypeAlias = tuple[_SegmentSolution, _SegmentSolution, _SegmentSolution, float, bool]
+"""A step solved whole and as its two halves, the gradient at its end, and whether it
+follows a jump to its end."""
 
 
 def _solve_step(
@@ -856,7 +905,13 @@ def _solve_step(
         g_end = marcher.at(second.p_end, t_end, sec)
     except CorrelationDomainError as exc:
         return None, first, "out_of_correlation_domain", str(exc)
-    return (full, first, second, g_end), None, None, ""
+    follows = full.jump > 0.0 and first.jump > 0.0 and second.jump > 0.0
+    if follows:
+        try:
+            follows = _still_at_jump(marcher, p0, t_end, sec, step, (full, first, second))
+        except CorrelationDomainError:
+            follows = False  # estimated as any step, which shortens it if it must
+    return (full, first, second, g_end, follows), None, None, ""
 
 
 def _stopped(march: _March, start: _Node, status: TraverseStatus, reason: str) -> _March:
@@ -1056,8 +1111,8 @@ def _march_adaptive(
                     march.append((mid[0], mid[1], first.p_end, mid[2]), first)
                     march.error += first.residual
                 return _stopped(march, start, stop or "ok", reason)
-            full, first, second, g_end = solved
-            error = _step_error((g_start, g_end), full, first, second, step)
+            full, first, second, g_end, follows = solved
+            error = _step_error((g_start, g_end), full, first, second, step, follows=follows)
             allowed = error_tolerance * min(p0, second.p_end)
             if error > allowed and step > least:
                 factor = _SAFETY * (allowed / error) ** (1.0 / 3.0)

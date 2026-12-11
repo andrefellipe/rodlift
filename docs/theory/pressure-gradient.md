@@ -233,7 +233,15 @@ halves then all end at the jump, their gradients alternate between its two sides
 what the solver left of $|h|$ is the jump again: neither is an error of a pressure that
 the jump itself sets. The error of such a step is the first term alone, which measures
 how well the step follows the pressure of the jump, and the result says where in
-`diagnostics`.
+`diagnostics`. The pressure stays at the jump while the jump moves along the pipe at a
+rate between the gradients on its two sides, and leaves it where the rate leaves that
+range. Each of the three segments sees that at its middle only, so a step is taken as
+one that follows the jump only if the jump still holds the pressure at its end: a
+parabola through the pressures of the jump at the middles of the three segments gives
+the pressure of the jump there and the rate at which it moves, and the gradient is
+evaluated on the two sides of that pressure. The error of a step at whose end the
+pressure has left the jump is estimated by both terms, and the step is shortened until
+it ends near where the pressure leaves.
 
 A step is accepted when $e \le \epsilon\,\min(p_0, p_{end})$, with $\epsilon$ =
 `error_tolerance` ($10^{-4}$ by default). The next step, and a step that is tried again,
