@@ -118,7 +118,9 @@ simulada por um de dois critérios (Takacs 2015, Seç. 4.6.4):
 - **Menor fator de carga cíclica.** O fator de carga cíclica é o valor quadrático médio
   do torque líquido dividido pela sua média (Takacs Eq. 4.131). O torque dos contrapesos
   tem média nula ao longo de um ciclo, de modo que esse é o momento que minimiza o valor
-  quadrático médio.
+  quadrático médio. O quadrado médio é uma parábola em $M$: onde o seu vértice está em
+  um momento negativo, como quando o desbalanceio estrutural já compensa mais do que
+  um poço leve precisa, o momento é 0, o menor que uma manivela pode carregar.
 
 [`permissible_load`](../api/rodpump.md) é a pergunta inversa: a faixa de cargas na haste
 polida, em um ângulo da manivela, que mantém o torque líquido dentro da capacidade

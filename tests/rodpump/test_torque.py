@@ -218,6 +218,50 @@ def test_optimum_counterbalance_criteria(card: tuple[PumpingUnit, RodPumpResult]
     assert clf[1] < clf[2]
 
 
+@pytest.fixture(scope="module")
+def light_card() -> tuple[PumpingUnit, RodPumpResult]:
+    """300 m of 5/8 in rods and a 1.25 in plunger on the unit of the guides (issue #280)."""
+    u = unit(DIMS["class_i"], spm=8.0)
+    rods = RodString(
+        (RodSection(length=300.0, diameter=0.625 * IN),), polished_rod_diameter=1.125 * IN
+    )
+    r = simulate(
+        rods, Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN),
+        Pump(plunger_diameter=1.25 * IN, dead_space=0.5), u,
+        BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4), intake_pressure=5.0e5,
+        wellhead_pressure=3.0e5, pump_temperature=340.0, surface_temperature=300.0,
+        damping_viscosity=0.0, damping_factor=0.1, discharge_pressure=3.0e6,
+    )  # fmt: skip
+    return u, r
+
+
+@pytest.mark.parametrize(("unbalance", "expected"), [(1000.0, 877.7), (1500.0, 0.0), (2000.0, 0.0)])
+def test_minimum_load_factor_never_gives_a_negative_moment(
+    unbalance: float, expected: float, light_card: tuple[PumpingUnit, RodPumpResult]
+) -> None:
+    """A structural unbalance of 1,500 or 2,000 lbf offsets more than this light well needs.
+
+    The moment that minimises the RMS net torque would be -1,598.9 and -4,075.4 N·m,
+    which ``CrankCounterbalance`` refuses; the best moment that a crank can carry is 0,
+    as ``"equal_peaks"`` gives. At 1,000 lbf the moment is the vertex itself.
+    """
+    u, r = light_card
+    su = unbalance * LBF
+    moment = optimum_counterbalance(r, u, criterion="minimum_load_factor", structural_unbalance=su)
+    assert moment == pytest.approx(expected, abs=0.05)
+    if expected == 0.0:
+        assert moment == 0.0
+        assert optimum_counterbalance(r, u, structural_unbalance=su) == 0.0
+    factor = torque_analysis(
+        r, u, CrankCounterbalance(max_moment=moment), structural_unbalance=su
+    ).cyclic_load_factor
+    for other in (0.0, 0.5 * moment, 2.0 * moment, moment + 100.0):
+        weights = CrankCounterbalance(max_moment=other)
+        assert factor <= torque_analysis(
+            r, u, weights, structural_unbalance=su
+        ).cyclic_load_factor * (1.0 + 1e-12)
+
+
 def test_counterbalance_must_match_the_unit() -> None:
     crank = CrankCounterbalance(max_moment=1.0e4)
     air = AirCounterbalance(
