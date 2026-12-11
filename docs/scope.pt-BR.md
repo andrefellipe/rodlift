@@ -929,7 +929,12 @@ mostra, método por método, como cada um foi conferido.
   quais ela foi feita e os campos opcionais do estado que ela lê. O pacote a chama apenas
   para estados bifásicos, confere o que o estado contém antes da chamada e o que a
   função devolve depois dela, e integra, avisa e informa com ela como com uma das suas.
-  O registro pertence ao programa em execução.
+  O que ela devolve contém números finitos, um atrito que não é negativo e um holdup de
+  0 a 1, como dão as correlações do pacote; qualquer outra coisa é recusada com o nome
+  da correlação e do campo. Uma função tem um só nome, que ela traz quando é passada ela
+  mesma como `method=`: um segundo nome, ou um nome para uma função do pacote, é
+  recusado, e uma função que a envolve (`lambda state: f(state)`) a registra com outros
+  limites. O registro pertence ao programa em execução.
 - **Um perfil de temperatura seu** é uma função da distância desde a entrada do tubo (m)
   que devolve a temperatura do fluido ali (K):
   `pressure_traverse(..., temperature_profile=f)` no lugar das duas temperaturas. Um
