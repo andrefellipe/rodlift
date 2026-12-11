@@ -191,6 +191,14 @@ All notable changes to this project are documented here. The format follows
   of a tapered string was 0.2 and 0.7 points low and that of sinker bars 13.5 % where
   the simulated card gives 9.0 %; they now differ by 0.03 and 0.10 points.
 
+### Internal
+
+- **The workflow that re-runs CI asks for its permission on its job** (#340). The library
+  is not changed. `retry.yml` granted `actions: write` to the whole workflow; its one job
+  now asks for it, and the workflow for nothing, as `scorecard.yml` does. This is the form
+  to which the OpenSSF Scorecard gives its highest score for the permissions of a
+  workflow.
+
 ## [0.7.0] - 2026-12-10
 
 Theory, figures and public validation. Five theory pages, in English and Portuguese,
