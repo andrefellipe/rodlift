@@ -3155,10 +3155,17 @@ substitution fails:</p>
 <li>A trial that did not reduce <span class="arithmatex">\(|h|\)</span> before there is a bracket is followed by the damped
    update <span class="arithmatex">\(\Delta p \leftarrow \tfrac{1}{2}\left(g(\Delta p) + \Delta p\right)\)</span>.</li>
 </ol>
-<p>The segment is solved when <span class="arithmatex">\(|h| \le 10^{-6}\,|\Delta p|\)</span> (<code>tolerance</code>). If the bracket
-closes to that width while <span class="arithmatex">\(|h|\)</span> stays large, <span class="arithmatex">\(g\)</span> jumps across the solution, as it can
-where the flow regime changes inside the segment, and there is no pressure change that
-satisfies the equation: the segment is reported as <code>"not_converged"</code>.</p>
+<p>The segment is solved when <span class="arithmatex">\(|h| \le 10^{-6}\,|\Delta p|\)</span> (<code>tolerance</code>); when the
+traverse chooses its steps, to <code>error_tolerance</code> where that is smaller, down to
+<span class="arithmatex">\(10^{-8}\)</span>. If the bracket closes to that width while <span class="arithmatex">\(|h|\)</span> stays large, <span class="arithmatex">\(g\)</span> jumps across
+the solution, as it can where the flow regime changes inside the segment, and there is
+no pressure change that satisfies the equation. The segment then ends where the pressure
+at its middle is that of the jump, and the jump of <span class="arithmatex">\(h\)</span> across the bracket, the jump of
+the gradient times the length of the segment, is the error that this can cause in its
+pressure change. With equal segments the segment is kept when that is within the error
+allowed, <code>error_tolerance</code> of the pressure, and the result says where such segments are
+in <code>diagnostics</code>; otherwise it is reported as <code>"not_converged"</code>. With chosen steps the
+error estimate of the step judges it.</p>
 <h3 id="the-steps">The steps<a class="headerlink" href="#the-steps" title="Permanent link">&para;</a></h3>
 <p>The mid-point rule is of second order where the gradient is smooth: halving the
 segments divides the error of the end pressure by four. Across a jump of the gradient,
@@ -3178,6 +3185,15 @@ a method of second order. The second measures how far the four gradients are fro
 on a line: it is the size of a jump inside the step, wherever it lies, times a quarter
 of the step. It is there because a long step can settle on the far side of a regime
 change and agree with its halves all the same.</p>
+<p>Where the gradient on each side of a jump takes the pressure back across it, the
+pressure of the pipe stays at that of the jump, which moves along the pipe with the
+temperature and the elevation: in one well of 400 m, from 68 to 337 m along the boundary
+between the segregated and intermittent flow of Beggs and Brill. The whole step and its
+halves then all end at the jump, their gradients alternate between its two sides, and
+what the solver left of <span class="arithmatex">\(|h|\)</span> is the jump again: neither is an error of a pressure that
+the jump itself sets. The error of such a step is the first term alone, which measures
+how well the step follows the pressure of the jump, and the result says where in
+<code>diagnostics</code>.</p>
 <p>A step is accepted when <span class="arithmatex">\(e \le \epsilon\,\min(p_0, p_{end})\)</span>, with <span class="arithmatex">\(\epsilon\)</span> =
 <code>error_tolerance</code> (<span class="arithmatex">\(10^{-4}\)</span> by default). The next step, and a step that is tried again,
 has the length</p>
@@ -3185,8 +3201,15 @@ has the length</p>
 <p>which grows by at most four times after an accepted step and shrinks to between a tenth
 and a half after a refused one. The first step of a pipe section is a sixteenth of its
 length, no step straddles two sections, and no step is shorter than <span class="arithmatex">\(10^{-8}\)</span> of the
-pipe. The steps shrink to centimetres at a change of flow regime and grow again after
-it.</p>
+pipe. The steps shrink to centimetres where the pipe crosses a change of flow regime and
+grow again after it. <code>error_tolerance</code> is at least <span class="arithmatex">\(10^{-12}\)</span>: below it the error of a
+step nears the rounding of the pressure in double precision.</p>
+<p>A traverse that chooses its steps evaluates the gradient at most 100,000 times and 1,000
+more for each section of the pipe; a step costs three solutions of a segment, of a few
+evaluations each. At that bound it marches the rest of the pipe in equal segments, of a
+sixteenth of a section at most, without an estimate of their error, and says so with a
+warning; the status is <code>"not_converged"</code> and <code>pressure_error</code> is NaN. In 5,643 random
+traverses with chosen steps over all the correlations the most was 11,654 evaluations.</p>
 <p><code>segments=n</code> asks for equal segments instead, for nodes at fixed places.</p>
 <h3 id="where-a-traverse-stops">Where a traverse stops<a class="headerlink" href="#where-a-traverse-stops" title="Permanent link">&para;</a></h3>
 <p>A step that cannot be solved is halved before the traverse gives up, so that it stops
@@ -3214,7 +3237,7 @@ then holds the part computed so far and a status other than <code>"ok"</code>:</
 </tr>
 <tr>
 <td><code>"not_converged"</code></td>
-<td>a segment, or the error estimate at the smallest step, did not meet its tolerance</td>
+<td>a segment, or the error estimate at the smallest step, did not meet its tolerance; a jump inside an equal segment can cause more error than <code>error_tolerance</code> allows; or the traverse reached its bound of work</td>
 </tr>
 </tbody>
 </table>
@@ -3223,7 +3246,10 @@ then holds the part computed so far and a status other than <code>"ok"</code>:</
 estimate and not a bound: in 887 random wells over all the correlations, the error of
 the end pressure was 0.18 of it at the median and above it in two wells, by up to 18 %.
 With the default tolerance the end pressure of a 2,000 m well is typically within 1 to
-2 kPa of the converged value.</p>
+2 kPa of the converged value. Where the pressure follows a jump the errors of the steps
+do not add up, since the jump sets the pressure again at each step, and the sum
+overstates the error: in the well of 400 m above it is 1,469 Pa, and the end pressure is
+32 Pa from that of a tolerance a thousand times smaller.</p>
 <p>That is the error of the numerical method. The error of the result against a measured
 pressure is that of the correlation and of the fluid properties, which is far larger,
 and differs from one correlation to the next for the same well:</p>

@@ -3074,6 +3074,7 @@ segments remain available (<code>segments</code>).</p>
     <span class="n">pattern</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FlowPattern</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">pressure_error</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"inlet"</span><span class="p">,</span> <span class="s2">"outlet"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"inlet"</span><span class="p">,</span>
+    <span class="n">diagnostics</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -3218,10 +3219,13 @@ or <code>"outlet"</code>. The march ends at the other one (:attr:<code>end</code
             <td>
               <div class="doc-md-description">
                 <p>Estimate of the error of the pressure at the last computed node (the one of
-:attr:<code>last_pressure</code>), Pa: the sum of the
-error estimates of the steps, when the traverse chose them (NaN with equal
-<code>segments</code>). It is the error left by the step size, not that of the
-correlation.</p>
+:attr:<code>last_pressure</code>), Pa: the sum of the error estimates of the steps, when
+the traverse chose them (NaN with equal <code>segments</code>, and when the traverse
+reached its bound of work and marched the rest of the pipe in equal segments;
+see <code>status</code>). It is the error left by the step size, not that of the
+correlation. A sum, it can overstate the error of a traverse of many steps: where
+the pressure follows a jump of the gradient the errors of the steps do not add
+up.</p>
               </div>
             </td>
           </tr>
@@ -3242,11 +3246,31 @@ stop before it); <code>"critical_flow"</code> if the gradient of some segment wa
 with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
 critical (choked) flow and the conditions cannot exist in the pipe (see
 :attr:<code>rodlift.flow.GradientResult.critical_flow</code>; arrays stop before it);
-<code>"not_converged"</code> if some segment hit the iteration limit, or has
-no consistent pressure change because the gradient jumps across it (e.g. at a
-flow-regime boundary; the step then ends at the jump). The last estimate is
-kept. A stop is also reported with a
-:class:<code>~rodlift.exceptions.RodliftWarning</code>.</p>
+<code>"not_converged"</code> if some segment hit the iteration limit; if the gradient
+jumps across the solution of a segment (e.g. at a flow-regime boundary; the
+segment then ends where the pressure at its middle is that of the jump) and the
+error that this can cause, the jump of the gradient times the length of the
+segment, is more than <code>error_tolerance</code> allows (equal segments); if a chosen
+step keeps an error estimate above the tolerance at the smallest step size; or
+if a traverse that chooses its steps reached its bound of work, 100,000
+evaluations of the gradient and 1,000 more for each section of the pipe, and
+marched the rest in equal segments. The last estimate is kept. A stop is also
+reported with a :class:<code>~rodlift.exceptions.RodliftWarning</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.traverse.march.TraverseResult.diagnostics">diagnostics</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="Diagnostic (rodlift.exceptions.Diagnostic)" href="../exceptions/#rodlift.exceptions.Diagnostic">Diagnostic</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the traverse says of its result without a warning, each a
+:class:<code>~rodlift.exceptions.Diagnostic</code>: the stretches of the pipe where the
+gradient jumps across the solution of segments, as at a change of flow regime,
+and the segments were kept because the error that the jump can cause in them is
+within the one allowed (<code>error_tolerance</code>). Empty for most traverses.</p>
               </div>
             </td>
           </tr>
@@ -4032,7 +4056,10 @@ horizontal two-phase segments get Flanigan's hydrostatic term
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Relative convergence tolerance on each segment's pressure change.</p>
+                <p>Relative convergence tolerance on each segment's pressure change. When the
+traverse chooses its steps, a segment is solved to <code>error_tolerance</code> where
+that is smaller, down to 1e-8: what the solver leaves is then not taken for an
+error of the step.</p>
               </div>
             </td>
             <td>
@@ -4069,7 +4096,13 @@ not given), as a fraction of the pressure there. The estimates of the steps
 add up to <code>pressure_error</code> of the result. It is an estimate, not a bound: in
 887 random wells over all correlations the error of the end pressure was 0.18
 of it at the median and above it in two (by up to 18 %). With the default of
-1e-4 the end pressure of a 2,000 m well is typically within 1 to 2 kPa.</p>
+1e-4 the end pressure of a 2,000 m well is typically within 1 to 2 kPa. At
+least 1e-12. Such a traverse evaluates the pressure gradient at most 100,000
+times and 1,000 more for each section of the pipe; it then marches the rest in
+equal segments (see <code>status</code> in :class:<code>TraverseResult</code>). With equal
+<code>segments</code>, the error allowed in a segment across whose solution the gradient
+jumps, as at a change of flow regime: the jump of the gradient times the length
+of the segment, as a fraction of the pressure.</p>
               </div>
             </td>
             <td>
@@ -4139,8 +4172,9 @@ beyond critical (see <code>status</code> in :class:<code>TraverseResult</code>).
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When a segment does not converge, or a step keeps an error estimate above the
-tolerance at the smallest step size (<code>status</code> is <code>"not_converged"</code>).</p>
+                <p>When a segment does not converge, when a step keeps an error estimate above the
+tolerance at the smallest step size, or when the traverse reaches its bound of
+work (<code>status</code> is <code>"not_converged"</code>).</p>
               </div>
             </td>
           </tr>
