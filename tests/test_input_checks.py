@@ -353,11 +353,52 @@ def test_a_field_is_one_number(value: Any) -> None:
         SurfaceMotion(stroke_length=value, strokes_per_minute=8.0)
 
 
-@pytest.mark.parametrize("value", [32, 32.0, np.float64(32.0), np.int64(32), np.float32(32.0)])
+@pytest.mark.parametrize(
+    "value",
+    [
+        32,
+        32.0,
+        np.float64(32.0),
+        np.int64(32),
+        np.float32(32.0),
+        np.array(32.0),
+        np.array(32),
+        np.array(32.0, dtype=np.float32),
+        np.array(32, dtype=object),
+    ],
+)
 def test_the_numbers_that_a_field_takes(value: Any) -> None:
+    """One number of Python or NumPy, an array of no dimension too, kept as a float."""
     fluid = BlackOil(api=value, gas_sg=0.7, gor=50.0, water_cut=0.1)
+    same = BlackOil(api=32.0, gas_sg=0.7, gor=50.0, water_cut=0.1)
+    assert type(fluid.api) is float
     assert fluid.api == 32.0
-    assert fluid == BlackOil(api=32.0, gas_sg=0.7, gor=50.0, water_cut=0.1)
+    assert fluid == same
+    assert hash(fluid) == hash(same)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        np.array(True),
+        np.array(3.0 + 1.0j),
+        np.array("32"),
+        np.array(None, dtype=object),
+        np.ma.masked_array(32.0),
+        np.array([32.0]),
+        np.array([[32.0]]),
+    ],
+)
+def test_an_array_of_no_dimension_is_one_number_if_it_holds_one(value: Any) -> None:
+    with pytest.raises(InvalidInputError, match="api must be one number"):
+        BlackOil(api=value, gas_sg=0.7, gor=50.0, water_cut=0.1)
+
+
+def test_an_integer_beyond_the_largest_float_is_refused() -> None:
+    with pytest.raises(InvalidInputError, match="api must be one number that a float can hold"):
+        BlackOil(api=2**1100, gas_sg=0.7, gor=50.0, water_cut=0.1)
+    with pytest.raises(InvalidInputError, match="water_cut must be one number that a float"):
+        BlackOil(api=32.0, gas_sg=0.7, gor=50.0, water_cut=10**400)
 
 
 @pytest.mark.parametrize(

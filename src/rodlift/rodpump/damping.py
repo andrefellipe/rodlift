@@ -59,6 +59,10 @@ from rodlift.exceptions import InvalidInputError
 __all__ = ["DampingCoefficients", "annulus_k1", "annulus_k2", "damping_coefficients"]
 
 _RADII = ("tubing_radius", "rod_radius")
+_COEFFICIENT_ARGUMENTS = (
+    "sound_speed", "rod_length", "damping_factor", "viscosity", "rod_diameter",
+    "rod_density", "tubing_inner_diameter", "plunger_area",
+)  # fmt: skip
 
 
 def annulus_k1(tubing_radius: float, rod_radius: float) -> float:
@@ -82,8 +86,7 @@ def annulus_k1(tubing_radius: float, rod_radius: float) -> float:
     float
         Shear-stress factor, 1/m.
     """
-    require_numbers(_RADII, tubing_radius, rod_radius)
-    t, r = tubing_radius, rod_radius
+    t, r = require_numbers(_RADII, tubing_radius, rod_radius)
     ln = math.log(r / t)
     a = (t**4 - r**4) * ln + (t**2 - r**2) ** 2
     b = (2.0 * r**2 * ln + (t**2 - r**2)) ** 2
@@ -109,8 +112,7 @@ def annulus_k2(tubing_radius: float, rod_radius: float) -> float:
     float
         Shear-stress factor, 1/m.
     """
-    require_numbers(_RADII, tubing_radius, rod_radius)
-    t, r = tubing_radius, rod_radius
+    t, r = require_numbers(_RADII, tubing_radius, rod_radius)
     a = t**2 - r**2
     b = math.log(r / t)
     c = t**4 - r**4
@@ -179,6 +181,13 @@ def damping_coefficients(
         term of each state of the travelling valve (floored at zero), so never below
         Gibbs' coefficient.
     """
+    (
+        sound_speed, rod_length, damping_factor, viscosity, rod_diameter, rod_density,
+        tubing_inner_diameter, plunger_area,
+    ) = require_numbers(
+        _COEFFICIENT_ARGUMENTS, sound_speed, rod_length, damping_factor, viscosity,
+        rod_diameter, rod_density, tubing_inner_diameter, plunger_area,
+    )  # fmt: skip
     for name, value in (
         ("sound_speed", sound_speed),
         ("rod_length", rod_length),

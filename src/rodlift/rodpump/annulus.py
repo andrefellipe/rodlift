@@ -61,6 +61,7 @@ from rodlift._validate import (
     require_count,
     require_finite,
     require_number,
+    require_numbers,
 )
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 from rodlift.pvt import gas as _gas
@@ -82,6 +83,11 @@ __all__ = [
 
 _G: Final = 9.80665
 _DEFAULT_SURFACE_TENSION: Final = 0.020
+_INTAKE_NUMBERS: Final = (
+    "casing_pressure", "fluid_level", "pump_depth", "gas_sg", "liquid_density",
+    "surface_temperature", "pump_temperature", "annular_gas_rate", "surface_tension", "y_n2",
+    "y_co2", "y_h2s",
+)  # fmt: skip
 """Gas-oil surface tension used by default, N/m (the 20 dyn/cm typical of crudes quoted
 by Hasan, Kabir & Rahman)."""
 
@@ -439,6 +445,22 @@ def pump_intake_pressure(
     >>> round(r.intake_pressure / units.PSI - 14.696)
     1054
     """
+    (
+        casing_pressure, fluid_level, pump_depth, gas_sg, liquid_density,
+        surface_temperature, pump_temperature, annular_gas_rate, surface_tension, y_n2,
+        y_co2, y_h2s,
+    ) = require_numbers(
+        _INTAKE_NUMBERS, casing_pressure, fluid_level, pump_depth, gas_sg, liquid_density,
+        surface_temperature, pump_temperature, annular_gas_rate, surface_tension, y_n2,
+        y_co2, y_h2s,
+    )  # fmt: skip
+    tubing_outer_diameter, casing_inner_diameter = (
+        None if diameter is None else require_number(name, diameter, finite=False)
+        for name, diameter in (
+            ("tubing_outer_diameter", tubing_outer_diameter),
+            ("casing_inner_diameter", casing_inner_diameter),
+        )
+    )
     for name, value in (
         ("casing_pressure", casing_pressure),
         ("fluid_level", fluid_level),
@@ -455,12 +477,6 @@ def pump_intake_pressure(
         msg = "need liquid_density > 0, annular_gas_rate >= 0 and surface_tension > 0"
         raise InvalidInputError(msg)
     segments = require_count("segments", segments)
-    for name, diameter in (
-        ("tubing_outer_diameter", tubing_outer_diameter),
-        ("casing_inner_diameter", casing_inner_diameter),
-    ):
-        if diameter is not None:
-            require_number(name, diameter, finite=False)
     check_pressure("casing_pressure", casing_pressure)
     check_temperature("surface_temperature", surface_temperature)
     check_temperature("pump_temperature", pump_temperature)

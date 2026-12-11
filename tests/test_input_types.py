@@ -14,6 +14,7 @@ call below.
 
 from __future__ import annotations
 
+import dataclasses
 import importlib
 import inspect
 import math
@@ -25,6 +26,8 @@ from typing import Any
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 import rodlift
 from rodlift import units
@@ -248,8 +251,8 @@ CALLS: dict[str, Callable[[], tuple[Callable[..., Any], dict[str, Any]]]] = {
             "tolerance": 1e-3,
         },
     ),
-    "rodlift.nodal.tubing_outflow": lambda: (
-        lambda **kw: rodlift.nodal.tubing_outflow(PIPE, FLUID, **kw),
+    "rodlift.nodal.tubing_outflow": lambda: (  # the outflow at one rate, to compare
+        lambda **kw: rodlift.nodal.tubing_outflow(PIPE, FLUID, **kw)(1e-3),
         {
             "wellhead_pressure": 1e6,
             "bottomhole_temperature": 350.0,
@@ -268,6 +271,8 @@ CALLS: dict[str, Callable[[], tuple[Callable[..., Any], dict[str, Any]]]] = {
             "y_n2": 0.01,
             "y_co2": 0.01,
             "y_h2s": 0.01,
+            "pour_point": 260.0,
+            "correlations": rodlift.pvt.Correlations(dead_oil_viscosity="egbogah_ng_pour_point"),
         },
     ),
     "rodlift.pvt.black_oil.BlackOil.properties": lambda: (
@@ -825,6 +830,234 @@ def test_what_is_not_a_number_is_refused(name: str, argument: str) -> None:
             else:
                 taken.append(f"{label}: accepted")
     assert not taken, "\n".join(taken)
+
+
+# --------------------------------------------------------------------------- #
+# One number (issue #271)
+# --------------------------------------------------------------------------- #
+# An argument or a field of type ``float`` is one number. An array of one element there
+# gave curves of shape (n, 1) in ``torque_analysis`` and a wrong counterbalance in
+# ``optimum_counterbalance``; ``np.float32`` took a fluid's arithmetic down to single
+# precision. Every such argument is found from its annotation, as above.
+ONE = [
+    (name, argument)
+    for name, argument in ARGUMENTS
+    if _number_arguments(PUBLIC[name])[argument][0] == "number"
+]
+ONE_IDS = [f"{n.removeprefix('rodlift.')}:{a}" for n, a in ONE]
+NOT_ONE: dict[str, Callable[[float], Any]] = {
+    "list of one": lambda v: [v],
+    "tuple of one": lambda v: (v,),
+    "array of one": lambda v: np.array([v]),
+    "array of two": lambda v: np.array([v, v]),
+    "array of one by one": lambda v: np.array([[v]]),
+}
+
+
+def _quietly(function: Callable[..., Any], kwargs: dict[str, Any]) -> Any:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        warnings.simplefilter("ignore", DeprecationWarning)
+        return function(**kwargs)
+
+
+def _same(a: Any, b: Any) -> bool:
+    """Whether two results are the same to the bit, of the same types throughout."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, float):
+        return a == b or (math.isnan(a) and math.isnan(b))
+    if isinstance(a, np.ndarray):
+        nan = a.dtype.kind in "fc"
+        return a.shape == b.shape and a.dtype == b.dtype and np.array_equal(a, b, equal_nan=nan)
+    if dataclasses.is_dataclass(a):
+        return all(_same(getattr(a, f.name), getattr(b, f.name)) for f in dataclasses.fields(a))
+    if isinstance(a, (tuple, list)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b, strict=True))
+    return bool(a == b)
+
+
+@pytest.mark.parametrize(("name", "argument"), ONE, ids=ONE_IDS)
+def test_an_array_is_not_one_number(name: str, argument: str) -> None:
+    function, kwargs = _call(name)
+    taken = []
+    for label, make in NOT_ONE.items():
+        try:
+            _quietly(function, {**kwargs, argument: make(kwargs[argument])})
+        except InvalidInputError as error:
+            text = str(error)
+            if re.search(rf"\b{argument}\b", text) and "one number" in text:
+                continue
+            taken.append(f"{label}: {text}")
+        except Exception as error:  # what the test reports
+            taken.append(f"{label}: {type(error).__name__}: {error}")
+        else:
+            taken.append(f"{label}: accepted")
+    assert not taken, "\n".join(taken)
+
+
+def _numbers_of_numpy(name: str, argument: str, first: float, put: Callable[[Any], Any]) -> None:
+    """The number ``first``, put in ``argument`` by ``put``, as an array of no dimension
+    and as a ``np.float32`` gives the result of the same ``float``.
+
+    The same to the bit and of the same types, fields of the input classes included: a
+    ``float32`` that stayed one would compute in single precision.
+    """
+    function, kwargs = _call(name)
+    # A float32 of many digits, which single-precision arithmetic would round; the value
+    # itself where one so near is refused (as where two numbers have to add up).
+    single = np.float32(first * 1.001)
+    try:
+        _quietly(function, {**kwargs, argument: put(float(single))})
+    except InvalidInputError:
+        single = np.float32(first)
+    for numpy_number, same_float in ((np.array(first), first), (single, float(single))):
+        expected = _quietly(function, {**kwargs, argument: put(same_float)})
+        result = _quietly(function, {**kwargs, argument: put(numpy_number)})
+        assert _same(result, expected), f"{numpy_number!r} and {same_float!r} differ"
+
+
+@pytest.mark.parametrize(("name", "argument"), ONE, ids=ONE_IDS)
+def test_a_number_of_numpy_is_read_as_a_float(name: str, argument: str) -> None:
+    _numbers_of_numpy(name, argument, _call(name)[1][argument], lambda x: x)
+
+
+# The arguments that take several numbers, given as several: their first number.
+SEVERAL = [
+    (name, argument)
+    for name, argument in ARGUMENTS
+    if _number_arguments(PUBLIC[name])[argument][0] in ("numbers", "pairs")
+    and not isinstance(_call(name)[1][argument], (int, float))
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "argument"), SEVERAL, ids=[f"{n.removeprefix('rodlift.')}:{a}" for n, a in SEVERAL]
+)
+def test_a_number_of_numpy_among_several_is_read_as_a_float(name: str, argument: str) -> None:
+    value = _call(name)[1][argument]
+    if _number_arguments(PUBLIC[name])[argument][0] == "pairs":
+        (first, *rest), *others = value
+        _numbers_of_numpy(name, argument, first, lambda x: ((x, *rest), *others))
+    else:
+        first, *rest = value
+        _numbers_of_numpy(name, argument, first, lambda x: type(value)([x, *rest]))
+
+
+def test_several_numbers_are_kept_as_floats() -> None:
+    """Where the numbers are kept, they are kept as a tuple of floats, from an array too."""
+    table = rodlift.pvt.PVTTable(
+        pressure=np.array([1e6, 5e6, 10e6]),  # type: ignore[arg-type]
+        rs=[np.float32(10.0), 40.0, 80.0],  # type: ignore[arg-type]
+        bo=(1.05, np.array(1.15), 1.25),  # type: ignore[arg-type]
+        bubble_point=np.array(10e6),  # type: ignore[arg-type]
+    )
+    motion = SurfaceMotion(
+        stroke_length=2.5,
+        strokes_per_minute=8.0,
+        cosine_coefficients=[np.float32(0.5)],  # type: ignore[arg-type]
+        sine_coefficients=np.array([0.0]),  # type: ignore[arg-type]
+    )
+    fluid = BlackOil(
+        api=30.0,
+        gas_sg=0.75,
+        gor=80.0,
+        water_cut=0.3,
+        correlations=rodlift.pvt.Correlations(dead_oil_viscosity="astm_d341"),
+        viscosity_reference=[(np.float32(311.0), 5e-3), (366.0, np.array(1.5e-3))],  # type: ignore[arg-type]
+    )
+    profile = TemperatureProfile(
+        inlet_temperature=350.0,
+        outlet_temperature=300.0,
+        length=1000.0,
+        relaxation_distance=np.array(200.0),  # type: ignore[arg-type]
+    )
+    sections = TemperatureProfile.for_pipe(
+        Pipe((SECTION, SECTION)),
+        inlet_temperature=350.0,
+        outlet_temperature=300.0,
+        relaxation_distance=(np.float32(150.0), np.array(250.0)),  # type: ignore[arg-type]
+    )
+    for numbers in (
+        table.pressure,
+        table.rs,
+        table.bo,
+        motion.cosine_coefficients,
+        motion.sine_coefficients,
+        *fluid.viscosity_reference,  # type: ignore[misc]
+        sections.relaxation_distance,
+    ):
+        assert type(numbers) is tuple, numbers
+        assert all(type(x) is float for x in numbers), numbers
+    assert type(table.bubble_point) is float
+    assert type(profile.relaxation_distance) is float
+    assert len({table, motion, fluid, profile, sections}) == 5  # each can be hashed
+    assert fluid.viscosity_reference == ((float(np.float32(311.0)), 5e-3), (366.0, 1.5e-3))
+
+
+@settings(deadline=None)
+@given(
+    unbalance=st.floats(-2.0e4, 2.0e4) | st.integers(-20_000, 20_000),
+    inertia=st.floats(0.0, 1.0e5),
+)
+def test_the_torque_of_one_number_of_any_type(unbalance: float, inertia: float) -> None:
+    """The structural unbalance (N) and the beam inertia (kg·m²) as a float, an int, a
+    NumPy float or an array of no dimension give one torque curve and one moment."""
+    expected = rodlift.rodpump.torque_analysis(
+        RESULT, UNIT, CRANK, structural_unbalance=float(unbalance), beam_inertia=inertia
+    )
+    moment = rodlift.rodpump.optimum_counterbalance(
+        RESULT, UNIT, structural_unbalance=float(unbalance), beam_inertia=inertia
+    )
+    forms: tuple[Any, ...] = (unbalance, np.float64(unbalance), np.array(unbalance))
+    for value in forms:
+        analysis = rodlift.rodpump.torque_analysis(
+            RESULT, UNIT, CRANK, structural_unbalance=value, beam_inertia=np.float64(inertia)
+        )
+        assert analysis.net.shape == RESULT.surface_load.shape
+        assert np.array_equal(analysis.net, expected.net)
+        zero_d: Any = np.array(inertia)
+        assert moment == rodlift.rodpump.optimum_counterbalance(
+            RESULT, UNIT, structural_unbalance=value, beam_inertia=zero_d
+        )
+
+
+def test_the_examples_of_issue_271() -> None:
+    curves = rodlift.rodpump.torque_analysis(RESULT, UNIT, CRANK, structural_unbalance=100.0)
+    zero_d: Any = np.array(100.0)  # one number at run time, an array to a type checker
+    for value in (100, np.float64(100.0), zero_d):
+        analysis = rodlift.rodpump.torque_analysis(
+            RESULT, UNIT, CRANK, structural_unbalance=value, beam_inertia=0.0 * zero_d
+        )
+        assert analysis.net.shape == curves.net.shape == RESULT.surface_load.shape
+        assert np.array_equal(analysis.net, curves.net)
+    for criterion in ("equal_peaks", "minimum_load_factor"):
+        moment = rodlift.rodpump.optimum_counterbalance(
+            RESULT, UNIT, structural_unbalance=100.0, criterion=criterion
+        )
+        assert moment > 0.0
+        assert moment == rodlift.rodpump.optimum_counterbalance(
+            RESULT, UNIT, structural_unbalance=zero_d, criterion=criterion
+        )
+        with pytest.raises(InvalidInputError, match="structural_unbalance must be one number"):
+            rodlift.rodpump.optimum_counterbalance(
+                RESULT,
+                UNIT,
+                structural_unbalance=np.array([100.0]),  # type: ignore[arg-type]
+                criterion=criterion,
+            )
+    with pytest.raises(InvalidInputError, match="reservoir_pressure must be one number"):
+        LinearIPR(reservoir_pressure=np.array([2.0e7, 2.1e7]), productivity_index=1.0e-10)  # type: ignore[arg-type]
+    with pytest.raises(InvalidInputError, match="reservoir_pressure must be one number"):
+        VogelIPR(reservoir_pressure=np.array([2.0e7, 2.1e7]), max_rate_undamaged=2.0e-3)  # type: ignore[arg-type]
+    with pytest.raises(InvalidInputError, match="constant must be one number"):
+        rodlift.rodpump.critical_pumping_speed(2.0, constant=np.array([0.7]))  # type: ignore[call-overload]
+    with pytest.raises(InvalidInputError, match="cbe must be one number"):
+        rodlift.rodpump.max_moment_from_cbe(UNIT, np.array([4.0e4]))  # type: ignore[arg-type]
+    rod = RodSection(length=np.float32(1000.3), diameter=np.array(0.019))  # type: ignore[arg-type]
+    assert type(rod.length) is float
+    assert type(rod.area) is float
+    assert hash(rod) == hash(RodSection(length=float(np.float32(1000.3)), diameter=0.019))
 
 
 def test_the_numbers_that_are_taken() -> None:

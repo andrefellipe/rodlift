@@ -60,7 +60,7 @@ import numpy as np
 from rodlift._deprecate import keyword_only_after, keyword_only_fields
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_finite, require_number
+from rodlift._validate import number_field, require_finite, require_number
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
@@ -118,10 +118,6 @@ class InflowPerformance(Protocol):
         ...
 
 
-def _check_reservoir(reservoir_pressure: float) -> None:
-    require_finite("reservoir_pressure", reservoir_pressure, positive=True)
-
-
 def _check_pwf(pressure: float, reservoir_pressure: float) -> float:
     require_finite("pressure", pressure)
     if not 0.0 <= pressure <= reservoir_pressure:
@@ -140,14 +136,17 @@ def _check_rate(rate: float, max_rate: float) -> None:
         raise InvalidInputError(msg)
 
 
-def _check_test(reservoir_pressure: float, rate: float, pressure: float) -> float:
-    _check_reservoir(reservoir_pressure)
-    require_finite("test rate", rate, positive=True)
-    require_finite("test pressure", pressure)
+def _check_test(
+    reservoir_pressure: float, rate: float, pressure: float
+) -> tuple[float, float, float]:
+    """The reservoir pressure, the rate and the pressure of a test, as floats."""
+    reservoir_pressure = require_number("reservoir_pressure", reservoir_pressure, positive=True)
+    rate = require_number("test rate", rate, positive=True)
+    pressure = require_number("test pressure", pressure)
     if not 0.0 <= pressure < reservoir_pressure:
         msg = "the test pressure must be at least 0 and below the reservoir pressure"
         raise InvalidInputError(msg)
-    return pressure / reservoir_pressure
+    return reservoir_pressure, rate, pressure
 
 
 def _vogel(x: float) -> float:
@@ -286,8 +285,8 @@ class LinearIPR:
     productivity_index: float
 
     def __post_init__(self) -> None:
-        _check_reservoir(self.reservoir_pressure)
-        require_number("productivity_index", self.productivity_index, positive=True)
+        number_field(self, "reservoir_pressure", positive=True)
+        number_field(self, "productivity_index", positive=True)
 
     @classmethod
     @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
@@ -310,7 +309,7 @@ class LinearIPR:
             Relationship with the productivity index ``rate / (reservoir_pressure − pressure)``,
             m³/s/Pa.
         """
-        _check_test(reservoir_pressure, rate, pressure)
+        reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
         return cls(reservoir_pressure, rate / (reservoir_pressure - pressure))
 
     @property
@@ -413,9 +412,9 @@ class VogelIPR:
     flow_efficiency: float = 1.0
 
     def __post_init__(self) -> None:
-        _check_reservoir(self.reservoir_pressure)
-        require_number("max_rate_undamaged", self.max_rate_undamaged, positive=True)
-        require_number("flow_efficiency", self.flow_efficiency, positive=True)
+        number_field(self, "reservoir_pressure", positive=True)
+        number_field(self, "max_rate_undamaged", positive=True)
+        number_field(self, "flow_efficiency", positive=True)
 
     @classmethod
     @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
@@ -456,8 +455,9 @@ class VogelIPR:
             then the test rate, whatever the test pressure: the well gives more than
             that at a lower pressure, and less than the curve says at a higher one.
         """
-        x = _check_test(reservoir_pressure, rate, pressure)
-        require_finite("flow_efficiency", flow_efficiency, positive=True)
+        reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
+        flow_efficiency = require_number("flow_efficiency", flow_efficiency, positive=True)
+        x = pressure / reservoir_pressure
         equivalent = 1.0 - flow_efficiency * (1.0 - x)
         if equivalent < -1e-12:
             report(
@@ -555,9 +555,9 @@ class FetkovichIPR:
     exponent: float = 1.0
 
     def __post_init__(self) -> None:
-        _check_reservoir(self.reservoir_pressure)
-        require_number("max_rate", self.max_rate, positive=True)
-        require_number("exponent", self.exponent, positive=True)
+        number_field(self, "reservoir_pressure", positive=True)
+        number_field(self, "max_rate", positive=True)
+        number_field(self, "exponent", positive=True)
 
     @classmethod
     @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
@@ -583,8 +583,9 @@ class FetkovichIPR:
         FetkovichIPR
             Relationship whose curve passes through the test point (``max_rate`` in m³/s).
         """
-        x = _check_test(reservoir_pressure, rate, pressure)
-        require_finite("exponent", exponent, positive=True)
+        reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
+        exponent = require_number("exponent", exponent, positive=True)
+        x = pressure / reservoir_pressure
         return cls(reservoir_pressure, rate / (1.0 - x * x) ** exponent, exponent=exponent)
 
     @classmethod
@@ -612,15 +613,21 @@ class FetkovichIPR:
         if len(rates) != len(pressures) or len(rates) < 2:
             msg = "from_tests needs at least two (rate, pressure) pairs of equal length"
             raise InvalidInputError(msg)
-        for name, values in (("rates", rates), ("pressures", pressures)):
-            for value in values:
-                require_number(name, value, finite=False)
-        xs = [_check_test(reservoir_pressure, q, p) for q, p in zip(rates, pressures, strict=True)]
+        reservoir_pressure = require_number("reservoir_pressure", reservoir_pressure, positive=True)
+        tests = [
+            _check_test(
+                reservoir_pressure,
+                require_number("rates", q, finite=False),
+                require_number("pressures", p, finite=False),
+            )
+            for q, p in zip(rates, pressures, strict=True)
+        ]
+        xs = [p / reservoir_pressure for _, _, p in tests]
         log_dp = np.log([1.0 - x * x for x in xs])
         if float(np.ptp(log_dp)) == 0.0:
             msg = "from_tests needs tests at different pressures"
             raise InvalidInputError(msg)
-        n, log_qmax = np.polyfit(log_dp, np.log(rates), 1)
+        n, log_qmax = np.polyfit(log_dp, np.log([q for _, q, _ in tests]), 1)
         return cls(reservoir_pressure, float(np.exp(log_qmax)), exponent=float(n))
 
     @overload
@@ -709,10 +716,10 @@ class CompositeIPR:
     water_cut: float = 0.0
 
     def __post_init__(self) -> None:
-        _check_reservoir(self.reservoir_pressure)
-        require_number("productivity_index", self.productivity_index, positive=True)
-        require_number("bubble_point", self.bubble_point, positive=True)
-        require_number("water_cut", self.water_cut)
+        number_field(self, "reservoir_pressure", positive=True)
+        number_field(self, "productivity_index", positive=True)
+        number_field(self, "bubble_point", positive=True)
+        number_field(self, "water_cut")
         if not 0.0 <= self.water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {self.water_cut!r}"
             raise InvalidInputError(msg)
@@ -753,7 +760,7 @@ class CompositeIPR:
             Relationship whose curve passes through the test point (``productivity_index``
             in m³/s/Pa).
         """
-        _check_test(reservoir_pressure, rate, pressure)
+        reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
         j = rate / (reservoir_pressure - pressure)
         shape = {"bubble_point": bubble_point, "water_cut": water_cut}
         probe = cls(reservoir_pressure, j, **shape)
@@ -899,9 +906,9 @@ class WigginsIPR:
     max_water_rate: float = 0.0
 
     def __post_init__(self) -> None:
-        _check_reservoir(self.reservoir_pressure)
-        require_number("max_oil_rate", self.max_oil_rate)
-        require_number("max_water_rate", self.max_water_rate)
+        number_field(self, "reservoir_pressure", positive=True)
+        number_field(self, "max_oil_rate")
+        number_field(self, "max_water_rate")
         if self.max_oil_rate < 0.0 or self.max_water_rate < 0.0 or self.max_rate == 0.0:
             msg = "the maximum rates must be >= 0 and not both zero"
             raise InvalidInputError(msg)
@@ -930,9 +937,12 @@ class WigginsIPR:
             Relationship whose oil and water curves pass through the test point
             (``max_oil_rate`` and ``max_water_rate`` in m³/s).
         """
-        require_finite("oil_rate", oil_rate)
-        require_finite("water_rate", water_rate)
-        x = _check_test(reservoir_pressure, oil_rate + water_rate, pressure)
+        oil_rate = require_number("oil_rate", oil_rate)
+        water_rate = require_number("water_rate", water_rate)
+        reservoir_pressure, _, pressure = _check_test(
+            reservoir_pressure, oil_rate + water_rate, pressure
+        )
+        x = pressure / reservoir_pressure
         if oil_rate < 0.0 or water_rate < 0.0:
             msg = "oil_rate and water_rate must be >= 0"
             raise InvalidInputError(msg)

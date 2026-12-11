@@ -43,7 +43,6 @@ from rodlift._validate import (
     check_pressure,
     check_temperature,
     require_count,
-    require_finite,
     require_number,
 )
 from rodlift.exceptions import (
@@ -102,7 +101,7 @@ def flanigan_factor(vsg: float) -> float:
         Elevation factor ``F_E``, dimensionless (1 at zero gas velocity, falling toward
         0 as the gas velocity rises).
     """
-    require_finite("vsg", vsg)
+    vsg = require_number("vsg", vsg)
     if vsg < 0.0:
         msg = f"vsg must be non-negative, got {vsg!r}"
         raise InvalidInputError(msg)
@@ -344,8 +343,8 @@ def _profile(
         if inlet_temperature is None or outlet_temperature is None:
             msg = "give inlet_temperature and outlet_temperature, or temperature_profile"
             raise InvalidInputError(msg)
-        require_number("inlet_temperature", inlet_temperature, positive=True)
-        require_number("outlet_temperature", outlet_temperature, positive=True)
+        inlet_temperature = require_number("inlet_temperature", inlet_temperature, positive=True)
+        outlet_temperature = require_number("outlet_temperature", outlet_temperature, positive=True)
         check_temperature("inlet_temperature", inlet_temperature)
         check_temperature("outlet_temperature", outlet_temperature)
         return _temperature_profile(
@@ -1179,18 +1178,22 @@ def _check_inputs(
     flanigan_rise: float,
     tolerance: float,
     max_iterations: int,
-) -> None:
-    """Validate the scalar inputs of :func:`pressure_traverse` (warn on suspicious units)."""
+) -> tuple[float, float, float, float]:
+    """Validate the scalar inputs of :func:`pressure_traverse` (warn on suspicious units).
+
+    Returns the liquid rate, the pressure, the Flanigan rise and the tolerance as floats.
+    """
     # One well at one rate: an array of rates or of pressures is refused here by name.
-    require_number("liquid_rate", liquid_rate, positive=True)
-    require_number("pressure", pressure, positive=True)
-    require_number("tolerance", tolerance, positive=True)
-    require_number("flanigan_rise", flanigan_rise)
+    liquid_rate = require_number("liquid_rate", liquid_rate, positive=True)
+    pressure = require_number("pressure", pressure, positive=True)
+    tolerance = require_number("tolerance", tolerance, positive=True)
+    flanigan_rise = require_number("flanigan_rise", flanigan_rise)
     if flanigan_rise < 0.0:
         msg = "flanigan_rise must be non-negative"
         raise InvalidInputError(msg)
     require_count("max_iterations", max_iterations)
     check_pressure("pressure", pressure)
+    return liquid_rate, pressure, flanigan_rise, tolerance
 
 
 def pressure_traverse(
@@ -1345,7 +1348,7 @@ def pressure_traverse(
     """
     fluid, liquid_rate = _stream(fluid, liquid_rate, rates)
     correlation = _entry(method)  # an unknown name fails now, not in a two-phase segment
-    _check_inputs(
+    liquid_rate, pressure, flanigan_rise, tolerance = _check_inputs(
         liquid_rate=liquid_rate,
         pressure=pressure,
         flanigan_rise=flanigan_rise,
@@ -1354,7 +1357,7 @@ def pressure_traverse(
     )
     if segments is not None:
         require_count("segments", segments)
-    require_finite("error_tolerance", error_tolerance, positive=True)
+    error_tolerance = require_number("error_tolerance", error_tolerance, positive=True)
     if error_tolerance < _SMALLEST_ERROR_TOLERANCE:
         msg = (
             f"error_tolerance must be at least {_SMALLEST_ERROR_TOLERANCE:g}, got "

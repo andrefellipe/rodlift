@@ -803,12 +803,19 @@ each one has been checked.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
-- **A number is a number.** Where a function takes a number it takes an `int`, a
+- **A number is a number.** Where a function takes numbers it takes an `int`, a
   `float`, a NumPy integer or float, or an array or a list of them. Text (even
   `"8e6"`), `None`, a boolean, a complex number and a masked array raise
   `InvalidInputError`, whose message names the argument. A missing value is NaN: pass a
   masked array as `values.filled(np.nan)`. A count (`segments`, `max_iterations`,
   `points_per_cycle`, `cycles`) is an integer, and `20.0` is refused.
+- **One number is one number.** An argument or a field of type `float` (`api`,
+  `wellhead_pressure`, `structural_unbalance`) takes one number, or an array of no
+  dimension that holds one, such as `np.array(100.0)`. A list or an array with a
+  dimension raises `InvalidInputError` there, even of one element. The number is read as
+  a Python `float`, and the input classes keep it as one, so that a `np.float32` is
+  computed in double precision. Where several numbers are kept, as in the columns of a
+  `PVTTable`, they are kept as a tuple of floats.
 
 ## Working with results
 

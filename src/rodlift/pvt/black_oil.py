@@ -68,6 +68,7 @@ from rodlift._validate import (
     _T_MIN,
     check_pressure,
     check_temperature,
+    number_field,
     require_finite,
     require_number,
 )
@@ -248,8 +249,9 @@ class PVTTable:
 
     def __post_init__(self) -> None:
         for name in ("pressure", "rs", "bo"):
-            for value in getattr(self, name):
-                require_number(f"PVTTable.{name}", value, finite=False)
+            column = getattr(self, name)
+            numbers = tuple(require_number(f"PVTTable.{name}", v, finite=False) for v in column)
+            object.__setattr__(self, name, numbers)
         n = len(self.pressure)
         if n < 2 or len(self.rs) != n or len(self.bo) != n:
             msg = "PVTTable needs at least two points and equal-length columns"
@@ -263,7 +265,7 @@ class PVTTable:
         if min(self.rs) < 0.0:
             msg = f"PVTTable.rs must not be negative, got {min(self.rs)!r}"
             raise InvalidInputError(msg)
-        require_number("PVTTable.bubble_point", self.bubble_point, positive=True)
+        number_field(self, "bubble_point", "PVTTable.bubble_point", positive=True)
         # Above the bubble point the rows are those of an oil that is only compressed.
         order = np.argsort(self.pressure)
         rows = np.asarray(self.pressure, dtype=float)[order]
@@ -499,12 +501,12 @@ class BlackOil:
     pvt_table: PVTTable | None = None
 
     def __post_init__(self) -> None:
-        require_number("api", self.api, positive=True)
-        require_number("gas_sg", self.gas_sg, positive=True)
-        require_number("water_sg", self.water_sg, positive=True)
-        require_number("gor", self.gor)
+        number_field(self, "api", positive=True)
+        number_field(self, "gas_sg", positive=True)
+        number_field(self, "water_sg", positive=True)
+        number_field(self, "gor")
         for name in ("water_cut", "y_n2", "y_co2", "y_h2s"):
-            require_number(name, getattr(self, name), finite=False)
+            number_field(self, name, finite=False)
         impurities = (self.y_n2, self.y_co2, self.y_h2s)
         if (
             not all(math.isfinite(y) and 0.0 <= y < 1.0 for y in impurities)
@@ -558,7 +560,8 @@ class BlackOil:
                 )
             raise InvalidInputError(msg)
         if self.viscosity_reference is not None:
-            _oil._check_reference_points("viscosity_reference", self.viscosity_reference)
+            measured = _oil._check_reference_points("viscosity_reference", self.viscosity_reference)
+            object.__setattr__(self, "viscosity_reference", measured)
             if method == "astm_d341":
                 _oil._check_astm_points(
                     self.viscosity_reference, self.api, self.viscosity_reference_kinematic
@@ -581,7 +584,7 @@ class BlackOil:
             )
             raise InvalidInputError(msg)
         if self.pour_point is not None:
-            require_number("pour_point", self.pour_point, positive=True)
+            number_field(self, "pour_point", positive=True)
 
     @property
     def oil_sg(self) -> float:

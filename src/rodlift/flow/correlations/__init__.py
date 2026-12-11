@@ -151,7 +151,7 @@ class CorrelationLimits:
     def covers_inclination(self, inclination: float) -> bool:
         """Whether a pipe inclination, rad in the direction of flow, is inside the range."""
         if type(inclination) is not float:
-            require_number("inclination", inclination, finite=False)
+            inclination = require_number("inclination", inclination, finite=False)
         low, high = self.inclination
         return low - _ANGLE_SLACK <= inclination <= high + _ANGLE_SLACK
 
@@ -456,9 +456,7 @@ def register_correlation(
     if len(angles) != 2:
         msg = f"inclination must be a lowest and a highest angle, got {inclination!r}"
         raise InvalidInputError(msg)
-    for angle in angles:
-        require_number("inclination", angle, finite=False)
-    low, high = (float(angle) for angle in angles)
+    low, high = (require_number("inclination", angle, finite=False) for angle in angles)
     if not -math.pi / 2 - _ANGLE_SLACK <= low <= high <= math.pi / 2 + _ANGLE_SLACK:
         msg = (
             "inclination must be a lowest and a highest angle within [-pi/2, pi/2] rad, "

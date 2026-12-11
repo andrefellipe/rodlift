@@ -840,12 +840,19 @@ mostra, método por método, como cada um foi conferido.
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem
   `SimulationWarning`.
-- **Um número é um número.** Onde uma função recebe um número, ela recebe um `int`, um
+- **Um número é um número.** Onde uma função recebe números, ela recebe um `int`, um
   `float`, um inteiro ou um float do NumPy, ou um array ou uma lista deles. Texto (mesmo
   `"8e6"`), `None`, um booleano, um número complexo e um masked array levantam
   `InvalidInputError`, cuja mensagem nomeia o argumento. Um valor ausente é NaN: passe
   um masked array como `values.filled(np.nan)`. Uma contagem (`segments`,
   `max_iterations`, `points_per_cycle`, `cycles`) é um inteiro, e `20.0` é recusado.
+- **Um número onde se espera um.** Um argumento ou um campo do tipo `float` (`api`,
+  `wellhead_pressure`, `structural_unbalance`) recebe um número, ou um array sem
+  dimensão que guarde um, como `np.array(100.0)`. Uma lista ou um array com dimensão
+  levanta `InvalidInputError` ali, mesmo de um elemento. O número é lido como um `float`
+  do Python, e as classes de entrada o guardam assim, de modo que um `np.float32` é
+  calculado em precisão dupla. Onde vários números são guardados, como nas colunas de
+  uma `PVTTable`, eles são guardados como uma tupla de floats.
 
 ## Trabalhando com os resultados
 

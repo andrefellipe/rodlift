@@ -23,32 +23,76 @@ _T_MAX = 700.0  # K
 
 def require_number(
     name: str, value: object, *, positive: bool = False, finite: bool = True
-) -> None:
-    """Raise InvalidInputError unless ``value`` is one finite real number.
+) -> float:
+    """``value`` as a ``float``; InvalidInputError unless it is one finite real number.
 
     For the fields of the input classes and the scalar arguments of the functions that
-    work on one well: a list, an array, a string, ``None``, a boolean, a complex number
-    or a masked array is refused here, with the name of the argument, where it would
-    otherwise fail later with a ``TypeError`` or be stored as it came. With
-    ``finite=False`` only that is checked, and NaN and infinity pass, for an argument
-    whose values the function checks itself.
+    work on one well. One number is an integer or a float of Python or of NumPy, or an
+    array of no dimension that holds one; it is returned as a Python ``float``, which the
+    caller computes with, so that a ``np.float32`` does not take the arithmetic down to
+    single precision and an array does not change the shape of the result. A list, an
+    array with a dimension (even of one element), a string, ``None``, a boolean, a
+    complex number or a masked array is refused here, with the name of the argument,
+    where it would otherwise fail later with a ``TypeError`` or give a result of another
+    shape. With ``finite=False`` only that is checked, and NaN and infinity pass, for an
+    argument whose values the function checks itself.
     """
-    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+    number = value if type(value) is float else _one_number(name, value)
+    if finite or positive:
+        require_finite(name, number, positive=positive)
+    return number
+
+
+def _one_number(name: str, value: object) -> float:
+    """``value`` as a ``float`` if it is one real number, else InvalidInputError."""
+    item = value
+    if (
+        isinstance(value, np.ndarray)
+        and not isinstance(value, np.ma.MaskedArray)
+        and value.ndim == 0
+    ):
+        item = value[()]
+    if isinstance(item, (bool, np.bool_)) or not isinstance(
+        item, (int, float, np.integer, np.floating)
+    ):
         msg = f"{name} must be one number, got {value!r}"
         raise InvalidInputError(msg)
-    if finite or positive:
-        require_finite(name, float(value), positive=positive)
+    try:
+        return float(item)
+    except OverflowError:  # an integer of Python beyond the largest float
+        msg = f"{name} must be one number that a float can hold, got {value!r}"
+        raise InvalidInputError(msg) from None
 
 
-def require_numbers(names: tuple[str, ...], *values: object) -> None:
+def require_numbers(names: tuple[str, ...], *values: object) -> tuple[float, ...]:
     """:func:`require_number` with ``finite=False`` for each of ``values``, by its name.
 
     A ``float`` passes at once, so that a function called at every state of a traverse
     pays little for the check.
     """
-    for name, value in zip(names, values, strict=True):
-        if type(value) is not float:
-            require_number(name, value, finite=False)
+    return tuple(
+        value if type(value) is float else _one_number(name, value)
+        for name, value in zip(names, values, strict=True)
+    )
+
+
+def number_field(
+    instance: object,
+    attribute: str,
+    name: str | None = None,
+    *,
+    positive: bool = False,
+    finite: bool = True,
+) -> float:
+    """:func:`require_number` for a field of a frozen input class, which then holds the float.
+
+    ``name`` is the name in the message, the attribute's by default.
+    """
+    value = getattr(instance, attribute)
+    number = require_number(name or attribute, value, positive=positive, finite=finite)
+    if type(value) is not float:
+        object.__setattr__(instance, attribute, number)
+    return number
 
 
 def as_sections(name: str, sections: object, kind: type[T]) -> tuple[T, ...]:
