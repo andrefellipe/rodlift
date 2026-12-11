@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING, TypeAlias, TypeGuard
 
 import numpy as np
 import numpy.typing as npt
+
+from rodlift.exceptions import InvalidInputError
 
 #: A float array.
 FloatArray: TypeAlias = npt.NDArray[np.float64]
@@ -42,9 +44,50 @@ else:
     ValueT_co = TypeVar("ValueT_co", bound=FloatOrArray, covariant=True)
 
 
-def as_array(x: ArrayLike) -> FloatArray:
-    """Convert ``x`` to a float64 array (no copy when already float64)."""
-    return np.asarray(x, dtype=np.float64)
+def as_array(x: ArrayLike, name: str = "a value") -> FloatArray:
+    """Convert ``x`` to a float64 array (no copy when already float64).
+
+    Only numbers are taken: an integer or a float of Python or of NumPy, or an array or a
+    sequence of them. NumPy would read the text ``"32"`` as the number 32, ``None`` as
+    NaN and ``True`` as 1, drop the imaginary part of a complex number and the mask of a
+    masked array; each of them raises :class:`~rodlift.exceptions.InvalidInputError`
+    here, which names the argument ``name``.
+    """
+    if type(x) is float:  # the most common, first
+        return np.asarray(x, dtype=np.float64)
+    if isinstance(x, np.ma.MaskedArray):
+        msg = (
+            f"{name} is a masked array, whose masked values would be read as numbers; "
+            f"rodlift takes NaN for a missing value: pass {name}.filled(np.nan)"
+        )
+        raise InvalidInputError(msg)
+    array = np.asarray(x)
+    # NumPy reads a list of numbers and booleans as numbers: its elements are looked at.
+    mixed = isinstance(x, (list, tuple)) and array.dtype.kind in "iuf"
+    if array.dtype.kind not in "iuf" or mixed:
+        for item in np.asarray(x, dtype=object).flat if mixed else array.flat:
+            if not _is_number(item):
+                value = item.item() if isinstance(item, np.generic) else item
+                shown = repr(value) if array.ndim == 0 else f"{value!r} among its values"
+                msg = f"{name} must be a number or an array of numbers, got {shown}"
+                raise InvalidInputError(msg)
+    return array.astype(np.float64, copy=False)
+
+
+def _is_number(item: object) -> bool:
+    """Whether one element of an array is a real number that is not a boolean.
+
+    An array of objects can hold numbers only, as an integer too large for NumPy's own
+    integers does.
+    """
+    if isinstance(item, (bool, np.bool_)):
+        return False
+    return isinstance(item, (int, float, np.integer, np.floating))
+
+
+def is_one_number(x: object) -> TypeGuard[float]:
+    """Whether ``x`` is a plain ``float`` or ``int``, and not a boolean (the path for one state)."""
+    return isinstance(x, (float, int)) and not isinstance(x, bool)
 
 
 def to_output(x: FloatArray) -> FloatOrArray:

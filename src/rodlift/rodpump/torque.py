@@ -47,7 +47,7 @@ import numpy as np
 from rodlift._deprecate import keyword_only_fields, renamed_field
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_finite, require_number
+from rodlift._validate import require_finite, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.kinematics import PumpingUnit
 from rodlift.rodpump.simulate import RodPumpResult
@@ -139,7 +139,7 @@ class AirCounterbalance:
             Counterbalance effect ``m (p − p_u)``, N: the polished-rod load that the air
             cylinder balances at that position (positive when it opposes the rod load).
         """
-        x = as_array(position_fraction)
+        x = as_array(position_fraction, "position_fraction")
         p = self.bottom_pressure - (self.bottom_pressure - self.top_pressure) * x
         return to_output(self.area_factor * (p - self.unbalance_pressure))
 
@@ -268,7 +268,7 @@ def gearbox_torque(
     require_finite("load", load)
     require_finite("structural_unbalance", structural_unbalance)
     require_finite("beam_inertia", beam_inertia)
-    f = to_output(as_array(load))
+    f = to_output(as_array(load, "load"))
     # Array-like is typed as an array; a number among it is a float at run time.
     tf: FloatOrArray = unit.torque_factor(theta)
     su = 0.0 if isinstance(counterbalance, AirCounterbalance) else structural_unbalance
@@ -322,6 +322,10 @@ def max_moment_from_cbe(
     float
         Maximum counterbalance moment ``M`` about the crankshaft, N·m.
     """
+    require_numbers(
+        ("cbe", "phase", "structural_unbalance", "api_crank_angle"),
+        cbe, phase, structural_unbalance, api_crank_angle,
+    )  # fmt: skip
     sign = -1.0 if unit.reverse_rotation else 1.0
     theta = (sign * (api_crank_angle - unit.bottom_crank_angle)) % (2.0 * math.pi)
     denominator = sign * math.sin(api_crank_angle + phase)
@@ -368,6 +372,7 @@ def permissible_load(
     """
     _check(unit, counterbalance)
     require_finite("rating", rating, positive=True)
+    require_number("structural_unbalance", structural_unbalance, finite=False)
     tf = unit.torque_factor(theta)
     if abs(tf) < 1e-9 * unit.stroke_length:
         return -math.inf, math.inf

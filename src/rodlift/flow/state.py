@@ -14,12 +14,22 @@ from dataclasses import KW_ONLY, dataclass, field
 
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
 from rodlift._results import Result
+from rodlift._validate import require_number
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
 
 # Allows angles rounded through single precision (pi/2 in float32 is 4.4e-8 too large).
 _ANGLE_SLACK = 1e-6
+# The numbers of a state: those always given, and those that may be None.
+_GIVEN = (
+    "vsl", "vsg", "rho_l", "rho_g", "mu_l", "mu_g", "sigma", "diameter", "roughness",
+    "inclination", "pressure", "friction_geometry",
+)  # fmt: skip
+_MAY_BE_NONE = (
+    "temperature", "vso", "vsw", "gas_sg", "z", "gas_liquid_ratio", "liquid_sg_standard",
+    "segment_length", "flow_area",
+)  # fmt: skip
 
 
 class FlowRegime(FormerIntEnum, since="0.6.0", removal="2.0"):
@@ -132,6 +142,7 @@ class FlowState:
     friction_geometry: float = 16.0
 
     def __post_init__(self) -> None:
+        self._check_types()
         for name in ("vsl", "vsg", "roughness"):
             if not math.isfinite(getattr(self, name)):
                 msg = f"{name} must be finite"
@@ -168,6 +179,16 @@ class FlowState:
         if not -math.pi / 2 - _ANGLE_SLACK <= self.inclination <= math.pi / 2 + _ANGLE_SLACK:
             msg = "inclination must be within [-pi/2, pi/2] rad"
             raise InvalidInputError(msg)
+
+    def _check_types(self) -> None:
+        """Refuse a field that is not a number (or ``None``, where it may be left out)."""
+        for name in _GIVEN:
+            if type(getattr(self, name)) is not float:  # what a traverse gives passes at once
+                require_number(name, getattr(self, name), finite=False)
+        for name in _MAY_BE_NONE:
+            value = getattr(self, name)
+            if type(value) is not float and value is not None:
+                require_number(name, value, finite=False)
 
     def _check_liquid_split(self) -> None:
         """Refuse oil and water velocities that are negative or do not add up to ``vsl``."""

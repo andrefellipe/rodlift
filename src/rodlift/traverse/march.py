@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, field, replace
-from typing import Any, Final, Literal, TypeAlias
+from typing import Any, Final, Literal, TypeAlias, get_args
 
 import numpy as np
 
@@ -37,7 +37,7 @@ from rodlift import units
 from rodlift._deprecate import keyword_only_fields
 from rodlift._report import collect, distinct, report
 from rodlift._results import Result, frozen, read_only
-from rodlift._status import raise_for_status
+from rodlift._status import raise_for_status, require_status
 from rodlift._typing import FloatArray
 from rodlift._validate import (
     check_pressure,
@@ -211,6 +211,7 @@ class TraverseResult(Result):
     diagnostics: tuple[Diagnostic, ...] = ()
 
     def __post_init__(self) -> None:
+        require_status(self, get_args(TraverseStatus))
         read_only(self)
 
     def nodes(self) -> dict[str, FloatArray]:
@@ -1133,9 +1134,7 @@ def _check_inputs(
     if flanigan_rise < 0.0:
         msg = "flanigan_rise must be non-negative"
         raise InvalidInputError(msg)
-    if max_iterations < 1:
-        msg = "max_iterations must be at least 1"
-        raise InvalidInputError(msg)
+    require_count("max_iterations", max_iterations)
     check_pressure("pressure", pressure)
 
 

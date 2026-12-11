@@ -37,6 +37,7 @@ from rodlift import units
 from rodlift._deprecate import renamed_arguments
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._validate import require_count, require_number
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
@@ -224,8 +225,8 @@ def pseudo_critical_properties(
     >>> round(pc.pressure / 1e6, 3), round(pc.temperature, 1)
     (4.613, 216.3)
     """
-    sg = as_array(gas_sg)
-    n2, co2, h2s = as_array(y_n2), as_array(y_co2), as_array(y_h2s)
+    sg = as_array(gas_sg, "gas_sg")
+    n2, co2, h2s = as_array(y_n2, "y_n2"), as_array(y_co2, "y_co2"), as_array(y_h2s, "y_h2s")
     _check_composition(sg, n2, co2, h2s)
     return _pseudo_critical(sg, n2, co2, h2s)
 
@@ -408,7 +409,9 @@ def z_factor_dranchuk_abou_kassem(
     ConvergenceWarning
         If no root is found.
     """
-    pr, tr = np.broadcast_arrays(as_array(ppr), as_array(tpr))
+    pr, tr = np.broadcast_arrays(as_array(ppr, "ppr"), as_array(tpr, "tpr"))
+    require_number("tolerance", tolerance, finite=False)
+    max_iterations = require_count("max_iterations", max_iterations, minimum=0)
     pr = pr.astype(np.float64, copy=True)
     tr = tr.astype(np.float64, copy=True)
     if np.any(pr <= 0) or np.any(tr <= 0):
@@ -561,10 +564,12 @@ def z_factor(
     >>> round(gas.z_factor(10e6, 350.0, 0.7, y_co2=0.05), 3)
     0.877
     """
-    sg = as_array(gas_sg)
-    n2, co2, h2s = as_array(y_n2), as_array(y_co2), as_array(y_h2s)
+    sg = as_array(gas_sg, "gas_sg")
+    n2, co2, h2s = as_array(y_n2, "y_n2"), as_array(y_co2, "y_co2"), as_array(y_h2s, "y_h2s")
     _check_composition(sg, n2, co2, h2s)
-    return _z_factor(as_array(pressure), as_array(temperature), sg, n2, co2, h2s)
+    return _z_factor(
+        as_array(pressure, "pressure"), as_array(temperature, "temperature"), sg, n2, co2, h2s
+    )
 
 
 def _z_factor(
@@ -610,7 +615,11 @@ def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatO
     >>> round(gas.gas_fvf(10e6, 350.0, 0.9), 5)
     0.01106
     """
-    p, t, za = as_array(pressure), as_array(temperature), as_array(z)
+    p, t, za = (
+        as_array(pressure, "pressure"),
+        as_array(temperature, "temperature"),
+        as_array(z, "z"),
+    )
     return to_output(as_array(_fvf_field(p, t, za)))
 
 
@@ -654,7 +663,12 @@ def gas_density(
     >>> round(gas.gas_density(10e6, 350.0, 0.7, 0.9), 2)
     77.43
     """
-    p, t, sg, za = as_array(pressure), as_array(temperature), as_array(gas_sg), as_array(z)
+    p, t, sg, za = (
+        as_array(pressure, "pressure"),
+        as_array(temperature, "temperature"),
+        as_array(gas_sg, "gas_sg"),
+        as_array(z, "z"),
+    )
     return to_output(as_array(_density_field(p, t, sg, za)))
 
 
@@ -699,8 +713,8 @@ def gas_viscosity_lee(
     float or ndarray
         Gas viscosity, Pa·s.
     """
-    t_r = as_array(units.k_to_degr(temperature))
-    sg = as_array(gas_sg)
+    t_r = as_array(units.k_to_degr(as_array(temperature, "temperature")))
+    sg = as_array(gas_sg, "gas_sg")
     rho_gcc = as_array(gas_density(pressure, temperature, gas_sg, z)) * 1.0e-3
     return to_output(as_array(_lee_field(t_r, sg, rho_gcc) * units.CP))
 

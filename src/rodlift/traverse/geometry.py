@@ -183,6 +183,7 @@ class Pipe:
         >>> well.length, well.rise  # m
         (2000.0, 2000.0)
         """
+        require_number("depth", depth, finite=False)
         return cls(
             (
                 PipeSection(

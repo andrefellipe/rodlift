@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final, Protocol
 
-from rodlift.exceptions import StatusError
+from rodlift.exceptions import InvalidInputError, StatusError
 
 
 class _HasStatus(Protocol):
@@ -57,6 +57,21 @@ MEANINGS: Final[Mapping[str, str]] = MappingProxyType(
 A name means the same in every result that uses it. The documentation of each result says
 what the status means there and which of its values have no meaning (NaN) with it.
 """
+
+
+def require_status(result: _HasStatus, statuses: tuple[str, ...]) -> None:
+    """Refuse a ``result`` whose status is not one of ``statuses``.
+
+    :class:`~rodlift.exceptions.InvalidInputError` is raised. For the ``__post_init__``
+    of a result, so that one made by hand or with :func:`dataclasses.replace` has a
+    status whose meaning is known.
+    """
+    if result.status not in statuses:
+        msg = (
+            f"{type(result).__name__} has no status {result.status!r}; its statuses are "
+            f"{', '.join(map(repr, statuses))}"
+        )
+        raise InvalidInputError(msg)
 
 
 def raise_for_status(result: _HasStatus) -> None:

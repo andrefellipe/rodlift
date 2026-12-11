@@ -99,6 +99,7 @@ from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._methods import resolve
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._validate import require_number
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
@@ -170,6 +171,10 @@ class Separator:
     pressure: float = 114.7 * units.PSI
     temperature: float = units.T_STANDARD
 
+    def __post_init__(self) -> None:
+        require_number("pressure", self.pressure, finite=False)
+        require_number("temperature", self.temperature, finite=False)
+
 
 _DEFAULT_SEPARATOR: Final = Separator()
 _WATER_DENSITY_60F: Final = 999.016
@@ -183,7 +188,8 @@ _P_ATM_PSI: Final = float(units.pa_to_psi(units.P_STANDARD))
 # --------------------------------------------------------------------------- #
 def _field_pt(pressure: ArrayLike, temperature: ArrayLike) -> tuple[FloatArray, FloatArray]:
     """Convert (Pa, K) to (psia, °F)."""
-    return as_array(units.pa_to_psi(pressure)), as_array(units.k_to_degf(temperature))
+    p, t = as_array(pressure, "pressure"), as_array(temperature, "temperature")
+    return as_array(units.pa_to_psi(p)), as_array(units.k_to_degf(t))
 
 
 def _sep_field(sep: Separator) -> tuple[float, float]:
@@ -353,7 +359,7 @@ def solution_gor(
     """
     method = resolve("solution GOR", method, SolutionGORMethod)
     p, t = _field_pt(pressure, temperature)
-    rs = _rs_field(method, p, t, as_array(api), as_array(gas_sg), separator)
+    rs = _rs_field(method, p, t, as_array(api, "api"), as_array(gas_sg, "gas_sg"), separator)
     return units.scf_per_stb_to_m3_per_m3(rs)
 
 
@@ -471,9 +477,9 @@ def bubble_point_pressure(
     16.855
     """
     method = resolve("bubble-point", method, BubblePointMethod)
-    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
-    t = as_array(units.k_to_degf(temperature))
-    pb = _pb_field(method, rs_f, t, as_array(api), as_array(gas_sg), separator)
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs")))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
+    pb = _pb_field(method, rs_f, t, as_array(api, "api"), as_array(gas_sg, "gas_sg"), separator)
     return units.psi_to_pa(pb)
 
 
@@ -578,9 +584,11 @@ def saturated_oil_fvf(
     1.289
     """
     method = resolve("oil FVF", method, OilFVFMethod)
-    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
-    t = as_array(units.k_to_degf(temperature))
-    return to_output(_bo_field(method, rs_f, t, as_array(api), as_array(gas_sg), separator))
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs")))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
+    return to_output(
+        _bo_field(method, rs_f, t, as_array(api, "api"), as_array(gas_sg, "gas_sg"), separator)
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -1092,9 +1100,9 @@ def oil_compressibility(
     co, _, _ = _compression_field(
         p,
         t,
-        as_array(api),
-        as_array(gas_sg),
-        as_array(units.m3_per_m3_to_scf_per_stb(rs)),
+        as_array(api, "api"),
+        as_array(gas_sg, "gas_sg"),
+        as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs"))),
         None,
         method=method,
         separator=separator,
@@ -1166,8 +1174,10 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
     >>> print(f"{float(units.per_pa_to_per_psi(c)) * 1e6:.2f}")  # 10⁻⁶ per psi
     7.80
     """
-    t = as_array(units.k_to_degf(temperature))
-    return units.per_psi_to_per_pa(to_output(_dead_oil_compressibility_field(t, as_array(api))))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
+    return units.per_psi_to_per_pa(
+        to_output(_dead_oil_compressibility_field(t, as_array(api, "api")))
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -1195,8 +1205,8 @@ def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
     float or ndarray
         Dissolved-gas specific gravity (air = 1), dimensionless.
     """
-    api_a = as_array(api)
-    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    api_a = as_array(api, "api")
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs")))
     return to_output(as_array(_katz_field(api_a, rs_f)))
 
 
@@ -1578,9 +1588,11 @@ _REFERENCE_POINTS: Final = {"astm_d341": 2, "singh": 1}
 """Measured viscosity points that each dead-oil viscosity method uses."""
 
 
-def _check_reference_points(points: tuple[tuple[float, float], ...]) -> None:
+def _check_reference_points(name: str, points: tuple[tuple[float, float], ...]) -> None:
     """Refuse measured viscosity points that are not positive, finite and distinct."""
     for point in points:
+        for value in point:
+            require_number(name, value, finite=False)
         if len(point) != 2 or not all(math.isfinite(x) and x > 0.0 for x in point):
             msg = (
                 "a reference viscosity point is (temperature in K, viscosity), both "
@@ -1601,7 +1613,7 @@ def _points_used(
     if reference is None or len(reference) < needed:
         msg = f"method {method!r} needs {needed} reference viscosity point(s)"
         raise InvalidInputError(msg)
-    _check_reference_points(reference[:needed])
+    _check_reference_points("reference", reference[:needed])
     return reference[:needed]
 
 
@@ -1721,11 +1733,11 @@ def dead_oil_viscosity(
     3.13
     """
     method = resolve("dead-oil viscosity", method, DeadOilViscosityMethod)
-    t = as_array(units.k_to_degf(temperature))
+    t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     mu_cp = _dead_viscosity_field(
         method,
         t,
-        as_array(api),
+        as_array(api, "api"),
         pour_point=pour_point,
         reference=reference,
         kinematic=kinematic,
@@ -1859,8 +1871,8 @@ def live_oil_viscosity(
         Chew & Connally with Rs above 1600 scf/STB.
     """
     method = resolve("live-oil viscosity", method, LiveOilViscosityMethod)
-    mu_od = as_array(units.pa_s_to_cp(dead_viscosity))
-    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(rs))
+    mu_od = as_array(units.pa_s_to_cp(as_array(dead_viscosity, "dead_viscosity")))
+    rs_f = as_array(units.m3_per_m3_to_scf_per_stb(as_array(rs, "rs")))
     return units.cp_to_pa_s(_live_viscosity_field(method, mu_od, rs_f))
 
 
@@ -1937,9 +1949,9 @@ def undersaturated_oil_viscosity(
         Oil viscosity at ``pressure``, Pa·s.
     """
     method = resolve("undersaturated viscosity", method, UndersaturatedViscosityMethod)
-    mu_ob = as_array(units.pa_s_to_cp(saturated_viscosity))
-    p = as_array(units.pa_to_psi(pressure))
-    pb = as_array(units.pa_to_psi(bubble_point))
+    mu_ob = as_array(units.pa_s_to_cp(as_array(saturated_viscosity, "saturated_viscosity")))
+    p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
+    pb = as_array(units.pa_to_psi(as_array(bubble_point, "bubble_point")))
     return units.cp_to_pa_s(_undersaturated_viscosity_field(method, mu_ob, p, pb))
 
 

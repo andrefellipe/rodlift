@@ -64,7 +64,7 @@ from collections import deque
 from collections.abc import Sequence
 from dataclasses import KW_ONLY, dataclass
 from itertools import pairwise
-from typing import Final, Literal, TypeAlias, overload
+from typing import Final, Literal, TypeAlias, get_args, overload
 
 import numpy as np
 
@@ -72,9 +72,16 @@ from rodlift import units
 from rodlift._deprecate import deprecated, keyword_only_fields, renamed_arguments
 from rodlift._report import report
 from rodlift._results import Result, read_only
-from rodlift._status import raise_for_status
+from rodlift._status import raise_for_status, require_status
 from rodlift._typing import FloatArray
-from rodlift._validate import check_pressure, check_temperature, require_count, require_finite
+from rodlift._validate import (
+    check_pressure,
+    check_temperature,
+    require_count,
+    require_finite,
+    require_number,
+    require_numbers,
+)
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
 from rodlift.flow import CorrelationMethod
 from rodlift.pvt import BlackOil
@@ -103,6 +110,10 @@ RodPumpStatus: TypeAlias = Literal[
     "ok", "pump_tagging", "not_pumping", "plunger_not_converged", "under_resolved"
 ]
 _G: float = 9.80665
+_DISCHARGE_ARGUMENTS = (
+    "liquid_rate", "wellhead_pressure", "pump_temperature", "surface_temperature",
+    "gas_separation_efficiency", "roughness",
+)  # fmt: skip
 _P_ATM: float = units.P_STANDARD
 
 
@@ -256,6 +267,7 @@ class RodPumpResult(Result):
     rods: RodString | None = None
 
     def __post_init__(self) -> None:
+        require_status(self, get_args(RodPumpStatus))
         read_only(self)
 
     @property
@@ -363,6 +375,12 @@ def discharge_pressure(
     >>> round(p / 1e6, 2)  # MPa
     8.4
     """
+    require_numbers(
+        _DISCHARGE_ARGUMENTS, liquid_rate, wellhead_pressure, pump_temperature,
+        surface_temperature, gas_separation_efficiency, roughness,
+    )  # fmt: skip
+    if intake_pressure is not None:
+        require_number("intake_pressure", intake_pressure, finite=False)
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
             msg = "intake_pressure is needed when gas_separation_efficiency is positive"

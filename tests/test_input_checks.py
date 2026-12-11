@@ -290,7 +290,7 @@ def test_units_warning_reports_the_value_outside_the_range() -> None:
     st.floats(1e6, 1e10),
 )
 def test_first_value_outside_a_range(values: list[float], low: float, high: float) -> None:
-    found = _first_outside(np.array(values), low, high)
+    found = _first_outside("value", np.array(values), low, high)
     outside = [v for v in values if math.isfinite(v) and not low <= v <= high]
     assert found == (outside[0] if outside else None)
 

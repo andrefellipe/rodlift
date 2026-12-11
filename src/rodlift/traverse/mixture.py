@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from rodlift._deprecate import renamed_arguments
 from rodlift._typing import FloatOrArray
-from rodlift._validate import require_finite
+from rodlift._validate import require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.oil_water import LiquidDensityMethod, liquid_mixture_density
 from rodlift.flow.state import FlowState
@@ -53,6 +53,7 @@ class Rates:
         Rates
             Stock-tank oil and water rates, m³/s.
         """
+        require_number("liquid_rate", liquid_rate, finite=False)
         require_finite("water_cut", water_cut)
         if not 0.0 <= water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {water_cut!r}"
