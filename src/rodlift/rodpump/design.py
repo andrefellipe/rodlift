@@ -220,9 +220,11 @@ class RodStringLoading(Result):
     in_compression
         Whether the minimum **effective** load anywhere in the section is negative: the
         true load plus the local fluid pressure times the rod cross-section, i.e. a
-        tendency to buckle (compression is outside the modified Goodman diagram). The
-        stresses above are true stresses; a negative ``min_stress`` at the bottom of
-        the string is the hydrostatic pressure on the rod end and does not count.
+        tendency to buckle (compression is outside the modified Goodman diagram). For a
+        diagnosed card, more negative than 3 % of its fluid load, an allowance for its
+        error (see :func:`rod_string_loading`). The stresses above are true stresses; a
+        negative ``min_stress`` at the bottom of the string is the hydrostatic pressure
+        on the rod end and does not count.
     """
 
     _: KW_ONLY
@@ -296,6 +298,15 @@ def _rods_of(result: RodPumpResult | DiagnosticResult, rods: RodString | None) -
     return rods
 
 
+_DIAGNOSED_CARD_ALLOWANCE: Final = 0.03
+"""Allowance of the compression check of a diagnosed card, as a fraction of its fluid load
+(the range of its pump load). The effective load at the pump end of a sound design falls
+to zero when the travelling valve opens, and :func:`~rodlift.rodpump.diagnose` reaches
+that node with the error of its solution of the wave equation: up to 2.4 % of the fluid
+load in random wells whose pump lifts more than 100 kPa, simulated on a fine grid and
+diagnosed from cards with a time step of 5 ms or less (issue #266)."""
+
+
 def rod_string_loading(
     result: RodPumpResult | DiagnosticResult,
     rods: RodString | None = None,
@@ -311,10 +322,10 @@ def rod_string_loading(
     or :func:`~rodlift.rodpump.diagnose` result are divided by the area of the section
     they belong to, and ``S_max/S_a`` is evaluated at every point with
     :func:`goodman_allowable_stress`; each section reports its most heavily loaded point.
-    Where the rod diameter changes, a ``simulate`` result has two points, with the loads
-    just below and just above the shoulder (they differ by the fluid pressure on it):
-    each section takes the point on its own side. A single point there, as in a
-    ``diagnose`` result, counts for both sections.
+    Where the rod diameter changes, a ``simulate`` or ``diagnose`` result has two points,
+    with the loads just below and just above the shoulder (they differ by the fluid
+    pressure on it): each section takes the point on its own side. A single point there,
+    as in an envelope built by hand, counts for both sections.
 
     The two checks use different loads. The Goodman check uses the **true** load (axial
     force in the rod, ``min_load`` and ``max_load``), as the published examples do.
@@ -324,6 +335,18 @@ def rod_string_loading(
     tubing pressure on the rod end, which cannot buckle a rod, whereas a negative
     effective load can. A result without ``min_effective_load`` (built by hand, with
     loads that hold no fluid pressure) is judged on ``min_load``.
+
+    A diagnosed card is judged with an allowance for its error: its effective load counts
+    as compression only below minus 3 % of its fluid load (the range of its
+    ``pump_load``). The effective load at the pump end of a sound design falls to zero
+    when the travelling valve opens, and :func:`~rodlift.rodpump.diagnose` reaches that
+    node with the error of its solution of the wave equation: up to 2.4 % of the fluid
+    load in random wells whose pump lifts more than 100 kPa, simulated on a fine grid
+    and diagnosed from cards with a time step of 5 ms or less. Compression shallower
+    than the allowance is not reported for a diagnosed card, and the error can hide some
+    that is deeper. On a card with a longer time step the error grows (to 10 % of the
+    fluid load at 10 ms, in the same wells), as it does relative to a fluid load near
+    zero, and a flag on the bottom section can then come from it.
 
     Parameters
     ----------
@@ -378,8 +401,12 @@ def rod_string_loading(
         msg = "min_effective_load must have one value per node, like min_load"
         raise InvalidInputError(msg)
     # Zero effective load (e.g. at the pump end on the downstroke) is not compression:
-    # allow for rounding in the sum of the load and the pressure force.
-    rounding = 1e-9 * float(np.nanmax(np.abs(hi), initial=0.0))
+    # allow for rounding in the sum of the load and the pressure force, and for the
+    # error with which a diagnosed card reaches it.
+    allowance = 1e-9 * float(np.nanmax(np.abs(hi), initial=0.0))
+    if isinstance(result, DiagnosticResult):
+        fluid_load = float(np.ptp(np.asarray(result.pump_load, dtype=float)))
+        allowance = max(allowance, _DIAGNOSED_CARD_ALLOWANCE * fluid_load)
     if abs(float(np.nanmax(depth)) - rods.length) > 1e-6 * rods.length + 1e-6:
         msg = "the result was not computed for this rod string (lengths differ)"
         raise InvalidInputError(msg)
@@ -413,7 +440,7 @@ def rod_string_loading(
         fields["sa"].append(float(sa[j]))
         fields["load"].append(100.0 * float(ratio[j]))
         fields["sf_act"].append(float(ratio[j]) * service_factor)
-        compression.append(bool(np.any(effective[inside] < -rounding)))
+        compression.append(bool(np.any(effective[inside] < -allowance)))
         top = bottom
     arr = {k: np.asarray(v, dtype=float) for k, v in fields.items()}
     return RodStringLoading(

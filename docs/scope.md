@@ -672,7 +672,17 @@ each one has been checked.
   tables and corrosion allowances other than the service factor are left to the user.
   Rod compression is judged on the effective load (true load plus fluid pressure times
   rod cross-section); the simulator has no plunger friction or valve pressure drop, so
-  buckling caused by them at the bottom of the string is not predicted.
+  buckling caused by them at the bottom of the string is not predicted. A diagnosed card
+  reaches the effective load at the pump end, zero while the travelling valve is open,
+  with the error of its solution of the wave equation, so its check allows for 3 % of
+  its fluid load: compression shallower than that is not reported, and the error can
+  hide some that is deeper (up to 5.9 % of the fluid load in random wells). The
+  allowance was set from random wells whose pump lifts more than 100 kPa and whose
+  cards had a time step of 5 ms or less, where the error reached 2.4 % of the fluid
+  load; at 10 ms it reached 10 %, so on a coarser card, or on that of a pump that lifts
+  almost nothing, a flag on the bottom section can come from the error alone. On a
+  coarse card the finite differences with `resample=4`, or the Fourier method, err less
+  than the default.
 - **Pump intake pressure from a fluid level** (`pump_intake_pressure`): casinghead
   pressure, a stepwise static gas column and the annular liquid column, lightened by the
   gas bubbling through it after Hasan, Kabir & Rahman (1988). The liquid column has one

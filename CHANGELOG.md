@@ -86,6 +86,23 @@ All notable changes to this project are documented here. The format follows
   error that the jump can cause is within `error_tolerance`; it was always
   `"not_converged"`. In 9,600 random traverses only two end pressures moved, by 83 and
   29 Pa, each within its new estimate.
+- **The check of a diagnosed card agrees with that of the simulated card** (#266). The
+  bottom section of every card from `diagnose` was in compression, so
+  `rod_string_loading(...).ok` was never true: the effective load at the pump end is
+  zero while the travelling valve is open, and `diagnose` reaches it with the error of
+  its solution of the wave equation, which leaves it slightly below zero. The
+  compression check of a diagnosed card now allows for 3 % of its fluid load (the range
+  of its pump load): compression shallower than that is not reported for it, and the
+  error can hide some that is deeper. The largest error found in random wells whose
+  pump lifts more than 100 kPa was 2.4 %, on cards with a time step of 5 ms or less, as
+  on the default grid of `simulate`; at 10 ms it was 10 %. The load envelope of
+  `diagnose` now has the form of that of `simulate`: a change of rod diameter appears
+  twice in `depth` and in the arrays along the string, with the loads in the rods above
+  and below the shoulder, which differ by the fluid pressure on it, and the surface
+  point is the load of the top rod, where it was the polished-rod load. The loading of
+  each section now takes the load in its own rods: in the two wells of the issue, that
+  of a tapered string was 0.2 and 0.7 points low and that of sinker bars 13.5 % where
+  the simulated card gives 9.0 %; they now differ by 0.03 and 0.10 points.
 
 ## [0.7.0] - 2026-12-10
 

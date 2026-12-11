@@ -7,7 +7,7 @@ import warnings
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
@@ -299,8 +299,8 @@ def test_each_section_takes_the_point_on_its_own_side_of_a_shoulder() -> None:
         surface_first = _envelope(depth[::-1], lo[::-1], hi[::-1], effective[::-1])
         assert rod_string_loading(pump_first, rods).in_compression == expected
         assert rod_string_loading(surface_first, rods).in_compression == expected
-    # An envelope with a single point at the shoulder, as diagnose() returns: that point
-    # counts for both sections.
+    # An envelope with a single point at the shoulder, as one built by hand may have:
+    # that point counts for both sections.
     once = [0, 1, 2, 4, 5]
     res = rod_string_loading(_envelope(depth[once], lo[once], hi[once]), rods)
     assert res.max_stress == pytest.approx([50e3 / top.area, 50e3 / bars.area], rel=1e-15)
@@ -401,17 +401,194 @@ def test_diagnosed_card_carries_the_effective_load() -> None:
         discharge_pressure=r.discharge_pressure, wellhead_pressure=1.0e6,
     )  # fmt: skip
     assert d.min_effective_load is not None
-    # Gauge pressure of the linear tubing profile on the rod above each node (surface first).
+    # Gauge pressure of the linear tubing profile at each point (surface first), on the
+    # area of its rod: the change of diameter at 600 m appears twice, above and below.
     gauge = 1.0e6 + (r.discharge_pressure - 1.0e6) * d.depth / TWO_TAPERS.length - 101_325.0
+    (shoulder,) = np.flatnonzero(np.diff(d.depth) == 0.0)
+    assert d.depth[shoulder] == pytest.approx(600.0)
     area = np.where(
-        d.depth <= 600.0 + 1e-6, TWO_TAPERS.sections[0].area, TWO_TAPERS.sections[1].area
+        np.arange(d.depth.size) <= shoulder,
+        TWO_TAPERS.sections[0].area,
+        TWO_TAPERS.sections[1].area,
     )
     np.testing.assert_allclose(d.min_effective_load, d.min_load + gauge * area, rtol=1e-12)
     # The true load at the pump is negative by about the pressure on the rod end, and the
     # effective load there is far smaller in magnitude.
     assert d.min_load[-1] < -3.0e3
     assert abs(d.min_effective_load[-1]) < 0.3 * abs(d.min_load[-1])
-    assert rod_string_loading(d, TWO_TAPERS).in_compression[0] is False
+    # Its lowest value, at the pump end, is -1.7 % of the fluid load: the error of the
+    # diagnosed card, within its allowance.
+    check = rod_string_loading(d, TWO_TAPERS)
+    assert check.in_compression == (False, False)
+    assert check.ok
+
+
+def _simulated_and_diagnosed(
+    rods: RodString,
+    *,
+    plunger: float = 1.75 * IN,
+    motion: SurfaceMotion | None = None,
+    fluid: BlackOil = DEAD_OIL,
+    intake_pressure: float = 1.5e6,
+    wellhead_pressure: float = 1.0e6,
+    damping_factor: float = 0.05,
+) -> tuple[RodPumpResult, DiagnosticResult]:
+    """A well simulated on the default grid, with Gibbs' damping only, and its diagnosed card."""
+    motion = motion or SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)  # e.g. a fluid outside a correlation
+        r = simulate(
+            rods,
+            Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN),
+            Pump(plunger_diameter=plunger, dead_space=1.5),
+            motion,
+            fluid,
+            intake_pressure=intake_pressure,
+            wellhead_pressure=wellhead_pressure,
+            pump_temperature=340.0,
+            surface_temperature=300.0,
+            damping_viscosity=0.0,
+            damping_factor=damping_factor,
+        )
+    d = diagnose(
+        rods, r.surface_position, r.surface_load, strokes_per_minute=motion.strokes_per_minute,
+        discharge_pressure=r.discharge_pressure, wellhead_pressure=wellhead_pressure,
+        damping_factor=damping_factor,
+    )  # fmt: skip
+    return r, d
+
+
+SINKER_BARS = RodString(
+    (RodSection(length=1400.0, diameter=0.875 * IN), RodSection(length=100.0, diameter=1.5 * IN)),
+    polished_rod_diameter=1.25 * IN,
+)
+
+
+@pytest.mark.parametrize("rods", [TWO_TAPERS, SINKER_BARS], ids=["tapers", "sinker bars"])
+def test_a_diagnosed_card_is_checked_like_the_simulated_one(rods: RodString) -> None:
+    """The two wells of issue #266: the check of the diagnosed card is that of the simulated one.
+
+    Each change of diameter appears twice, with the loads in the rods above and below
+    it, and the surface point is the load of the top rod, as in simulate(). Before, the
+    diagnosed card had one point at the shoulder, which put the loading of these tapers
+    0.2 and 0.7 points low and that of the sinker bars 4.5 points high, and the
+    polished-rod load at the surface; and its bottom section was always in compression.
+    """
+    r, d = _simulated_and_diagnosed(rods)
+    simulated, diagnosed = rod_string_loading(r), rod_string_loading(d, rods)
+    assert simulated.ok
+    assert diagnosed.in_compression == (False, False)
+    assert diagnosed.ok
+    # 0.03 and 0.10 points: the error of the two calculations.
+    np.testing.assert_allclose(diagnosed.loading_percent, simulated.loading_percent, atol=0.2)
+    (k,) = np.flatnonzero(np.diff(r.depth) == 0.0)
+    (j,) = np.flatnonzero(np.diff(d.depth) == 0.0)
+    assert d.depth[j] == r.depth[k]
+    # Across the shoulder the load changes by the fluid pressure on it, as in simulate().
+    for name in ("min_load", "max_load"):
+        across = getattr(d, name)[j + 1] - getattr(d, name)[j]
+        assert across == pytest.approx(getattr(r, name)[k + 1] - getattr(r, name)[k], rel=1e-9)
+    # At the surface the load of the top rod, above the polished-rod load by the wellhead
+    # pressure on the polished-rod shoulder.
+    assert d.max_load[0] == pytest.approx(r.max_load[0], rel=1e-12)
+    assert d.min_load[0] == pytest.approx(r.min_load[0], rel=1e-12)
+    assert d.max_load[0] > float(np.max(r.surface_load)) + 300.0
+
+
+def test_compression_of_a_diagnosed_card_allows_for_3_percent_of_its_fluid_load() -> None:
+    """The allowance is 3 % of the range of the pump load, at every point of the string.
+
+    A simulated envelope keeps the allowance for rounding alone: its effective load at the
+    pump end is the fluid load on the plunger, zero when the travelling valve is open.
+    """
+    rods = RodString((RodSection(length=1000.0, diameter=0.875 * IN),), polished_rod_diameter=IN)
+    depth = np.array([0.0, 500.0, 1000.0])
+    lo, hi = np.array([3.0e4, 1.5e4, -4.0e3]), np.array([6.0e4, 4.0e4, 6.0e3])
+
+    def diagnosed(effective: list[float]) -> DiagnosticResult:
+        return DiagnosticResult(
+            pump_position=np.linspace(0.0, 2.0, 8), pump_load=np.linspace(-4.0e3, 6.0e3, 8),
+            depth=depth, min_load=lo, max_load=hi, min_stress=lo, max_stress=hi,
+            damping_coefficient=0.1, polished_rod_power=1.0, pump_power=1.0,
+            min_effective_load=np.array(effective),
+        )  # fmt: skip
+
+    # A fluid load of 10 kN: an allowance of 300 N.
+    assert rod_string_loading(diagnosed([3.0e4, 2.0e4, -299.0]), rods).in_compression == (False,)
+    assert rod_string_loading(diagnosed([3.0e4, 2.0e4, -301.0]), rods).in_compression == (True,)
+    assert rod_string_loading(diagnosed([3.0e4, -299.0, 10.0]), rods).in_compression == (False,)
+    assert rod_string_loading(diagnosed([3.0e4, -301.0, 10.0]), rods).in_compression == (True,)
+    simulated = _envelope(depth[::-1], lo[::-1], hi[::-1], np.array([-299.0, 2.0e4, 3.0e4]))
+    assert rod_string_loading(simulated, rods).in_compression == (True,)
+
+
+@pytest.mark.slow
+@settings(max_examples=40, deadline=None)
+@given(
+    tapers=st.lists(st.floats(100.0, 1000.0), min_size=1, max_size=3),
+    top=st.sampled_from([1.125, 1.0, 0.875, 0.75]),
+    bars=st.one_of(
+        st.none(), st.tuples(st.floats(30.0, 300.0), st.sampled_from([1.25, 1.375, 1.5, 1.625]))
+    ),
+    plunger=st.floats(1.06, 2.25),
+    stroke=st.floats(0.6, 4.3),
+    spm=st.floats(3.0, 14.0),
+    api=st.floats(15.0, 45.0),
+    water_cut=st.floats(0.0, 0.95),
+    wellhead=st.floats(0.1e6, 2.5e6),
+    drawdown=st.floats(0.0, 0.9),
+    damping=st.floats(0.02, 0.3),
+)
+@example(
+    tapers=[1400.0], top=0.875, bars=(100.0, 1.5), plunger=1.75, stroke=2.5, spm=8.0,
+    api=30.0, water_cut=0.4, wellhead=1.0e6, drawdown=0.106, damping=0.05,
+)  # fmt: skip
+def test_a_diagnosed_card_of_a_sound_design_passes_like_the_simulated_one(
+    tapers: list[float],
+    top: float,
+    bars: tuple[float, float] | None,
+    plunger: float,
+    stroke: float,
+    spm: float,
+    api: float,
+    water_cut: float,
+    wellhead: float,
+    drawdown: float,
+    damping: float,
+) -> None:
+    """Random strings of tapers, with or without sinker bars, simulated and then diagnosed.
+
+    Where the simulated envelope has no compression, the diagnosed card has none either,
+    and the loading of each section agrees within 1.5 points. Over 5,334 such wells the
+    largest difference was 1.2 points, the same with both methods of diagnose(): it is
+    the error of the simulated card on its default grid.
+    """
+    sections = [(x, max(top - 0.125 * k, 0.625)) for k, x in enumerate(tapers)]
+    if bars is not None:
+        sections.append(bars)
+    rods = RodString(
+        tuple(RodSection(length=x, diameter=d * IN) for x, d in sections),
+        polished_rod_diameter=1.5 * IN,
+    )
+    # The pump lifts more than 100 kPa: hydrostatic gradient of the liquid above 7.8 kPa/m.
+    column = wellhead + 7.8e3 * rods.length
+    intake = 0.2e6 + drawdown * max(column - 0.4e6, 0.0)
+    r, d = _simulated_and_diagnosed(
+        rods,
+        plunger=plunger * IN,
+        motion=SurfaceMotion(stroke_length=stroke, strokes_per_minute=spm),
+        fluid=BlackOil(api=api, gas_sg=0.7, gor=0.0, water_cut=water_cut),
+        intake_pressure=intake,
+        wellhead_pressure=wellhead,
+        damping_factor=damping,
+    )
+    assume(r.status == "ok")
+    assert r.discharge_pressure - intake > 1e5
+    assert np.count_nonzero(np.diff(d.depth) == 0.0) == len(sections) - 1
+    simulated, diagnosed = rod_string_loading(r), rod_string_loading(d, rods)
+    if not any(simulated.in_compression):
+        assert not any(diagnosed.in_compression)
+    np.testing.assert_allclose(diagnosed.loading_percent, simulated.loading_percent, atol=1.5)
 
 
 def test_effective_load_must_match_the_nodes() -> None:
