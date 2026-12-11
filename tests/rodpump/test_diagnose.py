@@ -194,12 +194,13 @@ def test_static_string_hangs_on_the_pump_pressure() -> None:
         return pwh + (pd - pwh) * z / rods.length - P_ATM
 
     weight = sum(rods.density * rods.weight_factor * G * s.area * s.length for s in secs)
-    hanging = weight - gauge(rods.length) * secs[-1].area
+    top_rod = weight - gauge(rods.length) * secs[-1].area
     z = 0.0
     for upper, lower in itertools.pairwise(secs):
         z += upper.length
-        hanging -= gauge(z) * (upper.area - lower.area)
-    hanging -= (pwh - P_ATM) * (math.pi * rods.polished_rod_diameter**2 / 4 - secs[0].area)
+        top_rod -= gauge(z) * (upper.area - lower.area)
+    shoulder = (pwh - P_ATM) * (math.pi * rods.polished_rod_diameter**2 / 4 - secs[0].area)
+    hanging = top_rod - shoulder
     d = diagnose(
         rods,
         np.zeros(64),
@@ -210,7 +211,25 @@ def test_static_string_hangs_on_the_pump_pressure() -> None:
     )
     assert d.pump_load == pytest.approx(np.full(64, -(pd - P_ATM) * secs[-1].area), abs=1e-6)
     assert d.pump_stroke == pytest.approx(0.0, abs=1e-12)
-    assert np.all(np.diff(d.max_load) < 0.0)  # load falls with depth: weight below shrinks
+    # At the surface the load of the top rod, which the wellhead pressure on the shoulder
+    # of the polished rod makes larger than the polished-rod load.
+    assert d.min_load[0] == d.max_load[0] == pytest.approx(top_rod, rel=1e-12)
+    assert d.max_stress[0] == pytest.approx(top_rod / secs[0].area, rel=1e-12)
+    # Each change of diameter appears twice; the load below the shoulder is larger by the
+    # pressure on it. Elsewhere the load falls with depth, as the weight below shrinks.
+    ends = np.flatnonzero(np.diff(d.depth) == 0.0).tolist()
+    z = 0.0
+    for j, (upper, lower) in zip(ends, itertools.pairwise(secs), strict=True):
+        z += upper.length
+        assert d.depth[j] == pytest.approx(z, rel=1e-12)
+        step = gauge(z) * (upper.area - lower.area)
+        assert d.max_load[j + 1] - d.max_load[j] == pytest.approx(step, rel=1e-9)
+        assert d.max_stress[j] == pytest.approx(d.max_load[j] / upper.area, rel=1e-12)
+        assert d.max_stress[j + 1] == pytest.approx(d.max_load[j + 1] / lower.area, rel=1e-12)
+        # The effective load is the same on both sides.
+        assert d.min_effective_load is not None
+        assert d.min_effective_load[j + 1] == pytest.approx(d.min_effective_load[j], rel=1e-12)
+    assert np.all(np.delete(np.diff(d.max_load), ends) < 0.0)
 
 
 def test_rigid_rods_carry_the_inertia_and_damping_forces() -> None:

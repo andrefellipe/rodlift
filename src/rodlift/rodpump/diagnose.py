@@ -83,18 +83,22 @@ class DiagnosticResult(Result):
     pump_load
         Load on the bottom rod, N (tension positive, buoyancy included).
     depth
-        Depth of the grid nodes, m (surface first; taper junctions included).
+        Depth of the points of the load envelope, m, from the surface (0) down to the
+        pump: the nodes of the grid. The end of a rod section appears twice, with the
+        loads just above and just below it (they differ by the fluid pressure on the
+        shoulder), as in :class:`~rodlift.rodpump.RodPumpResult`.
     min_load, max_load
-        Smallest and largest axial load at each node over the cycle, N (at a junction,
-        in the rod above it; at the surface, the polished-rod load).
+        Smallest and largest axial load at each depth over the cycle, N. At the surface
+        that of the top rod: the polished-rod load plus the force of the wellhead
+        pressure on the shoulder of the polished rod.
     min_stress, max_stress
-        Corresponding stresses in the rod above each node, Pa.
+        Corresponding stresses, Pa (each load over the cross-section of its rod).
     min_effective_load
-        Minimum effective load at each node, N: ``min_load`` plus the tubing fluid
-        pressure at the node (gauge, the linear profile of the static loads) times the
-        cross-section of the rod above it. A rod tends to buckle where it is negative;
-        the true load also holds the hydrostatic pressure on the rod's lower end, which
-        cannot buckle it. ``None`` for a result built without it.
+        Minimum effective load at each depth, N: ``min_load`` plus the tubing fluid
+        pressure there (gauge, the linear profile of the static loads) times the
+        cross-section of the rod. A rod tends to buckle where it is negative; the true
+        load also holds the hydrostatic pressure on the rod's lower end, which cannot
+        buckle it. ``None`` for a result built without it.
     damping_coefficient
         Damping coefficient used, 1/s.
     polished_rod_power, pump_power
@@ -162,45 +166,48 @@ class _Grid:
     dx: FloatArray  # segment lengths, surface first
     area: FloatArray  # segment cross sections
     depth: FloatArray  # node depths (one more than segments)
+    junctions: list[int]  # nodes where one section ends and the next begins
 
 
 def _grid(rods: RodString, dt: float) -> _Grid:
     step = rods.sound_speed * dt
     dx: list[float] = []
     area: list[float] = []
+    depth = [np.zeros(1)]
+    junctions: list[int] = []
+    top = 0.0
     for sec in rods.sections:
         m = max(math.ceil(sec.length / step - 1e-9), 1)
         dx += [sec.length / m] * m
         area += [sec.area] * m
-    d = np.asarray(dx)
-    return _Grid(d, np.asarray(area), np.concatenate(([0.0], np.cumsum(d))))
+        # The ends of the sections at the sums of their lengths, as in ``rods.length``.
+        depth.append(top + sec.length * (np.arange(1, m + 1) / m))
+        top += sec.length
+        junctions.append(len(dx))
+    return _Grid(np.asarray(dx), np.asarray(area), np.concatenate(depth), junctions[:-1])
 
 
 def _static_loads(
-    rods: RodString, grid: _Grid, discharge_pressure: float, wellhead_pressure: float
+    rods: RodString, grid: _Grid, gauge: FloatArray, wellhead_pressure: float
 ) -> tuple[float, FloatArray]:
-    """Static polished-rod load and static load in the rod above each node below it, N."""
-    length = rods.length
+    """Force of the wellhead pressure on the polished rod, and static load above each node, N.
 
-    def gauge(z: float) -> float:
-        return wellhead_pressure + (discharge_pressure - wellhead_pressure) * z / length - _P_ATM
-
-    # Pressure forces on the pump end and on each change of area (depth, force).
-    steps = [(length, -gauge(length) * rods.sections[-1].area)]
-    z = 0.0
-    for upper, lower in zip(rods.sections[:-1], rods.sections[1:], strict=True):
-        z += upper.length
-        steps.append((z, -gauge(z) * (upper.area - lower.area)))
+    ``gauge`` is the gauge pressure in the tubing at each node, Pa. The load at the
+    surface node is that of the top rod. The wellhead pressure pushes up on the shoulder
+    between the polished rod and the top rod, so the polished-rod load is the load of
+    the top rod plus the first value returned, which is negative under pressure.
+    """
+    # Pressure forces on the pump end and on each change of area, at their nodes.
+    step = np.zeros(grid.depth.size)
+    step[-1] = -gauge[-1] * rods.sections[-1].area
+    for j, upper, lower in zip(grid.junctions, rods.sections[:-1], rods.sections[1:], strict=True):
+        step[j] = -gauge[j] * (upper.area - lower.area)
     weight = rods.density * rods.weight_factor * _G * grid.area * grid.dx  # per segment
     below = np.concatenate((np.cumsum(weight[::-1])[::-1], [0.0]))  # rods below each node
-    tol = 1e-9 * length
-    nodes = grid.depth[1:]
-    pressure = np.array([sum(f for zs, f in steps if zs >= x - tol) for x in nodes])
-    profile = below[1:] + pressure
+    profile = below + np.cumsum(step[::-1])[::-1]  # forces at the node and below it
     a_pr = math.pi * rods.polished_rod_diameter**2 / 4.0
     shoulder = -(wellhead_pressure - _P_ATM) * (a_pr - rods.sections[0].area)
-    surface = float(below[0] + sum(f for _, f in steps) + shoulder)
-    return surface, profile
+    return shoulder, profile
 
 
 def _march(
@@ -257,6 +264,32 @@ def _transfer(
             rows_f.append(np.fft.irfft(f_x, n))
         uh, fh = u_x, f_x  # the last point is the bottom of the section
     return np.asarray(rows_u), np.asarray(rows_f)
+
+
+def _envelope(
+    grid: _Grid, gauge: FloatArray, total: FloatArray, surface: tuple[float, float]
+) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]:
+    """Depth, smallest and largest load, rod area and gauge pressure of each envelope point.
+
+    ``total`` is the load in the rod above each node below the surface over the cycle,
+    and ``surface`` the smallest and largest load of the top rod at the surface (larger
+    than the polished-rod load by the wellhead pressure on the polished-rod shoulder).
+    The end of a section is a second point, with the load in the rod below it: the
+    dynamic load is the same on both sides, and the static load differs by the force of
+    the fluid pressure on the shoulder between them.
+    """
+    low = np.concatenate(([surface[0]], total.min(axis=1)))
+    high = np.concatenate(([surface[1]], total.max(axis=1)))
+    area = np.concatenate(([grid.area[0]], grid.area))
+    ends = np.asarray(grid.junctions, dtype=np.intp)
+    shift = gauge[ends] * (area[ends] - grid.area[ends])
+    return (
+        np.insert(grid.depth, ends + 1, grid.depth[ends]),
+        np.insert(low, ends + 1, low[ends] + shift),
+        np.insert(high, ends + 1, high[ends] + shift),
+        np.insert(area, ends + 1, grid.area[ends]),
+        np.insert(gauge, ends + 1, gauge[ends]),
+    )
 
 
 def diagnose(
@@ -369,7 +402,14 @@ def diagnose(
     q = resample if method == "finite_difference" else 1
     dt = period / (n * q)
     grid = _grid(rods, dt)
-    surface_static, static = _static_loads(rods, grid, discharge_pressure, wellhead_pressure)
+    # Gauge pressure of the linear tubing-pressure profile at each node.
+    gauge = (
+        wellhead_pressure
+        + (discharge_pressure - wellhead_pressure) * grid.depth / rods.length
+        - _P_ATM
+    )
+    shoulder, static = _static_loads(rods, grid, gauge, wellhead_pressure)
+    surface_static = float(static[0] + shoulder)  # polished-rod load at rest
     u0 = _resample(-y, n * q)
     d0 = _resample(load - surface_static, n * q)
     if method == "finite_difference":
@@ -378,30 +418,24 @@ def diagnose(
     else:
         u, f = _transfer(rods, u0, d0, period, c, fourier_terms, grid.depth)
 
-    total = f[1:] + static[:, None]
+    total = f[1:] + static[1:, None]
     pump_position = -u[-1] - float(np.min(-u[-1]))
     pump_load = total[-1]
-    loads_min = np.concatenate(([load.min()], total.min(axis=1)))
-    loads_max = np.concatenate(([load.max()], total.max(axis=1)))
-    area = np.concatenate(([grid.area[0]], grid.area))
-    gauge = (
-        wellhead_pressure
-        + (discharge_pressure - wellhead_pressure) * grid.depth / rods.length
-        - _P_ATM
-    )
+    surface = (load.min() - shoulder, load.max() - shoulder)  # the top rod
+    depth, low, high, area, pressure = _envelope(grid, gauge, total, surface)
     dt_out = period / n
     return DiagnosticResult(
         pump_position=pump_position,
         pump_load=pump_load,
-        depth=grid.depth,
-        min_load=loads_min,
-        max_load=loads_max,
-        min_stress=loads_min / area,
-        max_stress=loads_max / area,
+        depth=depth,
+        min_load=low,
+        max_load=high,
+        min_stress=low / area,
+        max_stress=high / area,
         damping_coefficient=c,
         polished_rod_power=float(np.mean(load * _ddt(y, dt_out))),
         pump_power=float(np.mean(pump_load * _ddt(pump_position, dt_out))),
-        min_effective_load=loads_min + gauge * area,
+        min_effective_load=low + pressure * area,
     )
 
 

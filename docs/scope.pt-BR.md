@@ -695,7 +695,17 @@ mostra, método por método, como cada um foi conferido.
   fator de serviço ficam a cargo do usuário. A compressão nas hastes é avaliada pela
   carga efetiva (carga real mais a pressão do fluido multiplicada pela área da seção da
   haste); o simulador não tem atrito no pistão nem perda de carga nas válvulas, de modo
-  que a flambagem causada por eles na extremidade inferior da coluna não é prevista.
+  que a flambagem causada por eles na extremidade inferior da coluna não é prevista. Uma
+  carta diagnosticada chega à carga efetiva na extremidade da bomba, nula enquanto a
+  válvula de passeio está aberta, com o erro da sua solução da equação da onda; por isso
+  a sua verificação admite 3 % da sua carga de fluido: uma compressão menor que isso não
+  é apontada, e o erro pode esconder alguma maior (até 5,9 % da carga de fluido em poços
+  aleatórios). A margem foi fixada a partir de poços aleatórios cuja bomba eleva mais de
+  100 kPa e cujas cartas tinham passo de tempo de 5 ms ou menos, nos quais o erro chegou
+  a 2,4 % da carga de fluido; a 10 ms chegou a 10 %, de modo que, numa carta mais
+  grossa, ou na de uma bomba que quase nada eleva, a indicação de compressão na seção
+  inferior pode vir só do erro. Numa carta grossa, as diferenças finitas com
+  `resample=4`, ou o método de Fourier, erram menos que o padrão.
 - **Pressão de sucção da bomba a partir do nível de fluido** (`pump_intake_pressure`):
   pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
   coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo
