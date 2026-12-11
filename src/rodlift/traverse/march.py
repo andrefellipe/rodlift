@@ -50,6 +50,7 @@ from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
     CorrelationRangeWarning,
+    Diagnostic,
     InvalidInputError,
     RodliftWarning,
 )
@@ -146,10 +147,13 @@ class TraverseResult(Result):
         or ``"outlet"``. The march ends at the other one (:attr:`end`).
     pressure_error
         Estimate of the error of the pressure at the last computed node (the one of
-        :attr:`last_pressure`), Pa: the sum of the
-        error estimates of the steps, when the traverse chose them (NaN with equal
-        ``segments``). It is the error left by the step size, not that of the
-        correlation.
+        :attr:`last_pressure`), Pa: the sum of the error estimates of the steps, when
+        the traverse chose them (NaN with equal ``segments``, and when the traverse
+        reached its bound of work and marched the rest of the pipe in equal segments;
+        see ``status``). It is the error left by the step size, not that of the
+        correlation. A sum, it can overstate the error of a traverse of many steps: where
+        the pressure follows a jump of the gradient the errors of the steps do not add
+        up.
     status
         ``"ok"``; ``"below_atmospheric"`` if the pressure would fall below atmospheric
         before the end of the pipe, marching with the flow or against it down a
@@ -161,11 +165,22 @@ class TraverseResult(Result):
         with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
         critical (choked) flow and the conditions cannot exist in the pipe (see
         :attr:`rodlift.flow.GradientResult.critical_flow`; arrays stop before it);
-        ``"not_converged"`` if some segment hit the iteration limit, or has
-        no consistent pressure change because the gradient jumps across it (e.g. at a
-        flow-regime boundary; the step then ends at the jump). The last estimate is
-        kept. A stop is also reported with a
-        :class:`~rodlift.exceptions.RodliftWarning`.
+        ``"not_converged"`` if some segment hit the iteration limit; if the gradient
+        jumps across the solution of a segment (e.g. at a flow-regime boundary; the
+        segment then ends where the pressure at its middle is that of the jump) and the
+        error that this can cause, the jump of the gradient times the length of the
+        segment, is more than ``error_tolerance`` allows (equal segments); if a chosen
+        step keeps an error estimate above the tolerance at the smallest step size; or
+        if a traverse that chooses its steps reached its bound of work, 100,000
+        evaluations of the gradient and 1,000 more for each section of the pipe, and
+        marched the rest in equal segments. The last estimate is kept. A stop is also
+        reported with a :class:`~rodlift.exceptions.RodliftWarning`.
+    diagnostics
+        What the traverse says of its result without a warning, each a
+        :class:`~rodlift.exceptions.Diagnostic`: the stretches of the pipe where the
+        gradient jumps across the solution of segments, as at a change of flow regime,
+        and the segments were kept because the error that the jump can cause in them is
+        within the one allowed (``error_tolerance``). Empty for most traverses.
 
     Notes
     -----
@@ -193,6 +208,7 @@ class TraverseResult(Result):
     pattern: tuple[FlowPattern, ...] | None = field(default=None)
     pressure_error: float = math.nan
     start: Literal["inlet", "outlet"] = "inlet"
+    diagnostics: tuple[Diagnostic, ...] = ()
 
     def __post_init__(self) -> None:
         read_only(self)
@@ -422,6 +438,10 @@ class _SegmentSolution:
     status: TraverseStatus
     dp: float
     residual: float = 0.0  # |g(dp) − dp| left by the solver, Pa
+    # Where the gradient jumps across the solution, so that no pressure change agrees
+    # with it: the jump of g(dp) there, the jump of the gradient times the length, Pa.
+    # Zero for a segment that has a solution.
+    jump: float = 0.0
 
 
 def _next_step(
@@ -461,6 +481,13 @@ class _OutsideFluidModelError(CorrelationDomainError, InvalidInputError):
     """
 
 
+@dataclass(slots=True)
+class _Work:
+    """What a traverse has computed so far (internal)."""
+
+    evaluations: int = 0  # of the pressure gradient
+
+
 @dataclass(frozen=True, slots=True)
 class _Marcher:
     """Evaluates gradients and solves single segments (internal)."""
@@ -475,6 +502,7 @@ class _Marcher:
     liquid_density_method: LiquidDensityMethod
     tolerance: float
     max_iterations: int
+    work: _Work = field(default_factory=_Work)
 
     def properties(self, p: float, t: float) -> FluidProperties:
         """Properties of the fluid at a pressure and temperature of the march."""
@@ -514,6 +542,7 @@ class _Marcher:
         self, p0: float, p1: float, t0: float, t1: float, sec: PipeSection, dl: float
     ) -> tuple[GradientResult, FlowState]:
         """Gradient at the segment mid-point (average pressure and temperature)."""
+        self.work.evaluations += 1
         state = self.state(0.5 * (p0 + p1), 0.5 * (t0 + t1), sec)
         if self.correlation.segment_ends:
             end0, end1 = self.state(p0, t0, sec), self.state(p1, t1, sec)
@@ -568,6 +597,7 @@ class _Marcher:
         state: FlowState | None = None
         prev: tuple[float, float] | None = None  # previous (dp, h)
         lo = hi = math.nan  # bracket: h(lo) > 0 > h(hi)
+        h_lo = h_hi = math.nan
         for n_it in range(1, self.max_iterations + 1):
             if dp >= max_drop or -dp >= max_rise:
                 if min(max_drop, max_rise) <= 0.0 or capped >= 3:
@@ -589,13 +619,16 @@ class _Marcher:
             if abs(h) <= tol:
                 return _SegmentSolution(p1, result, state, n_it, "ok", dp, abs(h))
             if h > 0.0:
-                lo = dp
+                lo, h_lo = dp, h
             else:
-                hi = dp
+                hi, h_hi = dp, h
             bracketed = not (math.isnan(lo) or math.isnan(hi))
             if bracketed and abs(hi - lo) <= tol:
-                # g jumps across the diagonal inside the bracket: no fixed point.
-                return _SegmentSolution(p1, result, state, n_it, "not_converged", dp, abs(h))
+                # g jumps across the diagonal inside the bracket: no fixed point. Its
+                # jump there is h(lo) − h(hi), to within the width of the bracket.
+                return _SegmentSolution(
+                    p1, result, state, n_it, "not_converged", dp, abs(h), h_lo - h_hi
+                )
             dp, prev = _next_step(dp, h, prev, (lo, hi) if bracketed else None), (dp, h)
         if result is None or state is None:  # pragma: no cover - max_iterations >= 1
             msg = "no iteration was performed"
@@ -633,6 +666,9 @@ class _March:
     solutions: list[_SegmentSolution]
     status: TraverseStatus = "ok"
     error: float = math.nan
+    # Segments across which the gradient jumps, kept as within the error allowed: the
+    # distances of their two ends.
+    jumps: list[tuple[float, float]] = field(default_factory=list)
 
     @classmethod
     def at(cls, node: _Node) -> _March:
@@ -661,17 +697,39 @@ def _try_segment(
 
 
 def _march_equal(
-    marcher: _Marcher, segs: list[_Segment], start: _Node, profile: Callable[[float], float]
+    marcher: _Marcher,
+    segs: list[_Segment],
+    start: _Node,
+    profile: Callable[[float], float],
+    error_tolerance: float,
+    *,
+    march: _March | None = None,
+    dp: float | None = None,
 ) -> _March:
-    """One solution per segment of equal length (within each pipe section)."""
-    march = _March.at(start)
-    dp = _INITIAL_GRADIENT * marcher.pipe_length / len(segs)
+    """One solution per segment of equal length (within each pipe section).
+
+    A segment across which the gradient jumps has no pressure change that agrees with
+    it; it ends where the pressure at its middle is that of the jump (see
+    ``_Marcher.solve``). Wherever the pressure of the pipe meets the jump in it, the end
+    of the segment is then off by at most half the jump of its pressure change, the
+    jump of the gradient times the length (``_SegmentSolution.jump``). The segment is
+    kept as within its tolerance when that jump is within ``error_tolerance`` times the
+    pressure, the allowance of a step of the march with chosen steps, and it is
+    ``"not_converged"`` otherwise.
+
+    ``march`` is a march to go on with, from its last node, and ``dp`` the first guess
+    of the pressure change of the first segment.
+    """
+    if march is None:
+        march = _March.at(start)
+    if dp is None:
+        dp = _INITIAL_GRADIENT * marcher.pipe_length / len(segs)
     for i, (s0, _z0, s1, z1, sec) in enumerate(segs, start=1):
         t1 = profile(s1)
+        p0 = march.nodes["pressure"][-1]
         sol, stop, reason = _try_segment(
-            marcher, march.nodes["pressure"][-1], march.nodes["temperature"][-1], t1, sec,
-            abs(s1 - s0), dp,
-        )  # fmt: skip
+            marcher, p0, march.nodes["temperature"][-1], t1, sec, abs(s1 - s0), dp
+        )
         if sol is None:
             march.status = stop or "ok"
             report(
@@ -680,14 +738,29 @@ def _march_equal(
             )
             break
         if sol.status == "not_converged":
-            march.status = "not_converged"
-            why = (
-                f"in {marcher.max_iterations} iterations"
-                if sol.iterations >= marcher.max_iterations
-                else "(the pressure gradient jumps across the solution, e.g. at a "
-                "flow-regime change)"
+            where = (
+                f"segment {i} of {len(segs)}, {abs(s0 - start[0]):.6g} to "
+                f"{abs(s1 - start[0]):.6g} m from the start of the traverse,"
             )
-            report(f"segment {i} did not converge {why}", ConvergenceWarning)
+            allowed = error_tolerance * min(p0, sol.p_end)
+            if sol.jump == 0.0:
+                march.status = "not_converged"
+                report(
+                    f"{where} did not converge in {marcher.max_iterations} iterations",
+                    ConvergenceWarning,
+                )
+            elif sol.jump > allowed:
+                march.status = "not_converged"
+                report(
+                    f"{where} did not converge: the pressure gradient jumps across the "
+                    f"solution (e.g. at a flow-regime change), and the jump changes the "
+                    f"pressure change of the segment by {sol.jump:.3g} Pa, more than the "
+                    f"{allowed:.3g} Pa allowed (error_tolerance); shorter segments allow "
+                    "for it",
+                    ConvergenceWarning,
+                )
+            else:
+                march.jumps.append((s0, s1))
         dp = sol.dp
         march.append((s1, z1, sol.p_end, t1), sol)
     return march
@@ -727,8 +800,20 @@ def _step_error(
     halves, end) are tested for a jump: each of the two middle ones against the line
     through its neighbours. The two deviations add up to the size of a jump wherever
     it lies, and the pressure is uncertain by that jump times a quarter of the step.
+
+    A step whose whole and two halves all hold a jump (``_SegmentSolution.jump``)
+    follows it. The gradient on each side of the jump takes the pressure back across
+    it, so the pressure of the pipe stays at the pressure of the jump, which moves
+    along the pipe with the temperature and the elevation; and each of the three
+    segments ends where the pressure at its middle is that of the jump. The pressure of
+    the step is then that of the jump, not that of either gradient, and the second
+    part, and what the solvers left, which is the jump again, say nothing of its error.
+    The first part alone is the estimate: a march that has strayed from the pressure of
+    the jump has the whole step and its halves end on its two sides.
     """
     difference = abs(second.p_end - full.p_end)
+    if full.jump > 0.0 and first.jump > 0.0 and second.jump > 0.0:
+        return difference / 3.0
     g0, g1 = ends
     gf, gs = _smooth_part(first.gradient), _smooth_part(second.gradient)
     # Positions 0, 1/4, 3/4 and 1 of the step.
@@ -787,6 +872,105 @@ _SMALLEST_STEP: Final = 1.0e-8
 """Smallest step, as a fraction of the pipe length."""
 _SAFETY: Final = 0.9
 """Factor on the step that the error estimate would just allow."""
+_EVALUATIONS: Final = 100_000
+"""Evaluations of the gradient that a march with chosen steps may make, and
+``_EVALUATIONS_PER_SECTION`` more for each section of the pipe; it marches the rest of
+the pipe in equal segments when it has made them. Its traverses take some hundreds in
+most wells, and up to about 12,000 in 2,800 random traverses of the review of 0.7.0."""
+_EVALUATIONS_PER_SECTION: Final = 1_000
+_SMALLEST_ERROR_TOLERANCE: Final = 1e-12
+"""Below it the error of a step nears the rounding of the pressure (2.2e-16 of it)."""
+_TIGHTEST_SEGMENT: Final = 1e-8
+"""Tolerance of a segment below which the solver meets the rounding of the gradient: the
+holdups that some correlations iterate (Dukler's, Eaton's) move it by up to 3e-9 of the
+pressure change, which the solver would take for a jump."""
+
+
+def _segment_tolerance(tolerance: float, error_tolerance: float) -> float:
+    """Tolerance of the segments of a march with chosen steps.
+
+    What the solver leaves of a segment, ``tolerance`` times its pressure change, is part
+    of the error of a step. Where ``error_tolerance`` is the smaller, the segments are
+    solved to it, so that it is the method and not the solver that sets the steps; but
+    not below ``_TIGHTEST_SEGMENT``.
+    """
+    return min(tolerance, max(error_tolerance, _TIGHTEST_SEGMENT))
+
+
+def _march_rest(
+    marcher: _Marcher,
+    march: _March,
+    sections: list[_Segment],
+    start: _Node,
+    profile: Callable[[float], float],
+    error_tolerance: float,
+    gradient: float,
+    step: float,
+    bound: int,
+) -> _March:
+    """The rest of the pipe in equal segments, from the last node of ``march``.
+
+    ``sections`` begins with the one that the last node is in. Each section is divided
+    into segments of a sixteenth of its length, the first step of the march with chosen
+    steps, or less: what is left of the first section into as many as it needs.
+    ``gradient`` is the pressure gradient of the last step, Pa/m, for the first guess,
+    and ``step`` its length, m; ``bound`` is the number of evaluations of the gradient
+    that the march has reached.
+    """
+    s_last, z_last = march.nodes["distance"][-1], march.nodes["elevation"][-1]
+    rest: list[_Segment] = []
+    for k, (s0, z0, s1, z1, sec) in enumerate(sections):
+        a, b = (s_last, z_last) if k == 0 else (s0, z0)
+        n = max(1, math.ceil(abs(s1 - a) / (_FIRST_STEP * abs(s1 - s0)) - 1e-9))
+        ends = [(a + (s1 - a) * m / n, b + (z1 - b) * m / n) for m in range(n)] + [(s1, z1)]
+        rest += [(*ends[m], *ends[m + 1], sec) for m in range(n)]
+    left = sum(abs(s1 - s0) for s0, _, s1, _, _ in rest)
+    report(
+        f"the traverse reached its bound of {bound:,} evaluations of the pressure "
+        f"gradient {abs(s_last - start[0]):.6g} m from its start, where its "
+        f"steps were {step:.3g} m long; the remaining {left:.6g} m are marched in "
+        f"{len(rest)} equal segments, without an estimate of their error",
+        ConvergenceWarning,
+    )
+    march.status = "not_converged"
+    march.error = math.nan
+    first = abs(rest[0][2] - rest[0][0])
+    return _march_equal(
+        marcher, rest, start, profile, error_tolerance, march=march, dp=gradient * first
+    )
+
+
+def _keep(
+    march: _March,
+    start: _Node,
+    nodes: tuple[tuple[float, float, float], tuple[float, float, float]],
+    halves: tuple[_SegmentSolution, _SegmentSolution],
+    error: float,
+    allowed: float,
+) -> None:
+    """Add a step to the march: its two halves, ending at the two ``nodes``.
+
+    The nodes are the distance, elevation and temperature of the middle and of the end
+    of the step. A step kept with an error estimate above the one ``allowed`` (at the
+    smallest step) makes the march ``"not_converged"``; the halves of one kept within
+    it that hold a jump are noted in ``march.jumps``.
+    """
+    a = march.nodes["distance"][-1]
+    (mid, end), (first, second) = nodes, halves
+    if error > allowed:
+        march.status = "not_converged"
+        report(
+            f"a step of {abs(end[0] - a):.3g} m, {abs(mid[0] - start[0]):.6g} m from the start "
+            f"of the traverse, keeps an error estimate of {error:.3g} Pa (allowed: "
+            f"{allowed:.3g} Pa)",
+            ConvergenceWarning,
+        )
+    else:
+        ends = ((a, mid[0], first), (mid[0], end[0], second))
+        march.jumps += [(s0, s1) for s0, s1, half in ends if half.jump > 0.0]
+    march.append((mid[0], mid[1], first.p_end, mid[2]), first)
+    march.append((end[0], end[1], second.p_end, end[2]), second)
+    march.error += error
 
 
 def _march_adaptive(
@@ -811,12 +995,17 @@ def _march_adaptive(
     one of a section ends at the end of the section itself, not at the sum of the steps:
     that sum can fall short of the length by its rounding, which would be marched as
     one more step, of no length.
+
+    The work is bounded: after ``_EVALUATIONS`` evaluations of the gradient, and
+    ``_EVALUATIONS_PER_SECTION`` more for each section of the pipe, the rest is marched
+    in equal segments (``_march_rest``), and the march is ``"not_converged"``.
     """
     march = _March.at(start)
     march.error = 0.0
     smallest = _SMALLEST_STEP * marcher.pipe_length
     gradient = _INITIAL_GRADIENT
-    for s0, z0, s1, z1, sec in sections:
+    bound = _EVALUATIONS + _EVALUATIONS_PER_SECTION * len(sections)
+    for k, (s0, z0, s1, z1, sec) in enumerate(sections):
         span = abs(s1 - s0)
         done, step = 0.0, max(_FIRST_STEP * span, smallest)
         # Gradient at the node where the section starts (a new diameter or inclination
@@ -826,6 +1015,18 @@ def _march_adaptive(
         except CorrelationDomainError as exc:
             return _stopped(march, start, "out_of_correlation_domain", str(exc))
         while done < span:
+            if marcher.work.evaluations >= bound:
+                return _march_rest(
+                    marcher,
+                    march,
+                    sections[k:],
+                    start,
+                    profile,
+                    error_tolerance,
+                    gradient,
+                    step,
+                    bound,
+                )
             # With less than two smallest steps left, the least step is all that is
             # left: half of it would leave a sliver, and is not tried.
             left = span - done
@@ -861,23 +1062,36 @@ def _march_adaptive(
                 factor = _SAFETY * (allowed / error) ** (1.0 / 3.0)
                 step = max(step * min(max(factor, 0.1), 0.5), least)
                 continue
-            if error > allowed:
-                march.status = "not_converged"
-                report(
-                    f"a step of {step:.3g} m, {abs(mid[0] - start[0]):.6g} m from the start of "
-                    f"the traverse, keeps an error estimate of {error:.3g} Pa (allowed: "
-                    f"{allowed:.3g} Pa)",
-                    ConvergenceWarning,
-                )
-            march.append((mid[0], mid[1], first.p_end, mid[2]), first)
-            march.append((end[0], end[1], second.p_end, end[2]), second)
-            march.error += error
+            _keep(march, start, (mid, end), (first, second), error, allowed)
             done = span if last else done + step
             gradient = second.dp / (0.5 * step)
             g_start = g_end
             grow = _SAFETY * (allowed / error) ** (1.0 / 3.0) if error > 0.0 else 4.0
             step *= min(max(grow, 0.2), 4.0)
     return march
+
+
+def _jumps_kept(jumps: list[tuple[float, float]], origin: float) -> tuple[Diagnostic, ...]:
+    """What the result says of the segments that hold a jump and were kept: one note.
+
+    ``jumps`` are the distances of their two ends, in the order of the march, and
+    ``origin`` that of the start of the march. Where the flow regime flickers, segments
+    that hold the jump alternate with segments that do not, so the note gives the
+    stretch from the first to the last.
+    """
+    if not jumps:
+        return ()
+    n, (a, b) = len(jumps), (abs(jumps[0][0] - origin), abs(jumps[-1][1] - origin))
+    return (
+        Diagnostic(
+            RodliftWarning,
+            f"the pressure gradient jumps across the solution of {n} "
+            f"segment{'s' if n > 1 else ''} between {a:.6g} and {b:.6g} m from the start of "
+            "the traverse, as at a change of flow regime. Each ends where the pressure at "
+            "its middle is that of the jump, and the error that this can cause is within "
+            "the error allowed (error_tolerance)",
+        ),
+    )
 
 
 def _stream(
@@ -1007,7 +1221,10 @@ def pressure_traverse(
     flow_patterns
         Also evaluate the mechanistic flow pattern in each segment.
     tolerance
-        Relative convergence tolerance on each segment's pressure change.
+        Relative convergence tolerance on each segment's pressure change. When the
+        traverse chooses its steps, a segment is solved to ``error_tolerance`` where
+        that is smaller, down to 1e-8: what the solver leaves is then not taken for an
+        error of the step.
     max_iterations
         Iteration limit per segment.
     error_tolerance
@@ -1016,7 +1233,13 @@ def pressure_traverse(
         add up to ``pressure_error`` of the result. It is an estimate, not a bound: in
         887 random wells over all correlations the error of the end pressure was 0.18
         of it at the median and above it in two (by up to 18 %). With the default of
-        1e-4 the end pressure of a 2,000 m well is typically within 1 to 2 kPa.
+        1e-4 the end pressure of a 2,000 m well is typically within 1 to 2 kPa. At
+        least 1e-12. Such a traverse evaluates the pressure gradient at most 100,000
+        times and 1,000 more for each section of the pipe; it then marches the rest in
+        equal segments (see ``status`` in :class:`TraverseResult`). With equal
+        ``segments``, the error allowed in a segment across whose solution the gradient
+        jumps, as at a change of flow regime: the jump of the gradient times the length
+        of the segment, as a fraction of the pressure.
 
     Returns
     -------
@@ -1034,8 +1257,9 @@ def pressure_traverse(
         below atmospheric, the correlation cannot be evaluated, or the flow is at or
         beyond critical (see ``status`` in :class:`TraverseResult`).
     ConvergenceWarning
-        When a segment does not converge, or a step keeps an error estimate above the
-        tolerance at the smallest step size (``status`` is ``"not_converged"``).
+        When a segment does not converge, when a step keeps an error estimate above the
+        tolerance at the smallest step size, or when the traverse reaches its bound of
+        work (``status`` is ``"not_converged"``).
     CorrelationRangeWarning
         What the fluid model reports of the pressures and temperatures of the traverse
         (a temperature outside the data of a viscosity correlation, for example): each
@@ -1077,6 +1301,14 @@ def pressure_traverse(
     if segments is not None:
         require_count("segments", segments)
     require_finite("error_tolerance", error_tolerance, positive=True)
+    if error_tolerance < _SMALLEST_ERROR_TOLERANCE:
+        msg = (
+            f"error_tolerance must be at least {_SMALLEST_ERROR_TOLERANCE:g}, got "
+            f"{error_tolerance!r}: a smaller error in a step nears the rounding of the "
+            "pressure in double precision, 2.2e-16 of it, which the estimate of the error "
+            "does not tell apart"
+        )
+        raise InvalidInputError(msg)
     where: str = start  # runtime check beyond the static Literal type
     if where not in ("inlet", "outlet"):
         msg = "start must be 'inlet' or 'outlet'"
@@ -1104,7 +1336,9 @@ def pressure_traverse(
         flanigan_rise=flanigan_rise,
         liquid_viscosity_method=liquid_viscosity_method,
         liquid_density_method=liquid_density_method,
-        tolerance=tolerance,
+        tolerance=tolerance
+        if segments is not None
+        else _segment_tolerance(tolerance, error_tolerance),
         max_iterations=max_iterations,
     )
 
@@ -1117,7 +1351,7 @@ def pressure_traverse(
         if segments is None:
             march = _march_adaptive(marcher, segs, start_node, profile, error_tolerance)
         else:
-            march = _march_equal(marcher, segs, start_node, profile)
+            march = _march_equal(marcher, segs, start_node, profile, error_tolerance)
     for category, message in distinct(said):
         report(message, category)
     nodes, solutions, status = march.nodes, march.solutions, march.status
@@ -1147,4 +1381,5 @@ def pressure_traverse(
         pattern=tuple(flow_pattern(x.state) for x in solutions)[order] if flow_patterns else None,
         pressure_error=march.error,
         start=start,
+        diagnostics=_jumps_kept(march.jumps, start_node[0]),
     )

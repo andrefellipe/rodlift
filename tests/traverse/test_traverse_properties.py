@@ -11,6 +11,7 @@ import pytest
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
+import rodlift.traverse.march as march
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, RodliftWarning
 from rodlift.flow import CorrelationName, FlowRegime, available_correlations
 from rodlift.pvt import BlackOil
@@ -395,3 +396,53 @@ def test_error_estimate_of_the_step_control_bounds_the_error(
     difference = abs(loose.end_pressure - tight.end_pressure)
     assert difference <= 2.0 * (loose.pressure_error + tight.pressure_error)
     assert loose.pressure_error < 2.0e-3 * loose.end_pressure
+
+
+@settings(max_examples=30, deadline=None)
+@example(rate=17.1, gor=632.0, api=21.4, depth=400.0, pressure=1.84e6)  # #268, well A
+@given(
+    rate=st.floats(10.0, 30.0),
+    gor=st.floats(400.0, 900.0),
+    api=st.floats(18.0, 30.0),
+    depth=st.floats(300.0, 600.0),
+    pressure=st.floats(1.4e6, 2.4e6),
+)
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
+def test_a_traverse_along_a_change_of_regime_takes_long_steps_within_its_estimate(
+    rate: float,
+    gor: float,
+    api: float,
+    depth: float,
+    pressure: float,
+) -> None:
+    """Gassy oil up 2 3/8 in. tubing, where Beggs & Brill go from segregated to intermittent flow.
+
+    In some of these wells the pressure stays at the boundary for hundreds of metres. The
+    traverse then took thousands of steps of centimetres (125,000 evaluations of the
+    gradient in the well of the example); it keeps to some thousands of evaluations, and
+    its end pressure is within its estimate of one with a tolerance a hundred times smaller.
+    """
+    evaluations = 0
+    gradient = march._Marcher.gradient
+
+    def counted(self: Any, *args: Any) -> Any:  # a bound method
+        nonlocal evaluations
+        evaluations += 1
+        return gradient(self, *args)
+
+    pipe = Pipe.vertical_well(depth, 0.0506)
+    oil = BlackOil(api=api, gas_sg=0.71, gor=gor)
+    kw: dict[str, Any] = {
+        "liquid_rate": rate / 86400.0, "pressure": pressure, "inlet_temperature": 398.0,
+        "outlet_temperature": 294.0,
+    }  # fmt: skip
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(march._Marcher, "gradient", counted)
+        loose = pressure_traverse(pipe, oil, **kw)  # a ConvergenceWarning is an error here
+    work = evaluations
+    tight = pressure_traverse(pipe, oil, error_tolerance=1e-6, **kw)
+    assert loose.status == tight.status == "ok"
+    assert work <= 10_000
+    assert abs(loose.end_pressure - tight.end_pressure) <= (
+        loose.pressure_error + tight.pressure_error
+    )

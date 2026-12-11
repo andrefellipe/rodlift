@@ -607,7 +607,13 @@ each one has been checked.
   is the error left by the step size, not the error of the correlation. With equal
   segments (`segments=...`) a jump inside a segment costs accuracy, and the end
   pressure moves in steps as the rate changes: by up to 400 kPa between neighbouring
-  rates in one example with 50 segments, against 2 kPa with the default.
+  rates in one example with 50 segments, against 2 kPa with the default. Such a
+  segment is kept when the jump changes its pressure change by no more than
+  `error_tolerance` of the pressure, and is `"not_converged"` otherwise. Where the
+  pressure stays at a change of regime along the pipe, the chosen steps follow it in
+  steps of metres. A traverse that chooses its steps evaluates the gradient at most
+  100,000 times and 1,000 more for each section of the pipe, and then marches the rest
+  in equal segments, with a warning.
 - **A segment with two answers.** Where the gradient jumps with the pressure, the
   equation of a segment that holds the jump can have two solutions, and a traverse finds
   the one on the side from which it comes. A traverse from the wellhead down and one from

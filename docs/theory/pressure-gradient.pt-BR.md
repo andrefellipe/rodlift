@@ -197,11 +197,17 @@ substituição simples falha:
    atualização amortecida
    $\Delta p \leftarrow \tfrac{1}{2}\left(g(\Delta p) + \Delta p\right)$.
 
-O segmento está resolvido quando $|h| \le 10^{-6}\,|\Delta p|$ (`tolerance`). Se o
-intervalo se fecha até essa largura enquanto $|h|$ continua grande, $g$ salta por cima
-da solução, como pode acontecer onde o regime de escoamento muda dentro do segmento, e
-não há variação de pressão que satisfaça a equação: o segmento é informado como
-`"not_converged"`.
+O segmento está resolvido quando $|h| \le 10^{-6}\,|\Delta p|$ (`tolerance`); quando o
+perfil de pressão escolhe os seus passos, até `error_tolerance` onde esta é menor, mas
+não abaixo de $10^{-8}$. Se o intervalo se fecha até essa largura enquanto $|h|$
+continua grande, $g$ salta por cima da solução, como pode acontecer onde o regime de
+escoamento muda dentro do segmento, e não há variação de pressão que satisfaça a
+equação. O segmento termina então onde a pressão no seu meio é a do salto, e o salto de
+$h$ através do intervalo, o salto do gradiente vezes o comprimento do segmento, é o erro
+que isso pode causar na sua variação de pressão. Com segmentos iguais, o segmento é
+mantido quando esse erro está dentro do permitido, `error_tolerance` da pressão, e o
+resultado diz onde estão esses segmentos em `diagnostics`; senão, ele é informado como
+`"not_converged"`. Com passos escolhidos, quem o julga é a estimativa do erro do passo.
 
 ### Os passos
 
@@ -229,6 +235,16 @@ tamanho de um salto dentro do passo, onde quer que ele esteja, vezes um quarto d
 Ele está ali porque um passo longo pode se assentar do outro lado de uma mudança de
 regime e, mesmo assim, concordar com as suas metades.
 
+Onde o gradiente de cada lado de um salto leva a pressão de volta através dele, a
+pressão do tubo fica na do salto, que se desloca ao longo do tubo com a temperatura e a
+elevação: em um poço de 400 m, de 68 a 337 m ao longo da fronteira entre o escoamento
+segregado e o intermitente de Beggs e Brill. O passo inteiro e as suas metades terminam
+então todos no salto, os seus gradientes alternam entre os dois lados dele, e o que o
+método de solução deixou de $|h|$ é de novo o salto: nenhum dos dois é um erro de uma
+pressão que o próprio salto fixa. O erro de um passo assim é só o primeiro termo, que
+mede quão bem o passo segue a pressão do salto, e o resultado diz onde em
+`diagnostics`.
+
 Um passo é aceito quando $e \le \epsilon\,\min(p_0, p_{end})$, com $\epsilon$ =
 `error_tolerance` ($10^{-4}$ por padrão). O passo seguinte, e um passo que é tentado de
 novo, tem o comprimento
@@ -238,8 +254,18 @@ $$\Delta L_{new} = 0.9 \left(\frac{\epsilon\,p}{e}\right)^{1/3} \Delta L ,$$
 que cresce no máximo quatro vezes depois de um passo aceito e encolhe para entre um
 décimo e a metade depois de um passo recusado. O primeiro passo de um trecho do tubo é
 um dezesseis avos do seu comprimento, nenhum passo abrange dois trechos, e nenhum passo
-é mais curto que $10^{-8}$ do tubo. Os passos encolhem até centímetros em uma mudança de
-regime de escoamento e voltam a crescer depois dela.
+é mais curto que $10^{-8}$ do tubo. Os passos encolhem até centímetros onde o tubo
+atravessa uma mudança de regime de escoamento e voltam a crescer depois dela.
+`error_tolerance` é no mínimo $10^{-12}$: abaixo disso, o erro de um passo se aproxima do
+arredondamento da pressão em dupla precisão.
+
+Um perfil de pressão que escolhe os seus passos avalia o gradiente no máximo 100.000
+vezes, e mais 1.000 para cada trecho do tubo; um passo custa três soluções de um
+segmento, de algumas avaliações cada. Nesse limite, ele marcha o resto do tubo em
+segmentos iguais, de no máximo um dezesseis avos de um trecho, sem uma estimativa do seu
+erro, e o diz com um aviso; o status é `"not_converged"` e `pressure_error` é NaN. Em
+5.643 perfis de pressão aleatórios com passos escolhidos, com todas as correlações, o
+máximo foi de 11.654 avaliações.
 
 `segments=n` pede segmentos iguais, para nós em posições fixas.
 
@@ -255,7 +281,7 @@ diferente de `"ok"`:
 | `"below_atmospheric"` | a pressão cairia abaixo da atmosférica antes do fim |
 | `"critical_flow"` | o grupo de energia cinética atingiu o seu limite |
 | `"out_of_correlation_domain"` | a correlação, ou o modelo de fluido, não tem valor em um estado da marcha |
-| `"not_converged"` | um segmento, ou a estimativa do erro no menor passo, não atingiu a sua tolerância |
+| `"not_converged"` | um segmento, ou a estimativa do erro no menor passo, não atingiu a sua tolerância; um salto dentro de um segmento igual pode causar mais erro do que `error_tolerance` permite; ou o perfil de pressão atingiu o seu limite de trabalho |
 
 ### Exatidão
 
@@ -263,7 +289,10 @@ diferente de `"ok"`:
 não um limite superior: em 887 poços aleatórios, com todas as correlações, o erro da
 pressão final foi 0,18 dela na mediana e ficou acima dela em dois poços, em até 18 %.
 Com a tolerância padrão, a pressão final de um poço de 2.000 m fica tipicamente a 1 ou
-2 kPa do valor convergido.
+2 kPa do valor convergido. Onde a pressão segue um salto, os erros dos passos não se
+somam, já que o salto fixa a pressão de novo a cada passo, e a soma exagera o erro: no
+poço de 400 m acima ela é de 1.469 Pa, e a pressão final fica a 32 Pa da de uma
+tolerância mil vezes menor.
 
 Esse é o erro do método numérico. O erro do resultado em relação a uma pressão medida é
 o da correlação e o das propriedades do fluido, que é muito maior, e difere de uma

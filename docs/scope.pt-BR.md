@@ -625,7 +625,12 @@ mostra, método por método, como cada um foi conferido.
   erro da correlação. Com segmentos iguais (`segments=...`), um salto dentro de um
   segmento custa precisão, e a pressão final varia em degraus quando a vazão muda: até
   400 kPa entre vazões vizinhas em um exemplo com 50 segmentos, contra 2 kPa com o
-  padrão.
+  padrão. Um segmento assim é mantido quando o salto muda a sua variação de pressão em
+  no máximo `error_tolerance` da pressão, e é `"not_converged"` caso contrário. Onde a
+  pressão fica em uma mudança de regime ao longo do tubo, os passos escolhidos a seguem
+  em passos de metros. Um perfil que escolhe os seus passos avalia o gradiente no máximo
+  100.000 vezes, e mais 1.000 para cada trecho do tubo, e depois marcha o resto em
+  segmentos iguais, com um aviso.
 - **Um segmento com duas respostas.** Onde o gradiente dá um salto com a pressão, a
   equação de um segmento que contém o salto pode ter duas soluções, e o perfil encontra
   a do lado de onde ele vem. Um perfil calculado da cabeça do poço para baixo e outro
