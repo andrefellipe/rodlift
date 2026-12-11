@@ -3735,6 +3735,12 @@ reta.</p>
   <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
   <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
   <code>SimulationWarning</code>.</li>
+<li><strong>Um número é um número.</strong> Onde uma função recebe um número, ela recebe um <code>int</code>, um
+  <code>float</code>, um inteiro ou um float do NumPy, ou um array ou uma lista deles. Texto (mesmo
+  <code>"8e6"</code>), <code>None</code>, um booleano, um número complexo e um masked array levantam
+  <code>InvalidInputError</code>, cuja mensagem nomeia o argumento. Um valor ausente é NaN: passe
+  um masked array como <code>values.filled(np.nan)</code>. Uma contagem (<code>segments</code>,
+  <code>max_iterations</code>, <code>points_per_cycle</code>, <code>cycles</code>) é um inteiro, e <code>20.0</code> é recusado.</li>
 </ul>
 <h2 id="trabalhando-com-os-resultados">Trabalhando com os resultados<a class="headerlink" href="#trabalhando-com-os-resultados" title="Permanent link">&para;</a></h2>
 <ul>
@@ -3805,6 +3811,8 @@ tem</p>
 <li><code>raise_for_status()</code>, que levanta <code>StatusError</code> quando não é, para o código que prefere
   uma exceção: <code>pressure_traverse(...).raise_for_status()</code>.</li>
 </ul>
+<p>Um resultado feito à mão ou com <code>dataclasses.replace</code> só aceita um status do seu tipo:
+outro levanta <code>InvalidInputError</code>.</p>
 <p>Um valor que não tem significado com um status é NaN, para que não seja tomado por um
 resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:</p>
 <table>

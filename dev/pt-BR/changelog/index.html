@@ -2947,6 +2947,18 @@
   falls by more than 0.1 % in 25, and by 3.4 % at most. In the rod-pump cases of the
   reference data, the discharge pressure moves by 0.011 % at most and the polished-rod
   load by 0.006 % of its largest value. <code>hagedorn_brown</code> keeps the term as published.</li>
+<li><strong>What is not a number is refused</strong> (#287). Where a public function or an input class
+  takes a number, text, <code>None</code>, a boolean, a complex number and a masked array raise
+  <code>InvalidInputError</code>, whose message names the argument. NumPy read them as numbers:
+  <code>oil.solution_gor("8e6", ...)</code> returned a solution GOR, <code>fluid.properties(None, ...)</code>
+  NaN, <code>water_cut=True</code> was kept as a water cut of 1, a complex pressure lost its
+  imaginary part with a <code>ComplexWarning</code>, and a masked array lost its mask, so that the
+  masked values were computed as values. A missing value is NaN, as before: the message
+  for a masked array says to pass <code>values.filled(np.nan)</code>. A count (<code>segments</code>,
+  <code>max_iterations</code>, <code>points_per_cycle</code>, <code>cycles</code>) is an integer, so <code>20.0</code> is refused
+  with <code>InvalidInputError</code> where it raised <code>TypeError</code> or was taken. A result made by
+  hand or with <code>dataclasses.replace</code> takes only a status of its type, where
+  <code>raise_for_status</code> raised <code>KeyError</code> for any other.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
