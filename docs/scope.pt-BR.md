@@ -909,10 +909,15 @@ mostra, método por método, como cada um foi conferido.
   `mypy --strict`: uma função que recebe um número ou um array devolve um `float` para
   números e um array para um array, tanto para o verificador de tipos quanto na
   execução, e `fluid.properties(p, t)` é um `FluidProperties[float]` ou um
-  `FluidProperties[FloatArray]`. Um verificador de tipos toma por array um valor que ele
-  não sabe ser um número: anote como `float` o que é um. Uma classe sua que sobrescreve
+  `FluidProperties[FloatArray]`, assim como `pseudo_critical_properties` e
+  `gearbox_torque` devolvem um `PseudoCritical` e um `TorqueComponents` de floats ou de
+  arrays. Um verificador de tipos toma por array um valor que ele não sabe ser um
+  número: anote como `float` o que é um. Uma classe sua que sobrescreve
   `BlackOil.properties` precisa das mesmas duas sobrecargas, ou de um
-  `# type: ignore[override]`.
+  `# type: ignore[override]`. O protocolo `InflowPerformance` é a exceção: ele tem uma
+  só assinatura, para que uma curva sua precise de uma só, e uma função que recebe
+  qualquer curva obtém um `FloatOrArray` de seus `rate` e `pressure`. `FloatArray` e
+  `FloatOrArray` estão em `rodlift.typing`, para as anotações do seu próprio código.
 - **Um poço como um só objeto.** `simulate` e `rod_pump_operating_point` recebem as
   hastes, a coluna de produção, a bomba, o movimento e o fluido um a um, ou um
   `RodPumpSystem` que contém os cinco. As escolhas numéricas (pontos por ciclo, número

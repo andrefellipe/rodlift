@@ -128,8 +128,11 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 - [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
       signatures. A function that takes a number or an array has two overloads: every
       array argument a `float`, which returns `float`, and its own signature, which
-      returns `FloatArray` (see `FloatOrArray` in `rodlift._typing`;
-      `tests/test_typing_overloads.py` holds every public function to it).
+      returns `FloatArray` (see `FloatOrArray` in `rodlift.typing`). A function that
+      returns a record of them returns the record of floats and the record of arrays,
+      as `FluidProperties[float]` and `FluidProperties[FloatArray]`, and the record is
+      generic in `ValueT_co` (`rodlift._typing`). `tests/test_typing_overloads.py`
+      holds every public function to it.
 - [ ] **Document.** Every public function and class has a numpydoc docstring with the
       unit of every parameter and return value. Export public names in the package
       `__init__.py` and its `__all__`; give a new module a page of its own in

@@ -28,7 +28,7 @@ References
 from __future__ import annotations
 
 import math
-from typing import Final, NamedTuple, cast, overload
+from typing import Final, Generic, NamedTuple, cast, overload
 
 import numpy as np
 from numpy.typing import NDArray
@@ -36,7 +36,7 @@ from numpy.typing import NDArray
 from rodlift import units
 from rodlift._deprecate import renamed_arguments
 from rodlift._report import report
-from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
 from rodlift._validate import (
     require_count,
     require_gravity,
@@ -74,8 +74,12 @@ _MIN_HYDROCARBON_SG: Final = 0.55
 the lightest hydrocarbon, has 0.554."""
 
 
-class PseudoCritical(NamedTuple):
+class PseudoCritical(NamedTuple, Generic[ValueT_co]):
     """Pseudo-critical pressure (Pa) and temperature (K) of a gas mixture.
+
+    Both are a ``float`` for one gas and arrays for an array of gases: to a type checker
+    the class is ``PseudoCritical[float]`` or ``PseudoCritical[FloatArray]``, as
+    :func:`pseudo_critical_properties` is given numbers or arrays.
 
     Attributes
     ----------
@@ -85,8 +89,8 @@ class PseudoCritical(NamedTuple):
         Pseudo-critical temperature, K.
     """
 
-    pressure: FloatOrArray
-    temperature: FloatOrArray
+    pressure: ValueT_co
+    temperature: ValueT_co
 
 
 def _check_fractions(y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray) -> None:
@@ -183,6 +187,14 @@ def _pseudo_critical_field(
     return ppc_c, tpc_c
 
 
+@overload
+def pseudo_critical_properties(
+    gas_sg: float, y_n2: float = ..., y_co2: float = ..., y_h2s: float = ...
+) -> PseudoCritical[float]: ...
+@overload
+def pseudo_critical_properties(
+    gas_sg: ArrayLike, y_n2: ArrayLike = ..., y_co2: ArrayLike = ..., y_h2s: ArrayLike = ...
+) -> PseudoCritical[FloatArray]: ...
 def pseudo_critical_properties(
     gas_sg: ArrayLike,
     y_n2: ArrayLike = 0.0,

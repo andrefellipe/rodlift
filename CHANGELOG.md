@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`rodlift.typing`** (#290), with `FloatArray` and `FloatOrArray`: the type aliases
+  that the signatures of rodlift use and that *Scope and limitations* names, for the
+  annotations of your own code. They were in the private `rodlift._typing` only.
+
 ### Changed
 
 - **`hagedorn_brown_modified` takes the acceleration term of Duns & Ros** (#270). Its
@@ -257,6 +263,15 @@ All notable changes to this project are documented here. The format follows
   one of the other results. A change to the caller's arrays or list after a `PVTTable`
   or a `BlackOil` with `viscosity_reference` is made does not reach the fluid: #271 keeps
   their numbers as tuples of floats.
+- **`pseudo_critical_properties` and `gearbox_torque` give a type checker floats for
+  numbers** (#290). Given numbers they return a `PseudoCritical` and a
+  `TorqueComponents` of floats, as they did at run time, and given arrays a record of
+  arrays; to a type checker each field was a float or an array, so
+  `temperature: float = pseudo_critical_properties(0.7).temperature` failed
+  `mypy --strict`. The two records are generic, as `FluidProperties` is:
+  `PseudoCritical[float]` or `PseudoCritical[FloatArray]`. The protocol
+  `InflowPerformance` keeps one signature for `rate` and `pressure`, so that a curve of
+  your own needs one, and *Scope and limitations* now says so.
 
 ### Documentation
 

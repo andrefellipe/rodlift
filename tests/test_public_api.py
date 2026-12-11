@@ -38,6 +38,7 @@ import typing
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 import rodlift
@@ -97,12 +98,40 @@ def _signature(obj: Any) -> list[str] | str:
     return out
 
 
+def _arguments(alias: Any) -> list[Any]:
+    """The arguments of a parameterised type, and theirs, depth first."""
+    found = []
+    for argument in typing.get_args(alias):
+        found += [argument, *_arguments(argument)]
+    return found
+
+
+def _array_of(alias: Any) -> str | None:
+    """``"array of float64"`` for a NumPy array type, spelled alike by NumPy 1 and 2.
+
+    NumPy 2 makes ``NDArray`` a ``type`` statement: ``NDArray[np.float64]`` has that alias
+    for its origin and the scalar type for its argument. NumPy 1 has the array class for
+    its origin and the scalar type inside its ``dtype``.
+    """
+    origin = typing.get_origin(alias)
+    if origin is None:
+        return None
+    aliased = typing.get_origin(getattr(origin, "__value__", None))
+    if np.ndarray not in (origin, aliased):
+        return None
+    scalars = [a for a in _arguments(alias) if inspect.isclass(a) and issubclass(a, np.generic)]
+    return f"array of {scalars[0].__name__}" if scalars else "array"
+
+
 def _describe(obj: Any) -> Any:
     origin = typing.get_origin(obj)
     if origin is typing.Literal:
         return {"literal": [str(a) for a in typing.get_args(obj)]}
+    if (array := _array_of(obj)) is not None:
+        return array
     if origin in (typing.Union, types.UnionType):
-        return {"union": sorted(getattr(a, "__name__", str(a)) for a in typing.get_args(obj))}
+        kinds = (_array_of(a) or getattr(a, "__name__", str(a)) for a in typing.get_args(obj))
+        return {"union": sorted(kinds)}
     if inspect.isclass(obj):
         if issubclass(obj, enum.Enum):
             return {"enum": [f"{m.name}={m.value!r}" for m in obj]}
