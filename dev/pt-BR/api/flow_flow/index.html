@@ -5466,7 +5466,12 @@ package's own.</p>
               <div class="doc-md-description">
                 <p><code>f(state: FlowState) -&gt; GradientResult</code>: the friction, elevation and
 acceleration components of the pressure loss per unit length in the direction of
-flow (Pa/m), the liquid holdup and the flow regime, from a state in SI units.</p>
+flow (Pa/m), the liquid holdup and the flow regime, from a state in SI units.
+What it returns is checked at every call: finite numbers, a friction that is not
+negative and a holdup from 0 to 1. A function has one name, which it brings when
+it is passed itself as <code>method=</code>: one that is registered already, or one of the
+package's, is refused here. To use it with other limits, register a wrapper,
+such as <code>lambda state: f(state)</code>.</p>
               </div>
             </td>
             <td>
@@ -5517,8 +5522,8 @@ warning.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Optional fields of :class:<code>~rodlift.flow.FlowState</code> that the function reads
-(<code>"temperature"</code>, <code>"z"</code>, <code>"gas_sg"</code>, <code>"gas_liquid_ratio"</code>,
+                <p>Tuple or list of the optional fields of :class:<code>~rodlift.flow.FlowState</code> that the
+function reads (<code>"temperature"</code>, <code>"z"</code>, <code>"gas_sg"</code>, <code>"gas_liquid_ratio"</code>,
 <code>"liquid_sg_standard"</code>): a state without one of them is refused by name before
 the function is called.</p>
               </div>
@@ -5582,8 +5587,11 @@ taken is refused.</p>
             <td>
               <div class="doc-md-description">
                 <p>If the name is not an identifier, is one of the package's own, or is taken; if
-<code>function</code> is not callable; or if the range of inclinations or a required
-input is not valid.</p>
+<code>function</code> is not callable, or has a name already; if the range of
+inclinations is not two angles from −π/2 to π/2, lowest first; if
+<code>required_inputs</code> is not a tuple or a list of the names above (a single name is
+a tuple of one, <code>("temperature",)</code>); if <code>developed_for</code> is not text; or if
+<code>segment_ends</code> or <code>replace</code> is not True or False.</p>
               </div>
             </td>
           </tr>

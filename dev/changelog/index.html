@@ -3031,6 +3031,21 @@
   10⁻⁹: π/2 rounded through single precision, which <code>FlowState</code> took, is now taken by
   <code>PipeSection</code>, and a method made for any inclination no longer says it is outside
   its range.</li>
+<li><strong>What a correlation of your own returns is checked</strong> (#297). Its friction,
+  elevation, acceleration and holdup must be finite numbers, the friction not negative
+  and the holdup from 0 to 1, as those of the package's correlations; the regime a
+  <code>FlowRegime</code> and <code>critical_flow</code> True or False. They went on into the traverse: a
+  holdup of NaN or of 1.2, a negative friction or a regime that is text ended with the
+  status <code>ok</code>; NaN or infinity in a term stopped it with a message about the fluid;
+  arrays raised <code>ValueError</code> and text <code>TypeError</code>. A number of NumPy is returned as a
+  <code>float</code>.
+  <code>register_correlation</code> refuses a function that has a name already, of yours or of
+  the package's: passed itself as <code>method=</code>, the function took the limits of its first
+  name, and <code>beggs_brill</code> registered under a name of yours took that name. Register a
+  wrapper, <code>lambda state: f(state)</code>, to use it with other limits. It also refuses a
+  <code>required_inputs</code> that is not a tuple or a list (<code>"temperature"</code> was read letter by
+  letter, <code>None</code> raised <code>TypeError</code>), a <code>developed_for</code> that is not text, and a
+  <code>segment_ends</code> or <code>replace</code> that is not True or False (<code>"no"</code> was read as True).</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
