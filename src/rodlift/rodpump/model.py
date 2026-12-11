@@ -19,7 +19,7 @@ import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_field, warn_deprecated
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
-from rodlift._validate import as_sections, number_field, require_number
+from rodlift._validate import as_sections, number_field, require_finite, require_number
 from rodlift.exceptions import InvalidInputError
 
 __all__ = [
@@ -362,9 +362,11 @@ class SurfaceMotion:
     def _series(self, theta: ArrayLike, *, integral: bool) -> FloatOrArray:
         """``T(θ)``, or its integral term ``Σ (bₙ/n) cos nθ − (aₙ/n) sin nθ``.
 
-        Scalars are evaluated with ``math``, arrays element by element with NumPy.
+        Scalars are evaluated with ``math``, arrays element by element with NumPy. A crank
+        angle is finite: at NaN or infinity the motion has no position.
         """
         x = as_array(theta, "theta")
+        require_finite("theta", float(x) if x.ndim == 0 else x)
         t: Any = float(x) if x.ndim == 0 else x
         cos: Callable[[Any], Any] = math.cos if x.ndim == 0 else np.cos
         sin: Callable[[Any], Any] = math.sin if x.ndim == 0 else np.sin

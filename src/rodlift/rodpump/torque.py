@@ -246,6 +246,12 @@ def gearbox_torque(
         Rod, counterbalance, articulating and net torque, N·m (positive when the reducer
         drives the crank in its direction of rotation).
 
+    Raises
+    ------
+    InvalidInputError
+        If the counterbalance is not of the unit's kind, or if a crank angle, a load or
+        another number is NaN or infinite.
+
     Examples
     --------
     A conventional C-228D-213-86 unit with 250,000 in·lbf of counterbalance, a quarter
@@ -321,11 +327,28 @@ def max_moment_from_cbe(
     -------
     float
         Maximum counterbalance moment ``M`` about the crankshaft, N·m.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``unit`` is air-balanced, if a number is NaN or infinite, or if the
+        counterweights exert no torque at ``api_crank_angle``.
     """
-    cbe, phase, structural_unbalance, api_crank_angle = require_numbers(
-        ("cbe", "phase", "structural_unbalance", "api_crank_angle"),
-        cbe, phase, structural_unbalance, api_crank_angle,
-    )  # fmt: skip
+    if unit.geometry == "air_balanced":
+        msg = (
+            "an air-balanced unit has no crank counterweights to find the moment of: its "
+            "counterbalance is the air pressure of an AirCounterbalance"
+        )
+        raise InvalidInputError(msg)
+    cbe, phase, structural_unbalance, api_crank_angle = (
+        require_number(name, value)
+        for name, value in (
+            ("cbe", cbe),
+            ("phase", phase),
+            ("structural_unbalance", structural_unbalance),
+            ("api_crank_angle", api_crank_angle),
+        )
+    )
     sign = -1.0 if unit.reverse_rotation else 1.0
     theta = (sign * (api_crank_angle - unit.bottom_crank_angle)) % (2.0 * math.pi)
     denominator = sign * math.sin(api_crank_angle + phase)
@@ -369,13 +392,18 @@ def permissible_load(
         Lowest and highest polished-rod load at this crank angle, N, for which the net
         torque stays between ``−rating`` and ``+rating``; ``(-inf, inf)`` where the
         torque factor vanishes.
+
+    Raises
+    ------
+    InvalidInputError
+        If the counterbalance is not of the unit's kind, if ``theta`` or
+        ``structural_unbalance`` is NaN or infinite, or if ``rating`` is not a positive
+        finite number.
     """
     _check(unit, counterbalance)
-    theta = require_number("theta", theta, finite=False)
+    theta = require_number("theta", theta)
     rating = require_number("rating", rating, positive=True)
-    structural_unbalance = require_number(
-        "structural_unbalance", structural_unbalance, finite=False
-    )
+    structural_unbalance = require_number("structural_unbalance", structural_unbalance)
     tf = unit.torque_factor(theta)
     if abs(tf) < 1e-9 * unit.stroke_length:
         return -math.inf, math.inf

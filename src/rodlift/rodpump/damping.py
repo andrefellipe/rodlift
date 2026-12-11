@@ -53,16 +53,28 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from rodlift._validate import require_finite, require_numbers
+from rodlift._validate import require_finite, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
 
 __all__ = ["DampingCoefficients", "annulus_k1", "annulus_k2", "damping_coefficients"]
 
-_RADII = ("tubing_radius", "rod_radius")
 _COEFFICIENT_ARGUMENTS = (
     "sound_speed", "rod_length", "damping_factor", "viscosity", "rod_diameter",
     "rod_density", "tubing_inner_diameter", "plunger_area",
 )  # fmt: skip
+
+
+def _radii(tubing_radius: float, rod_radius: float) -> tuple[float, float]:
+    """The two radii of an annulus, refused unless ``0 < rod_radius < tubing_radius``."""
+    t = require_number("tubing_radius", tubing_radius, positive=True)
+    r = require_number("rod_radius", rod_radius, positive=True)
+    if not r < t:
+        msg = (
+            f"rod_radius must be smaller than tubing_radius, got {r!r} and {t!r}: the rod "
+            "moves inside the tubing"
+        )
+        raise InvalidInputError(msg)
+    return t, r
 
 
 def annulus_k1(tubing_radius: float, rod_radius: float) -> float:
@@ -85,8 +97,13 @@ def annulus_k1(tubing_radius: float, rod_radius: float) -> float:
     -------
     float
         Shear-stress factor, 1/m.
+
+    Raises
+    ------
+    InvalidInputError
+        Unless ``0 < rod_radius < tubing_radius``, both finite.
     """
-    t, r = require_numbers(_RADII, tubing_radius, rod_radius)
+    t, r = _radii(tubing_radius, rod_radius)
     ln = math.log(r / t)
     a = (t**4 - r**4) * ln + (t**2 - r**2) ** 2
     b = (2.0 * r**2 * ln + (t**2 - r**2)) ** 2
@@ -111,8 +128,13 @@ def annulus_k2(tubing_radius: float, rod_radius: float) -> float:
     -------
     float
         Shear-stress factor, 1/m.
+
+    Raises
+    ------
+    InvalidInputError
+        Unless ``0 < rod_radius < tubing_radius``, both finite.
     """
-    t, r = require_numbers(_RADII, tubing_radius, rod_radius)
+    t, r = _radii(tubing_radius, rod_radius)
     a = t**2 - r**2
     b = math.log(r / t)
     c = t**4 - r**4

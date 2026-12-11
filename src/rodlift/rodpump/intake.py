@@ -27,7 +27,21 @@ __all__ = [
 WATER_COMPRESSIBILITY: Final = 4.9e-10
 """Default isothermal compressibility of produced water, 1/Pa."""
 
-_STATE_AND_SEPARATION: Final = ("pressure", "temperature", "gas_separation_efficiency")
+
+def _intake_state(
+    pressure: float, temperature: float, gas_separation_efficiency: float
+) -> tuple[float, float, float]:
+    """The state at the intake and the separation, as finite numbers.
+
+    NaN or infinity is refused, as by :func:`~rodlift.rodpump.pump_intake_pressure` and
+    :func:`~rodlift.rodpump.discharge_pressure`: a calculation on one well has no value
+    that is not known.
+    """
+    return (
+        require_number("pressure", pressure),
+        require_number("temperature", temperature),
+        require_number("gas_separation_efficiency", gas_separation_efficiency),
+    )
 
 
 def _f(x: FloatOrArray) -> float:
@@ -218,6 +232,12 @@ def pump_fluid(
         the vented gas; ``fluid`` itself when no gas is vented (zero efficiency, no
         free gas at the intake, a dead oil or water alone).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure`` or ``temperature`` is not a finite number, or
+        ``gas_separation_efficiency`` is not within 0 to 1.
+
     Examples
     --------
     Venting 60 % of the free gas at a 1.5 MPa, 340 K intake:
@@ -228,8 +248,8 @@ def pump_fluid(
     >>> round(admitted.gor, 1)
     11.3
     """
-    pressure, temperature, gas_separation_efficiency = require_numbers(
-        _STATE_AND_SEPARATION, pressure, temperature, gas_separation_efficiency
+    pressure, temperature, gas_separation_efficiency = _intake_state(
+        pressure, temperature, gas_separation_efficiency
     )
     if not 0.0 <= gas_separation_efficiency <= 1.0:
         msg = "gas_separation_efficiency must be in [0, 1]"
@@ -270,6 +290,12 @@ def free_gas_fraction(
         Free-gas volume over the total (gas + oil + water) volume at intake conditions,
         after separation, as a fraction 0-1 (0 for water alone).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure`` or ``temperature`` is not a finite number, or
+        ``gas_separation_efficiency`` is not within 0 to 1.
+
     Examples
     --------
     >>> from rodlift.pvt import BlackOil
@@ -279,8 +305,8 @@ def free_gas_fraction(
     >>> round(free_gas_fraction(fluid, 1.5e6, 340.0, gas_separation_efficiency=0.6), 2)
     0.21
     """
-    pressure, temperature, gas_separation_efficiency = require_numbers(
-        _STATE_AND_SEPARATION, pressure, temperature, gas_separation_efficiency
+    pressure, temperature, gas_separation_efficiency = _intake_state(
+        pressure, temperature, gas_separation_efficiency
     )
     require_fraction("gas_separation_efficiency", gas_separation_efficiency)
     if fluid.water_cut >= 1.0 - 1e-5:
@@ -325,6 +351,13 @@ def surface_liquid_rate(
     float
         Liquid rate (oil + water) at stock-tank conditions, m³/s.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``pressure``, ``temperature`` or ``displacement`` is not a finite number,
+        ``displacement`` is negative, or ``gas_separation_efficiency`` is not within 0
+        to 1.
+
     Examples
     --------
     A displacement of 40 m³/d, without and with a downhole gas separator:
@@ -340,8 +373,8 @@ def surface_liquid_rate(
     >>> round(q * 86400, 1)
     30.6
     """
-    pressure, temperature, gas_separation_efficiency = require_numbers(
-        _STATE_AND_SEPARATION, pressure, temperature, gas_separation_efficiency
+    pressure, temperature, gas_separation_efficiency = _intake_state(
+        pressure, temperature, gas_separation_efficiency
     )
     displacement = require_number("displacement", displacement)
     require_fraction("gas_separation_efficiency", gas_separation_efficiency)

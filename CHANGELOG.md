@@ -75,6 +75,27 @@ All notable changes to this project are documented here. The format follows
   `units.api_to_sg` a gravity of −131.5 °API or less, which have no specific gravity.
   The fluid model, the traverse and the rod pump check a state once and evaluate the
   correlations without these checks, so a state is reported once and costs no more.
+- **The rod pump refuses what it cannot compute with** (#281). In a calculation on one
+  well a value that is not known has no place: `free_gas_fraction`,
+  `surface_liquid_rate` and `pump_fluid` refuse a NaN or infinite pressure or
+  temperature, which gave NaN (and `free_gas_fraction` 0 for water alone).
+  `pump_intake_pressure` refuses NaN in its temperatures, gas gravity and fractions,
+  which gave NaN without a word, and a temperature that is not positive (−5 K gave
+  7.76 MPa); a casing pressure that is not positive is refused by its name, where it was
+  refused as a pseudo-reduced pressure.
+  A crank angle is finite: `PumpingUnit` and `SurfaceMotion` refuse NaN and infinity,
+  and so `gearbox_torque` and `permissible_load`, which gave NaN. `max_moment_from_cbe`
+  refuses NaN and infinity in its numbers, which gave NaN or −inf or raised
+  `ValueError`, and an air-balanced unit, which has no crank counterweights.
+  `check_pumping_unit` refuses a designation whose geometry letter is not that of the
+  unit the card was simulated with: `A` gave the critical speed of an air-balanced unit
+  for the card of a Class I unit. `annulus_k1` and `annulus_k2` need
+  `0 < rod_radius < tubing_radius`: a rod wider than its tubing gave a factor of the
+  other sign. `critical_pumping_speed` and `reducer_rating_speed` refuse an infinite
+  size, `estimate_damping` a tolerance that is not positive (0 raised
+  `ZeroDivisionError`), and `parse_unit_designation` what is not text. The tensile
+  strength and the derating of `rod_string_loading` take an array of one value per
+  section, as they took a list.
 
 ### Fixed
 
