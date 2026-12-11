@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import pickle
 import warnings
 from typing import Any
 
@@ -260,6 +261,29 @@ def test_minimum_load_factor_never_gives_a_negative_moment(
         assert factor <= torque_analysis(
             r, u, weights, structural_unbalance=su
         ).cyclic_load_factor * (1.0 + 1e-12)
+
+
+def test_torque_components_hold_read_only_arrays() -> None:
+    """As every result that holds arrays, with the short text of results (issue #288)."""
+    u = unit(DIMS["class_i"], spm=8.0)
+    theta, loads = np.linspace(0.0, 2.0 * math.pi, 7, endpoint=False), np.full(7, 3.0e4)
+    torque = gearbox_torque(u, CrankCounterbalance(max_moment=1.0e4), theta, loads)
+    names = ("rod", "counterbalance", "articulating", "net")
+    unpickled = pickle.loads(pickle.dumps(torque))
+    for name in names:
+        values, again = getattr(torque, name), getattr(unpickled, name)
+        assert values.shape == (7,)
+        assert np.array_equal(again, values)
+        assert not again.flags.writeable
+        with pytest.raises(ValueError, match="read-only"):
+            values[0] = 0.0
+    assert theta.flags.writeable  # the caller's arrays stay as they were
+    assert loads.flags.writeable
+    assert repr(torque).startswith("TorqueComponents(rod=<7 values from ")
+    assert "array(" not in repr(torque)
+    one = gearbox_torque(u, CrankCounterbalance(max_moment=1.0e4), 1.0, 3.0e4)
+    shown = ", ".join(f"{name}={getattr(one, name)!r}" for name in names)
+    assert repr(one) == f"TorqueComponents({shown})"
 
 
 def test_counterbalance_must_match_the_unit() -> None:
