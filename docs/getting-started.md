@@ -42,7 +42,7 @@ profile = fluid.properties(p, t)
 ```python
 from rodlift.pvt import gas, oil
 
-rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")
+rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 z = gas.z_factor(15e6, 360.0, gas_sg=0.7, y_co2=0.05)
 ```
 
@@ -162,11 +162,19 @@ result.min_valve_spacing                       # smallest distance between the v
 
 <!-- figure: cards -->
 
-The pump takes in fluid over part of its stroke only. At this intake pressure about 40 %
-of the volume it takes in is free gas, which has to be compressed before the travelling
-valve opens, 42 % of the way down the downstroke; and the fluid left between the valves
-expands again before the standing valve opens, a tenth of the way up. `liquid_rate` is
-the liquid of the fluid that comes in over the effective stroke. While both valves are
+The pump takes in fluid over part of its stroke only. At this intake pressure much of the
+volume that it takes in is free gas:
+
+```python
+from rodlift.rodpump import free_gas_fraction
+
+free_gas_fraction(fluid, pressure=1.5e6, temperature=340.0)  # of the volume at the intake (about 39 %)
+```
+
+That gas has to be compressed before the travelling valve opens, well into the
+downstroke; and the fluid left between the valves expands again before the standing
+valve opens, early in the upstroke. `liquid_rate` is the liquid of the fluid that comes
+in over the effective stroke. While both valves are
 closed that fluid keeps the composition it had at the intake: its free gas follows the
 gas law and none of it dissolves, for lack of time (Takacs 2015).
 
@@ -177,11 +185,33 @@ zero and a warning that names the gas lock.
 
 `dead_space` is the distance between the valves with the polished rod at the bottom of
 its stroke and the rod string at rest. In operation the plunger travels below that
-position, here by 11.6 cm, and `min_valve_spacing` is the distance left. With
-`dead_space=0.05` the plunger would reach the standing valve: the `status` is
-`"pump_tagging"`, the rate has no value (NaN), and `min_valve_spacing` is −0.040, the
-valve spacing that the pump lacks (4.0 cm). `respaced_liquid_rate` is the rate of the pump
-with that much more spacing.
+position, here by 11.8 cm, and `min_valve_spacing` is the distance left:
+
+```python
+pump.dead_space - result.min_valve_spacing   # plunger travel below the rest position, m (about 0.118)
+```
+
+With `dead_space=0.05` the plunger would reach the standing valve. The run says so with a
+`SimulationWarning`, which the filter of [Warnings](#warnings) turns into an error, so it
+is recorded here: the `status` is `"pump_tagging"`, the rate has no value (NaN), and
+`min_valve_spacing` is −0.041, the valve spacing that the pump lacks (4.1 cm).
+`respaced_liquid_rate` is the rate of the pump with that much more spacing:
+
+```python
+import warnings
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    tagging = simulate(
+        rods, tubing, Pump(plunger_diameter=1.75 * IN, dead_space=0.05), motion, fluid,
+        intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+        pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+    )
+[w.category.__name__ for w in caught]   # ["SimulationWarning"]
+tagging.status                          # "pump_tagging"
+tagging.min_valve_spacing               # m (about -0.041)
+tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, respaced (about 24.3)
+```
 
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:
@@ -218,7 +248,7 @@ displacement.
     )
     unit.stroke_length                      # m
     unit.torque_factor(1.0)                 # m, at 1 rad after the bottom of the stroke
-    result = simulate(
+    unit_result = simulate(
         rods, tubing, pump, unit, fluid,
         intake_pressure=1.5e6, wellhead_pressure=1.0e6,
         pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
@@ -231,11 +261,11 @@ displacement.
     from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
 
     torque = torque_analysis(
-        result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
+        unit_result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
         structural_unbalance=450 * units.LBF,  # 450 lbf, in N
     )
     torque.peak / units.IN_LBF              # peak net torque, in·lbf
-    optimum_counterbalance(result, unit) / units.IN_LBF   # moment for equal peaks, in·lbf
+    optimum_counterbalance(unit_result, unit) / units.IN_LBF   # moment for equal peaks, in·lbf
     ```
 
     <!-- figure: torque -->
@@ -252,8 +282,8 @@ displacement.
     from rodlift.rodpump import diagnose
 
     pump_card = diagnose(
-        rods, result.surface_position, result.surface_load,
-        strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
+        rods, unit_result.surface_position, unit_result.surface_load,
+        strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
         wellhead_pressure=1.0e6,
     )
     pump_card.pump_stroke / IN              # gross plunger stroke, in
@@ -290,20 +320,22 @@ The default run continues until the card repeats from one cycle to the next; a
 
 ### Design checks
 
-The rod stresses of the simulation go on the modified Goodman diagram (Grade D rods by
-default), and the card against the ratings in a pumping unit's API designation:
+The rod stresses of a simulation go on the modified Goodman diagram (Grade D rods by
+default), and its card against the ratings in a pumping unit's API designation. Here they
+check `unit_result`, the run with the pumping unit of the note *Polished-rod motion*:
 
 ```python
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
 
 rods_check = rod_string_loading(
-    result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percent of the allowable stress per section, top first (67, 61)
+rods_check.loading_percent[0]   # top section, % of the allowable stress (about 67.8)
+rods_check.loading_percent[1]   # bottom section, % (about 62.9)
 rods_check.in_compression    # (False, False): no section goes into effective compression
 rods_check.ok                # True: within the allowable stress, and no section in compression
 
-unit_check = check_pumping_unit("C-228D-213-86", result)
+unit_check = check_pumping_unit("C-228D-213-86", unit_result)
 unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56.7)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
@@ -393,9 +425,9 @@ from rodlift.nodal import operating_point, tubing_outflow
 from rodlift.traverse import Pipe
 
 well = Pipe.vertical_well(depth=2000.0, diameter=2.441 * IN)
-oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
+light_oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
 outflow = tubing_outflow(
-    well, oil, wellhead_pressure=1.0e6,
+    well, light_oil, wellhead_pressure=1.0e6,
     bottomhole_temperature=360.0, surface_temperature=300.0,
 )
 inflow = VogelIPR(22e6, 250 * units.M3_PER_DAY)
