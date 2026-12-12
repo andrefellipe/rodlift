@@ -132,3 +132,37 @@ def test_equal_peaks_counterbalance_equalises_the_peaks(
     up = a.theta <= unit.upstroke_angle
     scale = float(np.max(np.abs(a.rod)))
     assert float(np.max(a.net[up])) == pytest.approx(float(np.max(a.net[~up])), abs=1e-6 * scale)
+
+
+# Light cards and structural unbalances of up to 10 kN either way: where the unbalance
+# already offsets more than the card needs, the moment of the smallest RMS net torque
+# would be negative, and the best moment that a crank can carry is 0 (issue #280). Every
+# card lifts: its first harmonic puts more load on the upstroke than on the downstroke.
+@settings(max_examples=40, deadline=None)
+@given(
+    unit=units_(),
+    shape=st.lists(st.floats(-0.2, 0.2), min_size=6, max_size=6),
+    lift=st.floats(0.05, 0.4),
+    mean=st.floats(2e3, 1.5e5),
+    su=st.floats(-1e4, 1e4),
+)
+def test_minimum_load_factor_counterbalance_is_the_best_moment_a_crank_can_carry(
+    unit: PumpingUnit, shape: list[float], lift: float, mean: float, su: float
+) -> None:
+    shape[1] += lift  # the sine of the first harmonic: positive on the upstroke
+    card = _card(unit, [c * mean for c in shape], mean)
+    m = optimum_counterbalance(card, unit, structural_unbalance=su, criterion="minimum_load_factor")
+    assert m >= 0.0
+
+    def factor(moment: float) -> float:
+        weights = CrankCounterbalance(max_moment=moment)
+        return torque_analysis(card, unit, weights, structural_unbalance=su).cyclic_load_factor
+
+    best = factor(m)
+    # NaN where the mean net torque is not positive. A card that does almost no work has
+    # a mean of the size of rounding, and a load factor that means nothing: at least 1 %
+    # of the RMS here.
+    assume(math.isfinite(best) and best <= 100.0)
+    others = [0.0, *(m * x for x in (0.5, 0.9, 1.1, 2.0)), *np.geomspace(10.0, 1e6, 13)]
+    for moment in others:
+        assert best <= factor(float(moment)) * (1.0 + 1e-9)

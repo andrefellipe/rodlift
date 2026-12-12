@@ -560,7 +560,9 @@ def optimum_counterbalance(
       practice; Takacs Eqs. 4.129-4.130 linearise it, solved here exactly).
     * ``"minimum_load_factor"``: minimum cyclic load factor (Takacs Eq. 4.131); since
       the counterweight torque averages to zero over a cycle, this is the moment that
-      minimises the RMS net torque, ``(1/π) ∫ T_rod s sin(θ + τ) dθ`` on the uniform grid.
+      minimises the RMS net torque, ``(1/π) ∫ T_rod s sin(θ + τ) dθ`` on the uniform grid,
+      or 0 where that moment is negative: the mean square of the net torque is a
+      parabola in the moment, so 0 is then the best moment that a crank can carry.
 
     Crank-counterbalanced units only.
 
@@ -585,8 +587,11 @@ def optimum_counterbalance(
     -------
     float
         Maximum counterbalance moment ``M`` about the crankshaft, N·m (the
-        ``max_moment`` of :class:`CrankCounterbalance`). With ``"equal_peaks"`` it is 0
-        when the upstroke peak does not exceed the downstroke peak without counterweights.
+        ``max_moment`` of :class:`CrankCounterbalance`), never negative. With
+        ``"equal_peaks"`` it is 0 when the upstroke peak does not exceed the downstroke
+        peak without counterweights; with ``"minimum_load_factor"``, when the moment that
+        minimises the RMS net torque is negative, as when the structural unbalance
+        already offsets more than a light well needs.
 
     Examples
     --------
@@ -611,7 +616,9 @@ def optimum_counterbalance(
     g = np.array([sign * math.sin(unit.api_crank_angle(float(t)) + phase) for t in base.theta])
     loads = base.rod + base.articulating  # torque the counterweights must offset
     if criterion == "minimum_load_factor":
-        return float(np.sum(loads * g) / np.sum(g * g))
+        # The mean square of the net torque is a parabola in the moment: over the moments
+        # that a crank can carry, its smallest value is at the vertex or at 0.
+        return max(0.0, float(np.sum(loads * g) / np.sum(g * g)))
     upstroke = base.theta <= unit.upstroke_angle
 
     def imbalance(moment: float) -> float:
