@@ -31,7 +31,16 @@ _MAY_BE_NONE = (
 
 
 class FlowRegime(FormerIntEnum, since="0.6.0", removal="2.0"):
-    """Flow regime reported by a correlation."""
+    """Flow regime reported by a correlation.
+
+    The members have no order: the order in which the class lists them means nothing to
+    rely on, and ``<``, ``sorted`` and ``max`` of two members raise ``TypeError``. Up to
+    0.5.0, when the members were integers, they compared by number. To sort them in the
+    order of the class, give its index as the key:
+
+    >>> sorted([FlowRegime.SLUG, FlowRegime.LIQUID], key=list(FlowRegime).index)
+    [<FlowRegime.LIQUID: 'liquid'>, <FlowRegime.SLUG: 'slug'>]
+    """
 
     UNKNOWN = "unknown"
     """The correlation does not identify a regime."""
