@@ -170,12 +170,14 @@ um desses projetos:
   fáceis de manter em um pacote feito para elas do que de levar para outro.
 
 O rodlift usa os outros pacotes onde pode, como conferência. Os seus testes comparam os
-seus números com os do fluids, do neftpy e do petropt, e com os do pyResToolbox em uma
-execução à parte; onde dois pacotes diferem, a razão está escrita
-([Public cross-checks](verification.md#public-cross-checks)). A bomba e a unidade de
-bombeio ainda não têm uma conferência assim. O único método encontrado que poderia ser
-comparado é a carta de fundo a partir de uma carta de superfície medida, que o ResX
-também calcula, e essa comparação não foi feita.
+seus números com os do fluids, do neftpy e do petropt, e com os do pyResToolbox e do
+ResX em execuções à parte; onde dois pacotes diferem, a razão está escrita
+([Public cross-checks](verification.md#public-cross-checks)). Para a bomba, o único
+método encontrado que poderia ser comparado é a carta de fundo a partir de uma carta de
+superfície medida, que o ResX também calcula. Dada a mesma carta, os dois concordam em
+dez dígitos quando se desconta o valor de g que o ResX usa na velocidade do som, e
+as suas cargas médias diferem pelas pressões que o rodlift põe nas hastes. O resto da
+bomba e a unidade de bombeio ainda não têm uma conferência assim.
 
 ## Como foi projetado
 

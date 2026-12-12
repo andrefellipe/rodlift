@@ -111,9 +111,12 @@ Onde outro pacote de código aberto tem um método na mesma forma, o rodlift é 
 com ele: o fator de atrito e o método de Beggs & Brill com o
 [fluids](https://github.com/CalebBell/fluids); o fator z e correlações das propriedades
 do gás e do óleo com o [neftpy](https://github.com/unifloc/neftpy) e o
-[petropt](https://pypi.org/project/petropt/). Ao contrário dos dados de referência,
-essas verificações não dependem de nada que não seja público, e qualquer pessoa pode
-executá-las:
+[petropt](https://pypi.org/project/petropt/). Alguns dos mesmos métodos são
+comparados com o [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox), um pacote
+sob a GPL, e a carta de fundo a partir de uma carta de superfície com o
+[ResX](https://github.com/shailesh2790/resx-engine), cada um em uma execução à parte
+que instala o pacote. Ao contrário dos dados de referência, essas verificações não
+dependem de nada que não seja público, e qualquer pessoa pode executá-las:
 
 ```bash
 uv run --group crosscheck pytest tests/crosscheck

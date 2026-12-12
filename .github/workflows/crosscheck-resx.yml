@@ -1,0 +1,43 @@
+name: Cross-check (ResX)
+
+# rodlift's pump card compared with that of ResX (tests/crosscheck/test_crosscheck_resx.py).
+# Apart from CI on purpose: ResX is not on PyPI, and it is installed here from its
+# repository, at the commit of tests/crosscheck/requirements-resx.txt, for the run alone.
+# It is not in pyproject.toml or uv.lock, and this workflow is not one of the required
+# checks.
+on:
+  schedule:
+    - cron: "41 5 * * 1"  # Mondays, 05:41 UTC
+  pull_request:
+    paths:
+      - "src/rodlift/rodpump/**"
+      - "tests/crosscheck/test_crosscheck_resx.py"
+      - "tests/crosscheck/requirements-resx.txt"
+      - ".github/workflows/crosscheck-resx.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  resx:
+    name: ResX
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"
+          python-version: "3.12"
+      - run: uv sync --locked --no-default-groups --group test
+      - run: uv pip install -r tests/crosscheck/requirements-resx.txt
+      # The tests are skipped where ResX cannot be imported; here that is a failure.
+      - run: uv run --no-sync python -c "import resx.rodpump.wave"
+      - run: uv run --no-sync pytest tests/crosscheck/test_crosscheck_resx.py  # --no-sync: keep ResX

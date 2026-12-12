@@ -380,6 +380,17 @@ All notable changes to this project are documented here. The format follows
   *How to cite* no longer says that every function lists its publications: a unit
   converter has none. The figures of the Portuguese pages write their numbers with a
   decimal comma, and the counterbalance in them is *contrabalanceio*, as in the text.
+- **The pump card is compared with another package** (#315). The rod pump had no check
+  that anyone can run. `diagnose(method="fourier")` is now compared with
+  [ResX](https://github.com/shailesh2790/resx-engine) (Apache License 2.0), which
+  computes the pump card from a surface card by the same method: the surface cards of
+  `simulate` for a uniform string and two tapered ones, at three dampings. The cards
+  agree to ten digits once the value of g in ResX's speed of sound is taken out, and to
+  1.4 × 10⁻⁶ of the range of the load with it. Their mean loads differ by the pressures
+  that rodlift puts on the rods, which ResX does not, as the test computes them. ResX
+  is not on PyPI: a workflow of its own installs it from its repository at a fixed
+  commit, every week. The *Verification* page has the numbers under *A package
+  installed from its repository*.
 
 ### Internal
 

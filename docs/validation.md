@@ -111,8 +111,12 @@ Where another open-source package has a method in the same form, rodlift is comp
 with it: the friction factor and the method of Beggs & Brill with
 [fluids](https://github.com/CalebBell/fluids), the z-factor and correlations of the
 properties of gas and oil with [neftpy](https://github.com/unifloc/neftpy) and
-[petropt](https://pypi.org/project/petropt/). Unlike the reference data, these checks
-need nothing that is not public, and anyone can run them:
+[petropt](https://pypi.org/project/petropt/). Some of the same methods are compared
+with [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox), a package under the
+GPL, and the pump card from a surface card with
+[ResX](https://github.com/shailesh2790/resx-engine), each in a workflow of its own that
+installs the package for the run. Unlike the reference data, these checks need nothing
+that is not public, and anyone can run them:
 
 ```bash
 uv run --group crosscheck pytest tests/crosscheck

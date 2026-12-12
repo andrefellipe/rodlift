@@ -1,0 +1,6 @@
+# ResX, which test_crosscheck_resx.py compares rodlift with. It is not on PyPI: it is
+# installed from its repository, at the full hash of a commit, for the run of the
+# comparison alone (.github/workflows/crosscheck-resx.yml). It is not a dependency of
+# rodlift and it is not in pyproject.toml or uv.lock. The commit is moved by hand, with
+# the numbers of docs/verification.md checked again.
+resx @ git+https://github.com/shailesh2790/resx-engine@e9ba47057d577329298830c0b6b69bb97ab3a8cb
