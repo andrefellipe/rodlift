@@ -156,6 +156,21 @@ All notable changes to this project are documented here. The format follows
   moved by 0.12 % at most, the peak polished-rod load by 0.06 % and the rate by 0.05 %.
   Pass `roughness=1.83e-4` to keep the numbers of 0.7.0.
 
+### Removed
+
+- **What was deprecated up to 0.5.0** (#104), as its warnings announced. These are the
+  arguments `fluid_viscosity` of `simulate` and `rod_pump_operating_point`,
+  `liquid_viscosity` of `rod_pump_operating_point`, `tol` and `max_iter` of
+  `z_factor_dranchuk_abou_kassem` and `props` of `flow_state`; the fields and attributes
+  `pressure_bottom` and `pressure_top` of `AirCounterbalance`; the arguments of
+  `shiu_beggs_relaxation_distance` after `mass_rate` by position; the functions
+  `minimum_points_per_cycle` and `liquid_compressibility`; the method names
+  `"vasquez_beggs"` and `"guzov_litvinov"`; and the statuses `"under_resolved"` and
+  `"plunger_not_converged"`, which have not been returned since 0.4.0. Each of them now
+  fails as an unknown name or argument does. The new page *Upgrading to 1.0* of the
+  documentation gives what replaces each one and how to find them in your code. What
+  0.6.0 deprecated keeps working until 2.0.
+
 ### Fixed
 
 - **Orkiszewski says where its slug density is below the no-slip density** (#275).

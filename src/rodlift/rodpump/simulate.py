@@ -69,7 +69,7 @@ from typing import Final, Literal, TypeAlias, get_args, overload
 import numpy as np
 
 from rodlift import units
-from rodlift._deprecate import deprecated, keyword_only_fields, renamed_arguments
+from rodlift._deprecate import keyword_only_fields
 from rodlift._report import report
 from rodlift._results import Result, read_only
 from rodlift._status import raise_for_status, require_status
@@ -109,13 +109,10 @@ __all__ = [
     "RodPumpStatus",
     "default_points_per_cycle",
     "discharge_pressure",
-    "minimum_points_per_cycle",
     "simulate",
 ]
 
-RodPumpStatus: TypeAlias = Literal[
-    "ok", "pump_tagging", "not_pumping", "plunger_not_converged", "under_resolved"
-]
+RodPumpStatus: TypeAlias = Literal["ok", "pump_tagging", "not_pumping"]
 _G: float = 9.80665
 _DISCHARGE_ARGUMENTS = (
     "liquid_rate", "wellhead_pressure", "pump_temperature", "surface_temperature",
@@ -200,9 +197,6 @@ class RodPumpResult(Result):
         pump, whose chamber fluid is compressed and expanded without reaching the
         discharge and the intake pressures, or a plunger travel taken up by the stretch
         of the tubing; the warning emitted says which.
-        ``"plunger_not_converged"`` and ``"under_resolved"`` are no longer returned:
-        since 0.4.0 the plunger equation is solved in closed form and the grid resolves
-        a rod section of any length. Both values will be removed in rodlift 1.0.
     pump_stroke
         Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m.
         NaN for a tagging pump, and for a result built without it.
@@ -536,37 +530,6 @@ def default_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
         math.ceil(_DEFAULT_MIN_CELLS * period / travel_time - 1e-9),
     )
     return min(points, _MAX_POINTS_PER_CYCLE)
-
-
-@deprecated(
-    since="0.4.0",
-    removal="1.0",
-    instead="simulate() resolves a rod section of any length; use "
-    "default_points_per_cycle() for the number it chooses",
-)
-def minimum_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
-    """Smallest ``points_per_cycle`` that :func:`simulate` accepts for this rod string.
-
-    .. deprecated:: 0.4.0
-        Since 0.4.0 the grid resolves a rod section of any length, so there is no
-        longer a number of points below which a short section is not solved. Use
-        :func:`default_points_per_cycle` for the number :func:`simulate` chooses, or a
-        multiple of it for a finer grid. This function will be removed in rodlift 1.0.
-
-    Parameters
-    ----------
-    rods
-        Rod string.
-    motion
-        Polished-rod motion (its period sets the time step).
-
-    Returns
-    -------
-    int
-        Smallest number of time steps per cycle that gives the rod string the two grid
-        cells the scheme needs (at least 2); far fewer than an accurate run takes.
-    """
-    return _minimum_points(rods, motion.period)
 
 
 def _minimum_points(rods: RodString, period: float) -> int:
@@ -1533,7 +1496,6 @@ def simulate(
     water_compressibility: float = WATER_COMPRESSIBILITY,
     options: SimulationOptions | None = None,
 ) -> RodPumpResult: ...
-@renamed_arguments(since="0.3.0", removal="1.0", fluid_viscosity="damping_viscosity")
 def simulate(
     rods: RodString | RodPumpSystem,
     tubing: Tubing | None = None,

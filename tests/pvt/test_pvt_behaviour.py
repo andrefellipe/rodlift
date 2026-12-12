@@ -57,17 +57,6 @@ def test_black_oil_units_warning() -> None:
         fluid.properties(1500.0, 330.0)
 
 
-def test_deprecated_method_names_still_work() -> None:
-    from rodlift.pvt import Correlations, oil  # noqa: PLC0415
-
-    with pytest.warns(DeprecationWarning, match="vazquez_beggs"):
-        c = Correlations(oil_compressibility="vasquez_beggs")  # type: ignore[arg-type]
-    assert c.oil_compressibility == "vazquez_beggs"
-    with pytest.warns(DeprecationWarning, match="vazquez_beggs"):
-        old = oil.solution_gor(2e7, 350.0, 30.0, 0.7, method="vasquez_beggs")  # type: ignore[call-overload]
-    assert old == oil.solution_gor(2e7, 350.0, 30.0, 0.7, method="vazquez_beggs")
-
-
 def test_unknown_method_lists_valid_names() -> None:
     from rodlift.pvt import Correlations  # noqa: PLC0415
 

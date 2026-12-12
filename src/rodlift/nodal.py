@@ -87,7 +87,6 @@ OperatingPointStatus: TypeAlias = Literal[
     "flowing",
     "pump_tagging",
     "not_pumping",
-    "plunger_not_converged",
     "not_converged",
 ]
 
@@ -504,9 +503,6 @@ class RodPumpOperatingPoint(Result):
           :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
           static pressure of the reservoir, where the point is returned: the well does
           not produce;
-        * ``"plunger_not_converged"``: no longer returned (since 0.4.0 the plunger
-          equation of the simulator is solved in closed form); the value will be removed
-          in rodlift 1.0;
         * ``"not_converged"``: no intake pressure was found at which delivery and
           supply agree within the tolerance (the delivery jumps past the supply at
           ``last_intake_pressure``). ``rate``, ``intake_pressure`` and
@@ -595,12 +591,6 @@ def rod_pump_operating_point(
     tolerance: float = 1e-3,
     options: SimulationOptions | None = None,
 ) -> RodPumpOperatingPoint: ...
-@renamed_arguments(
-    since="0.3.0",
-    removal="1.0",
-    fluid_viscosity="damping_viscosity",
-    liquid_viscosity="slippage_viscosity",
-)
 def rod_pump_operating_point(
     inflow: InflowPerformance,
     rods: RodString | RodPumpSystem,
@@ -853,8 +843,8 @@ surface_temperature, damping_viscosity, points_per_cycle
         if hi_p - lo.pressure <= 1e-9 * p_top:
             break
     # The interval closed on a jump of the delivery instead of a balance.
-    if lo.result.status in ("not_pumping", "plunger_not_converged"):
-        return point(lo, lo.result.status)
+    if lo.result.status == "not_pumping":
+        return point(lo, "not_pumping")
     report(
         f"no pump intake pressure balances the pump and the reservoir: at {best.pressure:.6g} "
         f"Pa the pump delivers {best.rate:.4g} m³/s and the reservoir supplies "

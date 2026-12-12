@@ -32,7 +32,6 @@ from rodlift.rodpump.diagnose import (
 )
 from rodlift.rodpump.intake import (
     free_gas_fraction,
-    liquid_compressibility,
     pump_fluid,
     surface_liquid_rate,
 )
@@ -50,7 +49,6 @@ from rodlift.rodpump.simulate import (
     RodPumpStatus,
     default_points_per_cycle,
     discharge_pressure,
-    minimum_points_per_cycle,
     simulate,
 )
 from rodlift.rodpump.slippage import SlippageMethod, plunger_clearance, plunger_slippage
@@ -110,9 +108,7 @@ __all__ = [
     "gas_column_pressure",
     "gearbox_torque",
     "goodman_allowable_stress",
-    "liquid_compressibility",
     "max_moment_from_cbe",
-    "minimum_points_per_cycle",
     "optimum_counterbalance",
     "parse_unit_designation",
     "permissible_load",

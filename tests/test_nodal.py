@@ -597,16 +597,6 @@ def test_rod_pump_search_that_ends_on_a_jump(monkeypatch: pytest.MonkeyPatch) ->
     assert [w.category for w in caught] == [ConvergenceWarning]
     assert "no pump intake pressure balances" in str(caught[0].message)
 
-    # The plunger boundary condition fails below 4 MPa.
-    def failing(p: float) -> RodPumpResult:
-        return _result(0.0, "plunger_not_converged") if p < 4e6 else _result(40 * q)
-
-    r, caught, _ = _search(monkeypatch, failing, ipr)
-    assert r.status == "plunger_not_converged"
-    assert r.pump.status == "plunger_not_converged"
-    assert r.intake_pressure < 4e6
-    assert not caught
-
 
 def test_rod_pump_that_delivers_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     # No delivery at any intake pressure: the balance is the static well, at no rate.
