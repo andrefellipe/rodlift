@@ -1581,8 +1581,8 @@ z
     </g>
    </g>
    <g id="text_18">
-    <!-- Contrabalanço -->
-    <g style="fill: #efefef" transform="translate(116.193628 216.847451) scale(0.09 -0.09)">
+    <!-- Contrabalanceio -->
+    <g style="fill: #efefef" transform="translate(112.174566 216.847451) scale(0.09 -0.09)">
      <defs>
       <path id="DejaVuSans-45" d="M 3116 1747 
 Q 3116 2381 2855 2742 
@@ -1610,7 +1610,7 @@ L 1159 4863
 L 1159 2969 
 z
 " transform="scale(0.015625)"/>
-      <path id="DejaVuSans-a9" d="M 3122 3366 
+      <path id="DejaVuSans-46" d="M 3122 3366 
 L 3122 2828 
 Q 2878 2963 2633 3030 
 Q 2388 3097 2138 3097 
@@ -1630,22 +1630,6 @@ Q 1294 3584 2113 3584
 Q 2378 3584 2631 3529 
 Q 2884 3475 3122 3366 
 z
-M 2310 0 
-Q 2481 -194 2565 -358 
-Q 2650 -522 2650 -672 
-Q 2650 -950 2462 -1092 
-Q 2275 -1234 1906 -1234 
-Q 1763 -1234 1627 -1215 
-Q 1491 -1197 1356 -1159 
-L 1356 -750 
-Q 1463 -803 1578 -826 
-Q 1694 -850 1841 -850 
-Q 2025 -850 2119 -775 
-Q 2213 -700 2213 -556 
-Q 2213 -463 2145 -327 
-Q 2078 -191 1938 0 
-L 2310 0 
-z
 " transform="scale(0.015625)"/>
      </defs>
      <use xlink:href="#DejaVuSans-26"/>
@@ -1659,8 +1643,10 @@ z
      <use xlink:href="#DejaVuSans-4f" transform="translate(460.75 0)"/>
      <use xlink:href="#DejaVuSans-44" transform="translate(488.53125 0)"/>
      <use xlink:href="#DejaVuSans-51" transform="translate(549.8125 0)"/>
-     <use xlink:href="#DejaVuSans-a9" transform="translate(613.1875 0)"/>
-     <use xlink:href="#DejaVuSans-52" transform="translate(668.171875 0)"/>
+     <use xlink:href="#DejaVuSans-46" transform="translate(613.1875 0)"/>
+     <use xlink:href="#DejaVuSans-48" transform="translate(668.171875 0)"/>
+     <use xlink:href="#DejaVuSans-4c" transform="translate(729.703125 0)"/>
+     <use xlink:href="#DejaVuSans-52" transform="translate(757.484375 0)"/>
     </g>
    </g>
    <g id="legend_1">
@@ -1716,7 +1702,7 @@ L 282.424219 18.498291
 " style="fill: none; stroke: #00a888; stroke-width: 2; stroke-linecap: square"/>
     </g>
     <g id="text_21">
-     <!-- Contrabalanço -->
+     <!-- Contrabalanceio -->
      <g style="fill: #efefef" transform="translate(289.624219 21.648291) scale(0.09 -0.09)">
       <use xlink:href="#DejaVuSans-26"/>
       <use xlink:href="#DejaVuSans-52" transform="translate(69.828125 0)"/>
@@ -1729,8 +1715,10 @@ L 282.424219 18.498291
       <use xlink:href="#DejaVuSans-4f" transform="translate(460.75 0)"/>
       <use xlink:href="#DejaVuSans-44" transform="translate(488.53125 0)"/>
       <use xlink:href="#DejaVuSans-51" transform="translate(549.8125 0)"/>
-      <use xlink:href="#DejaVuSans-a9" transform="translate(613.1875 0)"/>
-      <use xlink:href="#DejaVuSans-52" transform="translate(668.171875 0)"/>
+      <use xlink:href="#DejaVuSans-46" transform="translate(613.1875 0)"/>
+      <use xlink:href="#DejaVuSans-48" transform="translate(668.171875 0)"/>
+      <use xlink:href="#DejaVuSans-4c" transform="translate(729.703125 0)"/>
+      <use xlink:href="#DejaVuSans-52" transform="translate(757.484375 0)"/>
      </g>
     </g>
    </g>

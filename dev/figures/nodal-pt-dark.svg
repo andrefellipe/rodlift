@@ -1515,7 +1515,7 @@ z
      <use xlink:href="#DejaVuSans-a5" transform="translate(820.59375 0)"/>
      <use xlink:href="#DejaVuSans-52" transform="translate(881.875 0)"/>
     </g>
-    <!-- 206 m³/d, 7.9 MPa -->
+    <!-- 206 m³/d, 7,9 MPa -->
     <g style="fill: #efefef" transform="translate(316.066747 154.04581) scale(0.09 -0.09)">
      <defs>
       <path id="DejaVuSans-19" d="M 2113 2584 
@@ -1556,13 +1556,6 @@ L 1172 0
 L 2766 4134 
 L 525 4134 
 L 525 4666 
-z
-" transform="scale(0.015625)"/>
-      <path id="DejaVuSans-11" d="M 684 794 
-L 1344 794 
-L 1344 0 
-L 684 0 
-L 684 794 
 z
 " transform="scale(0.015625)"/>
       <path id="DejaVuSans-1c" d="M 703 97 
@@ -1607,7 +1600,7 @@ z
      <use xlink:href="#DejaVuSans-f" transform="translate(457.328125 0)"/>
      <use xlink:href="#DejaVuSans-3" transform="translate(489.109375 0)"/>
      <use xlink:href="#DejaVuSans-1a" transform="translate(520.890625 0)"/>
-     <use xlink:href="#DejaVuSans-11" transform="translate(584.515625 0)"/>
+     <use xlink:href="#DejaVuSans-f" transform="translate(584.515625 0)"/>
      <use xlink:href="#DejaVuSans-1c" transform="translate(616.296875 0)"/>
      <use xlink:href="#DejaVuSans-3" transform="translate(679.921875 0)"/>
      <use xlink:href="#DejaVuSans-30" transform="translate(711.703125 0)"/>
