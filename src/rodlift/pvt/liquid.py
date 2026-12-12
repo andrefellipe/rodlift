@@ -413,7 +413,8 @@ def liquid_surface_tension(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature`` or ``api`` is not positive.
+        If ``pressure``, ``temperature`` or ``api`` is not positive, or
+        ``water_fraction`` is not within 0 to 1.
 
     Warns
     -----
@@ -424,6 +425,7 @@ def liquid_surface_tension(
     require_pressure("pressure", pressure)
     require_temperature("temperature", temperature)
     require_gravity("api", api)
+    require_fraction("water_fraction", water_fraction)
     return _liquid_surface_tension(pressure, temperature, api, water_fraction)
 
 
