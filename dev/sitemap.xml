@@ -302,6 +302,20 @@
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/api/oil/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/api/pvt/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/api/pvt/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/api/pvt/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/api/rodlift/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/api/rodlift/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/api/rodlift/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/api/rodpump/</loc>
         <lastmod>2026-12-12</lastmod>
         <changefreq>daily</changefreq>
@@ -776,6 +790,20 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/oil/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devapi/oil/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/api/pvt/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/pvt/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devapi/pvt/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/api/rodlift/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/rodlift/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devapi/rodlift/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/api/rodpump/</loc>
