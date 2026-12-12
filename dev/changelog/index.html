@@ -3197,6 +3197,14 @@
   is never <code>"ok"</code> with cards that are not finite: that would raise <code>RodliftError</code>, a
   defect to report. None of 4,000 random fluids with discharge pressures up to 80 MPa
   had a value missing.</li>
+<li><strong>The counterbalance of the smallest load factor is never negative</strong> (#280).
+  <code>optimum_counterbalance(criterion="minimum_load_factor")</code> returned a negative moment
+  when the structural unbalance already offset more than a light well needs, and
+  <code>CrankCounterbalance</code> refuses a negative moment, so the pattern of the docstring raised
+  <code>InvalidInputError</code>. It now returns 0, the best moment that a crank can carry, as
+  <code>"equal_peaks"</code> does: the mean square of the net torque is a parabola in the moment.
+  In a 300 m well with a structural unbalance of 1,500 and 2,000 lbf it returned
+  -1,598.9 and -4,075.4 N·m.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>

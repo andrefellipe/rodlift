@@ -4434,7 +4434,9 @@ CrankCounterbalance(max_moment=moment))</code> on the result of simulating with 
   practice; Takacs Eqs. 4.129-4.130 linearise it, solved here exactly).</li>
 <li><code>"minimum_load_factor"</code>: minimum cyclic load factor (Takacs Eq. 4.131); since
   the counterweight torque averages to zero over a cycle, this is the moment that
-  minimises the RMS net torque, <code>(1/π) ∫ T_rod s sin(θ + τ) dθ</code> on the uniform grid.</li>
+  minimises the RMS net torque, <code>(1/π) ∫ T_rod s sin(θ + τ) dθ</code> on the uniform grid,
+  or 0 where that moment is negative: the mean square of the net torque is a
+  parabola in the moment, so 0 is then the best moment that a crank can carry.</li>
 </ul>
 <p>Crank-counterbalanced units only.</p>
 
@@ -4578,8 +4580,11 @@ bearing, kg·m² (0 neglects articulating inertia, as API Spec 11E does).</p>
             <td>
               <div class="doc-md-description">
                 <p>Maximum counterbalance moment <code>M</code> about the crankshaft, N·m (the
-<code>max_moment</code> of :class:<code>CrankCounterbalance</code>). With <code>"equal_peaks"</code> it is 0
-when the upstroke peak does not exceed the downstroke peak without counterweights.</p>
+<code>max_moment</code> of :class:<code>CrankCounterbalance</code>), never negative. With
+<code>"equal_peaks"</code> it is 0 when the upstroke peak does not exceed the downstroke
+peak without counterweights; with <code>"minimum_load_factor"</code>, when the moment that
+minimises the RMS net torque is negative, as when the structural unbalance
+already offsets more than a light well needs.</p>
               </div>
             </td>
           </tr>

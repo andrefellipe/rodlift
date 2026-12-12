@@ -2963,7 +2963,10 @@ by one of two criteria (Takacs 2015, Sec. 4.6.4):</p>
   Takacs' Eqs. 4.129 and 4.130 linearise the condition; here it is solved exactly.</li>
 <li><strong>Smallest cyclic load factor.</strong> The cyclic load factor is the root mean square of the
   net torque over its mean (Takacs Eq. 4.131). The torque of the counterweights averages
-  to zero over a cycle, so this is the moment that minimises the root mean square.</li>
+  to zero over a cycle, so this is the moment that minimises the root mean square. The
+  mean square is a parabola in <span class="arithmatex">\(M\)</span>: where its vertex is at a negative moment, as when
+  the structural unbalance already offsets more than a light well needs, the moment is 0,
+  the smallest that a crank can carry.</li>
 </ul>
 <p><a href="../../api/rodpump/"><code>permissible_load</code></a> is the reverse question: the range of
 polished-rod loads at a crank angle that keeps the net torque within the rating of the
