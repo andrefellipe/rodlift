@@ -32,10 +32,10 @@ from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
-from rodlift.exceptions import InvalidInputError, RodliftWarning
+from rodlift.exceptions import CorrelationDomainError, InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     Pump,
@@ -817,3 +817,52 @@ def test_plunger_load_does_not_alternate_with_a_chamber_full_of_liquid(
     )
     symmetric = WELLS[TWO_TAPERS].run(points_per_cycle=120, cycles=10)
     assert _longest_alternation(symmetric.pump_load) >= 5
+
+
+# A result whose status is "ok" holds numbers (issue #278). Up to 1 GPa at the discharge,
+# where the z-factor of the gassy oils stops converging and the run is refused instead: in
+# 4 of 600 draws, hence the example of the issue, refused, and one of each other outcome.
+@settings(max_examples=30, deadline=None)
+@example(name=GASSY, intake=1.5e6, discharge=9.0e8, cycles=1)
+@example(name=GASSY, intake=1.5e6, discharge=8.0e8, cycles=1)
+@example(name=TWO_TAPERS, intake=1.5e6, discharge=1.1e7, cycles=1)
+@given(
+    name=st.sampled_from(sorted(WELLS)),
+    intake=_log_uniform(2.0e5, 1.0e7),
+    discharge=_log_uniform(1.0e6, 1.0e9),
+    cycles=st.integers(1, 3),
+)
+def test_a_result_that_is_ok_holds_numbers(
+    name: str, intake: float, discharge: float, cycles: int
+) -> None:
+    refused: CorrelationDomainError | None = None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        try:
+            result = WELLS[name].run(
+                intake_pressure=intake, discharge_pressure=discharge, cycles=cycles
+            )
+        except CorrelationDomainError as error:
+            refused = error
+    if refused is not None:
+        assert "the fluid model has no value in the pump chamber" in str(refused)
+        return
+    for card in (result.surface_position, result.surface_load):
+        assert np.all(np.isfinite(card))
+    for card in (result.pump_position, result.pump_load, result.min_load, result.max_load):
+        assert np.all(np.isfinite(card))
+    assert math.isfinite(result.peak_polished_rod_load)
+    respaced = (
+        result.respaced_pump_stroke,
+        result.respaced_effective_pump_stroke,
+        result.respaced_liquid_rate,
+    )
+    assert all(math.isfinite(value) for value in respaced)
+    if result.status == "ok":
+        own = (
+            result.pump_stroke,
+            result.effective_pump_stroke,
+            result.pump_displacement,
+            result.liquid_rate,
+        )
+        assert all(math.isfinite(value) for value in own)

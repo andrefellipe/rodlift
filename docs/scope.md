@@ -937,6 +937,10 @@ tags is that of the same pump with the valve spacing that it lacks. The curve of
 `tubing_outflow` is NaN at a rate at which its traverse does not reach the bottom of the
 well.
 
+A `RodPumpResult` whose status is `"ok"` holds finite cards, strokes and rate. Where the
+fluid model has no value at a pressure of the pump chamber, such as a z-factor that does
+not converge, `simulate` raises `CorrelationDomainError` and names the pressure.
+
 A name means the same in every result that has it:
 
 | Status | Meaning |

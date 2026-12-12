@@ -978,6 +978,10 @@ reservatório, e o ponto de operação de uma bomba que bate é o da mesma bomba
 espaçamento entre as válvulas que lhe falta. A curva de `tubing_outflow` é NaN em uma
 vazão na qual o seu perfil não chega ao fundo do poço.
 
+Um `RodPumpResult` com o status `"ok"` tem cartas, cursos e vazão finitos. Onde o modelo
+de fluido não tem valor em uma pressão da câmara da bomba, como um fator z que não
+converge, `simulate` levanta `CorrelationDomainError` e diz a pressão.
+
 Um nome significa o mesmo em todos os resultados que o têm:
 
 | Status | Significado |
