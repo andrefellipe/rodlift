@@ -140,6 +140,8 @@ SolutionGORMethod: TypeAlias = Literal[
 ]
 """Correlations available for solution gas-oil ratio and bubble-point pressure."""
 BubblePointMethod: TypeAlias = SolutionGORMethod
+"""Correlations available for the bubble-point pressure: those of
+:data:`SolutionGORMethod`."""
 OilFVFMethod: TypeAlias = Literal["standing", "vazquez_beggs", "glaso", "kartoatmodjo_schmidt"]
 """Correlations available for the saturated oil formation volume factor."""
 OilCompressibilityMethod: TypeAlias = Literal["trube", "vazquez_beggs"]

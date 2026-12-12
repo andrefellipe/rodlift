@@ -9,8 +9,8 @@ References
    6th ed. University of Tulsa.
 .. [Carraretto2020] Carraretto, I.M., Colombo, L.P.M., Fasani, D., Guilizzoni, M. and
    Lucchini, A. (2020). "Pressure drop and void fraction in horizontal air-water
-   stratified flows with smooth interface at atmospheric pressure." *Fluids*, 5(3),
-   101. doi:10.3390/fluids5030101
+   stratified flows with smooth interface at atmospheric pressure." *Fluids*, 5(3), 101.
+   doi:10.3390/fluids5030101
 """
 
 from __future__ import annotations

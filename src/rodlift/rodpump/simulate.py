@@ -113,6 +113,7 @@ __all__ = [
 ]
 
 RodPumpStatus: TypeAlias = Literal["ok", "pump_tagging", "not_pumping"]
+"""How :func:`simulate` ended: the values of :attr:`RodPumpResult.status`."""
 _G: float = 9.80665
 _DISCHARGE_ARGUMENTS = (
     "liquid_rate", "wellhead_pressure", "pump_temperature", "surface_temperature",

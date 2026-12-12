@@ -1,4 +1,4 @@
-# `rodlift.rodpump`
+# `rodlift.rodpump` { #rodlift.rodpump }
 
 Sucker-rod pumping: the dynamic simulation of the rod string, dynamometer cards,
 pumping-unit kinematics and torque, design checks and diagnosis. Everything below is

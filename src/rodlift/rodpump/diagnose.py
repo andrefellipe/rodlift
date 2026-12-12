@@ -67,6 +67,7 @@ from rodlift.rodpump.model import RodString
 __all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping"]
 
 DiagnosticMethod: TypeAlias = Literal["finite_difference", "fourier"]
+"""Methods of :func:`diagnose` (see the module description)."""
 _G: float = 9.80665
 _P_ATM: float = units.P_STANDARD
 

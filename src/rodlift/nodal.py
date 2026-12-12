@@ -81,6 +81,7 @@ __all__ = [
 NodalStatus: TypeAlias = Literal[
     "ok", "no_flow", "inflow_above_outflow", "outflow_undefined", "discontinuous"
 ]
+"""How :func:`operating_point` ended: the values of :attr:`NodalResult.status`."""
 OperatingPointStatus: TypeAlias = Literal[
     "ok",
     "pumped_off",
@@ -89,6 +90,8 @@ OperatingPointStatus: TypeAlias = Literal[
     "not_pumping",
     "not_converged",
 ]
+"""How :func:`rod_pump_operating_point` ended: the values of
+:attr:`RodPumpOperatingPoint.status`."""
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")

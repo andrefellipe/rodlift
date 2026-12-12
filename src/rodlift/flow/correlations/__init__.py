@@ -42,6 +42,9 @@ __all__ = [
 ]
 
 CorrelationFunction = Callable[[FlowState], GradientResult]
+"""A flow correlation: a function of a :class:`FlowState` that returns its
+:class:`GradientResult`, as :func:`register_correlation` takes it and
+:func:`get_correlation` returns it."""
 
 CorrelationName: TypeAlias = Literal[
     "poettmann_carpenter",
