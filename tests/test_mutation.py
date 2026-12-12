@@ -1015,3 +1015,40 @@ def test_every_test_finds_what_the_selection_does_not_see(
     # A test that cannot pass in a copy of the project is left out, and said to be.
     said = capsys.readouterr().err
     assert f"left out: {NOT_IN_A_COPY}::test_the_project_is_where_it_was_written" in said
+
+
+VERIFICATION = Path(__file__).parents[1] / "docs" / "verification.md"
+
+
+@pytest.mark.skipif(not VERIFICATION.is_file(), reason="no docs folder")
+def test_the_table_of_the_verification_page_adds_up() -> None:
+    """*Constants that the tests hold*: rows of modules, a subtotal of each group, and All.
+
+    The four ways of being held share out the constants of a row, a subtotal is the sum of
+    the modules above it, and All is the sum of the subtotals and the count of the text.
+    """
+    text = VERIFICATION.read_text(encoding="utf-8")
+    section = text.split("## Constants that the tests hold", 1)[1]
+    rows = [line for line in section.splitlines() if line.startswith("| ")][1:]
+    assert rows, "the table is not where the test looks for it"
+    modules: list[list[int]] = []
+    subtotals: list[list[int]] = []
+    for row in rows:
+        name, *cells = [cell.strip() for cell in row.strip("|").split("|")]
+        numbers = [int(cell.replace(",", "")) for cell in cells]
+        assert len(numbers) == 5, row
+        assert numbers[0] == sum(numbers[1:]), row
+        if name == "**All**":
+            assert numbers == [sum(column) for column in zip(*subtotals, strict=True)]
+            assert f"{numbers[0]:,} in all" in section
+            break
+        if name.startswith("**"):
+            assert modules, row
+            assert numbers == [sum(column) for column in zip(*modules, strict=True)], row
+            subtotals.append(numbers)
+            modules = []
+        else:
+            modules.append(numbers)
+    else:
+        pytest.fail("the table has no row of All")
+    assert len(subtotals) == 2

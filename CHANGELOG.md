@@ -322,6 +322,26 @@ All notable changes to this project are documented here. The format follows
   longer takes the name of the module `oil`, and `rs` has its unit. The positions at which
   the valves of the pump open, which the page read from the card, are now described in
   words.
+- **The pages say what the code does** (#308). In the table of the constants that the
+  tests hold, on *Verification*, the subtotals of the fluid properties and of the flow
+  correlations were not the sums of their rows: 504 and 316 constants of the fluid
+  properties are held by a test and by the reference data only (not 518 and 302), and
+  281 and 1,317 of the flow correlations (not 285 and 1,313). A test now adds the table
+  up. *Scope*: `check_pumping_unit` checks a simulated card, not a diagnosed one, whose
+  result holds neither the surface card nor the speed; at rest `beggs_brill_palmer` has
+  a holdup of 0.924 whatever the ratio of the rates, as long as the liquid is no more
+  than that; the charts of `duns_ros` and the C₂ chart of `orkiszewski`,
+  `orkiszewski_modified` and `chierici` are read beyond their ends with nothing said, and
+  the page now names them; the 29 % of descending flows in which `beggs_brill` leaves no
+  liquid says how the flows were drawn (1.2 to 1.3 % when they are drawn evenly); the
+  descending line that the methods disagree on has its rate and its fluid; and below
+  0 °F, where the example of `astm_d341` goes, the volume factor of an oil with little or
+  no gas has no value. On the theory pages, the largest error of the table of the
+  pump chamber is 0.002 % for the median fluid and 0.022 % for the worst of 1,500, where
+  the page said 0.002 % for the gassiest fluids, and a produced gas lighter than methane is its own lower bound.
+  *How to cite* no longer says that every function lists its publications: a unit
+  converter has none. The figures of the Portuguese pages write their numbers with a
+  decimal comma, and the counterbalance in them is *contrabalanceio*, as in the text.
 
 ### Internal
 

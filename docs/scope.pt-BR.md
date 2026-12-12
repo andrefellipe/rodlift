@@ -72,7 +72,9 @@ mostra, método por método, como cada um foi conferido.
   `CorrelationRangeWarning`, e um ponto medido acima disso também, quando o fluido é
   criado e a cada avaliação. A reta chega a esses valores muito abaixo das temperaturas
   dos pontos (10.000 cSt a 300 K e 200 cSt a 350 K dão 4,9 × 10⁷ cSt a 250 K), onde um
-  óleo pode estar abaixo do seu ponto de fluidez, do qual o método nada sabe. As
+  óleo pode estar abaixo do seu ponto de fluidez, do qual o método nada sabe, e onde o
+  fator volume-formação de um óleo com pouco ou nenhum gás não tem valor (abaixo de
+  0 °F, 255 K). As
   temperaturas das cartas da norma não são um limite à parte aqui.
 - **Viscosidades medidas que não caem com a temperatura.** Dois pontos medidos em que o
   mais quente não é o menos viscoso são recusados com `InvalidInputError` pelo
@@ -206,24 +208,27 @@ mostra, método por método, como cada um foi conferido.
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
   fator de inclinação menor que 1, mínimo a cerca de 50° abaixo da horizontal, e pode
-  ficar abaixo do holdup sem escorregamento, como ficou nos ensaios do método. Com
-  pouco líquido, ou com um escoamento lento, longe da horizontal, o fator é nulo ou
-  negativo: a fórmula não deixa líquido no tubo. O holdup é então tomado como zero, o
-  que deixa o termo hidrostático do gás sozinho e o atrito da mistura sem
-  escorregamento, com um `CorrelationRangeWarning`. Esse foi o caso em 29 % de 20.000
-  escoamentos descendentes sorteados (0,5 a 90° abaixo da horizontal, tubos de 50 a
-  400 mm, líquido de 0,01 a 5 m/s, gás de 0,03 a 20 m/s). O holdup de um escoamento
-  assim é pequeno, uma camada fina e rápida de líquido (quase zero em um ensaio do
-  método, com 1 % de líquido, de 35 a 55° abaixo da horizontal), mas não é zero, de modo
-  que a pressão que a descida devolve fica subestimada ali, tanto mais quanto mais
-  líquido o escoamento leva. Os métodos para tubos
-  descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
-  100 mm que desce 1.500 m a 30°, com 2 MPa na entrada, termina com 3,5 MPa com
-  `beggs_brill`, 2,5 MPa com `beggs_brill_palmer` e 0,3 MPa com `mukherjee_brill`.
-  O último é a resposta do modelo de escoamento estratificado desse método, que as
-  suas fontes deixam em aberto de duas maneiras: a mesma linha termina com 4,1 MPa
-  ou com 2,2 MPa nas outras leituras delas (*Mukherjee & Brill, stratified flow* em
-  [Modelling choices](verification.md#modelling-choices)).
+  ficar abaixo do holdup sem escorregamento, como ficou nos ensaios do método. Com pouco
+  líquido, ou com um escoamento lento, longe da horizontal, o fator é nulo ou negativo:
+  a fórmula não deixa líquido no tubo. O holdup é então tomado como zero, o que deixa o
+  termo hidrostático do gás sozinho e o atrito da mistura sem escorregamento, com um
+  `CorrelationRangeWarning`. Com o `beggs_brill`, esse foi o caso em 29 % de 20.000
+  escoamentos descendentes de um óleo ou de uma água, sorteados: de 0,5 a 90° abaixo da
+  horizontal, sorteados por igual, e tubos de 50 a 400 mm, líquido de 0,01 a 5 m/s e gás
+  de 0,03 a 20 m/s, cada um sorteado por igual no seu logaritmo. Sorteados por igual nos
+  seus valores, o que deixa poucos escoamentos lentos e poucos tubos pequenos, foi de
+  1,2 a 1,3 %. O holdup de um escoamento assim é pequeno, uma camada fina e rápida de
+  líquido (quase zero em um ensaio do método, com 1 % de líquido, de 35 a 55° abaixo da
+  horizontal), mas não é zero, de modo que a pressão que a descida devolve fica
+  subestimada ali, tanto mais quanto mais líquido o escoamento leva. Os métodos para
+  tubos descendentes ficam muito distantes entre si em uma descida íngreme: uma linha de
+  100 mm e 3.000 m que desce 1.500 m a 30°, com 300 m³/d de líquido (um óleo de 32 °API
+  com 30 % de água e 80 m³/m³ de gás) e 2 MPa e 320 K na entrada e 300 K no fim, termina
+  com 3,5 MPa com `beggs_brill`, 2,5 MPa com `beggs_brill_palmer` e 0,3 MPa com
+  `mukherjee_brill`. O último é a resposta do modelo de escoamento estratificado desse
+  método, que as suas fontes deixam em aberto de duas maneiras: a mesma linha termina
+  com 4,1 MPa ou com 2,2 MPa nas outras leituras delas (*Mukherjee & Brill, stratified
+  flow* em [Modelling choices](verification.md#modelling-choices)).
 - **Escoamento estratificado de Mukherjee & Brill.** No escoamento estratificado, que o
   método tem em tubos horizontais e descendentes, o gradiente vem dos balanços de
   quantidade de movimento das duas camadas somados, com a tensão na parede de cada
@@ -366,7 +371,7 @@ mostra, método por método, como cada um foi conferido.
       do líquido: 1 % e 31 % dele nos dois escoamentos lentos. A fronteira entre as
       duas regiões é uma das partes ainda não conferidas com o artigo original
       ([Verificação](verification.md)).
-    - *`pearson` em escoamento laminar.* O fator de atrito do método, `0,184 Re^-0,2`,
+    - *`pearson` em escoamento laminar.* O fator de atrito do método, `0.184 Re^-0.2`,
       é para escoamento turbulento: 7 % do atrito do líquido no escoamento laminar. Em
       golfadas, com número de Reynolds da velocidade da mistura com o líquido de até
       2.100, o método avisa (`CorrelationRangeWarning`); seus autores esperavam um
@@ -460,10 +465,11 @@ mostra, método por método, como cada um foi conferido.
       não tem valor com nove partes de gás em dez); também o `mukherjee_brill`, devagar
       (de 0,97 a 0,99 a 10⁻⁸ m/s).
     - *Um valor abaixo do tubo cheio*: o fim da carta de holdup, 0,968, no `eaton` e no
-      `dukler_eaton`, qualquer que seja a razão; e um valor que a razão entre as vazões
-      define, com partes iguais de gás e de líquido 0,92 no `beggs_brill_palmer`, 0,91
-      no `dukler`, 0,94 no `dukler_hughmark`, 0,62 no `lockhart_martinelli` e no
-      `oliemans`, e 0,53 no `olujic`.
+      `dukler_eaton`, qualquer que seja a razão; 0,924 no `beggs_brill_palmer`, o seu
+      fator para escoamento ascendente aplicado ao tubo cheio, qualquer que seja a razão
+      até essa fração de líquido; e um valor que a razão entre as vazões define, com
+      partes iguais de gás e de líquido 0,91 no `dukler`, 0,94 no `dukler_hughmark`,
+      0,62 no `lockhart_martinelli` e no `oliemans`, e 0,53 no `olujic`.
     - *O holdup sem escorregamento*, nos métodos que não têm um holdup próprio:
       `poettmann_carpenter`, `baxendell_thomas`, `fancher_brown` e `yocum`.
     - *0,049 no `hagedorn_brown`*, o primeiro ponto da sua carta de holdup, qualquer que
@@ -503,11 +509,17 @@ mostra, método por método, como cada um foi conferido.
       que o gás. A carta de atrito de Yocum (`yocum`): abaixo de um número de Froude
       ao quadrado, `v_m²/(g d)`, de 0,02.
 
-    A curva de holdup de Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) não
-    é uma delas. Ela termina em um parâmetro de Martinelli de 10, com holdup de 0,57, e
-    o seu último segmento é prolongado sem aviso, até o tubo cheio em um parâmetro
-    de 48. Também não o são as duas cartas do holdup de Chawla, prolongadas em linha
-    reta.
+    A curva de holdup de Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) não é
+    uma delas. Ela termina em um parâmetro de Martinelli de 10, com holdup de 0,57, e o
+    seu último segmento é prolongado sem aviso, até o tubo cheio em um parâmetro de 48.
+    Também não o são as duas cartas do holdup de Chawla, prolongadas em linha reta. Nem
+    as cartas de Duns & Ros (`duns_ros`), cujos segmentos das pontas são prolongados sem
+    aviso. A F1 começa em um número de viscosidade do líquido de 0,0042 e as F2 a F7
+    perto de 0,002, e a água fica perto disso ou abaixo: 0,0026 a 1 mPa·s, 0,0008 a 0,3
+    mPa·s (com tensão superficial de 0,06 N/m). Um aviso abaixo da F1 viria com todo
+    escoamento de água. Nem a carta de C₂ de Griffith & Wallis no `orkiszewski`, no
+    `orkiszewski_modified` e no `chierici`, que é lida na sua curva de número de
+    Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.
 
 - **Com que frequência se chega a um fim.** Contado em 200 poços verticais e 200 linhas
   horizontais sorteados, que a suíte de testes guarda: poços de 800 a 3.500 m com
@@ -697,28 +709,30 @@ mostra, método por método, como cada um foi conferido.
   testes com água e pistões metálicos de 1,5 a 2 in; pistões com anéis ou copos, camisas
   gastas ou riscadas e válvulas com vazamento não são modelados.
 - **Verificações de projeto** (`rod_string_loading`, `check_pumping_unit`): comparam uma
-  carta simulada ou diagnosticada com o material das hastes e com as capacidades
-  nominais da unidade de bombeio: o diagrama de Goodman modificado para hastes de aço
-  (API RP 11BR, com as variantes de alta resistência e de conexões premium apresentadas
-  por Takacs), as capacidades de torque, de estrutura e de curso da API Spec 11E, lidas
-  da designação da unidade, a velocidade crítica de bombeio (Takacs, Eq. 5.4) e a
-  velocidade nominal do redutor. Elas verificam um projeto dado; o rodlift não
-  dimensiona os comprimentos das seções de hastes nem seleciona a unidade. Hastes de
-  fibra de vidro, tabelas de redução para luvas slimhole e margens de corrosão além do
-  fator de serviço ficam a cargo do usuário. A compressão nas hastes é avaliada pela
-  carga efetiva (carga real mais a pressão do fluido multiplicada pela área da seção da
-  haste); o simulador não tem atrito no pistão nem perda de carga nas válvulas, de modo
-  que a flambagem causada por eles na extremidade inferior da coluna não é prevista. Uma
-  carta diagnosticada chega à carga efetiva na extremidade da bomba, nula enquanto a
-  válvula de passeio está aberta, com o erro da sua solução da equação da onda; por isso
-  a sua verificação admite 3 % da sua carga de fluido: uma compressão menor que isso não
-  é apontada, e o erro pode esconder alguma maior (até 5,9 % da carga de fluido em poços
-  aleatórios). A margem foi fixada a partir de poços aleatórios cuja bomba eleva mais de
-  100 kPa e cujas cartas tinham passo de tempo de 5 ms ou menos, nos quais o erro chegou
-  a 2,4 % da carga de fluido; a 10 ms chegou a 10 %, de modo que, numa carta mais
-  grossa, ou na de uma bomba que quase nada eleva, a indicação de compressão na seção
-  inferior pode vir só do erro. Numa carta grossa, as diferenças finitas com
-  `resample=4`, ou o método de Fourier, erram menos que o padrão.
+  carta com o material das hastes e com as capacidades nominais da unidade de bombeio: o
+  `rod_string_loading`, uma carta simulada ou diagnosticada, e o `check_pumping_unit`,
+  uma carta simulada, porque lê a carta de superfície e a velocidade de bombeio, que um
+  resultado de `diagnose` não guarda. As verificações são o diagrama de Goodman
+  modificado para hastes de aço (API RP 11BR, com as variantes de alta resistência e de
+  conexões premium apresentadas por Takacs), as capacidades de torque, de estrutura e de
+  curso da API Spec 11E, lidas da designação da unidade, a velocidade crítica de bombeio
+  (Takacs, Eq. 5.4) e a velocidade nominal do redutor. Elas verificam um projeto dado; o
+  rodlift não dimensiona os comprimentos das seções de hastes nem seleciona a unidade.
+  Hastes de fibra de vidro, tabelas de redução para luvas slimhole e margens de corrosão
+  além do fator de serviço ficam a cargo do usuário. A compressão nas hastes é avaliada
+  pela carga efetiva (carga real mais a pressão do fluido multiplicada pela área da
+  seção da haste); o simulador não tem atrito no pistão nem perda de carga nas válvulas,
+  de modo que a flambagem causada por eles na extremidade inferior da coluna não é
+  prevista. Uma carta diagnosticada chega à carga efetiva na extremidade da bomba, nula
+  enquanto a válvula de passeio está aberta, com o erro da sua solução da equação da
+  onda; por isso a sua verificação admite 3 % da sua carga de fluido: uma compressão
+  menor que isso não é apontada, e o erro pode esconder alguma maior (até 5,9 % da carga
+  de fluido em poços aleatórios). A margem foi fixada a partir de poços aleatórios cuja
+  bomba eleva mais de 100 kPa e cujas cartas tinham passo de tempo de 5 ms ou menos, nos
+  quais o erro chegou a 2,4 % da carga de fluido; a 10 ms chegou a 10 %, de modo que,
+  numa carta mais grossa, ou na de uma bomba que quase nada eleva, a indicação de
+  compressão na seção inferior pode vir só do erro. Numa carta grossa, as diferenças
+  finitas com `resample=4`, ou o método de Fourier, erram menos que o padrão.
 - **Pressão de sucção da bomba a partir do nível de fluido** (`pump_intake_pressure`):
   pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
   coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo

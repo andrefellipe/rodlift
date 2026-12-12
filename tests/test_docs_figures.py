@@ -221,6 +221,31 @@ def test_the_operating_point_is_drawn_where_the_result_has_it(figures: ModuleTyp
     plt.close(figure)
 
 
+def test_the_portuguese_figures_write_numbers_as_their_pages_do(figures: ModuleType) -> None:
+    """A decimal comma and a full stop between thousands, in the notes and on the axes."""
+    plt = figures.plt
+    variables, words, theme = _variables(), figures.WORDS["pt"], figures.THEMES[0]
+    figure = figures.nodal(variables, words, theme)
+    assert any("216 m³/d, 7,5 MPa" in text.get_text() for text in _texts(figure))
+    plt.close(figure)
+
+    figure = figures.handbook(variables, words, theme)
+    written = [text.get_text() for text in _texts(figure)]
+    assert "carga máxima publicada: 9.000 lbf" in written
+    assert "carga mínima publicada: 4.500 lbf" in written
+    plt.close(figure)
+
+    figure = figures.cards(variables, words, theme)
+    figure.canvas.draw()
+    ticks = [label.get_text() for label in figure.axes[0].get_xticklabels()]
+    assert "0,50" in ticks
+    assert not any("." in tick for tick in ticks)
+    plt.close(figure)
+
+    assert figures.number(18263.5, ",.1f", figures.WORDS["en"]) == "18,263.5"
+    assert figures.number(18263.5, ",.1f", words) == "18.263,5"
+
+
 def test_a_figure_is_the_same_file_in_every_build(figures: ModuleType) -> None:
     words, theme = figures.WORDS["en"], figures.THEMES[0]
     first = figures.svg(figures.cards(_variables(), words, theme))

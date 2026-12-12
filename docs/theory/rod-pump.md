@@ -120,8 +120,10 @@ the intake, the water cut $f_w$, and the compressibility of the oil of the
 as a function of the pressure alone, so a chamber that follows it conserves mass.
 
 The function is tabulated once for a run, at 257 pressures of equal ratio between the
-intake and the discharge pressure, and taken as linear between them, which is within
-0.002 % of it for the gassiest fluids tested.
+intake and the discharge pressure, and taken as linear between them. In 1,500 fluids and
+pump pressures drawn at random, with 5 to 800 m³/m³ of gas, the largest error of the
+table, at the middle of one of its intervals, is 0.002 % for the median fluid and
+0.022 % for the worst.
 
 **What this gives.** With free gas, part of the downstroke compresses the fluid before
 the travelling valve opens, and part of the upstroke expands what was left between the

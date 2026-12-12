@@ -68,7 +68,8 @@ SET_BY_THE_RATIO = {
     "olujic": 0.532,
 }
 """Methods whose holdup at rest is a value below 1 that depends on the ratio of the
-rates, or the end of a chart, with the value at a no-slip liquid fraction of 0.5."""
+rates, the end of a chart or a factor on a full pipe, with the value at a no-slip liquid
+fraction of 0.5."""
 NO_SLIP = ("poettmann_carpenter", "baxendell_thomas", "fancher_brown", "yocum")
 """Methods with no holdup of their own: they report the no-slip one."""
 OTHERS = ("mukherjee_brill", "hagedorn_brown")
@@ -265,6 +266,13 @@ def test_holdup_of_eaton_at_rest_is_the_end_of_its_chart(name: CorrelationName) 
     """0.968 whatever the liquid fraction: the chart ends there (#201)."""
     for fraction in FRACTIONS:
         assert _holdup(name, 1e-8, fraction) == pytest.approx(0.9682, abs=1e-4)
+
+
+def test_holdup_of_beggs_brill_palmer_at_rest_is_its_uphill_factor_on_a_full_pipe() -> None:
+    """0.924 whatever the liquid fraction up to that much liquid, and the no-slip one above."""
+    for fraction in FRACTIONS:
+        assert _holdup("beggs_brill_palmer", 1e-8, fraction) == pytest.approx(0.924, abs=1e-4)
+    assert _holdup("beggs_brill_palmer", 1e-8, 0.95) == pytest.approx(0.95, abs=1e-4)
 
 
 @pytest.mark.parametrize("name", NO_SLIP)
