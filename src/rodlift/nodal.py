@@ -209,6 +209,22 @@ def tubing_outflow(
         needed to carry the stock-tank liquid rate ``rate`` (oil + water, m³/s, positive)
         to the wellhead; NaN if the traverse cannot reach the bottom.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``wellhead_pressure`` is not positive, a temperature is not a number, or
+        ``segments`` is fewer than the sections of the pipe. ``outflow(rate)`` raises
+        what :func:`~rodlift.traverse.pressure_traverse` refuses: a rate that is not
+        positive, an unknown ``method``, a temperature that is not positive.
+
+    Warns
+    -----
+    UnitsWarning
+        If ``wellhead_pressure`` is outside 5 kPa to 1 GPa, or a temperature outside 200
+        to 700 K: a value in other units than Pa and K. ``outflow(rate)`` issues no
+        warning: what its traverses report goes to :func:`operating_point`, which keeps
+        it in its result, and is dropped otherwise.
+
     Examples
     --------
     >>> from rodlift import units
@@ -328,7 +344,9 @@ def operating_point(
     InvalidInputError
         If ``inflow`` lacks ``rate``, ``pressure``, ``max_rate`` or
         ``reservoir_pressure``; if ``outflow`` cannot be called; if ``points`` is not an
-        integer of at least 2; or if ``tolerance`` is not positive and finite.
+        integer of at least 2; or if ``tolerance`` is not positive and finite. Also what
+        ``outflow`` raises at a rate of the search: a curve of :func:`tubing_outflow`
+        with an unknown ``method``, for example.
 
     Examples
     --------

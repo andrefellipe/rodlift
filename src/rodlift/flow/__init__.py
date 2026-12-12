@@ -102,7 +102,12 @@ def pressure_gradient(
         correlation is used in (:func:`correlation_limits`): a method made for upward
         flow in wells in a descending or nearly level pipe, or a method made for
         horizontal pipelines in a descending or steep one. The text is the same for
-        every such inclination.
+        every such inclination. The correlation itself also warns where the flow is
+        beyond the charts or the data that it was built from, as ``hagedorn_brown`` and
+        ``yocum`` do in a slow flow: see its own documentation.
+    ConvergenceWarning
+        If an iteration of the correlation does not settle, such as the holdup of
+        Hughmark in ``dukler_hughmark`` or the friction factor of Colebrook.
 
     Examples
     --------

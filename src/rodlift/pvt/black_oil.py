@@ -1121,6 +1121,28 @@ class BlackOil:
             Oil, water and gas properties in SI units; each field is a float for scalar
             inputs, otherwise an array with the broadcast shape of the inputs.
 
+        Raises
+        ------
+        InvalidInputError
+            If a pressure or a temperature is not positive.
+        CorrelationDomainError
+            If a correlation of the fluid has no finite value at a state: the dead-oil
+            viscosity of Beggs & Robinson, written in °F, below 0 °F (255.37 K), for
+            example.
+
+        Warns
+        -----
+        UnitsWarning
+            If a pressure is outside 5 kPa to 1 GPa, or a temperature outside 200 to
+            700 K: a value in other units than Pa and K.
+        CorrelationRangeWarning
+            If a state is outside the data or the range of a correlation of the fluid (a
+            temperature below the data of a viscosity correlation, for example), each
+            distinct warning once.
+        ConvergenceWarning
+            If an iteration of a correlation does not settle, such as the inversion of
+            ASTM D341.
+
         Notes
         -----
         One state given as two plain numbers is evaluated without arrays, as a traverse

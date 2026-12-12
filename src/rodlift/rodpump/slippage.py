@@ -408,6 +408,17 @@ def plunger_slippage(
         Slippage rate averaged over the pumping cycle, m³/s at pump conditions (an array
         when any argument is an array, broadcast together).
 
+    Raises
+    ------
+    InvalidInputError
+        If the plunger diameter or length, the viscosity or the clearance is not
+        positive and finite, or the pressure difference, the speed or the stroke is
+        negative; if the clearance is not smaller than the plunger diameter; if the
+        method is unknown; if ``eccentricity`` is outside 0 to 1, or is not 0 with a
+        method other than ``"laminar"``; if ``stroke_length`` is given to a method other
+        than ``"laminar"``; if ``"patterson_2007"`` is not given ``strokes_per_minute``,
+        or ``"laminar"`` only one of ``stroke_length`` and ``strokes_per_minute``.
+
     Warns
     -----
     CorrelationRangeWarning
@@ -500,6 +511,14 @@ strokes_per_minute, stroke_length, eccentricity
     float or ndarray
         Diametral clearance (barrel inside diameter minus plunger outside diameter), m
         (an array when any argument is an array, broadcast together).
+
+    Raises
+    ------
+    InvalidInputError
+        For the inputs that :func:`plunger_slippage` refuses; if ``slippage`` is not
+        positive and finite, or the pressure difference is not positive (except with
+        ``"laminar"`` and a ``stroke_length``); or if the slippage cannot be reached
+        with a clearance below half the plunger diameter.
 
     Warns
     -----

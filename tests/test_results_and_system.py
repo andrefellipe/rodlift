@@ -167,8 +167,11 @@ def test_torque_of_a_card_that_names_no_unit(on_unit: RodPumpResult) -> None:
     known = torque_analysis(on_unit, unit(), balance)
     bare = dataclasses.replace(on_unit, motion=None, crank_angle=None)
     again = torque_analysis(bare, unit(), balance)
-    assert np.allclose(again.theta, known.theta, rtol=1e-15)
-    assert np.allclose(again.net, known.net, rtol=1e-12)
+    # Without its angles the card is read from the bottom of the stroke (#309), and a
+    # simulated card starts one step after it: each point is read one step early.
+    step = known.theta[0]
+    assert np.allclose(again.theta, known.theta - step, rtol=0.0, atol=1e-12)
+    assert again.peak != known.peak
     # The speed is not in the stroke: the card is taken for one of this unit.
     assert math.isfinite(torque_analysis(bare, unit(strokes_per_minute=9.0), balance).peak)
     with pytest.raises(InvalidInputError, match="stroke lengths differ"):

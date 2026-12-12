@@ -838,9 +838,11 @@ def check_pumping_unit(
     Raises
     ------
     InvalidInputError
-        If ``strokes_per_minute`` is not the speed that the result was simulated at, or
-        if the geometry letter of the designation, or ``geometry``, is not the geometry
-        of the pumping unit that the result was simulated with.
+        If the designation cannot be read or has an unknown geometry letter (see
+        :func:`parse_unit_designation`), or ``geometry`` is unknown; if
+        ``strokes_per_minute`` is not positive, or is not the speed that the result was
+        simulated at; or if the geometry letter of the designation, or ``geometry``, is
+        not the geometry of the pumping unit that the result was simulated with.
 
     Examples
     --------

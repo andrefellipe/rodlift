@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import math
+import sys
 import warnings
 from dataclasses import replace
 from typing import Any
@@ -547,6 +548,33 @@ def test_surface_motion_periodic_and_velocity_is_the_derivative(
     h = 1e-5
     dx = (motion.position(theta + h) - motion.position(theta - h)) / (2 * h)
     np.testing.assert_allclose(motion.velocity(theta), motion.angular_speed * dx, atol=1e-7 * s)
+
+
+@pytest.mark.parametrize(
+    ("strokes_per_minute", "least"),
+    [(10.0, 3), (12.0, 4), (4.0, 2), (3.0, 1)],
+)
+def test_a_run_lasts_the_first_whole_number_of_cycles_beyond_15_s(
+    strokes_per_minute: float, least: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The least run of ``simulate`` without ``cycles``, as its docstring says (#309).
+
+    3 cycles (18 s) at 10 strokes/min; 4 (20 s) at 12, where 3 last 15 s exactly; 2 (30 s)
+    at 4; and 1 (20 s) at 3.
+    """
+    simulator = sys.modules["rodlift.rodpump.simulate"]
+    run_cycles = simulator._run_cycles
+    asked: list[int] = []
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        asked.append(args[3])  # n_min
+        return run_cycles(*args, **kwargs)
+
+    monkeypatch.setattr(simulator, "_run_cycles", counting)
+    motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute)
+    run(motion=motion, points_per_cycle=200)
+    assert asked == [least]
+    assert (least - 1) * 60.0 / strokes_per_minute <= 15.0 < least * 60.0 / strokes_per_minute
 
 
 def test_scalar_results_are_plain_floats() -> None:

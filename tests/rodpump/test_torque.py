@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import pickle
 import warnings
@@ -217,6 +218,31 @@ def test_optimum_counterbalance_criteria(card: tuple[PumpingUnit, RodPumpResult]
     ]
     assert clf[1] < clf[0]
     assert clf[1] < clf[2]
+
+
+def test_a_card_without_crank_angles_starts_at_the_bottom_of_the_stroke(
+    card: tuple[PumpingUnit, RodPumpResult],
+) -> None:
+    """A card built by hand is read at ``0, 2π/n, …, 2π(n − 1)/n`` (#309).
+
+    The last point of the simulated card is at 2π, the bottom of the stroke. The same
+    points with that one first, and without their angles, give the torque of each point.
+    """
+    u, r = card
+    assert r.crank_angle is not None
+    n = len(r.surface_load)
+    assert float(r.crank_angle[-1]) == pytest.approx(2.0 * math.pi)
+    cards = ("surface_position", "surface_load", "pump_position", "pump_load")
+    by_hand = dataclasses.replace(
+        r, crank_angle=None, time=None, **{name: np.roll(getattr(r, name), 1) for name in cards}
+    )
+    counterweights = CrankCounterbalance(max_moment=300_000.0 * INLB)
+    simulated = torque_analysis(r, u, counterweights)
+    read = torque_analysis(by_hand, u, counterweights)
+    np.testing.assert_array_equal(read.theta, 2.0 * math.pi * np.arange(n) / n)
+    scale = float(np.max(np.abs(simulated.rod)))
+    np.testing.assert_allclose(read.net, np.roll(simulated.net, 1), rtol=0.0, atol=1e-9 * scale)
+    assert read.peak == pytest.approx(simulated.peak, rel=1e-12)
 
 
 @pytest.fixture(scope="module")
