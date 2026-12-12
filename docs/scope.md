@@ -766,7 +766,10 @@ each one has been checked.
   lower than that (see `PipeSection.inner_string_eccentricity` for a traverse of your
   own). For a very viscous oil, where friction is a large part of the pressure and the
   couplings and the motion of the rods count, pass a measured or separately computed
-  `discharge_pressure`.
+  `discharge_pressure`. The wall of the tubing has the roughness of commercial steel,
+  0.0457 mm, as every pipe of rodlift (`COMMERCIAL_STEEL_ROUGHNESS`); for another wall,
+  give `roughness` to `discharge_pressure`, or `SimulationOptions.tubing_roughness` to
+  `simulate`.
 
 ## Inflow performance and nodal analysis
 

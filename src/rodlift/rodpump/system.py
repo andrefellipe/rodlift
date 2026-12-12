@@ -17,6 +17,7 @@ from rodlift.pvt import BlackOil
 from rodlift.rodpump.intake import WATER_COMPRESSIBILITY
 from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
+from rodlift.traverse.geometry import COMMERCIAL_STEEL_ROUGHNESS
 
 __all__ = ["RodPumpSystem", "SimulationOptions"]
 
@@ -99,7 +100,8 @@ class SimulationOptions:
         Pressure-gradient correlation of the tubing traverse that gives the discharge
         pressure, when it is not given (:func:`~rodlift.rodpump.discharge_pressure`).
     tubing_roughness
-        Absolute roughness of the tubing in that traverse, m.
+        Absolute roughness of the tubing in that traverse, m (default: commercial steel,
+        0.0457 mm, :data:`~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, as for any pipe).
     """
 
     points_per_cycle: int | None = None
@@ -107,7 +109,7 @@ class SimulationOptions:
     damping_factor: float = 0.05
     water_compressibility: float = WATER_COMPRESSIBILITY
     tubing_correlation: CorrelationMethod = "hagedorn_brown_modified"
-    tubing_roughness: float = 1.83e-4
+    tubing_roughness: float = COMMERCIAL_STEEL_ROUGHNESS
 
     def __post_init__(self) -> None:
         for name in ("points_per_cycle", "cycles"):

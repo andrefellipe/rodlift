@@ -102,6 +102,7 @@ from rodlift.rodpump.kinematics import PolishedRodMotion
 from rodlift.rodpump.model import Pump, RodString, Tubing
 from rodlift.rodpump.system import RodPumpSystem, SimulationOptions, _as_options, _as_system
 from rodlift.traverse import Pipe, PipeSection, pressure_traverse
+from rodlift.traverse.geometry import COMMERCIAL_STEEL_ROUGHNESS
 
 __all__ = [
     "RodPumpResult",
@@ -321,7 +322,7 @@ def discharge_pressure(
     gas_separation_efficiency: float = 0.0,
     intake_pressure: float | None = None,
     method: CorrelationMethod = "hagedorn_brown_modified",
-    roughness: float = 1.83e-4,
+    roughness: float = COMMERCIAL_STEEL_ROUGHNESS,
 ) -> float:
     """Pump discharge pressure from a flowing traverse down the tubing-rod annulus, Pa.
 
@@ -358,7 +359,8 @@ def discharge_pressure(
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
     roughness
-        Absolute roughness of the flow conduit, m.
+        Absolute roughness of the tubing wall, m (default: commercial steel, 0.0457 mm,
+        :data:`~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, as for any pipe).
 
     Returns
     -------

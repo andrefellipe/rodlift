@@ -107,7 +107,9 @@ def reference_discharge_pressure(
     around the bottom rod section (flow area and all), in equal segments of about 100 m.
     ``discharge_pressure`` uses the annulus around each rod section and chooses its
     steps, so the pressure of the reference is computed here and given to ``simulate``;
-    its comparison with the reference data checks the traverse and the fluid model.
+    its comparison with the reference data checks the traverse and the fluid model. Its
+    tubing has the roughness of the reference, 1.83e-4 m, four times that of commercial
+    steel, which ``discharge_pressure`` takes by default (issue #283).
     """
     separation = pump.gas_separation_efficiency
     apparent = pump.area * motion.stroke_length * motion.strokes_per_minute / 60.0

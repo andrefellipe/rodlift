@@ -169,7 +169,7 @@ op.rate / BPD                    # bbl/d (about 183.2)
 op.intake_pressure / PSI         # psi (about 531)
 op.slippage / BPD                # plunger slippage, bbl/d (about 1.1)
 result = op.pump
-result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10350)
+result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10347)
 result.effective_pump_stroke / result.pump_stroke   # part of the stroke that takes in fluid (about 94.5 %)
 ```
 

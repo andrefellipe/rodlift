@@ -138,6 +138,17 @@ All notable changes to this project are documented here. The format follows
   `operating_point` and `rod_pump_operating_point` refuse an inflow curve without
   `rate`, `pressure`, `max_rate` and `reservoir_pressure`, and `operating_point` an
   outflow curve that cannot be called, which raised `AttributeError` or `TypeError`.
+- **The tubing of the rod pump has the roughness of every other pipe** (#283).
+  `discharge_pressure` and `SimulationOptions.tubing_roughness` took 1.83e-4 m by
+  default, four times the 4.572e-5 m (commercial steel) of `PipeSection`,
+  `Pipe.vertical_well` and `Pipe.straight`, so one annulus had two discharge pressures.
+  The five now take the new constant
+  `rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, 4.572e-5 m. The discharge
+  pressure of 1,000 m of 7/8 in rods in 2 7/8 in tubing falls by 0.11 % at 20 m³/d,
+  0.44 % at 60, 2.66 % at 200 and 8.42 % at 600. In a simulation the change is smaller at
+  the rates that a pump makes: in eight wells of 6 to 295 m³/d the discharge pressure
+  moved by 0.12 % at most, the peak polished-rod load by 0.06 % and the rate by 0.05 %.
+  Pass `roughness=1.83e-4` to keep the numbers of 0.7.0.
 
 ### Fixed
 
