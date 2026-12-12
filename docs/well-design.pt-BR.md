@@ -114,7 +114,17 @@ Quanto menor a pressão de sucção, maior a parcela de gás livre no que entra 
 45 % do volume a 427 psi, contra 20 % a 845 psi. Esse gás é comprimido antes que a
 válvula de passeio abra, e o que resta entre as válvulas se expande antes que a válvula
 de pé abra; assim, a bomba admite fluido em 92 % do seu curso no último projeto, contra
-99 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo.
+98,5 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo:
+
+```python
+from rodlift.rodpump import free_gas_fraction
+
+first, last = designs[1.5, 8.0], designs[2.0, 10.0]
+free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)   # (cerca de 45 %)
+free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)  # (cerca de 20 %)
+last.pump.effective_pump_stroke / last.pump.pump_stroke     # (cerca de 92 %)
+first.pump.effective_pump_stroke / first.pump.pump_stroke   # (cerca de 98.5 %)
+```
 
 Cada resultado informa o seu `status`: `"ok"` significa que a vazão entregue pela bomba
 e o influxo coincidem na pressão de sucção devolvida, e qualquer outro valor diz por que
@@ -154,6 +164,8 @@ unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/
 mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 63 % da sua capacidade:
 
 ```python
+1 - designs[2.0, 8.0].rate / designs[2.0, 10.0].rate     # vazão que se deixa de produzir (cerca de 6 %)
+(designs[2.0, 10.0].rate - designs[2.0, 8.0].rate) / BPD  # a mesma, em bbl/d (cerca de 11.7)
 slow = check_unit(2.0, 8.0)
 slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 63)
 slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 48.6)
@@ -162,7 +174,7 @@ slow.speed_loading_percent       # % da velocidade crítica (cerca de 44)
 
 A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 11 bbl/d
+desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 11,7 bbl/d
 custariam 25 % mais ciclos e, com eles, mais desgaste das hastes, da bomba e do redutor
 (os 10 ciclos/min continuam disponíveis, dentro das capacidades, se a produção adicional
 compensar):

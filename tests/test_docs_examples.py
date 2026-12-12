@@ -5,7 +5,10 @@ runs in order in one namespace, so later blocks reuse earlier variables. A block
 by a ``<!-- skip-test -->`` line is not run. A line whose comment gives an approximate
 value, such as ``op.rate / units.M3_PER_DAY  # m³/d (about 37.5)``, is evaluated after
 its block and compared with the value to half a unit in its last digit (a trailing ``%``
-means the expression is a fraction). None of the examples needs network access.
+means the expression is a fraction; ``3.01e6`` is held to half a unit of its last digit,
+5,000). A comment that says ``(about`` in another form fails the test, so that no number
+goes unchecked without a word. A ``text`` block after the line "which prints" is what the
+block before it prints, to the character. None of the examples needs network access.
 
 A translated page (``page.pt-BR.md``) is not run again: its code must be the code of the
 English page, with only the comments translated and every number in them kept.
@@ -13,6 +16,8 @@ English page, with only the comments translated and every number in them kept.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import re
 import textwrap
 import warnings
@@ -37,14 +42,30 @@ _COMMENT = re.compile(r"\s*#(?P<text>.*)$")
 _NUMBER = re.compile(r"\d[\d.,_]*")
 _HEADING = re.compile(r"^#+(?= )", re.MULTILINE)
 _ABOUT = re.compile(
-    r"^(?P<expr>[^#]+?)\s*#.*\(about (?P<value>[-+]?\d+(?:\.(?P<dec>\d+))?)\s*(?P<pct>%)?\)"
+    r"^(?P<expr>[^#]+?)\s*#.*\(about "
+    r"(?P<value>[-+]?\d+(?:\.(?P<dec>\d+))?(?:e(?P<exp>[-+]?\d+))?)\s*(?P<pct>%)?\)"
 )
+_PRINTS = "which prints"
 
 
 @dataclass(frozen=True)
 class Block:
     line: int  # 1-based line of the opening fence
     source: str
+    output: str | None = None  # the text block after "which prints", if there is one
+
+
+def _output_after(lines: list[str], end: int, indent: str) -> str | None:
+    """The body of a ``text`` block that follows the line "which prints" after ``end``."""
+    rest = [(i, s) for i, s in enumerate(lines) if i > end and s.strip()]
+    if len(rest) < 2 or rest[0][1].strip() != _PRINTS or rest[1][1] != f"{indent}```text":
+        return None
+    body: list[str] = []
+    for s in lines[rest[1][0] + 1 :]:
+        if s.strip() == "```":
+            return textwrap.dedent("\n".join(body))
+        body.append(s)
+    raise AssertionError(f"the text block after line {end + 1} is not closed")
 
 
 def _blocks(path: Path) -> list[Block]:
@@ -66,7 +87,7 @@ def _blocks(path: Path) -> list[Block]:
         if previous != _SKIP:
             source = textwrap.dedent("\n".join(body))
             assert all(not s or s.startswith(indent) for s in body), f"{path}:{start + 1}"
-            blocks.append(Block(start + 1, source))
+            blocks.append(Block(start + 1, source, _output_after(lines, i, indent)))
         i += 1
     return blocks
 
@@ -89,13 +110,18 @@ def test_page_examples_run(page: Path) -> None:
         for block in _blocks(page):
             where = f"{page.relative_to(ROOT)}:{block.line}"
             code = compile(block.source, where, "exec")
-            exec(code, namespace)
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                exec(code, namespace)
+            if block.output is not None:
+                assert printed.getvalue().rstrip("\n") == block.output, f"{where}: {_PRINTS}"
             for line in block.source.splitlines():
                 m = _ABOUT.match(line)
                 if m is None:
+                    assert "(about" not in line, f"{where}: the test cannot read {line.strip()}"
                     continue
                 value = float(m["value"])
-                half_unit = 0.5 * 10.0 ** -len(m["dec"] or "")
+                half_unit = 0.5 * 10.0 ** (int(m["exp"] or 0) - len(m["dec"] or ""))
                 actual = eval(m["expr"], namespace)
                 if m["pct"]:
                     actual *= 100.0
@@ -114,6 +140,23 @@ def test_examples_are_found() -> None:
         if _ABOUT.match(line)
     ]
     assert len(checked) >= 3
+    outputs = [b.output for page in blocks.values() for b in page if b.output is not None]
+    assert any("183.2 bbl/d" in output for output in outputs)  # the table of well-design
+
+
+@pytest.mark.parametrize(
+    ("comment", "value", "half_unit"),
+    [
+        ("(about 37.5)", 37.5, 0.05),
+        ("(about 3.01e6)", 3.01e6, 5e3),
+        ("(about -0.041)", -0.041, 5e-4),
+    ],
+)
+def test_the_value_of_a_comment(comment: str, value: float, half_unit: float) -> None:
+    m = _ABOUT.match(f"x  # m {comment}")
+    assert m is not None
+    assert float(m["value"]) == value
+    assert 0.5 * 10.0 ** (int(m["exp"] or 0) - len(m["dec"] or "")) == pytest.approx(half_unit)
 
 
 def _code_and_numbers(block: Block) -> list[tuple[str, list[str]]]:

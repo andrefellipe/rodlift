@@ -109,8 +109,18 @@ The lower the intake pressure, the more of what enters the pump is free gas: 45 
 volume at 427 psi, against 20 % at 845 psi. That gas is compressed before the travelling
 valve opens, and what is left between the valves expands before the standing valve
 opens, so the pump takes in fluid over 92 % of its stroke in the last design, against
-99 % in the first. The rates above are the liquid that comes in over that effective
-stroke.
+98.5 % in the first. The rates above are the liquid that comes in over that effective
+stroke:
+
+```python
+from rodlift.rodpump import free_gas_fraction
+
+first, last = designs[1.5, 8.0], designs[2.0, 10.0]
+free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)   # (about 45 %)
+free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)  # (about 20 %)
+last.pump.effective_pump_stroke / last.pump.pump_stroke     # (about 92 %)
+first.pump.effective_pump_stroke / first.pump.pump_stroke   # (about 98.5 %)
+```
 
 Each result reports its `status`: `"ok"` means that the pump's delivery and the inflow
 agree at the intake pressure returned, and anything else says why they do not (a
@@ -150,6 +160,8 @@ at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pum
 183 bbl/d, 6 % less, with the gearbox at 63 % of its rating:
 
 ```python
+1 - designs[2.0, 8.0].rate / designs[2.0, 10.0].rate     # rate given up (about 6 %)
+(designs[2.0, 10.0].rate - designs[2.0, 8.0].rate) / BPD  # the same, bbl/d (about 11.7)
 slow = check_unit(2.0, 8.0)
 slow.torque_loading_percent      # gearbox, % of rating (about 63)
 slow.structure_loading_percent   # structure, % of rating (about 48.6)
@@ -158,7 +170,7 @@ slow.speed_loading_percent       # % of the critical speed (about 44)
 
 The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-here takes the 2 in pump at 8 strokes/min: the last 11 bbl/d would cost 25 % more
+here takes the 2 in pump at 8 strokes/min: the last 11.7 bbl/d would cost 25 % more
 strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
 remains available, within the ratings, if the extra production is worth it):
 

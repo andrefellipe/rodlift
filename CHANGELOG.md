@@ -308,6 +308,20 @@ All notable changes to this project are documented here. The format follows
   changelog of 0.6.0 now says it beside `str()`, `format()` and `json`, with the
   replacement, `key=list(FlowRegime).index`, and the docstrings of the two classes say
   that their members have no order.
+- **Every number of the two guides is one that a test compares** (#307). *Getting
+  started* and *Designing a rod-pumped well* quoted four numbers that the library does
+  not give: the plunger travels 11.8 cm below its rest position (not 11.6), a pump with
+  `dead_space=0.05` lacks 4.1 cm of spacing (not 4.0), the rods are at 67.8 and 62.9 % of
+  their allowable stress (not 67 and 61), and 10 strokes/min add 11.7 bbl/d (not 11).
+  Each of these numbers, and the free gas and the part of the stroke that the pump fills
+  in both guides, now has a commented line that the test of the pages compares. The test
+  reads a value with an exponent (`3.01e6`), fails on an `(about …)` that it cannot read,
+  and compares the table that *Designing a rod-pumped well* prints with what its code
+  prints. The design checks of *Getting started* say which run they check
+  (`unit_result`, the run with the pumping unit), the fluid of its nodal example no
+  longer takes the name of the module `oil`, and `rs` has its unit. The positions at which
+  the valves of the pump open, which the page read from the card, are now described in
+  words.
 
 ### Internal
 

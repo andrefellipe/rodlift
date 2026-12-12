@@ -42,7 +42,7 @@ profile = fluid.properties(p, t)
 ```python
 from rodlift.pvt import gas, oil
 
-rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")
+rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 z = gas.z_factor(15e6, 360.0, gas_sg=0.7, y_co2=0.05)
 ```
 
@@ -165,11 +165,19 @@ result.min_valve_spacing                       # menor distância entre as válv
 
 <!-- figure: cards -->
 
-A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, cerca de 40 % do
-volume admitido é gás livre, que precisa ser comprimido antes que a válvula de passeio
-abra, a 42 % do curso descendente; e o fluido que resta entre as válvulas volta a se
-expandir antes que a válvula de pé abra, a um décimo do curso ascendente. `liquid_rate` é
-o líquido do fluido que entra ao longo do curso efetivo. Enquanto as duas válvulas estão
+A bomba só admite fluido em parte do seu curso. Nesta pressão de sucção, boa parte do
+volume admitido é gás livre:
+
+```python
+from rodlift.rodpump import free_gas_fraction
+
+free_gas_fraction(fluid, pressure=1.5e6, temperature=340.0)  # do volume na sucção (cerca de 39 %)
+```
+
+Esse gás precisa ser comprimido antes que a válvula de passeio abra, já bem dentro do
+curso descendente; e o fluido que resta entre as válvulas volta a se expandir antes que a
+válvula de pé abra, no começo do curso ascendente. `liquid_rate` é o líquido do fluido
+que entra ao longo do curso efetivo. Enquanto as duas válvulas estão
 fechadas, esse fluido mantém a composição que tinha na sucção: o gás livre segue a lei
 dos gases e nada dele se dissolve, por falta de tempo (Takacs 2015).
 
@@ -180,11 +188,33 @@ um aviso que indica o bloqueio de gás.
 
 `dead_space` é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
-posição, aqui 11,6 cm, e `min_valve_spacing` é a distância que resta. Com
-`dead_space=0.05` o pistão alcançaria a válvula de pé: o `status` é `"pump_tagging"`
-(batida da bomba), a vazão não tem valor (NaN) e `min_valve_spacing` vale −0,040, o
-espaçamento entre as válvulas que falta à bomba (4,0 cm). `respaced_liquid_rate` é a
-vazão da bomba com esse espaçamento a mais.
+posição, aqui 11,8 cm, e `min_valve_spacing` é a distância que resta:
+
+```python
+pump.dead_space - result.min_valve_spacing   # descida do pistão além da posição de repouso, m (cerca de 0.118)
+```
+
+Com `dead_space=0.05` o pistão alcançaria a válvula de pé. A simulação o diz com um
+`SimulationWarning`, que o filtro de [Avisos](#avisos) transforma em erro, por isso ele é
+registrado aqui: o `status` é `"pump_tagging"` (batida da bomba), a vazão não tem valor
+(NaN) e `min_valve_spacing` vale −0,041, o espaçamento entre as válvulas que falta à
+bomba (4,1 cm). `respaced_liquid_rate` é a vazão da bomba com esse espaçamento a mais:
+
+```python
+import warnings
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    tagging = simulate(
+        rods, tubing, Pump(plunger_diameter=1.75 * IN, dead_space=0.05), motion, fluid,
+        intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+        pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+    )
+[w.category.__name__ for w in caught]   # ["SimulationWarning"]
+tagging.status                          # "pump_tagging"
+tagging.min_valve_spacing               # m (cerca de -0.041)
+tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, com o espaçamento corrigido (cerca de 24.3)
+```
 
 Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:
@@ -221,7 +251,7 @@ deslocamento.
     )
     unit.stroke_length                      # m
     unit.torque_factor(1.0)                 # m, a 1 rad depois do ponto morto inferior
-    result = simulate(
+    unit_result = simulate(
         rods, tubing, pump, unit, fluid,
         intake_pressure=1.5e6, wellhead_pressure=1.0e6,
         pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
@@ -234,11 +264,11 @@ deslocamento.
     from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
 
     torque = torque_analysis(
-        result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
+        unit_result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
         structural_unbalance=450 * units.LBF,  # 450 lbf, em N
     )
     torque.peak / units.IN_LBF              # pico do torque líquido, in·lbf
-    optimum_counterbalance(result, unit) / units.IN_LBF   # momento que iguala os picos, in·lbf
+    optimum_counterbalance(unit_result, unit) / units.IN_LBF   # momento que iguala os picos, in·lbf
     ```
 
     <!-- figure: torque -->
@@ -255,8 +285,8 @@ deslocamento.
     from rodlift.rodpump import diagnose
 
     pump_card = diagnose(
-        rods, result.surface_position, result.surface_load,
-        strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
+        rods, unit_result.surface_position, unit_result.surface_load,
+        strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
         wellhead_pressure=1.0e6,
     )
     pump_card.pump_stroke / IN              # curso bruto do pistão, in
@@ -296,21 +326,23 @@ Por padrão, a simulação continua até que a carta se repita de um ciclo para 
 
 ### Verificações de projeto
 
-As tensões nas hastes obtidas na simulação vão para o diagrama de Goodman modificado
-(hastes Grau D por padrão), e a carta é comparada com as capacidades nominais da
-designação API de uma unidade de bombeio:
+As tensões nas hastes obtidas em uma simulação vão para o diagrama de Goodman modificado
+(hastes Grau D por padrão), e a sua carta é comparada com as capacidades nominais da
+designação API de uma unidade de bombeio. Aqui elas verificam `unit_result`, a simulação
+com a unidade de bombeio da nota *Movimento da haste polida*:
 
 ```python
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
 
 rods_check = rod_string_loading(
-    result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (67, 61)
+rods_check.loading_percent[0]   # seção de cima, % da tensão admissível (cerca de 67.8)
+rods_check.loading_percent[1]   # seção de baixo, % (cerca de 62.9)
 rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
 rods_check.ok                # True: dentro da tensão admissível, e sem seção em compressão
 
-unit_check = check_pumping_unit("C-228D-213-86", result)
+unit_check = check_pumping_unit("C-228D-213-86", unit_result)
 unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56.7)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
 ```
@@ -405,9 +437,9 @@ from rodlift.nodal import operating_point, tubing_outflow
 from rodlift.traverse import Pipe
 
 well = Pipe.vertical_well(depth=2000.0, diameter=2.441 * IN)
-oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
+light_oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
 outflow = tubing_outflow(
-    well, oil, wellhead_pressure=1.0e6,
+    well, light_oil, wellhead_pressure=1.0e6,
     bottomhole_temperature=360.0, surface_temperature=300.0,
 )
 inflow = VogelIPR(22e6, 250 * units.M3_PER_DAY)
