@@ -152,7 +152,7 @@ renamed_field(AirCounterbalance, "pressure_top", "top_pressure", since="0.3.0", 
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True, eq=False, repr=False)
 class TorqueComponents(Result):
     """Gearbox torque, N·m (positive: the reducer drives the crank).
 
@@ -176,6 +176,9 @@ class TorqueComponents(Result):
     counterbalance: FloatOrArray
     articulating: FloatOrArray
     net: FloatOrArray
+
+    def __post_init__(self) -> None:
+        read_only(self)
 
 
 def _check(unit: PumpingUnit, counterbalance: Counterbalance) -> None:

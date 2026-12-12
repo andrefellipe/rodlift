@@ -204,7 +204,7 @@ class Correlations:
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
-@dataclass(frozen=True, slots=True, eq=False)
+@dataclass(frozen=True, slots=True)
 class PVTTable:
     """Laboratory PVT data used instead of the Rs and Bo correlations.
 
@@ -229,6 +229,12 @@ class PVTTable:
     Bo rises above its bubble point is reported with a
     :class:`~rodlift.exceptions.RodliftWarning` when it is created; it is used as given,
     with a negative compressibility where Bo rises.
+
+    The columns are kept as tuples of floats, whatever sequence of numbers they are given
+    as, so that a change to the caller's array does not reach the table. Two tables
+    compare by value: they are equal, and hash alike, when their columns and bubble
+    points are equal. Two fluids with equal tables are then equal, and a fluid equals
+    its pickle and its deep copy.
 
     Attributes
     ----------

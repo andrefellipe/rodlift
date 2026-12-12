@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import copy
 import math
+import pickle
 import re
 import tracemalloc
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -18,7 +21,7 @@ from rodlift.exceptions import (
     InvalidInputError,
     UnitsWarning,
 )
-from rodlift.pvt import BlackOil, Correlations, gas, oil
+from rodlift.pvt import BlackOil, Correlations, PVTTable, gas, oil
 
 
 @pytest.mark.parametrize(
@@ -644,3 +647,113 @@ def test_z_factor_does_not_depend_on_the_size_of_the_blocks(
     assert np.array_equal(gas.z_factor_dranchuk_abou_kassem(ppr, tpr), expected)
     alone = gas.z_factor_dranchuk_abou_kassem(float(ppr[2, 17]), float(tpr[2, 17]))
     assert alone == expected[2, 17]
+
+
+# --------------------------------------------------------------------------- #
+# What is frozen stays as it was made (issue #288)
+# --------------------------------------------------------------------------- #
+ROWS = {
+    "pressure": (1e5, 5e6, 1e7, 1.5e7),
+    "rs": (0.0, 30.0, 60.0, 80.0),
+    "bo": (1.05, 1.12, 1.2, 1.26),
+}
+POINTS = Correlations(dead_oil_viscosity="astm_d341")
+
+
+def test_the_callers_arrays_edited_afterwards_change_nothing() -> None:
+    """The table keeps numbers, not the caller's arrays: -5 is refused at creation."""
+    pressure, rs, bo = (np.array(ROWS[name]) for name in ("pressure", "rs", "bo"))
+    table = PVTTable(pressure=pressure, rs=rs, bo=bo, bubble_point=1.5e7)  # type: ignore[arg-type]
+    fluid = BlackOil(api=30.0, gas_sg=0.75, gor=80.0, pvt_table=table)
+    before = fluid.properties(5e6, 350.0)
+    assert before.rs == 30.0
+    for value in (70.0, -5.0):
+        rs[1], bo[1], pressure[1] = value, 2.0, 6e6
+        after = fluid.properties(5e6, 350.0)
+        assert (after.rs, after.bo) == (before.rs, before.bo)
+    assert table == PVTTable(**ROWS, bubble_point=1.5e7)
+
+
+def test_viscosity_points_edited_afterwards_change_nothing() -> None:
+    points = [(311.0, 5e-3), (366.0, 1.5e-3)]
+    fluid = BlackOil(
+        api=30.0,
+        gas_sg=0.75,
+        gor=80.0,
+        correlations=POINTS,
+        viscosity_reference=points,  # type: ignore[arg-type]
+    )
+    before = fluid.properties(1e6, 330.0).dead_oil_viscosity
+    points[0] = (310.0, 5e-5)
+    assert fluid.properties(1e6, 330.0).dead_oil_viscosity == before
+    assert fluid.viscosity_reference == ((311.0, 5e-3), (366.0, 1.5e-3))
+    assert len({fluid, replace(fluid)}) == 1  # it can be hashed
+
+
+@pytest.mark.parametrize("make", [tuple, list, np.array], ids=["tuple", "list", "array"])
+def test_tables_of_the_same_numbers_are_equal(make: Any) -> None:
+    table = PVTTable(**ROWS, bubble_point=1.5e7)
+    same = PVTTable(**{k: make(v) for k, v in ROWS.items()}, bubble_point=np.float64(1.5e7))
+    assert same == table
+    assert hash(same) == hash(table)
+    assert len({table, same}) == 1
+    assert table != PVTTable(**{**ROWS, "bo": (1.05, 1.12, 1.2, 1.27)}, bubble_point=1.5e7)
+    assert table != PVTTable(**ROWS, bubble_point=2.0e7)
+
+
+def test_a_fluid_with_a_table_equals_its_pickle_and_its_copies() -> None:
+    """A table was equal to itself only, so a fluid with one was equal to no copy of it."""
+    fluid = BlackOil(
+        api=30.0,
+        gas_sg=0.75,
+        gor=80.0,
+        water_cut=0.3,
+        pvt_table=PVTTable(**ROWS, bubble_point=1.5e7),
+    )
+    rebuilt = replace(fluid, pvt_table=PVTTable(**ROWS, bubble_point=1.5e7))
+    for other in (
+        pickle.loads(pickle.dumps(fluid)),
+        copy.deepcopy(fluid),
+        copy.copy(fluid),
+        rebuilt,
+    ):
+        assert other == fluid
+        assert hash(other) == hash(fluid)
+    other_table = PVTTable(**{**ROWS, "rs": (0.0, 30.0, 61.0, 80.0)}, bubble_point=1.5e7)
+    assert replace(fluid, pvt_table=other_table) != fluid
+
+
+@st.composite
+def table_rows(draw: st.DrawFn) -> dict[str, tuple[float, ...]]:
+    """Columns of a valid table of 2 to 8 rows, in any order."""
+    n = draw(st.integers(2, 8))
+    pressure = draw(st.lists(st.floats(1e5, 5e7), min_size=n, max_size=n, unique=True))
+    rs = draw(st.lists(st.floats(0.0, 300.0), min_size=n, max_size=n))
+    bo = draw(st.lists(st.floats(1.0, 2.5), min_size=n, max_size=n))
+    return {"pressure": tuple(pressure), "rs": tuple(rs), "bo": tuple(bo)}
+
+
+@settings(max_examples=60, deadline=None)
+@given(rows=table_rows(), column=st.sampled_from(["pressure", "rs", "bo"]), row=st.integers(0, 7))
+def test_a_table_equals_one_of_the_same_numbers_and_no_other(
+    rows: dict[str, tuple[float, ...]], column: str, row: int
+) -> None:
+    # At the highest pressure no row lies above the bubble point, so nothing is reported.
+    bubble_point = max(rows["pressure"])
+    table = PVTTable(**rows, bubble_point=bubble_point)
+    for same in (
+        PVTTable(**{k: np.array(v) for k, v in rows.items()}, bubble_point=bubble_point),  # type: ignore[arg-type]
+        PVTTable(**{k: list(v) for k, v in rows.items()}, bubble_point=bubble_point),  # type: ignore[arg-type]
+        pickle.loads(pickle.dumps(table)),
+        copy.deepcopy(table),
+    ):
+        assert same == table
+        assert hash(same) == hash(table)
+    # The smallest change of one number, down for a pressure (so that no row rises above
+    # the bubble point) and up for the others (so that none falls below zero).
+    values = list(rows[column])
+    i = row % len(values)
+    values[i] = float(np.nextafter(values[i], 0.0 if column == "pressure" else math.inf))
+    assume(len(set(values)) == len(values) or column != "pressure")
+    other = PVTTable(**{**rows, column: tuple(values)}, bubble_point=bubble_point)
+    assert other != table
