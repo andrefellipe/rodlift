@@ -3004,9 +3004,12 @@ do manual, com as duas cargas dele em linhas tracejadas.</p>
 com ele: o fator de atrito e o método de Beggs &amp; Brill com o
 <a href="https://github.com/CalebBell/fluids">fluids</a>; o fator z e correlações das propriedades
 do gás e do óleo com o <a href="https://github.com/unifloc/neftpy">neftpy</a> e o
-<a href="https://pypi.org/project/petropt/">petropt</a>. Ao contrário dos dados de referência,
-essas verificações não dependem de nada que não seja público, e qualquer pessoa pode
-executá-las:</p>
+<a href="https://pypi.org/project/petropt/">petropt</a>. Alguns dos mesmos métodos são
+comparados com o <a href="https://github.com/mwburgoyne/pyResToolbox">pyResToolbox</a>, um pacote
+sob a GPL, e a carta de fundo a partir de uma carta de superfície com o
+<a href="https://github.com/shailesh2790/resx-engine">ResX</a>, cada um em uma execução à parte
+que instala o pacote. Ao contrário dos dados de referência, essas verificações não
+dependem de nada que não seja público, e qualquer pessoa pode executá-las:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>crosscheck<span class="w"> </span>pytest<span class="w"> </span>tests/crosscheck
 </code></pre></div>
 <p>A maioria concorda em oito dígitos ou mais. Onde dois pacotes não concordam, a razão é

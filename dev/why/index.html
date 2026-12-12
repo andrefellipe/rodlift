@@ -3281,12 +3281,14 @@ these projects:</p>
   keep in a package made for them than to bring into another.</li>
 </ul>
 <p>rodlift uses the other packages where it can, as a check. Its tests compare its numbers
-with those of fluids, neftpy and petropt, and with those of pyResToolbox in a job of
-its own; where two packages differ, the reason is written down
-(<a href="../verification/#public-cross-checks">Public cross-checks</a>). The rod pump and the
-pumping unit have no such check yet. The one method found that could be compared is
-the pump card from a measured surface card, which ResX also computes, and that
-comparison has not been made.</p>
+with those of fluids, neftpy and petropt, and with those of pyResToolbox and ResX in
+jobs of their own; where two packages differ, the reason is written down
+(<a href="../verification/#public-cross-checks">Public cross-checks</a>). For the rod pump, the one
+method found that could be compared is the pump card from a measured surface card,
+which ResX also computes. Given the same card, the two agree to ten digits once the
+value of g in ResX's speed of sound is taken out, and their mean loads differ by the
+pressures that rodlift puts on the rods. The rest of the rod pump and the pumping unit
+have no such check yet.</p>
 <h2 id="how-it-is-designed">How it is designed<a class="headerlink" href="#how-it-is-designed" title="Permanent link">&para;</a></h2>
 <p>Each choice has a cost, which is named with it.</p>
 <ul>

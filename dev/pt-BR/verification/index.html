@@ -2700,6 +2700,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#a-package-installed-from-its-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A package installed from its repository
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2964,6 +2975,17 @@
     <span class="md-ellipsis">
       
         A package under the GPL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-package-installed-from-its-repository" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A package installed from its repository
       
     </span>
   </a>
@@ -3543,7 +3565,8 @@ can run them:</p>
 <a href="https://pypi.org/project/petropt/">petropt</a> (MIT), in the versions of <code>uv.lock</code>: 1.3.1,
 0.2 and 1.0.1 when the checks were written. They are the work of other authors. These
 tests use only packages under a permissive licence; a package under the GPL is compared
-apart from them (<a href="#a-package-under-the-gpl">below</a>).</p>
+apart from them (<a href="#a-package-under-the-gpl">below</a>), and so is one that is not on PyPI
+(<a href="#a-package-installed-from-its-repository">further below</a>).</p>
 <table>
 <thead>
 <tr>
@@ -3788,8 +3811,86 @@ uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> <
 <p><a href="https://github.com/vkopey/PU">vkopey/PU</a> (GPL-3.0), models of sucker-rod pumping, was
 read as well. It is a set of scripts for Python 2, not a package that can be installed.
 Its simulation models the rod string with abstract automata and its other formulas are
-approximate peak loads: neither is a method of rodlift, and nothing is compared. The rod
-pump and the pumping unit have no public cross-check.</p>
+approximate peak loads: neither is a method of rodlift, and nothing is compared.</p>
+<h3 id="a-package-installed-from-its-repository">A package installed from its repository<a class="headerlink" href="#a-package-installed-from-its-repository" title="Permanent link">&para;</a></h3>
+<p><a href="https://github.com/shailesh2790/resx-engine">ResX</a> (Apache License 2.0), the work of
+another author, computes the pump card from a surface card with Gibbs' damped wave
+equation, solved by Fourier series section by section: the method of
+<code>diagnose(method="fourier")</code>. It is not on PyPI and it is not in <code>uv.lock</code>. A workflow
+of its own installs it from its repository, at the commit of
+<a href="https://github.com/andrefellipe/rodlift/blob/main/tests/crosscheck/requirements-resx.txt"><code>tests/crosscheck/requirements-resx.txt</code></a>,
+for the run, every week, and the other jobs skip the test. The commit was <code>e9ba470</code> of
+5 December 2026 when the check was written. To run it:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>tests/crosscheck/requirements-resx.txt
+uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>pytest<span class="w"> </span>tests/crosscheck/test_crosscheck_resx.py
+</code></pre></div>
+<p>The two are given the same surface card, computed by <code>simulate</code> at 8 strokes a minute
+for 1,300 m of rods: of 7/8 in, of 1 in over 3/4 in, and of 1 in, 7/8 in and 3/4 in.
+The rods are of ResX's steel (490 lb/ft³ and 30.5 × 10⁶ psi, with no couplings). The
+damping coefficient, the c of ρA(∂²u/∂t² + c ∂u/∂t) in both, is 0, 0.4 or 1 s⁻¹. rodlift
+keeps every harmonic of the load (<code>fourier_terms=None</code>), as ResX does.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>In rodlift</th>
+<th>Compared with</th>
+<th>Largest relative difference that the test accepts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pump card from a surface card, by Gibbs' wave equation in Fourier series, through a uniform or a tapered string: the position from its lowest point, over the stroke, and the load about its mean, over its range</td>
+<td><code>diagnose(method="fourier")</code>, with every harmonic of the position and with the default of 20</td>
+<td><code>rodpump.wave.surface_to_downhole</code></td>
+<td>10⁻⁹ in the position and 10⁻⁸ in the load, at ResX's speed of sound (below); 3.7 × 10⁻¹³ and 1.0 × 10⁻¹⁰ were the most in the test</td>
+</tr>
+<tr>
+<td>The same, with ResX's steel as it is written</td>
+<td><code>diagnose(method="fourier")</code></td>
+<td>The same</td>
+<td>2 × 10⁻⁷ and 2 × 10⁻⁶; 1.1 × 10⁻⁷ and 1.4 × 10⁻⁶ were the most</td>
+</tr>
+<tr>
+<td>The mean of the pump load</td>
+<td><code>diagnose(method="fourier")</code></td>
+<td>The same</td>
+<td>10⁻⁹ of the range of the load, from the difference of the pressures on the rods (below)</td>
+</tr>
+</tbody>
+</table>
+<p>The two packages differ in three things, each of which the test takes out or computes:</p>
+<ul>
+<li><strong>The speed of sound in the steel.</strong> ResX takes it as the square root of E g/ρ, with
+  g = 32.174 ft/s², and its weights and stiffnesses need no g. rodlift has the square
+  root of E/ρ in SI units, the same as with the standard 32.17405 ft/s²: its speed is
+  7.5 × 10⁻⁷ larger. With rodlift given a density larger by the ratio of the two values
+  of g, the cards agree to rounding.</li>
+<li><strong>The load.</strong> rodlift's pump load is the true load on the bottom rod: the pressure of
+  the liquid at the pump acts on its lower end, and the wellhead pressure on the
+  shoulder of the polished rod. ResX's is the weight of the rods in a liquid of one
+  specific gravity, with no pressure at the wellhead. Given the specific gravity of the
+  column between the two pressures that rodlift is given (0.898 for the rods of
+  7/8 in), the means differ by two forces of the pressures above the atmosphere: that
+  at the pump on the bottom rod, less that at the wellhead on the polished rod.
+  rodlift's is 4,078 N lower for the rods of 7/8 in, out of a range of 17,050 N at a
+  damping of 0.4 s⁻¹.</li>
+<li><strong>The position.</strong> rodlift's pump position is relative, with its lowest point at 0.
+  ResX's is the surface position less the stretch of each section under its mean
+  tension: its lowest point is 0.373 to 0.376 m below that of the surface for the rods
+  of 7/8 in, by the damping. The test compares the positions from their lowest points.</li>
+</ul>
+<p>Not compared:</p>
+<ul>
+<li><strong>Surface cards from pump cards.</strong> ResX sends a pump card that is drawn up the rod
+  string; rodlift's <code>simulate</code> computes the pump card from the pump and its fluid, and
+  has no such input.</li>
+<li><strong>The method of finite differences</strong>, rodlift's default for <code>diagnose</code>, which ResX
+  does not have. Its agreement with the Fourier method is a test of rodlift
+  (<code>tests/rodpump/test_diagnose.py</code>).</li>
+</ul>
+<p>The pump card from a surface card is the only method of the rod pump and of the pumping
+unit with a public cross-check.</p>
 <h2 id="constants-that-the-tests-hold">Constants that the tests hold<a class="headerlink" href="#constants-that-the-tests-hold" title="Permanent link">&para;</a></h2>
 <p>A test that runs a correlation does not always look at its numbers. To find out which
 numbers the tests look at, every constant of the fluid properties (<code>rodlift.pvt</code>) and of
