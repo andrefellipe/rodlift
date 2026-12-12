@@ -316,8 +316,8 @@ def annulus_friction_geometry(
     * **Eccentric**, the solution of [SnyderGoldstein1965]_ in bipolar coordinates as
       [BrillMukherjee1999]_ Eqs. 2.52 to 2.55 give it:
       ``F = 4 (1 − K)² (1 − K²) / (φ sinh⁴η₀)`` with
-      ``φ = (coth ηᵢ − coth η₀)² [1/(η₀ − ηᵢ) − 2 Σₙ 2n/(e^(2nηᵢ) − e^(2nη₀))]
-      + ¼ (1/sinh⁴η₀ − 1/sinh⁴ηᵢ)``,
+      ``φ = (coth ηᵢ − coth η₀)² [1/(η₀ − ηᵢ) − 2 Σₙ 2n/(e^(2nηᵢ) − e^(2nη₀))] +
+      ¼ (1/sinh⁴η₀ − 1/sinh⁴ηᵢ)``,
       ``cosh ηᵢ = [K(1 + e²) + (1 − e²)]/(2Ke)`` and
       ``cosh η₀ = [K(1 − e²) + (1 + e²)]/(2e)``. It falls as the string moves off the
       centre, to less than the 16 of a pipe for a string that lies on the wall.

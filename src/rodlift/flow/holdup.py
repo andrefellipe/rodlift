@@ -585,8 +585,8 @@ def minami_brill(state: FlowState) -> float:
         If the gas velocity number is below 1.85, the lowest of the data. With little
         gas in a slow flow the holdup comes much closer to 1 than the no-slip holdup
         does, which no run of the data shows, and a method that divides by the gas
-        fraction (:func:`rodlift.flow.correlations.dukler_minami`) then gives a
-        friction several times that of the liquid.
+        fraction (:func:`rodlift.flow.correlations.dukler.dukler_minami`) then gives
+        a friction several times that of the liquid.
     """
     return _evaluate(state, "minami_brill")
 

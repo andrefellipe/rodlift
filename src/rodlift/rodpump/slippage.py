@@ -14,33 +14,30 @@ averaged over the pumping cycle, in m³/s at pump conditions, to be set against
 taken in over ``RodPumpResult.effective_pump_stroke``; the numeric arguments may be
 arrays, broadcast together.
 
-Methods
--------
-``"patterson_2007"`` (default)
-    The Patterson equation [Patterson2007]_, Eq. 1, fitted to water tests in a test
-    well with 1.5, 1.75 and 2 in pumps, clearances 0.004-0.02 in and 0.6-16.6 strokes
-    per minute: ``q = 453 (1 + 0.14 N) D Δp C^1.52 / (μ L)`` in bbl/d with D, C, L in
-    inches, Δp in psi, μ in cP and N in strokes/min. It is the only empirical method
-    that includes the dynamic slippage caused by the plunger motion.
-``"patterson_2000"``
-    The same authors' earlier fit to field tests of 1.75 in pumps at 6.6 strokes per
-    minute [Patterson2000]_: ``q = 870 D Δp C^1.52 / (μ L)``.
-``"robinson_reekstin"``
-    Robinson's field data as fitted by Reekstin, with the constant halved for the
-    pumping cycle and multiplied by 2.5 for a fully eccentric plunger by Patterson &
-    Williams [Patterson1998]_ (their recommended equation, p. 187):
-    ``q = 7.0×10⁶ D^0.7 Δp C^3.3 / (μ L)``.
-``"laminar"``
-    Laminar flow through the thin annular gap, with no fitted constant: a pressure
-    term, ``π D_m C³ Δp (1 + 1.5 e²) / (96 μ L)`` with the mean diameter
-    ``D_m = D + C/2`` and the eccentricity ``e`` (0 concentric, 1 plunger touching the
-    barrel; Tao & Donovan [Tao1955]_), plus, when the stroke is given, the drag of the
-    barrel wall moving past the plunger at the mean upstroke speed ``U``,
-    ``π D_m C U / 4`` [Rowlan2012]_ [Chambliss2004]_. Both act only on the upstroke,
-    so the cycle average is half of that. With ``e = 0`` and no stroke it is the
-    classical concentric formula, ``1.006×10⁶ D Δp C³ / (μ L)`` in field units (Takacs
-    Eq. 4.85, from a pump manufacturer's 1978 catalogue); in Rowlan, McCoy & Lea's
-    form, ``q = 0.11655 S N D C + 83745 D C³ Δp / (μ L_ft)``.
+The ``method`` is one of four:
+
+- ``"patterson_2007"`` (default): the Patterson equation [Patterson2007]_, Eq. 1,
+  fitted to water tests in a test well with 1.5, 1.75 and 2 in pumps, clearances
+  0.004-0.02 in and 0.6-16.6 strokes per minute:
+  ``q = 453 (1 + 0.14 N) D Δp C^1.52 / (μ L)`` in bbl/d with D, C, L in inches, Δp in
+  psi, μ in cP and N in strokes/min. It is the only empirical method that includes the
+  dynamic slippage caused by the plunger motion.
+- ``"patterson_2000"``: the same authors' earlier fit to field tests of 1.75 in pumps
+  at 6.6 strokes per minute [Patterson2000]_: ``q = 870 D Δp C^1.52 / (μ L)``.
+- ``"robinson_reekstin"``: Robinson's field data as fitted by Reekstin, with the
+  constant halved for the pumping cycle and multiplied by 2.5 for a fully eccentric
+  plunger by Patterson & Williams [Patterson1998]_ (their recommended equation,
+  p. 187): ``q = 7.0×10⁶ D^0.7 Δp C^3.3 / (μ L)``.
+- ``"laminar"``: laminar flow through the thin annular gap, with no fitted constant: a
+  pressure term, ``π D_m C³ Δp (1 + 1.5 e²) / (96 μ L)`` with the mean diameter
+  ``D_m = D + C/2`` and the eccentricity ``e`` (0 concentric, 1 plunger touching the
+  barrel; Tao & Donovan [Tao1955]_), plus, when the stroke is given, the drag of the
+  barrel wall moving past the plunger at the mean upstroke speed ``U``,
+  ``π D_m C U / 4`` [Rowlan2012]_ [Chambliss2004]_. Both act only on the upstroke, so
+  the cycle average is half of that. With ``e = 0`` and no stroke it is the classical
+  concentric formula, ``1.006×10⁶ D Δp C³ / (μ L)`` in field units (Takacs Eq. 4.85,
+  from a pump manufacturer's 1978 catalogue); in Rowlan, McCoy & Lea's form,
+  ``q = 0.11655 S N D C + 83745 D C³ Δp / (μ L_ft)``.
 
 ``C`` is the diametral clearance (barrel inside diameter minus plunger outside
 diameter) and ``Δp`` the pressure difference across the plunger on the upstroke,
@@ -94,6 +91,7 @@ __all__ = ["SlippageMethod", "plunger_clearance", "plunger_slippage"]
 SlippageMethod: TypeAlias = Literal[
     "patterson_2007", "patterson_2000", "robinson_reekstin", "laminar"
 ]
+"""Methods available for the plunger slippage (see the module description)."""
 
 _BPD: Final = units.BBL_PER_DAY  # m³/s per bbl/d
 

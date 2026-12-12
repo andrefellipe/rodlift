@@ -345,6 +345,21 @@ All notable changes to this project are documented here. The format follows
   started* called it the gross plunger stroke). The least run of
   `simulate` without `cycles` is the first whole number of cycles that lasts more than
   15 s (3 cycles at 10 strokes/min), where the docstring said 15 s plus one cycle.
+- **The API reference shows the docstrings as they are written** (#310). A
+  cross-reference such as `` :func:`simulate` `` was shown as text, with its role in
+  front: each is now a link to the entry of its object, or code for an object of another
+  package. The methods of `rodlift.rodpump.slippage` were a table of
+  functions, a paragraph of `hasan_kabir` four rows of its exceptions, and a plus sign
+  of two formulas (Eq. 28 of `rodlift.rodpump.annulus`, the eccentric annulus of
+  `annulus_friction_geometry`) and the page of a reference of `guzhov` were lost to
+  lists that Markdown read into them: they now read as written. Nine public type
+  aliases (`CorrelationFunction`, `NodalStatus`, `OperatingPointStatus`,
+  `BubblePointMethod`, `Counterbalance`, `DiagnosticMethod`, `RodPumpStatus`,
+  `SlippageMethod`, `TraverseStatus`) and `rodlift.__version__` have an entry, the
+  package `rodlift.pvt` an overview page, and the link from *Verification status* to
+  *Getting started* reaches its section on the Portuguese site too. The build now fails
+  on a cross-reference or a directive left as text, a name of an `__all__` without an
+  entry, a missing anchor, and a citation without a reference, which it only printed.
 - **The pages say what the code does** (#308). In the table of the constants that the
   tests hold, on *Verification*, the subtotals of the fluid properties and of the flow
   correlations were not the sums of their rows: 504 and 316 constants of the fluid

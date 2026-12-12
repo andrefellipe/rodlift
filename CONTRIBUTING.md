@@ -138,7 +138,14 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       `__init__.py` and its `__all__`; give a new module a page of its own in
       `docs/api/` (a heading and the line `::: rodlift.package.module`), a line in the
       navigation of `mkdocs.yml`, and a row in the overview of its package where there
-      is one. A test holds all three.
+      is one. A test holds all three. A page shows only what has a docstring, so a
+      public constant or type alias has one on the line after it; the build fails when
+      a name of an `__all__` has no entry on a page. Name another object as Sphinx does,
+      as `` :func:`simulate` `` or `` :class:`~rodlift.pvt.BlackOil` ``: on the pages it
+      becomes a link to the entry of the object, or code for an object of another
+      package, and the build fails when a path of `rodlift` names nothing. Write a list
+      with `*` or `-`: Markdown also reads a line that begins with `+`, or with a number
+      and a full stop, as an item of a list.
 - [ ] **Record the verification.** Add or update the method's row in
       `docs/verification.md` (what it was checked against) and, if it has limits, in
       `docs/scope.md`.
