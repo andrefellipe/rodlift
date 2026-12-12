@@ -123,7 +123,15 @@ class DiagnosticResult(Result):
 
     @property
     def pump_stroke(self) -> float:
-        """Gross plunger stroke (relative to the tubing), m."""
+        """Travel of the plunger in the cycle, relative to the ground, m.
+
+        The range of ``pump_position``. :func:`diagnose` is not given the tubing, so this
+        is not the stroke relative to the pump barrel that ``RodPumpResult.pump_stroke``
+        is. With anchored tubing the two agree. With unanchored tubing the barrel moves
+        with the tubing, and they differ: in a well of 1,300 m with unanchored 2⅞-in.
+        tubing at 8 strokes/min, the plunger travels 2.04 m and its stroke in the barrel
+        is 1.95 m.
+        """
         return float(np.ptp(self.pump_position))
 
 

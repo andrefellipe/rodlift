@@ -114,6 +114,55 @@ def test_round_trip_with_the_predictive_model(
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("anchored", [True, False])
+def test_the_pump_stroke_of_a_diagnosis_is_the_travel_of_the_plunger(anchored: bool) -> None:
+    """Relative to the ground: with unanchored tubing, more than the stroke in the barrel.
+
+    The well of the docstring of ``DiagnosticResult.pump_stroke`` (#309).
+    """
+    rods = RodString(
+        (
+            RodSection(length=600.0, diameter=0.875 * IN),
+            RodSection(length=700.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
+    unit = PumpingUnit(
+        geometry="class_i", a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN,
+        i=96 * IN, strokes_per_minute=8.0,
+    )  # fmt: skip
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        simulated = simulate(
+            rods,
+            Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=anchored),
+            Pump(plunger_diameter=1.75 * IN, dead_space=0.5),
+            unit,
+            BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4),
+            intake_pressure=1.5e6,
+            wellhead_pressure=1.0e6,
+            pump_temperature=340.0,
+            surface_temperature=300.0,
+            damping_viscosity=0.01,
+        )
+    assert simulated.status == "ok"
+    diagnosed = diagnose(
+        rods,
+        simulated.surface_position,
+        simulated.surface_load,
+        strokes_per_minute=8.0,
+        discharge_pressure=simulated.discharge_pressure,
+    )
+    travel = float(np.ptp(simulated.pump_position))
+    assert diagnosed.pump_stroke == float(np.ptp(diagnosed.pump_position))
+    assert diagnosed.pump_stroke == pytest.approx(travel, abs=0.001)
+    if anchored:
+        assert simulated.pump_stroke == pytest.approx(travel, abs=1e-9)
+    else:
+        assert round(travel, 2) == 2.04
+        assert round(simulated.pump_stroke, 2) == 1.95
+
+
 def test_round_trip_converges_with_the_predictive_time_step() -> None:
     rods = rods_of(*WELLS["uniform"])
     errors = []

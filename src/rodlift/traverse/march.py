@@ -1352,8 +1352,24 @@ def pressure_traverse(
         whichever end the march starts at. Check ``status`` (or ``complete``): a
         traverse that stops early returns the part computed so far, next to ``start``.
 
+    Raises
+    ------
+    InvalidInputError
+        If the inputs cannot be used: ``liquid_rate`` and ``rates`` both given or
+        neither, a rate or a ``pressure`` that is not positive, an unknown ``method`` or
+        ``temperature_model``, a ``start`` other than ``"inlet"`` and ``"outlet"``,
+        ``segments`` fewer than the sections of the pipe, a ``tolerance`` or an
+        ``error_tolerance`` that is not positive (or ``error_tolerance`` below 1e-12), a
+        negative ``flanigan_rise``; neither the two temperatures nor
+        ``temperature_profile``, or both, or a profile that is not a function or returns
+        a temperature that is not positive.
+
     Warns
     -----
+    UnitsWarning
+        If ``pressure`` is outside 5 kPa to 1 GPa, or a temperature (the two given, or
+        the profile at the inlet and at the outlet) outside 200 to 700 K: a value in
+        other units than Pa and K.
     RodliftWarning
         When the traverse stops before the end of the pipe: the pressure would fall
         below atmospheric, the correlation cannot be evaluated, or the flow is at or
@@ -1369,7 +1385,10 @@ def pressure_traverse(
         a section with two-phase flow is at an inclination outside the range of the
         correlation (:func:`rodlift.flow.correlation_limits`): a method made for upward
         flow in wells in a descending or nearly level pipe, or a method made for
-        horizontal pipelines in a descending or steep one.
+        horizontal pipelines in a descending or steep one. And what the correlation
+        itself reports where the flow is beyond the charts or the data that it was
+        built from, as ``hagedorn_brown`` and ``yocum`` do in a slow flow: each distinct
+        warning once.
 
     Examples
     --------

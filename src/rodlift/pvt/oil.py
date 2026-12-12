@@ -371,7 +371,8 @@ def solution_gor(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive.
+        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, or if
+        ``method`` is unknown.
 
     Warns
     -----
@@ -524,7 +525,8 @@ def bubble_point_pressure(
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``gas_sg`` is not positive.
+        If ``temperature``, ``api`` or ``gas_sg`` is not positive, or if ``method`` is
+        unknown.
 
     Warns
     -----
@@ -662,7 +664,8 @@ def saturated_oil_fvf(
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``gas_sg`` is not positive.
+        If ``temperature``, ``api`` or ``gas_sg`` is not positive, or if ``method`` is
+        unknown.
 
     Warns
     -----
@@ -1193,7 +1196,8 @@ def oil_compressibility(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive.
+        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, or if
+        ``method`` is unknown.
 
     Warns
     -----
@@ -1891,7 +1895,8 @@ def dead_oil_viscosity(
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``pour_point`` is not positive.
+        If ``temperature``, ``api`` or ``pour_point`` is not positive, or if ``method`` is
+        unknown.
         If required inputs are missing, or the temperature is not above the pour point.
         For ``"astm_d341"``, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
         or if the hotter of the two points is not the less viscous.
@@ -2159,7 +2164,7 @@ def undersaturated_oil_viscosity(
     Raises
     ------
     InvalidInputError
-        If ``pressure`` or ``bubble_point`` is not positive.
+        If ``pressure`` or ``bubble_point`` is not positive, or if ``method`` is unknown.
 
     Warns
     -----

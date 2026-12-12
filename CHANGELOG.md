@@ -155,6 +155,14 @@ All notable changes to this project are documented here. The format follows
   the rates that a pump makes: in eight wells of 6 to 295 m³/d the discharge pressure
   moved by 0.12 % at most, the peak polished-rod load by 0.06 % and the rate by 0.05 %.
   Pass `roughness=1.83e-4` to keep the numbers of 0.7.0.
+- **A card without crank angles starts at the bottom of the stroke** (#309).
+  `torque_analysis`, and `optimum_counterbalance` with it, read a card built without
+  `crank_angle` at the angles 0, 2π/n, …, 2π(n − 1)/n, the usual sampling of a periodic
+  card, whose first point is the bottom of the stroke. They took 2π/n to 2π, the angles of
+  a simulated card, and so read such a card one step late: in a card of 60 points the peak
+  net torque was 19,352 N·m and the mean 3,801, where the card's own angles give 19,978
+  and 4,106. A result of `simulate` has its angles and is read as before. Give
+  `crank_angle` to keep the reading of 0.7.0.
 
 ### Removed
 
@@ -322,6 +330,21 @@ All notable changes to this project are documented here. The format follows
   longer takes the name of the module `oil`, and `rs` has its unit. The positions at which
   the valves of the pump open, which the page read from the card, are now described in
   words.
+- **The docstrings say what the functions raise and warn of** (#309). The *Raises* and
+  *Warns* sections of `liquid_holdup`, `pressure_gradient`, `pressure_traverse`,
+  `BlackOil.properties`, `torque_analysis`, `plunger_slippage`, `plunger_clearance`,
+  `tubing_outflow`, `operating_point`, `check_pumping_unit`, the `from_test` methods of
+  the inflow relationships, `radial_productivity_index` and the oil correlations of
+  `rodlift.pvt.oil` that take a `method` now name what they refuse and what they warn of:
+  the warning of `"minami_brill"` in a slow flow, the warnings of the correlation itself
+  in a traverse, the errors and unit warnings of the fluid model, an unknown method. A
+  test calls each of them with an input that is refused and one that warns, and looks
+  for the reason in the section. `DiagnosticResult.pump_stroke` is the travel of the
+  plunger relative to the ground, not its stroke in the barrel that
+  `RodPumpResult.pump_stroke` is; with unanchored tubing the two differ (*Getting
+  started* called it the gross plunger stroke). The least run of
+  `simulate` without `cycles` is the first whole number of cycles that lasts more than
+  15 s (3 cycles at 10 strokes/min), where the docstring said 15 s plus one cycle.
 - **The pages say what the code does** (#308). In the table of the constants that the
   tests hold, on *Verification*, the subtotals of the fluid properties and of the flow
   correlations were not the sums of their rows: 504 and 316 constants of the fluid

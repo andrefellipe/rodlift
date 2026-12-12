@@ -90,9 +90,13 @@ def test_torque_is_periodic_in_the_crank_angle(
 
 
 def _card(unit: PumpingUnit, coefficients: list[float], mean: float) -> RodPumpResult:
-    """A smooth synthetic surface card on the unit's own polished-rod motion."""
+    """A smooth synthetic surface card on the unit's own polished-rod motion.
+
+    Without ``crank_angle``, as a card built by hand: its points are taken in equal steps
+    from the bottom of the stroke.
+    """
     n = 360
-    theta = 2.0 * math.pi * np.arange(1, n + 1) / n
+    theta = 2.0 * math.pi * np.arange(n) / n
     position = np.array([unit.position(float(t)) for t in theta])
     load = np.full(n, mean)
     for k, (a, b) in enumerate(zip(coefficients[::2], coefficients[1::2], strict=True), start=1):
