@@ -3578,7 +3578,7 @@ names and says which values are NaN for each.</p>
     <span class="n">gas_separation_efficiency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
-    <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.000183</span><span class="p">,</span>
+    <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">COMMERCIAL_STEEL_ROUGHNESS</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
 </code></pre></div>
 
@@ -3798,11 +3798,17 @@ chooses its steps (see :func:<code>~rodlift.traverse.pressure_traverse</code>).<
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Absolute roughness of the flow conduit, m.</p>
+                <p>Absolute roughness of the tubing wall, m (default: commercial steel, 0.0457 mm,
+:data:<code>~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS</code>, as for any pipe).</p>
               </div>
             </td>
             <td>
-                  <code>0.000183</code>
+                  <code><a class="autorefs autorefs-internal" title="COMMERCIAL_STEEL_ROUGHNESS
+
+
+  
+      module-attribute
+   (rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS)" href="../traverse_geometry/#rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS">COMMERCIAL_STEEL_ROUGHNESS</a></code>
             </td>
           </tr>
       </tbody>
