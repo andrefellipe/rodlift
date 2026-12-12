@@ -1128,7 +1128,8 @@ class BlackOil:
         CorrelationDomainError
             If a correlation of the fluid has no finite value at a state: the dead-oil
             viscosity of Beggs & Robinson, written in °F, below 0 °F (255.37 K), for
-            example.
+            example. Vazquez & Beggs has none at any state for a ``separator`` at which
+            the gas gravity that it corrects to 100 psig is not positive.
 
         Warns
         -----
