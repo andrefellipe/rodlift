@@ -162,7 +162,7 @@ slow.speed_loading_percent       # % da velocidade crítica (cerca de 44)
 
 A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 11 bbl/d
+desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 11,7 bbl/d
 custariam 25 % mais ciclos e, com eles, mais desgaste das hastes, da bomba e do redutor
 (os 10 ciclos/min continuam disponíveis, dentro das capacidades, se a produção adicional
 compensar):

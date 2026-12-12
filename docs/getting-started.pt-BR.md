@@ -180,10 +180,10 @@ um aviso que indica o bloqueio de gás.
 
 `dead_space` é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
-posição, aqui 11,6 cm, e `min_valve_spacing` é a distância que resta. Com
+posição, aqui 11,76 cm, e `min_valve_spacing` é a distância que resta. Com
 `dead_space=0.05` o pistão alcançaria a válvula de pé: o `status` é `"pump_tagging"`
-(batida da bomba), a vazão não tem valor (NaN) e `min_valve_spacing` vale −0,040, o
-espaçamento entre as válvulas que falta à bomba (4,0 cm). `respaced_liquid_rate` é a
+(batida da bomba), a vazão não tem valor (NaN) e `min_valve_spacing` vale −0,0413, o
+espaçamento entre as válvulas que falta à bomba (4,13 cm). `respaced_liquid_rate` é a
 vazão da bomba com esse espaçamento a mais.
 
 Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
@@ -306,7 +306,7 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (67, 61)
+rods_check.loading_percent   # percentual da tensão admissível por seção, a de cima primeiro (67.8, 62.9)
 rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
 rods_check.ok                # True: dentro da tensão admissível, e sem seção em compressão
 

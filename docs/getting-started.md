@@ -177,10 +177,10 @@ zero and a warning that names the gas lock.
 
 `dead_space` is the distance between the valves with the polished rod at the bottom of
 its stroke and the rod string at rest. In operation the plunger travels below that
-position, here by 11.6 cm, and `min_valve_spacing` is the distance left. With
+position, here by 11.76 cm, and `min_valve_spacing` is the distance left. With
 `dead_space=0.05` the plunger would reach the standing valve: the `status` is
-`"pump_tagging"`, the rate has no value (NaN), and `min_valve_spacing` is −0.040, the
-valve spacing that the pump lacks (4.0 cm). `respaced_liquid_rate` is the rate of the pump
+`"pump_tagging"`, the rate has no value (NaN), and `min_valve_spacing` is −0.0413, the
+valve spacing that the pump lacks (4.13 cm). `respaced_liquid_rate` is the rate of the pump
 with that much more spacing.
 
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
@@ -299,7 +299,7 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent   # percent of the allowable stress per section, top first (67, 61)
+rods_check.loading_percent   # percent of the allowable stress per section, top first (67.8, 62.9)
 rods_check.in_compression    # (False, False): no section goes into effective compression
 rods_check.ok                # True: within the allowable stress, and no section in compression
 

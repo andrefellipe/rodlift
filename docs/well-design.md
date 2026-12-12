@@ -158,7 +158,7 @@ slow.speed_loading_percent       # % of the critical speed (about 44)
 
 The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-here takes the 2 in pump at 8 strokes/min: the last 11 bbl/d would cost 25 % more
+here takes the 2 in pump at 8 strokes/min: the last 11.7 bbl/d would cost 25 % more
 strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
 remains available, within the ratings, if the extra production is worth it):
 
