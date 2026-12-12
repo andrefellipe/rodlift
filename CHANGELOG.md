@@ -295,6 +295,16 @@ All notable changes to this project are documented here. The format follows
   `PseudoCritical[float]` or `PseudoCritical[FloatArray]`. The protocol
   `InflowPerformance` keeps one signature for `rate` and `pressure`, so that a curve of
   your own needs one, and *Scope and limitations* now says so.
+- **Vazquez & Beggs refuse a separator at which the gas has no gravity at 100 psig**
+  (#336). They correct the gravity of the gas to a separator at 100 psig by a factor
+  that is zero or less at a separator far below 114.7 psia and hot. At 5 kPa and 400 K,
+  for an oil of 30 °API, `solution_gor` gave -0.678 m³/m³ without a word, and a
+  `BlackOil` gave a bubble point and a volume factor that were NaN, with a
+  `RuntimeWarning` of NumPy. The four functions of the correlation that take a
+  `separator`, and a `BlackOil` that uses one of them, now raise
+  `CorrelationDomainError`, which names the separator, the oil and the factor, and a
+  traverse with such a fluid stops where it starts, with `out_of_correlation_domain`.
+  Where the factor is positive nothing changes.
 
 ### Documentation
 

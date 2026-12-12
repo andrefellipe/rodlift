@@ -168,7 +168,10 @@ class Separator:
 
     Used by the Vazquez-Beggs and Kartoatmodjo-Schmidt correlations to normalise the
     gas gravity to a 100 psig separator. The defaults (114.7 psia, 60 °F) make that
-    normalisation a no-op.
+    normalisation a no-op. Below 114.7 psia and above 0 °F the factor of Vazquez-Beggs
+    lowers the gas gravity, and a separator far below that pressure and hot takes it to
+    zero, as at 5.4 kPa and 400 K for an oil of 30 °API: its functions then raise
+    :class:`~rodlift.exceptions.CorrelationDomainError`.
 
     Attributes
     ----------
@@ -221,8 +224,27 @@ def _sep_field(sep: Separator) -> tuple[float, float]:
 
 
 def _gas_sg_100_vazquez(gas_sg: FloatOrArray, api: FloatOrArray, sep: Separator) -> FloatArray:
+    """The gas gravity of Vazquez & Beggs at a separator of 100 psig (114.7 psia).
+
+    The factor is below 1 for a separator below 114.7 psia and above 0 °F, or above
+    114.7 psia and below 0 °F, and zero or less for one far from both: the gas gravity
+    then has no meaning, and the solution GOR would be negative.
+    :class:`~rodlift.exceptions.CorrelationDomainError` there; an API gravity that is NaN
+    gives NaN.
+    """
     p_sep, t_sep = _sep_field(sep)
-    factor = 1.0 + 5.912e-5 * api * t_sep * np.log10(p_sep / 114.7)
+    factor = np.asarray(1.0 + 5.912e-5 * api * t_sep * np.log10(p_sep / 114.7))
+    if np.any(factor <= 0.0):  # False for NaN
+        worst = int(np.nanargmin(factor))
+        msg = (
+            f"Vazquez-Beggs has no value for a separator at {sep.pressure:.5g} Pa and "
+            f"{sep.temperature:.5g} K with an oil of "
+            f"{float(np.broadcast_to(api, factor.shape).flat[worst]):.5g} °API: the gas "
+            "gravity that it corrects to a separator at 100 psig is not positive (the "
+            f"factor 1 + 5.912e-5·API·T·log10(p/114.7), in °F and psia, is "
+            f"{float(factor.flat[worst]):.4g})"
+        )
+        raise CorrelationDomainError(msg)
     return np.asarray(gas_sg * factor, dtype=np.float64)
 
 
@@ -375,6 +397,10 @@ def solution_gor(
     InvalidInputError
         If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, or if
         ``method`` is unknown.
+    CorrelationDomainError
+        With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
+        separator at 100 psig is not positive, as at a ``separator`` far below
+        114.7 psia and hot.
 
     Warns
     -----
@@ -529,6 +555,10 @@ def bubble_point_pressure(
     InvalidInputError
         If ``temperature``, ``api`` or ``gas_sg`` is not positive, or if ``method`` is
         unknown.
+    CorrelationDomainError
+        With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
+        separator at 100 psig is not positive, as at a ``separator`` far below
+        114.7 psia and hot.
 
     Warns
     -----
@@ -668,6 +698,10 @@ def saturated_oil_fvf(
     InvalidInputError
         If ``temperature``, ``api`` or ``gas_sg`` is not positive, or if ``method`` is
         unknown.
+    CorrelationDomainError
+        With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
+        separator at 100 psig is not positive, as at a ``separator`` far below
+        114.7 psia and hot.
 
     Warns
     -----
@@ -1200,6 +1234,10 @@ def oil_compressibility(
     InvalidInputError
         If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, or if
         ``method`` is unknown.
+    CorrelationDomainError
+        With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
+        separator at 100 psig is not positive, as at a ``separator`` far below
+        114.7 psia and hot.
 
     Warns
     -----
