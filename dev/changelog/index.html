@@ -3418,6 +3418,12 @@
   <code>PseudoCritical[float]</code> or <code>PseudoCritical[FloatArray]</code>. The protocol
   <code>InflowPerformance</code> keeps one signature for <code>rate</code> and <code>pressure</code>, so that a curve of
   your own needs one, and <em>Scope and limitations</em> now says so.</li>
+<li><strong><code>liquid_surface_tension</code> takes a water fraction from 0 to 1</strong> (#337). It carried
+  its average of the oil and the water beyond them without a word: at 8 MPa, 350 K and
+  35 °API a water fraction of 1.5 gave 0.0752 N/m, more than the water's 0.0543, and
+  one of -0.5 gave -0.0085 N/m. A fraction outside 0 to 1, or one that is not a number,
+  is now refused with <code>InvalidInputError</code>, as <code>liquid_viscosity</code> refuses it. The
+  traverse does not change: the fractions that it computes are within 0 and 1.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
