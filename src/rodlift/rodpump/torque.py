@@ -40,13 +40,13 @@ from __future__ import annotations
 
 import math
 from dataclasses import KW_ONLY, dataclass
-from typing import Literal, TypeAlias, overload
+from typing import Generic, Literal, TypeAlias, overload
 
 import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_field
 from rodlift._results import Result, read_only
-from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
+from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
 from rodlift._validate import number_field, require_finite, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump.kinematics import PumpingUnit
@@ -153,11 +153,12 @@ renamed_field(AirCounterbalance, "pressure_top", "top_pressure", since="0.3.0", 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
-class TorqueComponents(Result):
+class TorqueComponents(Result, Generic[ValueT_co]):
     """Gearbox torque, N·m (positive: the reducer drives the crank).
 
     ``float`` fields at one crank angle; arrays of a common shape when
-    :func:`gearbox_torque` is given arrays of crank angles or loads.
+    :func:`gearbox_torque` is given arrays of crank angles or loads. To a type checker
+    the class is ``TorqueComponents[float]`` or ``TorqueComponents[FloatArray]``.
 
     Attributes
     ----------
@@ -172,10 +173,10 @@ class TorqueComponents(Result):
     """
 
     _: KW_ONLY
-    rod: FloatOrArray
-    counterbalance: FloatOrArray
-    articulating: FloatOrArray
-    net: FloatOrArray
+    rod: ValueT_co
+    counterbalance: ValueT_co
+    articulating: ValueT_co
+    net: ValueT_co
 
     def __post_init__(self) -> None:
         read_only(self)
@@ -212,6 +213,26 @@ def _counterbalance_torque(
     return -sign * counterbalance.max_moment * sin
 
 
+@overload
+def gearbox_torque(
+    unit: PumpingUnit,
+    counterbalance: Counterbalance,
+    theta: float,
+    load: float,
+    *,
+    structural_unbalance: float = ...,
+    beam_inertia: float = ...,
+) -> TorqueComponents[float]: ...
+@overload
+def gearbox_torque(
+    unit: PumpingUnit,
+    counterbalance: Counterbalance,
+    theta: ArrayLike,
+    load: ArrayLike,
+    *,
+    structural_unbalance: float = ...,
+    beam_inertia: float = ...,
+) -> TorqueComponents[FloatArray]: ...
 def gearbox_torque(
     unit: PumpingUnit,
     counterbalance: Counterbalance,

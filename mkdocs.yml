@@ -176,6 +176,7 @@ nav:
       - Inflow performance: api/inflow.md
       - Nodal analysis: api/nodal.md
       - Units: api/units.md
+      - Type aliases: api/typing.md
       - Warnings and errors: api/exceptions.md
   - Validation: validation.md
   - Verification status: verification.md

@@ -16,13 +16,23 @@ import numpy as np
 import pytest
 
 import rodlift
+import rodlift._typing
+import rodlift.typing
 from rodlift import units
-from rodlift._typing import ArrayLike, FloatArray, FloatOrArray
+from rodlift._typing import ArrayLike
 from rodlift.inflow import InflowPerformance, VogelIPR
 from rodlift.pvt import BlackOil, FluidProperties
-from rodlift.pvt.gas import z_factor
+from rodlift.pvt.gas import PseudoCritical, pseudo_critical_properties, z_factor
 from rodlift.pvt.oil import solution_gor
-from rodlift.rodpump import SurfaceMotion, goodman_allowable_stress
+from rodlift.rodpump import (
+    CrankCounterbalance,
+    PumpingUnit,
+    SurfaceMotion,
+    TorqueComponents,
+    gearbox_torque,
+    goodman_allowable_stress,
+)
+from rodlift.typing import FloatArray, FloatOrArray
 
 ARRAY = np.array([2.0e6, 8.0e6])
 FLUID = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
@@ -95,8 +105,57 @@ def test_fluid_properties_are_floats_or_arrays() -> None:
     assert FluidProperties[float] is not FluidProperties  # generic at run time as well
 
 
+def test_records_of_floats_or_arrays() -> None:
+    """A record that the issue (#290) found holding a float or an array to a type checker."""
+    critical = assert_type(pseudo_critical_properties(0.7), PseudoCritical[float])
+    temperature: float = critical.temperature  # the line of the issue
+    assert isinstance(temperature, float)
+    assert isinstance(assert_type(critical.pressure, float), float)
+    gases = assert_type(pseudo_critical_properties([0.7, 0.8]), PseudoCritical[FloatArray])
+    assert isinstance(assert_type(gases.temperature, FloatArray), np.ndarray)
+    mixed = assert_type(
+        pseudo_critical_properties(0.7, np.array([0.0, 0.05])), PseudoCritical[FloatArray]
+    )
+    assert mixed.pressure.shape == (2,)
+    unit = PumpingUnit(
+        geometry="class_i", a=2.82, c=2.44, p=2.9, r=0.94, k=3.84, i=2.44, strokes_per_minute=8.0
+    )
+    weights = CrankCounterbalance(max_moment=1.0e4)
+    one = assert_type(gearbox_torque(unit, weights, 1.0, 3.0e4), TorqueComponents[float])
+    assert isinstance(assert_type(one.net, float), float)
+    angles = np.array([0.5, 1.0])
+    many = assert_type(gearbox_torque(unit, weights, angles, 3.0e4), TorqueComponents[FloatArray])
+    assert isinstance(assert_type(many.net, FloatArray), np.ndarray)
+    assert PseudoCritical[float] is not PseudoCritical  # generic at run time as well
+    assert TorqueComponents[float] is not TorqueComponents
+
+
+def test_the_aliases_are_public() -> None:
+    """``rodlift.typing`` holds the aliases that the package itself uses."""
+    assert rodlift.typing.FloatArray is rodlift._typing.FloatArray
+    assert rodlift.typing.FloatOrArray is rodlift._typing.FloatOrArray
+    assert rodlift.typing.__all__ == ["FloatArray", "FloatOrArray"]
+
+
+def _holds_a_float_or_an_array(function: Any, returned: str) -> bool:
+    """Whether the class that ``function`` returns has a field of a float or an array.
+
+    A field that is a ``FloatOrArray`` or the type variable of a generic record. The
+    annotations of a named tuple are forward references, those of a dataclass strings.
+    """
+    record = function.__globals__.get(returned)
+    if not inspect.isclass(record):
+        return False
+    annotations: dict[str, Any] = {}
+    for base in reversed(record.__mro__):
+        annotations.update(getattr(base, "__annotations__", {}))
+    held = (getattr(a, "__forward_arg__", a) for a in annotations.values())
+    return any(a in {"FloatOrArray", "ValueT_co"} for a in held)
+
+
 def _vectorised() -> list[tuple[str, Any]]:
-    """Every public function and method that returns a float or an array."""
+    """Every public function and method that returns a float or an array, or a record of
+    them (as ``FluidProperties``)."""
     found: dict[str, Any] = {}
     for info in pkgutil.walk_packages(rodlift.__path__, "rodlift."):
         if any(part.startswith("_") for part in info.name.split(".")):
@@ -115,7 +174,10 @@ def _vectorised() -> list[tuple[str, Any]]:
                 function = inspect.unwrap(candidate) if callable(candidate) else None
                 if not inspect.isfunction(function):
                     continue
-                if function.__annotations__.get("return") == "FloatOrArray":
+                returned = function.__annotations__.get("return")
+                if returned == "FloatOrArray" or (
+                    isinstance(returned, str) and _holds_a_float_or_an_array(function, returned)
+                ):
                     found[f"{function.__module__}.{label}"] = function
     return sorted(found.items())
 
@@ -130,6 +192,10 @@ def test_the_functions_were_found() -> None:
     assert "rodlift.pvt.gas.z_factor" in names
     assert "rodlift.inflow.VogelIPR.rate" in names
     assert "rodlift.rodpump.kinematics.PumpingUnit.position" in names
+    # Records of floats or of arrays.
+    assert "rodlift.pvt.black_oil.BlackOil.properties" in names
+    assert "rodlift.pvt.gas.pseudo_critical_properties" in names
+    assert "rodlift.rodpump.torque.gearbox_torque" in names
 
 
 @pytest.mark.parametrize(("name", "function"), VECTORISED, ids=[n for n, _ in VECTORISED])
@@ -137,8 +203,12 @@ def test_every_vectorised_function_has_the_overloads(name: str, function: Any) -
     """Numbers give a float; the arguments of the function itself give an array."""
     numbers, arrays = typing.get_overloads(function)
     own = inspect.signature(function).parameters
-    assert numbers.__annotations__["return"] == "float"
-    assert arrays.__annotations__["return"] == "FloatArray"
+    returned = function.__annotations__["return"]
+    of = (
+        "{}" if returned == "FloatOrArray" else returned + "[{}]"
+    )  # a record: of floats, or of arrays
+    assert numbers.__annotations__["return"] == of.format("float")
+    assert arrays.__annotations__["return"] == of.format("FloatArray")
     of_numbers = inspect.signature(numbers).parameters
     of_arrays = inspect.signature(arrays).parameters
     assert list(of_numbers) == list(of_arrays) == list(own)

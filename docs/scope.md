@@ -869,10 +869,15 @@ each one has been checked.
   passes `mypy --strict`: a function that takes a number or an array returns a `float`
   for numbers and an array for an array, for the type checker as at run time, and
   `fluid.properties(p, t)` is a `FluidProperties[float]` or a
-  `FluidProperties[FloatArray]`. A type checker takes a value that it does not know to
-  be a number for an array: annotate as `float` what is one. A class of your own that
-  overrides `BlackOil.properties` needs the same two overloads, or a
-  `# type: ignore[override]`.
+  `FluidProperties[FloatArray]`, as `pseudo_critical_properties` and `gearbox_torque`
+  return a `PseudoCritical` and a `TorqueComponents` of floats or of arrays. A type
+  checker takes a value that it does not know to be a number for an array: annotate as
+  `float` what is one. A class of your own that overrides `BlackOil.properties` needs
+  the same two overloads, or a `# type: ignore[override]`. The protocol
+  `InflowPerformance` is the exception: it has one signature, so that a curve of your
+  own needs one, and a function that takes any curve gets a `FloatOrArray` from its
+  `rate` and `pressure`. `FloatArray` and `FloatOrArray` are in `rodlift.typing`, for
+  the annotations of your own code.
 - **A well as one object.** `simulate` and `rod_pump_operating_point` take the rods, the
   tubing, the pump, the motion and the fluid one by one, or a `RodPumpSystem` that holds
   the five. The numerical choices (points of a cycle, number of cycles, damping factor,

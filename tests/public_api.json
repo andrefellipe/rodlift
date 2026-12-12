@@ -1341,8 +1341,8 @@
   "AIR_MOLAR_MASS": "float",
   "PseudoCritical": {
    "init": [
-    "pressure:POSITIONAL_OR_KEYWORD:FloatOrArray",
-    "temperature:POSITIONAL_OR_KEYWORD:FloatOrArray"
+    "pressure:POSITIONAL_OR_KEYWORD:ValueT_co",
+    "temperature:POSITIONAL_OR_KEYWORD:ValueT_co"
    ],
    "members": {
     "count": [
@@ -2073,16 +2073,16 @@
   },
   "TorqueComponents": {
    "fields": [
-    "rod:FloatOrArray",
-    "counterbalance:FloatOrArray",
-    "articulating:FloatOrArray",
-    "net:FloatOrArray"
+    "rod:ValueT_co",
+    "counterbalance:ValueT_co",
+    "articulating:ValueT_co",
+    "net:ValueT_co"
    ],
    "init": [
-    "rod:KEYWORD_ONLY:FloatOrArray",
-    "counterbalance:KEYWORD_ONLY:FloatOrArray",
-    "articulating:KEYWORD_ONLY:FloatOrArray",
-    "net:KEYWORD_ONLY:FloatOrArray"
+    "rod:KEYWORD_ONLY:ValueT_co",
+    "counterbalance:KEYWORD_ONLY:ValueT_co",
+    "articulating:KEYWORD_ONLY:ValueT_co",
+    "net:KEYWORD_ONLY:ValueT_co"
    ],
    "members": {
     "to_dict": [
@@ -3163,16 +3163,16 @@
   },
   "TorqueComponents": {
    "fields": [
-    "rod:FloatOrArray",
-    "counterbalance:FloatOrArray",
-    "articulating:FloatOrArray",
-    "net:FloatOrArray"
+    "rod:ValueT_co",
+    "counterbalance:ValueT_co",
+    "articulating:ValueT_co",
+    "net:ValueT_co"
    ],
    "init": [
-    "rod:KEYWORD_ONLY:FloatOrArray",
-    "counterbalance:KEYWORD_ONLY:FloatOrArray",
-    "articulating:KEYWORD_ONLY:FloatOrArray",
-    "net:KEYWORD_ONLY:FloatOrArray"
+    "rod:KEYWORD_ONLY:ValueT_co",
+    "counterbalance:KEYWORD_ONLY:ValueT_co",
+    "articulating:KEYWORD_ONLY:ValueT_co",
+    "net:KEYWORD_ONLY:ValueT_co"
    ],
    "members": {
     "to_dict": [
@@ -3677,6 +3677,15 @@
    "wellhead_pressure:KEYWORD_ONLY:float | None=None",
    "-> float"
   ]
+ },
+ "rodlift.typing": {
+  "FloatArray": "array of float64",
+  "FloatOrArray": {
+   "union": [
+    "array of float64",
+    "float"
+   ]
+  }
  },
  "rodlift.units": {
   "BBL": "float",
