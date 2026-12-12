@@ -2568,6 +2568,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/typing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Type aliases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/exceptions/" class="md-nav__link">
         
   
@@ -3804,10 +3832,15 @@ reta.</p>
   <code>mypy --strict</code>: uma função que recebe um número ou um array devolve um <code>float</code> para
   números e um array para um array, tanto para o verificador de tipos quanto na
   execução, e <code>fluid.properties(p, t)</code> é um <code>FluidProperties[float]</code> ou um
-  <code>FluidProperties[FloatArray]</code>. Um verificador de tipos toma por array um valor que ele
-  não sabe ser um número: anote como <code>float</code> o que é um. Uma classe sua que sobrescreve
+  <code>FluidProperties[FloatArray]</code>, assim como <code>pseudo_critical_properties</code> e
+  <code>gearbox_torque</code> devolvem um <code>PseudoCritical</code> e um <code>TorqueComponents</code> de floats ou de
+  arrays. Um verificador de tipos toma por array um valor que ele não sabe ser um
+  número: anote como <code>float</code> o que é um. Uma classe sua que sobrescreve
   <code>BlackOil.properties</code> precisa das mesmas duas sobrecargas, ou de um
-  <code># type: ignore[override]</code>.</li>
+  <code># type: ignore[override]</code>. O protocolo <code>InflowPerformance</code> é a exceção: ele tem uma
+  só assinatura, para que uma curva sua precise de uma só, e uma função que recebe
+  qualquer curva obtém um <code>FloatOrArray</code> de seus <code>rate</code> e <code>pressure</code>. <code>FloatArray</code> e
+  <code>FloatOrArray</code> estão em <code>rodlift.typing</code>, para as anotações do seu próprio código.</li>
 <li><strong>Um poço como um só objeto.</strong> <code>simulate</code> e <code>rod_pump_operating_point</code> recebem as
   hastes, a coluna de produção, a bomba, o movimento e o fluido um a um, ou um
   <code>RodPumpSystem</code> que contém os cinco. As escolhas numéricas (pontos por ciclo, número

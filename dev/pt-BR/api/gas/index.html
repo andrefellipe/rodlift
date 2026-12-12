@@ -2567,6 +2567,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../typing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Type aliases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../exceptions/" class="md-nav__link">
         
   
@@ -3121,11 +3149,14 @@
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.NamedTuple">NamedTuple</span></code></p>
+              Bases: <code><span title="typing.NamedTuple">NamedTuple</span></code>, <code><span title="typing.Generic">Generic</span>[<span title="rodlift._typing.ValueT_co">ValueT_co</span>]</code></p>
 
 
 
         <p>Pseudo-critical pressure (Pa) and temperature (K) of a gas mixture.</p>
+<p>Both are a <code>float</code> for one gas and arrays for an array of gases: to a type checker
+the class is <code>PseudoCritical[float]</code> or <code>PseudoCritical[FloatArray]</code>, as
+:func:<code>pseudo_critical_properties</code> is given numbers or arrays.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -3141,7 +3172,7 @@
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.gas.PseudoCritical.pressure">pressure</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3152,7 +3183,7 @@
           <tr class="doc-section-item">
             <td><code><span title="rodlift.pvt.gas.PseudoCritical.temperature">temperature</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3206,6 +3237,20 @@
 
 
 <a href="#rodlift.pvt.gas.pseudo_critical_properties" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">pseudo_critical_properties</span><span class="p">(</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">y_n2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_co2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_h2s</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PseudoCritical</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">pseudo_critical_properties</span><span class="p">(</span>
+    <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">y_n2</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_co2</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">y_h2s</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PseudoCritical</span><span class="p">[</span><span class="n">FloatArray</span><span class="p">]</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">pseudo_critical_properties</span><span class="p">(</span>
     <span class="n">gas_sg</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
     <span class="n">y_n2</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>

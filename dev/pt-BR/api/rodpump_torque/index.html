@@ -2584,6 +2584,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../typing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Type aliases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../exceptions/" class="md-nav__link">
         
   
@@ -3417,22 +3445,23 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
 <a href="#rodlift.rodpump.torque.TorqueComponents" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">TorqueComponents</span><span class="p">(</span>
     <span class="o">*</span><span class="p">,</span>
-    <span class="n">rod</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">counterbalance</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">articulating</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
-    <span class="n">net</span><span class="p">:</span> <span class="n">FloatOrArray</span><span class="p">,</span>
+    <span class="n">rod</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">counterbalance</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">articulating</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
+    <span class="n">net</span><span class="p">:</span> <span class="n">ValueT_co</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="rodlift._results.Result">Result</span></code></p>
+              Bases: <code><span title="rodlift._results.Result">Result</span></code>, <code><span title="typing.Generic">Generic</span>[<span title="rodlift._typing.ValueT_co">ValueT_co</span>]</code></p>
 
 
 
         <p>Gearbox torque, N·m (positive: the reducer drives the crank).</p>
 <p><code>float</code> fields at one crank angle; arrays of a common shape when
-:func:<code>gearbox_torque</code> is given arrays of crank angles or loads.</p>
+:func:<code>gearbox_torque</code> is given arrays of crank angles or loads. To a type checker
+the class is <code>TorqueComponents[float]</code> or <code>TorqueComponents[FloatArray]</code>.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -3448,7 +3477,7 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.rodpump.torque.TorqueComponents.rod">rod</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3459,7 +3488,7 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.rodpump.torque.TorqueComponents.counterbalance">counterbalance</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3470,7 +3499,7 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.rodpump.torque.TorqueComponents.articulating">articulating</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3481,7 +3510,7 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
           <tr class="doc-section-item">
             <td><code><span title="rodlift.rodpump.torque.TorqueComponents.net">net</span></code></td>
             <td>
-                  <code><span title="rodlift._typing.FloatOrArray">FloatOrArray</span></code>
+                  <code><span title="rodlift._typing.ValueT_co">ValueT_co</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3659,6 +3688,26 @@ cylinder balances at that position (positive when it opposes the rod load).</p>
 
 
 <a href="#rodlift.rodpump.torque.gearbox_torque" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">gearbox_torque</span><span class="p">(</span>
+    <span class="n">unit</span><span class="p">:</span> <span class="n">PumpingUnit</span><span class="p">,</span>
+    <span class="n">counterbalance</span><span class="p">:</span> <span class="n">Counterbalance</span><span class="p">,</span>
+    <span class="n">theta</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">load</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">structural_unbalance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">beam_inertia</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TorqueComponents</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">gearbox_torque</span><span class="p">(</span>
+    <span class="n">unit</span><span class="p">:</span> <span class="n">PumpingUnit</span><span class="p">,</span>
+    <span class="n">counterbalance</span><span class="p">:</span> <span class="n">Counterbalance</span><span class="p">,</span>
+    <span class="n">theta</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="n">load</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">structural_unbalance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+    <span class="n">beam_inertia</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TorqueComponents</span><span class="p">[</span><span class="n">FloatArray</span><span class="p">]</span>
+</code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">gearbox_torque</span><span class="p">(</span>
     <span class="n">unit</span><span class="p">:</span> <span class="n">PumpingUnit</span><span class="p">,</span>
     <span class="n">counterbalance</span><span class="p">:</span> <span class="n">Counterbalance</span><span class="p">,</span>
