@@ -3305,6 +3305,12 @@
   added. The docstrings of <code>RodPumpResult</code>, <em>Verification</em> and the theory of the rod pump
   now say so, and the tests hold that bound in wells of 500 to 2,500 m at up to 20
   strokes/min, and one of the five wells.</li>
+<li><strong>Two flow regimes or patterns have no order</strong> (#312). Since 0.6.0, <code>&lt;</code>, <code>sorted</code> and
+  <code>max</code> of two members of <code>FlowRegime</code> or <code>FlowPattern</code> raise <code>TypeError</code>, where in 0.5.0
+  they compared the numbers, and neither a warning nor the changelog said so. The
+  changelog of 0.6.0 now says it beside <code>str()</code>, <code>format()</code> and <code>json</code>, with the
+  replacement, <code>key=list(FlowRegime).index</code>, and the docstrings of the two classes say
+  that their members have no order.</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3791,8 +3797,9 @@ for 0.5.0 runs on with other numbers until it is checked:</p>
   result. <code>rod_pump_operating_point</code> refuses an inflow curve whose water cut is not the
   fluid's. A <code>FlowState</code> refuses NaN for an optional field, which is now <code>None</code>.</li>
 <li><strong>Enumerations.</strong> <code>FlowRegime</code> and <code>FlowPattern</code> have names for values (<code>"slug"</code>), not
-  numbers: <code>str()</code>, <code>format()</code> and <code>json</code> of a member change, and the numbers still
-  work with a <code>DeprecationWarning</code>.</li>
+  numbers: <code>str()</code>, <code>format()</code> and <code>json</code> of a member change, two members have no order
+  (<code>&lt;</code>, <code>sorted</code> and <code>max</code> of them raise <code>TypeError</code>), and the other uses of the numbers
+  still work with a <code>DeprecationWarning</code>.</li>
 <li><strong>Warnings.</strong> Every warning points at the line of your code that called rodlift, and
   the text of the deprecation warnings changed. <code>operating_point</code> and
   <code>rod_pump_operating_point</code> keep what the trial points said in <code>diagnostics</code> and warn
@@ -3981,8 +3988,11 @@ for 0.5.0 runs on with other numbers until it is checked:</p>
   <code>FlowPattern</code> are no longer integers: <code>FlowRegime.SLUG.value</code> is <code>"slug"</code>, and
   <code>FlowRegime("slug")</code> gives the member. <code>str()</code> and <code>format()</code> of a member now give
   <code>FlowRegime.SLUG</code> where they gave <code>3</code>, and <code>json</code> no longer writes a member as a
-  number: write its <code>value</code>. The numbers still work where a warning can say so (see
-  <em>Deprecated</em>).</p>
+  number: write its <code>value</code>. Two members have no order: <code>FlowRegime.LIQUID &lt;
+  FlowRegime.SLUG</code>, and <code>sorted</code> or <code>max</code> of members, raise <code>TypeError</code>, where they
+  compared the numbers, with no warning first. To sort them in the order of the class,
+  give <code>key=list(FlowRegime).index</code>. (This sentence was added after the release, #312.)
+  The numbers still work where a warning can say so (see <em>Deprecated</em>).</p>
 </li>
 <li>
 <p><strong><code>CONVENTIONAL_UNIT_AVERAGE</code> has the names of the fields of <code>SurfaceMotion</code></strong> (#85), so

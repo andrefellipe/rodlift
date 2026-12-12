@@ -3329,6 +3329,18 @@ a positive friction term always opposes the flow.</p>
 
 
         <p>Flow regime reported by a correlation.</p>
+<p>The members have no order: the order in which the class lists them means nothing to
+rely on, and <code>&lt;</code>, <code>sorted</code> and <code>max</code> of two members raise <code>TypeError</code>. Up to
+0.5.0, when the members were integers, they compared by number. To sort them in the
+order of the class, give its index as the key:</p>
+<blockquote>
+<blockquote>
+<blockquote>
+<p>sorted([FlowRegime.SLUG, FlowRegime.LIQUID], key=list(FlowRegime).index)
+[&lt;FlowRegime.LIQUID: 'liquid'&gt;, &lt;FlowRegime.SLUG: 'slug'&gt;]</p>
+</blockquote>
+</blockquote>
+</blockquote>
 
 
 

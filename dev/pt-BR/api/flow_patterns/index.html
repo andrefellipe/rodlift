@@ -3069,6 +3069,18 @@ laws); <code>rough_wall=True</code> uses Colebrook with the pipe roughness inste
 
 
         <p>Flow pattern predicted by the mechanistic map.</p>
+<p>The members have no order: the order in which the class lists them means nothing to
+rely on, and <code>&lt;</code>, <code>sorted</code> and <code>max</code> of two members raise <code>TypeError</code>. Up to
+0.5.0, when the members were integers, they compared by number. To sort them in the
+order of the class, give its index as the key:</p>
+<blockquote>
+<blockquote>
+<blockquote>
+<p>sorted([FlowPattern.SLUG, FlowPattern.ANNULAR], key=list(FlowPattern).index)
+[&lt;FlowPattern.ANNULAR: 'annular'&gt;, &lt;FlowPattern.SLUG: 'slug'&gt;]</p>
+</blockquote>
+</blockquote>
+</blockquote>
 
 
 
