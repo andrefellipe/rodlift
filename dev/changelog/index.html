@@ -3222,6 +3222,14 @@
   the rates that a pump makes: in eight wells of 6 to 295 m³/d the discharge pressure
   moved by 0.12 % at most, the peak polished-rod load by 0.06 % and the rate by 0.05 %.
   Pass <code>roughness=1.83e-4</code> to keep the numbers of 0.7.0.</li>
+<li><strong>A card without crank angles starts at the bottom of the stroke</strong> (#309).
+  <code>torque_analysis</code>, and <code>optimum_counterbalance</code> with it, read a card built without
+  <code>crank_angle</code> at the angles 0, 2π/n, …, 2π(n − 1)/n, the usual sampling of a periodic
+  card, whose first point is the bottom of the stroke. They took 2π/n to 2π, the angles of
+  a simulated card, and so read such a card one step late: in a card of 60 points the peak
+  net torque was 19,352 N·m and the mean 3,801, where the card's own angles give 19,978
+  and 4,106. A result of <code>simulate</code> has its angles and is read as before. Give
+  <code>crank_angle</code> to keep the reading of 0.7.0.</li>
 </ul>
 <h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3389,6 +3397,21 @@
   longer takes the name of the module <code>oil</code>, and <code>rs</code> has its unit. The positions at which
   the valves of the pump open, which the page read from the card, are now described in
   words.</li>
+<li><strong>The docstrings say what the functions raise and warn of</strong> (#309). The <em>Raises</em> and
+  <em>Warns</em> sections of <code>liquid_holdup</code>, <code>pressure_gradient</code>, <code>pressure_traverse</code>,
+  <code>BlackOil.properties</code>, <code>torque_analysis</code>, <code>plunger_slippage</code>, <code>plunger_clearance</code>,
+  <code>tubing_outflow</code>, <code>operating_point</code>, <code>check_pumping_unit</code>, the <code>from_test</code> methods of
+  the inflow relationships, <code>radial_productivity_index</code> and the oil correlations of
+  <code>rodlift.pvt.oil</code> that take a <code>method</code> now name what they refuse and what they warn of:
+  the warning of <code>"minami_brill"</code> in a slow flow, the warnings of the correlation itself
+  in a traverse, the errors and unit warnings of the fluid model, an unknown method. A
+  test calls each of them with an input that is refused and one that warns, and looks
+  for the reason in the section. <code>DiagnosticResult.pump_stroke</code> is the travel of the
+  plunger relative to the ground, not its stroke in the barrel that
+  <code>RodPumpResult.pump_stroke</code> is; with unanchored tubing the two differ (<em>Getting
+  started</em> called it the gross plunger stroke). The least run of
+  <code>simulate</code> without <code>cycles</code> is the first whole number of cycles that lasts more than
+  15 s (3 cycles at 10 strokes/min), where the docstring said 15 s plus one cycle.</li>
 <li><strong>The pages say what the code does</strong> (#308). In the table of the constants that the
   tests hold, on <em>Verification</em>, the subtotals of the fluid properties and of the flow
   correlations were not the sums of their rows: 504 and 316 constants of the fluid

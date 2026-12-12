@@ -3211,6 +3211,35 @@ when any argument is an array, broadcast together).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the plunger diameter or length, the viscosity or the clearance is not
+positive and finite, or the pressure difference, the speed or the stroke is
+negative; if the clearance is not smaller than the plunger diameter; if the
+method is unknown; if <code>eccentricity</code> is outside 0 to 1, or is not 0 with a
+method other than <code>"laminar"</code>; if <code>stroke_length</code> is given to a method other
+than <code>"laminar"</code>; if <code>"patterson_2007"</code> is not given <code>strokes_per_minute</code>,
+or <code>"laminar"</code> only one of <code>stroke_length</code> and <code>strokes_per_minute</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Warns:</span></p>
     <table>
       <thead>
@@ -3484,6 +3513,32 @@ without wasting production: <code>plunger_clearance(0.05 * displacement, ...)</c
               <div class="doc-md-description">
                 <p>Diametral clearance (barrel inside diameter minus plunger outside diameter), m
 (an array when any argument is an array, broadcast together).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>For the inputs that :func:<code>plunger_slippage</code> refuses; if <code>slippage</code> is not
+positive and finite, or the pressure difference is not positive (except with
+<code>"laminar"</code> and a <code>stroke_length</code>); or if the slippage cannot be reached
+with a clearance below half the plunger diameter.</p>
               </div>
             </td>
           </tr>

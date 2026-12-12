@@ -4202,6 +4202,36 @@ traverse that stops early returns the part computed so far, next to <code>start<
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the inputs cannot be used: <code>liquid_rate</code> and <code>rates</code> both given or
+neither, a rate or a <code>pressure</code> that is not positive, an unknown <code>method</code> or
+<code>temperature_model</code>, a <code>start</code> other than <code>"inlet"</code> and <code>"outlet"</code>,
+<code>segments</code> fewer than the sections of the pipe, a <code>tolerance</code> or an
+<code>error_tolerance</code> that is not positive (or <code>error_tolerance</code> below 1e-12), a
+negative <code>flanigan_rise</code>; neither the two temperatures nor
+<code>temperature_profile</code>, or both, or a profile that is not a function or returns
+a temperature that is not positive.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Warns:</span></p>
     <table>
       <thead>
@@ -4211,6 +4241,18 @@ traverse that stops early returns the part computed so far, next to <code>start<
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>UnitsWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>pressure</code> is outside 5 kPa to 1 GPa, or a temperature (the two given, or
+the profile at the inlet and at the outlet) outside 200 to 700 K: a value in
+other units than Pa and K.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td>
                   <code><a class="autorefs autorefs-internal" title="RodliftWarning (rodlift.exceptions.RodliftWarning)" href="../exceptions/#rodlift.exceptions.RodliftWarning">RodliftWarning</a></code>
@@ -4247,7 +4289,10 @@ distinct warning once, however many of the states it concerns. Also, once, when
 a section with two-phase flow is at an inclination outside the range of the
 correlation (:func:<code>rodlift.flow.correlation_limits</code>): a method made for upward
 flow in wells in a descending or nearly level pipe, or a method made for
-horizontal pipelines in a descending or steep one.</p>
+horizontal pipelines in a descending or steep one. And what the correlation
+itself reports where the flow is beyond the charts or the data that it was
+built from, as <code>hagedorn_brown</code> and <code>yocum</code> do in a slow flow: each distinct
+warning once.</p>
               </div>
             </td>
           </tr>

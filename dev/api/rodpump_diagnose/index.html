@@ -3147,7 +3147,13 @@ buckle it. <code>None</code> for a result built without it.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Gross plunger stroke (relative to the tubing), m.</p>
+        <p>Travel of the plunger in the cycle, relative to the ground, m.</p>
+<p>The range of <code>pump_position</code>. :func:<code>diagnose</code> is not given the tubing, so this
+is not the stroke relative to the pump barrel that <code>RodPumpResult.pump_stroke</code>
+is. With anchored tubing the two agree. With unanchored tubing the barrel moves
+with the tubing, and they differ: in a well of 1,300 m with unanchored 2⅞-in.
+tubing at 8 strokes/min, the plunger travels 2.04 m and its stroke in the barrel
+is 1.95 m.</p>
 
     </div>
 

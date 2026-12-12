@@ -3945,7 +3945,8 @@ GOR; :class:<code>rodlift.pvt.BlackOil</code> applies that limit.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive.</p>
+                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if
+<code>method</code> is unknown.</p>
               </div>
             </td>
           </tr>
@@ -4193,7 +4194,8 @@ correlation.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive.</p>
+                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if <code>method</code> is
+unknown.</p>
               </div>
             </td>
           </tr>
@@ -4445,7 +4447,8 @@ per standard m³ of stock-tank oil.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive.</p>
+                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if <code>method</code> is
+unknown.</p>
               </div>
             </td>
           </tr>
@@ -4719,7 +4722,8 @@ issued).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive.</p>
+                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if
+<code>method</code> is unknown.</p>
               </div>
             </td>
           </tr>
@@ -5354,7 +5358,8 @@ would be.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>pour_point</code> is not positive.
+                <p>If <code>temperature</code>, <code>api</code> or <code>pour_point</code> is not positive, or if <code>method</code> is
+unknown.
 If required inputs are missing, or the temperature is not above the pour point.
 For <code>"astm_d341"</code>, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
 or if the hotter of the two points is not the less viscous.
@@ -5714,7 +5719,7 @@ Where the pressure or the bubble point is NaN the viscosity is NaN.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code> or <code>bubble_point</code> is not positive.</p>
+                <p>If <code>pressure</code> or <code>bubble_point</code> is not positive, or if <code>method</code> is unknown.</p>
               </div>
             </td>
           </tr>

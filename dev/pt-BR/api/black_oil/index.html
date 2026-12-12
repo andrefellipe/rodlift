@@ -4357,6 +4357,88 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a pressure or a temperature is not positive.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>CorrelationDomainError</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a correlation of the fluid has no finite value at a state: the dead-oil
+viscosity of Beggs &amp; Robinson, written in °F, below 0 °F (255.37 K), for
+example.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>UnitsWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a pressure is outside 5 kPa to 1 GPa, or a temperature outside 200 to
+700 K: a value in other units than Pa and K.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a state is outside the data or the range of a correlation of the fluid (a
+temperature below the data of a viscosity correlation, for example), each
+distinct warning once.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>ConvergenceWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If an iteration of a correlation does not settle, such as the inversion of
+ASTM D341.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <details class="note" open>
   <summary>Notes</summary>
   <p>One state given as two plain numbers is evaluated without arrays, as a traverse

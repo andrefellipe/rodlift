@@ -4329,7 +4329,11 @@ result of :func:<code>~rodlift.rodpump.simulate</code> knows the motion it was s
 (<code>result.motion</code>): a card of another pumping unit is refused, whatever its stroke.
 A card of a measured motion (:class:<code>~rodlift.rodpump.SurfaceMotion</code>) or one built by
 hand is accepted when its stroke is within 1 % of that of the unit, with the crank
-angles of the result, or equally spaced ones when it has none.</p>
+angles of the result (<code>crank_angle</code>). A result without them is read as a card
+sampled in equal steps from the bottom of the stroke, at <code>0, 2π/n, …, 2π(n − 1)/n</code>
+for <code>n</code> points: its first point is the bottom. A result of
+:func:<code>~rodlift.rodpump.simulate</code> has its angles, which go from just after the bottom
+to <code>2π</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4463,6 +4467,31 @@ bearing, kg·m² (0 neglects articulating inertia, as API Spec 11E does).</p>
                 <p>Torque components at each point of the card, with the peak and minimum net
 torque, N·m (positive when the reducer drives the crank in its direction of
 rotation), and the cyclic load factor.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the card was simulated with another pumping unit, or if its stroke is not
+within 1 % of that of <code>unit</code>; or if <code>structural_unbalance</code> or
+<code>beam_inertia</code> is not a number.</p>
               </div>
             </td>
           </tr>

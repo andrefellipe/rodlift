@@ -4385,6 +4385,30 @@ m³/s/Pa.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>reservoir_pressure</code> or <code>rate</code> is not positive, or <code>pressure</code> is
+not at least 0 and below <code>reservoir_pressure</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -4873,6 +4897,31 @@ pressure.</p>
               <div class="doc-md-description">
                 <p>Relationship whose curve passes through the test point (<code>max_rate_undamaged</code> in
 m³/s).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>reservoir_pressure</code> or <code>rate</code> is not positive, or <code>pressure</code> is
+not at least 0 and below <code>reservoir_pressure</code>, or <code>flow_efficiency</code> is
+not positive.</p>
               </div>
             </td>
           </tr>
@@ -5369,6 +5418,31 @@ pressure.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>reservoir_pressure</code> or <code>rate</code> is not positive, or <code>pressure</code> is
+not at least 0 and below <code>reservoir_pressure</code>, or <code>exponent</code> is not
+positive.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -5483,6 +5557,31 @@ pressure and not all equal; same length as <code>rates</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>Relationship with the fitted <code>max_rate</code> (m³/s) and <code>exponent</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If there are fewer than two tests, or <code>rates</code> and <code>pressures</code> differ in
+length; if a test is refused as in :meth:<code>from_test</code>; or if all the tests
+are at one pressure.</p>
               </div>
             </td>
           </tr>
@@ -6083,6 +6182,31 @@ in m³/s/Pa).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>reservoir_pressure</code> or <code>rate</code> is not positive, or <code>pressure</code> is
+not at least 0 and below <code>reservoir_pressure</code>, <code>bubble_point</code> is not
+positive, or <code>water_cut</code> is outside 0 to 1.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -6556,6 +6680,31 @@ pressure.</p>
               <div class="doc-md-description">
                 <p>Relationship whose oil and water curves pass through the test point
 (<code>max_oil_rate</code> and <code>max_water_rate</code> in m³/s).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>oil_rate</code> or <code>water_rate</code> is negative, or both are zero; if
+<code>reservoir_pressure</code> is not positive, or the test pressure is not at least
+0 and below it.</p>
               </div>
             </td>
           </tr>
@@ -7086,6 +7235,31 @@ are scalars.</p>
             <td>
               <div class="doc-md-description">
                 <p>Productivity index <code>J</code>, m³/s/Pa (stock-tank rate per unit drawdown).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the permeability, the thickness, the viscosity, the volume factor or a
+radius is not positive and finite, <code>skin</code> is not finite, or
+<code>ln(drainage_radius / wellbore_radius) + skin</code> is not positive.</p>
               </div>
             </td>
           </tr>

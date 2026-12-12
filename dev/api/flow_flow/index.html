@@ -6153,7 +6153,20 @@ correlation's own documentation).</p>
 correlation is used in (:func:<code>correlation_limits</code>): a method made for upward
 flow in wells in a descending or nearly level pipe, or a method made for
 horizontal pipelines in a descending or steep one. The text is the same for
-every such inclination.</p>
+every such inclination. The correlation itself also warns where the flow is
+beyond the charts or the data that it was built from, as <code>hagedorn_brown</code> and
+<code>yocum</code> do in a slow flow: see its own documentation.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>ConvergenceWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If an iteration of the correlation does not settle, such as the holdup of
+Hughmark in <code>dukler_hughmark</code> or the friction factor of Colebrook.</p>
               </div>
             </td>
           </tr>

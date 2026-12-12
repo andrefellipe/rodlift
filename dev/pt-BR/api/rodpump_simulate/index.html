@@ -4385,7 +4385,8 @@ inverse, respectively.</p>
             <td>
               <div class="doc-md-description">
                 <p>Number of cycles to simulate (the last one is returned). Default: run until
-the cycle is periodic, at least 15 s plus one cycle and at most 100 cycles.
+the cycle is periodic, for at least the first whole number of cycles that lasts
+more than 15 s (3 cycles, 18 s, at 10 strokes/min) and at most 100 cycles.
 Periodic means that the cycle differs from the one before by less than 0.1 %,
 and that the cycles to come would add less than 0.1 % more if the differences
 went on shrinking as slowly as they did at their slowest in the last five
