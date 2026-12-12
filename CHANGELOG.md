@@ -314,6 +314,22 @@ All notable changes to this project are documented here. The format follows
   `PseudoCritical[float]` or `PseudoCritical[FloatArray]`. The protocol
   `InflowPerformance` keeps one signature for `rate` and `pressure`, so that a curve of
   your own needs one, and *Scope and limitations* now says so.
+- **`liquid_surface_tension` takes a water fraction from 0 to 1** (#337). It carried
+  its average of the oil and the water beyond them without a word: at 8 MPa, 350 K and
+  35 °API a water fraction of 1.5 gave 0.0752 N/m, more than the water's 0.0543, and
+  one of -0.5 gave -0.0085 N/m. A fraction outside 0 to 1, or one that is not a number,
+  is now refused with `InvalidInputError`, as `liquid_viscosity` refuses it. The
+  traverse does not change: the fractions that it computes are within 0 and 1.
+- **Vazquez & Beggs refuse a separator at which the gas has no gravity at 100 psig**
+  (#336). They correct the gravity of the gas to a separator at 100 psig by a factor
+  that is zero or less at a separator far below 114.7 psia and hot. At 5 kPa and 400 K,
+  for an oil of 30 °API, `solution_gor` gave -0.678 m³/m³ without a word, and a
+  `BlackOil` gave a bubble point and a volume factor that were NaN, with a
+  `RuntimeWarning` of NumPy. The four functions of the correlation that take a
+  `separator`, and a `BlackOil` that uses one of them, now raise
+  `CorrelationDomainError`, which names the separator, the oil and the factor, and a
+  traverse with such a fluid stops where it starts, with `out_of_correlation_domain`.
+  Where the factor is positive nothing changes.
 
 ### Documentation
 
