@@ -295,6 +295,12 @@ All notable changes to this project are documented here. The format follows
   `PseudoCritical[float]` or `PseudoCritical[FloatArray]`. The protocol
   `InflowPerformance` keeps one signature for `rate` and `pressure`, so that a curve of
   your own needs one, and *Scope and limitations* now says so.
+- **`liquid_surface_tension` takes a water fraction from 0 to 1** (#337). It carried
+  its average of the oil and the water beyond them without a word: at 8 MPa, 350 K and
+  35 °API a water fraction of 1.5 gave 0.0752 N/m, more than the water's 0.0543, and
+  one of -0.5 gave -0.0085 N/m. A fraction outside 0 to 1, or one that is not a number,
+  is now refused with `InvalidInputError`, as `liquid_viscosity` refuses it. The
+  traverse does not change: the fractions that it computes are within 0 and 1.
 
 ### Documentation
 
