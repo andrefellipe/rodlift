@@ -6,7 +6,8 @@ with :class:`~rodlift.exceptions.InvalidInputError`. The fluid model did both, a
 public functions of :mod:`rodlift.pvt.oil`, ``gas``, ``water`` and ``liquid`` neither.
 
 Each function is called here with a valid state, then with a temperature in °C, a pressure
-in psi, and a pressure, temperature or gravity that is not positive. The functions are
+in psi, and a pressure, temperature or gravity that is not positive; a function of a
+water fraction, with one outside 0 to 1 (issue #337). The functions are
 found from the ``__all__`` of the four modules: a new one fails
 :func:`test_every_function_of_one_correlation_is_called_here` until ``VALUES`` holds its
 arguments.
@@ -185,6 +186,39 @@ def test_a_missing_state_is_taken(name: str, argument: str) -> None:
     for value in values:
         assert np.isfinite(value[0])
         assert np.isnan(value[1])
+
+
+FRACTIONS = _cases(("water_fraction",))
+
+
+def test_the_functions_of_a_water_fraction() -> None:
+    assert {name for name, _ in FRACTIONS} == {
+        "liquid.liquid_surface_tension",
+        "liquid.liquid_viscosity",
+    }
+
+
+@pytest.mark.parametrize("value", [-0.5, -1e-12, 1.0 + 1e-12, 1.5, math.inf, math.nan])
+@pytest.mark.parametrize(("name", "argument"), FRACTIONS)
+def test_a_water_fraction_outside_zero_and_one_is_refused(
+    name: str, argument: str, value: float
+) -> None:
+    """A mixture of the two liquids is not extrapolated beyond them (#337)."""
+    for passed in (value, np.array([VALUES[argument], value])):
+        with pytest.raises(InvalidInputError, match=rf"^{argument} must be within \[0, 1\]$"):
+            _call(name, **{argument: passed})
+
+
+@pytest.mark.parametrize("shape", ["one number", "in an array"])
+def test_the_surface_tension_at_the_ends_of_the_water_fraction(shape: str) -> None:
+    """A water fraction of 0 is the oil alone, and one of 1 the water alone."""
+    p, t, api = VALUES["pressure"], VALUES["temperature"], VALUES["api"]
+    fractions: Any = (0.0, 1.0) if shape == "one number" else (np.array([0.0, 1.0]),)
+    tensions = np.hstack([liquid.liquid_surface_tension(p, t, api, f) for f in fractions])
+    assert tensions.tolist() == [
+        liquid.gas_oil_surface_tension(p, t, api),
+        liquid.gas_water_surface_tension(p, t),
+    ]
 
 
 @given(
