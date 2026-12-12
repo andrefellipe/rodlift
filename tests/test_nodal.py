@@ -226,13 +226,14 @@ def test_a_well_that_has_to_be_unloaded_produces_the_maximum_rate(points: int) -
 
     The outflow curve is above it at 3.675 m³/d, the first rate of a scan of 40, and below
     it from 7.35 m³/d up to the maximum rate; 40 points gave "no_flow", and 10 the answer.
-    With a flow efficiency of 1 the curves meet at 98.5 m³/d.
+    With a flow efficiency of 1 the curves meet at 98.5 m³/d. The outflow curve is that of
+    ``hagedorn_brown_modified``, the default method of the issue (#338 changed it).
     """
     well = Pipe.vertical_well(depth=1650.0, diameter=0.062)
     oil = BlackOil(api=44.0, gas_sg=0.76, gor=106.0)
     outflow = tubing_outflow(
         well, oil, wellhead_pressure=0.79e6, bottomhole_temperature=354.0,
-        surface_temperature=299.0,
+        surface_temperature=299.0, method="hagedorn_brown_modified",
     )  # fmt: skip
     inflow = VogelIPR(8.5e6, 147 / 86_400, flow_efficiency=2.5)
     for q, above in ((inflow.max_rate / 40, True), (2 * inflow.max_rate / 40, False)):
@@ -655,9 +656,9 @@ def test_rod_pump_operating_point_above_the_gas_lock() -> None:
     """A gassy well with 1.5 m between the valves: locked at low intake pressures.
 
     At 1.5 MPa and below (77 % of free gas and more) no fluid goes through the valves.
-    A weak reservoir is drawn down towards that pressure, and the search ends just above
-    it, at 2.15 MPa, where the pump takes in fluid over a third of its stroke and
-    delivers what the reservoir supplies.
+    A weak reservoir is drawn down towards that pressure, and the search ends above it, at
+    2.26 MPa, where the pump takes in fluid over 28 % of its stroke and delivers what the
+    reservoir supplies.
     """
     gassy = BlackOil(api=30.0, gas_sg=0.7, gor=50.0, water_cut=0.0)
     wide = Pump(plunger_diameter=1.75 * IN, dead_space=1.5)
@@ -674,10 +675,10 @@ def test_rod_pump_operating_point_above_the_gas_lock() -> None:
     assert low.status == "not_pumping"
     assert r.status == "ok"
     assert r.pump.status == "ok"
-    assert r.intake_pressure == pytest.approx(2.15e6, rel=0.02)
+    assert r.intake_pressure == pytest.approx(2.26e6, rel=0.02)
     assert r.pump.liquid_rate == pytest.approx(r.rate, rel=2e-3)
     assert r.rate == pytest.approx(ipr.rate(r.intake_pressure))
-    assert r.pump.effective_pump_stroke == pytest.approx(0.33 * r.pump.pump_stroke, rel=0.05)
+    assert r.pump.effective_pump_stroke == pytest.approx(0.28 * r.pump.pump_stroke, rel=0.05)
 
 
 def test_rod_pump_warnings_of_the_returned_simulation_only(

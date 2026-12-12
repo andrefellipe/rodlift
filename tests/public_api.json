@@ -1060,7 +1060,7 @@
    "wellhead_pressure:KEYWORD_ONLY:float",
    "bottomhole_temperature:KEYWORD_ONLY:float",
    "surface_temperature:KEYWORD_ONLY:float",
-   "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
+   "method:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
    "segments:KEYWORD_ONLY:int | None=None",
    "-> Callable[[float], float]"
   ]
@@ -1986,7 +1986,7 @@
     "cycles:KEYWORD_ONLY:int | None=None",
     "damping_factor:KEYWORD_ONLY:float=0.05",
     "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
-    "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
+    "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
     "tubing_roughness:KEYWORD_ONLY:float=4.572e-05"
    ],
    "members": {}
@@ -2197,7 +2197,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
-   "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
+   "method:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
    "roughness:KEYWORD_ONLY:float=4.572e-05",
    "-> float"
   ],
@@ -2967,7 +2967,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
-   "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
+   "method:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
    "roughness:KEYWORD_ONLY:float=4.572e-05",
    "-> float"
   ],
@@ -3057,7 +3057,7 @@
     "cycles:KEYWORD_ONLY:int | None=None",
     "damping_factor:KEYWORD_ONLY:float=0.05",
     "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
-    "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
+    "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
     "tubing_roughness:KEYWORD_ONLY:float=4.572e-05"
    ],
    "members": {}

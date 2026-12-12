@@ -316,7 +316,7 @@ def discharge_pressure(
     surface_temperature: float,
     gas_separation_efficiency: float = 0.0,
     intake_pressure: float | None = None,
-    method: CorrelationMethod = "hagedorn_brown_modified",
+    method: CorrelationMethod = "aziz_govier_fogarasi",
     roughness: float = COMMERCIAL_STEEL_ROUGHNESS,
 ) -> float:
     """Pump discharge pressure from a flowing traverse down the tubing-rod annulus, Pa.
@@ -353,6 +353,8 @@ def discharge_pressure(
         ``gas_separation_efficiency`` is positive.
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
+        Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
+        measured slow wells (*Scope and limitations*).
     roughness
         Absolute roughness of the tubing wall, m (default: commercial steel, 0.0457 mm,
         :data:`~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, as for any pipe).

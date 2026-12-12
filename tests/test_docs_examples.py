@@ -141,7 +141,7 @@ def test_examples_are_found() -> None:
     ]
     assert len(checked) >= 3
     outputs = [b.output for page in blocks.values() for b in page if b.output is not None]
-    assert any("183.2 bbl/d" in output for output in outputs)  # the table of well-design
+    assert any("179.5 bbl/d" in output for output in outputs)  # the table of well-design
 
 
 @pytest.mark.parametrize(
@@ -190,4 +190,4 @@ def test_translation_matches_the_english_page(page: Path) -> None:
 
 def test_translations_are_found() -> None:
     assert len(TRANSLATIONS) >= 7
-    assert "(cerca de 183.2)" in (ROOT / "docs/well-design.pt-BR.md").read_text(encoding="utf-8")
+    assert "(cerca de 179.5)" in (ROOT / "docs/well-design.pt-BR.md").read_text(encoding="utf-8")

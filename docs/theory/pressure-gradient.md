@@ -313,6 +313,9 @@ bb.end_pressure / 1e6            # MPa (about 15.3)
 hb.pressure_error / 1e3          # kPa, the estimate of the numerical error (about 5.4)
 ```
 
+[Scope and limitations](../scope.md) compares ten of the methods with two published sets
+of measured wells, under *The default method for wells*.
+
 ### A hilly pipeline
 
 A pipeline that is level on average does not recover in its descents the liquid head

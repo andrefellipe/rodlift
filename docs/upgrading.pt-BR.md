@@ -60,3 +60,12 @@ Falha como falha um nome ou um argumento desconhecido, sem um aviso antes:
 
 Esta página lista o que a 1.0 remove. O [histórico de mudanças](changelog.md) lista todas
 as outras mudanças da 1.0, entre elas as que mudam um número ou um valor padrão.
+
+Uma delas muda os números de um código que não indica o método da coluna:
+`tubing_outflow`, `discharge_pressure` e `SimulationOptions` usam o
+`aziz_govier_fogarasi` onde a 0.x usava o `hagedorn_brown_modified`. Em um poço lento e
+com gás a pressão na bomba fica maior, e com ela a carga de fluido nas hastes
+([Escopo e limitações](scope.md), *O método padrão para poços*). Para manter os números
+da 0.x, indique o método: `method="hagedorn_brown_modified"` nas duas primeiras, e
+`options=SimulationOptions(tubing_correlation="hagedorn_brown_modified")` em `simulate`
+e `rod_pump_operating_point`.

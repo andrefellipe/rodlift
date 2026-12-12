@@ -99,31 +99,31 @@ for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
 que imprime (`spm` são ciclos por minuto, e `intake` é a pressão de sucção)
 
 ```text
-1.5 in,  8.0 spm: 137.7 bbl/d, intake  845 psi
-1.75 in,  8.0 spm: 165.1 bbl/d, intake  669 psi
-2.0 in,  8.0 spm: 183.2 bbl/d, intake  531 psi
-2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
+1.5 in,  8.0 spm: 135.5 bbl/d, intake  857 psi
+1.75 in,  8.0 spm: 162.8 bbl/d, intake  686 psi
+2.0 in,  8.0 spm: 179.5 bbl/d, intake  562 psi
+2.0 in, 10.0 spm: 192.8 bbl/d, intake  447 psi
 ```
 
 Uma bomba pequena deixa a pressão de sucção alta e boa parte do potencial do poço sem
-uso. O pistão de 2 in a 10 ciclos/min é o que mais produz, cerca de 195 bbl/d; a curva
+uso. O pistão de 2 in a 10 ciclos/min é o que mais produz, cerca de 193 bbl/d; a curva
 de influxo vai se achatando em direção ao seu máximo de 225 bbl/d, de modo que bombas
 maiores acrescentariam pouco.
 
 Quanto menor a pressão de sucção, maior a parcela de gás livre no que entra na bomba:
-45 % do volume a 427 psi, contra 20 % a 845 psi. Esse gás é comprimido antes que a
+43 % do volume a 447 psi, contra 19 % a 857 psi. Esse gás é comprimido antes que a
 válvula de passeio abra, e o que resta entre as válvulas se expande antes que a válvula
-de pé abra; assim, a bomba admite fluido em 92 % do seu curso no último projeto, contra
-98,5 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo:
+de pé abra; assim, a bomba admite fluido em 91 % do seu curso no último projeto, contra
+97,9 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo:
 
 ```python
 from rodlift.rodpump import free_gas_fraction
 
 first, last = designs[1.5, 8.0], designs[2.0, 10.0]
-free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)   # (cerca de 45 %)
-free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)  # (cerca de 20 %)
-last.pump.effective_pump_stroke / last.pump.pump_stroke     # (cerca de 92 %)
-first.pump.effective_pump_stroke / first.pump.pump_stroke   # (cerca de 98.5 %)
+free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)   # (cerca de 43 %)
+free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)  # (cerca de 19 %)
+last.pump.effective_pump_stroke / last.pump.pump_stroke     # (cerca de 91 %)
+first.pump.effective_pump_stroke / first.pump.pump_stroke   # (cerca de 97.9 %)
 ```
 
 Cada resultado informa o seu `status`: `"ok"` significa que a vazão entregue pela bomba
@@ -155,26 +155,26 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 67.1)
+fast.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 76.4)
 fast.speed_loading_percent       # % da velocidade crítica (cerca de 55)
 ```
 
-A 10 ciclos/min o redutor trabalha a cerca de dois terços da sua capacidade nominal e a
-unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a
-mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 63 % da sua capacidade:
+A 10 ciclos/min o redutor trabalha a cerca de três quartos da sua capacidade nominal e
+a unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a
+mesma bomba produz 179 bbl/d, 7 % a menos, com o redutor a 71 % da sua capacidade:
 
 ```python
-1 - designs[2.0, 8.0].rate / designs[2.0, 10.0].rate     # vazão que se deixa de produzir (cerca de 6 %)
-(designs[2.0, 10.0].rate - designs[2.0, 8.0].rate) / BPD  # a mesma, em bbl/d (cerca de 11.7)
+1 - designs[2.0, 8.0].rate / designs[2.0, 10.0].rate     # vazão que se deixa de produzir (cerca de 7 %)
+(designs[2.0, 10.0].rate - designs[2.0, 8.0].rate) / BPD  # a mesma, em bbl/d (cerca de 13.3)
 slow = check_unit(2.0, 8.0)
-slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 63)
-slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 48.6)
+slow.torque_loading_percent      # redutor, % da capacidade nominal (cerca de 71)
+slow.structure_loading_percent   # estrutura, % da capacidade nominal (cerca de 51.5)
 slow.speed_loading_percent       # % da velocidade crítica (cerca de 44)
 ```
 
 A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 11,7 bbl/d
+desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 13,3 bbl/d
 custariam 25 % mais ciclos e, com eles, mais desgaste das hastes, da bomba e do redutor
 (os 10 ciclos/min continuam disponíveis, dentro das capacidades, se a produção adicional
 compensar):
@@ -182,12 +182,12 @@ compensar):
 ```python
 op = designs[2.0, 8.0]
 op.status                        # "ok": bomba e reservatório em equilíbrio
-op.rate / BPD                    # bbl/d (cerca de 183.2)
-op.intake_pressure / PSI         # psi (cerca de 531)
-op.slippage / BPD                # escorregamento no pistão, bbl/d (cerca de 1.1)
+op.rate / BPD                    # bbl/d (cerca de 179.5)
+op.intake_pressure / PSI         # psi (cerca de 562)
+op.slippage / BPD                # escorregamento no pistão, bbl/d (cerca de 1.6)
 result = op.pump
-result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10347)
-result.effective_pump_stroke / result.pump_stroke   # parte do curso em que a bomba admite fluido (cerca de 94.5 %)
+result.surface_load.max() / LBF  # pico de carga na haste polida, lbf (cerca de 10960)
+result.effective_pump_stroke / result.pump_stroke   # parte do curso em que a bomba admite fluido (cerca de 93.5 %)
 ```
 
 ## 5. As hastes suportam?
@@ -202,8 +202,8 @@ from rodlift.rodpump import SERVICE_FACTORS, rod_string_loading
 rod_check = rod_string_loading(
     result, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
-rod_check.loading_percent[0]     # seção de cima, % da tensão admissível (cerca de 57)
-rod_check.loading_percent[1]     # seção de baixo, % (cerca de 51)
+rod_check.loading_percent[0]     # seção de cima, % da tensão admissível (cerca de 61)
+rod_check.loading_percent[1]     # seção de baixo, % (cerca de 57)
 rod_check.in_compression         # (False, False): nenhuma seção entra em compressão efetiva
 ```
 
@@ -237,7 +237,7 @@ survey = pump_intake_pressure(
 survey.intake_pressure / PSI     # psi (cerca de 459)
 ```
 
-Aqui o registro dá cerca de 459 psi, contra os 531 psi do projeto: a bomba rebaixa o
+Aqui o registro dá cerca de 459 psi, contra os 562 psi do projeto: a bomba rebaixa o
 poço mais do que o previsto. Uma pressão de sucção bem acima do valor de
 projeto indicaria que a bomba não está entregando o esperado (bomba gasta, interferência
 de gás, vazamento); uma pressão próxima dele confirma o projeto.

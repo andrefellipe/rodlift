@@ -95,31 +95,31 @@ for diameter, speed in [(1.5, 8.0), (1.75, 8.0), (2.0, 8.0), (2.0, 10.0)]:
 which prints
 
 ```text
-1.5 in,  8.0 spm: 137.7 bbl/d, intake  845 psi
-1.75 in,  8.0 spm: 165.1 bbl/d, intake  669 psi
-2.0 in,  8.0 spm: 183.2 bbl/d, intake  531 psi
-2.0 in, 10.0 spm: 194.9 bbl/d, intake  427 psi
+1.5 in,  8.0 spm: 135.5 bbl/d, intake  857 psi
+1.75 in,  8.0 spm: 162.8 bbl/d, intake  686 psi
+2.0 in,  8.0 spm: 179.5 bbl/d, intake  562 psi
+2.0 in, 10.0 spm: 192.8 bbl/d, intake  447 psi
 ```
 
 A small pump leaves the intake pressure high and much of the well's potential unused.
-The 2 in plunger at 10 strokes/min produces the most, about 195 bbl/d; the inflow curve
+The 2 in plunger at 10 strokes/min produces the most, about 193 bbl/d; the inflow curve
 is flattening towards its 225 bbl/d maximum, so larger pumps would add little.
 
 The lower the intake pressure, the more of what enters the pump is free gas: 45 % of the
-volume at 427 psi, against 20 % at 845 psi. That gas is compressed before the travelling
+volume at 447 psi, against 19 % at 857 psi. That gas is compressed before the travelling
 valve opens, and what is left between the valves expands before the standing valve
-opens, so the pump takes in fluid over 92 % of its stroke in the last design, against
-98.5 % in the first. The rates above are the liquid that comes in over that effective
+opens, so the pump takes in fluid over 91 % of its stroke in the last design, against
+97.9 % in the first. The rates above are the liquid that comes in over that effective
 stroke:
 
 ```python
 from rodlift.rodpump import free_gas_fraction
 
 first, last = designs[1.5, 8.0], designs[2.0, 10.0]
-free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)   # (about 45 %)
-free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)  # (about 20 %)
-last.pump.effective_pump_stroke / last.pump.pump_stroke     # (about 92 %)
-first.pump.effective_pump_stroke / first.pump.pump_stroke   # (about 98.5 %)
+free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)   # (about 43 %)
+free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)  # (about 19 %)
+last.pump.effective_pump_stroke / last.pump.pump_stroke     # (about 91 %)
+first.pump.effective_pump_stroke / first.pump.pump_stroke   # (about 97.9 %)
 ```
 
 Each result reports its `status`: `"ok"` means that the pump's delivery and the inflow
@@ -151,38 +151,38 @@ def check_unit(diameter: float, speed: float):
 
 
 fast = check_unit(2.0, 10.0)
-fast.torque_loading_percent      # gearbox, % of its rating (about 67.1)
+fast.torque_loading_percent      # gearbox, % of its rating (about 76.4)
 fast.speed_loading_percent       # % of the critical speed (about 55)
 ```
 
-At 10 strokes/min the gearbox works at about two thirds of its rating and the unit runs
-at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pump gives
-183 bbl/d, 6 % less, with the gearbox at 63 % of its rating:
+At 10 strokes/min the gearbox works at about three quarters of its rating and the unit
+runs at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pump
+gives 179 bbl/d, 7 % less, with the gearbox at 71 % of its rating:
 
 ```python
-1 - designs[2.0, 8.0].rate / designs[2.0, 10.0].rate     # rate given up (about 6 %)
-(designs[2.0, 10.0].rate - designs[2.0, 8.0].rate) / BPD  # the same, bbl/d (about 11.7)
+1 - designs[2.0, 8.0].rate / designs[2.0, 10.0].rate     # rate given up (about 7 %)
+(designs[2.0, 10.0].rate - designs[2.0, 8.0].rate) / BPD  # the same, bbl/d (about 13.3)
 slow = check_unit(2.0, 8.0)
-slow.torque_loading_percent      # gearbox, % of rating (about 63)
-slow.structure_loading_percent   # structure, % of rating (about 48.6)
+slow.torque_loading_percent      # gearbox, % of rating (about 71)
+slow.structure_loading_percent   # structure, % of rating (about 51.5)
 slow.speed_loading_percent       # % of the critical speed (about 44)
 ```
 
 The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-here takes the 2 in pump at 8 strokes/min: the last 11.7 bbl/d would cost 25 % more
+here takes the 2 in pump at 8 strokes/min: the last 13.3 bbl/d would cost 25 % more
 strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
 remains available, within the ratings, if the extra production is worth it):
 
 ```python
 op = designs[2.0, 8.0]
 op.status                        # "ok": pump and reservoir balance
-op.rate / BPD                    # bbl/d (about 183.2)
-op.intake_pressure / PSI         # psi (about 531)
-op.slippage / BPD                # plunger slippage, bbl/d (about 1.1)
+op.rate / BPD                    # bbl/d (about 179.5)
+op.intake_pressure / PSI         # psi (about 562)
+op.slippage / BPD                # plunger slippage, bbl/d (about 1.6)
 result = op.pump
-result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10347)
-result.effective_pump_stroke / result.pump_stroke   # part of the stroke that takes in fluid (about 94.5 %)
+result.surface_load.max() / LBF  # peak polished-rod load, lbf (about 10960)
+result.effective_pump_stroke / result.pump_stroke   # part of the stroke that takes in fluid (about 93.5 %)
 ```
 
 ## 5. Can the rods carry it?
@@ -196,8 +196,8 @@ from rodlift.rodpump import SERVICE_FACTORS, rod_string_loading
 rod_check = rod_string_loading(
     result, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
-rod_check.loading_percent[0]     # top taper, % of the allowable stress (about 57)
-rod_check.loading_percent[1]     # bottom taper, % (about 51)
+rod_check.loading_percent[0]     # top taper, % of the allowable stress (about 61)
+rod_check.loading_percent[1]     # bottom taper, % (about 57)
 rod_check.in_compression         # (False, False): no taper goes into effective compression
 ```
 
@@ -231,7 +231,7 @@ survey = pump_intake_pressure(
 survey.intake_pressure / PSI     # psi (about 459)
 ```
 
-Here the survey gives about 459 psi against the 531 psi of the design: the pump draws
+Here the survey gives about 459 psi against the 562 psi of the design: the pump draws
 the well down more than predicted. An intake pressure well above the design
 value would mean the pump is not delivering what was expected (worn pump, gas interference, a leak); one near it confirms the design.
 `rodlift.rodpump.diagnose` then turns a measured surface card into a pump card to find
