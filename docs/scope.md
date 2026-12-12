@@ -966,8 +966,6 @@ A name means the same in every result that has it:
 | `not_pumping` | No fluid goes through the valves of the pump |
 | `pumped_off` | The pump could lift more than the reservoir supplies at the lowest intake pressure allowed |
 | `flowing` | The well flows through the pump, which the simulator does not model |
-| `plunger_not_converged` | No longer returned |
-| `under_resolved` | No longer returned |
 
 ## Stability of the API
 
@@ -980,12 +978,14 @@ silently: the old name keeps working for at least one release and emits a
 `DeprecationWarning` that names the replacement, and the change is listed under
 *Deprecated* in the changelog. The warning says in which release the name was deprecated
 and in which it will be removed, and it points at the line of your code that uses the
-name. What was deprecated up to 0.5.0 is removed in 1.0; what 0.6.0 deprecates keeps
-working in every 1.x release and is removed in 2.0. Python shows a `DeprecationWarning`
-only for code run as a script; `python -W error::DeprecationWarning` turns each of them
-into an error, which finds them all. From 1.0 on, the project follows semantic versioning:
-breaking changes only in a new major version. Results may change in any release when a
-bug is fixed or an equation is corrected; such changes are listed under *Fixed*.
+name. What was deprecated up to 0.5.0 is removed in 1.0, and
+[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 deprecates
+keeps working in every 1.x release and is removed in 2.0. Python shows a
+`DeprecationWarning` only for code run as a script; `python -W error::DeprecationWarning`
+turns each of them into an error, which finds them all. From 1.0 on, the project follows
+semantic versioning: breaking changes only in a new major version. Results may change in
+any release when a bug is fixed or an equation is corrected; such changes are listed
+under *Fixed*.
 
 ## Supported versions
 

@@ -991,7 +991,6 @@
     "flowing",
     "pump_tagging",
     "not_pumping",
-    "plunger_not_converged",
     "not_converged"
    ]
   },
@@ -1612,9 +1611,7 @@
     "effect": [
      "position_fraction:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
-    ],
-    "pressure_bottom": "property -> Any",
-    "pressure_top": "property -> Any"
+    ]
    }
   },
   "AnnulusPressure": {
@@ -1894,9 +1891,7 @@
    "literal": [
     "ok",
     "pump_tagging",
-    "not_pumping",
-    "plunger_not_converged",
-    "under_resolved"
+    "not_pumping"
    ]
   },
   "RodPumpSystem": {
@@ -2254,13 +2249,6 @@
    "method:KEYWORD_ONLY:GoodmanMethod='api'",
    "-> FloatOrArray"
   ],
-  "liquid_compressibility": [
-   "fluid:POSITIONAL_OR_KEYWORD:BlackOil",
-   "pressure:POSITIONAL_OR_KEYWORD:float",
-   "temperature:POSITIONAL_OR_KEYWORD:float",
-   "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
-   "-> float"
-  ],
   "max_moment_from_cbe": [
    "unit:POSITIONAL_OR_KEYWORD:PumpingUnit",
    "cbe:POSITIONAL_OR_KEYWORD:float",
@@ -2268,11 +2256,6 @@
    "structural_unbalance:KEYWORD_ONLY:float=0.0",
    "api_crank_angle:KEYWORD_ONLY:float=1.5707963267948966",
    "-> float"
-  ],
-  "minimum_points_per_cycle": [
-   "rods:POSITIONAL_OR_KEYWORD:RodString",
-   "motion:POSITIONAL_OR_KEYWORD:PolishedRodMotion",
-   "-> int"
   ],
   "optimum_counterbalance": [
    "result:POSITIONAL_OR_KEYWORD:RodPumpResult",
@@ -2687,13 +2670,6 @@
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "-> float"
   ],
-  "liquid_compressibility": [
-   "fluid:POSITIONAL_OR_KEYWORD:BlackOil",
-   "pressure:POSITIONAL_OR_KEYWORD:float",
-   "temperature:POSITIONAL_OR_KEYWORD:float",
-   "water_compressibility:KEYWORD_ONLY:float=4.9e-10",
-   "-> float"
-  ],
   "pump_fluid": [
    "fluid:POSITIONAL_OR_KEYWORD:BlackOil",
    "pressure:POSITIONAL_OR_KEYWORD:float",
@@ -2973,9 +2949,7 @@
    "literal": [
     "ok",
     "pump_tagging",
-    "not_pumping",
-    "plunger_not_converged",
-    "under_resolved"
+    "not_pumping"
    ]
   },
   "default_points_per_cycle": [
@@ -2996,11 +2970,6 @@
    "method:KEYWORD_ONLY:CorrelationMethod='hagedorn_brown_modified'",
    "roughness:KEYWORD_ONLY:float=4.572e-05",
    "-> float"
-  ],
-  "minimum_points_per_cycle": [
-   "rods:POSITIONAL_OR_KEYWORD:RodString",
-   "motion:POSITIONAL_OR_KEYWORD:PolishedRodMotion",
-   "-> int"
   ],
   "simulate": [
    "rods:POSITIONAL_OR_KEYWORD:RodString | RodPumpSystem",
@@ -3112,9 +3081,7 @@
     "effect": [
      "position_fraction:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
-    ],
-    "pressure_bottom": "property -> Any",
-    "pressure_top": "property -> Any"
+    ]
    }
   },
   "Counterbalance": {

@@ -34,7 +34,6 @@ import numpy as np
 from numpy.typing import NDArray
 
 from rodlift import units
-from rodlift._deprecate import renamed_arguments
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
 from rodlift._validate import (
@@ -379,7 +378,6 @@ def z_factor_dranchuk_abou_kassem(
 def z_factor_dranchuk_abou_kassem(
     ppr: ArrayLike, tpr: ArrayLike, *, tolerance: float = ..., max_iterations: int = ...
 ) -> FloatArray: ...
-@renamed_arguments(since="0.3.0", removal="1.0", tol="tolerance", max_iter="max_iterations")
 def z_factor_dranchuk_abou_kassem(
     ppr: ArrayLike, tpr: ArrayLike, *, tolerance: float = 1e-12, max_iterations: int = 100
 ) -> FloatOrArray:

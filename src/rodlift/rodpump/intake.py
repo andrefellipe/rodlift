@@ -7,19 +7,16 @@ from typing import Final
 
 import numpy as np
 
-from rodlift._deprecate import deprecated
 from rodlift._report import collect
 from rodlift._typing import FloatArray, FloatOrArray, as_array
-from rodlift._validate import require_fraction, require_number, require_numbers
+from rodlift._validate import require_fraction, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
-from rodlift.pvt import oil as _oil
 
 __all__ = [
     "WATER_COMPRESSIBILITY",
     "free_gas_fraction",
-    "liquid_compressibility",
     "pump_fluid",
     "surface_liquid_rate",
 ]
@@ -46,72 +43,6 @@ def _intake_state(
 
 def _f(x: FloatOrArray) -> float:
     return float(x)
-
-
-@deprecated(
-    since="0.4.0",
-    removal="1.0",
-    instead="simulate() compresses the fluid in the pump chamber at its intake composition "
-    "and no longer uses it; rodlift.pvt.oil.oil_compressibility() gives the compressibility "
-    "of the oil",
-)
-def liquid_compressibility(
-    fluid: BlackOil,
-    pressure: float,
-    temperature: float,
-    *,
-    water_compressibility: float = WATER_COMPRESSIBILITY,
-) -> float:
-    """Isothermal compressibility of the oil-water liquid, 1/Pa.
-
-    .. deprecated:: 0.4.0
-        :func:`~rodlift.rodpump.simulate` no longer uses this function: since 0.4.0 the
-        fluid in the pump chamber is compressed at the composition it has at the intake,
-        the oil with the solution GOR of the intake pressure and not of each chamber
-        pressure. :func:`rodlift.pvt.oil.oil_compressibility` gives the compressibility
-        of the oil for any solution GOR. This function will be removed in rodlift 1.0.
-
-    Volume-weighted (by water cut) average of the oil compressibility — from the
-    fluid's compressibility correlation evaluated with the oil's solution GOR at this
-    pressure — and the water compressibility.
-
-    Parameters
-    ----------
-    fluid
-        Produced fluid (its water cut weights the two liquids).
-    pressure
-        Absolute pressure, Pa.
-    temperature
-        Temperature, K.
-    water_compressibility
-        Isothermal compressibility of the water, 1/Pa.
-
-    Returns
-    -------
-    float
-        Isothermal compressibility of the liquid at ``pressure`` and ``temperature``,
-        1/Pa (an oil compressibility below zero is taken as zero).
-    """
-    pressure, temperature, water_compressibility = require_numbers(
-        ("pressure", "temperature", "water_compressibility"),
-        pressure,
-        temperature,
-        water_compressibility,
-    )
-    props = fluid.properties(pressure, temperature)
-    co = _f(
-        _oil._oil_compressibility(
-            pressure,
-            temperature,
-            fluid.api,
-            fluid.gas_sg if fluid.gor > 0 else 0.0,
-            _f(props.rs),
-            method=fluid.correlations.oil_compressibility,
-            separator=fluid.separator,
-        )
-    )
-    fw = fluid.water_cut
-    return max(co, 0.0) * (1.0 - fw) + water_compressibility * fw  # fitted co can be < 0
 
 
 def _free_gas_per_liquid(props: FluidProperties, fluid: BlackOil, separation: float) -> float:

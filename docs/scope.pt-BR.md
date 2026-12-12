@@ -1007,8 +1007,6 @@ Um nome significa o mesmo em todos os resultados que o têm:
 | `not_pumping` | Nenhum fluido passa pelas válvulas da bomba |
 | `pumped_off` | A bomba poderia elevar mais do que o reservatório fornece na menor pressão de sucção permitida |
 | `flowing` | O poço surge através da bomba, o que o simulador não modela |
-| `plunger_not_converged` | Não é mais devolvido |
-| `under_resolved` | Não é mais devolvido |
 
 ## Estabilidade da API
 
@@ -1021,14 +1019,15 @@ públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo m
 versão e emite um `DeprecationWarning` que indica o substituto, e a mudança é listada em
 *Deprecated* no histórico de mudanças. O aviso diz em que versão o nome foi descontinuado
 e em que versão será removido, e aponta para a linha do seu código que usa o nome. O que
-foi descontinuado até a 0.5.0 é removido na 1.0; o que a 0.6.0 descontinua continua
-funcionando em todas as versões 1.x e é removido na 2.0. O Python só mostra um
-`DeprecationWarning` para código executado como script;
+foi descontinuado até a 0.5.0 é removido na 1.0, e
+[Atualizar para a 1.0](upgrading.md) o lista com o que o substitui; o que a 0.6.0
+descontinua continua funcionando em todas as versões 1.x e é removido na 2.0. O Python
+só mostra um `DeprecationWarning` para código executado como script;
 `python -W error::DeprecationWarning` transforma cada um deles em erro, o que encontra
-todos. A partir da 1.0, o projeto segue o versionamento
-semântico: mudanças incompatíveis só em uma nova versão principal. Os resultados podem
-mudar em qualquer versão quando um erro é corrigido ou uma equação é retificada; essas
-mudanças são listadas em *Fixed*.
+todos. A partir da 1.0, o projeto segue o versionamento semântico: mudanças
+incompatíveis só em uma nova versão principal. Os resultados podem mudar em qualquer
+versão quando um erro é corrigido ou uma equação é retificada; essas mudanças são
+listadas em *Fixed*.
 
 ## Versões suportadas
 
