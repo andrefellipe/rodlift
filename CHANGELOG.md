@@ -287,6 +287,12 @@ All notable changes to this project are documented here. The format follows
   added. The docstrings of `RodPumpResult`, *Verification* and the theory of the rod pump
   now say so, and the tests hold that bound in wells of 500 to 2,500 m at up to 20
   strokes/min, and one of the five wells.
+- **Two flow regimes or patterns have no order** (#312). Since 0.6.0, `<`, `sorted` and
+  `max` of two members of `FlowRegime` or `FlowPattern` raise `TypeError`, where in 0.5.0
+  they compared the numbers, and neither a warning nor the changelog said so. The
+  changelog of 0.6.0 now says it beside `str()`, `format()` and `json`, with the
+  replacement, `key=list(FlowRegime).index`, and the docstrings of the two classes say
+  that their members have no order.
 - **The pump card is compared with another package** (#315). The rod pump had no check
   that anyone can run. `diagnose(method="fourier")` is now compared with
   [ResX](https://github.com/shailesh2790/resx-engine) (Apache License 2.0), which
@@ -782,8 +788,9 @@ The other changes say so when they meet old code:
   result. `rod_pump_operating_point` refuses an inflow curve whose water cut is not the
   fluid's. A `FlowState` refuses NaN for an optional field, which is now `None`.
 - **Enumerations.** `FlowRegime` and `FlowPattern` have names for values (`"slug"`), not
-  numbers: `str()`, `format()` and `json` of a member change, and the numbers still
-  work with a `DeprecationWarning`.
+  numbers: `str()`, `format()` and `json` of a member change, two members have no order
+  (`<`, `sorted` and `max` of them raise `TypeError`), and the other uses of the numbers
+  still work with a `DeprecationWarning`.
 - **Warnings.** Every warning points at the line of your code that called rodlift, and
   the text of the deprecation warnings changed. `operating_point` and
   `rod_pump_operating_point` keep what the trial points said in `diagnostics` and warn
@@ -950,8 +957,11 @@ The other changes say so when they meet old code:
   `FlowPattern` are no longer integers: `FlowRegime.SLUG.value` is `"slug"`, and
   `FlowRegime("slug")` gives the member. `str()` and `format()` of a member now give
   `FlowRegime.SLUG` where they gave `3`, and `json` no longer writes a member as a
-  number: write its `value`. The numbers still work where a warning can say so (see
-  *Deprecated*).
+  number: write its `value`. Two members have no order: `FlowRegime.LIQUID <
+  FlowRegime.SLUG`, and `sorted` or `max` of members, raise `TypeError`, where they
+  compared the numbers, with no warning first. To sort them in the order of the class,
+  give `key=list(FlowRegime).index`. (This sentence was added after the release, #312.)
+  The numbers still work where a warning can say so (see *Deprecated*).
 - **`CONVENTIONAL_UNIT_AVERAGE` has the names of the fields of `SurfaceMotion`** (#85), so
   that `SurfaceMotion(..., **CONVENTIONAL_UNIT_AVERAGE)` works: its keys are
   `cosine_coefficients`, `sine_coefficients` and `position_offset`. The keys `"a"`,
