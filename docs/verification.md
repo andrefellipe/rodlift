@@ -381,7 +381,7 @@ A constant is *held* when a test of the first kind fails at both sizes.
 | `pvt/liquid.py` | 91 | 48 | 38 | 3 | 2 |
 | `pvt/oil.py` | 693 | 321 | 188 | 58 | 126 |
 | `pvt/water.py` | 133 | 39 | 90 | 0 | 4 |
-| **Fluid properties** | 1,026 | 518 | 302 | 63 | 143 |
+| **Fluid properties** | 1,026 | 504 | 316 | 63 | 143 |
 | `flow/correlations/__init__.py` | 11 | 10 | 0 | 0 | 1 |
 | `flow/correlations/_common.py` | 26 | 7 | 17 | 1 | 1 |
 | `flow/correlations/aziz_govier_fogarasi.py` | 42 | 5 | 24 | 3 | 10 |
@@ -401,7 +401,7 @@ A constant is *held* when a test of the first kind fails at both sizes.
 | `flow/correlations/pearson.py` | 252 | 11 | 149 | 10 | 82 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 2 | 172 | 7 | 19 |
 | `flow/correlations/yocum.py` | 71 | 4 | 24 | 1 | 42 |
-| **Flow correlations** | 2,139 | 285 | 1,313 | 108 | 433 |
+| **Flow correlations** | 2,139 | 281 | 1,317 | 108 | 433 |
 | **All** | 3,165 | 785 | 1,633 | 171 | 576 |
 
 About a quarter of the constants are held by a test: half of those of the fluid

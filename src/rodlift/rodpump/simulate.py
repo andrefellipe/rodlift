@@ -603,7 +603,9 @@ step, and growing."""
 _CHAMBER_INTERVALS: Final = 256
 """Pressure intervals, of equal ratio, of the table of the chamber fluid's volume between
 the intake and the discharge pressure. The volume is taken as linear in the pressure
-inside each of them, which is within 0.002 % of it for the gassiest fluids tested."""
+inside each of them. In 1,500 fluids and pump pressures drawn at random, with 5 to
+800 m³/m³ of gas, the largest error of the table, at the middle of one of its intervals,
+is 0.002 % for the median fluid and 0.022 % for the worst."""
 
 
 def _chamber_table(

@@ -41,6 +41,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+from matplotlib.ticker import ScalarFormatter
 from mkdocs.structure.files import File
 
 if TYPE_CHECKING:
@@ -76,6 +77,7 @@ THEMES = (
 # The words of the figures, in the two languages of the guides.
 WORDS: dict[str, dict[str, str]] = {
     "en": {
+        "decimal_mark": ".",
         "pressure_mpa": "Pressure, MPa",
         "depth_m": "Depth, m",
         "position_m": "Position, m",
@@ -105,6 +107,7 @@ WORDS: dict[str, dict[str, str]] = {
     "pt": {
         "pressure_mpa": "Pressão, MPa",
         "depth_m": "Profundidade, m",
+        "decimal_mark": ",",
         "position_m": "Posição, m",
         "load_kn": "Carga, kN",
         "surface": "Carta de superfície",
@@ -113,7 +116,7 @@ WORDS: dict[str, dict[str, str]] = {
         "torque_knm": "Torque, kN·m",
         "net": "Líquido",
         "rod": "Carga das hastes",
-        "counterbalance": "Contrabalanço",
+        "counterbalance": "Contrabalanceio",
         "rate": "Vazão de líquido, m³/d",
         "bottomhole_mpa": "Pressão de fluxo no fundo, MPa",
         "inflow": "Reservatório (IPR)",
@@ -179,9 +182,25 @@ def run_page(markdown: str) -> dict[str, dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 # Drawing
 # --------------------------------------------------------------------------- #
-def axes(theme: Theme, xlabel: str, ylabel: str) -> tuple[Figure, Axes]:
+def number(value: float, spec: str, words: dict[str, str]) -> str:
+    """``value`` formatted by ``spec`` with the marks of the language: 18,263.5 or 18.263,5."""
+    text = format(value, spec)
+    return text if words["decimal_mark"] == "." else text.translate(str.maketrans(",.", ".,"))
+
+
+class _DecimalComma(ScalarFormatter):
+    """The numbers of an axis with a decimal comma, as the Portuguese pages write them."""
+
+    def __call__(self, x: float, pos: int | None = None) -> str:
+        return str(super().__call__(x, pos)).replace(".", ",")
+
+
+def axes(theme: Theme, xlabel: str, ylabel: str, *, decimal_mark: str = ".") -> tuple[Figure, Axes]:
     """A figure with one plot in the colours of a theme: thin axes, a quiet grid."""
     figure, plot = plt.subplots(figsize=(6.6, 4.0))
+    if decimal_mark == ",":
+        plot.xaxis.set_major_formatter(_DecimalComma())
+        plot.yaxis.set_major_formatter(_DecimalComma())
     figure.patch.set_alpha(0.0)
     plot.patch.set_alpha(0.0)
     for side in ("top", "right"):
@@ -207,7 +226,9 @@ def legend(plot: Axes, theme: Theme, **where: Any) -> None:
 def traverse(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """Pressure against depth for the correlations of ``profiles``."""
     profiles = variables["profiles"]
-    figure, plot = axes(theme, words["pressure_mpa"], words["depth_m"])
+    figure, plot = axes(
+        theme, words["pressure_mpa"], words["depth_m"], decimal_mark=words["decimal_mark"]
+    )
     ends = []
     for colour, (method, result) in zip(theme.series, profiles.items(), strict=True):
         depth = result.elevation.max() - result.elevation
@@ -239,7 +260,7 @@ def _cards(
     result: Any, words: dict[str, str], theme: Theme, *, length: float, force: float,
     xlabel: str, ylabel: str,
 ) -> tuple[Figure, Axes]:  # fmt: skip
-    figure, plot = axes(theme, xlabel, ylabel)
+    figure, plot = axes(theme, xlabel, ylabel, decimal_mark=words["decimal_mark"])
     for colour, name, position, load in (
         (theme.series[0], "surface", result.surface_position, result.surface_load),
         (theme.series[1], "pump", result.pump_position, result.pump_load),
@@ -283,7 +304,8 @@ def handbook(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> 
     ):
         plot.axhline(load, color=theme.secondary, linewidth=1.0, linestyle=(0, (4, 3)))
         plot.annotate(
-            f"{words[name]}: {load:,.0f} lbf", (1.0, load), xycoords=("axes fraction", "data"),
+            f"{words[name]}: {number(load, ',.0f', words)} lbf", (1.0, load),
+            xycoords=("axes fraction", "data"),
             xytext=(-4, offset), textcoords="offset points", ha="right", va=side, fontsize=8,
             color=theme.secondary,
         )  # fmt: skip
@@ -293,7 +315,9 @@ def handbook(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> 
 def torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """The net torque at the gearbox over the cycle, with its two parts."""
     analysis = variables["torque"]
-    figure, plot = axes(theme, words["crank"], words["torque_knm"])
+    figure, plot = axes(
+        theme, words["crank"], words["torque_knm"], decimal_mark=words["decimal_mark"]
+    )
     order = np.argsort(analysis.theta)
     angle = np.degrees(analysis.theta)[order]
     late = angle > 240.0
@@ -324,7 +348,9 @@ def torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fi
 def nodal(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """The inflow curve, the outflow curve and the operating point ``r``."""
     inflow, outflow, point = variables["inflow"], variables["outflow"], variables["r"]
-    figure, plot = axes(theme, words["rate"], words["bottomhole_mpa"])
+    figure, plot = axes(
+        theme, words["rate"], words["bottomhole_mpa"], decimal_mark=words["decimal_mark"]
+    )
     rates = np.linspace(0.02, 1.0, 120) * min(inflow.max_rate, 2.2 * point.rate)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -342,7 +368,8 @@ def nodal(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fig
     x, y = point.rate * 86400, point.pressure / 1e6
     plot.plot([x], [y], "o", markersize=8, color=theme.text, markeredgecolor="none")
     plot.annotate(
-        f"{words['operating_point']}\n{x:.0f} m³/d, {y:.1f} MPa", (x, y), xytext=(8, 12),
+        f"{words['operating_point']}\n{number(x, '.0f', words)} m³/d, "
+        f"{number(y, '.1f', words)} MPa", (x, y), xytext=(8, 12),
         textcoords="offset points", ha="left", va="bottom", fontsize=9, color=theme.text,
     )  # fmt: skip
     plot.set_xlim(left=0.0)

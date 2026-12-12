@@ -1,8 +1,10 @@
 # Como citar
 
 Se o rodlift contribuir para um trabalho publicado, cite o pacote e, principalmente, as
-publicações originais dos métodos que você usou; cada função as lista na sua
-documentação.
+publicações originais dos métodos que você usou. A documentação de cada método as lista,
+na sua função ou no seu módulo; uma função que não implementa uma publicação, como os
+conversores de unidades de `rodlift.units` ou o registro de correlações, não lista
+nenhuma.
 
 **Citação do software**
 

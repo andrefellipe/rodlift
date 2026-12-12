@@ -210,6 +210,8 @@ Os livros limitam as duas densidades relativas: $\gamma_{gd} \ge \gamma_g$ (Eq. 
 $\gamma_g \ge \gamma_{gf} \ge \gamma_{min}$ (Eq. B-34), em que $\gamma_{min}$ é a
 densidade relativa do metano, 0,56, com os componentes não hidrocarbonetos do gás:
 $\gamma_{min} = 0.56\,(1 - \sum y) + 0.967\,y_{N_2} + 1.52\,y_{CO_2} + 1.18\,y_{H_2S}$.
+Um gás produzido mais leve que $\gamma_{min}$ é o seu próprio limite: o gás livre e o
+dissolvido têm então a densidade relativa dele.
 
 Nenhum dos dois livros limita $\gamma_{gd}$ por cima, e o valor da carta pode pedir um
 gás livre mais leve que $\gamma_{min}$. Apenas elevar $\gamma_{gf}$ até o limite criaria
