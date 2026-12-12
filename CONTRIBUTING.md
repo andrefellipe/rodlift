@@ -6,6 +6,9 @@ contribution is as much about evidence as about code. This guide explains what w
 accept, how to set up your environment, and what a pull request needs in order to be
 merged.
 
+The decisions behind its rules, each with its reasons and what it costs, are on the
+[Design decisions](https://rodlift.andrefellipelabs.com/latest/design/) page.
+
 Please follow the [code of conduct](CODE_OF_CONDUCT.md). Report security issues
 privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
 
