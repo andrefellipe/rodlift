@@ -3898,6 +3898,9 @@ um perfil <code>not_converged</code> chegou ao fim do tubo com a sua última est
 reservatório, e o ponto de operação de uma bomba que bate é o da mesma bomba com o
 espaçamento entre as válvulas que lhe falta. A curva de <code>tubing_outflow</code> é NaN em uma
 vazão na qual o seu perfil não chega ao fundo do poço.</p>
+<p>Um <code>RodPumpResult</code> com o status <code>"ok"</code> tem cartas, cursos e vazão finitos. Onde o modelo
+de fluido não tem valor em uma pressão da câmara da bomba, como um fator z que não
+converge, <code>simulate</code> levanta <code>CorrelationDomainError</code> e diz a pressão.</p>
 <p>Um nome significa o mesmo em todos os resultados que o têm:</p>
 <table>
 <thead>

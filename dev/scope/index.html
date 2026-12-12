@@ -3855,6 +3855,9 @@ has a rate of zero at its reservoir pressure, and the operating point of a pump 
 tags is that of the same pump with the valve spacing that it lacks. The curve of
 <code>tubing_outflow</code> is NaN at a rate at which its traverse does not reach the bottom of the
 well.</p>
+<p>A <code>RodPumpResult</code> whose status is <code>"ok"</code> holds finite cards, strokes and rate. Where the
+fluid model has no value at a pressure of the pump chamber, such as a z-factor that does
+not converge, <code>simulate</code> raises <code>CorrelationDomainError</code> and names the pressure.</p>
 <p>A name means the same in every result that has it:</p>
 <table>
 <thead>

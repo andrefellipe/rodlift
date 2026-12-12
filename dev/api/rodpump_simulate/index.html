@@ -4593,6 +4593,32 @@ its parts, or <code>options</code> together with one of the keywords that it hol
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the fluid model has no value at a pressure of the pump chamber, from the
+intake to the discharge pressure: the message names the lowest such pressure,
+and the warnings of the fluid model say why, such as a z-factor that does not
+converge (at a discharge pressure of 900 MPa for a gassy oil). None was found
+in 4,000 random fluids with discharge pressures up to 80 MPa.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="RodliftError (rodlift.exceptions.RodliftError)" href="../exceptions/#rodlift.exceptions.RodliftError">RodliftError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the run gives cards that are not finite, which no checked input is known to
+do: a result is never <code>"ok"</code> without numbers. The error is a defect to
+report.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 

@@ -3189,6 +3189,14 @@
   each section now takes the load in its own rods: in the two wells of the issue, that
   of a tapered string was 0.2 and 0.7 points low and that of sinker bars 13.5 % where
   the simulated card gives 9.0 %; they now differ by 0.03 and 0.10 points.</li>
+<li><strong>A pump chamber where the fluid model has no value is an error</strong> (#278). <code>simulate</code>
+  returned cards that were all NaN, with the status <code>"ok"</code>, when the fluid model had no
+  finite value at a pressure of the pump chamber. That happened at a discharge pressure
+  of 900 MPa, where the z-factor of a gassy oil does not converge. It now raises
+  <code>CorrelationDomainError</code>, which names the lowest such pressure, before the run. A result
+  is never <code>"ok"</code> with cards that are not finite: that would raise <code>RodliftError</code>, a
+  defect to report. None of 4,000 random fluids with discharge pressures up to 80 MPa
+  had a value missing.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
