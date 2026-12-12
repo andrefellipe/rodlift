@@ -3216,6 +3216,15 @@
   <code>"equal_peaks"</code> does: the mean square of the net torque is a parabola in the moment.
   In a 300 m well with a structural unbalance of 1,500 and 2,000 lbf it returned
   -1,598.9 and -4,075.4 N·m.</li>
+<li><strong>A PVT table compares by value, and the torque of arrays is read-only</strong> (#288).
+  <code>PVTTable</code> was equal to itself only, so a fluid with a table was not equal to its
+  pickle or its deep copy; two tables of the same numbers are now equal and hash alike,
+  and so are two fluids with such tables. The arrays of the <code>TorqueComponents</code> that
+  <code>gearbox_torque</code> returns for arrays of crank angles or loads are read-only, as those
+  of every other result (<code>torque.net[0] = 0.0</code> was accepted), and its text is the short
+  one of the other results. A change to the caller's arrays or list after a <code>PVTTable</code>
+  or a <code>BlackOil</code> with <code>viscosity_reference</code> is made does not reach the fluid: #271 keeps
+  their numbers as tuples of floats.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>

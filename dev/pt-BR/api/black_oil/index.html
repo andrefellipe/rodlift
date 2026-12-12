@@ -3344,6 +3344,11 @@ point: Bo is interpolated across it otherwise, and its peak is cut off. A table 
 Bo rises above its bubble point is reported with a
 :class:<code>~rodlift.exceptions.RodliftWarning</code> when it is created; it is used as given,
 with a negative compressibility where Bo rises.</p>
+<p>The columns are kept as tuples of floats, whatever sequence of numbers they are given
+as, so that a change to the caller's array does not reach the table. Two tables
+compare by value: they are equal, and hash alike, when their columns and bubble
+points are equal. Two fluids with equal tables are then equal, and a fluid equals
+its pickle and its deep copy.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
