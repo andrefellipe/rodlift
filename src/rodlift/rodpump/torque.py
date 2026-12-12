@@ -483,8 +483,9 @@ def _card_angles(result: RodPumpResult, unit: PumpingUnit) -> FloatArray:
         raise InvalidInputError(msg)
     if result.crank_angle is not None:
         return result.crank_angle
+    # Equal steps from the bottom of the stroke: 0, 2π/n, ..., 2π(n − 1)/n.
     n = len(result.surface_load)
-    return 2.0 * math.pi * np.arange(1, n + 1) / n
+    return 2.0 * math.pi * np.arange(n) / n
 
 
 def torque_analysis(
@@ -502,7 +503,11 @@ def torque_analysis(
     (``result.motion``): a card of another pumping unit is refused, whatever its stroke.
     A card of a measured motion (:class:`~rodlift.rodpump.SurfaceMotion`) or one built by
     hand is accepted when its stroke is within 1 % of that of the unit, with the crank
-    angles of the result, or equally spaced ones when it has none.
+    angles of the result (``crank_angle``). A result without them is read as a card
+    sampled in equal steps from the bottom of the stroke, at ``0, 2π/n, …, 2π(n − 1)/n``
+    for ``n`` points: its first point is the bottom. A result of
+    :func:`~rodlift.rodpump.simulate` has its angles, which go from just after the bottom
+    to ``2π``.
 
     Parameters
     ----------
@@ -526,6 +531,13 @@ def torque_analysis(
         Torque components at each point of the card, with the peak and minimum net
         torque, N·m (positive when the reducer drives the crank in its direction of
         rotation), and the cyclic load factor.
+
+    Raises
+    ------
+    InvalidInputError
+        If the card was simulated with another pumping unit, or if its stroke is not
+        within 1 % of that of ``unit``; or if ``structural_unbalance`` or
+        ``beam_inertia`` is not a number.
 
     Examples
     --------

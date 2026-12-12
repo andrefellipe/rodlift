@@ -225,6 +225,13 @@ def radial_productivity_index(
     float or ndarray
         Productivity index ``J``, m³/s/Pa (stock-tank rate per unit drawdown).
 
+    Raises
+    ------
+    InvalidInputError
+        If the permeability, the thickness, the viscosity, the volume factor or a
+        radius is not positive and finite, ``skin`` is not finite, or
+        ``ln(drainage_radius / wellbore_radius) + skin`` is not positive.
+
     Examples
     --------
     A 10 m thick layer of about 50 mD (5e-14 m²) producing a 2 mPa·s oil:
@@ -308,6 +315,12 @@ class LinearIPR:
         LinearIPR
             Relationship with the productivity index ``rate / (reservoir_pressure − pressure)``,
             m³/s/Pa.
+
+        Raises
+        ------
+        InvalidInputError
+            If ``reservoir_pressure`` or ``rate`` is not positive, or ``pressure`` is
+            not at least 0 and below ``reservoir_pressure``.
         """
         reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
         return cls(reservoir_pressure, rate / (reservoir_pressure - pressure))
@@ -446,6 +459,13 @@ class VogelIPR:
             Relationship whose curve passes through the test point (``max_rate_undamaged`` in
             m³/s).
 
+        Raises
+        ------
+        InvalidInputError
+            If ``reservoir_pressure`` or ``rate`` is not positive, or ``pressure`` is
+            not at least 0 and below ``reservoir_pressure``, or ``flow_efficiency`` is
+            not positive.
+
         Warns
         -----
         CorrelationRangeWarning
@@ -582,6 +602,13 @@ class FetkovichIPR:
         -------
         FetkovichIPR
             Relationship whose curve passes through the test point (``max_rate`` in m³/s).
+
+        Raises
+        ------
+        InvalidInputError
+            If ``reservoir_pressure`` or ``rate`` is not positive, or ``pressure`` is
+            not at least 0 and below ``reservoir_pressure``, or ``exponent`` is not
+            positive.
         """
         reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
         exponent = require_number("exponent", exponent, positive=True)
@@ -609,6 +636,13 @@ class FetkovichIPR:
         -------
         FetkovichIPR
             Relationship with the fitted ``max_rate`` (m³/s) and ``exponent``.
+
+        Raises
+        ------
+        InvalidInputError
+            If there are fewer than two tests, or ``rates`` and ``pressures`` differ in
+            length; if a test is refused as in :meth:`from_test`; or if all the tests
+            are at one pressure.
         """
         if len(rates) != len(pressures) or len(rates) < 2:
             msg = "from_tests needs at least two (rate, pressure) pairs of equal length"
@@ -759,6 +793,13 @@ class CompositeIPR:
         CompositeIPR
             Relationship whose curve passes through the test point (``productivity_index``
             in m³/s/Pa).
+
+        Raises
+        ------
+        InvalidInputError
+            If ``reservoir_pressure`` or ``rate`` is not positive, or ``pressure`` is
+            not at least 0 and below ``reservoir_pressure``, ``bubble_point`` is not
+            positive, or ``water_cut`` is outside 0 to 1.
         """
         reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
         j = rate / (reservoir_pressure - pressure)
@@ -936,6 +977,13 @@ class WigginsIPR:
         WigginsIPR
             Relationship whose oil and water curves pass through the test point
             (``max_oil_rate`` and ``max_water_rate`` in m³/s).
+
+        Raises
+        ------
+        InvalidInputError
+            If ``oil_rate`` or ``water_rate`` is negative, or both are zero; if
+            ``reservoir_pressure`` is not positive, or the test pressure is not at least
+            0 and below it.
         """
         oil_rate = require_number("oil_rate", oil_rate)
         water_rate = require_number("water_rate", water_rate)

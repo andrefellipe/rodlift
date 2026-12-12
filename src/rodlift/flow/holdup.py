@@ -618,7 +618,9 @@ def liquid_holdup(state: FlowState, *, method: HoldupMethod = "eaton") -> float:
     -----
     CorrelationRangeWarning
         If the flow is beyond an end of the chart of ``"hughmark"``, ``"eaton"`` or
-        ``"dukler"`` (see :func:`hughmark`, :func:`eaton` and :func:`dukler`).
+        ``"dukler"``, or below the gas velocity numbers of the data of
+        ``"minami_brill"``, as a slow flow with little gas is (see :func:`hughmark`,
+        :func:`eaton`, :func:`dukler` and :func:`minami_brill`).
     ConvergenceWarning
         If the successive substitution of ``"hughmark"`` or ``"dukler"`` does not settle.
     """
