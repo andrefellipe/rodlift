@@ -3424,6 +3424,16 @@
   one of -0.5 gave -0.0085 N/m. A fraction outside 0 to 1, or one that is not a number,
   is now refused with <code>InvalidInputError</code>, as <code>liquid_viscosity</code> refuses it. The
   traverse does not change: the fractions that it computes are within 0 and 1.</li>
+<li><strong>Vazquez &amp; Beggs refuse a separator at which the gas has no gravity at 100 psig</strong>
+  (#336). They correct the gravity of the gas to a separator at 100 psig by a factor
+  that is zero or less at a separator far below 114.7 psia and hot. At 5 kPa and 400 K,
+  for an oil of 30 °API, <code>solution_gor</code> gave -0.678 m³/m³ without a word, and a
+  <code>BlackOil</code> gave a bubble point and a volume factor that were NaN, with a
+  <code>RuntimeWarning</code> of NumPy. The four functions of the correlation that take a
+  <code>separator</code>, and a <code>BlackOil</code> that uses one of them, now raise
+  <code>CorrelationDomainError</code>, which names the separator, the oil and the factor, and a
+  traverse with such a fluid stops where it starts, with <code>out_of_correlation_domain</code>.
+  Where the factor is positive nothing changes.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>

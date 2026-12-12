@@ -3742,7 +3742,10 @@ scalars or arrays (broadcast together).</p>
         <p>Separator conditions at which the gas gravity was measured.</p>
 <p>Used by the Vazquez-Beggs and Kartoatmodjo-Schmidt correlations to normalise the
 gas gravity to a 100 psig separator. The defaults (114.7 psia, 60 °F) make that
-normalisation a no-op.</p>
+normalisation a no-op. Below 114.7 psia and above 0 °F the factor of Vazquez-Beggs
+lowers the gas gravity, and a separator far below that pressure and hot takes it to
+zero, as at 5.4 kPa and 400 K for an oil of 30 °API: its functions then raise
+<a class="autorefs autorefs-internal" title="CorrelationDomainError" href="../exceptions/#rodlift.exceptions.CorrelationDomainError"><code>CorrelationDomainError</code></a>.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -4081,6 +4084,18 @@ GOR; <a class="autorefs autorefs-internal" title="BlackOil
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With <code>method="vazquez_beggs"</code>, if the gas gravity that it corrects to a
+separator at 100 psig is not positive, as at a <code>separator</code> far below
+114.7 psia and hot.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -4335,6 +4350,18 @@ unknown.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With <code>method="vazquez_beggs"</code>, if the gas gravity that it corrects to a
+separator at 100 psig is not positive, as at a <code>separator</code> far below
+114.7 psia and hot.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -4585,6 +4612,18 @@ per standard m³ of stock-tank oil.</p>
               <div class="doc-md-description">
                 <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if <code>method</code> is
 unknown.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With <code>method="vazquez_beggs"</code>, if the gas gravity that it corrects to a
+separator at 100 psig is not positive, as at a <code>separator</code> far below
+114.7 psia and hot.</p>
               </div>
             </td>
           </tr>
@@ -4865,6 +4904,18 @@ issued).</p>
               <div class="doc-md-description">
                 <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if
 <code>method</code> is unknown.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With <code>method="vazquez_beggs"</code>, if the gas gravity that it corrects to a
+separator at 100 psig is not positive, as at a <code>separator</code> far below
+114.7 psia and hot.</p>
               </div>
             </td>
           </tr>
