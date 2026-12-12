@@ -2912,7 +2912,15 @@ maiores acrescentariam pouco.</p>
 45 % do volume a 427 psi, contra 20 % a 845 psi. Esse gás é comprimido antes que a
 válvula de passeio abra, e o que resta entre as válvulas se expande antes que a válvula
 de pé abra; assim, a bomba admite fluido em 92 % do seu curso no último projeto, contra
-99 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo.</p>
+98,5 % no primeiro. As vazões acima são o líquido que entra ao longo desse curso efetivo:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">free_gas_fraction</span>
+
+<span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">],</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span>
+<span class="n">free_gas_fraction</span><span class="p">(</span><span class="n">fluid</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="n">last</span><span class="o">.</span><span class="n">intake_pressure</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">330.0</span><span class="p">)</span>   <span class="c1"># (cerca de 45 %)</span>
+<span class="n">free_gas_fraction</span><span class="p">(</span><span class="n">fluid</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="n">first</span><span class="o">.</span><span class="n">intake_pressure</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">330.0</span><span class="p">)</span>  <span class="c1"># (cerca de 20 %)</span>
+<span class="n">last</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">last</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>     <span class="c1"># (cerca de 92 %)</span>
+<span class="n">first</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">first</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># (cerca de 98.5 %)</span>
+</code></pre></div>
 <p>Cada resultado informa o seu <code>status</code>: <code>"ok"</code> significa que a vazão entregue pela bomba
 e o influxo coincidem na pressão de sucção devolvida, e qualquer outro valor diz por que
 não coincidem (poço em pump-off, bomba que bate, poço que surgiria). <code>op.ok</code> só é
@@ -2944,14 +2952,16 @@ manivela é o de 88,3 in calculado acima):</p>
 <p>A 10 ciclos/min o redutor trabalha a cerca de dois terços da sua capacidade nominal e a
 unidade opera a 55 % da velocidade crítica: dentro das capacidades. A 8 ciclos/min a
 mesma bomba produz 183 bbl/d, 6 % a menos, com o redutor a 63 % da sua capacidade:</p>
-<div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="mi">1</span> <span class="o">-</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span>     <span class="c1"># vazão que se deixa de produzir (cerca de 6 %)</span>
+<span class="p">(</span><span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span> <span class="o">-</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span> <span class="o">/</span> <span class="n">BPD</span>  <span class="c1"># a mesma, em bbl/d (cerca de 11.7)</span>
+<span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># redutor, % da capacidade nominal (cerca de 63)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># estrutura, % da capacidade nominal (cerca de 48.6)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % da velocidade crítica (cerca de 44)</span>
 </code></pre></div>
 <p>A velocidade crítica é aquela acima da qual as hastes não conseguiriam acompanhar a
 descida da cabeça da unidade no curso descendente; a 44 % dela, a unidade está longe
-desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 11 bbl/d
+desse limite. O projeto aqui fica com a bomba de 2 in a 8 ciclos/min: os últimos 11,7 bbl/d
 custariam 25 % mais ciclos e, com eles, mais desgaste das hastes, da bomba e do redutor
 (os 10 ciclos/min continuam disponíveis, dentro das capacidades, se a produção adicional
 compensar):</p>

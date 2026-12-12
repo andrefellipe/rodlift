@@ -2905,8 +2905,16 @@ is flattening towards its 225 bbl/d maximum, so larger pumps would add little.</
 volume at 427 psi, against 20 % at 845 psi. That gas is compressed before the travelling
 valve opens, and what is left between the valves expands before the standing valve
 opens, so the pump takes in fluid over 92 % of its stroke in the last design, against
-99 % in the first. The rates above are the liquid that comes in over that effective
-stroke.</p>
+98.5 % in the first. The rates above are the liquid that comes in over that effective
+stroke:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">free_gas_fraction</span>
+
+<span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">],</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span>
+<span class="n">free_gas_fraction</span><span class="p">(</span><span class="n">fluid</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="n">last</span><span class="o">.</span><span class="n">intake_pressure</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">330.0</span><span class="p">)</span>   <span class="c1"># (about 45 %)</span>
+<span class="n">free_gas_fraction</span><span class="p">(</span><span class="n">fluid</span><span class="p">,</span> <span class="n">pressure</span><span class="o">=</span><span class="n">first</span><span class="o">.</span><span class="n">intake_pressure</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">330.0</span><span class="p">)</span>  <span class="c1"># (about 20 %)</span>
+<span class="n">last</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">last</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>     <span class="c1"># (about 92 %)</span>
+<span class="n">first</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">first</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># (about 98.5 %)</span>
+</code></pre></div>
 <p>Each result reports its <code>status</code>: <code>"ok"</code> means that the pump's delivery and the inflow
 agree at the intake pressure returned, and anything else says why they do not (a
 pumped-off well, a pump that tags, a well that would flow). <code>op.ok</code> is true for <code>"ok"</code>
@@ -2938,14 +2946,16 @@ stroke; the exact stroke of the longest crank hole is the 88.3 in computed above
 <p>At 10 strokes/min the gearbox works at about two thirds of its rating and the unit runs
 at 55 % of its critical speed: within the ratings. At 8 strokes/min the same pump gives
 183 bbl/d, 6 % less, with the gearbox at 63 % of its rating:</p>
-<div class="highlight"><pre><span></span><code><span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="mi">1</span> <span class="o">-</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span>     <span class="c1"># rate given up (about 6 %)</span>
+<span class="p">(</span><span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span> <span class="o">-</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span><span class="o">.</span><span class="n">rate</span><span class="p">)</span> <span class="o">/</span> <span class="n">BPD</span>  <span class="c1"># the same, bbl/d (about 11.7)</span>
+<span class="n">slow</span> <span class="o">=</span> <span class="n">check_unit</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">torque_loading_percent</span>      <span class="c1"># gearbox, % of rating (about 63)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># structure, % of rating (about 48.6)</span>
 <span class="n">slow</span><span class="o">.</span><span class="n">speed_loading_percent</span>       <span class="c1"># % of the critical speed (about 44)</span>
 </code></pre></div>
 <p>The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
-here takes the 2 in pump at 8 strokes/min: the last 11 bbl/d would cost 25 % more
+here takes the 2 in pump at 8 strokes/min: the last 11.7 bbl/d would cost 25 % more
 strokes, and with them more wear of the rods, the pump and the gearbox (10 strokes/min
 remains available, within the ratings, if the extra production is worth it):</p>
 <div class="highlight"><pre><span></span><code><span class="n">op</span> <span class="o">=</span> <span class="n">designs</span><span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">]</span>
