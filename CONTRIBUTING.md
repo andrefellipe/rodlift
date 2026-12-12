@@ -74,7 +74,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `src/rodlift/units.py` | Unit conversions (the public API is SI) |
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
-| `tests/crosscheck/` | Comparisons with other open-source packages (see [Tests](#tests)) |
+| `tests/crosscheck/` | Comparisons with other open-source packages, and with one installed from its repository by a workflow of its own (see [Tests](#tests)) |
 | `crosscheck_gpl/` | Comparisons with a package under the GPL, kept out of the distributions (see [Tests](#tests)) |
 | `tests/mutation.py`, `tests/mutation_contexts.py`, `tests/mutation_record.json` | The check that the tests notice a changed constant, its plugin for pytest, and the constants that the tests do not hold (see [Tests](#tests)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
@@ -219,6 +219,12 @@ is not in `pyproject.toml` or `uv.lock`, and the workflow *Cross-checks (GPL)* i
 it for the run. A comparison there calls the public functions of the package and
 compares numbers. Do not copy its code, there or into rodlift: where the two disagree,
 the publication settles it. `crosscheck_gpl/README.md` says how to run them.
+
+A package under a permissive licence that is not on PyPI is not in the group either: a
+member of the group must resolve in `uv.lock`. Its test is in `tests/crosscheck/` and
+skips itself where the package is not installed, and its requirement names the full
+hash of a commit of the package's repository. A workflow of its own installs it for the
+run, as *Cross-check (ResX)* does with `tests/crosscheck/requirements-resx.txt`.
 
 **Mutation testing.** A test that runs a line does not always look at its numbers.
 `tests/mutation.py` changes every constant of `rodlift.pvt` and of
@@ -472,8 +478,9 @@ record for what no test notices. A run on request (*Run workflow* on the page of
 workflow) tries every change, and its artifact is what the record is written from when
 the tests have come to hold more: `python tests/mutation.py --from mutation.json --update`.
 
-The workflow *Cross-checks (GPL)* is apart from these: it runs every week, on demand,
-and on a pull request that changes `crosscheck_gpl/`, and it is not required to merge.
+The workflows *Cross-checks (GPL)* and *Cross-check (ResX)* are apart from these: they
+run every week, on demand, and on a pull request that changes their files (for ResX,
+also `src/rodlift/rodpump/`), and they are not required to merge.
 
 GitHub's macOS runners are scarce, so all macOS versions share one runner. If a job fails with *"The job was
 not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
