@@ -209,6 +209,8 @@ The books bound both gravities: $\gamma_{gd} \ge \gamma_g$ (Eq. B-33) and
 $\gamma_g \ge \gamma_{gf} \ge \gamma_{min}$ (Eq. B-34), where $\gamma_{min}$ is the
 gravity of methane, 0.56, with the non-hydrocarbon components of the gas:
 $\gamma_{min} = 0.56\,(1 - \sum y) + 0.967\,y_{N_2} + 1.52\,y_{CO_2} + 1.18\,y_{H_2S}$.
+A produced gas lighter than $\gamma_{min}$ is its own bound: the free and the dissolved
+gas then both have its gravity.
 
 Neither book bounds $\gamma_{gd}$ from above, and the value of the chart can ask for a
 free gas lighter than $\gamma_{min}$. Raising $\gamma_{gf}$ to the bound alone would

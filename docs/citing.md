@@ -1,8 +1,9 @@
 # How to cite
 
 If rodlift contributes to published work, please cite the package and, above all, the
-original publications of the methods you used; every function lists them in its
-documentation.
+original publications of the methods you used. The documentation of each method lists
+them, on its function or on its module; a function that implements no publication, such
+as the unit converters of `rodlift.units` or the registry of correlations, lists none.
 
 **Software citation**
 

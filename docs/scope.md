@@ -65,12 +65,13 @@ each one has been checked.
   with a `CorrelationRangeWarning`.
 - **Measured viscosities of an oil that hardly flows.** The same equation is listed up
   to 2 × 10⁷ cSt (20 m²/s). It has a value above that, and the line of `astm_d341` is
-  followed there: a result above 2 × 10⁷ cSt comes with a `CorrelationRangeWarning`,
-  and so does a measured point above it, when the fluid is created and at each
-  evaluation. The line reaches such values far below the temperatures of the points
-  (10,000 cSt at 300 K and 200 cSt at 350 K give 4.9 × 10⁷ cSt at 250 K), where an oil
-  may be below its pour point, of which the method knows nothing. The temperatures of
-  the charts of the standard are not a limit of their own here.
+  followed there: a result above 2 × 10⁷ cSt comes with a `CorrelationRangeWarning`, and
+  so does a measured point above it, when the fluid is created and at each evaluation.
+  The line reaches such values far below the temperatures of the points (10,000 cSt at
+  300 K and 200 cSt at 350 K give 4.9 × 10⁷ cSt at 250 K), where an oil may be below its
+  pour point, of which the method knows nothing, and where the volume factor of an oil
+  with little or no gas has no value (below 0 °F, 255 K). The temperatures of the charts
+  of the standard are not a limit of their own here.
 - **Measured viscosities that do not fall with the temperature.** Two measured points
   of which the hotter is not the less viscous are refused with `InvalidInputError` by
   `astm_d341`, when the fluid is created: their line would rise with the temperature,
@@ -196,26 +197,29 @@ each one has been checked.
     pipeline over hills use a level pipe with `flanigan_rise`,
     which counts the rises and no recovery of pressure in the descents.
 
-- **Beggs & Brill in a steep descent.** In a descending pipe the holdup of
-  `beggs_brill` and `beggs_brill_palmer` is that of the horizontal pipe times an
-  inclination factor below 1, lowest about 50° below the horizontal, and it may be
-  below the no-slip holdup, as it was in the tests of the method. With little liquid,
-  or a slow flow, far from the horizontal, the factor is zero or negative: the formula
-  leaves no liquid in the pipe. The holdup is then taken as zero, which leaves the
-  hydrostatic term of the gas alone and the friction of the no-slip mixture, with a
-  `CorrelationRangeWarning`. That was the case in 29 % of 20,000 descending flows drawn
-  at random (0.5 to 90° below the horizontal, pipes of 50 to 400 mm, liquid at 0.01 to
-  5 m/s, gas at 0.03 to 20 m/s). The holdup of such a flow is small, a thin and fast
+- **Beggs & Brill in a steep descent.** In a descending pipe the holdup of `beggs_brill`
+  and `beggs_brill_palmer` is that of the horizontal pipe times an inclination factor
+  below 1, lowest about 50° below the horizontal, and it may be below the no-slip
+  holdup, as it was in the tests of the method. With little liquid, or a slow flow, far
+  from the horizontal, the factor is zero or negative: the formula leaves no liquid in
+  the pipe. The holdup is then taken as zero, which leaves the hydrostatic term of the
+  gas alone and the friction of the no-slip mixture, with a `CorrelationRangeWarning`.
+  With `beggs_brill` that was the case in 29 % of 20,000 descending flows of an oil or
+  of a water, drawn at random: 0.5 to 90° below the horizontal, drawn evenly, and pipes
+  of 50 to 400 mm, liquid at 0.01 to 5 m/s and gas at 0.03 to 20 m/s, each drawn evenly
+  in its logarithm. Drawn evenly in their values, which leaves few slow flows and few
+  small pipes, it was 1.2 to 1.3 %. The holdup of such a flow is small, a thin and fast
   layer of liquid (next to zero in one test of the method, with 1 % of liquid, from 35
   to 55° below the horizontal), but it is not zero, so the pressure that the descent
-  gives back is underestimated there, the more so the more liquid the flow carries.
-  The methods for descending pipes are far apart in a steep
-  descent: a line of 100 mm that falls 1,500 m at 30°, with 2 MPa at its inlet, ends at
-  3.5 MPa with `beggs_brill`, 2.5 MPa with `beggs_brill_palmer` and 0.3 MPa with
-  `mukherjee_brill`. The last is the answer of that method's model of stratified
-  flow, which its sources leave open in two ways: the same line ends at 4.1 MPa or
-  at 2.2 MPa with the other readings of them (*Mukherjee & Brill, stratified flow*
-  under [Modelling choices](verification.md#modelling-choices)).
+  gives back is underestimated there, the more so the more liquid the flow carries. The
+  methods for descending pipes are far apart in a steep descent: a line of 100 mm and
+  3,000 m that falls 1,500 m at 30°, with 300 m³/d of liquid (an oil of 32 °API with 30
+  % of water and 80 m³/m³ of gas) and 2 MPa and 320 K at its inlet and 300 K at its end,
+  ends at 3.5 MPa with `beggs_brill`, 2.5 MPa with `beggs_brill_palmer` and 0.3 MPa with
+  `mukherjee_brill`. The last is the answer of that method's model of stratified flow,
+  which its sources leave open in two ways: the same line ends at 4.1 MPa or at 2.2 MPa
+  with the other readings of them (*Mukherjee & Brill, stratified flow* under [Modelling
+  choices](verification.md#modelling-choices)).
 - **Stratified flow of Mukherjee & Brill.** In stratified flow, which the method has in
   level and descending pipes, the gradient comes from the momentum balances of the two
   layers added together, with the wall shear of each layer as `f ρ v²/2`, where `f` is
@@ -446,10 +450,11 @@ each one has been checked.
       `dukler_minami` and `guzhov` (which has no value with nine parts of gas in ten);
       `mukherjee_brill` too, slowly (0.97 to 0.99 at 10⁻⁸ m/s).
     - *A value below a full pipe*: the end of the holdup chart, 0.968, in `eaton` and
-      `dukler_eaton` whatever the ratio; and a value that the ratio of the rates sets,
-      with equal parts of gas and liquid 0.92 in `beggs_brill_palmer`, 0.91 in
-      `dukler`, 0.94 in `dukler_hughmark`, 0.62 in `lockhart_martinelli` and
-      `oliemans`, and 0.53 in `olujic`.
+      `dukler_eaton` whatever the ratio; 0.924 in `beggs_brill_palmer`, its factor for
+      uphill flow on a full pipe, whatever the ratio up to that much liquid; and a value
+      that the ratio of the rates sets, with equal parts of gas and liquid 0.91 in
+      `dukler`, 0.94 in `dukler_hughmark`, 0.62 in `lockhart_martinelli` and `oliemans`,
+      and 0.53 in `olujic`.
     - *The no-slip holdup*, in the methods that have none of their own:
       `poettmann_carpenter`, `baxendell_thomas`, `fancher_brown` and `yocum`.
     - *0.049 in `hagedorn_brown`*, the first point of its holdup chart, whatever the
@@ -486,11 +491,17 @@ each one has been checked.
       less than 5.3 or more than 794 times as dense as the gas. Yocum's friction chart
       (`yocum`): below a Froude number squared, `v_m²/(g d)`, of 0.02.
 
-    The holdup curve of Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) is
-    not one of them. It ends at a Martinelli parameter of 10 with a holdup of 0.57, and
-    its last segment is continued with nothing said, to a full pipe at a parameter
-    of 48. Nor are the two charts of Chawla's holdup, which are extended in straight
-    lines.
+    The holdup curve of Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) is not
+    one of them. It ends at a Martinelli parameter of 10 with a holdup of 0.57, and its
+    last segment is continued with nothing said, to a full pipe at a parameter of 48.
+    Nor are the two charts of Chawla's holdup, which are extended in straight lines. Nor
+    are the charts of Duns & Ros (`duns_ros`), whose end segments are continued with
+    nothing said. F1 begins at a liquid viscosity number of 0.0042 and F2 to F7 near
+    0.002, and water is near or below that: 0.0026 at 1 mPa·s, 0.0008 at 0.3 mPa·s (with
+    a surface tension of 0.06 N/m). A warning below F1 would come with every flow of
+    water. Nor is the C₂ chart of Griffith & Wallis in `orkiszewski`,
+    `orkiszewski_modified` and `chierici`, which is read at its curve of a bubble
+    Reynolds number of 3,000 below it and at that of 8,000 above it.
 
 - **How often an end is met.** Counted in 200 vertical wells and 200 level lines drawn
   at random, which the test suite keeps: wells of 800 to 3,500 m with tubing of 2⅜ to
@@ -673,13 +684,15 @@ each one has been checked.
   compressing the gas is not counted. The empirical equations were fitted to water
   tests with 1.5-2 in metal plungers; soft-packed plungers, worn or scored barrels and
   leaking valves are not modelled.
-- **Design checks** (`rod_string_loading`, `check_pumping_unit`) compare a simulated or
-  diagnosed card with the rod material and the pumping unit's ratings: the modified
-  Goodman diagram for steel rods (API RP 11BR, with the high-strength and
+- **Design checks** (`rod_string_loading`, `check_pumping_unit`) compare a card with the
+  rod material and the pumping unit's ratings: `rod_string_loading` a simulated or a
+  diagnosed card, and `check_pumping_unit` a simulated one, because it reads the surface
+  card and the pumping speed, which a result of `diagnose` does not hold. The checks are
+  the modified Goodman diagram for steel rods (API RP 11BR, with the high-strength and
   premium-connection variants given by Takacs), the API Spec 11E torque, structure and
-  stroke ratings read from the unit designation, the critical pumping speed (Takacs
-  Eq. 5.4) and the reducer rating speed. They check a given design; rodlift does not
-  design taper lengths or select a unit. Fiberglass rods, slimhole-coupling derating
+  stroke ratings read from the unit designation, the critical pumping speed (Takacs Eq.
+  5.4) and the reducer rating speed. They check a given design; rodlift does not design
+  taper lengths or select a unit. Fiberglass rods, slimhole-coupling derating
   tables and corrosion allowances other than the service factor are left to the user.
   Rod compression is judged on the effective load (true load plus fluid pressure times
   rod cross-section); the simulator has no plunger friction or valve pressure drop, so
