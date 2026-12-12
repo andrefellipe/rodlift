@@ -2710,6 +2710,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading to 1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../changelog/" class="md-nav__link">
         
   
@@ -3955,14 +3982,6 @@ not converge, <code>simulate</code> raises <code>CorrelationDomainError</code> a
 <td><code>flowing</code></td>
 <td>The well flows through the pump, which the simulator does not model</td>
 </tr>
-<tr>
-<td><code>plunger_not_converged</code></td>
-<td>No longer returned</td>
-</tr>
-<tr>
-<td><code>under_resolved</code></td>
-<td>No longer returned</td>
-</tr>
 </tbody>
 </table>
 <h2 id="stability-of-the-api">Stability of the API<a class="headerlink" href="#stability-of-the-api" title="Permanent link">&para;</a></h2>
@@ -3974,12 +3993,14 @@ silently: the old name keeps working for at least one release and emits a
 <code>DeprecationWarning</code> that names the replacement, and the change is listed under
 <em>Deprecated</em> in the changelog. The warning says in which release the name was deprecated
 and in which it will be removed, and it points at the line of your code that uses the
-name. What was deprecated up to 0.5.0 is removed in 1.0; what 0.6.0 deprecates keeps
-working in every 1.x release and is removed in 2.0. Python shows a <code>DeprecationWarning</code>
-only for code run as a script; <code>python -W error::DeprecationWarning</code> turns each of them
-into an error, which finds them all. From 1.0 on, the project follows semantic versioning:
-breaking changes only in a new major version. Results may change in any release when a
-bug is fixed or an equation is corrected; such changes are listed under <em>Fixed</em>.</p>
+name. What was deprecated up to 0.5.0 is removed in 1.0, and
+<a href="../upgrading/">Upgrading to 1.0</a> lists it with what replaces it; what 0.6.0 deprecates
+keeps working in every 1.x release and is removed in 2.0. Python shows a
+<code>DeprecationWarning</code> only for code run as a script; <code>python -W error::DeprecationWarning</code>
+turns each of them into an error, which finds them all. From 1.0 on, the project follows
+semantic versioning: breaking changes only in a new major version. Results may change in
+any release when a bug is fixed or an equation is corrected; such changes are listed
+under <em>Fixed</em>.</p>
 <h2 id="supported-versions">Supported versions<a class="headerlink" href="#supported-versions" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Python.</strong> rodlift supports Python 3.11 to 3.15, and each is tested on Linux,

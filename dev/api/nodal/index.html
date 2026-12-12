@@ -2719,6 +2719,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading to 1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../changelog/" class="md-nav__link">
         
   
@@ -3437,9 +3464,6 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
   :class:<code>~rodlift.rodpump.RodPumpResult</code>) at any intake pressure up to the
   static pressure of the reservoir, where the point is returned: the well does
   not produce;</li>
-<li><code>"plunger_not_converged"</code>: no longer returned (since 0.4.0 the plunger
-  equation of the simulator is solved in closed form); the value will be removed
-  in rodlift 1.0;</li>
 <li><code>"not_converged"</code>: no intake pressure was found at which delivery and
   supply agree within the tolerance (the delivery jumps past the supply at
   <code>last_intake_pressure</code>). <code>rate</code>, <code>intake_pressure</code> and

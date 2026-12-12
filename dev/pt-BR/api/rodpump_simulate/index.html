@@ -2159,17 +2159,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rodlift.rodpump.simulate.minimum_points_per_cycle" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        minimum_points_per_cycle
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#rodlift.rodpump.simulate.simulate" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2717,6 +2706,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atualizar para a 1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../changelog/" class="md-nav__link">
         
   
@@ -2852,17 +2868,6 @@
     <span class="md-ellipsis">
       
         default_points_per_cycle
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#rodlift.rodpump.simulate.minimum_points_per_cycle" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        minimum_points_per_cycle
       
     </span>
   </a>
@@ -3034,14 +3039,6 @@ another.</p>
               <td>
                 <div class="doc-md-description">
                   <p>Number of time steps per pumping cycle that :func:<code>simulate</code> uses by default.</p>
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="minimum_points_per_cycle (rodlift.rodpump.simulate.minimum_points_per_cycle)" href="#rodlift.rodpump.simulate.minimum_points_per_cycle">minimum_points_per_cycle</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  <p>Smallest <code>points_per_cycle</code> that :func:<code>simulate</code> accepts for this rod string.</p>
                 </div>
               </td>
             </tr>
@@ -3289,10 +3286,7 @@ if no fluid goes through the valves in the last cycle, so that the pump
 delivers nothing (<code>liquid_rate</code> is 0; the cards are complete): a gas-locked
 pump, whose chamber fluid is compressed and expanded without reaching the
 discharge and the intake pressures, or a plunger travel taken up by the stretch
-of the tubing; the warning emitted says which.
-<code>"plunger_not_converged"</code> and <code>"under_resolved"</code> are no longer returned:
-since 0.4.0 the plunger equation is solved in closed form and the grid resolves
-a rod section of any length. Both values will be removed in rodlift 1.0.</p>
+of the tubing; the warning emitted says which.</p>
               </div>
             </td>
           </tr>
@@ -4030,109 +4024,6 @@ proportion to the time step.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">default_points_per_cycle</span><span class="p">(</span><span class="n">rods</span><span class="p">,</span> <span class="n">SurfaceMotion</span><span class="p">(</span><span class="n">stroke_length</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">))</span>
 <span class="go">1500</span>
 </code></pre></div>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="rodlift.rodpump.simulate.minimum_points_per_cycle" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">minimum_points_per_cycle</span>
-
-
-<a href="#rodlift.rodpump.simulate.minimum_points_per_cycle" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">minimum_points_per_cycle</span><span class="p">(</span>
-    <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span><span class="p">,</span> <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Smallest <code>points_per_cycle</code> that :func:<code>simulate</code> accepts for this rod string.</p>
-<p>.. deprecated:: 0.4.0
-    Since 0.4.0 the grid resolves a rod section of any length, so there is no
-    longer a number of points below which a short section is not solved. Use
-    :func:<code>default_points_per_cycle</code> for the number :func:<code>simulate</code> chooses, or a
-    multiple of it for a finer grid. This function will be removed in rodlift 1.0.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>rods</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="RodString
-
-
-  
-      dataclass
-   (rodlift.rodpump.model.RodString)" href="../rodpump_model/#rodlift.rodpump.model.RodString">RodString</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Rod string.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>motion</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="PolishedRodMotion (rodlift.rodpump.kinematics.PolishedRodMotion)" href="../rodpump_kinematics/#rodlift.rodpump.kinematics.PolishedRodMotion">PolishedRodMotion</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Polished-rod motion (its period sets the time step).</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="int">int</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Smallest number of time steps per cycle that gives the rod string the two grid
-cells the scheme needs (at least 2); far fewer than an accurate run takes.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
 
 
     </div>

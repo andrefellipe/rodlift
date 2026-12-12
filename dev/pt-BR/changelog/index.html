@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/changelog/">
       
       
-        <link rel="prev" href="../citing/">
+        <link rel="prev" href="../upgrading/">
       
       
       
@@ -2539,6 +2539,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atualizar para a 1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -2629,6 +2656,17 @@
     <span class="md-ellipsis">
       
         Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed
       
     </span>
   </a>
@@ -2846,6 +2884,17 @@
     <span class="md-ellipsis">
       
         Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed
       
     </span>
   </a>
@@ -3175,6 +3224,21 @@
   the rates that a pump makes: in eight wells of 6 to 295 m³/d the discharge pressure
   moved by 0.12 % at most, the peak polished-rod load by 0.06 % and the rate by 0.05 %.
   Pass <code>roughness=1.83e-4</code> to keep the numbers of 0.7.0.</li>
+</ul>
+<h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>What was deprecated up to 0.5.0</strong> (#104), as its warnings announced. These are the
+  arguments <code>fluid_viscosity</code> of <code>simulate</code> and <code>rod_pump_operating_point</code>,
+  <code>liquid_viscosity</code> of <code>rod_pump_operating_point</code>, <code>tol</code> and <code>max_iter</code> of
+  <code>z_factor_dranchuk_abou_kassem</code> and <code>props</code> of <code>flow_state</code>; the fields and attributes
+  <code>pressure_bottom</code> and <code>pressure_top</code> of <code>AirCounterbalance</code>; the arguments of
+  <code>shiu_beggs_relaxation_distance</code> after <code>mass_rate</code> by position; the functions
+  <code>minimum_points_per_cycle</code> and <code>liquid_compressibility</code>; the method names
+  <code>"vasquez_beggs"</code> and <code>"guzov_litvinov"</code>; and the statuses <code>"under_resolved"</code> and
+  <code>"plunger_not_converged"</code>, which have not been returned since 0.4.0. Each of them now
+  fails as an unknown name or argument does. The new page <em>Upgrading to 1.0</em> of the
+  documentation gives what replaces each one and how to find them in your code. What
+  0.6.0 deprecated keeps working until 2.0.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>

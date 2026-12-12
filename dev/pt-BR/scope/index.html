@@ -2712,6 +2712,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Atualizar para a 1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../changelog/" class="md-nav__link">
         
   
@@ -3998,14 +4025,6 @@ converge, <code>simulate</code> levanta <code>CorrelationDomainError</code> e di
 <td><code>flowing</code></td>
 <td>O poço surge através da bomba, o que o simulador não modela</td>
 </tr>
-<tr>
-<td><code>plunger_not_converged</code></td>
-<td>Não é mais devolvido</td>
-</tr>
-<tr>
-<td><code>under_resolved</code></td>
-<td>Não é mais devolvido</td>
-</tr>
 </tbody>
 </table>
 <h2 id="estabilidade-da-api">Estabilidade da API<a class="headerlink" href="#estabilidade-da-api" title="Permanent link">&para;</a></h2>
@@ -4017,14 +4036,15 @@ públicos, mas nunca em silêncio: o nome antigo continua funcionando por pelo m
 versão e emite um <code>DeprecationWarning</code> que indica o substituto, e a mudança é listada em
 <em>Deprecated</em> no histórico de mudanças. O aviso diz em que versão o nome foi descontinuado
 e em que versão será removido, e aponta para a linha do seu código que usa o nome. O que
-foi descontinuado até a 0.5.0 é removido na 1.0; o que a 0.6.0 descontinua continua
-funcionando em todas as versões 1.x e é removido na 2.0. O Python só mostra um
-<code>DeprecationWarning</code> para código executado como script;
+foi descontinuado até a 0.5.0 é removido na 1.0, e
+<a href="../upgrading/">Atualizar para a 1.0</a> o lista com o que o substitui; o que a 0.6.0
+descontinua continua funcionando em todas as versões 1.x e é removido na 2.0. O Python
+só mostra um <code>DeprecationWarning</code> para código executado como script;
 <code>python -W error::DeprecationWarning</code> transforma cada um deles em erro, o que encontra
-todos. A partir da 1.0, o projeto segue o versionamento
-semântico: mudanças incompatíveis só em uma nova versão principal. Os resultados podem
-mudar em qualquer versão quando um erro é corrigido ou uma equação é retificada; essas
-mudanças são listadas em <em>Fixed</em>.</p>
+todos. A partir da 1.0, o projeto segue o versionamento semântico: mudanças
+incompatíveis só em uma nova versão principal. Os resultados podem mudar em qualquer
+versão quando um erro é corrigido ou uma equação é retificada; essas mudanças são
+listadas em <em>Fixed</em>.</p>
 <h2 id="versoes-suportadas">Versões suportadas<a class="headerlink" href="#versoes-suportadas" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Python.</strong> O rodlift suporta o Python da versão 3.11 à 3.15, e cada uma é testada em

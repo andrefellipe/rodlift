@@ -2309,17 +2309,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#rodlift.rodpump.intake.liquid_compressibility" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        liquid_compressibility
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#rodlift.rodpump.intake.pump_fluid" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2665,6 +2654,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading to 1.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../changelog/" class="md-nav__link">
         
   
@@ -2728,17 +2744,6 @@
     <span class="md-ellipsis">
       
         WATER_COMPRESSIBILITY
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#rodlift.rodpump.intake.liquid_compressibility" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        liquid_compressibility
       
     </span>
   </a>
@@ -2841,14 +2846,6 @@
       </thead>
       <tbody>
             <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="liquid_compressibility (rodlift.rodpump.intake.liquid_compressibility)" href="#rodlift.rodpump.intake.liquid_compressibility">liquid_compressibility</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  <p>Isothermal compressibility of the oil-water liquid, 1/Pa.</p>
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="pump_fluid (rodlift.rodpump.intake.pump_fluid)" href="#rodlift.rodpump.intake.pump_fluid">pump_fluid</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -2943,154 +2940,6 @@
 
 
 
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="rodlift.rodpump.intake.liquid_compressibility" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">liquid_compressibility</span>
-
-
-<a href="#rodlift.rodpump.intake.liquid_compressibility" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">liquid_compressibility</span><span class="p">(</span>
-    <span class="n">fluid</span><span class="p">:</span> <span class="n">BlackOil</span><span class="p">,</span>
-    <span class="n">pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="o">*</span><span class="p">,</span>
-    <span class="n">water_compressibility</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">WATER_COMPRESSIBILITY</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Isothermal compressibility of the oil-water liquid, 1/Pa.</p>
-<p>.. deprecated:: 0.4.0
-    :func:<code>~rodlift.rodpump.simulate</code> no longer uses this function: since 0.4.0 the
-    fluid in the pump chamber is compressed at the composition it has at the intake,
-    the oil with the solution GOR of the intake pressure and not of each chamber
-    pressure. :func:<code>rodlift.pvt.oil.oil_compressibility</code> gives the compressibility
-    of the oil for any solution GOR. This function will be removed in rodlift 1.0.</p>
-<p>Volume-weighted (by water cut) average of the oil compressibility — from the
-fluid's compressibility correlation evaluated with the oil's solution GOR at this
-pressure — and the water compressibility.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>fluid</code>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="BlackOil
-
-
-  
-      dataclass
-   (rodlift.pvt.BlackOil)" href="../black_oil/#rodlift.pvt.black_oil.BlackOil">BlackOil</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Produced fluid (its water cut weights the two liquids).</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>pressure</code>
-            </td>
-            <td>
-                  <code><span title="float">float</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Absolute pressure, Pa.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>temperature</code>
-            </td>
-            <td>
-                  <code><span title="float">float</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Temperature, K.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>water_compressibility</code>
-            </td>
-            <td>
-                  <code><span title="float">float</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Isothermal compressibility of the water, 1/Pa.</p>
-              </div>
-            </td>
-            <td>
-                  <code><a class="autorefs autorefs-internal" title="WATER_COMPRESSIBILITY
-
-
-  
-      module-attribute
-   (rodlift.rodpump.intake.WATER_COMPRESSIBILITY)" href="#rodlift.rodpump.intake.WATER_COMPRESSIBILITY">WATER_COMPRESSIBILITY</a></code>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="float">float</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Isothermal compressibility of the liquid at <code>pressure</code> and <code>temperature</code>,
-1/Pa (an oil compressibility below zero is taken as zero).</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
 
 <div class="doc doc-object doc-function">
 

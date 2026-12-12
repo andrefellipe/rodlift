@@ -43,6 +43,13 @@
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/units/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/upgrading/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/upgrading/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/upgrading/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/validation/</loc>
         <lastmod>2026-12-12</lastmod>
         <changefreq>daily</changefreq>
@@ -510,6 +517,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/units/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devunits/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/upgrading/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/upgrading/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devupgrading/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/validation/</loc>
