@@ -162,16 +162,16 @@ def hasan_kabir(state: FlowState) -> GradientResult:
     The other relations do not depend on the deviation [HasanKabir1988b]_; the
     hydrostatic term uses ρ_m g cos θ.
 
+    Downward flow is outside the model: the slip relations then use their horizontal
+    limit (no bubble flow, no Taylor-bubble rise), and the hydrostatic term the actual
+    inclination. :func:`rodlift.flow.pressure_gradient` and a traverse warn of it, as of
+    any pipe more than 45° from the vertical (:func:`rodlift.flow.correlation_limits`).
+
     Raises
     ------
     CorrelationDomainError
         If the gas is not lighter than the liquid (the rise velocities and the
         flow-pattern transitions take roots of ``ρ_L − ρ_g``).
-
-    Downward flow is outside the model: the slip relations then use their horizontal
-    limit (no bubble flow, no Taylor-bubble rise), and the hydrostatic term the actual
-    inclination. :func:`rodlift.flow.pressure_gradient` and a traverse warn of it, as of
-    any pipe more than 45° from the vertical (:func:`rodlift.flow.correlation_limits`).
     """
     s = to_field(state)
     require_lighter_gas(s, "Hasan & Kabir")

@@ -145,6 +145,8 @@ class AirCounterbalance:
 
 
 Counterbalance: TypeAlias = CrankCounterbalance | AirCounterbalance
+"""The counterbalance of a pumping unit: :class:`CrankCounterbalance` or
+:class:`AirCounterbalance`."""
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")

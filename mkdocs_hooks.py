@@ -1,7 +1,8 @@
 """Checks that run with the documentation build (``hooks`` in ``mkdocs.yml``).
 
-Three things are checked: the lists of the guide pages, the citations of the API pages,
-and the files that a page takes from another site (the last two at the end of this text).
+Four things are checked: the lists of the guide pages, the citations and cross-references
+of the API pages, the names that the package exports, and the files that a page takes
+from another site (the last three at the end of this text).
 
 The site is rendered by Python-Markdown, which reads lists more strictly than GitHub
 does: a nested list wants four spaces, and the blank lines around it decide where it
@@ -21,9 +22,15 @@ one; the first that does will have to teach it.
 The API pages cite their sources, and ``mkdocs_citations.py`` turns each citation into a
 link to its reference. Here every such page is read for a citation that was left as it is
 written or that set text in italics, and every link is given the page of its reference: a
-link whose reference is on no page is a warning.
+link whose reference is on no page is a warning. The same extension turns each
+cross-reference of Sphinx (``:func:`simulate```) into a link to the entry of its object;
+here a page is read for one that is still text, and for a directive (``.. deprecated::``)
+that is still text.
 
-The third check is on the files that every page takes from another site, the style sheet
+Every name that a public module lists in its ``__all__`` is public, and must have an
+entry on a page: when all pages are built, a name whose entry is on none is a warning.
+
+The fourth check is on the files that every page takes from another site, the style sheet
 and the scripts of KaTeX. Each gets its integrity hash on the page, and a browser then
 refuses a file that is not the one that was published. A file from another site that has
 no hash here is a warning too.
@@ -157,6 +164,11 @@ _REFERENCES: dict[str, str] = {}
 """The page of each reference of the API pages: anchor and URL (of the language being built)."""
 _ANCHOR = re.compile(r'<a id="(ref-[^"]+)"')
 _CODE = re.compile(r"<(pre|code)\b.*?</\1>", re.DOTALL)
+_ROLE = re.compile(r":(?:func|class|meth|attr|data|mod|exc|obj|const):")
+_DIRECTIVE = re.compile(r"\.\. [a-z][a-z-]*::")
+_ENTRY = re.compile(r'\bid="(rodlift(?:\.[^"]+)?)"')
+_ENTRIES: set[str] = set()
+"""The ids of the pages of the language being built that name an object of the package."""
 
 
 def get_relative_url(target: str, page: str) -> str:
@@ -189,6 +201,23 @@ def citation_problems(html: str) -> list[str]:
     return problems
 
 
+def cross_reference_problems(html: str) -> list[str]:
+    """Cross-references and directives of Sphinx that a rendered API page shows as text."""
+    text = _CODE.sub("", html)
+    problems = [f"the cross-reference {role} was left as text" for role in _ROLE.findall(text)]
+    problems += [f"the directive {found} was left as text" for found in _DIRECTIVE.findall(text)]
+    return problems
+
+
+def missing_entries(exported: Mapping[str, str | None], entries: set[str]) -> list[str]:
+    """The exported names whose entry is on no page.
+
+    ``exported`` gives the path of the entry of each name (``mkdocs_citations.exports``),
+    or None for a name that no page can show, and ``entries`` the ids of the pages.
+    """
+    return [name for name, path in exported.items() if path is None or path not in entries]
+
+
 def resolve_citations(html: str, url: str, references: dict[str, str]) -> tuple[str, list[str]]:
     """Point the citations of a page at references that are on another page.
 
@@ -216,8 +245,9 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
     """Warn when the lists or the citations of a page do not come out as they are written."""
     source = page.markdown or ""
     name = page.file.src_uri
+    _ENTRIES.update(_ENTRY.findall(html))
     if _GENERATED.search(source):  # API pages: their lists come from the docstrings
-        for problem in citation_problems(html):
+        for problem in citation_problems(html) + cross_reference_problems(html):
             log.warning("%s: %s. See mkdocs_citations.py.", name, problem)
         for anchor in _ANCHOR.findall(html):
             _REFERENCES.setdefault(anchor, page.url)
@@ -241,9 +271,37 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
 
 
 def on_nav(nav: Navigation, config: MkDocsConfig, files: Files) -> Navigation:
-    """Forget the references of the language that was built before this one."""
+    """Forget the references and entries of the language that was built before this one."""
     _REFERENCES.clear()
+    _ENTRIES.clear()
     return nav
+
+
+def _exported(root: Path) -> dict[str, str | None]:
+    """The path of the entry of each name of an ``__all__`` (``mkdocs_citations.exports``)."""
+    import importlib.util  # noqa: PLC0415 - only the build needs them
+
+    import griffe  # noqa: PLC0415
+
+    spec = importlib.util.spec_from_file_location("mkdocs_citations", root / "mkdocs_citations.py")
+    assert spec is not None
+    assert spec.loader is not None
+    citations = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(citations)
+    package = griffe.load("rodlift", search_paths=[root / "src"])
+    exported: dict[str, str | None] = citations.exports(package)
+    return exported
+
+
+def on_post_build(config: MkDocsConfig) -> None:
+    """Warn of a name of an ``__all__`` whose entry is on no page."""
+    exported = _exported(Path(config.config_file_path).parent)
+    for name in missing_entries(exported, _ENTRIES):
+        log.warning(
+            "%s is in the __all__ of its module, and no page has its entry: give it a "
+            "docstring, or a page if it is a module. See mkdocs_citations.py.",
+            name,
+        )
 
 
 def external_files(config: MkDocsConfig) -> list[str]:

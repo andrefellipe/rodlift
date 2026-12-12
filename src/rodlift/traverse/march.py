@@ -81,6 +81,7 @@ __all__ = ["TraverseResult", "TraverseStatus", "flanigan_factor", "pressure_trav
 TraverseStatus: TypeAlias = Literal[
     "ok", "below_atmospheric", "not_converged", "out_of_correlation_domain", "critical_flow"
 ]
+"""How :func:`pressure_traverse` ended: the values of :attr:`TraverseResult.status`."""
 
 _INITIAL_GRADIENT: Final = 0.2 * units.PSI / units.FT  # 0.2 psi/ft first guess
 

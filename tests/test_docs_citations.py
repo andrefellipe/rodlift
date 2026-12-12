@@ -1,9 +1,12 @@
 """Citations and pages of the API reference (``mkdocs_citations.py``, ``mkdocs_hooks.py``).
 
-A docstring cites a source as ``[Name2000]_`` and lists it under *References*. When the
-documentation is built, each citation becomes a link to its reference, and the build
-fails when one cannot. These tests hold the same for the docstrings as they are, without
-a build, and that every public module has a page.
+A docstring cites a source as ``[Name2000]_`` and lists it under *References*, and names
+another object as ``:func:`simulate```. When the documentation is built, each citation
+becomes a link to its reference and each cross-reference a link to the entry of its
+object, and the build fails when one cannot. These tests hold the same for the
+docstrings as they are, without a build; that every public module has a page and every
+name of an ``__all__`` an entry; and that the docstrings come out as the sections and
+lists that they are written as.
 """
 
 from __future__ import annotations
@@ -234,3 +237,156 @@ def test_every_citation_of_the_package_has_its_reference() -> None:
     before = package["pvt.gas"].docstring.value
     assert citations.rewrite(package) == []
     assert package["pvt.gas"].docstring.value == before
+
+
+# --------------------------------------------------------------------------- #
+# The cross-references
+# --------------------------------------------------------------------------- #
+def test_a_cross_reference_becomes_a_link_to_the_entry_of_its_object() -> None:
+    pytest.importorskip("griffe")
+    citations = load("mkdocs_citations")
+    entries = {
+        "rodlift.pvt.BlackOil": "rodlift.pvt.black_oil.BlackOil",
+        "simulate": "rodlift.rodpump.simulate.simulate",
+    }
+    text = "A :class:`~rodlift.pvt.BlackOil` for :func:`simulate`, or a :class:`ValueError`."
+    assert citations.link_roles(text, entries.get) == (
+        "A [`BlackOil`][rodlift.pvt.black_oil.BlackOil] for "
+        "[`simulate`][rodlift.rodpump.simulate.simulate], or a `ValueError`."
+    )
+
+
+def test_a_cross_reference_is_looked_up_as_sphinx_looks_it_up() -> None:
+    griffe = pytest.importorskip("griffe")
+    citations = load("mkdocs_citations")
+    package = griffe.load("rodlift", search_paths=[ROOT / "src"])
+    nodal = package["nodal"]
+
+    def found(item: object, target: str) -> str | None:
+        obj = citations.resolve(package, item, target)
+        return None if obj is None else str(obj.path)
+
+    # In the module of the docstring, then as a full path, which may go through a
+    # package to where the object is defined.
+    assert found(nodal["operating_point"], "NodalResult") == "rodlift.nodal.NodalResult"
+    assert found(nodal, "rodlift.rodpump.RodPumpResult") == "rodlift.rodpump.simulate.RodPumpResult"
+    assert found(nodal, "ValueError") is None
+    assert found(nodal, "rodlift.nodal.nothing") is None
+    # A field described in the Attributes section of its class has the entry of the class.
+    status = citations.resolve(package, nodal, "NodalResult.status")
+    assert citations.entry(status) == "rodlift.nodal.NodalResult"
+    # A private function has no entry.
+    dukler = package["flow.correlations.dukler"]
+    private = citations.resolve(package, dukler, "rodlift.flow.correlations._check_inputs")
+    assert private is not None
+    assert citations.entry(private) is None
+
+
+def test_every_cross_reference_of_the_package_names_an_object() -> None:
+    griffe = pytest.importorskip("griffe")
+    citations = load("mkdocs_citations")
+    package = griffe.load("rodlift", search_paths=[ROOT / "src"])
+    assert citations.link_cross_references(package) == []
+
+    left: list[str] = []
+    links = 0
+
+    def read(item: object) -> None:
+        nonlocal links
+        docstring = getattr(item, "docstring", None)
+        if docstring is not None:
+            left.extend(citations.ROLE.findall(docstring.value))
+            links += len(re.findall(r"`\]\[rodlift[.\w]*\]", docstring.value))
+        for member in item.members.values():  # type: ignore[attr-defined]
+            if not member.is_alias:
+                read(member)
+
+    read(package)
+    assert left == []
+    assert links > 400
+
+
+def test_every_name_of_an_all_has_an_entry() -> None:
+    griffe = pytest.importorskip("griffe")
+    citations = load("mkdocs_citations")
+    exported = citations.exports(griffe.load("rodlift", search_paths=[ROOT / "src"]))
+    assert len(exported) > 300
+    assert [name for name, path in exported.items() if path is None] == []
+    # Ten that had none in 0.7.0: a type alias without a docstring, and the version.
+    assert exported["rodlift.__version__"] == "rodlift.__version__"
+    assert exported["rodlift.rodpump.Counterbalance"] == "rodlift.rodpump.torque.Counterbalance"
+    # A package whose page is written by hand has the id of its heading.
+    assert exported["rodlift.pvt"] == "rodlift.pvt"
+    for page in ("pvt", "rodpump", "traverse"):
+        heading = (API / f"{page}.md").read_text(encoding="utf-8").split("\n", 1)[0]
+        assert heading == f"# `rodlift.{page}` {{ #rodlift.{page} }}"
+
+
+def test_a_cross_reference_or_a_directive_left_as_text_is_a_problem() -> None:
+    linked = '<p>See <a class="autorefs" href="#x"><code>simulate</code></a>.</p>'
+    assert HOOKS.cross_reference_problems(linked) == []
+    assert HOOKS.cross_reference_problems("<p>See :func:<code>simulate</code>.</p>") == [
+        "the cross-reference :func: was left as text"
+    ]
+    assert HOOKS.cross_reference_problems("<p>.. deprecated:: 0.4.0 Use it.</p>") == [
+        "the directive .. deprecated:: was left as text"
+    ]
+    assert HOOKS.cross_reference_problems("<pre><code>:func:`simulate`</code></pre>") == []
+
+
+def test_a_name_whose_entry_is_on_no_page_is_reported() -> None:
+    exported = {"rodlift.a.X": "rodlift.a.X", "rodlift.a.Y": None, "rodlift.b.Z": "rodlift.b.Z"}
+    assert HOOKS.missing_entries(exported, {"rodlift.a.X"}) == ["rodlift.a.Y", "rodlift.b.Z"]
+
+
+# --------------------------------------------------------------------------- #
+# The docstrings come out as what they are written as
+# --------------------------------------------------------------------------- #
+def docstrings() -> list[tuple[str, object]]:
+    """Each object of the package that has a docstring, with its path, parsed as NumPy style."""
+    griffe = pytest.importorskip("griffe")
+    package = griffe.load("rodlift", search_paths=[ROOT / "src"], docstring_parser="numpy")
+    found: list[tuple[str, object]] = []
+
+    def read(item: object) -> None:
+        if getattr(item, "docstring", None) is not None:
+            found.append((item.path, item.docstring))  # type: ignore[attr-defined]
+        for member in item.members.values():  # type: ignore[attr-defined]
+            if not member.is_alias:
+                read(member)
+
+    read(package)
+    return found
+
+
+def test_the_sections_of_a_docstring_are_those_that_it_writes() -> None:
+    # The NumPy style reads a heading "Methods" as a section of functions, which the
+    # page shows as a table, with the text after it as rows. And a paragraph after a
+    # section of exceptions or warnings becomes entries of that section.
+    wrong = []
+    for path, docstring in docstrings():
+        for section in docstring.parsed:  # type: ignore[attr-defined]
+            kind = section.kind.value
+            if kind in ("functions", "classes", "modules", "type aliases"):
+                wrong.append(f"{path}: a section of {kind}")
+            if kind in ("raises", "warns"):
+                names = [str(item.annotation) for item in section.value]
+                wrong.extend(
+                    f"{path}: {kind} has the entry {name[:40]!r}"
+                    for name in names
+                    if not re.fullmatch(r"[A-Z]\w*", name)
+                )
+    assert wrong == []
+
+
+def test_no_line_of_a_docstring_begins_as_a_list_item_that_it_is_not() -> None:
+    # The lists of the docstrings are written with * and -. Markdown reads a line that
+    # begins with + or with a number and a full stop as an item too: the plus sign of a
+    # wrapped formula, or the page of a reference, was lost that way.
+    marker = re.compile(r"^\s*(?:\+|\d+\.) ", re.MULTILINE)
+    found = [
+        f"{path}: {match[0].strip()}"
+        for path, docstring in docstrings()
+        for match in marker.finditer(docstring.value)  # type: ignore[attr-defined]
+    ]
+    assert found == []

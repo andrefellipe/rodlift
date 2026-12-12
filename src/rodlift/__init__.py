@@ -9,6 +9,8 @@ from rodlift import exceptions, flow, inflow, nodal, pvt, rodpump, traverse, uni
 
 try:
     __version__ = version("rodlift")
+    """The version of rodlift that is installed, such as ``"0.7.0"``: the one to give when
+    you cite it."""
 except PackageNotFoundError:  # pragma: no cover - running from a source tree
     __version__ = "0.0.0"
 

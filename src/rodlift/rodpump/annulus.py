@@ -19,8 +19,8 @@ dynamic fluid level and of the liquid column between the fluid level and the pum
   - bubbly flow (their Eq. 27):
     ``f_g = v_sg / [(1.97 + 0.371 d_t/d_c)(v_sg + v_sl) + 1.50 (g σ (ρ_L − ρ_g)/ρ_L²)^¼]``;
   - slug flow (Eq. 28):
-    ``f_g = v_sg / [(1.182 + 0.9 d_t/d_c)(v_sg + v_sl)
-    + (0.30 + 0.22 d_t/d_c) sqrt(g (d_c − d_t)(ρ_L − ρ_g)/ρ_L)]``;
+    ``f_g = v_sg / [(1.182 + 0.9 d_t/d_c)(v_sg + v_sl) +
+    (0.30 + 0.22 d_t/d_c) sqrt(g (d_c − d_t)(ρ_L − ρ_g)/ρ_L)]``;
   - slug flow above the superficial gas velocity of Eq. 29 (``f_g`` = 0.25 in Eq. 27).
 
   ``v_sg`` is the local superficial gas velocity of the annular gas rate (the gas that
