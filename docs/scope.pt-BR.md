@@ -256,7 +256,9 @@ mostra, método por método, como cada um foi conferido.
     uma carga de fluido leve demais nas hastes, o lado errado para errar em um projeto.
     Setenta e um poços, mais profundos que a maioria dos poços com bombeio mecânico, não
     decidem a escolha para todo campo: onde houver pressões medidas, compare os métodos
-    com elas, e indique um com `method=` ou `tubing_correlation=`.
+    com elas, e indique um com `method=` ou `tubing_correlation=`. A comparação, com os
+    25 métodos, é um estudo que qualquer pessoa pode rodar de novo:
+    [Poços medidos](validation.md#pocos-medidos).
 
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
