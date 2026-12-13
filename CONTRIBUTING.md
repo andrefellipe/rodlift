@@ -419,6 +419,12 @@ A function that has something to say about its result calls
 - The list belongs to the context of the call (`contextvars`), so threads and tasks do
   not see each other's warnings. A filter of `warnings` is process-wide, which is why
   the package does not touch them.
+- `collect()` is the manager of a `with` statement, in the function whose calls it
+  collects, and the block has no `yield`. A call can be interrupted between two steps of
+  the block (Ctrl-C raises between any two bytecodes), so a collector counts only while
+  the function that entered it is running: what an interrupted block left behind is not
+  used. Entered by a helper that returns before the block ends, such as
+  `contextlib.ExitStack`, it would collect nothing. A test holds the package to this.
 - Write one fixed text for a condition that many states of a calculation share (not the
   value at each state), so that a traverse says it once.
 

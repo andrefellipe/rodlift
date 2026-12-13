@@ -14,6 +14,12 @@ package calls :func:`warnings.warn` for it, counts frames, or changes the warnin
   belongs to the context of the call (:mod:`contextvars`): two threads, or two tasks,
   do not see or lose each other's warnings, which a change of the process-wide filters
   of :mod:`warnings` could not promise.
+- A call can be interrupted at any point, by ``KeyboardInterrupt`` or by another
+  exception raised from a signal handler: also between two steps of a block of
+  :func:`collect`, where no ``finally`` is armed yet or the one that there was has just
+  ended. What such a block leaves behind is not trusted. A collector counts only while
+  the function that entered its block is still running, and a block that ends puts back
+  the collector that it found, whatever is there by then (issue #305).
 """
 
 from __future__ import annotations
@@ -21,10 +27,10 @@ from __future__ import annotations
 import functools
 import sys
 import warnings
-from collections.abc import Callable, Iterable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable
 from contextvars import ContextVar
-from typing import ParamSpec, TypeVar
+from types import FrameType
+from typing import NamedTuple, ParamSpec, TypeVar
 
 from rodlift.exceptions import Diagnostic
 
@@ -36,7 +42,61 @@ _P = ParamSpec("_P")
 _T = TypeVar("_T")
 
 
-_collector: ContextVar[list[Diagnostic] | None] = ContextVar("rodlift_reports", default=None)
+class _Collector(NamedTuple):
+    """What a block of :func:`collect` puts in the context variable while it runs."""
+
+    owner: FrameType
+    """The frame of the function whose ``with`` statement the block is."""
+    reports: list[Diagnostic]
+    outer: _Collector | None
+    """The collector that was running when the block began."""
+
+
+_collector: ContextVar[_Collector | None] = ContextVar("rodlift_reports", default=None)
+
+
+def _running(held: _Collector | None) -> _Collector | None:
+    """The innermost of ``held`` and the collectors around it whose function still runs.
+
+    A function runs while its frame is on the stack of the caller. The collector of a
+    block that was left without its last step belongs to a frame that is not: nobody
+    reads its list any more, and what is reported must not go there.
+    """
+    if held is None:
+        return None
+    owner = held.owner
+    frame: FrameType | None = sys._getframe(1)
+    while frame is not None:
+        if frame is owner:
+            return held  # the usual case, a few frames up
+        frame = frame.f_back
+    return _nearest_running(held.outer)
+
+
+def _nearest_running(held: _Collector | None) -> _Collector | None:
+    """:func:`_running` for a chain of collectors whose innermost one was left behind."""
+    stack = set()
+    frame: FrameType | None = sys._getframe(1)
+    while frame is not None:
+        stack.add(frame)
+        frame = frame.f_back
+    while held is not None and held.owner not in stack:
+        held = held.outer
+    return held
+
+
+def _collecting() -> list[Diagnostic] | None:
+    """The list that collects what is reported now, or None for a warning.
+
+    A collector that was left behind is taken out of the context variable here.
+    """
+    held = _collector.get()
+    if held is None:
+        return None
+    running = _running(held)
+    if running is not held:
+        _collector.set(running)
+    return None if running is None else running.reports
 
 
 def inside(module: str) -> bool:
@@ -76,27 +136,52 @@ def report(message: str, category: type[Warning]) -> None:
     It becomes a warning at the line of the caller of rodlift, unless a function further
     up is collecting (see :func:`collect`): then it is that function's to pass on.
     """
-    collected = _collector.get()
+    collected = _collecting()
     if collected is None:
         emit(message, category)
     else:
         collected.append(Diagnostic(category, message))
 
 
-@contextmanager
-def collect() -> Iterator[list[Diagnostic]]:
+class _Block:
+    """The context manager of :func:`collect`.
+
+    A class and not a generator behind :func:`contextlib.contextmanager`: a generator
+    that an exception leaves suspended runs its ``finally`` when it is finalised, which
+    can be after the blocks around it have ended, and what it then put back was the
+    collector of one of them (issue #305). Here nothing runs later than ``__exit__``,
+    and ``__exit__`` puts back a value and not a token: the block around this one does
+    the same, and so repairs what this one could not do.
+    """
+
+    __slots__ = ("_outer",)
+
+    _outer: _Collector | None
+
+    def __enter__(self) -> list[Diagnostic]:
+        reports: list[Diagnostic] = []
+        self._outer = _running(_collector.get())
+        _collector.set(_Collector(sys._getframe(1), reports, self._outer))
+        return reports
+
+    def __exit__(self, *exc: object) -> None:
+        _collector.set(self._outer)
+
+
+def collect() -> _Block:
     """Collect what the functions called inside the block report, in place of warnings.
 
-    The list is filled as they report, in their order, and is complete when the block
-    ends, also when it ends with an exception. Only what goes through :func:`report` is
-    collected: a warning of NumPy, or a deprecation, is issued as usual.
+    ``with collect() as said:`` gives the list, which is filled as they report, in their
+    order, and is complete when the block ends, also when it ends with an exception.
+    Only what goes through :func:`report` is collected: a warning of NumPy, or a
+    deprecation, is issued as usual.
+
+    It is the manager of a ``with`` statement in the function whose calls it collects,
+    and of nothing else: the collector counts while that function runs. Entered by a
+    helper that returns before the block does (``contextlib.ExitStack``, or a generator
+    with a ``yield`` inside the block), it would collect nothing.
     """
-    reports: list[Diagnostic] = []
-    token = _collector.set(reports)
-    try:
-        yield reports
-    finally:
-        _collector.reset(token)
+    return _Block()
 
 
 def distinct(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:
@@ -134,6 +219,6 @@ def relay(reports: Iterable[Diagnostic]) -> None:
     For what would be noise as warnings but is worth keeping for a caller that asked:
     without a collector the reports are dropped.
     """
-    collected = _collector.get()
+    collected = _collecting()
     if collected is not None:
         collected.extend(reports)

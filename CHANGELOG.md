@@ -34,6 +34,15 @@ All notable changes to this project are documented here. The format follows
   said that a pressure of zero looks like one in psi (`UnitsWarning`) and then refused
   it. It now refuses first, so a program that turns warnings into errors gets the
   `InvalidInputError`.
+- **An interrupted call no longer switches off the warnings of rodlift** (#305). A call
+  that was interrupted, by Ctrl-C or by another exception raised from a signal handler,
+  could leave in place the list in which a traverse or a search collects what its steps
+  report. From then on, in that interpreter, nothing that rodlift reported reached the
+  user: a traverse that stopped below atmospheric pressure said nothing. It depended on
+  the moment of the interruption, and in the runs of the issue it took between 3 and
+  3,710 interruptions of a long traverse. A collector now counts only while the function
+  that started it is running, and what an interrupted call left behind is dropped by
+  the next report.
 
 ### Documentation
 
