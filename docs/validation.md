@@ -1,6 +1,7 @@
 # Validation
 
-rodlift is validated in four complementary ways.
+rodlift is validated in five complementary ways, and its methods are compared with
+measured wells.
 
 ## Reference data
 
@@ -172,3 +173,23 @@ between those points. What they found is in
   and a test compares the file with the code, so that a change of a method that moves
   a jump, or changes its size, does not pass unseen
   (`tests/flow/test_pattern_jumps.py`).
+
+## Measured wells
+
+The checks above show that rodlift computes each method as it was published. How close a
+method comes to real wells is another question, which a repository of its own answers:
+[rodlift-well-study](https://github.com/andrefellipe/rodlift-well-study) runs the 25 pressure-gradient methods on the measured wells
+of two papers, Aziz, Govier & Fogarasi (1972, 48 wells) and Chierici, Ciucci & Sclocchi
+(1974, 31 cases), with rodlift installed as a user installs it. It holds the wells as
+transcribed from the papers, with their sources and how they were checked, the
+assumptions that the papers leave open and their variations, and the results of every
+traverse, which its CI computes again. Anyone can run it:
+
+```bash
+git clone https://github.com/andrefellipe/rodlift-well-study
+cd rodlift-well-study
+uv run python -m study check
+```
+
+What it found for the methods for wells is under *The default method for wells* in
+[Scope and limitations](scope.md#multiphase-flow-and-traverses).

@@ -1,6 +1,7 @@
 # Validação
 
-O rodlift é validado de quatro formas complementares.
+O rodlift é validado de cinco formas complementares, e os seus métodos são
+comparados com poços medidos.
 
 ## Dados de referência
 
@@ -175,3 +176,24 @@ e para o que há entre esses pontos. O que eles encontraram está em
   e um teste compara o arquivo com o código, de modo que uma mudança de um método que
   desloque um salto, ou mude o seu tamanho, não passa despercebida
   (`tests/flow/test_pattern_jumps.py`).
+
+## Poços medidos
+
+As conferências acima mostram que o rodlift calcula cada método como ele foi publicado.
+Quão perto um método chega de poços reais é outra pergunta, que um repositório próprio
+responde: o [rodlift-well-study](https://github.com/andrefellipe/rodlift-well-study) (em inglês) roda os 25 métodos de gradiente de
+pressão nos poços medidos de dois artigos, Aziz, Govier & Fogarasi (1972, 48 poços) e
+Chierici, Ciucci & Sclocchi (1974, 31 casos), com o rodlift instalado como um usuário o
+instala. Ele guarda os poços como transcritos dos artigos, com as suas fontes e como
+foram conferidos, as hipóteses que os artigos deixam em aberto e as suas variações, e os
+resultados de cada perfil de pressão, que a sua CI calcula de novo. Qualquer pessoa pode
+rodá-lo:
+
+```bash
+git clone https://github.com/andrefellipe/rodlift-well-study
+cd rodlift-well-study
+uv run python -m study check
+```
+
+O que ele encontrou para os métodos para poços está em *O método padrão para poços*, em
+[Escopo e limitações](scope.md#escoamento-multifasico-e-perfis-de-pressao).

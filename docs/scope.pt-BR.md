@@ -216,20 +216,22 @@ mostra, método por método, como cada um foi conferido.
     - Aziz, Govier & Fogarasi (1972, Tabela 1), a pressão de fundo de 48 poços verticais
       de óleo, 38 deles de Espanol. Dos 44 que o artigo não põe em dúvida, 40 produzem
       menos de 80 m³/d de óleo, de 1.190 a 3.800 m, com 30 a 500 m³/m³ de gás. O
-      `aziz_govier_fogarasi` erra em −2,2 % na média e em 8,4 % em valor absoluto (o
+      `aziz_govier_fogarasi` erra em −2,5 % na média e em 8,4 % em valor absoluto (o
       artigo dá 8,9 % para o seu método nesses poços), o `hagedorn_brown_modified` em
-      −14,6 % e 17,7 %, o `hagedorn_brown` em −39,7 % e 40,8 %, e os outros sete em
-      8,5 a 10,4 % em valor absoluto. Nos 8 poços com 2,1 MPa (300 psi) ou menos na
-      cabeça do poço, o `hagedorn_brown_modified` fica 32 % abaixo na média, e o
-      `aziz_govier_fogarasi` 3,3 %. A tabela não dá a densidade relativa do gás nem as
+      −15,4 % e 18,3 %, o `hagedorn_brown` em −40,2 % e 41,2 %, e os outros sete em
+      8,5 a 10,6 % em valor absoluto. Nos 8 poços com 2,1 MPa (300 psi) ou menos na
+      cabeça do poço, o `hagedorn_brown_modified` fica 34 % abaixo na média, e o
+      `aziz_govier_fogarasi` 4,2 %. A tabela não dá a densidade relativa do gás nem as
       temperaturas: foram tomadas como 0,75, 32 °C na cabeça do poço e 21 °C mais
-      2,7 °C por 100 m no fundo, e as pressões como manométricas. Com uma densidade
-      relativa do gás de 0,65 ou 0,90, pressões absolutas, 1,8 ou 3,6 °C por 100 m, ou
-      49 °C na cabeça do poço, o `aziz_govier_fogarasi` continua o mais próximo dos dez
-      (8,1 a 8,7 %), exceto com a densidade de 0,65, em que o `chierici` fica mais perto
-      por 0,05 ponto, e o `hagedorn_brown_modified` o mais distante depois do
-      `hagedorn_brown` (15,1 a 19,5 %). São os poços em que os autores testaram o seu
-      método.
+      2,7 °C por 100 m no fundo. As suas pressões são absolutas: ela intitula "psia" a
+      pressão de fundo que o seu método calcula, e dá o erro dessa pressão em relação à
+      medida. Com uma densidade relativa do gás de 0,65 ou 0,90, pressões
+      manométricas, 1,8 ou 3,6 °C por 100 m, ou 49 °C na cabeça do poço, o
+      `aziz_govier_fogarasi` continua o mais próximo dos dez (8,1 a 8,8 %), exceto com
+      a densidade de 0,65, em que o `chierici` fica mais perto por 0,02 ponto, e com a
+      de 0,90, em que o `beggs_brill` fica mais perto por 0,02 ponto; o
+      `hagedorn_brown_modified` continua o mais distante depois do `hagedorn_brown`
+      (15,7 a 20,2 %). São os poços em que os autores testaram o seu método.
     - Chierici, Ciucci & Sclocchi (1974, Tabelas 1 e 2), a queda de pressão de 27 poços
       que produzem pela coluna (outros quatro produzem pelo anular e ficam de fora), de
       2.150 a 3.300 m, com 7 a 1.092 m³/d de óleo. O fluido é o `BlackOil` do grau API,
@@ -254,7 +256,9 @@ mostra, método por método, como cada um foi conferido.
     uma carga de fluido leve demais nas hastes, o lado errado para errar em um projeto.
     Setenta e um poços, mais profundos que a maioria dos poços com bombeio mecânico, não
     decidem a escolha para todo campo: onde houver pressões medidas, compare os métodos
-    com elas, e indique um com `method=` ou `tubing_correlation=`.
+    com elas, e indique um com `method=` ou `tubing_correlation=`. A comparação, com os
+    25 métodos, é um estudo que qualquer pessoa pode rodar de novo:
+    [Poços medidos](validation.md#pocos-medidos).
 
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
