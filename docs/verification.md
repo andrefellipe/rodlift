@@ -317,7 +317,7 @@ keeps every harmonic of the load (`fourier_terms=None`), as ResX does.
 
 | Method | In rodlift | Compared with | Largest relative difference that the test accepts |
 |---|---|---|---|
-| Pump card from a surface card, by Gibbs' wave equation in Fourier series, through a uniform or a tapered string: the position from its lowest point, over the stroke, and the load about its mean, over its range | `diagnose(method="fourier")`, with every harmonic of the position and with the default of 20 | `rodpump.wave.surface_to_downhole` | 10⁻⁹ in the position and 10⁻⁸ in the load, at ResX's speed of sound (below); 3.7 × 10⁻¹³ and 1.0 × 10⁻¹⁰ were the most in the test |
+| Pump card from a surface card, by Gibbs' wave equation in Fourier series, through a uniform or a tapered string: the position from its lowest point, over the stroke, and the load about its mean, over its range | `diagnose(method="fourier")`, with every harmonic of the position and with the default of 20 | `rodpump.wave.surface_to_downhole` | 10⁻⁹ in the position and 10⁻⁸ in the load, at ResX's speed of sound (below); 1.2 × 10⁻¹² and 5.6 × 10⁻¹⁰ were the most in the test |
 | The same, with ResX's steel as it is written | `diagnose(method="fourier")` | The same | 2 × 10⁻⁷ and 2 × 10⁻⁶; 1.1 × 10⁻⁷ and 1.4 × 10⁻⁶ were the most |
 | The mean of the pump load | `diagnose(method="fourier")` | The same | 10⁻⁹ of the range of the load, from the difference of the pressures on the rods (below) |
 
@@ -332,14 +332,14 @@ The two packages differ in three things, each of which the test takes out or com
   the liquid at the pump acts on its lower end, and the wellhead pressure on the
   shoulder of the polished rod. ResX's is the weight of the rods in a liquid of one
   specific gravity, with no pressure at the wellhead. Given the specific gravity of the
-  column between the two pressures that rodlift is given (0.898 for the rods of
+  column between the two pressures that rodlift is given (0.909 for the rods of
   7/8 in), the means differ by two forces of the pressures above the atmosphere: that
   at the pump on the bottom rod, less that at the wellhead on the polished rod.
-  rodlift's is 4,078 N lower for the rods of 7/8 in, out of a range of 17,050 N at a
+  rodlift's is 4,131 N lower for the rods of 7/8 in, out of a range of 17,263 N at a
   damping of 0.4 s⁻¹.
 - **The position.** rodlift's pump position is relative, with its lowest point at 0.
   ResX's is the surface position less the stretch of each section under its mean
-  tension: its lowest point is 0.373 to 0.376 m below that of the surface for the rods
+  tension: its lowest point is 0.374 to 0.377 m below that of the surface for the rods
   of 7/8 in, by the damping. The test compares the positions from their lowest points.
 
 Not compared:

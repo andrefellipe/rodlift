@@ -206,4 +206,4 @@ def test_the_mean_load_differs_by_the_pressures_on_the_rods(name: str, wellhead:
         expected, abs=1e-9 * float(np.ptp(load))
     )
     if name == "7" and wellhead == WELLHEAD:  # the number of docs/verification.md
-        assert round(expected) == -4078
+        assert round(expected) == -4131

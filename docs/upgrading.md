@@ -57,3 +57,12 @@ It fails as an unknown name or argument does, with no warning first:
 
 This page lists what 1.0 removes. The [changelog](changelog.md) lists every other change
 of 1.0, among them those that change a number or a default.
+
+One of them changes the numbers of code that names no method for the tubing:
+`tubing_outflow`, `discharge_pressure` and `SimulationOptions` take
+`aziz_govier_fogarasi` where 0.x took `hagedorn_brown_modified`. In a slow, gassy well
+the pressure at the pump is higher, and with it the fluid load on the rods
+([Scope and limitations](scope.md), *The default method for wells*). To keep the
+numbers of 0.x, name the method: `method="hagedorn_brown_modified"` in the first two,
+and `options=SimulationOptions(tubing_correlation="hagedorn_brown_modified")` in
+`simulate` and `rod_pump_operating_point`.

@@ -205,6 +205,57 @@ mostra, método por método, como cada um foi conferido.
     acidentado use um tubo horizontal com `flanigan_rise`, que conta as subidas e
     nenhuma recuperação de pressão nas descidas.
 
+- **O método padrão para poços.** `tubing_outflow`, `discharge_pressure` e a coluna de
+  `SimulationOptions` usam o `aziz_govier_fogarasi` quando nenhum método é indicado.
+  Dez métodos (`hagedorn_brown`, `hagedorn_brown_modified`, `orkiszewski`,
+  `orkiszewski_modified`, `duns_ros`, `aziz_govier_fogarasi`, `chierici`,
+  `hasan_kabir`, `beggs_brill` e `mukherjee_brill`) foram comparados com dois conjuntos
+  publicados de poços surgentes medidos, pelo erro médio da pressão calculada, com sinal
+  e em valor absoluto:
+
+    - Aziz, Govier & Fogarasi (1972, Tabela 1), a pressão de fundo de 48 poços verticais
+      de óleo, 38 deles de Espanol. Dos 44 que o artigo não põe em dúvida, 40 produzem
+      menos de 80 m³/d de óleo, de 1.190 a 3.800 m, com 30 a 500 m³/m³ de gás. O
+      `aziz_govier_fogarasi` erra em −2,2 % na média e em 8,4 % em valor absoluto (o
+      artigo dá 8,9 % para o seu método nesses poços), o `hagedorn_brown_modified` em
+      −14,6 % e 17,7 %, o `hagedorn_brown` em −39,7 % e 40,8 %, e os outros sete em
+      8,5 a 10,4 % em valor absoluto. Nos 8 poços com 2,1 MPa (300 psi) ou menos na
+      cabeça do poço, o `hagedorn_brown_modified` fica 32 % abaixo na média, e o
+      `aziz_govier_fogarasi` 3,3 %. A tabela não dá a densidade relativa do gás nem as
+      temperaturas: foram tomadas como 0,75, 32 °C na cabeça do poço e 21 °C mais
+      2,7 °C por 100 m no fundo, e as pressões como manométricas. Com uma densidade
+      relativa do gás de 0,65 ou 0,90, pressões absolutas, 1,8 ou 3,6 °C por 100 m, ou
+      49 °C na cabeça do poço, o `aziz_govier_fogarasi` continua o mais próximo dos dez
+      (8,1 a 8,7 %), exceto com a densidade de 0,65, em que o `chierici` fica mais perto
+      por 0,05 ponto, e o `hagedorn_brown_modified` o mais distante depois do
+      `hagedorn_brown` (15,1 a 19,5 %). São os poços em que os autores testaram o seu
+      método.
+    - Chierici, Ciucci & Sclocchi (1974, Tabelas 1 e 2), a queda de pressão de 27 poços
+      que produzem pela coluna (outros quatro produzem pelo anular e ficam de fora), de
+      2.150 a 3.300 m, com 7 a 1.092 m³/d de óleo. O fluido é o `BlackOil` do grau API,
+      da densidade relativa do gás no separador, da RGO e da fração de água das tabelas,
+      sem ajuste aos seus pontos de bolha, fatores volume-formação e viscosidades. A
+      coluna é dada pelo diâmetro nominal: a de 2⅞ pol. foi tomada com 2,441 pol. de
+      diâmetro interno, e as de 3½ e 5 pol. com dois diâmetros internos cada, o que muda
+      as médias abaixo em no máximo 0,8 ponto. Nos 27 poços, `duns_ros`, `chierici` e
+      `mukherjee_brill` são os mais próximos, com 6,3 a 6,6 % em valor absoluto (o
+      `mukherjee_brill` para em um poço, fora do seu domínio), o `aziz_govier_fogarasi`
+      fica em 7,1 % e o `hagedorn_brown_modified` em 9,2 %. Nos 15 poços com menos de
+      150 m³/d de óleo, o `aziz_govier_fogarasi` é o mais próximo, −0,6 % na média e
+      3,7 % em valor absoluto, contra −7,8 % e 9,6 % do `hagedorn_brown_modified`; nos
+      8 deles com óleo de 20 °API ou mais, −1,3 % e 3,7 % contra −14,4 % e 14,7 %.
+
+    O `chierici` e o `hasan_kabir` vêm logo atrás do `aziz_govier_fogarasi` nos poços
+    lentos dos dois conjuntos. Antes da 1.0.0 o padrão era o `hagedorn_brown_modified`,
+    que em um poço lento e com gás pode dar metade da pressão dos outros métodos:
+    3,19 MPa no fundo de 1.200 m de coluna de 62 mm com 20 m³/d de um óleo de 35 °API e
+    60 m³/m³ de gás, a 0,5 MPa na cabeça do poço, contra 6,87 a 9,20 MPa de sete outros
+    métodos e 7,74 MPa do `aziz_govier_fogarasi`. Uma pressão de descarga baixa demais é
+    uma carga de fluido leve demais nas hastes, o lado errado para errar em um projeto.
+    Setenta e um poços, mais profundos que a maioria dos poços com bombeio mecânico, não
+    decidem a escolha para todo campo: onde houver pressões medidas, compare os métodos
+    com elas, e indique um com `method=` ou `tubing_correlation=`.
+
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
   fator de inclinação menor que 1, mínimo a cerca de 50° abaixo da horizontal, e pode
@@ -553,8 +604,9 @@ mostra, método por método, como cada um foi conferido.
   60 % nos poços com menos de 20 m³/d (como em coluna de 2⅞ pol.) e de 1,4 % nos de mais
   de 150 m³/d. Ela fica abaixo da do original em 22 poços (11 %), em no máximo 3,3 %,
   onde o seu termo de aceleração é o menor (próximo item): poços com mais gás, 300
-  m³/m³ na mediana contra 68 nos outros. Nas vazões do bombeio mecânico, use o
-  `hagedorn_brown_modified`.
+  m³/m³ na mediana contra 68 nos outros. Dos dois, use o `hagedorn_brown_modified` nas
+  vazões do bombeio mecânico; *O método padrão para poços*, acima, compara os dois com
+  poços medidos.
 - **O termo de aceleração de Hagedorn & Brown.** Os livros trazem o método com o grupo
   de energia cinética da massa específica com escorregamento, `E_k = ρ_s v_m v_sg / p`
   (Brill & Mukherjee 1999, Eqs. 4.8 e 4.9), e dizem desse termo que ele "was not used

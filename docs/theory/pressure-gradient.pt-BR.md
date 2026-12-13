@@ -325,6 +325,9 @@ bb.end_pressure / 1e6            # MPa (cerca de 15.3)
 hb.pressure_error / 1e3          # kPa, a estimativa do erro numérico (cerca de 5.4)
 ```
 
+[Escopo e limitações](../scope.md) compara dez dos métodos com dois conjuntos publicados
+de poços medidos, em *O método padrão para poços*.
+
 ### Um duto em terreno acidentado
 
 Um duto que é horizontal em média não recupera nas suas descidas a coluna de líquido que
