@@ -1042,19 +1042,17 @@ The public API is what the [API reference](api/units.md) shows: the names that a
 lists in its `__all__`. A name that is not there is private, also when it has no leading
 underscore, and can change in any release.
 
-Until 1.0, rodlift may still rename or remove public functions and arguments, but never
-silently: the old name keeps working for at least one release and emits a
-`DeprecationWarning` that names the replacement, and the change is listed under
-*Deprecated* in the changelog. The warning says in which release the name was deprecated
-and in which it will be removed, and it points at the line of your code that uses the
-name. What was deprecated up to 0.5.0 is removed in 1.0, and
-[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 deprecates
-keeps working in every 1.x release and is removed in 2.0. Python shows a
+From 1.0 on, rodlift follows semantic versioning: a public function or argument is
+renamed or removed only in a new major version, and never silently. The old name keeps
+working for at least one release and emits a `DeprecationWarning` that names the
+replacement, and the change is listed under *Deprecated* in the changelog. The warning
+says in which release the name was deprecated and in which it will be removed, and it
+points at the line of your code that uses the name. What was deprecated up to 0.5.0 was
+removed in 1.0, and [Upgrading to 1.0](upgrading.md) lists it with what replaces it; what
+0.6.0 deprecated keeps working in every 1.x release and is removed in 2.0. Python shows a
 `DeprecationWarning` only for code run as a script; `python -W error::DeprecationWarning`
-turns each of them into an error, which finds them all. From 1.0 on, the project follows
-semantic versioning: breaking changes only in a new major version. Results may change in
-any release when a bug is fixed or an equation is corrected; such changes are listed
-under *Fixed*.
+turns each of them into an error, which finds them all. Results may change in any release
+when a bug is fixed or an equation is corrected; such changes are listed under *Fixed*.
 
 ## Supported versions
 

@@ -124,7 +124,7 @@ outro nome: se uma linha estiver errada ou faltar uma ferramenta,
 | [ResX](https://github.com/shailesh2790/resx-engine) 0.1.0 | A equação da onda da coluna de hastes por série de Fourier, para o diagnóstico: a carta de fundo a partir de uma carta de superfície medida, e cartas de superfície a partir de cartas de fundo que são desenhadas (um retângulo e as suas distorções) e movidas em movimento harmônico; um classificador de cartas | Apache-2.0 | Python | Sim |
 | [PU](https://github.com/vkopey/PU) | Modelos de sistemas de bombeio mecânico em Python, Modelica e MapleSim: um conjunto de scripts, não um pacote que possa ser instalado | GPL-3.0 | Python 2, Modelica | Nenhum no repositório |
 | [USTAR-Artificial-Lift](https://github.com/BYU-PRISM/USTAR-Artificial-Lift) | Os scripts de um estudo do controle automático de um poço com bombeio mecânico (Hansen et al. 2019): a coluna de hastes, o mecanismo da unidade, o reservatório e o nível de fluido no anular como as equações de um otimizador | Nenhuma | Python | Nenhum no repositório |
-| **rodlift** 0.7.0 | A coluna de hastes, a bomba e a unidade como um só modelo que prevê: cartas de superfície e de fundo, cargas, torque e vazão. A carta de fundo a partir de uma carta de superfície medida, o escorregamento pelo pistão, e verificações das hastes e da unidade contra as suas capacidades. Em volta deles, propriedades de fluidos black-oil, 25 correlações de gradiente de pressão, perfis de pressão, curvas de influxo e o ponto de operação de um poço surgente ou com bombeio mecânico | Apache-2.0 | Python | Sim: exemplos publicados, dados de referência, identidades, testes baseados em propriedades e comparações com outros pacotes |
+| **rodlift** 1.0.0 | A coluna de hastes, a bomba e a unidade como um só modelo que prevê: cartas de superfície e de fundo, cargas, torque e vazão. A carta de fundo a partir de uma carta de superfície medida, o escorregamento pelo pistão, e verificações das hastes e da unidade contra as suas capacidades. Em volta deles, propriedades de fluidos black-oil, 25 correlações de gradiente de pressão, perfis de pressão, curvas de influxo e o ponto de operação de um poço surgente ou com bombeio mecânico | Apache-2.0 | Python | Sim: exemplos publicados, dados de referência, identidades, testes baseados em propriedades e comparações com outros pacotes |
 
 Os programas comerciais de bombeio mecânico e de análise nodal são as ferramentas da
 indústria. O rodlift não é comparado com eles aqui: os seus métodos e resultados não
@@ -211,11 +211,9 @@ Cada escolha tem um custo, que é dito com ela.
   ([Resultados sem êxito](scope.md#resultados-sem-exito)). O custo é que quem chama
   tem de ler o status e os avisos. As regras ainda não valem em todo lugar: muitas
   correlações não têm verificação de faixa
-  ([Escopo e limitações](scope.md#propriedades-de-fluidos)), as funções de uma só
-  correlação conferem menos das suas entradas do que o modelo de fluido e os cálculos
-  de um poço, e a revisão feita antes da versão 0.7.0 encontrou correlações que cortam
-  um resultado em silêncio e resultados com o status errado
-  ([abaixo](#em-que-ponto-esta)).
+  ([Escopo e limitações](scope.md#propriedades-de-fluidos)), e algumas das correlações
+  que a revisão feita antes da versão 0.7.0 encontrou cortando um resultado em silêncio
+  ainda o fazem ([abaixo](#em-que-ponto-esta)).
 - **Como publicado, com os afastamentos declarados.** Onde um método original e uma
   forma posterior dele estão ambos em uso, os dois estão lá com os seus próprios nomes
   (`beggs_brill` e `beggs_brill_palmer`, `hagedorn_brown` e `hagedorn_brown_modified`).
@@ -231,7 +229,8 @@ Cada escolha tem um custo, que é dito com ela.
   código, dos testes e da documentação foi redigida com ela. O autor toma as decisões
   de projeto, confere os métodos com as suas publicações e revisa toda mudança
   ([AI assistance](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#ai-assistance)).
-- **A API ainda pode mudar antes da versão 1.0**, com uma descontinuação antes
+- **A API é estável, e os números não estão congelados.** A partir da versão 1.0, um
+  nome público só muda em uma nova versão principal, com uma descontinuação antes
   ([Estabilidade da API](scope.md#estabilidade-da-api)). Os resultados mudam quando um
   defeito é corrigido, e o [histórico de mudanças](changelog.md) diz quais.
 - **Nem todo método está conferido com o seu original.** Cada um tem a evidência mais
@@ -243,9 +242,11 @@ Cada escolha tem um custo, que é dito com ela.
   inteira foi revisada de novo, com assistência de IA: o que os métodos devolvem com
   entradas aleatórias e nos seus limites, os métodos numéricos, a verificação das
   entradas e a documentação. Não foi uma segunda conferência dos métodos com as suas
-  fontes: as fontes foram lidas de novo só para alguns dos achados. Os defeitos
-  encontrados estão nas [issues](https://github.com/andrefellipe/rodlift/issues), e a
-  versão 0.7.0 não os corrige.
+  fontes: as fontes foram lidas de novo só para alguns dos achados. Ela abriu 50
+  issues. A versão 1.0.0 fecha 27 delas, entre elas a verificação das entradas, o
+  trabalho de um perfil de pressão e os status dos resultados; as outras 23 eram
+  [issues](https://github.com/andrefellipe/rodlift/issues) abertas quando ela foi
+  publicada, e as notas da versão indicam as que um usuário tem mais chance de encontrar.
 - **Uso em pesquisa.** Não conhecemos nenhuma publicação que tenha usado o rodlift até
   agora. Toda versão é arquivada com um DOI ([Como citar](citing.md)). Se você usar o
   rodlift em um artigo, em uma tese ou em um curso, conte-nos nas

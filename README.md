@@ -12,9 +12,11 @@
 
 Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (Brasil)](https://rodlift.andrefellipelabs.com/latest/pt-BR/)
 
-> **Status: beta.** Fluid properties, multiphase-flow correlations, pressure traverses,
-> the rod-pump simulator and diagnostic model, inflow and nodal analysis are available. The API
-> may still change before 1.0. Every method's evidence (original publication, published
+> **Status: stable API.** Fluid properties, multiphase-flow correlations, pressure traverses,
+> the rod-pump simulator and diagnostic model, inflow and nodal analysis are available. From
+> 1.0 on, the public API changes only in a new major version, after a deprecation
+> ([Stability of the API](https://rodlift.andrefellipelabs.com/latest/scope/#stability-of-the-api)).
+> Every method's evidence (original publication, published
 > reproduction or worked example) is on the
 > [verification page](https://rodlift.andrefellipelabs.com/latest/verification/), and its limits
 > on [Scope and limitations](https://rodlift.andrefellipelabs.com/latest/scope/).
