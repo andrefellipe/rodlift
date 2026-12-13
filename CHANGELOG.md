@@ -434,6 +434,13 @@ All notable changes to this project are documented here. The format follows
   inputs refused or warned of and never clipped, and numbers or arrays with NumPy as
   the only dependency. CONTRIBUTING points to it.
 
+- **A paper for the Journal of Open Source Software** (#105). `paper/paper.md` and its
+  bibliography describe rodlift in the sections that the journal asks for: what it does,
+  the need, the other open-source tools, the design, its use in research and the AI
+  assistance. The workflow *Paper* builds its PDF with the journal's action, and
+  `tests/test_paper.py` checks its citations and sections. The journal asks for six
+  months of public development before a submission.
+
 ### Internal
 
 - **The workflow that re-runs CI asks for its permission on its job** (#340). The library

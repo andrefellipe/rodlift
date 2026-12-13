@@ -83,6 +83,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `mkdocs_figures.py` | The figures of the guides, drawn from their examples when the documentation is built |
+| `paper/` | The paper for the Journal of Open Source Software (`paper.md`) and its bibliography (`paper.bib`) |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
 | `.claude/` | Settings shared by those who use Claude Code here, and the hook that they start |
 
@@ -497,12 +498,16 @@ not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
 problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
 runner failures* workflow); jobs whose own steps failed are never re-run.
 
-Two more workflows do not decide a merge:
+Three more workflows do not decide a merge:
 
 - **Scorecard** computes the [OpenSSF Scorecard](https://scorecard.dev/) of the
   repository, on `main` and once a week.
 - **Weekly** runs the tests with the newest NumPy, pre-releases included, and with fifty
   times the examples of every property test. What it finds gets an issue.
+- **Paper** builds the PDF of the paper with the journal's own action, on a pull request
+  that changes `paper/` and on `main`. The PDF is the artifact of the run. A citation
+  without its entry does not stop the build: `tests/test_paper.py` checks the citations,
+  the front matter and the sections.
 
 CodeQL scans the Python code and the workflows on every pull request and once a week.
 It has no workflow file: it is the default setup of code scanning, in the settings of
