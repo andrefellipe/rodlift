@@ -19,6 +19,16 @@ All notable changes to this project are documented here. The format follows
   measured card against a unit is not there yet (#352), and `rod_string_loading` takes a
   diagnosed card as before.
 
+### Documentation
+
+- **The verification page no longer calls Hagedorn & Brown a default** (#373). Under
+  *Differences found*, the row on the chart tables of Hagedorn & Brown said that
+  `hagedorn_brown_modified` is the default tubing correlation of the rod-pump simulation
+  and of `tubing_outflow`. That was so up to 0.7.0. Since #338 the default for wells is
+  `aziz_govier_fogarasi`, and the difference of that row reaches a result only where one
+  of the two methods of Hagedorn & Brown is named. The row now says so, with a link to
+  *The default method for wells*.
+
 ## [1.0.0] - 2026-12-13
 
 The stable API. From this release on rodlift follows semantic versioning: a public name
