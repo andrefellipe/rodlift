@@ -99,6 +99,8 @@ class SimulationOptions:
     tubing_correlation
         Pressure-gradient correlation of the tubing traverse that gives the discharge
         pressure, when it is not given (:func:`~rodlift.rodpump.discharge_pressure`).
+        Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
+        measured slow wells (*Scope and limitations*).
     tubing_roughness
         Absolute roughness of the tubing in that traverse, m (default: commercial steel,
         0.0457 mm, :data:`~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, as for any pipe).
@@ -108,7 +110,7 @@ class SimulationOptions:
     cycles: int | None = None
     damping_factor: float = 0.05
     water_compressibility: float = WATER_COMPRESSIBILITY
-    tubing_correlation: CorrelationMethod = "hagedorn_brown_modified"
+    tubing_correlation: CorrelationMethod = "aziz_govier_fogarasi"
     tubing_roughness: float = COMMERCIAL_STEEL_ROUGHNESS
 
     def __post_init__(self) -> None:

@@ -175,7 +175,7 @@ def tubing_outflow(
     wellhead_pressure: float,
     bottomhole_temperature: float,
     surface_temperature: float,
-    method: CorrelationMethod = "hagedorn_brown_modified",
+    method: CorrelationMethod = "aziz_govier_fogarasi",
     segments: int | None = None,
 ) -> Callable[[float], float]:
     """Outflow curve of a flowing well: bottomhole pressure needed for a liquid rate.
@@ -198,6 +198,8 @@ def tubing_outflow(
         wellhead, K.
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
+        Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
+        measured slow wells (*Scope and limitations*).
     segments
         Number of segments of each traverse, as in
         :func:`~rodlift.traverse.pressure_traverse`: at least the number of sections of
@@ -242,7 +244,7 @@ def tubing_outflow(
     ...     segments=40,
     ... )
     >>> round(float(outflow(300 / 86400)) / 1e6, 2)  # MPa at 300 m³/d
-    14.36
+    14.99
     """
     wellhead_pressure = require_number("wellhead_pressure", wellhead_pressure, positive=True)
     bottomhole_temperature, surface_temperature = require_numbers(

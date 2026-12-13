@@ -197,6 +197,56 @@ each one has been checked.
     pipeline over hills use a level pipe with `flanigan_rise`,
     which counts the rises and no recovery of pressure in the descents.
 
+- **The default method for wells.** `tubing_outflow`, `discharge_pressure` and the
+  tubing of `SimulationOptions` take `aziz_govier_fogarasi` where no method is named.
+  Ten methods (`hagedorn_brown`, `hagedorn_brown_modified`, `orkiszewski`,
+  `orkiszewski_modified`, `duns_ros`, `aziz_govier_fogarasi`, `chierici`,
+  `hasan_kabir`, `beggs_brill` and `mukherjee_brill`) were compared with two published
+  sets of measured flowing wells, by the mean error of the computed pressure, signed and
+  in absolute value:
+
+    - Aziz, Govier & Fogarasi (1972, Table 1), the bottomhole pressure of 48 vertical
+      oil wells, 38 of them Espanol's. Of the 44 that the paper does not question, 40
+      produce less than 80 m³/d of oil, from 1,190 to 3,800 m, with 30 to 500 m³/m³ of
+      gas. `aziz_govier_fogarasi` is off by −2.2 % on average and by 8.4 % in absolute
+      value (the paper gives 8.9 % for its method in these wells),
+      `hagedorn_brown_modified` by −14.6 % and 17.7 %, `hagedorn_brown` by −39.7 % and
+      40.8 %, and the seven others by 8.5 to 10.4 % in absolute value. In the 8 wells
+      with 2.1 MPa (300 psi) or less at the wellhead, `hagedorn_brown_modified` is 32 %
+      low on average, and `aziz_govier_fogarasi` 3.3 %. The table gives no gas gravity
+      and no temperature: they were taken as 0.75, 32 °C at the wellhead and 21 °C plus
+      2.7 °C per 100 m at the bottom, and the pressures as gauge pressures. With a gas
+      gravity of 0.65 or 0.90, absolute pressures, 1.8 or 3.6 °C per 100 m, or 49 °C at
+      the wellhead, `aziz_govier_fogarasi` stays the closest of the ten (8.1 to 8.7 %),
+      but for a gas gravity of 0.65, where `chierici` is closer by 0.05 point, and
+      `hagedorn_brown_modified` the farthest but for `hagedorn_brown` (15.1 to 19.5 %).
+      These are the wells on which the authors tested their method.
+    - Chierici, Ciucci & Sclocchi (1974, Tables 1 and 2), the pressure drop of 27 wells
+      that flow up tubing (four more flow up the annulus and are left out), from 2,150
+      to 3,300 m, with 7 to 1,092 m³/d of oil. The fluid is the `BlackOil` of the API
+      gravity, separator gas gravity, GOR and water cut of the tables, not fitted to
+      their bubble points, formation volume factors and viscosities. The tubing is given
+      by its nominal size: 2⅞ in was taken as 2.441 in inside, and 3½ and 5 in at two
+      inside diameters each, which move the means below by 0.8 point at most. Over the
+      27 wells, `duns_ros`, `chierici` and `mukherjee_brill` are the closest, by 6.3 to
+      6.6 % in absolute value (`mukherjee_brill` stops in one well, outside its domain),
+      `aziz_govier_fogarasi` is at 7.1 % and `hagedorn_brown_modified` at 9.2 %. In the
+      15 wells with less than 150 m³/d of oil `aziz_govier_fogarasi` is the closest,
+      −0.6 % on average and 3.7 % in absolute value, against −7.8 % and 9.6 % for
+      `hagedorn_brown_modified`; in the 8 of them with an oil of 20 °API or more,
+      −1.3 % and 3.7 % against −14.4 % and 14.7 %.
+
+    `chierici` and `hasan_kabir` come close behind `aziz_govier_fogarasi` in the slow
+    wells of both sets. Before 1.0.0 the default was `hagedorn_brown_modified`, which
+    in a slow, gassy well can give half the pressure of the other methods: 3.19 MPa at
+    the bottom of 1,200 m of 62 mm tubing with 20 m³/d of a 35 °API oil and 60 m³/m³ of
+    gas, at 0.5 MPa at the wellhead, against 6.87 to 9.20 MPa for seven other methods
+    and 7.74 MPa for `aziz_govier_fogarasi`. A discharge pressure that is too low is a
+    fluid load on the rods that is too light, the wrong side to err on in a design.
+    Seventy-one wells, deeper than most rod-pumped wells, do not settle the choice for
+    every field: where measured pressures exist, compare the methods with them, and
+    name one with `method=` or `tubing_correlation=`.
+
 - **Beggs & Brill in a steep descent.** In a descending pipe the holdup of `beggs_brill`
   and `beggs_brill_palmer` is that of the horizontal pipe times an inclination factor
   below 1, lowest about 50° below the horizontal, and it may be below the no-slip
@@ -535,7 +585,8 @@ each one has been checked.
   tubing of 2⅞ in.) and of 1.4 % in those over 150 m³/d. It is below that of the
   original in 22 wells (11 %), by 3.3 % at most, where its acceleration term is the
   smaller (next item): wells with more gas, 300 m³/m³ at the median against 68 in the
-  others. At the rates of rod pumping, use `hagedorn_brown_modified`.
+  others. Of the two, use `hagedorn_brown_modified` at the rates of rod pumping;
+  *The default method for wells*, above, compares both with measured wells.
 - **The acceleration term of Hagedorn & Brown.** The books print the method with the
   kinetic-energy group of the slip density, `E_k = ρ_s v_m v_sg / p` (Brill & Mukherjee
   1999, Eqs. 4.8 and 4.9), and say of that term that it "was not used by Hagedorn and

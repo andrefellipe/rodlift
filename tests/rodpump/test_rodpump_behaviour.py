@@ -675,7 +675,7 @@ def test_discharge_pressure_is_the_traverse_of_the_annulus_around_each_rod_secti
     )
     expected = pressure_traverse(
         annulus, LIVE_OIL, liquid_rate=TUBING_FLOW["liquid_rate"], pressure=1.0e6, start="outlet",
-        inlet_temperature=340.0, outlet_temperature=300.0, method="hagedorn_brown_modified",
+        inlet_temperature=340.0, outlet_temperature=300.0, method="aziz_govier_fogarasi",
     )  # fmt: skip
     assert expected.status == "ok"
     assert discharge_pressure(rods, TUBING, LIVE_OIL, **TUBING_FLOW) == expected.end_pressure
@@ -710,19 +710,19 @@ def test_short_section_of_sinker_bars_hardly_changes_the_discharge_pressure() ->
     """Each rod section counts for its own length (issue #69).
 
     One centimetre of 1 1/2 in bars under these rods used to give their diameter to the
-    whole tubing: 11.0 MPa in the place of 6.7.
+    whole tubing: 11.0 MPa in the place of 6.7, with ``hagedorn_brown_modified``, the
+    default method then (issue #338), which the test keeps.
     """
-    plain = discharge_pressure(
-        tapered((750.0, 0.875), (750.0, 0.75)), TUBING, LIVE_OIL, **TUBING_FLOW
-    )
+    flow = {**TUBING_FLOW, "method": "hagedorn_brown_modified"}
+    plain = discharge_pressure(tapered((750.0, 0.875), (750.0, 0.75)), TUBING, LIVE_OIL, **flow)
     stub = discharge_pressure(
-        tapered((750.0, 0.875), (749.99, 0.75), (0.01, 1.5)), TUBING, LIVE_OIL, **TUBING_FLOW
+        tapered((750.0, 0.875), (749.99, 0.75), (0.01, 1.5)), TUBING, LIVE_OIL, **flow
     )
     assert plain == pytest.approx(6.83e6, rel=0.01)
     assert stub == pytest.approx(plain, rel=1e-4)
     # A hundred metres of them do count, for a hundred metres.
     bars = discharge_pressure(
-        tapered((750.0, 0.875), (650.0, 0.75), (100.0, 1.5)), TUBING, LIVE_OIL, **TUBING_FLOW
+        tapered((750.0, 0.875), (650.0, 0.75), (100.0, 1.5)), TUBING, LIVE_OIL, **flow
     )
     assert 1e-3 < abs(bars / plain - 1.0) < 0.1
 

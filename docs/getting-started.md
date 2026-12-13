@@ -154,7 +154,7 @@ result = simulate(
 result.surface_position, result.surface_load   # surface card (m, N)
 result.pump_position, result.pump_load         # downhole card (m, N)
 result.peak_polished_rod_load                  # N
-result.liquid_rate / units.M3_PER_DAY          # m³/d delivered (about 21.9)
+result.liquid_rate / units.M3_PER_DAY          # m³/d delivered (about 21.8)
 result.pump_stroke                             # plunger stroke in the barrel, m (about 2.3)
 result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
 result.min_valve_spacing                       # smallest distance between the valves, m (about 0.38)
@@ -185,16 +185,16 @@ zero and a warning that names the gas lock.
 
 `dead_space` is the distance between the valves with the polished rod at the bottom of
 its stroke and the rod string at rest. In operation the plunger travels below that
-position, here by 11.8 cm, and `min_valve_spacing` is the distance left:
+position, here by 11.9 cm, and `min_valve_spacing` is the distance left:
 
 ```python
-pump.dead_space - result.min_valve_spacing   # plunger travel below the rest position, m (about 0.118)
+pump.dead_space - result.min_valve_spacing   # plunger travel below the rest position, m (about 0.119)
 ```
 
 With `dead_space=0.05` the plunger would reach the standing valve. The run says so with a
 `SimulationWarning`, which the filter of [Warnings](#warnings) turns into an error, so it
 is recorded here: the `status` is `"pump_tagging"`, the rate has no value (NaN), and
-`min_valve_spacing` is −0.041, the valve spacing that the pump lacks (4.1 cm).
+`min_valve_spacing` is −0.042, the valve spacing that the pump lacks (4.2 cm).
 `respaced_liquid_rate` is the rate of the pump with that much more spacing:
 
 ```python
@@ -209,8 +209,8 @@ with warnings.catch_warnings(record=True) as caught:
     )
 [w.category.__name__ for w in caught]   # ["SimulationWarning"]
 tagging.status                          # "pump_tagging"
-tagging.min_valve_spacing               # m (about -0.041)
-tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, respaced (about 24.3)
+tagging.min_valve_spacing               # m (about -0.042)
+tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, respaced (about 24.2)
 ```
 
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
@@ -330,13 +330,13 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent[0]   # top section, % of the allowable stress (about 67.8)
-rods_check.loading_percent[1]   # bottom section, % (about 62.9)
+rods_check.loading_percent[0]   # top section, % of the allowable stress (about 68.3)
+rods_check.loading_percent[1]   # bottom section, % (about 63.4)
 rods_check.in_compression    # (False, False): no section goes into effective compression
 rods_check.ok                # True: within the allowable stress, and no section in compression
 
 unit_check = check_pumping_unit("C-228D-213-86", unit_result)
-unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 56.7)
+unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 57.0)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
 ```
 
@@ -404,7 +404,7 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": the pump's delivery and the inflow agree here
-op.rate / units.M3_PER_DAY       # m³/d (about 37.5)
+op.rate / units.M3_PER_DAY       # m³/d (about 37.4)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, the simulation at the operating point
 op.pump.effective_pump_stroke / op.pump.pump_stroke   # little free gas here (about 0.99)

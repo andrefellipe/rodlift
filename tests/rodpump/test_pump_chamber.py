@@ -1771,7 +1771,7 @@ def test_tagging_run_is_the_run_of_the_pump_with_the_spacing_that_it_lacks(
     tagging, _, _ = _fast(monkeypatch, 0.13, **kw)
     assert tagging.status == "pump_tagging"
     lacking = -tagging.min_valve_spacing
-    assert 0.005 < lacking < 0.15  # 1 cm without gas, 12 cm with 77 % of free gas
+    assert 0.005 < lacking < 0.2  # 1 cm without gas, 16 cm with 77 % of free gas
     spaced, _, caught = _fast(monkeypatch, 0.13 + lacking + 1e-6, **kw)
     assert spaced.status == "ok"
     assert [w for w in caught if issubclass(w.category, SimulationWarning)] == []

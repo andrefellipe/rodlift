@@ -18,15 +18,16 @@ All notable changes to this project are documented here. The format follows
   kinetic-energy group uses the no-slip density (Brill & Mukherjee 1999, Eq. 4.53)
   instead of the slip density: the fourth modification of the method in that book
   (p. 30), which says that the term of the original "was not used by Hagedorn and Brown
-  to analyze their data and is known to overpredict acceleration". It is the default
+  to analyze their data and is known to overpredict acceleration". It was the default
   method of `tubing_outflow`, of `discharge_pressure` and of the tubing in
-  `SimulationOptions`, so their numbers move where the gas moves fast. Where it moves
-  fast at the wellhead (much gas, a low wellhead pressure, a high rate), a traverse that
-  the method stopped there in critical flow now reaches the bottom: the 5 such wells of
-  the sample of 200 in *Scope and limitations*. In the other 195 the bottomhole pressure
-  falls by more than 0.1 % in 25, and by 3.4 % at most. In the rod-pump cases of the
-  reference data, the discharge pressure moves by 0.011 % at most and the polished-rod
-  load by 0.006 % of its largest value. `hagedorn_brown` keeps the term as published.
+  `SimulationOptions` until #338 (below), so their numbers moved where the gas moves
+  fast. Where it moves fast at the wellhead (much gas, a low wellhead pressure, a high
+  rate), a traverse that the method stopped there in critical flow now reaches the
+  bottom: the 5 such wells of the sample of 200 in *Scope and limitations*. In the other
+  195 the bottomhole pressure falls by more than 0.1 % in 25, and by 3.4 % at most. In
+  the rod-pump cases of the reference data, the discharge pressure moves by 0.011 % at
+  most and the polished-rod load by 0.006 % of its largest value. `hagedorn_brown` keeps
+  the term as published.
 - **What is not a number is refused** (#287). Where a public function or an input class
   takes a number, text, `None`, a boolean, a complex number and a masked array raise
   `InvalidInputError`, whose message names the argument. NumPy read them as numbers:
@@ -163,6 +164,24 @@ All notable changes to this project are documented here. The format follows
   net torque was 19,352 N·m and the mean 3,801, where the card's own angles give 19,978
   and 4,106. A result of `simulate` has its angles and is read as before. Give
   `crank_angle` to keep the reading of 0.7.0.
+- **The default method for wells is Aziz, Govier & Fogarasi** (#338). `tubing_outflow`,
+  `discharge_pressure` and the tubing of `SimulationOptions` take `aziz_govier_fogarasi`
+  where no method is named, in the place of `hagedorn_brown_modified`, which in a slow,
+  gassy well gave half the pressure of the other methods: 3.19 MPa at the bottom of
+  1,200 m of tubing with 20 m³/d of oil and 60 m³/m³ of gas, against 6.87 to 9.20 MPa for
+  seven others and 7.74 MPa now. Against the measured wells of Aziz, Govier & Fogarasi
+  (1972) and of Chierici, Ciucci & Sclocchi (1974), `aziz_govier_fogarasi` is the
+  closest of ten methods in the first set, with the gas gravity and temperatures that it
+  does not give taken as assumed, and in the wells of the second under 150 m³/d, where
+  `hagedorn_brown_modified` is low by 15 % and 8 % on average (*Scope and limitations*,
+  *The default method for wells*). Where the method is not
+  named, the discharge pressure of a rod pump with gas rises, and the loads with it: in
+  *Designing a rod-pumped well* the 2 in pump at 8 strokes/min makes 179.5 bbl/d in the
+  place of 183.2, at an intake pressure of 562 psi in the place of 531, with a peak
+  polished-rod load of 10,960 lbf in the place of 10,347. The reference data of the rod
+  pump name their method and do not change. Name `method="hagedorn_brown_modified"`, or
+  `tubing_correlation` in `SimulationOptions`, to keep the numbers of 0.7.0
+  (*Upgrading to 1.0*).
 
 ### Removed
 
@@ -401,7 +420,7 @@ All notable changes to this project are documented here. The format follows
   [ResX](https://github.com/shailesh2790/resx-engine) (Apache License 2.0), which
   computes the pump card from a surface card by the same method: the surface cards of
   `simulate` for a uniform string and two tapered ones, at three dampings. The cards
-  agree to ten digits once the value of g in ResX's speed of sound is taken out, and to
+  agree to nine digits once the value of g in ResX's speed of sound is taken out, and to
   1.4 × 10⁻⁶ of the range of the load with it. Their mean loads differ by the pressures
   that rodlift puts on the rods, which ResX does not, as the test computes them. ResX
   is not on PyPI: a workflow of its own installs it from its repository at a fixed

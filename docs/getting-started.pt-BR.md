@@ -157,7 +157,7 @@ result = simulate(
 result.surface_position, result.surface_load   # carta de superfície (m, N)
 result.pump_position, result.pump_load         # carta de fundo (m, N)
 result.peak_polished_rod_load                  # N
-result.liquid_rate / units.M3_PER_DAY          # m³/d produzidos (cerca de 21.9)
+result.liquid_rate / units.M3_PER_DAY          # m³/d produzidos (cerca de 21.8)
 result.pump_stroke                             # curso do pistão na camisa, m (cerca de 2.3)
 result.effective_pump_stroke                   # a parte dele em que a bomba admite fluido, m (cerca de 2.1)
 result.min_valve_spacing                       # menor distância entre as válvulas, m (cerca de 0.38)
@@ -188,17 +188,17 @@ um aviso que indica o bloqueio de gás.
 
 `dead_space` é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
-posição, aqui 11,8 cm, e `min_valve_spacing` é a distância que resta:
+posição, aqui 11,9 cm, e `min_valve_spacing` é a distância que resta:
 
 ```python
-pump.dead_space - result.min_valve_spacing   # descida do pistão além da posição de repouso, m (cerca de 0.118)
+pump.dead_space - result.min_valve_spacing   # descida do pistão além da posição de repouso, m (cerca de 0.119)
 ```
 
 Com `dead_space=0.05` o pistão alcançaria a válvula de pé. A simulação o diz com um
 `SimulationWarning`, que o filtro de [Avisos](#avisos) transforma em erro, por isso ele é
 registrado aqui: o `status` é `"pump_tagging"` (batida da bomba), a vazão não tem valor
-(NaN) e `min_valve_spacing` vale −0,041, o espaçamento entre as válvulas que falta à
-bomba (4,1 cm). `respaced_liquid_rate` é a vazão da bomba com esse espaçamento a mais:
+(NaN) e `min_valve_spacing` vale −0,042, o espaçamento entre as válvulas que falta à
+bomba (4,2 cm). `respaced_liquid_rate` é a vazão da bomba com esse espaçamento a mais:
 
 ```python
 import warnings
@@ -212,8 +212,8 @@ with warnings.catch_warnings(record=True) as caught:
     )
 [w.category.__name__ for w in caught]   # ["SimulationWarning"]
 tagging.status                          # "pump_tagging"
-tagging.min_valve_spacing               # m (cerca de -0.041)
-tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, com o espaçamento corrigido (cerca de 24.3)
+tagging.min_valve_spacing               # m (cerca de -0.042)
+tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, com o espaçamento corrigido (cerca de 24.2)
 ```
 
 Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
@@ -337,13 +337,13 @@ from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_load
 rods_check = rod_string_loading(
     unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
 )
-rods_check.loading_percent[0]   # seção de cima, % da tensão admissível (cerca de 67.8)
-rods_check.loading_percent[1]   # seção de baixo, % (cerca de 62.9)
+rods_check.loading_percent[0]   # seção de cima, % da tensão admissível (cerca de 68.3)
+rods_check.loading_percent[1]   # seção de baixo, % (cerca de 63.4)
 rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
 rods_check.ok                # True: dentro da tensão admissível, e sem seção em compressão
 
 unit_check = check_pumping_unit("C-228D-213-86", unit_result)
-unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 56.7)
+unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 57.0)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
 ```
 
@@ -416,7 +416,7 @@ op = rod_pump_operating_point(
     plunger_clearance=0.006 * IN, plunger_length=48 * IN,
 )
 op.status                        # "ok": a vazão da bomba e o influxo coincidem aqui
-op.rate / units.M3_PER_DAY       # m³/d (cerca de 37.5)
+op.rate / units.M3_PER_DAY       # m³/d (cerca de 37.4)
 op.intake_pressure               # Pa
 op.pump.peak_polished_rod_load   # N, a simulação no ponto de operação
 op.pump.effective_pump_stroke / op.pump.pump_stroke   # pouco gás livre aqui (cerca de 0.99)

@@ -175,7 +175,7 @@ ResX em execuções à parte; onde dois pacotes diferem, a razão está escrita
 ([Public cross-checks](verification.md#public-cross-checks)). Para a bomba, o único
 método encontrado que poderia ser comparado é a carta de fundo a partir de uma carta de
 superfície medida, que o ResX também calcula. Dada a mesma carta, os dois concordam em
-dez dígitos quando se desconta o valor de g que o ResX usa na velocidade do som, e
+nove dígitos quando se desconta o valor de g que o ResX usa na velocidade do som, e
 as suas cargas médias diferem pelas pressões que o rodlift põe nas hastes. O resto da
 bomba e a unidade de bombeio ainda não têm uma conferência assim.
 
