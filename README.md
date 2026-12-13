@@ -84,6 +84,42 @@ from rodlift.pvt import oil
 rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 ```
 
+A rod pump at 1,300 m, simulated with the wave equation:
+
+```python
+from rodlift import units
+from rodlift.pvt import BlackOil
+from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
+
+IN = units.INCH  # one inch, in metres
+result = simulate(
+    RodString(
+        (  # top section first
+            RodSection(length=600.0, diameter=0.875 * IN),
+            RodSection(length=700.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    ),
+    Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+    Pump(plunger_diameter=1.75 * IN, dead_space=0.5),
+    SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0),
+    BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4),
+    intake_pressure=1.5e6, wellhead_pressure=1.0e6,     # Pa
+    pump_temperature=340.0, surface_temperature=300.0,  # K
+    damping_viscosity=0.01,                             # Pa·s
+)
+result.surface_position, result.surface_load   # surface card (m, N)
+result.pump_position, result.pump_load         # pump card (m, N)
+result.peak_polished_rod_load / 1e3            # kN (about 55.4)
+result.liquid_rate / units.M3_PER_DAY          # m³/d delivered (about 21.8)
+```
+
+[Getting started](https://rodlift.andrefellipelabs.com/latest/getting-started/) follows
+one well through the rest: the inflow curve fitted to a well test, the operating point of
+the flowing well and its pressure traverse, the rod pump that balances with the reservoir,
+the gearbox torque and the checks of the unit and of the rods, and the pump card
+diagnosed from a surface card.
+
 ## Roadmap
 
 1. Fluid properties (PVT) ✅
@@ -106,7 +142,7 @@ Ask questions and share what you do with rodlift in
 [SUPPORT.md](https://github.com/andrefellipe/rodlift/blob/main/SUPPORT.md) says what to
 expect, [GOVERNANCE.md](https://github.com/andrefellipe/rodlift/blob/main/GOVERNANCE.md)
 how decisions are made, and the documentation which
-[versions of Python and NumPy](https://rodlift.andrefellipelabs.com/scope/#supported-versions)
+[versions of Python and NumPy](https://rodlift.andrefellipelabs.com/latest/scope/#supported-versions)
 are supported.
 
 ## Contributing

@@ -131,7 +131,9 @@ def test_page_examples_run(page: Path) -> None:
 
 def test_examples_are_found() -> None:
     blocks = {p.relative_to(ROOT).as_posix(): _blocks(p) for p in PAGES}
-    assert len(blocks["README.md"]) >= 2
+    assert len(blocks["README.md"]) >= 3
+    # The README shows the rod pump, which its first line names first, and not the fluid alone.
+    assert any("simulate(" in b.source for b in blocks["README.md"])
     assert len(blocks["docs/getting-started.md"]) >= 10
     checked = [
         line
