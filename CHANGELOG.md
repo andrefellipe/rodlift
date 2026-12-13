@@ -28,12 +28,12 @@ Five changes move numbers:
   discharge pressure rises and the loads with it: in *Designing a rod-pumped well* the
   peak polished-rod load is 10,960 lbf in the place of 10,347. Name
   `method="hagedorn_brown_modified"`, or `tubing_correlation` in `SimulationOptions`, to
-  keep the numbers of 0.7.0.
+  keep the method of 0.7.0.
 - **The tubing of the rod pump has the roughness of every other pipe** (#283), 4.572e-5 m
   in the place of 1.83e-4 m. In the simulations of eight wells the discharge pressure
   moved by 0.12 % at most; that of 1,000 m of 7/8 in rods in 2 7/8 in tubing falls by
   0.11 % at 20 m³/d and by 8.42 % at 600. Pass `roughness=1.83e-4`, or `tubing_roughness`
-  in `SimulationOptions`, to keep the numbers of 0.7.0.
+  in `SimulationOptions`, to keep the roughness of 0.7.0.
 - **`hagedorn_brown_modified` takes the acceleration term of Duns & Ros** (#270). Its
   numbers move where the gas moves fast: in a sample of 200 wells the bottomhole pressure
   falls by 3.4 % at most, and five traverses that stopped in critical flow at the wellhead
@@ -68,8 +68,9 @@ The other changes refuse or report what passed before without a word:
   warnings into errors may meet them.
 - **Traverses and nodal analysis.** `segments=n` gives exactly `n` segments (#306). A
   traverse that chooses its steps follows a change of flow regime in a few steps where it
-  took thousands, says so in the new `diagnostics` of its result, and after 100,000
-  evaluations of the gradient ends as `"not_converged"` (#268, #326). `operating_point`
+  took thousands, and says so in the new `diagnostics` of its result; after 100,000
+  evaluations of the gradient, and 1,000 more for each section of the pipe, it marches the
+  rest in equal segments and ends as `"not_converged"` (#268, #326). `operating_point`
   returns `"inflow_above_outflow"` or `"outflow_undefined"` in two cases that were
   `"no_flow"` (#269).
 - **Results of the rod pump.** The load envelope of `diagnose` has the form of that of

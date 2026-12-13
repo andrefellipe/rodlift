@@ -230,7 +230,8 @@ Cada escolha tem um custo, que é dito com ela.
   de projeto, confere os métodos com as suas publicações e revisa toda mudança
   ([AI assistance](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#ai-assistance)).
 - **A API é estável, e os números não estão congelados.** A partir da versão 1.0, um
-  nome público só muda em uma nova versão principal, com uma descontinuação antes
+  nome público só é renomeado ou removido em uma nova versão principal, com uma
+  descontinuação antes
   ([Estabilidade da API](scope.md#estabilidade-da-api)). Os resultados mudam quando um
   defeito é corrigido, e o [histórico de mudanças](changelog.md) diz quais.
 - **Nem todo método está conferido com o seu original.** Cada um tem a evidência mais

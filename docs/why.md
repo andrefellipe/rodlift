@@ -219,8 +219,8 @@ Each choice has a cost, which is named with it.
   tests and the documentation was drafted with it. The author makes the design
   decisions, checks the methods against their publications and reviews every change
   ([AI assistance](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#ai-assistance)).
-- **The API is stable, and the numbers are not frozen.** From 1.0 on, a public name
-  changes only in a new major version, with a deprecation first
+- **The API is stable, and the numbers are not frozen.** From 1.0 on, a public name is
+  renamed or removed only in a new major version, with a deprecation first
   ([Stability of the API](scope.md#stability-of-the-api)). Results change when a defect
   is fixed, and the [changelog](changelog.md) says which.
 - **Not every method is checked against its original.** Each has the strongest evidence
