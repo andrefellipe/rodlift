@@ -14,157 +14,163 @@ authors:
 affiliations:
   - name: Caylent
     index: 1
-date: 12 December 2026
+date: 13 December 2026
 bibliography: paper.bib
 ---
 
 # Summary
 
-rodlift is a Python library of the published methods with which a rod-pumped oil well is
-designed and analysed. Sucker-rod pumping is the oldest way of lifting oil from a well and
-the one with the most installations [@takacs2015, pp. 3, 9]. The library covers the
-chain from the reservoir to the surface: black-oil fluid properties; 25 pressure-gradient
-correlations for multiphase flow in pipes; pressure and temperature traverses of wells
-and pipelines; inflow curves and the operating point of a flowing or a rod-pumped well;
-and the rod string, the pump and the pumping unit. For these, it predicts surface and
-pump cards from the damped wave equation of the rod string [@gibbs1963], computes the
-pump card from a measured surface card [@gibbsneely1966], and gives the kinematics of
-the unit and the torque at its gearbox.
+Where the pressure of a reservoir cannot lift the oil to the surface, the well needs
+artificial lift. The oldest and most common kind is sucker-rod pumping
+[@takacs2015, pp. 3, 9]: a pump at the bottom of the well, worked from the surface
+through a long string of steel rods. To design such a well, or to tell how it is
+working, an engineer has to know how the oil, its gas and the water change with
+pressure and temperature; how the pressure changes along a pipe in which gas and liquid
+flow together; how much the reservoir gives at a given pressure; and how the rods,
+which stretch like a spring, carry the motion of the surface machine down to the pump.
 
-Each method is implemented as published and checked against its source. The
-documentation records, method by method, the publication that each part was checked
-against, the differences found between sources, and what is still unchecked. Public
-functions take and return SI units. The library needs NumPy [@harris2020] and nothing
-else, and is released under the Apache License 2.0 [@rodlift].
+rodlift is a Python library of the published methods for each of these steps, among them
+25 correlations for gas and liquid flowing in a pipe. From the description of a well it
+predicts the load on the rods through a stroke, by solving the wave equation of the rod
+string [@gibbs1963]: the dynamometer card that is measured on pumped wells. From a card
+measured at the surface it computes that of the pump [@gibbsneely1966].
+
+Each method is implemented as published and checked against its source, and the
+documentation says what each was checked against and what is still unchecked. Functions
+take and return SI units, NumPy [@harris2020] is the only dependency, and the licence is
+Apache-2.0 [@rodlift].
 
 # Statement of need
 
-The methods of rod pumping and of multiphase flow in wells are decades old and in the
-open literature. Their implementations mostly are not: they are in commercial programs,
-in spreadsheets, and in programs written inside companies and universities, which
-cannot be read, tested or built upon by someone else. A study that compares a new
-correlation with the published ones, or that needs the loads on a rod string, either
-runs a program whose equations it cannot show or writes the methods again from the
-papers. The papers do not settle everything. Some methods are printed with different
-constants or curves in one source and in another, and a method that is written again
-takes one of them, often without saying which. Hagedorn and Brown's correlation
-[@hagedorn1965], for example, is used in its original form and in a modified one
-[@brill1999]. In the wells of the study described below, the first gives bottom-hole
-pressures 40 % low on average, and the second 15 % low [@wellstudy].
+These methods are decades old and in the open literature. Their implementations mostly
+are not: they are in commercial programs, in spreadsheets, and in programs written
+inside companies and universities, which nobody else can read, test or build upon. A
+study that proposes a new flow correlation, or that needs the loads on a rod string to
+try a method of diagnosis, either runs a program whose equations it cannot show or
+writes the old methods again from the papers.
+
+Writing them again is where results stop being comparable. A paper gives a method as
+charts, which each program turns into numbers in its own way, and a later, modified form
+of a method can go by the name of the original. The study described below has a case:
+errors printed in 1972 for the method of Hagedorn and Brown [@hagedorn1965], which its
+modified form reproduces on average and the method as published does not.
 
 rodlift is for researchers who need a baseline that others can reproduce: a new
-correlation compared with the published ones on the same fluid and the same well, or
-dynamometer cards computed for known conditions, on which to try a method of diagnosis.
-It is also for production engineers who want a traverse, an operating point or the loads
-of a rod-pumped well in a script; for students and teachers, who can read a method
-beside its publication and run the worked examples of the textbooks; and for developers
-of engineering tools, who need these calculations as a tested dependency under a
-permissive licence.
+correlation compared with the published ones on the same fluid and well, or cards
+computed for known conditions. It is also for production engineers who want these
+calculations in a script, for students and teachers, who can read a method beside its
+publication, and for developers who need a tested dependency under a permissive licence.
 
 # State of the field
 
-Open-source software exists for parts of the chain. For fluid properties and pressure
-drop in pipes there are fluids [@fluids], neftpy [@neftpy] and petropt [@petropt], among
-others. For the traverse of a well and its nodal analysis there are PressureDrop.jl
-[@noynaert2019], which also analyses gas lift, pyResToolbox [@pyrestoolbox], under the
-GPL, and ResX [@resx]. For the rod pump there is less. Of the projects that we found,
-three model the rod string or the pumping system. ResX solves the wave equation of the
-rod string to compute a pump card from a measured surface card. PU is a set of scripts
-for Python 2 and Modelica under the GPL. The scripts of @hansen2019 study the control of
-a rod-pumped well and have no licence. In none of them did we find a package that a
-program can install and import with a model that predicts: the pump with its valves and
-its gas, moved by the kinematics of the unit, in the fluid and the flow of its well.
-The searches (December 2026: PyPI by name, GitHub by words and topics, and the papers of
-this journal) and tables of the projects found are in the documentation.
+Open-source software exists for some of these steps. For fluid properties and pressure
+drop in pipes there are fluids [@fluids], neftpy [@neftpy] and petropt [@petropt]. For
+the pressure along a well, its traverse, and nodal analysis there are PressureDrop.jl
+[@noynaert2019], pyResToolbox [@pyrestoolbox], under the GPL, and ResX [@resx]. Of the
+projects that we found, three model the rod string or the pumping system: ResX, which
+computes a pump card from a measured surface card; PU, scripts for Python 2 and Modelica
+under the GPL; and the scripts of @hansen2019, which have no licence. In none of them
+did we find a package that a program can install and import with a model that predicts:
+the pump with its valves and its gas, moved by the kinematics of the unit, in the fluid
+and the flow of its well. The searches of December 2026 (PyPI, GitHub and this journal)
+and tables of what they found are in the documentation.
 
 rodlift was written, and not added to one of these projects, for three reasons. First,
-the pump needs its fluid and its well. In rodlift the chamber of the pump compresses the
-oil and the gas of the same black-oil model that the traverse uses, the discharge
-pressure is a traverse of the annulus between the rods and the tubing, and the operating
-point sets the pump against the inflow curve. These parts were designed together, in one
-system of units. ResX, the project nearest to rodlift in licence and aim, starts from
-the measured card; rodlift starts from the well, to predict the card. Second, the
-licence: rodlift is meant to be a dependency of any program, closed ones included. Code
-under the GPL, the LGPL or a non-commercial licence, such as that of ManyWells
-[@grimstad2026], cannot become part of it. Third, the record of the evidence: for each method, rodlift
-keeps the publication that each constant was checked against. That record sets rules for
-the code, such as the units of the paper inside a function and a chart kept as the
-points read from it, which are easier to keep in a package made for them than to bring
-into another.
-
-rodlift uses the other packages as checks. Its tests compare its numbers with those of
-fluids, neftpy and petropt, and with those of pyResToolbox and ResX in jobs of their
-own, and where two packages differ the documentation gives the reason.
+the pump needs its fluid and its well: in rodlift the pump compresses the oil and the
+gas of the fluid model that the traverse uses, and its discharge pressure is a traverse
+of the annulus between the rods and the tubing. ResX, the nearest project in licence and
+aim, starts from the measured card; rodlift starts from the well, to predict the card.
+Second, the licence: rodlift is meant to be a dependency of any program, closed ones
+included, and code under the GPL, the LGPL or a non-commercial licence, such as that of
+ManyWells [@grimstad2026], cannot become part of it. Third, the record of the evidence:
+rodlift keeps, for each method, the publication that it was checked against, which is
+easier in a package made for it than brought into another.
 
 # Software design
 
-Each choice has a cost, which the documentation names with it.
+The design follows from one aim: a number from rodlift is the number of the method that
+it names, and a reader can check it against the publication.
 
-- **The units of the paper inside a function, SI at every public boundary.** An equation
-  keeps the constants that its publication prints, so the code can be held beside the
-  page. The cost is a conversion in every method.
-- **Functions first.** A correlation is a function of numbers or arrays. The objects are
-  small and immutable (a fluid, a rod string, a pumping unit, a result), and there is no
-  model of a well that is changed step by step, so a calculation can be read from the
-  arguments of its call.
-- **One dependency.** The numerical methods, such as the traverse whose steps are chosen
-  from an estimate of their error, are rodlift's own. That is more code to test, for an
-  installation with little to break and solvers that say how they ended.
-- **Arrays where a method is one formula, one state at a time where it branches.** Fluid
-  properties take arrays; a pressure-gradient correlation, which may have to choose a
-  flow pattern, takes one state. A traverse asks for the fluid at one state thousands of
-  times, so that state has a second path, which the tests hold to the numbers of the
-  array path bit for bit. Speed is guarded by counting the work, not by timing it.
-- **A calculation that fails returns a result.** An input that cannot describe a well
-  raises an error; a value outside the range of a correlation gets a warning and is not
-  clipped in silence; a calculation that ran and did not succeed returns what it
-  reached, with a status that says why. The caller has to read the status.
-- **As published, with the departures named.** Where an original method and a later form
-  of it are both in use, both are there under their own names, such as `beggs_brill`
-  [@beggs1973] and `beggs_brill_palmer`.
+- **As published, with the departures named.** A method keeps the defects of its
+  publication. Where a book has modified a method, both forms are there under their own
+  names, and the original warns where it meets the defect. One best form of each method
+  would be simpler to use, and would hide which form gave a result.
+- **The units of the paper inside, SI outside.** An equation keeps the constants that
+  its publication prints, so the code can be held beside the page. The cost is a
+  conversion in every method.
+- **Refuse, warn or report, never clip.** An input that cannot describe a well raises an
+  error, a value outside the range of a correlation gets a warning, and a calculation
+  that did not succeed returns what it reached, with a status that says why. A clipped
+  input would give the numbers of another well, with nothing to show it; the caller, in
+  return, has to read the status.
+- **Functions, and one dependency.** A method is a function and the objects are
+  immutable: no model of a well is changed step by step, so a calculation can be read
+  from the arguments of its call. With NumPy alone, the numerical methods are rodlift's
+  own: more code to test, for an installation with little to break.
 
-The tests check each method against the worked examples of its publications, against
-data from a separately maintained reference implementation (which guards against
-regressions, but is not independent evidence), against the other packages, and against
-physical identities and limits, with property-based tests [@maciver2019]. A mutation
-check changes the constants of the fluid properties and of the correlations one at a
-time, and records those that no test notices.
+The tests check each method against the worked examples of its publications; against
+data from a separately maintained reference implementation, which guards against
+regressions but is not independent evidence; against fluids, neftpy, petropt,
+pyResToolbox and ResX; and against physical identities and limits, with property-based
+tests [@maciver2019]. A mutation check changes the constants one at a time, and records
+those that no test notices.
 
 # Research impact statement
 
-rodlift has been public since 29 November 2026. Its releases are on PyPI, and each is
-archived on Zenodo with a DOI. We know of no publication by others that uses it yet.
+rodlift has been public since 29 November 2026, with its releases on PyPI and archived
+on Zenodo. We know of no publication by others that uses it yet. So far it offers a
+benchmark that anyone can run again, and a library ready for use.
 
-Its first use in research is a study [@wellstudy] that compares its 25 pressure-gradient
-correlations with the measured pressures of 71 flowing oil wells from two published sets
-[@aziz1972; @chierici1974]. The study installs rodlift as a user would, publishes the
-transcribed data with their sources, varies what the papers do not give, and checks in
-continuous integration that every number is recomputed. In the 44 wells of
-@aziz1972, their own method is among the closest, at 8.4 % mean absolute error in the
-bottom-hole pressure (the paper prints 8.9 % for it), while the original and modified
-Hagedorn and Brown methods are low by 40.2 % and 15.4 % on average. In the 27 wells of
-@chierici1974, the closest are four methods at 5.1 to 5.5 %, three of them developed
-for pipelines. Both papers tested their own methods on these wells, and 71 vertical wells
-say nothing of deviated wells, gas wells or high rates. The study changed rodlift: a
-first version of it set the default method for the tubing of a well, and it found that
-the documentation had taken the pressures of the 1972 wells as gauge pressures, where
-the paper gives them as absolute.
+The benchmark is a study [@wellstudy] of the 25 pressure-gradient correlations against
+the measured pressures of 71 flowing oil wells from two published tables
+[@aziz1972; @chierici1974]. It installs rodlift as a user would, publishes the
+transcribed data with their sources, varies what the papers do not give, and computes
+every number again in continuous integration. @aziz1972 also print, well by well, the
+error of four methods as the programs of their time computed it, so the study tests
+rodlift's implementations against those programs:
+
+| Method | Wells | Printed, % | rodlift, % | Median difference |
+|:--|--:|--:|--:|--:|
+| Aziz et al. | 44 | 8.9 | 8.4 | 1.0 |
+| Orkiszewski | 43 | 8.9 | 10.6 | 2.3 |
+| Duns and Ros | 35 | 11.1 | 10.5 | 4.2 |
+| Hagedorn and Brown, modified | 35 | 20.5 | 19.9 | 4.9 |
+| Hagedorn and Brown, as published | 35 | 20.5 | 44.6 | 23.2 |
+
+: Mean absolute error of the bottom-hole pressure in the wells of @aziz1972, as printed
+and as rodlift computes it, and the median difference between the two errors of a well,
+in percentage points [@wellstudy].
+
+For the method of @aziz1972, rodlift gives the errors of the authors' own program,
+within 2 points in 28 of the 44 wells, although the gas gravity and the temperatures,
+which the paper does not give, are assumed. The paper takes the errors of Hagedorn and
+Brown from another group's program, and does not say which form of the method it had:
+they are, on average, those of the form with the modifications that @brill1999 list. In
+43 of the 44 wells rodlift warns that the charts of the published method give less
+liquid in the pipe than upward flow allows, the defect that the modifications remove.
+The study has limits: both papers tested their own methods on these wells, and 71
+vertical wells say nothing of deviated wells, gas wells or high rates. It has already
+changed rodlift: the default method for the tubing of a pumped well was chosen from its
+first version, and it found an error in the documentation.
+
+rodlift is tested on Linux, macOS and Windows with Python 3.11 to 3.15, and documented
+in English and Portuguese.
 
 # AI usage disclosure
 
 rodlift is developed with AI assistance. Claude Code (Anthropic), with the models Claude
-Fable 5.2 and Claude Opus 5.5, was used to draft much of the code, the tests and the
+Opus 5.5 and Claude Fable 5.2, was used to draft much of the code, the tests and the
 documentation; to compare the code with the publications; to review the whole library
-before release 0.7.0; and to draft this paper. Commits written with it name the model.
-The author framed the problem, made the design decisions, and reviewed and validated
-every AI-assisted change before it was merged. Merging, releases and the settings of the
-repository are the author's alone, and the instructions for AI agents in the repository
-say so.
+before release 0.7.0; and to draft the study of measured wells and this paper. Commits
+written with it name the model. Correctness does not rest on the assistant: the rules of
+the repository forbid an equation, a constant or an expected value written from memory,
+and every change passes the tests, the type checker and the build of the documentation
+before it can be merged. The author framed the problem, made the design decisions, and
+reviewed and validated every AI-assisted change before it was merged.
 
 # Acknowledgements
 
-The comparisons of rodlift rest on the work of the authors of fluids, neftpy, petropt,
-pyResToolbox and ResX, and on the measured wells published by Aziz, Govier and Fogarasi
-and by Chierici, Ciucci and Sclocchi.
+We thank the authors of fluids, neftpy, petropt, pyResToolbox and ResX, and of the two
+papers of measured wells: the comparisons of rodlift rest on their work.
 
 # References

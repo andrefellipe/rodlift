@@ -3,8 +3,8 @@
 The workflow *Paper* builds its PDF with the journal's action, which builds a paper that
 cites a key missing from its bibliography and only warns. These tests hold what the build
 does not: every citation has its entry and every entry is cited, every entry has a year,
-the front matter has what the journal asks for, and the sections are the journal's, in
-its order.
+the front matter has what the journal asks for, the sections are the journal's, in its
+order, and the length is within the journal's limits.
 """
 
 from __future__ import annotations
@@ -61,3 +61,12 @@ def test_the_sections_are_those_of_the_journal() -> None:
         "Acknowledgements",
         "References",
     ]
+
+
+def test_the_length_is_within_the_limits_of_the_journal() -> None:
+    """The journal asks for 750 to 1,750 words.
+
+    The count is of the whole file, with the front matter, the table and the marks of the
+    citations: more than any count of the text alone.
+    """
+    assert 750 <= len(TEXT.split()) <= 1750
