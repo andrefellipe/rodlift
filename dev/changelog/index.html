@@ -2718,6 +2718,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2777,7 +2794,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#documentation" class="md-nav__link">
+  <a href="#documentation_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Documentation
@@ -2838,7 +2855,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#documentation_1" class="md-nav__link">
+  <a href="#documentation_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Documentation
@@ -2957,6 +2974,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3016,7 +3050,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#documentation" class="md-nav__link">
+  <a href="#documentation_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Documentation
@@ -3077,7 +3111,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#documentation_1" class="md-nav__link">
+  <a href="#documentation_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Documentation
@@ -3178,6 +3212,16 @@
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v1.0.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The verification page no longer calls Hagedorn &amp; Brown a default</strong> (#373). Under
+  <em>Differences found</em>, the row on the chart tables of Hagedorn &amp; Brown said that
+  <code>hagedorn_brown_modified</code> is the default tubing correlation of the rod-pump simulation
+  and of <code>tubing_outflow</code>. That was so up to 0.7.0. Since #338 the default for wells is
+  <code>aziz_govier_fogarasi</code>, and the difference of that row reaches a result only where one
+  of the two methods of Hagedorn &amp; Brown is named. The row now says so, with a link to
+  <em>The default method for wells</em>.</li>
+</ul>
 <h2 id="100-2026-12-13"><a href="https://github.com/andrefellipe/rodlift/compare/v0.7.0...v1.0.0">1.0.0</a> - 2026-12-13<a class="headerlink" href="#100-2026-12-13" title="Permanent link">&para;</a></h2>
 <p>The stable API. From this release on rodlift follows semantic versioning: a public name
 or argument is renamed or removed only in a new major version, after a release in which
@@ -3585,7 +3629,7 @@ Five changes move numbers:</p>
   below. A traverse with such a fluid stops where it starts, with
   <code>out_of_correlation_domain</code>. Where the factor is positive nothing changes.</li>
 </ul>
-<h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_1">Documentation<a class="headerlink" href="#documentation_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The effective stroke is what the pump takes in, and it can pass the stroke</strong> (#277).
   The documentation said that <code>effective_pump_stroke</code> is a part of <code>pump_stroke</code> in a
@@ -3901,7 +3945,7 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   paper could not be read; the equation is as two later papers reproduce it. Values
   that existed move by 1 × 10⁻¹² of themselves at most.</li>
 </ul>
-<h3 id="documentation_1">Documentation<a class="headerlink" href="#documentation_1" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_2">Documentation<a class="headerlink" href="#documentation_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>API reference: a page for each module, tables of contents, and citations that are
   links</strong> (#95, #156). <code>rodlift.rodpump</code> was one page with eleven modules and a hundred
@@ -5630,7 +5674,7 @@ rejects them; code that ignores <code>status</code> should start checking it.</p
 <li><code>min_effective_load</code> on <code>RodPumpResult</code> and <code>DiagnosticResult</code>: the minimum effective
   load along the string, used by the compression check.</li>
 </ul>
-<h3 id="documentation_2">Documentation<a class="headerlink" href="#documentation_2" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_3">Documentation<a class="headerlink" href="#documentation_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Reference implementation:</strong> the README and the docs no longer call it "independent".
   It is a separately maintained, non-public implementation of the same equations, and the
@@ -5750,7 +5794,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
 <li><code>shiu_beggs_relaxation_distance</code>: all arguments after <code>mass_rate</code> are now
   keyword-only; passing them by position warns.</li>
 </ul>
-<h3 id="documentation_3">Documentation<a class="headerlink" href="#documentation_3" title="Permanent link">&para;</a></h3>
+<h3 id="documentation_4">Documentation<a class="headerlink" href="#documentation_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Versions:</strong> the documentation site now keeps one copy per release, with a version
   selector in the header: <code>latest</code> is the newest release and <code>dev</code> follows the <code>main</code>
