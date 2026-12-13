@@ -3121,7 +3121,18 @@ traverse, which its CI computes again. Anyone can run it:</p>
 <span class="nb">cd</span><span class="w"> </span>rodlift-well-study
 uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>study<span class="w"> </span>check
 </code></pre></div>
-<p>What it found for the methods for wells is under <em>The default method for wells</em> in
+<p>The two papers also print, for each well, the errors of the programs of their time, and
+the study sets rodlift against them. <code>aziz_govier_fogarasi</code> gives the errors that Aziz
+et al. print for their own method: 8.4 % in absolute value on average where the paper
+has 8.9 %, and the two errors of a well differ by 1.0 point at the median, although the
+paper gives no gas gravity and no temperature. Two programs of the time agree no better:
+for the method of Orkiszewski, that of Aziz et al. and that of Espanol, Holmes &amp; Brown
+(1969) differ by a median of 2.8 points in 35 of these wells, where <code>orkiszewski</code> is 2.6
+points from the first. <code>chierici</code> is not as close to the errors that Chierici et al.
+print, 6.4 % against 4.4 % with a median difference of 3.4 points: the fluid of the study
+is not fitted to the oils that the paper measured.</p>
+<p>What it found for the methods for wells, and for the errors that the first paper prints
+under the name of Hagedorn &amp; Brown, is under <em>The default method for wells</em> in
 <a href="../scope/#multiphase-flow-and-traverses">Scope and limitations</a>.</p>
 
 
