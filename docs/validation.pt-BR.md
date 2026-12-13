@@ -195,5 +195,17 @@ cd rodlift-well-study
 uv run python -m study check
 ```
 
-O que ele encontrou para os métodos para poços está em *O método padrão para poços*, em
+Os dois artigos também trazem, para cada poço, os erros dos programas da sua época, e o
+estudo compara o rodlift com eles. O `aziz_govier_fogarasi` dá os erros que Aziz et al.
+trazem para o seu próprio método: 8,4 % em valor absoluto na média, onde o artigo tem
+8,9 %, e os dois erros de um poço diferem em 1,0 ponto na mediana, embora o artigo não
+dê a densidade relativa do gás nem as temperaturas. Dois programas da época não
+concordam melhor: para o método de Orkiszewski, o de Aziz et al. e o de Espanol, Holmes
+& Brown (1969) diferem em 2,8 pontos na mediana em 35 desses poços, onde o `orkiszewski`
+fica a 2,6 pontos do primeiro. O `chierici` não fica tão perto dos erros que Chierici et
+al. trazem, 6,4 % contra 4,4 % com uma diferença mediana de 3,4 pontos: o fluido do
+estudo não é ajustado aos óleos que o artigo mediu.
+
+O que ele encontrou para os métodos para poços, e para os erros que o primeiro artigo
+traz com o nome de Hagedorn & Brown, está em *O método padrão para poços*, em
 [Escopo e limitações](scope.md#escoamento-multifasico-e-perfis-de-pressao).

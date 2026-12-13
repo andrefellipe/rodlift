@@ -211,7 +211,19 @@ each one has been checked.
       gas. `aziz_govier_fogarasi` is off by −2.5 % on average and by 8.4 % in absolute
       value (the paper gives 8.9 % for its method in these wells),
       `hagedorn_brown_modified` by −15.4 % and 18.3 %, `hagedorn_brown` by −40.2 % and
-      41.2 %, and the seven others by 8.5 to 10.6 % in absolute value. In the 8 wells
+      41.2 %, and the seven others by 8.5 to 10.6 % in absolute value. The paper also
+      prints errors of Hagedorn & Brown, in the 35 of these wells that are Espanol's:
+      20.5 % in absolute value, where `hagedorn_brown_modified` is at 19.9 % and
+      `hagedorn_brown` at 44.6 %. It takes them from Espanol, Holmes & Brown (1969,
+      paper SPE 2553, [doi:10.2118/2553-MS](https://doi.org/10.2118/2553-MS)), whose
+      Hagedorn & Brown "was modified in two ways": the holdup was corrected to that of
+      no slippage, and the correlation of Griffith & Wallis was included. So the errors
+      printed under the name of the method are those of a modified form of it, and
+      `hagedorn_brown_modified`, another program of a modified form, gives them on
+      average, not well by well. The method as published is far from them; in 43 of
+      the 44 wells it warns that the holdup of its charts is below the no-slip holdup,
+      the weakness that the modified forms correct
+      (*The original method of Hagedorn & Brown in slow wells*, below). In the 8 wells
       with 2.1 MPa (300 psi) or less at the wellhead, `hagedorn_brown_modified` is 34 %
       low on average, and `aziz_govier_fogarasi` 4.2 %. The table gives no gas gravity
       and no temperature: they were taken as 0.75, 32 °C at the wellhead and 21 °C plus
@@ -590,8 +602,13 @@ each one has been checked.
   tubing of 2⅞ in.) and of 1.4 % in those over 150 m³/d. It is below that of the
   original in 22 wells (11 %), by 3.3 % at most, where its acceleration term is the
   smaller (next item): wells with more gas, 300 m³/m³ at the median against 68 in the
-  others. Of the two, use `hagedorn_brown_modified` at the rates of rod pumping;
-  *The default method for wells*, above, compares both with measured wells.
+  others. Against measured wells, Lawson & Brill (1974,
+  [doi:10.2118/4267-PA](https://doi.org/10.2118/4267-PA)), who ran the method on 726
+  well tests with its charts extended as their appendix lists, find that it
+  "overpredicts pressure loss for heavier oils and underpredicts pressure loss for
+  lighter oils" (p. 910). Of the two, use `hagedorn_brown_modified` at the rates of rod
+  pumping; *The default method for wells*, above, compares both with measured wells,
+  and with the errors that Aziz et al. (1972) print for the method.
 - **The acceleration term of Hagedorn & Brown.** The books print the method with the
   kinetic-energy group of the slip density, `E_k = ρ_s v_m v_sg / p` (Brill & Mukherjee
   1999, Eqs. 4.8 and 4.9), and say of that term that it "was not used by Hagedorn and
