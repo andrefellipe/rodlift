@@ -427,6 +427,13 @@ All notable changes to this project are documented here. The format follows
   commit, every week. The *Verification* page has the numbers under *A package
   installed from its repository*.
 
+- **A study of the methods against measured wells** (#106). The repository
+  [rodlift-well-study](https://github.com/andrefellipe/rodlift-well-study) runs the 25 pressure-gradient methods on the measured
+  wells of Aziz, Govier & Fogarasi (1972) and Chierici, Ciucci & Sclocchi (1974), with
+  the wells transcribed with their sources, the assumptions varied, and every result
+  computed again by its CI. *Validation* has a section, *Measured wells*, that points to
+  it, and *The default method for wells* in *Scope and limitations* links that section.
+
 ### Internal
 
 - **The workflow that re-runs CI asks for its permission on its job** (#340). The library

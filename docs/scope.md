@@ -245,7 +245,9 @@ each one has been checked.
     fluid load on the rods that is too light, the wrong side to err on in a design.
     Seventy-one wells, deeper than most rod-pumped wells, do not settle the choice for
     every field: where measured pressures exist, compare the methods with them, and
-    name one with `method=` or `tubing_correlation=`.
+    name one with `method=` or `tubing_correlation=`. The comparison, with all 25
+    methods, is a study that anyone can run again:
+    [Measured wells](validation.md#measured-wells).
 
 - **Beggs & Brill in a steep descent.** In a descending pipe the holdup of `beggs_brill`
   and `beggs_brill_palmer` is that of the horizontal pipe times an inclination factor
