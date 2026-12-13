@@ -427,6 +427,15 @@ All notable changes to this project are documented here. The format follows
   commit, every week. The *Verification* page has the numbers under *A package
   installed from its repository*.
 
+- **The wells of Aziz, Govier & Fogarasi (1972) have absolute pressures** (#362).
+  *The default method for wells*, in *Scope and limitations*, took the pressures of
+  their Table 1 as gauge pressures, but the table heads the calculated bottomhole
+  pressure "psia" and gives its error against the measured one. The numbers are now
+  those of absolute pressures, with gauge pressures among the variations:
+  `aziz_govier_fogarasi` is off by −2.5 % and 8.4 % in absolute value in the place of
+  −2.2 % and 8.4 %, and `hagedorn_brown_modified` by −15.4 % and 18.3 % in the place of
+  −14.6 % and 17.7 %. The conclusion is the same.
+
 ### Internal
 
 - **The workflow that re-runs CI asks for its permission on its job** (#340). The library
