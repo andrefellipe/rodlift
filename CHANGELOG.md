@@ -25,6 +25,15 @@ All notable changes to this project are documented here. The format follows
   `unknown geometry 'nope'; valid: class_i, air_balanced, class_iii`, the message of
   `critical_pumping_speed`. Every card now gets that message. A `geometry` that is not
   text gets it too: a list failed in `critical_pumping_speed` with `TypeError`.
+- **`BlackOil.bubble_point` checks its temperature, and `BlackOil.properties` refuses
+  before it warns** (#356). `bubble_point` checked nothing: a temperature of zero or below
+  gave a bubble point (4,143,066 Pa at 0 K for an oil of 30 °API with 80 m³/m³ of a gas
+  of gravity 0.7), and one in °C or °F gave no warning. It now raises `InvalidInputError`
+  for a temperature that is not positive and issues a `UnitsWarning` for one outside 200
+  to 700 K, as `oil.bubble_point_pressure` does. Its values do not change. `properties`
+  said that a pressure of zero looks like one in psi (`UnitsWarning`) and then refused
+  it. It now refuses first, so a program that turns warnings into errors gets the
+  `InvalidInputError`.
 
 ### Documentation
 

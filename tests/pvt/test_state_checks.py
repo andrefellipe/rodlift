@@ -29,7 +29,7 @@ from hypothesis import strategies as st
 
 from rodlift import units
 from rodlift.exceptions import InvalidInputError, RodliftError, UnitsWarning
-from rodlift.pvt import BlackOil, Correlations, gas, liquid, oil, water
+from rodlift.pvt import BlackOil, Correlations, PVTTable, gas, liquid, oil, water
 
 MODULES = (oil, gas, water, liquid)
 
@@ -312,6 +312,257 @@ def test_the_examples_of_the_issue() -> None:
         gas.gas_fvf(0.0, 360.0, 0.9)
     with pytest.raises(InvalidInputError, match=r"^water_sg must be 1 or more"):
         water.water_viscosity(350.0, water_sg=0.5)
+
+
+# --------------------------------------------------------------------------- #
+# The fluid model (issue #356)
+# --------------------------------------------------------------------------- #
+# ``BlackOil.bubble_point`` checked nothing, and ``BlackOil.properties`` said that a state
+# looks like one in other units before it refused it.
+TABLE = PVTTable(
+    pressure=(1e6, 5e6, 10e6), rs=(10.0, 40.0, 80.0), bo=(1.05, 1.15, 1.25), bubble_point=10e6
+)
+FLUIDS = {
+    "with gas": BlackOil(api=30.0, gas_sg=0.7, gor=80.0),
+    "without gas": BlackOil(api=30.0, gas_sg=0.7, gor=0.0),
+    "with a PVT table": BlackOil(api=30.0, gas_sg=0.75, gor=80.0, pvt_table=TABLE),
+}
+
+
+def _bubble_point_of_the_kernel(name: str, temperature: Any) -> Any:
+    """What ``BlackOil.bubble_point`` returned before it checked its temperature."""
+    fluid = FLUIDS[name]
+    if name == "with gas":
+        correlation = oil._bubble_point_pressure(80.0, temperature, 30.0, 0.7)
+        return np.maximum(correlation, units.P_STANDARD)
+    constant = TABLE.bubble_point if fluid.pvt_table is not None else units.P_STANDARD
+    return np.full(np.shape(temperature), constant)
+
+
+def test_the_examples_of_the_bubble_point_of_a_fluid() -> None:
+    """The three calls of the issue: 4,143,066 Pa at 0 K, 3,983,213 Pa at -10 K, and
+    6,121,667 Pa at 100 K without a word."""
+    fluid = FLUIDS["with gas"]
+    with pytest.raises(InvalidInputError, match=r"^temperature must be positive \(K\), got 0.0$"):
+        fluid.bubble_point(0.0)
+    with pytest.raises(InvalidInputError, match=r"^temperature must be positive \(K\), got -10.0$"):
+        fluid.bubble_point(-10.0)
+    with pytest.warns(UnitsWarning, match=r"^temperature = 100 K is outside 200-700 K") as said:
+        value = fluid.bubble_point(100.0)
+    assert len(said) == 1
+    assert said[0].filename == __file__
+    # The value is the one that the issue gives: the check changes no number.
+    assert value == pytest.approx(6_121_667.0, abs=0.5)
+    assert value == oil._bubble_point_pressure(80.0, 100.0, 30.0, 0.7)
+
+
+@pytest.mark.parametrize("value", [0.0, -0.0, -10.0, -math.inf])
+@pytest.mark.parametrize("name", FLUIDS)
+def test_the_bubble_point_of_a_fluid_refuses_a_temperature_that_is_not_positive(
+    name: str, value: float
+) -> None:
+    """Also where the temperature changes nothing: an oil without gas, a PVT table."""
+    for passed in (value, np.array([350.0, value]), [[350.0], [value]]):
+        with pytest.raises(InvalidInputError) as raised:
+            FLUIDS[name].bubble_point(passed)
+        assert str(raised.value) == f"temperature must be positive (K), got {value!r}"
+
+
+@pytest.mark.parametrize("value", [80.0, 199.0, 701.0, 3000.0])
+@pytest.mark.parametrize("name", FLUIDS)
+def test_the_bubble_point_of_a_fluid_reports_a_temperature_in_other_units(
+    name: str, value: float
+) -> None:
+    for passed in (value, np.array([350.0, value, value])):
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            result = FLUIDS[name].bubble_point(passed)
+        assert [w.category for w in record] == [UnitsWarning]
+        assert str(record[0].message).startswith(
+            f"temperature = {value:.4g} K is outside 200-700 K"
+        )
+        assert record[0].filename == __file__
+        np.testing.assert_array_equal(result, _bubble_point_of_the_kernel(name, passed))
+
+
+@pytest.mark.parametrize("name", FLUIDS)
+def test_the_bubble_point_of_a_fluid_at_a_valid_temperature(name: str) -> None:
+    """Warnings are errors in the suite: nothing is said from 200 to 700 K, the ends
+    included, and the shape of the temperature is that of the result."""
+    fluid = FLUIDS[name]
+    one_number: tuple[Any, ...] = (200.0, 700.0, 350, np.float64(350.0), np.array(350.0))
+    for passed in one_number:
+        result = fluid.bubble_point(passed)
+        assert type(result) is float
+        assert result == _bubble_point_of_the_kernel(name, float(passed))
+    for shape in ((0,), (3,), (2, 3)):
+        temperatures = np.linspace(280.0, 420.0, math.prod(shape)).reshape(shape)
+        result = fluid.bubble_point(temperatures)
+        assert result.shape == shape
+        np.testing.assert_array_equal(result, _bubble_point_of_the_kernel(name, temperatures))
+    # A temperature that is not known has no check to fail, as in the other functions.
+    assert np.isnan(FLUIDS["with gas"].bubble_point(math.nan))
+
+
+@pytest.mark.parametrize("name", FLUIDS)
+def test_the_properties_of_a_fluid_have_the_bubble_point_of_its_method(name: str) -> None:
+    """``properties`` takes the path that does not check again, to the same bits."""
+    fluid = FLUIDS[name]
+    temperatures = np.linspace(280.0, 420.0, 8)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # the ranges of the viscosities, not looked at here
+        in_arrays = fluid.properties(8e6, temperatures).bubble_point
+        alone = [fluid.properties(8e6, float(t)).bubble_point for t in temperatures]
+    expected = fluid.bubble_point(temperatures)
+    np.testing.assert_array_equal(in_arrays, expected)
+    assert alone == expected.tolist()
+
+
+@pytest.mark.parametrize(
+    ("pressure", "temperature"),
+    [
+        (0.0, 350.0),  # the call of the issue: 0 Pa was reported as a pressure in psi
+        (-1.0, 350.0),
+        (8e6, 0.0),
+        (8e6, -10.0),
+        (1160.0, 0.0),  # one in psi, the other not possible
+        (0.0, 80.0),
+        ([8e6, 0.0], 350.0),
+        (8e6, [350.0, -5.0]),
+        ([1160.0, 0.0], [80.0, 350.0]),
+        (-math.inf, 350.0),
+    ],
+)
+@pytest.mark.parametrize("name", FLUIDS)
+def test_a_fluid_refuses_a_state_before_it_reports_its_units(
+    name: str, pressure: Any, temperature: Any
+) -> None:
+    """A state that is not possible is an error, and nothing is said of its units."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        with pytest.raises(InvalidInputError) as raised:
+            FLUIDS[name].properties(pressure, temperature)
+    assert str(raised.value) == "pressure (Pa, absolute) and temperature (K) must be positive"
+    assert not record
+
+
+def test_a_fluid_refuses_what_is_not_a_number_before_it_reports_the_units() -> None:
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        with pytest.raises(InvalidInputError, match=r"^temperature must be a number"):
+            FLUIDS["with gas"].properties(1160.0, "hot")
+    assert not record
+
+
+def test_a_fluid_still_reports_the_units_of_a_state_that_it_takes() -> None:
+    """The pressure first and the temperature after it, as before."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        FLUIDS["with gas"].properties(1160.0, 750.0)
+    assert [w.category for w in record[:2]] == [UnitsWarning, UnitsWarning]
+    assert [str(w.message)[:16] for w in record[:2]] == ["pressure = 1160 ", "temperature = 75"]
+    assert not any(w.category is UnitsWarning for w in record[2:])
+
+
+class MeasuredBubblePoint(BlackOil):
+    """A fluid that is given its bubble point, in the method that returns it."""
+
+    def bubble_point(self, temperature: Any) -> Any:
+        return np.full(np.shape(temperature), 9.0e6)
+
+
+class RaisedBubblePoint(BlackOil):
+    """A fluid that changes the bubble point of its correlation, which it asks for."""
+
+    def bubble_point(self, temperature: Any) -> Any:
+        return 1.1 * super().bubble_point(temperature)
+
+
+def test_a_subclass_with_a_bubble_point_of_its_own_is_asked_for_it() -> None:
+    """``properties`` has the bubble point of the method that a subclass changed.
+
+    It had before the method checked its temperature. The path of ``properties`` that
+    does not check again is the one of a ``BlackOil`` itself.
+    """
+    plain = FLUIDS["with gas"]
+    measured = MeasuredBubblePoint(api=30.0, gas_sg=0.7, gor=80.0)
+    pressures = np.array([5e6, 12e6, 20e6])
+    in_arrays = measured.properties(pressures, 350.0)
+    assert in_arrays.bubble_point.tolist() == [9.0e6] * 3
+    assert measured.properties(12e6, 350.0).bubble_point == 9.0e6
+    # Between the two bubble points the oil of the subclass holds all its gas, and that
+    # of the correlation, whose bubble point is 16 MPa, does not.
+    assert in_arrays.rs[1] == 80.0
+    assert plain.properties(12e6, 350.0).rs < 80.0
+    assert in_arrays.rs[0] == plain.properties(5e6, 350.0).rs
+    raised = RaisedBubblePoint(api=30.0, gas_sg=0.7, gor=80.0)
+    assert raised.properties(12e6, 350.0).bubble_point == 1.1 * plain.bubble_point(350.0)
+
+
+def test_a_subclass_that_asks_the_correlation_reports_the_units_once() -> None:
+    """Its method checks the temperature that ``properties`` has checked: said once."""
+    raised = RaisedBubblePoint(api=30.0, gas_sg=0.7, gor=80.0)
+    for state in ((8e6, 750.0), (np.array([8e6, 9e6]), np.array([350.0, 750.0]))):
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            raised.properties(*state)
+        said = [str(w.message)[:17] for w in record if w.category is UnitsWarning]
+        assert said == ["temperature = 750"]
+    with pytest.warns(UnitsWarning, match=r"^temperature = 750 K") as alone:
+        raised.bubble_point(750.0)  # asked for by itself, the method says it
+    assert len(alone) == 1
+
+
+def test_a_subclass_still_reports_the_range_of_its_correlation() -> None:
+    """Only what is said of the units is dropped: the end of Lasater's chart is passed on."""
+    lasater = Correlations(solution_gor="lasater")
+    fluids = [
+        cls(api=45.0, gas_sg=0.9, gor=900.0, correlations=lasater)
+        for cls in (BlackOil, RaisedBubblePoint)
+    ]
+    reports = []
+    for fluid in fluids:
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            fluid.properties(np.array([8e6, 9e6]), 400.0)
+        reports.append([str(w.message) for w in record])
+    assert any(text.startswith("Lasater: gas mole fraction beyond") for text in reports[0])
+    assert reports[1] == reports[0]
+
+
+@given(
+    temperature=st.one_of(st.floats(-1e4, 1e4), st.just(-math.inf)),
+    position=st.integers(0, 3),
+    name=st.sampled_from(sorted(FLUIDS)),
+)
+def test_the_bubble_point_of_a_fluid_takes_a_temperature_as_its_correlation_does(
+    temperature: float, position: int, name: str
+) -> None:
+    """Refused, reported or taken as by ``oil.bubble_point_pressure``, wherever it is."""
+    passed = np.full(4, 350.0)
+    passed[position] = temperature
+    outcomes = []
+    for function in (
+        FLUIDS[name].bubble_point,
+        lambda t: oil.bubble_point_pressure(80.0, t, 30.0, 0.7),
+    ):
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            try:
+                function(passed)
+                error = None
+            except InvalidInputError as refused:
+                error = str(refused)
+        outcomes.append((error, [(w.category, str(w.message)) for w in record]))
+    assert outcomes[0] == outcomes[1]
+    error, said = outcomes[0]
+    assert (error is not None) == (temperature <= 0.0)
+    assert len(said) == (0.0 < temperature < 200.0 or temperature > 700.0)
+    if error is None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UnitsWarning)
+            result = FLUIDS[name].bubble_point(passed)
+        np.testing.assert_array_equal(result, _bubble_point_of_the_kernel(name, passed))
 
 
 @pytest.mark.parametrize("sg", [0.0, -1.0, -math.inf])

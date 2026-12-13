@@ -72,6 +72,7 @@ from rodlift._validate import (
     require_finite,
     require_instance,
     require_number,
+    require_temperature,
 )
 from rodlift.exceptions import (
     CorrelationRangeWarning,
@@ -79,6 +80,7 @@ from rodlift.exceptions import (
     InvalidInputError,
     RodliftError,
     RodliftWarning,
+    UnitsWarning,
 )
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
@@ -662,6 +664,23 @@ class BlackOil:
         float or ndarray
             Bubble-point pressure, Pa (absolute), with the shape of ``temperature``.
 
+        Raises
+        ------
+        InvalidInputError
+            If a temperature is not positive, or if Kartoatmodjo & Schmidt is given a
+            ``separator`` at 0 °F (255.37 K) or below.
+        CorrelationDomainError
+            If Vazquez & Beggs or Kartoatmodjo & Schmidt is given a ``separator`` at which
+            the gas gravity that it corrects to 100 psig is not positive.
+
+        Warns
+        -----
+        UnitsWarning
+            If a temperature is outside 200 to 700 K, as one in °C or °F would be.
+        CorrelationRangeWarning
+            If the oil is outside the range of its solution-GOR correlation: a gas mole
+            fraction beyond the end of Lasater's chart, for example.
+
         Examples
         --------
         >>> from rodlift import units
@@ -670,11 +689,31 @@ class BlackOil:
         >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
         16.855
         """
-        t = as_array(temperature, "temperature")
+        require_temperature("temperature", temperature)
+        return to_output(self._bubble_point(as_array(temperature, "temperature")))
+
+    def _bubble_point_at(self, t: FloatArray) -> FloatArray:
+        """The bubble point at temperatures that the caller has checked.
+
+        :meth:`properties` and the pump chamber refuse a temperature that is not positive
+        and say that one looks like °C or °F before they come here: the check of
+        :meth:`bubble_point` would say it a second time. A subclass may have changed
+        :meth:`bubble_point`, as any part of what the fluid does: it is asked through that
+        method, and what the method says of the units is not passed on.
+        """
+        if type(self) is BlackOil:
+            return self._bubble_point(t)
+        with collect() as said:
+            pb = as_array(self.bubble_point(t))
+        _pass_on(report for report in said if not issubclass(report.category, UnitsWarning))
+        return pb
+
+    def _bubble_point(self, t: FloatArray) -> FloatArray:
+        """What :meth:`bubble_point` computes, without its check of the temperature."""
         if self.pvt_table is not None:
-            return to_output(np.full(t.shape, self.pvt_table.bubble_point))
+            return np.full(t.shape, self.pvt_table.bubble_point)
         if self.gor <= 0.0:
-            return to_output(np.full(t.shape, units.P_STANDARD))
+            return np.full(t.shape, units.P_STANDARD)
         pb = _oil._bubble_point_pressure(
             self.gor,
             t,
@@ -683,7 +722,7 @@ class BlackOil:
             method=self.correlations.solution_gor,
             separator=self.separator,
         )
-        return to_output(np.maximum(as_array(pb), units.P_STANDARD))
+        return as_array(np.maximum(as_array(pb), units.P_STANDARD))
 
     # ------------------------------------------------------------------ #
     def _undersaturated_co(
@@ -1226,14 +1265,16 @@ class BlackOil:
             single = self._single_state(pressure, temperature)
             if single is not None:
                 return single
-        check_pressure("pressure", pressure)
-        check_temperature("temperature", temperature)
         p, t = np.broadcast_arrays(
             as_array(pressure, "pressure"), as_array(temperature, "temperature")
         )
+        # Refused before anything is said of the units: a state that is not possible is
+        # an error, and whoever turns warnings into errors is to see this one (#356).
         if np.any(p <= 0.0) or np.any(t <= 0.0):
             msg = "pressure (Pa, absolute) and temperature (K) must be positive"
             raise InvalidInputError(msg)
+        check_pressure("pressure", pressure)
+        check_temperature("temperature", temperature)
         # A state without a pressure or a temperature (NaN, or infinite) has no
         # properties. It is evaluated at a state of the same call that has both, so that
         # it adds no warning of its own, and every property is NaN there.
@@ -1251,7 +1292,7 @@ class BlackOil:
             t = np.where(missing, t.ravel()[given], t)
 
         with collect() as said:
-            pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
+            pb = np.broadcast_to(self._bubble_point_at(t), p.shape)
             rs, bo, co = self._rs_bo(p, t, pb)
             mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
         # Water alone: the oil is reported for completeness only.

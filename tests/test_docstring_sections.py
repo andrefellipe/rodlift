@@ -13,7 +13,7 @@ import inspect
 import math
 import warnings
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pytest
@@ -36,7 +36,7 @@ from rodlift.inflow import (
     radial_productivity_index,
 )
 from rodlift.nodal import operating_point, tubing_outflow
-from rodlift.pvt import BlackOil, oil
+from rodlift.pvt import BlackOil, Correlations, Separator, oil
 from rodlift.rodpump import (
     CrankCounterbalance,
     DiagnosticResult,
@@ -115,6 +115,19 @@ def _card(stroke: float) -> RodPumpResult:
         pump_displacement=0.0,
         liquid_rate=0.0,
         discharge_pressure=0.0,
+    )
+
+
+def _separated(
+    method: Literal["vazquez_beggs", "kartoatmodjo_schmidt"], pressure: float, temperature: float
+) -> BlackOil:
+    """A fluid whose solution-GOR correlation corrects the gas gravity to a separator."""
+    return BlackOil(
+        api=30.0,
+        gas_sg=0.7,
+        gor=80.0,
+        correlations=Correlations(solution_gor=method),
+        separator=Separator(pressure=pressure, temperature=temperature),
     )
 
 
@@ -199,6 +212,25 @@ REFUSED: list[tuple[object, Call, type[Exception], str]] = [
         "``segments``",
     ),
     (BlackOil.properties, lambda: FLUID.properties(0.0, 350.0), InvalidInputError, "positive"),
+    (BlackOil.bubble_point, lambda: FLUID.bubble_point(0.0), InvalidInputError, "not positive"),
+    (
+        BlackOil.bubble_point,
+        lambda: _separated("kartoatmodjo_schmidt", 790_828.0, 250.0).bubble_point(350.0),
+        InvalidInputError,
+        "``separator`` at 0 °F",
+    ),
+    (
+        BlackOil.bubble_point,
+        lambda: _separated("vazquez_beggs", 5.0e3, 420.0).bubble_point(350.0),
+        CorrelationDomainError,
+        "gas gravity",
+    ),
+    (
+        BlackOil.bubble_point,
+        lambda: _separated("kartoatmodjo_schmidt", 5.0e3, 256.0).bubble_point(350.0),
+        CorrelationDomainError,
+        "gas gravity",
+    ),
     (
         BlackOil.properties,
         lambda: FLUID.properties(1.5e6, 250.0),
@@ -379,6 +411,15 @@ WARNED: list[tuple[object, Call, type[Warning], str]] = [
         "``hagedorn_brown``",
     ),
     (BlackOil.properties, lambda: FLUID.properties(1500.0, 350.0), UnitsWarning, "pressure"),
+    (BlackOil.bubble_point, lambda: FLUID.bubble_point(100.0), UnitsWarning, "200 to 700 K"),
+    (
+        BlackOil.bubble_point,
+        lambda: BlackOil(
+            api=45.0, gas_sg=0.9, gor=900.0, correlations=Correlations(solution_gor="lasater")
+        ).bubble_point(400.0),
+        CorrelationRangeWarning,
+        "Lasater's chart",
+    ),
     (
         BlackOil.properties,
         lambda: FLUID.properties(1.5e6, 285.0),
