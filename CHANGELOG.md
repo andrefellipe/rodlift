@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- **A rod pump in the quick start of the README** (#311). The README, which is also the
+  description of the project on PyPI, showed fluid properties alone. Its quick start gains
+  a rod-pump simulation, with its cards, its peak polished-rod load and its liquid rate,
+  and a sentence on the rest of the workflow with a link to *Getting started*. Six links
+  to the documentation in `README.md`, `SUPPORT.md` and `GOVERNANCE.md` had no version in
+  their address, and reached a page only through a script of the "Page not found" page.
+  They now go to `/latest/`, and a test holds every such link to a version.
+
 ## [1.0.0] - 2026-12-13
 
 The stable API. From this release on rodlift follows semantic versioning: a public name

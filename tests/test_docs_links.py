@@ -14,8 +14,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://rodlift.andrefellipelabs.com/"
-# The changelog keeps the links of each release as they were written.
-FILES = sorted(p for p in ROOT.glob("*.md") if p.name != "CHANGELOG.md")
+# The changelog keeps the links of each release as they were written, and a file of
+# one's own notes (``CLAUDE.local.md``) is not a file of the repository.
+FILES = sorted(
+    p for p in ROOT.glob("*.md") if p.name != "CHANGELOG.md" and not p.name.endswith(".local.md")
+)
 _ADDRESS = re.compile(re.escape(SITE) + r"([^\s)>\"']*)")
 _VERSION = re.compile(r"(latest|\d+\.\d+)/")
 
