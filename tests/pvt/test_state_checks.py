@@ -330,13 +330,17 @@ FLUIDS = {
 
 
 def _bubble_point_of_the_kernel(name: str, temperature: Any) -> Any:
-    """What ``BlackOil.bubble_point`` returned before it checked its temperature."""
+    """What ``BlackOil.bubble_point`` returned before it checked its temperature.
+
+    The kernel is given an array of the shape that the method gives it, because the last
+    bit of a number can depend on the shape in which it is computed (#289).
+    """
     fluid = FLUIDS[name]
+    t = np.asarray(temperature, dtype=float)
     if name == "with gas":
-        correlation = oil._bubble_point_pressure(80.0, temperature, 30.0, 0.7)
-        return np.maximum(correlation, units.P_STANDARD)
+        return np.maximum(oil._bubble_point_pressure(80.0, t, 30.0, 0.7), units.P_STANDARD)
     constant = TABLE.bubble_point if fluid.pvt_table is not None else units.P_STANDARD
-    return np.full(np.shape(temperature), constant)
+    return np.full(t.shape, constant)
 
 
 def test_the_examples_of_the_bubble_point_of_a_fluid() -> None:
@@ -353,7 +357,7 @@ def test_the_examples_of_the_bubble_point_of_a_fluid() -> None:
     assert said[0].filename == __file__
     # The value is the one that the issue gives: the check changes no number.
     assert value == pytest.approx(6_121_667.0, abs=0.5)
-    assert value == oil._bubble_point_pressure(80.0, 100.0, 30.0, 0.7)
+    assert value == _bubble_point_of_the_kernel("with gas", 100.0)
 
 
 @pytest.mark.parametrize("value", [0.0, -0.0, -10.0, -math.inf])
@@ -415,7 +419,10 @@ def test_the_properties_of_a_fluid_have_the_bubble_point_of_its_method(name: str
         alone = [fluid.properties(8e6, float(t)).bubble_point for t in temperatures]
     expected = fluid.bubble_point(temperatures)
     np.testing.assert_array_equal(in_arrays, expected)
-    assert alone == expected.tolist()
+    # A state alone need not have the last bit of the same state in an array of several
+    # (#289). On the Linux machines of CI the third of these eight was two units in the
+    # last place apart: 14262670.693894766 alone and 14262670.693894763 in the array.
+    np.testing.assert_allclose(alone, expected, rtol=1e-14)
 
 
 @pytest.mark.parametrize(
@@ -494,7 +501,8 @@ def test_a_subclass_with_a_bubble_point_of_its_own_is_asked_for_it() -> None:
     # of the correlation, whose bubble point is 16 MPa, does not.
     assert in_arrays.rs[1] == 80.0
     assert plain.properties(12e6, 350.0).rs < 80.0
-    assert in_arrays.rs[0] == plain.properties(5e6, 350.0).rs
+    # One state of an array and the same state alone, so not to the last bit (#289).
+    assert in_arrays.rs[0] == pytest.approx(plain.properties(5e6, 350.0).rs, rel=1e-13)
     raised = RaisedBubblePoint(api=30.0, gas_sg=0.7, gor=80.0)
     assert raised.properties(12e6, 350.0).bubble_point == 1.1 * plain.bubble_point(350.0)
 
