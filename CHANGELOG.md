@@ -434,6 +434,12 @@ All notable changes to this project are documented here. The format follows
   inputs refused or warned of and never clipped, and numbers or arrays with NumPy as
   the only dependency. CONTRIBUTING points to it.
 
+- **Hagedorn & Brown is not compared, and the page says why** (#366). *Verification
+  status* said that no package under a permissive licence had the method in working
+  order, where PressureDrop.jl and ResX, both under the Apache License 2.0, have it. It
+  now says that none of the three packages compared has it, and why those two are not
+  compared: they fit the charts with curves, and ResX computes its own fluid.
+
 ### Internal
 
 - **The workflow that re-runs CI asks for its permission on its job** (#340). The library

@@ -125,7 +125,7 @@ uv run --group crosscheck pytest tests/crosscheck
 Most of them agree to eight digits or more. Where two packages do not, the reason is
 known and written down: a constant that one of them rounds, a limit that only one of
 them applies. The [verification page](verification.md#public-cross-checks) has the
-table, the reasons, and the methods for which no package was found.
+table, the reasons, and the methods that are not compared, with why.
 
 ## Physical invariants
 
