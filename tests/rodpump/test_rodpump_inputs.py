@@ -91,7 +91,7 @@ def well() -> SimpleNamespace:
     power = {"hydraulic_power": 0.8 * diagnosed.pump_power}
     return SimpleNamespace(
         card=card, analysis=rp.torque_analysis(card, UNIT, WEIGHTS), y=y, f=f,
-        power=power | measured, diagnosed=diagnosed,
+        power=power | measured, diagnosed=diagnosed, harmonic=_simulate(HARMONIC),
     )  # fmt: skip
 
 
@@ -338,6 +338,24 @@ def test_the_geometry_given_is_that_of_the_card(geometry: str, well: SimpleNames
     else:
         with pytest.raises(InvalidInputError, match=rf"^geometry = '{geometry}' names"):
             check()
+
+
+@pytest.mark.parametrize("geometry", ["nope", "", "Class_I", 1, ["class_i"]])
+def test_an_unknown_geometry_is_called_unknown_for_every_card(
+    geometry: object, well: SimpleNamespace
+) -> None:
+    """One mistake, one message, with or without a unit to compare the name with (#357).
+
+    With the card of a unit the name was refused as that of another unit: "geometry =
+    'nope' names the geometry 'nope', but the card was simulated with a unit of geometry
+    'class_i'". A list failed in ``critical_pumping_speed`` with ``TypeError``.
+    """
+    message = r"^unknown geometry .*; valid: class_i, air_balanced, class_iii$"
+    for card in (well.card, well.harmonic):
+        with pytest.raises(InvalidInputError, match=message):
+            rp.check_pumping_unit("C-228D-213-86", card, geometry=geometry)
+    with pytest.raises(InvalidInputError, match=message):
+        rp.critical_pumping_speed(2.0, geometry)
 
 
 def test_a_card_without_a_unit_takes_any_letter() -> None:

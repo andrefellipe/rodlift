@@ -18,6 +18,13 @@ All notable changes to this project are documented here. The format follows
   Anything else that is not a `RodPumpResult` is refused as `result` too. The check of a
   measured card against a unit is not there yet (#352), and `rod_string_loading` takes a
   diagnosed card as before.
+- **An unknown `geometry` is called unknown by `check_pumping_unit`** (#357). With a card
+  simulated with a pumping unit, `geometry="nope"` was refused as the geometry of another
+  unit: "geometry = 'nope' names the geometry 'nope', but the card was simulated with a
+  unit of geometry 'class_i'". With a card of a measured motion the same argument got
+  `unknown geometry 'nope'; valid: class_i, air_balanced, class_iii`, the message of
+  `critical_pumping_speed`. Every card now gets that message. A `geometry` that is not
+  text gets it too: a list failed in `critical_pumping_speed` with `TypeError`.
 
 ### Documentation
 

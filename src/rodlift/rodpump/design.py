@@ -489,6 +489,13 @@ _LETTER_LINKAGE: Final[Mapping[str, UnitGeometry]] = MappingProxyType(
 )
 
 
+def _require_geometry(geometry: object) -> None:
+    """Refuse what is not the name of a unit geometry, with one message wherever it is given."""
+    if not isinstance(geometry, str) or geometry not in _CRITICAL_C:
+        msg = f"unknown geometry {geometry!r}; valid: {', '.join(_CRITICAL_C)}"
+        raise InvalidInputError(msg)
+
+
 @overload
 def critical_pumping_speed(
     stroke_length: float,
@@ -546,9 +553,7 @@ def critical_pumping_speed(
     15.65
     """
     if constant is None:
-        if geometry not in _CRITICAL_C:
-            msg = f"unknown geometry {geometry!r}; valid: {', '.join(_CRITICAL_C)}"
-            raise InvalidInputError(msg)
+        _require_geometry(geometry)
         c = _CRITICAL_C[geometry]
     else:
         c = require_number("constant", constant, positive=True)
@@ -861,6 +866,10 @@ def check_pumping_unit(
         keeps="the surface card and the pumping speed that the check of a unit reads",
         instead="A measured card cannot be checked against a unit yet",
     )
+    if geometry is not None:
+        # Before the comparison with the unit of the card, which would call an unknown
+        # name the geometry of another unit (issue #357).
+        _require_geometry(geometry)
     _check_linkage(rating, geometry, result)
     kind = geometry if geometry is not None else rating.unit_geometry
     stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
