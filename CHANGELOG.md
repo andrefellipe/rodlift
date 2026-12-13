@@ -8,6 +8,25 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **The verification page no longer calls Hagedorn & Brown a default** (#373). Under
+  *Differences found*, the row on the chart tables of Hagedorn & Brown said that
+  `hagedorn_brown_modified` is the default tubing correlation of the rod-pump simulation
+  and of `tubing_outflow`. That was so up to 0.7.0. Since #338 the default for wells is
+  `aziz_govier_fogarasi`, and the difference of that row reaches a result only where one
+  of the two methods of Hagedorn & Brown is named. The row now says so, with a link to
+  *The default method for wells*.
+- **Getting started follows one well from its fluid to a checked rod pump** (#374). The
+  page was a list of separate examples, with four fluids and three wells. It is now one
+  workflow on one well: the fluid, the inflow curve fitted to a well test, the operating
+  point of the flowing well and its pressure traverse with four correlations, the same
+  well years later, when `operating_point` returns `"no_flow"` and the page says what a
+  `status` is, the rod pump that balances with the reservoir, the gearbox torque with the
+  checks of the unit and of the rods, and the pump card diagnosed from the surface card.
+  The section on the rod-pump simulation (the gas in the pump, the spacing of the valves,
+  the slippage, the motion of the polished rod, the grid and the design checks) is now a
+  guide of its own, *Simulating a rod pump*, with its well and its numbers unchanged.
+  Both pages have their Portuguese versions, and the tests compare every number that a
+  comment quotes.
 - **A rod pump in the quick start of the README** (#311). The README, which is also the
   description of the project on PyPI, showed fluid properties alone. Its quick start gains
   a rod-pump simulation, with its cards, its peak polished-rod load and its liquid rate,
