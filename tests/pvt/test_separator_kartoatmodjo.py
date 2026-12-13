@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 import pytest
@@ -40,14 +40,14 @@ REFUSED = (
     r"of 30 °API: the gas gravity that it corrects to a separator at 100 psig is not "
     r"positive"
 )
-METHOD = "kartoatmodjo_schmidt"
+METHOD: Final = "kartoatmodjo_schmidt"
 
 
 def factor(separator: Separator, api: float) -> float:
     """The factor of Kartoatmodjo & Schmidt, as rodlift writes it."""
     t_sep = float(u.k_to_degf(separator.temperature))
     p_sep = float(u.pa_to_psi(separator.pressure))
-    return 1.0 + 0.1595 * api**0.4078 * t_sep**-0.2466 * math.log10(p_sep / 114.7)
+    return float(1.0 + 0.1595 * api**0.4078 * t_sep**-0.2466 * math.log10(p_sep / 114.7))
 
 
 def zero_at(api: float, temperature: float) -> float:
