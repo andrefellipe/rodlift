@@ -1124,12 +1124,14 @@ class BlackOil:
         Raises
         ------
         InvalidInputError
-            If a pressure or a temperature is not positive.
+            If a pressure or a temperature is not positive, or if Kartoatmodjo & Schmidt
+            is given a ``separator`` at 0 °F (255.37 K) or below.
         CorrelationDomainError
             If a correlation of the fluid has no finite value at a state: the dead-oil
             viscosity of Beggs & Robinson, written in °F, below 0 °F (255.37 K), for
-            example. Vazquez & Beggs has none at any state for a ``separator`` at which
-            the gas gravity that it corrects to 100 psig is not positive.
+            example. Vazquez & Beggs and Kartoatmodjo & Schmidt have none at any state
+            for a ``separator`` at which the gas gravity that they correct to 100 psig is
+            not positive.
 
         Warns
         -----
