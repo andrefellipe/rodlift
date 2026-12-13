@@ -145,7 +145,18 @@ def test_the_colours_are_the_checked_palette_in_its_order(figures: ModuleType) -
     assert dark.series == ("#338ced", "#e76624", "#00a888", "#d28e05")
 
 
-@pytest.mark.parametrize("name", ["traverse", "cards", "torque", "nodal", "handbook"])
+NAMES = [
+    "traverse",
+    "cards",
+    "torque",
+    "nodal",
+    "handbook",
+    "simulation_cards",
+    "simulation_torque",
+]
+
+
+@pytest.mark.parametrize("name", NAMES)
 @pytest.mark.parametrize("language", ["en", "pt"])
 def test_every_line_has_its_colour_a_legend_and_its_name(
     figures: ModuleType, name: str, language: str
@@ -312,8 +323,9 @@ def _figure_lines(path: Path) -> list[str]:
 
 
 def test_the_pages_ask_for_figures_that_exist_and_the_translations_for_the_same() -> None:
-    known = {"traverse", "cards", "torque", "nodal", "handbook"}
+    known = set(NAMES)
     asked: set[str] = set()
+    pages: dict[str, str] = {}
     for path in sorted((ROOT / "docs").glob("*.md")):
         lines = _figure_lines(path)
         assert set(lines) <= known, path.name
@@ -321,8 +333,15 @@ def test_the_pages_ask_for_figures_that_exist_and_the_translations_for_the_same(
         if ".pt-BR." in path.name:
             english = path.with_name(path.name.replace(".pt-BR.", "."))
             assert lines == _figure_lines(english), path.name
+            continue
+        # The files of the figures are in one folder: a name is asked for by one page.
+        for name in lines:
+            assert pages.setdefault(name, path.name) == path.name, name
     assert asked == known
 
 
 def test_the_figures_of_the_pages_are_those_of_the_hook(figures: ModuleType) -> None:
-    assert set(figures.FIGURES) == {"traverse", "cards", "torque", "nodal", "handbook"}
+    assert set(figures.FIGURES) == set(NAMES)
+    # The second guide of the rod pump draws the cards and the torque as the first does.
+    assert figures.FIGURES["simulation_cards"] is figures.FIGURES["cards"]
+    assert figures.FIGURES["simulation_torque"] is figures.FIGURES["torque"]

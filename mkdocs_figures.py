@@ -101,6 +101,8 @@ WORDS: dict[str, dict[str, str]] = {
         "alt_traverse": "Pressure against depth in the well, for four correlations",
         "alt_cards": "Surface and pump dynamometer cards of the example",
         "alt_torque": "Gearbox torque over one turn of the crank",
+        "alt_simulation_cards": "Surface and pump dynamometer cards of the simulation",
+        "alt_simulation_torque": "Gearbox torque of the simulation over one turn of the crank",
         "alt_nodal": "Inflow and outflow curves and their intersection",
         "alt_handbook": "Cards of Example 4.12 of the handbook, with its published loads",
     },
@@ -129,6 +131,8 @@ WORDS: dict[str, dict[str, str]] = {
         "alt_traverse": "Pressão ao longo da profundidade do poço, para quatro correlações",
         "alt_cards": "Cartas dinamométricas de superfície e de fundo do exemplo",
         "alt_torque": "Torque no redutor ao longo de uma volta da manivela",
+        "alt_simulation_cards": "Cartas dinamométricas de superfície e de fundo da simulação",
+        "alt_simulation_torque": "Torque no redutor da simulação ao longo de uma volta da manivela",
         "alt_nodal": "Curvas do reservatório e da coluna e o ponto em que se cruzam",
         "alt_handbook": "Cartas do Exemplo 4.12 do manual, com as cargas publicadas",
     },
@@ -379,12 +383,16 @@ def nodal(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fig
     return figure
 
 
+# The files of the figures are in one folder, so a name belongs to one page. The cards and
+# the torque are drawn in two guides, under a name for each.
 FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = {
     "traverse": traverse,
     "cards": cards,
     "torque": torque,
     "nodal": nodal,
     "handbook": handbook,
+    "simulation_cards": cards,
+    "simulation_torque": torque,
 }
 
 

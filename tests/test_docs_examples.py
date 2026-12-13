@@ -32,7 +32,8 @@ PAGES = [
     ROOT / "README.md",
     *sorted(p for p in (ROOT / "docs").rglob("*.md") if p not in TRANSLATIONS),
 ]
-SLOW_PAGES = {"docs/getting-started.md", "docs/well-design.md"}  # rod-pump simulations
+# Pages with rod-pump simulations.
+SLOW_PAGES = {"docs/getting-started.md", "docs/rod-pump-simulation.md", "docs/well-design.md"}
 # A source distribution holds the tests without the documentation.
 pytestmark = pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
 
