@@ -4475,7 +4475,8 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a pressure or a temperature is not positive.</p>
+                <p>If a pressure or a temperature is not positive, or if Kartoatmodjo &amp; Schmidt
+is given a <code>separator</code> at 0 °F (255.37 K) or below.</p>
               </div>
             </td>
           </tr>
@@ -4487,8 +4488,9 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
               <div class="doc-md-description">
                 <p>If a correlation of the fluid has no finite value at a state: the dead-oil
 viscosity of Beggs &amp; Robinson, written in °F, below 0 °F (255.37 K), for
-example. Vazquez &amp; Beggs has none at any state for a <code>separator</code> at which
-the gas gravity that it corrects to 100 psig is not positive.</p>
+example. Vazquez &amp; Beggs and Kartoatmodjo &amp; Schmidt have none at any state
+for a <code>separator</code> at which the gas gravity that they correct to 100 psig is
+not positive.</p>
               </div>
             </td>
           </tr>

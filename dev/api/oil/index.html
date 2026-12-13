@@ -3770,7 +3770,10 @@ gas gravity to a 100 psig separator. The defaults (114.7 psia, 60 °F) make that
 normalisation a no-op. Below 114.7 psia and above 0 °F the factor of Vazquez-Beggs
 lowers the gas gravity, and a separator far below that pressure and hot takes it to
 zero, as at 5.4 kPa and 400 K for an oil of 30 °API: its functions then raise
-<a class="autorefs autorefs-internal" title="CorrelationDomainError" href="../exceptions/#rodlift.exceptions.CorrelationDomainError"><code>CorrelationDomainError</code></a>.</p>
+<a class="autorefs autorefs-internal" title="CorrelationDomainError" href="../exceptions/#rodlift.exceptions.CorrelationDomainError"><code>CorrelationDomainError</code></a>. The factor of
+Kartoatmodjo-Schmidt lowers it below 114.7 psia too, and most for a cold separator:
+one under vacuum and just above 0 °F takes it to zero, as at 19 kPa and 256 K for an
+oil of 30 °API, with the same error.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -4104,8 +4107,9 @@ GOR; <a class="autorefs autorefs-internal" title="BlackOil
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if
-<code>method</code> is unknown.</p>
+                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, if
+<code>method</code> is unknown, or, with <code>method="kartoatmodjo_schmidt"</code>, if the
+<code>separator</code> is at 0 °F (255.37 K) or below.</p>
               </div>
             </td>
           </tr>
@@ -4115,9 +4119,10 @@ GOR; <a class="autorefs autorefs-internal" title="BlackOil
             </td>
             <td>
               <div class="doc-md-description">
-                <p>With <code>method="vazquez_beggs"</code>, if the gas gravity that it corrects to a
-separator at 100 psig is not positive, as at a <code>separator</code> far below
-114.7 psia and hot.</p>
+                <p>With <code>method="vazquez_beggs"</code> or <code>"kartoatmodjo_schmidt"</code>, if the gas
+gravity that it corrects to a separator at 100 psig is not positive: at a
+<code>separator</code> far below 114.7 psia and hot for Vazquez &amp; Beggs, and under vacuum
+and just above 0 °F for Kartoatmodjo &amp; Schmidt.</p>
               </div>
             </td>
           </tr>
@@ -4370,8 +4375,9 @@ correlation.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if <code>method</code> is
-unknown.</p>
+                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, if <code>method</code> is
+unknown, or, with <code>method="kartoatmodjo_schmidt"</code>, if the <code>separator</code> is at
+0 °F (255.37 K) or below.</p>
               </div>
             </td>
           </tr>
@@ -4381,9 +4387,10 @@ unknown.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>With <code>method="vazquez_beggs"</code>, if the gas gravity that it corrects to a
-separator at 100 psig is not positive, as at a <code>separator</code> far below
-114.7 psia and hot.</p>
+                <p>With <code>method="vazquez_beggs"</code> or <code>"kartoatmodjo_schmidt"</code>, if the gas
+gravity that it corrects to a separator at 100 psig is not positive: at a
+<code>separator</code> far below 114.7 psia and hot for Vazquez &amp; Beggs, and under vacuum
+and just above 0 °F for Kartoatmodjo &amp; Schmidt.</p>
               </div>
             </td>
           </tr>
@@ -4635,8 +4642,9 @@ per standard m³ of stock-tank oil.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if <code>method</code> is
-unknown.</p>
+                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, if <code>method</code> is
+unknown, or, with <code>method="kartoatmodjo_schmidt"</code>, if the <code>separator</code> is at
+0 °F (255.37 K) or below.</p>
               </div>
             </td>
           </tr>
@@ -4646,9 +4654,10 @@ unknown.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>With <code>method="vazquez_beggs"</code>, if the gas gravity that it corrects to a
-separator at 100 psig is not positive, as at a <code>separator</code> far below
-114.7 psia and hot.</p>
+                <p>With <code>method="vazquez_beggs"</code> or <code>"kartoatmodjo_schmidt"</code>, if the gas
+gravity that it corrects to a separator at 100 psig is not positive: at a
+<code>separator</code> far below 114.7 psia and hot for Vazquez &amp; Beggs, and under vacuum
+and just above 0 °F for Kartoatmodjo &amp; Schmidt.</p>
               </div>
             </td>
           </tr>

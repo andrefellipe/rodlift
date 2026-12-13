@@ -3472,7 +3472,8 @@
   one of -0.5 gave -0.0085 N/m. A fraction outside 0 to 1, or one that is not a number,
   is now refused with <code>InvalidInputError</code>, as <code>liquid_viscosity</code> refuses it. The
   traverse does not change: the fractions that it computes are within 0 and 1.</li>
-<li><strong>Vazquez &amp; Beggs refuse a separator at which the gas has no gravity at 100 psig</strong>
+<li>
+<p><strong>Vazquez &amp; Beggs refuse a separator at which the gas has no gravity at 100 psig</strong>
   (#336). They correct the gravity of the gas to a separator at 100 psig by a factor
   that is zero or less at a separator far below 114.7 psia and hot. At 5 kPa and 400 K,
   for an oil of 30 °API, <code>solution_gor</code> gave -0.678 m³/m³ without a word, and a
@@ -3481,7 +3482,20 @@
   <code>separator</code>, and a <code>BlackOil</code> that uses one of them, now raise
   <code>CorrelationDomainError</code>, which names the separator, the oil and the factor, and a
   traverse with such a fluid stops where it starts, with <code>out_of_correlation_domain</code>.
-  Where the factor is positive nothing changes.</li>
+  Where the factor is positive nothing changes.</p>
+</li>
+<li>
+<p><strong>Kartoatmodjo &amp; Schmidt refuse a separator at which the gas has no gravity at
+  100 psig</strong> (#368). Below 114.7 psia, the factor that corrects the gas gravity to a
+  separator at 100 psig is lower the colder the separator, and for one under vacuum and
+  just above 0 °F it is zero or less: below 19 kPa at 256 K for an oil of 30 °API. The
+  solution GOR, the bubble point and the volume factor of the correlation were NaN
+  there, with a warning of NumPy. They now raise <code>CorrelationDomainError</code>, which names
+  the separator, the oil and the factor, as Vazquez &amp; Beggs do (#336). Their <em>Raises</em>,
+  and that of <code>BlackOil.properties</code>, name it, and the refusal of a separator at 0 °F or
+  below. A traverse with such a fluid stops where it starts, with
+  <code>out_of_correlation_domain</code>. Where the factor is positive nothing changes.</p>
+</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
