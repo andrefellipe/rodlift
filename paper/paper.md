@@ -84,7 +84,7 @@ Second, the licence: rodlift is meant to be a dependency of any program, closed 
 included, and code under the GPL, the LGPL or a non-commercial licence, such as that of
 ManyWells [@grimstad2026], cannot become part of it. Third, the record of the evidence:
 rodlift keeps, for each method, the publication that it was checked against, which is
-easier in a package made for it than brought into another.
+easier to keep in a package made for it than to bring into another.
 
 # Software design
 
