@@ -738,7 +738,9 @@ each one has been checked.
 - **Gearbox torque** (`torque_analysis`, `gearbox_torque`) follows the API torque-factor
   method with crank or air counterbalance and, optionally, the articulating inertia of
   the beam; rotary inertia (a varying crank speed) and the structural torque efficiency
-  are not included.
+  are not included. `torque_analysis` and `optimum_counterbalance` take a simulated card
+  and refuse a diagnosed one, which does not keep its surface card; `gearbox_torque`
+  takes the loads of a measured card at their crank angles.
 - **Diagnostic analysis** (`diagnose`) computes the pump card and the rod-load profile
   from a measured surface card (position and load equally spaced in time over one
   cycle), by finite differences or Fourier series, with a damping coefficient that is

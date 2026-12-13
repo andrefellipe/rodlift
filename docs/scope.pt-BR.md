@@ -762,7 +762,10 @@ mostra, método por método, como cada um foi conferido.
 - **Torque no redutor** (`torque_analysis`, `gearbox_torque`): segue o método dos
   fatores de torque da API, com contrabalanceio na manivela ou a ar e, opcionalmente, a
   inércia de articulação da viga; a inércia rotativa (velocidade variável da manivela) e
-  a eficiência de torque da estrutura não estão incluídas.
+  a eficiência de torque da estrutura não estão incluídas. `torque_analysis` e
+  `optimum_counterbalance` recebem uma carta simulada e recusam uma carta diagnosticada,
+  que não guarda a sua carta de superfície; `gearbox_torque` recebe as cargas de uma
+  carta medida nos seus ângulos de manivela.
 - **Análise diagnóstica** (`diagnose`): calcula a carta de fundo e o perfil de cargas
   nas hastes a partir de uma carta de superfície medida (posição e carga igualmente
   espaçadas no tempo ao longo de um ciclo), por diferenças finitas ou por série de

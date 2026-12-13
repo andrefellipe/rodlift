@@ -87,10 +87,11 @@ def well() -> SimpleNamespace:
         "strokes_per_minute": 8.0, "discharge_pressure": card.discharge_pressure,
         "wellhead_pressure": 1.0e6,
     }  # fmt: skip
-    power = {"hydraulic_power": 0.8 * rp.diagnose(RODS, y, f, **measured).pump_power}
+    diagnosed = rp.diagnose(RODS, y, f, **measured)
+    power = {"hydraulic_power": 0.8 * diagnosed.pump_power}
     return SimpleNamespace(
         card=card, analysis=rp.torque_analysis(card, UNIT, WEIGHTS), y=y, f=f,
-        power=power | measured,
+        power=power | measured, diagnosed=diagnosed,
     )  # fmt: skip
 
 
@@ -345,6 +346,49 @@ def test_a_card_without_a_unit_takes_any_letter() -> None:
     for letter in ("A", "C", "M"):
         checked = rp.check_pumping_unit(f"{letter}-228D-213-86", card)
         assert math.isfinite(checked.critical_speed)
+
+
+# The functions that read the surface card of a simulation, each with what its message
+# says that a diagnosed card does not keep.
+TORQUE_READS = "the surface card and the motion that the torque is computed from"
+SIMULATED_ONLY: dict[str, tuple[Callable[[Any], Any], str]] = {
+    "check_pumping_unit": (
+        lambda card: rp.check_pumping_unit("C-228D-213-86", card).structure_loading_percent,
+        "the surface card and the pumping speed that the check of a unit reads",
+    ),
+    "torque_analysis": (lambda card: rp.torque_analysis(card, UNIT, WEIGHTS).peak, TORQUE_READS),
+    "optimum_counterbalance": (lambda card: rp.optimum_counterbalance(card, UNIT), TORQUE_READS),
+}
+
+
+@pytest.mark.parametrize("function", sorted(SIMULATED_ONLY))
+def test_a_diagnosed_card_is_refused_where_a_simulated_one_is_read(
+    function: str, well: SimpleNamespace
+) -> None:
+    """It failed with ``'DiagnosticResult' object has no attribute 'motion'`` (#375)."""
+    call, keeps = SIMULATED_ONLY[function]
+    with pytest.raises(InvalidInputError) as raised:
+        call(well.diagnosed)
+    message = str(raised.value)
+    assert message.startswith(f"result is a card of diagnose, which does not keep {keeps}: ")
+    assert "give the result of simulate (a RodPumpResult)" in message
+    assert math.isfinite(call(well.card))  # the simulated card of the same well is taken
+
+
+@pytest.mark.parametrize("function", sorted(SIMULATED_ONLY))
+@pytest.mark.parametrize("value", [None, "card", 1.0, (1.0, 2.0)])
+def test_what_is_not_a_result_is_refused_as_the_result(function: str, value: object) -> None:
+    call, _ = SIMULATED_ONLY[function]
+    with pytest.raises(InvalidInputError, match=r"^result must be a RodPumpResult, got "):
+        call(value)
+
+
+def test_the_torque_of_a_measured_card_comes_from_gearbox_torque(well: SimpleNamespace) -> None:
+    """What the refusal of a diagnosed card advises: the loads at their crank angles."""
+    with pytest.raises(InvalidInputError, match=r"gearbox_torque, with its loads at their crank"):
+        rp.torque_analysis(well.diagnosed, UNIT, WEIGHTS)
+    parts = rp.gearbox_torque(UNIT, WEIGHTS, well.card.crank_angle, well.f)
+    np.testing.assert_allclose(parts.net, well.analysis.net, rtol=1e-12, atol=1e-6)
 
 
 def test_a_moment_of_counterweights_needs_a_unit_with_counterweights() -> None:

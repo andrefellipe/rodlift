@@ -39,9 +39,11 @@ from rodlift.nodal import operating_point, tubing_outflow
 from rodlift.pvt import BlackOil, oil
 from rodlift.rodpump import (
     CrankCounterbalance,
+    DiagnosticResult,
     PumpingUnit,
     RodPumpResult,
     check_pumping_unit,
+    optimum_counterbalance,
     plunger_clearance,
     plunger_slippage,
     torque_analysis,
@@ -113,6 +115,23 @@ def _card(stroke: float) -> RodPumpResult:
         pump_displacement=0.0,
         liquid_rate=0.0,
         discharge_pressure=0.0,
+    )
+
+
+def _diagnosed() -> DiagnosticResult:
+    """A diagnosed card built by hand."""
+    empty = np.zeros(1)
+    return DiagnosticResult(
+        pump_position=empty,
+        pump_load=empty,
+        depth=empty,
+        min_load=empty,
+        max_load=empty,
+        min_stress=empty,
+        max_stress=empty,
+        damping_coefficient=0.0,
+        polished_rod_power=0.0,
+        pump_power=0.0,
     )
 
 
@@ -193,6 +212,24 @@ REFUSED: list[tuple[object, Call, type[Exception], str]] = [
         "stroke",
     ),
     (
+        torque_analysis,
+        lambda: torque_analysis(_diagnosed(), UNIT, CrankCounterbalance(max_moment=3e4)),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``result`` is not a result of",
+    ),
+    (
+        optimum_counterbalance,
+        lambda: optimum_counterbalance(_diagnosed(), UNIT),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``result`` is not a result of",
+    ),
+    (
+        optimum_counterbalance,
+        lambda: optimum_counterbalance(_card(UNIT.stroke_length), UNIT, criterion="nope"),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``criterion``",
+    ),
+    (
         plunger_slippage,
         lambda: plunger_slippage(clearance=1.5e-4, method="patterson_2007", **SLIP),
         InvalidInputError,
@@ -241,6 +278,12 @@ REFUSED: list[tuple[object, Call, type[Exception], str]] = [
         lambda: check_pumping_unit("X-1-2-3", _card(UNIT.stroke_length)),
         InvalidInputError,
         "unknown geometry letter",
+    ),
+    (
+        check_pumping_unit,
+        lambda: check_pumping_unit("C-228D-213-86", _diagnosed()),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``result`` is not a result of",
     ),
     (
         LinearIPR.from_test,

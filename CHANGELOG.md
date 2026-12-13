@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A diagnosed card is refused by name where a simulated one is read** (#375).
+  `check_pumping_unit`, `torque_analysis` and `optimum_counterbalance` read the surface
+  card, the motion and the speed of a simulated card, which a result of `diagnose` does
+  not keep. Given one, they failed with `AttributeError: 'DiagnosticResult' object has no
+  attribute 'motion'`. They now raise `InvalidInputError`, which says what the result of
+  `diagnose` does not keep and asks for the result of `simulate`; for the torque it names
+  `gearbox_torque`, which takes the loads of a measured card at their crank angles.
+  Anything else that is not a `RodPumpResult` is refused as `result` too. The check of a
+  measured card against a unit is not there yet (#352), and `rod_string_loading` takes a
+  diagnosed card as before.
+
 ## [1.0.0] - 2026-12-13
 
 The stable API. From this release on rodlift follows semantic versioning: a public name

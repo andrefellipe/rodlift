@@ -79,7 +79,7 @@ from rodlift.rodpump.diagnose import DiagnosticResult
 from rodlift.rodpump.kinematics import PumpingUnit, UnitGeometry
 from rodlift.rodpump.model import RodString
 from rodlift.rodpump.simulate import RodPumpResult
-from rodlift.rodpump.torque import TorqueAnalysis
+from rodlift.rodpump.torque import TorqueAnalysis, _require_simulated
 
 __all__ = [
     "ROD_GRADE_TENSILE_STRENGTH",
@@ -818,6 +818,8 @@ def check_pumping_unit(
         :class:`UnitRating` or an API Spec 11E designation string.
     result
         Result of :func:`~rodlift.rodpump.simulate` (peak polished-rod load and stroke).
+        A result of :func:`~rodlift.rodpump.diagnose` is refused: it does not keep the
+        surface card and the speed that it was diagnosed from.
     torque
         Result of :func:`~rodlift.rodpump.torque_analysis` for the card, if available.
     strokes_per_minute
@@ -842,7 +844,9 @@ def check_pumping_unit(
         :func:`parse_unit_designation`), or ``geometry`` is unknown; if
         ``strokes_per_minute`` is not positive, or is not the speed that the result was
         simulated at; or if the geometry letter of the designation, or ``geometry``, is
-        not the geometry of the pumping unit that the result was simulated with.
+        not the geometry of the pumping unit that the result was simulated with. If
+        ``result`` is not a result of :func:`~rodlift.rodpump.simulate`: a card of
+        :func:`~rodlift.rodpump.diagnose` cannot be checked against a unit.
 
     Examples
     --------
@@ -852,6 +856,11 @@ def check_pumping_unit(
     """
     if isinstance(rating, str):
         rating = parse_unit_designation(rating)
+    _require_simulated(
+        result,
+        keeps="the surface card and the pumping speed that the check of a unit reads",
+        instead="A measured card cannot be checked against a unit yet",
+    )
     _check_linkage(rating, geometry, result)
     kind = geometry if geometry is not None else rating.unit_geometry
     stroke = float(np.nanmax(result.surface_position) - np.nanmin(result.surface_position))
