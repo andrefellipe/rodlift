@@ -2569,6 +2569,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../citing/" class="md-nav__link">
         
   
@@ -3538,7 +3565,8 @@
   <em>How to cite</em> no longer says that every function lists its publications: a unit
   converter has none. The figures of the Portuguese pages write their numbers with a
   decimal comma, and the counterbalance in them is <em>contrabalanceio</em>, as in the text.</li>
-<li><strong>The pump card is compared with another package</strong> (#315). The rod pump had no check
+<li>
+<p><strong>The pump card is compared with another package</strong> (#315). The rod pump had no check
   that anyone can run. <code>diagnose(method="fourier")</code> is now compared with
   <a href="https://github.com/shailesh2790/resx-engine">ResX</a> (Apache License 2.0), which
   computes the pump card from a surface card by the same method: the surface cards of
@@ -3548,7 +3576,16 @@
   that rodlift puts on the rods, which ResX does not, as the test computes them. ResX
   is not on PyPI: a workflow of its own installs it from its repository at a fixed
   commit, every week. The <em>Verification</em> page has the numbers under <em>A package
-  installed from its repository</em>.</li>
+  installed from its repository</em>.</p>
+</li>
+<li>
+<p><strong>The design decisions, written down</strong> (#107). A new page, <em>Design decisions</em>, gives
+  the decisions that shape rodlift, each with what it is, why it was taken and what it
+  costs: methods as published, SI at the boundary, the evidence of each method, work
+  budgets in place of timings, the scheme of the rod-string solver, what is public,
+  inputs refused or warned of and never clipped, and numbers or arrays with NumPy as
+  the only dependency. CONTRIBUTING points to it.</p>
+</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
