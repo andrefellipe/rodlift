@@ -166,12 +166,19 @@ def _collects_inside() -> None:
     relay(said)
 
 
+@once
+def _says_a_thing_twice() -> None:
+    report("the chart ends here", RodliftWarning)
+    report("the chart ends here", RodliftWarning)
+
+
 def _collects() -> None:
     """The shape of a public function: blocks inside a block, and what they said passed on."""
     with collect() as said:
         report("first", RodliftWarning)
         for _ in range(2):
             _collects_inside()
+        _says_a_thing_twice()
         with collect():
             report("of a trial: dropped", RodliftWarning)
     for category, message in distinct(said):
@@ -216,8 +223,8 @@ def test_an_interruption_at_any_bytecode_leaves_no_collector() -> None:
     The function is interrupted twice at each: inside a block that still runs afterwards,
     where the next report has to go to that block, and inside none, as a call that the
     user interrupts, after which the next report has to be a warning. The collector of
-    before #305, a generator that put back a token, lost each of the two at 30 of its 592
-    bytecodes on Python 3.12, and at 30 to 34 of 564 to 693 on 3.11 to 3.15.
+    before #305, a generator that put back a token, lost each of the two at 38 of its 827
+    bytecodes on Python 3.12, and at 38 to 43 of 784 to 968 on 3.11 to 3.15.
     """
     with collect():
         _run(_collects)  # Python 3.12 traces no bytecode of a function the first time
