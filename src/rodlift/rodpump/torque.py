@@ -474,8 +474,9 @@ def _require_simulated(result: object, *, keeps: str, instead: str) -> None:
     A result of :func:`~rodlift.rodpump.diagnose` holds the pump card and the loads along
     the string. The surface card and the speed that it was diagnosed from are inputs of
     ``diagnose`` and are not kept in it, so a function that reads them takes a result of
-    :func:`~rodlift.rodpump.simulate` alone. It failed with ``AttributeError`` (issue
-    #375); the check of a measured card is issue #352.
+    :func:`~rodlift.rodpump.simulate` alone. Given a diagnosed card, such a function
+    failed with ``AttributeError`` (issue #375); the check of a measured card is issue
+    #352.
     """
     if isinstance(result, RodPumpResult):
         return
