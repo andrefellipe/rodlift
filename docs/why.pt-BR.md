@@ -211,9 +211,10 @@ Cada escolha tem um custo, que é dito com ela.
   ([Resultados sem êxito](scope.md#resultados-sem-exito)). O custo é que quem chama
   tem de ler o status e os avisos. As regras ainda não valem em todo lugar: muitas
   correlações não têm verificação de faixa
-  ([Escopo e limitações](scope.md#propriedades-de-fluidos)), e algumas das correlações
-  que a revisão feita antes da versão 0.7.0 encontrou cortando um resultado em silêncio
-  ainda o fazem ([abaixo](#em-que-ponto-esta)).
+  ([Escopo e limitações](scope.md#propriedades-de-fluidos)), e, do que a revisão feita
+  antes da versão 0.7.0 encontrou, algumas correlações ainda cortam um resultado em
+  silêncio e algumas funções ainda aceitam uma entrada que deveriam recusar
+  ([abaixo](#em-que-ponto-esta)).
 - **Como publicado, com os afastamentos declarados.** Onde um método original e uma
   forma posterior dele estão ambos em uso, os dois estão lá com os seus próprios nomes
   (`beggs_brill` e `beggs_brill_palmer`, `hagedorn_brown` e `hagedorn_brown_modified`).
@@ -244,8 +245,8 @@ Cada escolha tem um custo, que é dito com ela.
   entradas aleatórias e nos seus limites, os métodos numéricos, a verificação das
   entradas e a documentação. Não foi uma segunda conferência dos métodos com as suas
   fontes: as fontes foram lidas de novo só para alguns dos achados. Ela abriu 50
-  issues. A versão 1.0.0 fecha 27 delas, entre elas a verificação das entradas, o
-  trabalho de um perfil de pressão e os status dos resultados; as outras 23 eram
+  issues. A versão 1.0.0 fecha 27 delas, entre elas as da verificação das entradas, do
+  trabalho de um perfil de pressão e dos status dos resultados; as outras 23 eram
   [issues](https://github.com/andrefellipe/rodlift/issues) abertas quando ela foi
   publicada, e as notas da versão indicam as que um usuário tem mais chance de encontrar.
 - **Uso em pesquisa.** Não conhecemos nenhuma publicação que tenha usado o rodlift até
