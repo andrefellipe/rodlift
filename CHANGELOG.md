@@ -473,6 +473,17 @@ All notable changes to this project are documented here. The format follows
   assistance. The workflow *Paper* builds its PDF with the journal's action, and
   `tests/test_paper.py` checks its citations and sections. The journal asks for six
   months of public development before a submission.
+- **The errors of Hagedorn & Brown beside those that the paper prints** (#371).
+  *The default method for wells*, in *Scope and limitations*, gave the errors of
+  `hagedorn_brown_modified` and `hagedorn_brown` in the wells of Aziz, Govier & Fogarasi
+  (1972), 18.3 % and 41.2 % in absolute value, with nothing beside them, and the second
+  could be read as a defect of rodlift. The paper prints errors of the method in 35 of
+  those wells, 20.5 % on average, where the two are at 19.9 % and 44.6 %, and it takes
+  them from Espanol, Holmes & Brown (1969), whose Hagedorn & Brown "was modified in two
+  ways": they are the errors of a modified form of the method. The page now says so, and
+  its item on the original method cites Lawson & Brill (1974), who ran it on 726 well
+  tests. *Validation* says what the study of the measured wells finds against the errors
+  that the papers print.
 
 ### Internal
 
