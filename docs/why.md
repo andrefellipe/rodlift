@@ -202,8 +202,9 @@ Each choice has a cost, which is named with it.
   that the caller has to read the status and the warnings. The rules are not kept
   everywhere yet: many correlations have no range check
   ([Scope and limitations](scope.md#fluid-properties)), and of what the review made
-  before 0.7.0 found, some correlations still clip a result in silence and some functions
-  still take an input that they should refuse ([below](#where-it-stands)).
+  before 0.7.0 found, some correlations still clip a result in silence, some functions
+  still take an input that they should refuse, and a traverse can still end with a status
+  that is wrong ([below](#where-it-stands)).
 - **As published, with the departures named.** Where an original method and a later
   form of it are both in use, both are there under their own names (`beggs_brill` and
   `beggs_brill_palmer`, `hagedorn_brown` and `hagedorn_brown_modified`). Where rodlift

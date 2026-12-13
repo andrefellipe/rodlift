@@ -213,8 +213,8 @@ Cada escolha tem um custo, que é dito com ela.
   correlações não têm verificação de faixa
   ([Escopo e limitações](scope.md#propriedades-de-fluidos)), e, do que a revisão feita
   antes da versão 0.7.0 encontrou, algumas correlações ainda cortam um resultado em
-  silêncio e algumas funções ainda aceitam uma entrada que deveriam recusar
-  ([abaixo](#em-que-ponto-esta)).
+  silêncio, algumas funções ainda aceitam uma entrada que deveriam recusar, e um perfil
+  de pressão ainda pode terminar com o status errado ([abaixo](#em-que-ponto-esta)).
 - **Como publicado, com os afastamentos declarados.** Onde um método original e uma
   forma posterior dele estão ambos em uso, os dois estão lá com os seus próprios nomes
   (`beggs_brill` e `beggs_brill_palmer`, `hagedorn_brown` e `hagedorn_brown_modified`).

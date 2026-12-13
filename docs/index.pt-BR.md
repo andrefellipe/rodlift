@@ -11,8 +11,7 @@ ferramentas abertas.
 !!! note "Situação: API estável"
     Todas as partes listadas abaixo estão disponíveis. A partir da versão 1.0, um nome
     público só é renomeado ou removido em uma nova versão principal, depois de uma
-    descontinuação
-    ([Estabilidade da API](scope.md#estabilidade-da-api)); veja em
+    descontinuação ([Estabilidade da API](scope.md#estabilidade-da-api)); veja em
     [Escopo e limitações](scope.md) o que os modelos cobrem.
 
 !!! info "Sobre esta tradução"
