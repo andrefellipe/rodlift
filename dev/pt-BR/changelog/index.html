@@ -2720,7 +2720,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#100-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.0.0 - 2026-12-13
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.0.0 - 2026-12-13">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2948,7 +2959,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unreleased">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#100-2026-12-13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.0.0 - 2026-12-13
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1.0.0 - 2026-12-13">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3157,7 +3179,79 @@
 <p>All notable changes to this project are documented here. The format follows
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
-<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v0.7.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v1.0.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="100-2026-12-13"><a href="https://github.com/andrefellipe/rodlift/compare/v0.7.0...v1.0.0">1.0.0</a> - 2026-12-13<a class="headerlink" href="#100-2026-12-13" title="Permanent link">&para;</a></h2>
+<p>The stable API. From this release on rodlift follows semantic versioning: a public name
+or argument is renamed or removed only in a new major version, after a release in which
+the old form still works and warns. What 0.1.0 to 0.4.0 deprecated is removed. The
+review made before 0.7.0 opened 50 issues, and this release closes 27 of them: an input
+that cannot describe a well is refused where it gave a number, a traverse that chooses
+its steps has a bound on its work, and a calculation that did not succeed says so. The
+default method for the tubing of a well was chosen against measured wells, in a study
+that anyone can run. The documentation gains the design decisions of the project and how
+to upgrade, and the repository a paper for the Journal of Open Source Software.</p>
+<p><strong>Upgrading from 0.7.0.</strong> The page <em>Upgrading to 1.0</em> of the documentation lists what is
+removed (#104), what replaces each form, and how to find the old forms in your code.
+Five changes move numbers:</p>
+<ul>
+<li><strong>The default method for wells is <code>aziz_govier_fogarasi</code></strong> (#338), in the place of
+  <code>hagedorn_brown_modified</code>, in <code>tubing_outflow</code>, in <code>discharge_pressure</code> and for the
+  tubing in <code>SimulationOptions</code>. Where a pump lifts gas and no method is named, the
+  discharge pressure rises and the loads with it: in <em>Designing a rod-pumped well</em> the
+  peak polished-rod load is 10,960 lbf in the place of 10,347. Name
+  <code>method="hagedorn_brown_modified"</code>, or <code>tubing_correlation</code> in <code>SimulationOptions</code>, to
+  keep the method of 0.7.0.</li>
+<li><strong>The tubing of the rod pump has the roughness of every other pipe</strong> (#283), 4.572e-5 m
+  in the place of 1.83e-4 m. In the simulations of eight wells the discharge pressure
+  moved by 0.12 % at most; that of 1,000 m of 7/8 in rods in 2 7/8 in tubing falls by
+  0.11 % at 20 m³/d and by 8.42 % at 600. Pass <code>roughness=1.83e-4</code>, or <code>tubing_roughness</code>
+  in <code>SimulationOptions</code>, to keep the roughness of 0.7.0.</li>
+<li><strong><code>hagedorn_brown_modified</code> takes the acceleration term of Duns &amp; Ros</strong> (#270). Its
+  numbers move where the gas moves fast: in a sample of 200 wells the bottomhole pressure
+  falls by 3.4 % at most, and five traverses that stopped in critical flow at the wellhead
+  now reach the bottom.</li>
+<li><strong>The Taylor bubble of <code>orkiszewski</code>, <code>orkiszewski_modified</code> and <code>chierici</code> rises at a
+  root of its equation</strong> (#274). In a viscous liquid the iteration stopped far from it,
+  as at 1.73 times the root in an oil of 50 mPa·s, and the three methods change there.</li>
+<li><strong>A card without crank angles starts at the bottom of the stroke</strong> (#309) in
+  <code>torque_analysis</code> and <code>optimum_counterbalance</code>, which read it one step late. Give
+  <code>crank_angle</code> to keep the reading of 0.7.0.</li>
+</ul>
+<p>The other changes refuse or report what passed before without a word:</p>
+<ul>
+<li><strong>Errors.</strong> <code>InvalidInputError</code> for what is not a number (#287); for a list or an array
+  where one number is meant (#271); for a water lighter than pure water and a separator
+  that is not at a real state (#273); for a pressure, a temperature or a gravity that is
+  not positive in the functions of one correlation of <code>rodlift.pvt</code> (#272); for NaN and
+  infinity in the inputs of the rod pump and of the pumping unit (#281); for a
+  <code>FlowState</code> that is not whole (#296); for what a correlation of your own returns, and
+  for a function registered under a second name (#297); for fewer segments than
+  sections, and for what the nodal searches cannot use (#306); and for a water fraction
+  outside 0 to 1 in <code>liquid_surface_tension</code> (#337). <code>CorrelationDomainError</code> for a pump
+  chamber where the fluid model has no value (#278), and for a separator at which the
+  gas of Vazquez &amp; Beggs or of Kartoatmodjo &amp; Schmidt has no gravity at 100 psig (#336,
+  #368).</li>
+<li><strong>Warnings.</strong> A <code>CorrelationRangeWarning</code>, with no change of number, from <code>orkiszewski</code>
+  where its slug density is below the no-slip density (#275), from the z-factor up to a
+  pseudo-reduced temperature of 1.022 (#267), and for a water heavier than the charts of
+  the brine (#273); and from <code>orkiszewski</code>, <code>orkiszewski_modified</code> and <code>chierici</code> below
+  a bubble Reynolds number of 485 (#274). The functions of one correlation of
+  <code>rodlift.pvt</code> give the <code>UnitsWarning</code> of the fluid model (#272). Code that turns
+  warnings into errors may meet them.</li>
+<li><strong>Traverses and nodal analysis.</strong> <code>segments=n</code> gives exactly <code>n</code> segments (#306). A
+  traverse that chooses its steps follows a change of flow regime in a few steps where it
+  took thousands, and says so in the new <code>diagnostics</code> of its result; after 100,000
+  evaluations of the gradient, and 1,000 more for each section of the pipe, it marches the
+  rest in equal segments and ends as <code>"not_converged"</code> (#268, #326). <code>operating_point</code>
+  returns <code>"inflow_above_outflow"</code> or <code>"outflow_undefined"</code> in two cases that were
+  <code>"no_flow"</code> (#269).</li>
+<li><strong>Results of the rod pump.</strong> The load envelope of <code>diagnose</code> has the form of that of
+  <code>simulate</code>, with a change of rod diameter twice in <code>depth</code>, and
+  <code>rod_string_loading(...).ok</code> can be true for a diagnosed card (#266).
+  <code>optimum_counterbalance(criterion="minimum_load_factor")</code> returns 0 where it returned a
+  negative moment (#280). The arrays of a <code>TorqueComponents</code> are read-only, and a
+  <code>PVTTable</code> compares by value (#288).</li>
+</ul>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>rodlift.typing</code></strong> (#290), with <code>FloatArray</code> and <code>FloatOrArray</code>: the type aliases
@@ -3472,8 +3566,7 @@
   one of -0.5 gave -0.0085 N/m. A fraction outside 0 to 1, or one that is not a number,
   is now refused with <code>InvalidInputError</code>, as <code>liquid_viscosity</code> refuses it. The
   traverse does not change: the fractions that it computes are within 0 and 1.</li>
-<li>
-<p><strong>Vazquez &amp; Beggs refuse a separator at which the gas has no gravity at 100 psig</strong>
+<li><strong>Vazquez &amp; Beggs refuse a separator at which the gas has no gravity at 100 psig</strong>
   (#336). They correct the gravity of the gas to a separator at 100 psig by a factor
   that is zero or less at a separator far below 114.7 psia and hot. At 5 kPa and 400 K,
   for an oil of 30 °API, <code>solution_gor</code> gave -0.678 m³/m³ without a word, and a
@@ -3482,10 +3575,8 @@
   <code>separator</code>, and a <code>BlackOil</code> that uses one of them, now raise
   <code>CorrelationDomainError</code>, which names the separator, the oil and the factor, and a
   traverse with such a fluid stops where it starts, with <code>out_of_correlation_domain</code>.
-  Where the factor is positive nothing changes.</p>
-</li>
-<li>
-<p><strong>Kartoatmodjo &amp; Schmidt refuse a separator at which the gas has no gravity at
+  Where the factor is positive nothing changes.</li>
+<li><strong>Kartoatmodjo &amp; Schmidt refuse a separator at which the gas has no gravity at
   100 psig</strong> (#368). Below 114.7 psia, the factor that corrects the gas gravity to a
   separator at 100 psig is lower the colder the separator, and for one under vacuum and
   just above 0 °F it is zero or less: below 19 kPa at 256 K for an oil of 30 °API. The
@@ -3494,8 +3585,7 @@
   the separator, the oil and the factor, as Vazquez &amp; Beggs do (#336). Their <em>Raises</em>,
   and that of <code>BlackOil.properties</code>, name it, and the refusal of a separator at 0 °F or
   below. A traverse with such a fluid stops where it starts, with
-  <code>out_of_correlation_domain</code>. Where the factor is positive nothing changes.</p>
-</li>
+  <code>out_of_correlation_domain</code>. Where the factor is positive nothing changes.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3581,8 +3671,7 @@
   <em>How to cite</em> no longer says that every function lists its publications: a unit
   converter has none. The figures of the Portuguese pages write their numbers with a
   decimal comma, and the counterbalance in them is <em>contrabalanceio</em>, as in the text.</li>
-<li>
-<p><strong>The pump card is compared with another package</strong> (#315). The rod pump had no check
+<li><strong>The pump card is compared with another package</strong> (#315). The rod pump had no check
   that anyone can run. <code>diagnose(method="fourier")</code> is now compared with
   <a href="https://github.com/shailesh2790/resx-engine">ResX</a> (Apache License 2.0), which
   computes the pump card from a surface card by the same method: the surface cards of
@@ -3592,49 +3681,38 @@
   that rodlift puts on the rods, which ResX does not, as the test computes them. ResX
   is not on PyPI: a workflow of its own installs it from its repository at a fixed
   commit, every week. The <em>Verification</em> page has the numbers under <em>A package
-  installed from its repository</em>.</p>
-</li>
-<li>
-<p><strong>The design decisions, written down</strong> (#107). A new page, <em>Design decisions</em>, gives
+  installed from its repository</em>.</li>
+<li><strong>The design decisions, written down</strong> (#107). A new page, <em>Design decisions</em>, gives
   the decisions that shape rodlift, each with what it is, why it was taken and what it
   costs: methods as published, SI at the boundary, the evidence of each method, work
   budgets in place of timings, the scheme of the rod-string solver, what is public,
   inputs refused or warned of and never clipped, and numbers or arrays with NumPy as
-  the only dependency. CONTRIBUTING points to it.</p>
-</li>
-<li>
-<p><strong>The wells of Aziz, Govier &amp; Fogarasi (1972) have absolute pressures</strong> (#362).
+  the only dependency. CONTRIBUTING points to it.</li>
+<li><strong>The wells of Aziz, Govier &amp; Fogarasi (1972) have absolute pressures</strong> (#362).
   <em>The default method for wells</em>, in <em>Scope and limitations</em>, took the pressures of
   their Table 1 as gauge pressures, but the table heads the calculated bottomhole
   pressure "psia" and gives its error against the measured one. The numbers are now
   those of absolute pressures, with gauge pressures among the variations:
   <code>aziz_govier_fogarasi</code> is off by −2.5 % and 8.4 % in absolute value in the place of
   −2.2 % and 8.4 %, and <code>hagedorn_brown_modified</code> by −15.4 % and 18.3 % in the place of
-  −14.6 % and 17.7 %. The conclusion is the same.</p>
-</li>
-<li>
-<p><strong>A study of the methods against measured wells</strong> (#106). The repository
+  −14.6 % and 17.7 %. The conclusion is the same.</li>
+<li><strong>A study of the methods against measured wells</strong> (#106). The repository
   <a href="https://github.com/andrefellipe/rodlift-well-study">rodlift-well-study</a> runs the 25 pressure-gradient methods on the measured
   wells of Aziz, Govier &amp; Fogarasi (1972) and Chierici, Ciucci &amp; Sclocchi (1974), with
   the wells transcribed with their sources, the assumptions varied, and every result
   computed again by its CI. <em>Validation</em> has a section, <em>Measured wells</em>, that points to
-  it, and <em>The default method for wells</em> in <em>Scope and limitations</em> links that section.</p>
-</li>
-<li>
-<p><strong>Hagedorn &amp; Brown is not compared, and the page says why</strong> (#366). <em>Verification
+  it, and <em>The default method for wells</em> in <em>Scope and limitations</em> links that section.</li>
+<li><strong>Hagedorn &amp; Brown is not compared, and the page says why</strong> (#366). <em>Verification
   status</em> said that no package under a permissive licence had the method in working
   order, where PressureDrop.jl and ResX, both under the Apache License 2.0, have it. It
   now says that none of the three packages compared has it, and why those two are not
-  compared: they fit the charts with curves, and ResX computes its own fluid.</p>
-</li>
-<li>
-<p><strong>A paper for the Journal of Open Source Software</strong> (#105). <code>paper/paper.md</code> and its
+  compared: they fit the charts with curves, and ResX computes its own fluid.</li>
+<li><strong>A paper for the Journal of Open Source Software</strong> (#105). <code>paper/paper.md</code> and its
   bibliography describe rodlift in the sections that the journal asks for: what it does,
   the need, the other open-source tools, the design, its use in research and the AI
   assistance. The workflow <em>Paper</em> builds its PDF with the journal's action, and
   <code>tests/test_paper.py</code> checks its citations and sections. The journal asks for six
-  months of public development before a submission.</p>
-</li>
+  months of public development before a submission.</li>
 <li><strong>The errors of Hagedorn &amp; Brown beside those that the paper prints</strong> (#371).
   <em>The default method for wells</em>, in <em>Scope and limitations</em>, gave the errors of
   <code>hagedorn_brown_modified</code> and <code>hagedorn_brown</code> in the wells of Aziz, Govier &amp; Fogarasi

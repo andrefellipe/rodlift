@@ -3268,7 +3268,7 @@ outro nome: se uma linha estiver errada ou faltar uma ferramenta,
 <td>Nenhum no repositório</td>
 </tr>
 <tr>
-<td><strong>rodlift</strong> 0.7.0</td>
+<td><strong>rodlift</strong> 1.0.0</td>
 <td>A coluna de hastes, a bomba e a unidade como um só modelo que prevê: cartas de superfície e de fundo, cargas, torque e vazão. A carta de fundo a partir de uma carta de superfície medida, o escorregamento pelo pistão, e verificações das hastes e da unidade contra as suas capacidades. Em volta deles, propriedades de fluidos black-oil, 25 correlações de gradiente de pressão, perfis de pressão, curvas de influxo e o ponto de operação de um poço surgente ou com bombeio mecânico</td>
 <td>Apache-2.0</td>
 <td>Python</td>
@@ -3357,11 +3357,10 @@ bomba e a unidade de bombeio ainda não têm uma conferência assim.</p>
   (<a href="../scope/#resultados-sem-exito">Resultados sem êxito</a>). O custo é que quem chama
   tem de ler o status e os avisos. As regras ainda não valem em todo lugar: muitas
   correlações não têm verificação de faixa
-  (<a href="../scope/#propriedades-de-fluidos">Escopo e limitações</a>), as funções de uma só
-  correlação conferem menos das suas entradas do que o modelo de fluido e os cálculos
-  de um poço, e a revisão feita antes da versão 0.7.0 encontrou correlações que cortam
-  um resultado em silêncio e resultados com o status errado
-  (<a href="#em-que-ponto-esta">abaixo</a>).</li>
+  (<a href="../scope/#propriedades-de-fluidos">Escopo e limitações</a>), e, do que a revisão feita
+  antes da versão 0.7.0 encontrou, algumas correlações ainda cortam um resultado em
+  silêncio, algumas funções ainda aceitam uma entrada que deveriam recusar, e um perfil
+  de pressão ainda pode terminar com o status errado (<a href="#em-que-ponto-esta">abaixo</a>).</li>
 <li><strong>Como publicado, com os afastamentos declarados.</strong> Onde um método original e uma
   forma posterior dele estão ambos em uso, os dois estão lá com os seus próprios nomes
   (<code>beggs_brill</code> e <code>beggs_brill_palmer</code>, <code>hagedorn_brown</code> e <code>hagedorn_brown_modified</code>).
@@ -3377,7 +3376,9 @@ bomba e a unidade de bombeio ainda não têm uma conferência assim.</p>
   código, dos testes e da documentação foi redigida com ela. O autor toma as decisões
   de projeto, confere os métodos com as suas publicações e revisa toda mudança
   (<a href="https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#ai-assistance">AI assistance</a>).</li>
-<li><strong>A API ainda pode mudar antes da versão 1.0</strong>, com uma descontinuação antes
+<li><strong>A API é estável, e os números não estão congelados.</strong> A partir da versão 1.0, um
+  nome público só é renomeado ou removido em uma nova versão principal, com uma
+  descontinuação antes
   (<a href="../scope/#estabilidade-da-api">Estabilidade da API</a>). Os resultados mudam quando um
   defeito é corrigido, e o <a href="../changelog/">histórico de mudanças</a> diz quais.</li>
 <li><strong>Nem todo método está conferido com o seu original.</strong> Cada um tem a evidência mais
@@ -3389,9 +3390,11 @@ bomba e a unidade de bombeio ainda não têm uma conferência assim.</p>
   inteira foi revisada de novo, com assistência de IA: o que os métodos devolvem com
   entradas aleatórias e nos seus limites, os métodos numéricos, a verificação das
   entradas e a documentação. Não foi uma segunda conferência dos métodos com as suas
-  fontes: as fontes foram lidas de novo só para alguns dos achados. Os defeitos
-  encontrados estão nas <a href="https://github.com/andrefellipe/rodlift/issues">issues</a>, e a
-  versão 0.7.0 não os corrige.</li>
+  fontes: as fontes foram lidas de novo só para alguns dos achados. Ela abriu 50
+  issues. A versão 1.0.0 fecha 27 delas, entre elas as da verificação das entradas, do
+  trabalho de um perfil de pressão e dos status dos resultados; as outras 23 eram
+  <a href="https://github.com/andrefellipe/rodlift/issues">issues</a> abertas quando ela foi
+  publicada, e as notas da versão indicam as que um usuário tem mais chance de encontrar.</li>
 <li><strong>Uso em pesquisa.</strong> Não conhecemos nenhuma publicação que tenha usado o rodlift até
   agora. Toda versão é arquivada com um DOI (<a href="../citing/">Como citar</a>). Se você usar o
   rodlift em um artigo, em uma tese ou em um curso, conte-nos nas
