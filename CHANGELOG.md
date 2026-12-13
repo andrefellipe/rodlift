@@ -331,6 +331,17 @@ All notable changes to this project are documented here. The format follows
   traverse with such a fluid stops where it starts, with `out_of_correlation_domain`.
   Where the factor is positive nothing changes.
 
+- **Kartoatmodjo & Schmidt refuse a separator at which the gas has no gravity at
+  100 psig** (#368). Below 114.7 psia, the factor that corrects the gas gravity to a
+  separator at 100 psig is lower the colder the separator, and for one under vacuum and
+  just above 0 °F it is zero or less: below 19 kPa at 256 K for an oil of 30 °API. The
+  solution GOR, the bubble point and the volume factor of the correlation were NaN
+  there, with a warning of NumPy. They now raise `CorrelationDomainError`, which names
+  the separator, the oil and the factor, as Vazquez & Beggs do (#336). Their *Raises*,
+  and that of `BlackOil.properties`, name it, and the refusal of a separator at 0 °F or
+  below. A traverse with such a fluid stops where it starts, with
+  `out_of_correlation_domain`. Where the factor is positive nothing changes.
+
 ### Documentation
 
 - **The effective stroke is what the pump takes in, and it can pass the stroke** (#277).
