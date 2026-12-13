@@ -52,14 +52,14 @@ writes the old methods again from the papers.
 Writing them again is where results stop being comparable. A paper gives a method as
 charts, which each program turns into numbers in its own way, and a later, modified form
 of a method can go by the name of the original. The study described below has a case:
-errors printed in 1972 for the method of Hagedorn and Brown [@hagedorn1965], which its
-modified form reproduces on average and the method as published does not.
+errors printed in 1972 under the name of Hagedorn and Brown [@hagedorn1965] are those of
+a modified form [@espanol1969].
 
 rodlift is for researchers who need a baseline that others can reproduce: a new
 correlation compared with the published ones on the same fluid and well, or cards
 computed for known conditions. It is also for production engineers who want these
-calculations in a script, for students and teachers, who can read a method beside its
-publication, and for developers who need a tested dependency under a permissive licence.
+calculations in a script, for students and teachers, and for developers who need a
+tested dependency under a permissive licence.
 
 # State of the field
 
@@ -118,16 +118,15 @@ those that no test notices.
 # Research impact statement
 
 rodlift has been public since 29 November 2026, with its releases on PyPI and archived
-on Zenodo. We know of no publication by others that uses it yet. So far it offers a
-benchmark that anyone can run again, and a library ready for use.
+on Zenodo. We know of no publication by others that uses it yet.
 
-The benchmark is a study [@wellstudy] of the 25 pressure-gradient correlations against
-the measured pressures of 71 flowing oil wells from two published tables
-[@aziz1972; @chierici1974]. It installs rodlift as a user would, publishes the
-transcribed data with their sources, varies what the papers do not give, and computes
-every number again in continuous integration. @aziz1972 also print, well by well, the
-error of four methods as the programs of their time computed it, so the study tests
-rodlift's implementations against those programs:
+What it offers so far is a benchmark that anyone can run again: a study [@wellstudy] of
+the 25 pressure-gradient correlations against the measured pressures of 71 flowing oil
+wells from two published tables [@aziz1972; @chierici1974]. It installs rodlift as a
+user would, publishes the transcribed data with their sources, varies what the papers do
+not give, and computes every number again in continuous integration. @aziz1972 also
+print, well by well, the error of four methods as the programs of their time computed
+it, so the study tests rodlift's implementations against those programs:
 
 | Method | Wells | Printed, % | rodlift, % | Median difference |
 |:--|--:|--:|--:|--:|
@@ -142,16 +141,18 @@ and as rodlift computes it, and the median difference between the two errors of 
 in percentage points [@wellstudy].
 
 For the method of @aziz1972, rodlift gives the errors of the authors' own program,
-within 2 points in 28 of the 44 wells, although the gas gravity and the temperatures,
-which the paper does not give, are assumed. The paper takes the errors of Hagedorn and
-Brown from another group's program, and does not say which form of the method it had:
-they are, on average, those of the form with the modifications that @brill1999 list. In
-43 of the 44 wells rodlift warns that the charts of the published method give less
-liquid in the pipe than upward flow allows, the defect that the modifications remove.
-The study has limits: both papers tested their own methods on these wells, and 71
-vertical wells say nothing of deviated wells, gas wells or high rates. It has already
-changed rodlift: the default method for the tubing of a pumped well was chosen from its
-first version, and it found an error in the documentation.
+within 2 points in 28 of the 44 wells, although the paper gives no gas gravity and no
+temperature. Two programs of the time agree no better: for Orkiszewski's method, those
+of @aziz1972 and @espanol1969 differ by a median of 2.8 points in 35 of these wells,
+where rodlift is 2.6 from the first. @aziz1972 take the errors of Hagedorn and Brown
+from the program of @espanol1969, who had modified the method: they are, on average,
+those of the form with the modifications that @brill1999 list. In 43 of the 44 wells
+rodlift warns that the charts of the published method give less liquid in the pipe than
+upward flow allows, the defect that the modifications remove. The study has limits: both
+papers tested their own methods on these wells, and 71 vertical wells say nothing of
+deviated wells, gas wells or high rates. It has already changed rodlift: the default
+method for the tubing of a pumped well was chosen from its first version, and it found
+an error in the documentation.
 
 rodlift is tested on Linux, macOS and Windows with Python 3.11 to 3.15, and documented
 in English and Portuguese.
