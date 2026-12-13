@@ -62,6 +62,7 @@ plugins:
             API reference: Referência da API (em inglês)
             Validation: Validação
             Verification status: Situação da verificação (em inglês)
+            Design decisions: Decisões de projeto
             How to cite: Como citar
             Upgrading to 1.0: Atualizar para a 1.0
             Changelog: Histórico de mudanças (em inglês)
@@ -192,6 +193,7 @@ nav:
       - Warnings and errors: api/exceptions.md
   - Validation: validation.md
   - Verification status: verification.md
+  - Design decisions: design.md
   - How to cite: citing.md
   - Upgrading to 1.0: upgrading.md
   - Changelog: changelog.md
