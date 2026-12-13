@@ -208,19 +208,22 @@ each one has been checked.
     - Aziz, Govier & Fogarasi (1972, Table 1), the bottomhole pressure of 48 vertical
       oil wells, 38 of them Espanol's. Of the 44 that the paper does not question, 40
       produce less than 80 m³/d of oil, from 1,190 to 3,800 m, with 30 to 500 m³/m³ of
-      gas. `aziz_govier_fogarasi` is off by −2.2 % on average and by 8.4 % in absolute
+      gas. `aziz_govier_fogarasi` is off by −2.5 % on average and by 8.4 % in absolute
       value (the paper gives 8.9 % for its method in these wells),
-      `hagedorn_brown_modified` by −14.6 % and 17.7 %, `hagedorn_brown` by −39.7 % and
-      40.8 %, and the seven others by 8.5 to 10.4 % in absolute value. In the 8 wells
-      with 2.1 MPa (300 psi) or less at the wellhead, `hagedorn_brown_modified` is 32 %
-      low on average, and `aziz_govier_fogarasi` 3.3 %. The table gives no gas gravity
+      `hagedorn_brown_modified` by −15.4 % and 18.3 %, `hagedorn_brown` by −40.2 % and
+      41.2 %, and the seven others by 8.5 to 10.6 % in absolute value. In the 8 wells
+      with 2.1 MPa (300 psi) or less at the wellhead, `hagedorn_brown_modified` is 34 %
+      low on average, and `aziz_govier_fogarasi` 4.2 %. The table gives no gas gravity
       and no temperature: they were taken as 0.75, 32 °C at the wellhead and 21 °C plus
-      2.7 °C per 100 m at the bottom, and the pressures as gauge pressures. With a gas
-      gravity of 0.65 or 0.90, absolute pressures, 1.8 or 3.6 °C per 100 m, or 49 °C at
-      the wellhead, `aziz_govier_fogarasi` stays the closest of the ten (8.1 to 8.7 %),
-      but for a gas gravity of 0.65, where `chierici` is closer by 0.05 point, and
-      `hagedorn_brown_modified` the farthest but for `hagedorn_brown` (15.1 to 19.5 %).
-      These are the wells on which the authors tested their method.
+      2.7 °C per 100 m at the bottom. Its pressures are absolute: it heads the
+      bottomhole pressure that its method calculates "psia", and gives the error of
+      that pressure against the measured one. With a gas gravity of 0.65 or 0.90, gauge
+      pressures, 1.8 or 3.6 °C per 100 m, or 49 °C at the wellhead,
+      `aziz_govier_fogarasi` stays the closest of the ten (8.1 to 8.8 %), but for a gas
+      gravity of 0.65, where `chierici` is closer by 0.02 point, and of 0.90, where
+      `beggs_brill` is closer by 0.02 point; `hagedorn_brown_modified` stays the
+      farthest but for `hagedorn_brown` (15.7 to 20.2 %). These are the wells on which
+      the authors tested their method.
     - Chierici, Ciucci & Sclocchi (1974, Tables 1 and 2), the pressure drop of 27 wells
       that flow up tubing (four more flow up the annulus and are left out), from 2,150
       to 3,300 m, with 7 to 1,092 m³/d of oil. The fluid is the `BlackOil` of the API
@@ -245,7 +248,9 @@ each one has been checked.
     fluid load on the rods that is too light, the wrong side to err on in a design.
     Seventy-one wells, deeper than most rod-pumped wells, do not settle the choice for
     every field: where measured pressures exist, compare the methods with them, and
-    name one with `method=` or `tubing_correlation=`.
+    name one with `method=` or `tubing_correlation=`. The comparison, with all 25
+    methods, is a study that anyone can run again:
+    [Measured wells](validation.md#measured-wells).
 
 - **Beggs & Brill in a steep descent.** In a descending pipe the holdup of `beggs_brill`
   and `beggs_brill_palmer` is that of the horizontal pipe times an inclination factor
