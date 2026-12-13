@@ -171,7 +171,10 @@ class Separator:
     normalisation a no-op. Below 114.7 psia and above 0 °F the factor of Vazquez-Beggs
     lowers the gas gravity, and a separator far below that pressure and hot takes it to
     zero, as at 5.4 kPa and 400 K for an oil of 30 °API: its functions then raise
-    :class:`~rodlift.exceptions.CorrelationDomainError`.
+    :class:`~rodlift.exceptions.CorrelationDomainError`. The factor of
+    Kartoatmodjo-Schmidt lowers it below 114.7 psia too, and most for a cold separator:
+    one under vacuum and just above 0 °F takes it to zero, as at 19 kPa and 256 K for an
+    oil of 30 °API, with the same error.
 
     Attributes
     ----------
@@ -249,11 +252,33 @@ def _gas_sg_100_vazquez(gas_sg: FloatOrArray, api: FloatOrArray, sep: Separator)
 
 
 def _gas_sg_100_kartoatmodjo(gas_sg: FloatOrArray, api: FloatOrArray, sep: Separator) -> FloatArray:
+    """The gas gravity of Kartoatmodjo & Schmidt at a separator of 100 psig (114.7 psia).
+
+    The factor is below 1 for a separator below 114.7 psia, and its power of the
+    separator's temperature in °F grows without bound as the temperature falls to 0 °F:
+    for a separator under vacuum and just above 0 °F the factor is zero or less, and the
+    gas gravity has no meaning. :class:`~rodlift.exceptions.CorrelationDomainError`
+    there; at 0 °F or below the power has no value, and the separator is refused with
+    :class:`~rodlift.exceptions.InvalidInputError`. An API gravity that is NaN gives NaN.
+    """
     p_sep, t_sep = _sep_field(sep)
     if t_sep <= 0.0:
         msg = "Kartoatmodjo-Schmidt requires a separator temperature above 0 °F"
         raise InvalidInputError(msg)
-    factor = 1.0 + 0.1595 * as_array(api) ** 0.4078 * t_sep**-0.2466 * np.log10(p_sep / 114.7)
+    factor = np.asarray(
+        1.0 + 0.1595 * as_array(api) ** 0.4078 * t_sep**-0.2466 * np.log10(p_sep / 114.7)
+    )
+    if np.any(factor <= 0.0):  # False for NaN
+        worst = int(np.nanargmin(factor))
+        msg = (
+            f"Kartoatmodjo-Schmidt has no value for a separator at {sep.pressure:.5g} Pa "
+            f"and {sep.temperature:.5g} K with an oil of "
+            f"{float(np.broadcast_to(api, factor.shape).flat[worst]):.5g} °API: the gas "
+            "gravity that it corrects to a separator at 100 psig is not positive (the "
+            "factor 1 + 0.1595·API^0.4078·T^-0.2466·log10(p/114.7), in °F and psia, is "
+            f"{float(factor.flat[worst]):.4g})"
+        )
+        raise CorrelationDomainError(msg)
     return np.asarray(gas_sg * factor, dtype=np.float64)
 
 
@@ -395,12 +420,14 @@ def solution_gor(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, or if
-        ``method`` is unknown.
+        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, if
+        ``method`` is unknown, or, with ``method="kartoatmodjo_schmidt"``, if the
+        ``separator`` is at 0 °F (255.37 K) or below.
     CorrelationDomainError
-        With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
-        separator at 100 psig is not positive, as at a ``separator`` far below
-        114.7 psia and hot.
+        With ``method="vazquez_beggs"`` or ``"kartoatmodjo_schmidt"``, if the gas
+        gravity that it corrects to a separator at 100 psig is not positive: at a
+        ``separator`` far below 114.7 psia and hot for Vazquez & Beggs, and under vacuum
+        and just above 0 °F for Kartoatmodjo & Schmidt.
 
     Warns
     -----
@@ -553,12 +580,14 @@ def bubble_point_pressure(
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``gas_sg`` is not positive, or if ``method`` is
-        unknown.
+        If ``temperature``, ``api`` or ``gas_sg`` is not positive, if ``method`` is
+        unknown, or, with ``method="kartoatmodjo_schmidt"``, if the ``separator`` is at
+        0 °F (255.37 K) or below.
     CorrelationDomainError
-        With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
-        separator at 100 psig is not positive, as at a ``separator`` far below
-        114.7 psia and hot.
+        With ``method="vazquez_beggs"`` or ``"kartoatmodjo_schmidt"``, if the gas
+        gravity that it corrects to a separator at 100 psig is not positive: at a
+        ``separator`` far below 114.7 psia and hot for Vazquez & Beggs, and under vacuum
+        and just above 0 °F for Kartoatmodjo & Schmidt.
 
     Warns
     -----
@@ -696,12 +725,14 @@ def saturated_oil_fvf(
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``gas_sg`` is not positive, or if ``method`` is
-        unknown.
+        If ``temperature``, ``api`` or ``gas_sg`` is not positive, if ``method`` is
+        unknown, or, with ``method="kartoatmodjo_schmidt"``, if the ``separator`` is at
+        0 °F (255.37 K) or below.
     CorrelationDomainError
-        With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
-        separator at 100 psig is not positive, as at a ``separator`` far below
-        114.7 psia and hot.
+        With ``method="vazquez_beggs"`` or ``"kartoatmodjo_schmidt"``, if the gas
+        gravity that it corrects to a separator at 100 psig is not positive: at a
+        ``separator`` far below 114.7 psia and hot for Vazquez & Beggs, and under vacuum
+        and just above 0 °F for Kartoatmodjo & Schmidt.
 
     Warns
     -----
