@@ -126,7 +126,7 @@ uv run --group crosscheck pytest tests/crosscheck
 A maioria concorda em oito dígitos ou mais. Onde dois pacotes não concordam, a razão é
 conhecida e está escrita: uma constante que um deles arredonda, um limite que só um
 deles aplica. A [página de verificação](verification.md#public-cross-checks) traz a
-tabela, as razões e os métodos para os quais nenhum pacote foi encontrado.
+tabela, as razões e os métodos que não são comparados, com o porquê.
 
 ## Invariantes físicos
 
