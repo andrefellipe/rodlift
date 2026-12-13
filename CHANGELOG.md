@@ -331,6 +331,17 @@ All notable changes to this project are documented here. The format follows
   traverse with such a fluid stops where it starts, with `out_of_correlation_domain`.
   Where the factor is positive nothing changes.
 
+- **Kartoatmodjo & Schmidt refuse a separator at which the gas has no gravity at
+  100 psig** (#368). Below 114.7 psia, the factor that corrects the gas gravity to a
+  separator at 100 psig is lower the colder the separator, and for one under vacuum and
+  just above 0 °F it is zero or less: below 19 kPa at 256 K for an oil of 30 °API. The
+  solution GOR, the bubble point and the volume factor of the correlation were NaN
+  there, with a warning of NumPy. They now raise `CorrelationDomainError`, which names
+  the separator, the oil and the factor, as Vazquez & Beggs do (#336). Their *Raises*,
+  and that of `BlackOil.properties`, name it, and the refusal of a separator at 0 °F or
+  below. A traverse with such a fluid stops where it starts, with
+  `out_of_correlation_domain`. Where the factor is positive nothing changes.
+
 ### Documentation
 
 - **The effective stroke is what the pump takes in, and it can pass the stroke** (#277).
@@ -449,6 +460,12 @@ All notable changes to this project are documented here. The format follows
   the wells transcribed with their sources, the assumptions varied, and every result
   computed again by its CI. *Validation* has a section, *Measured wells*, that points to
   it, and *The default method for wells* in *Scope and limitations* links that section.
+
+- **Hagedorn & Brown is not compared, and the page says why** (#366). *Verification
+  status* said that no package under a permissive licence had the method in working
+  order, where PressureDrop.jl and ResX, both under the Apache License 2.0, have it. It
+  now says that none of the three packages compared has it, and why those two are not
+  compared: they fit the charts with curves, and ResX computes its own fluid.
 
 - **A paper for the Journal of Open Source Software** (#105). `paper/paper.md` and its
   bibliography describe rodlift in the sections that the journal asks for: what it does,
