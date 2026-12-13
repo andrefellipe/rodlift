@@ -3724,8 +3724,17 @@ packages follow different rules:</p>
 </ul>
 <p>Not compared:</p>
 <ul>
-<li><strong>Hagedorn &amp; Brown.</strong> No package under a permissive licence was found that has the
-  method in working order.</li>
+<li><strong>Hagedorn &amp; Brown.</strong> None of the three packages has it. Two others under the Apache
+  License 2.0 have it, and they are not compared:
+  <a href="https://github.com/jnoynaert/PressureDrop.jl">PressureDrop.jl</a> 1.0.7, in Julia, whose
+  <code>HagedornAndBrown</code> gives the pressure drop of one segment of pipe, and ResX
+  (<a href="#a-package-installed-from-its-repository">below</a>), whose <code>hagedorn_brown_gradient</code>
+  computes the fluid at the state with its own correlations and takes a surface tension
+  of 30 dyn/cm. Both have the first two modifications of <code>hagedorn_brown_modified</code>, the
+  bubble flow of Griffith &amp; Wallis and a holdup no lower than the no-slip holdup, and no
+  term of acceleration. Both read the three charts from fitted curves, where rodlift
+  interpolates tables of points of the curves. A difference from rodlift would be one of
+  the fits, and for ResX one of the fluid, before it would be one of the method.</li>
 <li><strong><code>beggs_brill</code>.</strong> fluids has the revised map of flow patterns and the friction factor
   of the pipe as it is, which are those of <code>beggs_brill_palmer</code>; the original map and the
   smooth-pipe friction factor of <code>beggs_brill</code> have no counterpart in it.</li>
