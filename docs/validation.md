@@ -191,5 +191,17 @@ cd rodlift-well-study
 uv run python -m study check
 ```
 
-What it found for the methods for wells is under *The default method for wells* in
+The two papers also print, for each well, the errors of the programs of their time, and
+the study sets rodlift against them. `aziz_govier_fogarasi` gives the errors that Aziz
+et al. print for their own method: 8.4 % in absolute value on average where the paper
+has 8.9 %, and the two errors of a well differ by 1.0 point at the median, although the
+paper gives no gas gravity and no temperature. Two programs of the time agree no better:
+for the method of Orkiszewski, that of Aziz et al. and that of Espanol, Holmes & Brown
+(1969) differ by a median of 2.8 points in 35 of these wells, where `orkiszewski` is 2.6
+points from the first. `chierici` is not as close to the errors that Chierici et al.
+print, 6.4 % against 4.4 % with a median difference of 3.4 points: the fluid of the study
+is not fitted to the oils that the paper measured.
+
+What it found for the methods for wells, and for the errors that the first paper prints
+under the name of Hagedorn & Brown, is under *The default method for wells* in
 [Scope and limitations](scope.md#multiphase-flow-and-traverses).

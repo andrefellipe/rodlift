@@ -219,8 +219,21 @@ mostra, método por método, como cada um foi conferido.
       `aziz_govier_fogarasi` erra em −2,5 % na média e em 8,4 % em valor absoluto (o
       artigo dá 8,9 % para o seu método nesses poços), o `hagedorn_brown_modified` em
       −15,4 % e 18,3 %, o `hagedorn_brown` em −40,2 % e 41,2 %, e os outros sete em
-      8,5 a 10,6 % em valor absoluto. Nos 8 poços com 2,1 MPa (300 psi) ou menos na
-      cabeça do poço, o `hagedorn_brown_modified` fica 34 % abaixo na média, e o
+      8,5 a 10,6 % em valor absoluto. O artigo também traz erros de Hagedorn & Brown,
+      nos 35 desses poços que são de Espanol: 20,5 % em valor absoluto, onde o
+      `hagedorn_brown_modified` fica em 19,9 % e o `hagedorn_brown` em 44,6 %. Ele os
+      toma de Espanol, Holmes & Brown (1969, artigo SPE 2553,
+      [doi:10.2118/2553-MS](https://doi.org/10.2118/2553-MS)), cujo Hagedorn & Brown
+      "foi modificado de duas maneiras": o holdup foi corrigido para o de escoamento
+      sem escorregamento, e a correlação de Griffith & Wallis foi incluída. Os erros
+      que o artigo traz com o nome do método são, portanto, os de uma forma modificada
+      dele, e o `hagedorn_brown_modified`, outro programa de uma forma modificada, os
+      dá na média, não poço a poço. O método como foi publicado fica longe deles; em
+      43 dos 44 poços ele avisa que o holdup das suas cartas está abaixo do holdup sem
+      escorregamento, a fraqueza que as formas modificadas corrigem
+      (*O método original de Hagedorn & Brown em poços lentos*, abaixo). Nos 8 poços
+      com 2,1 MPa (300 psi) ou menos na cabeça do poço, o `hagedorn_brown_modified`
+      fica 34 % abaixo na média, e o
       `aziz_govier_fogarasi` 4,2 %. A tabela não dá a densidade relativa do gás nem as
       temperaturas: foram tomadas como 0,75, 32 °C na cabeça do poço e 21 °C mais
       2,7 °C por 100 m no fundo. As suas pressões são absolutas: ela intitula "psia" a
@@ -608,9 +621,14 @@ mostra, método por método, como cada um foi conferido.
   60 % nos poços com menos de 20 m³/d (como em coluna de 2⅞ pol.) e de 1,4 % nos de mais
   de 150 m³/d. Ela fica abaixo da do original em 22 poços (11 %), em no máximo 3,3 %,
   onde o seu termo de aceleração é o menor (próximo item): poços com mais gás, 300
-  m³/m³ na mediana contra 68 nos outros. Dos dois, use o `hagedorn_brown_modified` nas
-  vazões do bombeio mecânico; *O método padrão para poços*, acima, compara os dois com
-  poços medidos.
+  m³/m³ na mediana contra 68 nos outros. Contra poços medidos, Lawson & Brill (1974,
+  [doi:10.2118/4267-PA](https://doi.org/10.2118/4267-PA)), que rodaram o método em 726
+  testes de poços com as suas cartas estendidas como o apêndice deles lista, concluem
+  que ele "superestima a perda de pressão para os óleos mais pesados e subestima a
+  perda de pressão para os óleos mais leves" (p. 910). Dos dois, use o
+  `hagedorn_brown_modified` nas vazões do bombeio mecânico;
+  *O método padrão para poços*, acima, compara os dois com poços medidos, e com os
+  erros que Aziz et al. (1972) trazem para o método.
 - **O termo de aceleração de Hagedorn & Brown.** Os livros trazem o método com o grupo
   de energia cinética da massa específica com escorregamento, `E_k = ρ_s v_m v_sg / p`
   (Brill & Mukherjee 1999, Eqs. 4.8 e 4.9), e dizem desse termo que ele "was not used
