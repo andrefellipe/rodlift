@@ -257,4 +257,3 @@ pip = pump_intake_pressure(
 pip.intake_pressure       # Pa (about 3.01e6)
 pip.gradient_correction   # mean liquid-gradient correction factor (about 0.76)
 ```
-
