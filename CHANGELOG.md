@@ -427,6 +427,13 @@ All notable changes to this project are documented here. The format follows
   commit, every week. The *Verification* page has the numbers under *A package
   installed from its repository*.
 
+- **The design decisions, written down** (#107). A new page, *Design decisions*, gives
+  the decisions that shape rodlift, each with what it is, why it was taken and what it
+  costs: methods as published, SI at the boundary, the evidence of each method, work
+  budgets in place of timings, the scheme of the rod-string solver, what is public,
+  inputs refused or warned of and never clipped, and numbers or arrays with NumPy as
+  the only dependency. CONTRIBUTING points to it.
+
 - **The wells of Aziz, Govier & Fogarasi (1972) have absolute pressures** (#362).
   *The default method for wells*, in *Scope and limitations*, took the pressures of
   their Table 1 as gauge pressures, but the table heads the calculated bottomhole
