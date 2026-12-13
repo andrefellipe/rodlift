@@ -116,7 +116,7 @@ what is named otherwise: if a line is wrong or a tool is missing, please
 | [ResX](https://github.com/shailesh2790/resx-engine) 0.1.0 | The wave equation of the rod string by Fourier series, for diagnosis: the pump card from a measured surface card, and surface cards from pump cards that are drawn (a rectangle and its distortions) and moved in harmonic motion; a classifier of cards | Apache-2.0 | Python | Yes |
 | [PU](https://github.com/vkopey/PU) | Models of rod pumping systems in Python, Modelica and MapleSim: a set of scripts, not a package that can be installed | GPL-3.0 | Python 2, Modelica | None in the repository |
 | [USTAR-Artificial-Lift](https://github.com/BYU-PRISM/USTAR-Artificial-Lift) | The scripts of a study of the automatic control of a rod-pumped well (Hansen et al. 2019): the rod string, the linkage of the unit, the reservoir and the fluid level in the annulus as the equations of an optimiser | None | Python | None in the repository |
-| **rodlift** 0.7.0 | The rod string, the pump and the unit as one model that predicts: surface and pump cards, loads, torque and rate. The pump card from a measured surface card, plunger slippage, and checks of the rods and of the unit against their ratings. Around them, black-oil fluid properties, 25 pressure-gradient correlations, traverses, inflow curves and the operating point of a flowing or a rod-pumped well | Apache-2.0 | Python | Yes: published examples, reference data, identities, property-based tests and comparisons with other packages |
+| **rodlift** 1.0.0 | The rod string, the pump and the unit as one model that predicts: surface and pump cards, loads, torque and rate. The pump card from a measured surface card, plunger slippage, and checks of the rods and of the unit against their ratings. Around them, black-oil fluid properties, 25 pressure-gradient correlations, traverses, inflow curves and the operating point of a flowing or a rod-pumped well | Apache-2.0 | Python | Yes: published examples, reference data, identities, property-based tests and comparisons with other packages |
 
 Commercial programs for rod pumping and nodal analysis are the tools of the industry.
 rodlift is not compared with them here: their methods and results cannot be read or run
@@ -201,10 +201,10 @@ Each choice has a cost, which is named with it.
   ([Results that did not succeed](scope.md#results-that-did-not-succeed)). The cost is
   that the caller has to read the status and the warnings. The rules are not kept
   everywhere yet: many correlations have no range check
-  ([Scope and limitations](scope.md#fluid-properties)), the functions of a single
-  correlation check less of their input than the fluid model and the calculations of a
-  well do, and the review made before 0.7.0 found correlations that clip a result in
-  silence and results whose status is wrong ([below](#where-it-stands)).
+  ([Scope and limitations](scope.md#fluid-properties)), and of what the review made
+  before 0.7.0 found, some correlations still clip a result in silence, some functions
+  still take an input that they should refuse, and a traverse can still end with a status
+  that is wrong ([below](#where-it-stands)).
 - **As published, with the departures named.** Where an original method and a later
   form of it are both in use, both are there under their own names (`beggs_brill` and
   `beggs_brill_palmer`, `hagedorn_brown` and `hagedorn_brown_modified`). Where rodlift
@@ -220,7 +220,8 @@ Each choice has a cost, which is named with it.
   tests and the documentation was drafted with it. The author makes the design
   decisions, checks the methods against their publications and reviews every change
   ([AI assistance](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#ai-assistance)).
-- **The API can still change before 1.0**, with a deprecation first
+- **The API is stable, and the numbers are not frozen.** From 1.0 on, a public name is
+  renamed or removed only in a new major version, with a deprecation first
   ([Stability of the API](scope.md#stability-of-the-api)). Results change when a defect
   is fixed, and the [changelog](changelog.md) says which.
 - **Not every method is checked against its original.** Each has the strongest evidence
@@ -232,9 +233,11 @@ Each choice has a cost, which is named with it.
   again, with AI assistance: what the methods return over random inputs and at their
   limits, the numerical methods, the checks of the inputs and the documentation. It
   was not a second check of the methods against their sources: sources were read
-  again for a few of the findings only. The defects that it found are in the
-  [issues](https://github.com/andrefellipe/rodlift/issues), and 0.7.0 does not fix
-  them.
+  again for a few of the findings only. It opened 50 issues. Version 1.0.0 closes 27 of
+  them, among them those on the checks of the inputs, on the work of a traverse and on
+  the statuses of the results; the other 23 were open
+  [issues](https://github.com/andrefellipe/rodlift/issues) when it was released, and its
+  release notes name those that a user is most likely to meet.
 - **Use in research.** We know of no publication that has used rodlift yet. Every
   release is archived with a DOI ([How to cite](citing.md)). If you use rodlift in a
   paper, a thesis or a course, please tell us in the

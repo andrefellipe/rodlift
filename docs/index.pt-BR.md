@@ -8,9 +8,11 @@ cada uma citando a sua publicação original, e as combina em modelos de nível 
 [Por que o rodlift](why.md) diz para que ele serve e como se compara com outras
 ferramentas abertas.
 
-!!! note "Situação: beta"
-    Todas as partes listadas abaixo estão disponíveis. A API ainda pode mudar antes da versão 1.0;
-    veja em [Escopo e limitações](scope.md) o que os modelos cobrem.
+!!! note "Situação: API estável"
+    Todas as partes listadas abaixo estão disponíveis. A partir da versão 1.0, um nome
+    público só é renomeado ou removido em uma nova versão principal, depois de uma
+    descontinuação ([Estabilidade da API](scope.md#estabilidade-da-api)); veja em
+    [Escopo e limitações](scope.md) o que os modelos cobrem.
 
 !!! info "Sobre esta tradução"
     As páginas de guia e de teoria estão traduzidas. A [referência da API](api/black_oil.md), a

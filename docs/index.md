@@ -7,8 +7,10 @@ standard industry correlations as plain, typed Python functions — each citing 
 original publication — and composes them into higher-level models.
 [Why rodlift](why.md) says what it is for and how it compares with other open tools.
 
-!!! note "Status: beta"
-    Every part listed below is available. The API may still change before version 1.0; see
+!!! note "Status: stable API"
+    Every part listed below is available. From version 1.0 on, a public name is renamed or
+    removed only in a new major version, after a deprecation
+    ([Stability of the API](scope.md#stability-of-the-api)); see
     [Scope and limitations](scope.md) for what the models cover.
 
 ## Design principles

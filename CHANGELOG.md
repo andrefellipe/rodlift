@@ -6,6 +6,80 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+The stable API. From this release on rodlift follows semantic versioning: a public name
+or argument is renamed or removed only in a new major version, after a release in which
+the old form still works and warns. What 0.1.0 to 0.4.0 deprecated is removed. The
+review made before 0.7.0 opened 50 issues, and this release closes 27 of them: an input
+that cannot describe a well is refused where it gave a number, a traverse that chooses
+its steps has a bound on its work, and a calculation that did not succeed says so. The
+default method for the tubing of a well was chosen against measured wells, in a study
+that anyone can run. The documentation gains the design decisions of the project and how
+to upgrade, and the repository a paper for the Journal of Open Source Software.
+
+**Upgrading from 0.7.0.** The page *Upgrading to 1.0* of the documentation lists what is
+removed (#104), what replaces each form, and how to find the old forms in your code.
+Five changes move numbers:
+
+- **The default method for wells is `aziz_govier_fogarasi`** (#338), in the place of
+  `hagedorn_brown_modified`, in `tubing_outflow`, in `discharge_pressure` and for the
+  tubing in `SimulationOptions`. Where a pump lifts gas and no method is named, the
+  discharge pressure rises and the loads with it: in *Designing a rod-pumped well* the
+  peak polished-rod load is 10,960 lbf in the place of 10,347. Name
+  `method="hagedorn_brown_modified"`, or `tubing_correlation` in `SimulationOptions`, to
+  keep the method of 0.7.0.
+- **The tubing of the rod pump has the roughness of every other pipe** (#283), 4.572e-5 m
+  in the place of 1.83e-4 m. In the simulations of eight wells the discharge pressure
+  moved by 0.12 % at most; that of 1,000 m of 7/8 in rods in 2 7/8 in tubing falls by
+  0.11 % at 20 m³/d and by 8.42 % at 600. Pass `roughness=1.83e-4`, or `tubing_roughness`
+  in `SimulationOptions`, to keep the roughness of 0.7.0.
+- **`hagedorn_brown_modified` takes the acceleration term of Duns & Ros** (#270). Its
+  numbers move where the gas moves fast: in a sample of 200 wells the bottomhole pressure
+  falls by 3.4 % at most, and five traverses that stopped in critical flow at the wellhead
+  now reach the bottom.
+- **The Taylor bubble of `orkiszewski`, `orkiszewski_modified` and `chierici` rises at a
+  root of its equation** (#274). In a viscous liquid the iteration stopped far from it,
+  as at 1.73 times the root in an oil of 50 mPa·s, and the three methods change there.
+- **A card without crank angles starts at the bottom of the stroke** (#309) in
+  `torque_analysis` and `optimum_counterbalance`, which read it one step late. Give
+  `crank_angle` to keep the reading of 0.7.0.
+
+The other changes refuse or report what passed before without a word:
+
+- **Errors.** `InvalidInputError` for what is not a number (#287); for a list or an array
+  where one number is meant (#271); for a water lighter than pure water and a separator
+  that is not at a real state (#273); for a pressure, a temperature or a gravity that is
+  not positive in the functions of one correlation of `rodlift.pvt` (#272); for NaN and
+  infinity in the inputs of the rod pump and of the pumping unit (#281); for a
+  `FlowState` that is not whole (#296); for what a correlation of your own returns, and
+  for a function registered under a second name (#297); for fewer segments than
+  sections, and for what the nodal searches cannot use (#306); and for a water fraction
+  outside 0 to 1 in `liquid_surface_tension` (#337). `CorrelationDomainError` for a pump
+  chamber where the fluid model has no value (#278), and for a separator at which the
+  gas of Vazquez & Beggs or of Kartoatmodjo & Schmidt has no gravity at 100 psig (#336,
+  #368).
+- **Warnings.** A `CorrelationRangeWarning`, with no change of number, from `orkiszewski`
+  where its slug density is below the no-slip density (#275), from the z-factor up to a
+  pseudo-reduced temperature of 1.022 (#267), and for a water heavier than the charts of
+  the brine (#273); and from `orkiszewski`, `orkiszewski_modified` and `chierici` below
+  a bubble Reynolds number of 485 (#274). The functions of one correlation of
+  `rodlift.pvt` give the `UnitsWarning` of the fluid model (#272). Code that turns
+  warnings into errors may meet them.
+- **Traverses and nodal analysis.** `segments=n` gives exactly `n` segments (#306). A
+  traverse that chooses its steps follows a change of flow regime in a few steps where it
+  took thousands, and says so in the new `diagnostics` of its result; after 100,000
+  evaluations of the gradient, and 1,000 more for each section of the pipe, it marches the
+  rest in equal segments and ends as `"not_converged"` (#268, #326). `operating_point`
+  returns `"inflow_above_outflow"` or `"outflow_undefined"` in two cases that were
+  `"no_flow"` (#269).
+- **Results of the rod pump.** The load envelope of `diagnose` has the form of that of
+  `simulate`, with a change of rod diameter twice in `depth`, and
+  `rod_string_loading(...).ok` can be true for a diagnosed card (#266).
+  `optimum_counterbalance(criterion="minimum_load_factor")` returns 0 where it returned a
+  negative moment (#280). The arrays of a `TorqueComponents` are read-only, and a
+  `PVTTable` compares by value (#288).
+
 ### Added
 
 - **`rodlift.typing`** (#290), with `FloatArray` and `FloatOrArray`: the type aliases
@@ -330,7 +404,6 @@ All notable changes to this project are documented here. The format follows
   `CorrelationDomainError`, which names the separator, the oil and the factor, and a
   traverse with such a fluid stops where it starts, with `out_of_correlation_domain`.
   Where the factor is positive nothing changes.
-
 - **Kartoatmodjo & Schmidt refuse a separator at which the gas has no gravity at
   100 psig** (#368). Below 114.7 psia, the factor that corrects the gas gravity to a
   separator at 100 psig is lower the colder the separator, and for one under vacuum and
@@ -437,14 +510,12 @@ All notable changes to this project are documented here. The format follows
   is not on PyPI: a workflow of its own installs it from its repository at a fixed
   commit, every week. The *Verification* page has the numbers under *A package
   installed from its repository*.
-
 - **The design decisions, written down** (#107). A new page, *Design decisions*, gives
   the decisions that shape rodlift, each with what it is, why it was taken and what it
   costs: methods as published, SI at the boundary, the evidence of each method, work
   budgets in place of timings, the scheme of the rod-string solver, what is public,
   inputs refused or warned of and never clipped, and numbers or arrays with NumPy as
   the only dependency. CONTRIBUTING points to it.
-
 - **The wells of Aziz, Govier & Fogarasi (1972) have absolute pressures** (#362).
   *The default method for wells*, in *Scope and limitations*, took the pressures of
   their Table 1 as gauge pressures, but the table heads the calculated bottomhole
@@ -453,20 +524,17 @@ All notable changes to this project are documented here. The format follows
   `aziz_govier_fogarasi` is off by −2.5 % and 8.4 % in absolute value in the place of
   −2.2 % and 8.4 %, and `hagedorn_brown_modified` by −15.4 % and 18.3 % in the place of
   −14.6 % and 17.7 %. The conclusion is the same.
-
 - **A study of the methods against measured wells** (#106). The repository
   [rodlift-well-study](https://github.com/andrefellipe/rodlift-well-study) runs the 25 pressure-gradient methods on the measured
   wells of Aziz, Govier & Fogarasi (1972) and Chierici, Ciucci & Sclocchi (1974), with
   the wells transcribed with their sources, the assumptions varied, and every result
   computed again by its CI. *Validation* has a section, *Measured wells*, that points to
   it, and *The default method for wells* in *Scope and limitations* links that section.
-
 - **Hagedorn & Brown is not compared, and the page says why** (#366). *Verification
   status* said that no package under a permissive licence had the method in working
   order, where PressureDrop.jl and ResX, both under the Apache License 2.0, have it. It
   now says that none of the three packages compared has it, and why those two are not
   compared: they fit the charts with curves, and ResX computes its own fluid.
-
 - **A paper for the Journal of Open Source Software** (#105). `paper/paper.md` and its
   bibliography describe rodlift in the sections that the journal asks for: what it does,
   the need, the other open-source tools, the design, its use in research and the AI
@@ -2830,7 +2898,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/andrefellipe/rodlift/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/andrefellipe/rodlift/compare/v0.4.0...v0.5.0
