@@ -3865,7 +3865,7 @@ names and says which values are NaN for each.</p>
     <span class="n">wellhead_pressure</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">bottomhole_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
     <span class="n">segments</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">]</span>
 </code></pre></div>
@@ -3996,11 +3996,13 @@ wellhead, K.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Pressure-gradient correlation (see <a class="autorefs autorefs-internal" title="available_correlations" href="../flow_correlations/#rodlift.flow.correlations.available_correlations"><code>rodlift.flow.available_correlations</code></a>).</p>
+                <p>Pressure-gradient correlation (see <a class="autorefs autorefs-internal" title="available_correlations" href="../flow_correlations/#rodlift.flow.correlations.available_correlations"><code>rodlift.flow.available_correlations</code></a>).
+Default <code>"aziz_govier_fogarasi"</code>, the closest of the methods for wells to
+measured slow wells (<em>Scope and limitations</em>).</p>
               </div>
             </td>
             <td>
-                  <code>&#39;hagedorn_brown_modified&#39;</code>
+                  <code>&#39;aziz_govier_fogarasi&#39;</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -4117,7 +4119,7 @@ it in its result, and is dropped otherwise.</p>
 <span class="gp">... </span>    <span class="n">segments</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">outflow</span><span class="p">(</span><span class="mi">300</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">))</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa at 300 m³/d</span>
-<span class="go">14.36</span>
+<span class="go">14.99</span>
 </code></pre></div>
 
 

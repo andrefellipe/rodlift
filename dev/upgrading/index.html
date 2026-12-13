@@ -2931,6 +2931,14 @@ says 2.0 can wait.</p>
 <h2 id="the-other-changes-of-10">The other changes of 1.0<a class="headerlink" href="#the-other-changes-of-10" title="Permanent link">&para;</a></h2>
 <p>This page lists what 1.0 removes. The <a href="../changelog/">changelog</a> lists every other change
 of 1.0, among them those that change a number or a default.</p>
+<p>One of them changes the numbers of code that names no method for the tubing:
+<code>tubing_outflow</code>, <code>discharge_pressure</code> and <code>SimulationOptions</code> take
+<code>aziz_govier_fogarasi</code> where 0.x took <code>hagedorn_brown_modified</code>. In a slow, gassy well
+the pressure at the pump is higher, and with it the fluid load on the rods
+(<a href="../scope/">Scope and limitations</a>, <em>The default method for wells</em>). To keep the
+numbers of 0.x, name the method: <code>method="hagedorn_brown_modified"</code> in the first two,
+and <code>options=SimulationOptions(tubing_correlation="hagedorn_brown_modified")</code> in
+<code>simulate</code> and <code>rod_pump_operating_point</code>.</p>
 
 
 

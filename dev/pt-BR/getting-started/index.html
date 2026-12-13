@@ -3081,7 +3081,7 @@ documentação é gerada: esta, a partir de <code>profiles</code>.</p>
 <span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">surface_load</span>   <span class="c1"># carta de superfície (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span>         <span class="c1"># carta de fundo (m, N)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>                  <span class="c1"># N</span>
-<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>          <span class="c1"># m³/d produzidos (cerca de 21.9)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>          <span class="c1"># m³/d produzidos (cerca de 21.8)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">pump_stroke</span>                             <span class="c1"># curso do pistão na camisa, m (cerca de 2.3)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">effective_pump_stroke</span>                   <span class="c1"># a parte dele em que a bomba admite fluido, m (cerca de 2.1)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>                       <span class="c1"># menor distância entre as válvulas, m (cerca de 0.38)</span>
@@ -3106,14 +3106,14 @@ válvulas. A simulação tem então o <code>status</code> <code>"not_pumping"</c
 um aviso que indica o bloqueio de gás.</p>
 <p><code>dead_space</code> é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
-posição, aqui 11,8 cm, e <code>min_valve_spacing</code> é a distância que resta:</p>
-<div class="highlight"><pre><span></span><code><span class="n">pump</span><span class="o">.</span><span class="n">dead_space</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>   <span class="c1"># descida do pistão além da posição de repouso, m (cerca de 0.118)</span>
+posição, aqui 11,9 cm, e <code>min_valve_spacing</code> é a distância que resta:</p>
+<div class="highlight"><pre><span></span><code><span class="n">pump</span><span class="o">.</span><span class="n">dead_space</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">min_valve_spacing</span>   <span class="c1"># descida do pistão além da posição de repouso, m (cerca de 0.119)</span>
 </code></pre></div>
 <p>Com <code>dead_space=0.05</code> o pistão alcançaria a válvula de pé. A simulação o diz com um
 <code>SimulationWarning</code>, que o filtro de <a href="#avisos">Avisos</a> transforma em erro, por isso ele é
 registrado aqui: o <code>status</code> é <code>"pump_tagging"</code> (batida da bomba), a vazão não tem valor
-(NaN) e <code>min_valve_spacing</code> vale −0,041, o espaçamento entre as válvulas que falta à
-bomba (4,1 cm). <code>respaced_liquid_rate</code> é a vazão da bomba com esse espaçamento a mais:</p>
+(NaN) e <code>min_valve_spacing</code> vale −0,042, o espaçamento entre as válvulas que falta à
+bomba (4,2 cm). <code>respaced_liquid_rate</code> é a vazão da bomba com esse espaçamento a mais:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 
 <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">(</span><span class="n">record</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">caught</span><span class="p">:</span>
@@ -3125,8 +3125,8 @@ bomba (4,1 cm). <code>respaced_liquid_rate</code> é a vazão da bomba com esse 
     <span class="p">)</span>
 <span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">category</span><span class="o">.</span><span class="vm">__name__</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">caught</span><span class="p">]</span>   <span class="c1"># ["SimulationWarning"]</span>
 <span class="n">tagging</span><span class="o">.</span><span class="n">status</span>                          <span class="c1"># "pump_tagging"</span>
-<span class="n">tagging</span><span class="o">.</span><span class="n">min_valve_spacing</span>               <span class="c1"># m (cerca de -0.041)</span>
-<span class="n">tagging</span><span class="o">.</span><span class="n">respaced_liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>   <span class="c1"># m³/d, com o espaçamento corrigido (cerca de 24.3)</span>
+<span class="n">tagging</span><span class="o">.</span><span class="n">min_valve_spacing</span>               <span class="c1"># m (cerca de -0.042)</span>
+<span class="n">tagging</span><span class="o">.</span><span class="n">respaced_liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>   <span class="c1"># m³/d, com o espaçamento corrigido (cerca de 24.2)</span>
 </code></pre></div>
 <p>Parte do deslocamento volta pela folga do pistão no curso ascendente. Para uma folga de
 0,006 in e um pistão de 48 in, com a equação de Patterson:</p>
@@ -3230,13 +3230,13 @@ com a unidade de bombeio da nota <em>Movimento da haste polida</em>:</p>
 <span class="n">rods_check</span> <span class="o">=</span> <span class="n">rod_string_loading</span><span class="p">(</span>
     <span class="n">unit_result</span><span class="p">,</span> <span class="n">service_factor</span><span class="o">=</span><span class="n">SERVICE_FACTORS</span><span class="p">[</span><span class="s2">"D"</span><span class="p">][</span><span class="s2">"salt_water"</span><span class="p">],</span>  <span class="c1"># 0.9</span>
 <span class="p">)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>   <span class="c1"># seção de cima, % da tensão admissível (cerca de 67.8)</span>
-<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>   <span class="c1"># seção de baixo, % (cerca de 62.9)</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>   <span class="c1"># seção de cima, % da tensão admissível (cerca de 68.3)</span>
+<span class="n">rods_check</span><span class="o">.</span><span class="n">loading_percent</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>   <span class="c1"># seção de baixo, % (cerca de 63.4)</span>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>    <span class="c1"># (False, False): nenhuma seção entra em compressão efetiva</span>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                <span class="c1"># True: dentro da tensão admissível, e sem seção em compressão</span>
 
 <span class="n">unit_check</span> <span class="o">=</span> <span class="n">check_pumping_unit</span><span class="p">(</span><span class="s2">"C-228D-213-86"</span><span class="p">,</span> <span class="n">unit_result</span><span class="p">)</span>
-<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># pico de carga na haste polida, % de 21,300 lbf (cerca de 56.7)</span>
+<span class="n">unit_check</span><span class="o">.</span><span class="n">structure_loading_percent</span>   <span class="c1"># pico de carga na haste polida, % de 21,300 lbf (cerca de 57.0)</span>
 <span class="n">unit_check</span><span class="o">.</span><span class="n">critical_speed</span>              <span class="c1"># ciclos/min para este curso (cerca de 18.2)</span>
 </code></pre></div>
 <p>Passe um resultado de <code>torque_analysis</code> como terceiro argumento para verificar também o
@@ -3296,7 +3296,7 @@ canhoneados, a menos que se informe <code>pressure_below_pump</code>):</p>
     <span class="n">plunger_clearance</span><span class="o">=</span><span class="mf">0.006</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span> <span class="n">plunger_length</span><span class="o">=</span><span class="mi">48</span> <span class="o">*</span> <span class="n">IN</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">status</span>                        <span class="c1"># "ok": a vazão da bomba e o influxo coincidem aqui</span>
-<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>       <span class="c1"># m³/d (cerca de 37.5)</span>
+<span class="n">op</span><span class="o">.</span><span class="n">rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>       <span class="c1"># m³/d (cerca de 37.4)</span>
 <span class="n">op</span><span class="o">.</span><span class="n">intake_pressure</span>               <span class="c1"># Pa</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">peak_polished_rod_load</span>   <span class="c1"># N, a simulação no ponto de operação</span>
 <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">effective_pump_stroke</span> <span class="o">/</span> <span class="n">op</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">pump_stroke</span>   <span class="c1"># pouco gás livre aqui (cerca de 0.99)</span>

@@ -2936,6 +2936,14 @@ esperar.</p>
 <h2 id="as-outras-mudancas-da-10">As outras mudanças da 1.0<a class="headerlink" href="#as-outras-mudancas-da-10" title="Permanent link">&para;</a></h2>
 <p>Esta página lista o que a 1.0 remove. O <a href="../changelog/">histórico de mudanças</a> lista todas
 as outras mudanças da 1.0, entre elas as que mudam um número ou um valor padrão.</p>
+<p>Uma delas muda os números de um código que não indica o método da coluna:
+<code>tubing_outflow</code>, <code>discharge_pressure</code> e <code>SimulationOptions</code> usam o
+<code>aziz_govier_fogarasi</code> onde a 0.x usava o <code>hagedorn_brown_modified</code>. Em um poço lento e
+com gás a pressão na bomba fica maior, e com ela a carga de fluido nas hastes
+(<a href="../scope/">Escopo e limitações</a>, <em>O método padrão para poços</em>). Para manter os números
+da 0.x, indique o método: <code>method="hagedorn_brown_modified"</code> nas duas primeiras, e
+<code>options=SimulationOptions(tubing_correlation="hagedorn_brown_modified")</code> em <code>simulate</code>
+e <code>rod_pump_operating_point</code>.</p>
 
 
 

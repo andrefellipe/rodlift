@@ -3128,7 +3128,7 @@ members of <a class="autorefs autorefs-internal" title="PolishedRodMotion" href=
     <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
     <span class="n">water_compressibility</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">WATER_COMPRESSIBILITY</span><span class="p">,</span>
-    <span class="n">tubing_correlation</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
+    <span class="n">tubing_correlation</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
     <span class="n">tubing_roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">COMMERCIAL_STEEL_ROUGHNESS</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
@@ -3210,7 +3210,9 @@ pumping speed (<a class="autorefs autorefs-internal" title="default_points_per_c
             <td>
               <div class="doc-md-description">
                 <p>Pressure-gradient correlation of the tubing traverse that gives the discharge
-pressure, when it is not given (<a class="autorefs autorefs-internal" title="discharge_pressure" href="../rodpump_simulate/#rodlift.rodpump.simulate.discharge_pressure"><code>discharge_pressure</code></a>).</p>
+pressure, when it is not given (<a class="autorefs autorefs-internal" title="discharge_pressure" href="../rodpump_simulate/#rodlift.rodpump.simulate.discharge_pressure"><code>discharge_pressure</code></a>).
+Default <code>"aziz_govier_fogarasi"</code>, the closest of the methods for wells to
+measured slow wells (<em>Scope and limitations</em>).</p>
               </div>
             </td>
           </tr>

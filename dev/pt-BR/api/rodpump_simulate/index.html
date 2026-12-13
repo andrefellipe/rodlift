@@ -3748,7 +3748,7 @@ names and says which values are NaN for each.</p>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">gas_separation_efficiency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"hagedorn_brown_modified"</span><span class="p">,</span>
+    <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">COMMERCIAL_STEEL_ROUGHNESS</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
 </code></pre></div>
@@ -3958,11 +3958,13 @@ chooses its steps (see <a class="autorefs autorefs-internal" title="pressure_tra
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Pressure-gradient correlation (see <a class="autorefs autorefs-internal" title="available_correlations" href="../flow_correlations/#rodlift.flow.correlations.available_correlations"><code>rodlift.flow.available_correlations</code></a>).</p>
+                <p>Pressure-gradient correlation (see <a class="autorefs autorefs-internal" title="available_correlations" href="../flow_correlations/#rodlift.flow.correlations.available_correlations"><code>rodlift.flow.available_correlations</code></a>).
+Default <code>"aziz_govier_fogarasi"</code>, the closest of the methods for wells to
+measured slow wells (<em>Scope and limitations</em>).</p>
               </div>
             </td>
             <td>
-                  <code>&#39;hagedorn_brown_modified&#39;</code>
+                  <code>&#39;aziz_govier_fogarasi&#39;</code>
             </td>
           </tr>
           <tr class="doc-section-item">
