@@ -2631,6 +2631,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#measured-wells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured wells
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2855,6 +2866,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#measured-wells" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured wells
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2876,7 +2898,8 @@
 
 
 <h1 id="validation">Validation<a class="headerlink" href="#validation" title="Permanent link">&para;</a></h1>
-<p>rodlift is validated in four complementary ways.</p>
+<p>rodlift is validated in five complementary ways, and its methods are compared with
+measured wells.</p>
 <h2 id="reference-data">Reference data<a class="headerlink" href="#reference-data" title="Permanent link">&para;</a></h2>
 <p>Every correlation is compared with golden data produced by a separately maintained,
 single-precision reference implementation of the same published equations. That
@@ -3085,6 +3108,21 @@ between those points. What they found is in
   a jump, or changes its size, does not pass unseen
   (<code>tests/flow/test_pattern_jumps.py</code>).</li>
 </ul>
+<h2 id="measured-wells">Measured wells<a class="headerlink" href="#measured-wells" title="Permanent link">&para;</a></h2>
+<p>The checks above show that rodlift computes each method as it was published. How close a
+method comes to real wells is another question, which a repository of its own answers:
+<a href="https://github.com/andrefellipe/rodlift-well-study">rodlift-well-study</a> runs the 25 pressure-gradient methods on the measured wells
+of two papers, Aziz, Govier &amp; Fogarasi (1972, 48 wells) and Chierici, Ciucci &amp; Sclocchi
+(1974, 31 cases), with rodlift installed as a user installs it. It holds the wells as
+transcribed from the papers, with their sources and how they were checked, the
+assumptions that the papers leave open and their variations, and the results of every
+traverse, which its CI computes again. Anyone can run it:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/andrefellipe/rodlift-well-study
+<span class="nb">cd</span><span class="w"> </span>rodlift-well-study
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>study<span class="w"> </span>check
+</code></pre></div>
+<p>What it found for the methods for wells is under <em>The default method for wells</em> in
+<a href="../scope/#multiphase-flow-and-traverses">Scope and limitations</a>.</p>
 
 
 

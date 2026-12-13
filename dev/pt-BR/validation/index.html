@@ -2633,6 +2633,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#pocos-medidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Poços medidos
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2857,6 +2868,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#pocos-medidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Poços medidos
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2878,7 +2900,8 @@
 
 
 <h1 id="validacao">Validação<a class="headerlink" href="#validacao" title="Permanent link">&para;</a></h1>
-<p>O rodlift é validado de quatro formas complementares.</p>
+<p>O rodlift é validado de cinco formas complementares, e os seus métodos são
+comparados com poços medidos.</p>
 <h2 id="dados-de-referencia">Dados de referência<a class="headerlink" href="#dados-de-referencia" title="Permanent link">&para;</a></h2>
 <p>Cada correlação é comparada com dados de referência gerados por uma implementação
 mantida à parte, em precisão simples, das mesmas equações publicadas. Essa implementação
@@ -3090,6 +3113,22 @@ e para o que há entre esses pontos. O que eles encontraram está em
   desloque um salto, ou mude o seu tamanho, não passa despercebida
   (<code>tests/flow/test_pattern_jumps.py</code>).</li>
 </ul>
+<h2 id="pocos-medidos">Poços medidos<a class="headerlink" href="#pocos-medidos" title="Permanent link">&para;</a></h2>
+<p>As conferências acima mostram que o rodlift calcula cada método como ele foi publicado.
+Quão perto um método chega de poços reais é outra pergunta, que um repositório próprio
+responde: o <a href="https://github.com/andrefellipe/rodlift-well-study">rodlift-well-study</a> (em inglês) roda os 25 métodos de gradiente de
+pressão nos poços medidos de dois artigos, Aziz, Govier &amp; Fogarasi (1972, 48 poços) e
+Chierici, Ciucci &amp; Sclocchi (1974, 31 casos), com o rodlift instalado como um usuário o
+instala. Ele guarda os poços como transcritos dos artigos, com as suas fontes e como
+foram conferidos, as hipóteses que os artigos deixam em aberto e as suas variações, e os
+resultados de cada perfil de pressão, que a sua CI calcula de novo. Qualquer pessoa pode
+rodá-lo:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/andrefellipe/rodlift-well-study
+<span class="nb">cd</span><span class="w"> </span>rodlift-well-study
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>study<span class="w"> </span>check
+</code></pre></div>
+<p>O que ele encontrou para os métodos para poços está em <em>O método padrão para poços</em>, em
+<a href="../scope/#escoamento-multifasico-e-perfis-de-pressao">Escopo e limitações</a>.</p>
 
 
 
