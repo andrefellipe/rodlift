@@ -22,7 +22,7 @@ bibliography: paper.bib
 
 rodlift is a Python library of the published methods with which a rod-pumped oil well is
 designed and analysed. Sucker-rod pumping is the oldest way of lifting oil from a well and
-the one with the most installations [@takacs2015, pp. 3 and 9]. The library covers the
+the one with the most installations [@takacs2015, pp. 3, 9]. The library covers the
 chain from the reservoir to the surface: black-oil fluid properties; 25 pressure-gradient
 correlations for multiphase flow in pipes; pressure and temperature traverses of wells
 and pipelines; inflow curves and the operating point of a flowing or a rod-pumped well;

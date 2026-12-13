@@ -2,8 +2,9 @@
 
 The workflow *Paper* builds its PDF with the journal's action, which builds a paper that
 cites a key missing from its bibliography and only warns. These tests hold what the build
-does not: every citation has its entry and every entry is cited, the front matter has
-what the journal asks for, and the sections are the journal's, in its order.
+does not: every citation has its entry and every entry is cited, every entry has a year,
+the front matter has what the journal asks for, and the sections are the journal's, in
+its order.
 """
 
 from __future__ import annotations
@@ -30,6 +31,14 @@ def test_every_citation_has_its_entry_and_every_entry_is_cited() -> None:
     # A key follows "@" where a word cannot end: "[@key", "; @key" or "@key" in a sentence.
     cited = set(re.findall(r"(?<![\w.])@([A-Za-z][\w:-]*[A-Za-z0-9])", BODY))
     assert cited == set(entries)
+
+
+def test_every_entry_has_a_year() -> None:
+    """Without one, the journal's style prints "n.d." in the text."""
+    entries = re.split(r"^@", BIB, flags=re.MULTILINE)[1:]
+    assert entries
+    for entry in entries:
+        assert re.search(r"^\s+year\s*=\s*\{\d{4}\},?$", entry, flags=re.MULTILINE), entry
 
 
 def test_the_front_matter_has_what_the_journal_asks_for() -> None:
