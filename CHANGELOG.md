@@ -43,6 +43,22 @@ All notable changes to this project are documented here. The format follows
   3,710 interruptions of a long traverse. A collector now counts only while the function
   that started it is running, and what an interrupted call left behind is dropped by
   the next report.
+- **`diagnose` reports a surface card that is not one whole cycle** (#276). It asks for
+  a card over exactly one pumping cycle and did not check it. Both of its methods take
+  the card as periodic, so a card that was cut before the end of the cycle, or that
+  holds a cycle and a part of the next, was diagnosed with the jump from its last point
+  to its first read as motion: with the last 2 % of the cycle missing, the pump load of
+  a simulated well was wrong by 3 % of the fluid load (root mean square) and by 16 % at
+  its worst point; with the last 10 % missing, by 16 % and 79 %. A `SimulationWarning`
+  now reports a card whose last point does not lead back to its first, when 1 % of a
+  cycle or more is missing or repeated between them, and a card in which the polished
+  rod rises and falls more than once. `estimate_damping` reports it once. The check
+  reads the position alone, and a jump has to stand out from the noise of the position
+  to be reported. The first point repeated at the end is 0.5 % of the cycle in a card
+  of 200 points, under what is reported, and 2 % in a card of 50 points. A card of
+  fewer than 24 points is not checked. The docstring of `diagnose` says what the check
+  does not see, what it can take for a jump, and what the number of points of a card
+  costs. No number of a card that was diagnosed before changes.
 
 ### Documentation
 

@@ -60,6 +60,7 @@ rodlift warns instead of failing silently. All warnings derive from
   temperature or a gravity that is not positive with `InvalidInputError`.
 - `SimulationWarning` — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's `status`.
+  `diagnose` issues it for a surface card that is not one whole cycle.
 - `RodliftWarning` itself — a traverse stopped early (see the result's `status`), or
   some other input or result is unusual.
 
@@ -296,6 +297,12 @@ displacement.
     (`position_harmonics`), which hold the motion of a beam pumping unit completely,
     and all of the load, whose noise is not amplified. Raise the number for a motion
     with sharp reversals, such as that of a long-stroke unit.
+
+    The card has to be exactly one cycle, and the point that follows its last one is its
+    first. `diagnose` takes it as periodic: a card that was cut 2 % before the end of the
+    cycle gave a pump load that was wrong by 16 % of the fluid load at its worst point.
+    A `SimulationWarning` reports a card whose last point does not lead back to its
+    first, by 1 % of a cycle or more, and one that holds more than one cycle.
 
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.

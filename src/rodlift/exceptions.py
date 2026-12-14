@@ -35,10 +35,11 @@ class ConvergenceWarning(RodliftWarning):
 
 
 class SimulationWarning(RodliftWarning):
-    """A rod-pump simulation ran but its result needs attention.
+    """A rod-pump simulation or diagnosis ran but its result needs attention.
 
-    For example the plunger reaches the standing valve, the pump does not pump, or the
-    polished-rod load becomes negative. The message says which.
+    For example the plunger reaches the standing valve, the pump does not pump, the
+    polished-rod load becomes negative, or the surface card given to
+    :func:`~rodlift.rodpump.diagnose` is not one whole cycle. The message says which.
     """
 
 

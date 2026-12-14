@@ -774,7 +774,12 @@ mostra, método por método, como cada um foi conferido.
   ciclo e a coluna de hastes tem um único material; a conversão de uma carta de carga
   versus posição em uma série temporal fica a cargo do usuário. Por padrão, apenas os 20
   primeiros harmônicos da posição medida são usados, para que o ruído dela não chegue à
-  carta de fundo; a carga é usada como medida.
+  carta de fundo; a carga é usada como medida. A carta é tratada como periódica.
+  `diagnose` relata a que não é um ciclo inteiro: mais de um ciclo, ou um último ponto
+  que não leva de volta ao primeiro, por 1 % de um ciclo ou mais. Ela lê apenas a
+  posição, e um salto precisa se destacar do ruído da posição e das reversões do
+  movimento para ser relatado. Não se verifica se os pontos estão igualmente espaçados
+  no tempo, e uma carta de menos de 24 pontos não tem o seu ciclo verificado.
 - **Escorregamento no pistão** (`plunger_slippage`, `plunger_clearance`): é um cálculo
   à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
   laminar em folgas; `simulate` não o subtrai da vazão entregue.
@@ -946,7 +951,8 @@ mostra, método por método, como cada um foi conferido.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem
-  `SimulationWarning`. As funções de uma correlação em `rodlift.pvt` verificam o
+  `SimulationWarning`, e também o diagnóstico de uma carta de superfície que não é um
+  ciclo inteiro. As funções de uma correlação em `rodlift.pvt` verificam o
   estado como o modelo de fluido: uma pressão fora de 5 kPa a 1 GPa ou uma temperatura
   fora de 200 a 700 K é relatada, e uma pressão, uma temperatura ou uma densidade do
   óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se conhece, é

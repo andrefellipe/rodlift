@@ -748,7 +748,12 @@ each one has been checked.
   constant over the cycle and the rod string has one material; converting a
   load-versus-position card to a time series is left to the user. Only the first 20
   harmonics of the measured position are used by default, to keep its noise out of
-  the pump card; the load is used as measured.
+  the pump card; the load is used as measured. The card is taken as periodic.
+  `diagnose` reports one that is not a whole cycle: more than one cycle, or a last
+  point that does not lead back to the first, by 1 % of a cycle or more. It reads the
+  position alone, and a jump has to stand out from the noise of the position and from
+  the reversals of the motion to be reported. Whether the points are equally spaced in
+  time is not checked, and a card of fewer than 24 points is not checked for its cycle.
 - **Plunger slippage** (`plunger_slippage`, `plunger_clearance`) is a separate
   calculation from the empirical equations of Patterson et al. or laminar gap-flow
   theory; `simulate` does not subtract it from the delivered rate.
@@ -904,7 +909,8 @@ each one has been checked.
   distinct category and message once.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
-  `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
+  `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`,
+  and so does the diagnosis of a surface card that is not one whole cycle.
   The functions of one correlation in `rodlift.pvt` check their state as the fluid
   model does: a pressure outside 5 kPa to 1 GPa or a temperature outside 200 to 700 K
   is reported, and a pressure, a temperature or an oil or gas gravity that is not

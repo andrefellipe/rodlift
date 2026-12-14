@@ -62,7 +62,8 @@ O rodlift avisa, em vez de falhar em silêncio. Todos os avisos derivam de
   positiva.
 - `SimulationWarning` — o resultado de uma simulação de bombeio requer atenção (por
   exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
-  campo `status` do resultado.
+  campo `status` do resultado. `diagnose` emite esse aviso para uma carta de superfície
+  que não é um ciclo inteiro.
 - o próprio `RodliftWarning` — um perfil de pressão parou antes do fim (veja o campo
   `status` do resultado), ou alguma outra entrada ou resultado é incomum.
 
@@ -300,6 +301,12 @@ deslocamento.
     bombeio de viga, e a carga completa, cujo ruído não é amplificado. Aumente esse
     número para um movimento com reversões bruscas, como o de uma unidade de curso
     longo.
+
+    A carta tem de ser exatamente um ciclo, e o ponto que vem depois do último é o
+    primeiro. `diagnose` trata a carta como periódica: uma carta cortada 2 % antes do
+    fim do ciclo deu uma carga de fundo errada em 16 % da carga de fluido no seu pior
+    ponto. Um `SimulationWarning` relata a carta cujo último ponto não leva de volta ao
+    primeiro, por 1 % de um ciclo ou mais, e a que contém mais de um ciclo.
 
 Por padrão, a simulação continua até que a carta se repita de um ciclo para o outro; um
 `ConvergenceWarning` informa quando isso não aconteceu.
