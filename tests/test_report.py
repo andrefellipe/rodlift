@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import gc
 import subprocess
 import sys
 import threading
@@ -192,6 +193,11 @@ def _run(function: Callable[[], object], *, interrupt_at: int | None = None) -> 
     function that it calls counts, those of rodlift included: a trace function is told of
     each bytecode, and an exception that it raises is raised in the code that it traces,
     as one of a signal handler is.
+
+    The garbage collector is off meanwhile. A collection runs the functions of
+    ``gc.callbacks`` (Hypothesis has one there) between two bytecodes of ``function``:
+    theirs would be counted with its own, and an interruption raised in one of them is
+    lost, since Python does not pass on what such a function raises.
     """
     count = 0
 
@@ -206,6 +212,8 @@ def _run(function: Callable[[], object], *, interrupt_at: int | None = None) -> 
         return trace
 
     before = sys.gettrace()
+    collecting = gc.isenabled()
+    gc.disable()
     sys.settrace(trace)
     try:
         function()
@@ -213,6 +221,8 @@ def _run(function: Callable[[], object], *, interrupt_at: int | None = None) -> 
         return True, count
     finally:
         sys.settrace(before)
+        if collecting:
+            gc.enable()
     return False, count
 
 
@@ -248,6 +258,48 @@ def test_an_interruption_at_any_bytecode_leaves_no_collector() -> None:
             report("after the interruption", RodliftWarning)
         assert _report._collector.get() is None, step
     assert interrupted > 0.9 * bytecodes
+
+
+def test_no_garbage_is_collected_inside_the_function_that_is_traced() -> None:
+    """A collection there would run its callbacks among the bytecodes of the function.
+
+    Seen once on Linux with Python 3.12: the interruption was raised in the callback
+    that Hypothesis keeps in ``gc.callbacks``, where Python ignores it, and the test
+    above failed for an exception that nobody could catch. The function here makes more
+    lists than the collector waits for, with a callback that counts its collections.
+    """
+    collections = 0
+    seen: list[int] = []
+
+    def callback(phase: str, info: dict[str, int]) -> None:
+        nonlocal collections
+        collections += phase == "start"
+
+    def makes_garbage() -> None:
+        seen.append(collections)
+        lists: list[list[int]] = [[] for _ in range(1000)]
+        seen.append(collections + len(lists) - 1000)
+
+    collecting, thresholds = gc.isenabled(), gc.get_threshold()
+    gc.callbacks.append(callback)
+    gc.enable()
+    gc.set_threshold(10, *thresholds[1:])
+    try:
+        makes_garbage()
+        assert seen[1] > seen[0]  # collected where nothing prevents it
+        assert _run(makes_garbage)[1] == _run(makes_garbage)[1]  # its bytecodes alone
+        assert seen[3] == seen[2]
+        assert seen[5] == seen[4]
+        assert _run(makes_garbage, interrupt_at=40) == (True, 40)
+        assert gc.isenabled()  # on again, also after an interruption
+        gc.disable()  # and a collector that was off stays off
+        _run(makes_garbage)
+        assert not gc.isenabled()
+    finally:
+        gc.set_threshold(*thresholds)
+        gc.callbacks.remove(callback)
+        if collecting:
+            gc.enable()
 
 
 def test_collect_is_the_manager_of_a_with_statement() -> None:
