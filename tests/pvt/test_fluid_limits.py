@@ -8,6 +8,7 @@ of its viscosity correlation, and the gas-oil surface tension at high pressure.
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from typing import Any
 
@@ -23,7 +24,7 @@ from rodlift.exceptions import (
     InvalidInputError,
     UnitsWarning,
 )
-from rodlift.pvt import BlackOil, Correlations, gas, liquid, oil, water
+from rodlift.pvt import BlackOil, Correlations, PVTTable, gas, liquid, oil, water
 from rodlift.pvt.black_oil import AIR_DENSITY_STANDARD, WATER_DENSITY_STANDARD
 
 GASSY = BlackOil(api=30.0, gas_sg=0.75, gor=90.0, water_cut=0.2)
@@ -544,6 +545,101 @@ def test_a_fluid_reports_its_brine_once_when_it_is_created() -> None:
         heavy.properties(1e7, 350.0)
         heavy.properties(np.array([1e7, 2e7]), np.array([350.0, 360.0]))
         BlackOil(water_sg=1.25, **{**kw, "water_cut": 0.0})  # no water, nothing to say
+
+
+# A fluid that has something to say of its brine, of its gas, of its pour point (in °C) and
+# of its PVT table, in that order.
+TALKATIVE: dict[str, Any] = {
+    "api": 30.0,
+    "gas_sg": 0.5,
+    "gor": 90.0,
+    "water_cut": 0.5,
+    "water_sg": 1.25,
+    "pour_point": 20.0,
+    "correlations": Correlations(dead_oil_viscosity="egbogah_ng_pour_point"),
+    "pvt_table": PVTTable(pressure=(1e6, 10e6), rs=(10.0, 60.0), bo=(1.05, 1.2), bubble_point=10e6),
+}
+
+
+def _said(**kw: Any) -> tuple[list[str], InvalidInputError | None]:
+    """What the constructor of a fluid reports, and the error that it raises."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        try:
+            BlackOil(**kw)
+        except InvalidInputError as error:
+            return [str(w.message) for w in record], error
+    return [str(w.message) for w in record], None
+
+
+def test_a_fluid_that_is_created_reports_everything_in_order() -> None:
+    said, error = _said(**TALKATIVE)
+    assert error is None
+    starts = (
+        "the brine viscosity is extrapolated",
+        "the dissolved solids found from water_sg are extrapolated",
+        "the hydrocarbon part of the gas has a specific gravity of 0.5,",
+        "pour_point = 20 K is outside",
+        "the PVT table gives Rs = 60 ",
+    )
+    assert len(said) == len(starts)
+    for message, start in zip(said, starts, strict=True):
+        assert message.startswith(start)
+
+
+PLAIN_METHOD: dict[str, Any] = {"correlations": Correlations()}  # takes no pour point
+
+
+@pytest.mark.parametrize(
+    ("changed", "refusal"),
+    [
+        ({"gor": -1.0}, "gor must be non-negative"),
+        (PLAIN_METHOD, "pour_point is not used by"),
+        ({"pour_point": None}, "the dead-oil viscosity method .* needs pour_point"),
+        ({"pour_point": 0.0}, "pour_point must be"),
+        ({"viscosity_reference": ((350.0, 0.01),)}, "viscosity_reference is not used by"),
+        ({"viscosity_reference_kinematic": True}, "there is no viscosity_reference"),
+        ({"y_co2": 0.4}, "alone weigh as much as the gas or more"),
+        ({**PLAIN_METHOD, "water_cut": 0.0}, "pour_point is not used by"),
+    ],
+)
+def test_a_fluid_that_is_refused_reports_nothing(changed: dict[str, Any], refusal: str) -> None:
+    """It warned of the brine and of the gas, and then raised (#397)."""
+    said, error = _said(**{**TALKATIVE, **changed})
+    assert said == []
+    assert re.search(refusal, str(error))
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    changed=st.fixed_dictionaries(
+        {},
+        optional={
+            "api": st.sampled_from([30.0, 0.0]),
+            "gas_sg": st.sampled_from([0.5, 0.7, -1.0]),
+            "gor": st.sampled_from([0.0, 60.0, 90.0, -1.0, math.inf]),
+            "water_cut": st.sampled_from([0.0, 0.5, 1.0, 1.1, math.nan]),
+            "water_sg": st.sampled_from([1.07, 1.19, 1.25, 0.9]),
+            "y_co2": st.sampled_from([0.0, 0.1, 0.4, 1.0]),
+            "pour_point": st.sampled_from([None, 20.0, 280.0, 0.0, math.nan]),
+            "correlations": st.sampled_from(
+                [
+                    Correlations(),
+                    Correlations(dead_oil_viscosity="astm_d341"),
+                    Correlations(dead_oil_viscosity="singh"),
+                ]
+            ),
+            "viscosity_reference": st.sampled_from(
+                [None, ((320.0, 0.02),), ((320.0, 0.02), (350.0, 0.01)), ((320.0, -1.0),)]
+            ),
+            "viscosity_reference_kinematic": st.booleans(),
+            "pvt_table": st.just(None),
+        },
+    )
+)
+def test_a_fluid_is_refused_or_reported_and_never_both(changed: dict[str, Any]) -> None:
+    said, error = _said(**{**TALKATIVE, **changed})
+    assert error is None or said == []
 
 
 @settings(max_examples=100, deadline=None)

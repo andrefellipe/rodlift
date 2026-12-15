@@ -40,7 +40,7 @@ A decision can be reopened with new evidence: a source, a worked example, a meas
 
 ## Changes of the public API and of results
 
-The rules are in [Stability of the API](https://rodlift.andrefellipelabs.com/scope/#stability-of-the-api):
+The rules are in [Stability of the API](https://rodlift.andrefellipelabs.com/latest/scope/#stability-of-the-api):
 deprecation before removal, semantic versioning from 1.0 on, and results that change
 only to fix a defect, listed under *Fixed*.
 

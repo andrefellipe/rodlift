@@ -74,9 +74,9 @@ All notable changes to this project are documented here. The format follows
   numbers, except where a segment ran out of iterations.
 - **A traverse evaluates no pressure above 1 GPa, and a liquid rate in other units is
   named** (#301). A traverse against the flow put no limit on the pressures that it
-  tried: the one of *Getting started* with its rate given in m³/d evaluated the fluid at
-  up to 2 × 10¹⁵ Pa and gave 39 warnings, of NumPy and of pressures that nobody had
-  given, and none named the rate. A valid search for an operating point could give 108
+  tried: the one that *Getting started* showed in 0.7, with its rate given in m³/d,
+  evaluated the fluid at up to 2 × 10¹⁵ Pa and gave 39 warnings, of NumPy and of
+  pressures that nobody had given, and none named the rate. A valid search for an operating point could give 108
   warnings of NumPy. The trials are now held at 1 GPa, or at a start pressure above it,
   and a traverse whose pressure would rise further stops with
   `out_of_correlation_domain`. A liquid rate that alone would flow at 100 m/s or more in
@@ -88,7 +88,6 @@ All notable changes to this project are documented here. The format follows
   about 3 GPa, and below the first row of a `PVTTable` so steep that its Bo,
   extrapolated, reaches zero. The other results move only where a trial of a traverse
   was above 1 GPa.
-
 - **The z-factor of a state does not depend on the other states of the array** (#334).
   `z_factor_dranchuk_abou_kassem` stepped every state of an array until the last of them
   had converged, so the last digits of one state changed with the others: in an array of
@@ -105,6 +104,21 @@ All notable changes to this project are documented here. The format follows
   digit of the water viscosity and of Glasø's volume factor here and there, and of more
   properties on some machines. Results move by about 10⁻¹⁵, and by up to 10⁻¹¹ for
   arrays of oils with `singh`. A state alone takes about 1 % more time.
+- **The z-factor stays at the root that it has found** (#396). At the root the step of
+  the solver of `z_factor_dranchuk_abou_kassem` is zero. It was taken for a step out of
+  the bracket, and the solver bisected away and came back in up to thirty more. It came
+  back to within its tolerance, which is absolute, and so less close at a low pressure:
+  z was off by up to 5 × 10⁻¹¹ from a pseudo-reduced pressure of 0.2 up, and by up to
+  6 × 10⁻⁸ at one of 10⁻⁴. It is now the root to the last digits, and the properties of
+  200 states in an array take about 40 % less time. The other results move in their last
+  digits. A traverse through a change of flow pattern can move by up to 10⁻⁴ of its end
+  pressure, as it does when its start pressure changes in the last digits.
+- **`BlackOil` refuses before it reports** (#397). A fluid with an impossible argument,
+  such as a negative `gor`, could first warn of the range of its brine or of its gas and
+  then raise `InvalidInputError`: the caller heard of a fluid that was not created, and a
+  program that turns warnings into errors got the warning. Every argument is now checked
+  before anything is reported. What a fluid reports when it is created, and the order, are
+  the same.
 
 ### Documentation
 
@@ -115,6 +129,18 @@ All notable changes to this project are documented here. The format follows
   `aziz_govier_fogarasi`, and the difference of that row reaches a result only where one
   of the two methods of Hagedorn & Brown is named. The row now says so, with a link to
   *The default method for wells*.
+- **Getting started follows one well from its fluid to a checked rod pump** (#374). The
+  page was a list of separate examples, with four fluids and three wells. It is now one
+  workflow on one well: the fluid, the inflow curve fitted to a well test, the operating
+  point of the flowing well and its pressure traverse with four correlations, the same
+  well years later, when `operating_point` returns `"no_flow"` and the page says what a
+  `status` is, the rod pump that balances with the reservoir, the gearbox torque with the
+  checks of the unit and of the rods, and the pump card diagnosed from the surface card.
+  The section on the rod-pump simulation (the gas in the pump, the spacing of the valves,
+  the slippage, the motion of the polished rod, the grid and the design checks) is now a
+  guide of its own, *Simulating a rod pump*, with its well and its numbers unchanged.
+  Both pages have their Portuguese versions, and the tests compare every number that a
+  comment quotes.
 - **The accuracy of the default grid of `simulate` is stated for the wells in which it
   holds** (#282). The documentation said that the peak and the minimum polished-rod loads
   are typically within a few tenths of a percent of those of a much finer grid, with up
@@ -123,6 +149,13 @@ All notable changes to this project are documented here. The format follows
   peak load, and by several percent of a small minimum load. The page on the theory of
   the rod pump now has a table of the errors of 2,237 random wells, and the docstring of
   `default_points_per_cycle` gives its figures. The grid and the results are the same.
+- **A rod pump in the quick start of the README** (#311). The README, which is also the
+  description of the project on PyPI, showed fluid properties alone. Its quick start gains
+  a rod-pump simulation, with its cards, its peak polished-rod load and its liquid rate,
+  and a sentence on the rest of the workflow with a link to *Getting started*. Six links
+  to the documentation in `README.md`, `SUPPORT.md` and `GOVERNANCE.md` had no version in
+  their address, and reached a page only through a script of the "Page not found" page.
+  They now go to `/latest/`, and a test holds every such link to a version.
 
 ## [1.0.0] - 2026-12-13
 

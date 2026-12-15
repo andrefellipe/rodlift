@@ -50,6 +50,7 @@ plugins:
             Home: Início
             Why rodlift: Por que o rodlift
             Getting started: Primeiros passos
+            Simulating a rod pump: Simulação de bombeio mecânico
             Designing a rod-pumped well: Projeto de um poço com bombeio mecânico
             Units: Unidades
             Scope and limitations: Escopo e limitações
@@ -122,6 +123,7 @@ nav:
   - Home: index.md
   - Why rodlift: why.md
   - Getting started: getting-started.md
+  - Simulating a rod pump: rod-pump-simulation.md
   - Designing a rod-pumped well: well-design.md
   - Units: units.md
   - Scope and limitations: scope.md

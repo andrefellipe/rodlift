@@ -129,8 +129,8 @@ def test_equal_segments_that_hold_a_jump_are_judged_by_the_error_that_it_can_cau
 def test_an_equal_segment_out_of_iterations_is_not_converged_without_a_jump() -> None:
     """A segment that runs out of iterations away from any jump is not judged as one.
 
-    The 2,000 m well of *Getting started* in ten segments of 200 m, solved in three
-    iterations: the first segment needs a fourth.
+    A 2,000 m well of 62 mm in ten segments of 200 m, solved in three iterations: the
+    first segment needs a fourth.
     """
     well = Pipe.vertical_well(depth=2000.0, diameter=0.062)
     oil = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)

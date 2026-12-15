@@ -13,8 +13,8 @@ best-effort basis: there is no guaranteed time for an answer and no paid support
 | A security problem | A private report, as [SECURITY.md](SECURITY.md) says. Not a public issue |
 | Behaviour that breaks the code of conduct | The e-mail address in the [code of conduct](CODE_OF_CONDUCT.md). Not a public issue |
 
-Before you ask, look at [Scope and limitations](https://rodlift.andrefellipelabs.com/scope/)
-and at [Verification status](https://rodlift.andrefellipelabs.com/verification/): many
+Before you ask, look at [Scope and limitations](https://rodlift.andrefellipelabs.com/latest/scope/)
+and at [Verification status](https://rodlift.andrefellipelabs.com/latest/verification/): many
 questions on a number are answered by what a model leaves out or by the range of a
 correlation.
 
@@ -33,7 +33,7 @@ correlation.
 - A report with an example that runs is looked at first.
 - A defect in a result is fixed in the next release, and the change is listed under
   *Fixed* in the [changelog](CHANGELOG.md). Fixes are made on the latest release only
-  ([supported versions](https://rodlift.andrefellipelabs.com/scope/#supported-versions)).
+  ([supported versions](https://rodlift.andrefellipelabs.com/latest/scope/#supported-versions)).
 - A request for a method is weighed against the
   [roadmap](https://github.com/andrefellipe/rodlift/issues/119) and against
   [what belongs in rodlift](CONTRIBUTING.md#what-belongs-in-rodlift). A method with a
@@ -41,4 +41,4 @@ correlation.
   and a pull request is welcome.
 - rodlift is distributed without warranty. An engineering decision made with its results
   is the responsibility of the engineer who makes it
-  ([use of results](https://rodlift.andrefellipelabs.com/scope/#use-of-results)).
+  ([use of results](https://rodlift.andrefellipelabs.com/latest/scope/#use-of-results)).

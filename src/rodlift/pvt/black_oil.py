@@ -554,18 +554,26 @@ class BlackOil:
         if not 0.0 <= self.water_cut <= 1.0:
             msg = "water_cut must be in [0, 1]"
             raise InvalidInputError(msg)
+        if self.gor < 0.0:
+            msg = "gor must be non-negative"
+            raise InvalidInputError(msg)
+        sg_hc = None
+        if self._produces_gas:
+            composition = (as_array(x) for x in (self.gas_sg, *impurities))
+            sg_hc = as_array(_gas._hydrocarbon_sg(*composition))
+            _gas._require_hydrocarbon_sg(sg_hc)
+        self._check_viscosity_data()
+
+        # Every refusal is above and every report below: the caller hears nothing of a
+        # fluid that is not created.
         if self.water_cut > 0.0:  # a fluid without water says nothing of its range
             salt_pct = _water._salt_percent(self.water_sg)
             for limit in (_water._SOLIDS_VISCOSITY_CHART, _water._SOLIDS_DENSITY_CHART):
                 _water._report_solids(self.water_sg, salt_pct, limit)
-        if self.gor < 0.0:
-            msg = "gor must be non-negative"
-            raise InvalidInputError(msg)
-        if self._produces_gas:
-            composition = (as_array(x) for x in (self.gas_sg, *impurities))
-            sg_hc = as_array(_gas._hydrocarbon_sg(*composition))
-            _gas._check_hydrocarbon_sg(sg_hc)
-        self._check_viscosity_data()
+        if sg_hc is not None:
+            _gas._report_hydrocarbon_sg(sg_hc)
+        if self.pour_point is not None:
+            check_temperature("pour_point", self.pour_point)
         if self.pvt_table is not None:
             tab = self.pvt_table
             rs_b = float(interp1(tab.bubble_point, tab.pressure, tab.rs))
@@ -626,7 +634,6 @@ class BlackOil:
             raise InvalidInputError(msg)
         if self.pour_point is not None:
             number_field(self, "pour_point", positive=True)
-            check_temperature("pour_point", self.pour_point)
 
     @property
     def oil_sg(self) -> float:

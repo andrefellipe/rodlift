@@ -36,7 +36,7 @@ WELL = Pipe.vertical_well(depth=2000.0, diameter=0.062)
 def _run(
     pipe: Pipe = WELL, fluid: BlackOil = OIL, **kw: Any
 ) -> tuple[TraverseResult, list[Diagnostic]]:
-    """The traverse of Getting started, and every warning that it gave."""
+    """The traverse that Getting started showed in 0.7, and every warning that it gave."""
     args: dict[str, Any] = {
         "liquid_rate": 300.0 / DAY,
         "pressure": 1.5e6,

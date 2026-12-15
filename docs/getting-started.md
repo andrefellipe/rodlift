@@ -1,49 +1,339 @@
 # Getting started
 
+This page follows one well from its fluid and its well test to a rod pump whose loads are
+checked and whose card is diagnosed. Each block runs as it is written, after the blocks
+above it. The numbers in the comments are checked by the test suite, and the figures are
+drawn from the variables of the examples when the documentation is built.
+
 ## Installation
 
 ```bash
 pip install rodlift
 ```
 
-## A black-oil fluid
+rodlift needs Python 3.11 or later, and NumPy is its only dependency.
+
+## The well
+
+A vertical well with its perforations at 1,500 m and a tubing of 2⅞ in. It produces a
+30 °API oil with 60 m³ of gas for each m³ of oil and, at first, 10 % of water, from a
+reservoir at 70 °C into a flowline at 0.5 MPa. Public functions take and return SI units,
+and [`rodlift.units`](units.md) converts the others:
 
 ```python
 from rodlift import units
-from rodlift.pvt import BlackOil, Correlations
 
-fluid = BlackOil(
-    api=30.0,
-    gas_sg=0.75,
-    gor=units.scf_per_stb_to_m3_per_m3(500),  # m³/m³
-    water_cut=0.3,
-    correlations=Correlations(solution_gor="vazquez_beggs", oil_fvf="vazquez_beggs"),
-)
-
-props = fluid.properties(pressure=10e6, temperature=units.degf_to_k(180))
-props.bubble_point   # Pa
-props.bo             # m³/m³
-props.oil_viscosity  # Pa·s
+IN = units.INCH                # one inch, in metres
+DAY = units.M3_PER_DAY         # one m³/d, in m³/s
+DEPTH = 1500.0                 # m, to the perforations
+RESERVOIR_TEMPERATURE = units.degc_to_k(70.0)  # K
+SURFACE_TEMPERATURE = units.degc_to_k(25.0)    # K
+WELLHEAD_PRESSURE = 0.5e6      # Pa, absolute
 ```
 
-`properties` broadcasts over arrays, so a whole pressure/temperature profile is a
-single call:
+## 1. The fluid
+
+A `BlackOil` holds what is known of the fluid at the surface, and gives its properties at
+any pressure and temperature:
+
+```python
+from rodlift.pvt import BlackOil
+
+fluid = BlackOil(api=30.0, gas_sg=0.7, gor=60.0, water_cut=0.10)  # GOR in m³/m³
+
+state = fluid.properties(pressure=15.0e6, temperature=RESERVOIR_TEMPERATURE)
+state.bubble_point / 1e6     # MPa (about 12.2)
+state.bo                     # oil volume factor, m³/m³ (about 1.18)
+state.oil_viscosity * 1e3    # mPa·s (about 1.33)
+```
+
+`properties` broadcasts over arrays, so the fluid along a whole well is a single call:
 
 ```python
 import numpy as np
 
-p = np.linspace(1e6, 30e6, 100)
-t = np.linspace(320.0, 370.0, 100)
-profile = fluid.properties(p, t)
+pressure = np.linspace(WELLHEAD_PRESSURE, 9.5e6, 50)
+temperature = np.linspace(SURFACE_TEMPERATURE, RESERVOIR_TEMPERATURE, 50)
+along_the_well = fluid.properties(pressure, temperature)
+along_the_well.rs[0], along_the_well.rs[-1]   # dissolved gas, m³/m³, at the two ends
 ```
 
-## Individual correlations
+Each property comes from a published correlation. `Correlations` chooses among them for a
+fluid, and each one is also a function of its own:
 
 ```python
-from rodlift.pvt import gas, oil
+from rodlift.pvt import Correlations, gas, oil
 
+other = BlackOil(
+    api=30.0, gas_sg=0.7, gor=60.0,
+    correlations=Correlations(solution_gor="vazquez_beggs", oil_fvf="vazquez_beggs"),
+)
 rs = oil.solution_gor(8e6, 350.0, api=35, gas_sg=0.8, method="glaso")  # m³/m³
 z = gas.z_factor(15e6, 360.0, gas_sg=0.7, y_co2=0.05)
+```
+
+## 2. What the reservoir delivers
+
+An inflow performance relationship gives the rate that the reservoir delivers at a flowing
+bottomhole pressure. The reservoir is at 15 MPa, and a test gave 58 m³/d at 9 MPa. Brown's
+composite curve for oil and water is fitted to it: a constant productivity index above
+the bubble point and, below it, Vogel's curve for the oil and the straight line for the
+water, weighted by the water cut:
+
+```python
+from rodlift.inflow import CompositeIPR
+
+inflow = CompositeIPR.from_test(
+    15.0e6, 58 * DAY,  # reservoir pressure (Pa), rate of the test (m³/s)
+    pressure=9.0e6,    # flowing pressure of the test (Pa)
+    bubble_point=fluid.bubble_point(RESERVOIR_TEMPERATURE), water_cut=0.10,
+)
+inflow.rate(12.0e6) / DAY   # m³/d at 12 MPa (about 30.8)
+inflow.max_rate / DAY       # m³/d at zero flowing pressure (about 99)
+```
+
+## 3. The flowing well
+
+The tubing needs a pressure at its bottom to carry each rate to the wellhead.
+`tubing_outflow` builds that curve from pressure traverses, and `operating_point` finds
+where it meets the inflow curve:
+
+```python
+from rodlift.nodal import operating_point, tubing_outflow
+from rodlift.traverse import Pipe
+
+well = Pipe.vertical_well(depth=DEPTH, diameter=2.441 * IN)
+outflow = tubing_outflow(
+    well, fluid, wellhead_pressure=WELLHEAD_PRESSURE,
+    bottomhole_temperature=RESERVOIR_TEMPERATURE, surface_temperature=SURFACE_TEMPERATURE,
+)
+r = operating_point(inflow, outflow)
+r.status            # "ok": the two curves meet at this rate
+r.rate / DAY        # m³/d (about 54.0)
+r.pressure / 1e6    # flowing bottomhole pressure, MPa (about 9.5)
+```
+
+<!-- figure: nodal -->
+
+The well flows at 54 m³/d. One point of the outflow curve is a pressure traverse: a march
+along the tubing, here from the wellhead down, with a pressure-gradient correlation. The
+correlations do not agree on the pressure at the bottom, and it is worth knowing by how
+much for the well at hand. The traverse at the rate of the operating point, with four of
+them:
+
+```python
+from rodlift.traverse import pressure_traverse
+
+methods = ("aziz_govier_fogarasi", "duns_ros", "beggs_brill", "hagedorn_brown_modified")
+profiles = {
+    method: pressure_traverse(
+        well, fluid, liquid_rate=r.rate, pressure=WELLHEAD_PRESSURE,
+        start="outlet",  # march down, against the flow
+        inlet_temperature=RESERVOIR_TEMPERATURE, outlet_temperature=SURFACE_TEMPERATURE,
+        method=method,
+    )
+    for method in methods
+}
+profiles["aziz_govier_fogarasi"].end_pressure / 1e6     # MPa, that of the operating point (about 9.5)
+profiles["duns_ros"].end_pressure / 1e6                 # MPa (about 9.0)
+profiles["beggs_brill"].end_pressure / 1e6              # MPa (about 8.1)
+profiles["hagedorn_brown_modified"].end_pressure / 1e6  # MPa (about 6.1)
+profiles["beggs_brill"].holdup                          # liquid holdup of each segment
+```
+
+<!-- figure: traverse -->
+
+This is a slow well with a low wellhead pressure, and there the methods are far apart.
+`tubing_outflow` and the rod-pump simulation take `aziz_govier_fogarasi` where no method
+is named: of ten methods, it was the closest to the measured pressures of the slow wells
+of two published sets. `pressure_traverse`, which also serves pipelines, takes
+`beggs_brill`. [Scope and limitations](scope.md) gives the comparison under *The default
+method for wells*, and its advice: where measured pressures exist, compare the methods
+with them.
+
+## 4. Years later
+
+The reservoir pressure has fallen to 9 MPa and the water cut has risen to 40 %. A new test
+gives 20 m³/d at 5 MPa. From here on, `fluid` and `inflow` are those of the well as it is
+now:
+
+```python
+import dataclasses
+
+fluid = dataclasses.replace(fluid, water_cut=0.40)
+inflow = CompositeIPR.from_test(
+    9.0e6, 20 * DAY, pressure=5.0e6,
+    bubble_point=fluid.bubble_point(RESERVOIR_TEMPERATURE), water_cut=0.40,
+)
+inflow.max_rate / DAY   # m³/d at zero flowing pressure (about 31)
+
+flowing = operating_point(
+    inflow,
+    tubing_outflow(
+        well, fluid, wellhead_pressure=WELLHEAD_PRESSURE,
+        bottomhole_temperature=RESERVOIR_TEMPERATURE, surface_temperature=SURFACE_TEMPERATURE,
+    ),
+)
+flowing.status   # "no_flow": at every rate the tubing needs more pressure than the reservoir gives
+flowing.ok       # False
+```
+
+The well no longer flows, and the result says so in its `status`. A result of rodlift
+that may not be an answer has one: `"ok"` for a result that is what was asked, and
+another word that says why it is not. For a flowing well the others are `"no_flow"`,
+`"inflow_above_outflow"`, `"outflow_undefined"` (the outflow curve could not be computed
+up to the crossing) and `"discontinuous"`; with the last three `rate` and `pressure` are
+NaN, and `last_rate` is where the search ended. `ok` is true for `"ok"` alone, and
+`raise_for_status()` raises a `StatusError` otherwise, for code that prefers an
+exception. [Results that did not succeed](scope.md#results-that-did-not-succeed) lists
+every status and what each result reports with it.
+
+## 5. A rod pump
+
+A pump at the perforations, a rod string of two sections, and a conventional pumping
+unit described by its API Spec 11E dimensions, at 8 strokes/min. A `RodPumpSystem` holds
+the five parts of the well:
+
+```python
+from rodlift.rodpump import Pump, PumpingUnit, RodPumpSystem, RodSection, RodString, Tubing
+
+system = RodPumpSystem(
+    rods=RodString(
+        (  # top section first
+            RodSection(length=600.0, diameter=0.875 * IN),
+            RodSection(length=900.0, diameter=0.75 * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    ),
+    tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+    pump=Pump(plunger_diameter=1.75 * IN, dead_space=0.5),
+    motion=PumpingUnit(
+        geometry="class_i",  # conventional; "class_iii" or "air_balanced"
+        a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN, i=96 * IN,
+        strokes_per_minute=8.0,
+    ),
+    fluid=fluid,
+)
+system.motion.stroke_length   # polished-rod stroke, m (about 2.24)
+```
+
+The lower the pump draws its intake pressure, the more the reservoir delivers and the
+less the pump takes in with each stroke. `rod_pump_operating_point` finds the intake
+pressure at which the pump's delivery, less the slippage past its plunger, equals the
+inflow. It runs the wave-equation simulation at each trial pressure, and returns the one
+at the operating point (the pump is set at the perforations unless `pressure_below_pump`
+is given):
+
+```python
+from rodlift.nodal import rod_pump_operating_point
+
+op = rod_pump_operating_point(
+    inflow, system,
+    wellhead_pressure=WELLHEAD_PRESSURE,
+    pump_temperature=RESERVOIR_TEMPERATURE, surface_temperature=SURFACE_TEMPERATURE,
+    damping_viscosity=0.005,                               # Pa·s, for the rod-fluid damping
+    plunger_clearance=0.004 * IN, plunger_length=48 * IN,  # for the slippage
+)
+op.status                   # "ok": the pump's delivery and the inflow agree here
+op.rate / DAY               # m³/d (about 21.4)
+op.intake_pressure / 1e6    # MPa (about 4.6)
+
+result = op.pump            # the simulation at the operating point
+result.surface_position, result.surface_load   # surface card (m, N)
+result.pump_position, result.pump_load         # pump card (m, N)
+result.peak_polished_rod_load / 1e3            # kN (about 54)
+result.minimum_polished_rod_load / 1e3         # kN (about 29)
+result.pump_stroke                             # plunger stroke in the barrel, m (about 2.12)
+```
+
+<!-- figure: cards -->
+
+The well is back at 21 m³/d, 70 % of what the reservoir could deliver at most. Here too
+the `status` is to be checked: any other value means that the point returned is not a
+balance of the pump as it is and the reservoir (for example `"pumped_off"`,
+`"pump_tagging"`, `"not_pumping"` or `"flowing"`). The warnings of the simulation at the
+returned point are passed on.
+
+The pump card is not a rectangle, and the gas is why: at this intake pressure more than a
+third of the volume that the pump takes in is free gas, which has to be compressed before
+the travelling valve opens, well into the downstroke.
+
+```python
+from rodlift.rodpump import free_gas_fraction
+
+free_gas_fraction(fluid, pressure=op.intake_pressure, temperature=RESERVOIR_TEMPERATURE)  # (about 36 %)
+result.effective_pump_stroke / result.pump_stroke  # part of the stroke that takes in fluid (about 94 %)
+```
+
+`simulate` runs the same model at an intake pressure that is given.
+[Simulating a rod pump](rod-pump-simulation.md) goes through it: the gas in the pump, the
+spacing of the valves, the slippage, the motion of the polished rod and the grid.
+
+## 6. Can the unit and the rods carry it?
+
+The gearbox torque over the cycle, with the counterbalance that makes its two peaks
+equal, and the ratings in the API designation of the unit (C-228D-213-86: a gearbox of
+228,000 in·lbf, a structure of 21,300 lbf and a nominal stroke of 86 in):
+
+```python
+from rodlift.rodpump import (
+    CrankCounterbalance, check_pumping_unit, optimum_counterbalance, torque_analysis,
+)
+
+unit = system.motion
+moment = optimum_counterbalance(result, unit)  # N·m
+torque = torque_analysis(result, unit, CrankCounterbalance(max_moment=moment))
+unit_check = check_pumping_unit("C-228D-213-86", result, torque)
+unit_check.torque_loading_percent      # gearbox, % of its rating (about 70)
+unit_check.structure_loading_percent   # structure, % of its rating (about 57)
+unit_check.stroke_loading_percent      # stroke, % of the nominal 86 in (about 103)
+unit_check.speed_loading_percent       # % of the critical speed (about 44)
+unit_check.ok                          # True: the stroke may pass its nominal value by 5 %
+```
+
+<!-- figure: torque -->
+
+The figure shows `torque.net` with its two parts over one turn of the crank: the torque
+of the rod load (`torque.rod`) and that of the counterweights, which opposes it. The
+critical speed is the speed above which the rods could not follow the falling horsehead
+on the downstroke.
+
+The stresses of the rods go on the modified Goodman diagram, here with the API service
+factor for Grade D rods in salt water:
+
+```python
+from rodlift.rodpump import SERVICE_FACTORS, rod_string_loading
+
+rods_check = rod_string_loading(result, service_factor=SERVICE_FACTORS["D"]["salt_water"])
+rods_check.loading_percent[0]   # top section, % of the allowable stress (about 64)
+rods_check.loading_percent[1]   # bottom section, % (about 56)
+rods_check.in_compression       # (False, False): no section goes into effective compression
+rods_check.ok                   # True
+```
+
+The unit and the rods carry this design. [Designing a rod-pumped well](well-design.md)
+compares pump sizes and pumping speeds in the same way, to choose one.
+
+## 7. A measured card
+
+Once the well runs, a dynamometer measures the surface card. `diagnose` computes the pump
+card from it, through the same rod string. It takes the position and the load equally
+spaced in time over one cycle. Here the simulated card stands for the measured one, so
+the pump card that comes back can be compared with the one it was made from:
+
+```python
+from rodlift.rodpump import diagnose
+
+card = diagnose(
+    system.rods, result.surface_position, result.surface_load,
+    strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
+    wellhead_pressure=WELLHEAD_PRESSURE,
+)
+card.pump_stroke                # travel of the plunger, m (about 2.12)
+card.pump_load                  # load on the bottom rod over the cycle, N
+
+fluid_load = np.ptp(result.pump_load)                       # N
+np.abs(card.pump_load - result.pump_load).max() / fluid_load  # largest difference (about 1 %)
 ```
 
 ## Warnings
@@ -74,390 +364,13 @@ from rodlift.exceptions import RodliftWarning
 warnings.simplefilter("error", RodliftWarning)
 ```
 
-## A pressure traverse
-
-Flowing bottomhole pressure of a vertical well from its wellhead pressure:
-
-```python
-from rodlift import units
-from rodlift.pvt import BlackOil
-from rodlift.traverse import Pipe, pressure_traverse
-
-well = Pipe.vertical_well(depth=2000.0, diameter=0.062)  # m
-fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
-
-result = pressure_traverse(
-    well,
-    fluid,
-    liquid_rate=300 * units.M3_PER_DAY,  # 300 m³/d of stock-tank liquid, in m³/s
-    pressure=1.5e6,                      # wellhead pressure, Pa
-    start="outlet",                      # march down, against the flow
-    inlet_temperature=units.degc_to_k(80),
-    outlet_temperature=units.degc_to_k(30),
-    method="hagedorn_brown_modified",
-    temperature_model="shiu_beggs",
-)
-result.end_pressure   # flowing bottomhole pressure, Pa
-result.holdup         # liquid holdup per segment
-result.pressure       # Pa at the segment ends, from the inlet (bottom) to the outlet (wellhead)
-```
-
-The correlations do not agree on that pressure, and it is worth knowing by how much for
-the well at hand. The same traverse with four of them:
-
-```python
-methods = ("hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski_modified")
-profiles = {
-    method: pressure_traverse(
-        well, fluid, liquid_rate=300 / 86400, pressure=1.5e6, start="outlet",
-        inlet_temperature=units.degc_to_k(80), outlet_temperature=units.degc_to_k(30),
-        method=method, temperature_model="shiu_beggs",
-    )
-    for method in methods
-}
-[p.end_pressure for p in profiles.values()]   # Pa, one for each correlation
-```
-
-<!-- figure: traverse -->
-
-The figures of this page are drawn from the variables of its examples when the
-documentation is built: this one from `profiles`.
-
-## A sucker-rod pumping simulation
-
-Predictive surface and downhole dynamometer cards:
-
-```python
-from rodlift import units
-from rodlift.pvt import BlackOil
-from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
-
-IN = units.INCH  # one inch, in metres
-rods = RodString(
-    (  # top section first
-        RodSection(length=600.0, diameter=0.875 * IN),
-        RodSection(length=700.0, diameter=0.75 * IN),
-    ),
-    polished_rod_diameter=1.25 * IN,
-)
-tubing = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True)
-pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
-motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
-fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
-
-result = simulate(
-    rods, tubing, pump, motion, fluid,
-    intake_pressure=1.5e6,       # Pa
-    wellhead_pressure=1.0e6,     # Pa
-    pump_temperature=340.0,      # K
-    surface_temperature=300.0,   # K
-    damping_viscosity=0.01,        # Pa·s
-)
-result.surface_position, result.surface_load   # surface card (m, N)
-result.pump_position, result.pump_load         # downhole card (m, N)
-result.peak_polished_rod_load                  # N
-result.liquid_rate / units.M3_PER_DAY          # m³/d delivered (about 21.8)
-result.pump_stroke                             # plunger stroke in the barrel, m (about 2.3)
-result.effective_pump_stroke                   # the part of it that takes in fluid, m (about 2.1)
-result.min_valve_spacing                       # smallest distance between the valves, m (about 0.38)
-```
-
-<!-- figure: cards -->
-
-The pump takes in fluid over part of its stroke only. At this intake pressure much of the
-volume that it takes in is free gas:
-
-```python
-from rodlift.rodpump import free_gas_fraction
-
-free_gas_fraction(fluid, pressure=1.5e6, temperature=340.0)  # of the volume at the intake (about 39 %)
-```
-
-That gas has to be compressed before the travelling valve opens, well into the
-downstroke; and the fluid left between the valves expands again before the standing
-valve opens, early in the upstroke. `liquid_rate` is the liquid of the fluid that comes
-in over the effective stroke. While both valves are
-closed that fluid keeps the composition it had at the intake: its free gas follows the
-gas law and none of it dissolves, for lack of time (Takacs 2015).
-
-With more free gas, or more room between the valves at the bottom of the stroke
-(`dead_space`), the fluid in the pump can be compressed and expanded without opening
-either valve. The run then has the `status` `"not_pumping"` instead of `"ok"`, a rate of
-zero and a warning that names the gas lock.
-
-`dead_space` is the distance between the valves with the polished rod at the bottom of
-its stroke and the rod string at rest. In operation the plunger travels below that
-position, here by 11.9 cm, and `min_valve_spacing` is the distance left:
-
-```python
-pump.dead_space - result.min_valve_spacing   # plunger travel below the rest position, m (about 0.119)
-```
-
-With `dead_space=0.05` the plunger would reach the standing valve. The run says so with a
-`SimulationWarning`, which the filter of [Warnings](#warnings) turns into an error, so it
-is recorded here: the `status` is `"pump_tagging"`, the rate has no value (NaN), and
-`min_valve_spacing` is −0.042, the valve spacing that the pump lacks (4.2 cm).
-`respaced_liquid_rate` is the rate of the pump with that much more spacing:
-
-```python
-import warnings
-
-with warnings.catch_warnings(record=True) as caught:
-    warnings.simplefilter("always")
-    tagging = simulate(
-        rods, tubing, Pump(plunger_diameter=1.75 * IN, dead_space=0.05), motion, fluid,
-        intake_pressure=1.5e6, wellhead_pressure=1.0e6,
-        pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
-    )
-[w.category.__name__ for w in caught]   # ["SimulationWarning"]
-tagging.status                          # "pump_tagging"
-tagging.min_valve_spacing               # m (about -0.042)
-tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, respaced (about 24.2)
-```
-
-Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
-clearance and a 48 in plunger, with the Patterson equation:
-
-```python
-from rodlift.rodpump import plunger_slippage
-
-slip = plunger_slippage(
-    plunger_diameter=1.75 * IN, clearance=0.006 * IN, plunger_length=48 * IN,
-    pressure_difference=result.discharge_pressure - 1.5e6,  # discharge - intake, Pa
-    viscosity=0.01,              # liquid viscosity at the pump, Pa·s
-    strokes_per_minute=8.0,
-)
-slip / result.pump_displacement  # fraction of the displacement lost (about 0.9 %)
-```
-
-`plunger_clearance` gives the clearance for a chosen slippage, for example 5 % of the
-displacement.
-
-!!! note "Polished-rod motion"
-    `SurfaceMotion(...)` uses the published average Fourier coefficients for
-    conventional pumping units (Laine, Cole & Jennings 1989), fine for preliminary
-    work; `SurfaceMotion.harmonic(...)` gives simple harmonic motion. For a particular
-    unit, describe it with its API Spec 11E dimensions instead and pass it as the
-    motion:
-
-    ```python
-    from rodlift.rodpump import PumpingUnit
-
-    unit = PumpingUnit(
-        geometry="class_i",  # conventional; "class_iii" or "air_balanced"
-        a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN, i=96 * IN,
-        strokes_per_minute=8.0,
-    )
-    unit.stroke_length                      # m
-    unit.torque_factor(1.0)                 # m, at 1 rad after the bottom of the stroke
-    unit_result = simulate(
-        rods, tubing, pump, unit, fluid,
-        intake_pressure=1.5e6, wellhead_pressure=1.0e6,
-        pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
-    )
-    ```
-
-    With the unit's counterbalance, the gearbox torque over the cycle follows:
-
-    ```python
-    from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
-
-    torque = torque_analysis(
-        unit_result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
-        structural_unbalance=450 * units.LBF,  # 450 lbf, in N
-    )
-    torque.peak / units.IN_LBF              # peak net torque, in·lbf
-    optimum_counterbalance(unit_result, unit) / units.IN_LBF   # moment for equal peaks, in·lbf
-    ```
-
-    <!-- figure: torque -->
-
-    The figure shows `torque.net` with its two parts over one turn of the crank: the
-    torque of the rod load (`torque.rod`) and that of the counterweights, which opposes
-    it.
-
-    Going the other way, `diagnose` computes the pump card from a surface card, for
-    example a measured one, given as position and load equally spaced in time over one
-    cycle (here the simulated card):
-
-    ```python
-    from rodlift.rodpump import diagnose
-
-    pump_card = diagnose(
-        rods, unit_result.surface_position, unit_result.surface_load,
-        strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
-        wellhead_pressure=1.0e6,
-    )
-    pump_card.pump_stroke / IN              # travel of the plunger, in
-    pump_card.pump_load                     # load on the bottom rod over the cycle, N
-    ```
-
-    A measured position carries noise, which this calculation would amplify: 2 mm of
-    it on a card of 1,500 points puts an error of 20 to 40 % of the fluid load into the
-    pump card. `diagnose` therefore uses only the first 20 harmonics of the position
-    (`position_harmonics`), which hold the motion of a beam pumping unit completely,
-    and all of the load, whose noise is not amplified. Raise the number for a motion
-    with sharp reversals, such as that of a long-stroke unit.
-
-    The card has to be exactly one cycle, and the point that follows its last one is its
-    first. `diagnose` takes it as periodic: a card that was cut 2 % before the end of the
-    cycle gave a pump load that was wrong by 16 % of the fluid load at its worst point.
-    A `SimulationWarning` reports a card whose last point does not lead back to its
-    first, by 1 % of a cycle or more, and one that holds more than one cycle.
-
-The default run continues until the card repeats from one cycle to the next; a
-`ConvergenceWarning` says when it did not.
-
-!!! tip "Grid resolution"
-    By default `simulate` takes time steps of at most 5 ms, and each card has one point
-    per step:
-
-    ```python
-    from rodlift.rodpump import default_points_per_cycle
-
-    default_points_per_cycle(rods, motion)   # time steps per cycle: 7.5 s / 5 ms (about 1500)
-    ```
-
-    The rod string is divided into equal cells to match the time step, whatever the
-    lengths of its sections, so a rod section of any length is resolved, a few metres of
-    sinker bars included. With this grid the peak and minimum polished-rod loads are
-    within a few tenths of a percent of their values on a much finer grid in most wells,
-    and [less close](theory/rod-pump.md#accuracy) above 10 strokes/min and in strings
-    shorter than 750 m. To check a result, halve the time step with
-    `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: the error is roughly
-    proportional to the time step, and the run time to the number of steps.
-
-### Design checks
-
-The rod stresses of a simulation go on the modified Goodman diagram (Grade D rods by
-default), and its card against the ratings in a pumping unit's API designation. Here they
-check `unit_result`, the run with the pumping unit of the note *Polished-rod motion*:
-
-```python
-from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
-
-rods_check = rod_string_loading(
-    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
-)
-rods_check.loading_percent[0]   # top section, % of the allowable stress (about 68.3)
-rods_check.loading_percent[1]   # bottom section, % (about 63.4)
-rods_check.in_compression    # (False, False): no section goes into effective compression
-rods_check.ok                # True: within the allowable stress, and no section in compression
-
-unit_check = check_pumping_unit("C-228D-213-86", unit_result)
-unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 57.0)
-unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
-```
-
-Pass a `torque_analysis` result as the third argument to check the gearbox torque too.
-The result of `simulate` knows the rod string, the motion and the pumping speed that it
-was computed for, so neither function asks for them again; a string or a speed that is
-not the one of the result is refused.
-
-The Goodman check uses the true stress in the rods. Compression is judged on the
-*effective* load, the true load plus the local fluid pressure times the rod
-cross-section: at the bottom of the string the true load is negative on every downstroke
-(the tubing pressure pushes on the rod end), but that hydrostatic load cannot buckle a
-rod, whereas a negative effective load can.
-
-Here the effective load never becomes negative: its smallest value along the string is
-zero, at the pump, while the travelling valve is open. The free gas in the pump cushions
-the unloading: the rods give up the fluid load gradually, while the gas is compressed.
-
-The intake pressure itself can come from an acoustic fluid level: casinghead pressure,
-gas column and the annular liquid column, lightened by the gas bubbling through it:
-
-```python
-from rodlift.rodpump import pump_intake_pressure
-
-pip = pump_intake_pressure(
-    casing_pressure=4.0e5, fluid_level=900.0, pump_depth=1300.0,  # Pa (absolute), m, m
-    gas_sg=0.7, liquid_density=870.0,
-    surface_temperature=300.0, pump_temperature=340.0,
-    annular_gas_rate=2000 * units.M3_PER_DAY,  # standard m³/s vented at the casinghead
-    tubing_outer_diameter=2.875 * IN, casing_inner_diameter=6.184 * IN,
-)
-pip.intake_pressure       # Pa (about 3.01e6)
-pip.gradient_correction   # mean liquid-gradient correction factor (about 0.76)
-```
-
-## Inflow performance and nodal analysis
-
-An inflow performance relationship gives the rate the reservoir delivers at a flowing
-bottomhole pressure. Fit one to a well test, here Brown's composite curve for oil and
-water (a constant productivity index above the bubble point, Vogel's curve below it):
-
-```python
-from rodlift.inflow import CompositeIPR
-
-ipr = CompositeIPR.from_test(
-    8.0e6, 30 * units.M3_PER_DAY,  # reservoir pressure (Pa), test rate (m³/s)
-    pressure=5.0e6,                # flowing pressure of the test (Pa)
-    bubble_point=6.0e6, water_cut=0.4,
-)
-ipr.rate(3.0e6) / units.M3_PER_DAY   # m³/d at 3 MPa (about 45.8)
-ipr.max_rate / units.M3_PER_DAY      # m³/d at zero flowing pressure
-```
-
-The rod-pumped well of the previous section produces where the pump's delivery, less
-plunger slippage, equals the inflow; `rod_pump_operating_point` finds that pump intake
-pressure (the pump is set at the perforations unless `pressure_below_pump` is given):
-
-```python
-from rodlift.nodal import rod_pump_operating_point
-
-op = rod_pump_operating_point(
-    ipr, rods, tubing, pump, motion, fluid,
-    wellhead_pressure=1.0e6, pump_temperature=340.0, surface_temperature=300.0,
-    damping_viscosity=0.01,
-    plunger_clearance=0.006 * IN, plunger_length=48 * IN,
-)
-op.status                        # "ok": the pump's delivery and the inflow agree here
-op.rate / units.M3_PER_DAY       # m³/d (about 37.4)
-op.intake_pressure               # Pa
-op.pump.peak_polished_rod_load   # N, the simulation at the operating point
-op.pump.effective_pump_stroke / op.pump.pump_stroke   # little free gas here (about 0.99)
-```
-
-Check `op.status`, or `op.ok`: any other value means the point returned is not a balance
-of the pump as it is and the reservoir (for example `"pumped_off"`, `"pump_tagging"`,
-`"not_pumping"` or `"flowing"`). `op.raise_for_status()` raises a `StatusError` then, for
-code that prefers an exception. The warnings of the simulation at the returned point are
-passed on.
-
-For a flowing well, `operating_point` intersects the inflow curve with the tubing's
-outflow curve, built from pressure traverses:
-
-```python
-from rodlift.inflow import VogelIPR
-from rodlift.nodal import operating_point, tubing_outflow
-from rodlift.traverse import Pipe
-
-well = Pipe.vertical_well(depth=2000.0, diameter=2.441 * IN)
-light_oil = BlackOil(api=35.0, gas_sg=0.7, gor=150.0, water_cut=0.2)
-outflow = tubing_outflow(
-    well, light_oil, wellhead_pressure=1.0e6,
-    bottomhole_temperature=360.0, surface_temperature=300.0,
-)
-inflow = VogelIPR(22e6, 250 * units.M3_PER_DAY)
-r = operating_point(inflow, outflow)
-r.status                               # "ok": the two curves meet at this rate
-r.rate / units.M3_PER_DAY, r.pressure  # m³/d and flowing bottomhole pressure, Pa
-```
-
-<!-- figure: nodal -->
-
-Here too `r.status` is `"ok"` only for a true intersection; `"no_flow"`,
-`"inflow_above_outflow"`, `"outflow_undefined"` (the outflow curve could not be computed
-up to the crossing) and `"discontinuous"` say why there is none. With the last three
-`r.rate` and `r.pressure` are NaN, and `r.last_rate` is where the search ended.
-[Results that did not succeed](scope.md#results-that-did-not-succeed) lists every status
-and what each result reports with it.
-
 ## Next steps
 
-[Designing a rod-pumped well](well-design.md) puts these pieces together for one well,
-from the well test to a checked pump, rod string and pumping unit.
+- [Simulating a rod pump](rod-pump-simulation.md): the simulation and its checks in
+  detail.
+- [Designing a rod-pumped well](well-design.md): the choice of a pump size and a pumping
+  speed for one well, from the well test to a checked pump, rod string and pumping unit.
+- [Scope and limitations](scope.md): what the models cover, and what they do not.
 
 The equations behind the calculations of this page, with their assumptions and the
 accuracy of the numerical methods, are in the theory pages:

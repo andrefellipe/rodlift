@@ -32,7 +32,8 @@ PAGES = [
     ROOT / "README.md",
     *sorted(p for p in (ROOT / "docs").rglob("*.md") if p not in TRANSLATIONS),
 ]
-SLOW_PAGES = {"docs/getting-started.md", "docs/well-design.md"}  # rod-pump simulations
+# Pages with rod-pump simulations.
+SLOW_PAGES = {"docs/getting-started.md", "docs/rod-pump-simulation.md", "docs/well-design.md"}
 # A source distribution holds the tests without the documentation.
 pytestmark = pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
 
@@ -130,7 +131,9 @@ def test_page_examples_run(page: Path) -> None:
 
 def test_examples_are_found() -> None:
     blocks = {p.relative_to(ROOT).as_posix(): _blocks(p) for p in PAGES}
-    assert len(blocks["README.md"]) >= 2
+    assert len(blocks["README.md"]) >= 3
+    # The README shows the rod pump, which its first line names first, and not the fluid alone.
+    assert any("simulate(" in b.source for b in blocks["README.md"])
     assert len(blocks["docs/getting-started.md"]) >= 10
     checked = [
         line

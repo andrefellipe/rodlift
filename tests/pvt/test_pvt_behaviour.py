@@ -702,11 +702,9 @@ def test_z_factor_reports_a_state_of_an_array_that_is_not_solved(
     assert np.isnan(z).tolist() == without_z
 
 
-def test_z_factor_of_an_array_takes_the_steps_of_its_slowest_state(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A state without a root, or without a pressure, does not keep the others going."""
-    taken = []
+def _counted_steps(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """A list that gets an item at each step of the solver, by either of its two paths."""
+    taken: list[int] = []
     residual = gas._dak_residual
 
     def counted(*args: Any) -> Any:
@@ -714,6 +712,14 @@ def test_z_factor_of_an_array_takes_the_steps_of_its_slowest_state(
         return residual(*args)
 
     monkeypatch.setattr(gas, "_dak_residual", counted)
+    return taken
+
+
+def test_z_factor_of_an_array_takes_the_steps_of_its_slowest_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A state without a root, or without a pressure, does not keep the others going."""
+    taken = _counted_steps(monkeypatch)
     rng = np.random.default_rng(5)
     ppr, tpr = rng.uniform(0.01, 29.0, 60), rng.uniform(1.05, 3.0, 60)
     alone = []
@@ -727,6 +733,30 @@ def test_z_factor_of_an_array_takes_the_steps_of_its_slowest_state(
         warnings.simplefilter("ignore", RodliftWarning)
         gas.z_factor_dranchuk_abou_kassem([*ppr, NO_ROOT[0], math.nan], [*tpr, NO_ROOT[1], 1.5])
     assert len(taken) == max(alone)
+
+
+@pytest.mark.parametrize(("tolerance", "most"), [(1e-12, 6), (0.0, 12)])
+def test_z_factor_stops_at_the_root_that_it_has_found(
+    tolerance: float, most: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """At the root the step is zero, and the solver took it for one out of the bracket.
+
+    It bisected away and came back in about thirty steps: the slowest of these states took
+    34, and 49 with a tolerance of zero. Now they take 4 and 8 (#396).
+    """
+    taken = _counted_steps(monkeypatch)
+    rng = np.random.default_rng(5)
+    ppr, tpr = 10.0 ** rng.uniform(-4.0, 1.46, 400), rng.uniform(1.05, 3.0, 400)
+    by_path = []
+    for solve in (gas._dak_single, gas.z_factor_dranchuk_abou_kassem):
+        steps = []
+        for pr, tr in zip(ppr, tpr, strict=True):
+            taken.clear()
+            solve(float(pr), float(tr), tolerance=tolerance)
+            steps.append(len(taken))
+        by_path.append(steps)
+    assert by_path[0] == by_path[1]
+    assert max(by_path[0]) <= most
 
 
 def test_the_gas_of_a_fluid_does_not_depend_on_the_other_states() -> None:
