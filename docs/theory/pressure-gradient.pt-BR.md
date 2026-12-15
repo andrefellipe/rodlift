@@ -287,7 +287,7 @@ diferente de `"ok"`:
 
 | Status | Significado |
 |---|---|
-| `"below_atmospheric"` | a pressão cairia abaixo da atmosférica antes do fim |
+| `"below_atmospheric"` | a pressão cairia abaixo de uma atmosfera padrão antes do fim, ou abaixo da pressão inicial onde ela é menor |
 | `"critical_flow"` | o grupo de energia cinética atingiu o seu limite |
 | `"out_of_correlation_domain"` | a correlação, ou o modelo de fluido, não tem valor em um estado da marcha |
 | `"not_converged"` | um segmento, ou a estimativa do erro no menor passo, não atingiu a sua tolerância; um salto dentro de um segmento igual pode causar mais erro do que `error_tolerance` permite; ou o perfil de pressão atingiu o seu limite de trabalho |

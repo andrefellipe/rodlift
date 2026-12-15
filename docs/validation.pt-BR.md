@@ -146,8 +146,9 @@ Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
 - o modelo black-oil é contínuo no ponto de bolha e nunca dissolve mais gás do que o
   produzido;
 - uma pressão e uma temperatura dadas como números simples, que são calculadas sem
-  arrays, têm os valores do mesmo estado em um array, até o último bit, com os mesmos
-  avisos e os mesmos erros, em todas as correlações do modelo black-oil.
+  arrays, têm os valores do mesmo estado em um array, sozinho ou entre outros, até o
+  último bit, com os mesmos avisos e os mesmos erros, em todas as correlações do modelo
+  black-oil.
 
 ## Limites e saltos das correlações de escoamento
 

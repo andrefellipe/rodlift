@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import ast
+import gc
 import subprocess
 import sys
 import threading
 import warnings
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import FrameType
+from typing import Any
 
 import numpy as np
 import pytest
 
 import rodlift
+from rodlift import _report
 from rodlift._report import collect, distinct, emit, once, relay, report
 from rodlift.exceptions import (
     ConvergenceWarning,
@@ -67,6 +73,268 @@ def test_collectors_nest_and_end_with_their_block() -> None:
     assert [d.message for d in outer] == ["to the outer one", "to the outer one again"]
     with pytest.warns(RodliftWarning, match="no collector is left"):
         report("no collector is left", RodliftWarning)
+
+
+# --- a call that is interrupted (#305) ----------------------------------------------------
+# An exception raised from a signal handler, such as KeyboardInterrupt, arrives between
+# any two bytecodes: also between two steps of a block of ``collect``. Until #305 a block
+# that was ended there could leave its list in the context variable, and from then on
+# nothing that rodlift reported in that interpreter was a warning.
+
+
+@pytest.fixture
+def no_collector_left() -> Iterator[None]:
+    """A test that fails here does not leave a collector to the tests after it."""
+    try:
+        yield
+    finally:
+        _report._collector.set(None)
+
+
+def _enters_a_block_and_is_gone() -> list[Diagnostic]:
+    """What an interruption can make of a block: entered, and never left."""
+    return collect().__enter__()
+
+
+@pytest.mark.usefixtures("no_collector_left")
+def test_a_collector_that_was_left_behind_is_not_used() -> None:
+    left = _enters_a_block_and_is_gone()
+    assert _report._collector.get() is not None  # the state that the issue found
+    with pytest.warns(RodliftWarning, match="^said after the interruption$") as record:
+        report("said after the interruption", RodliftWarning)
+    assert [w.filename for w in record] == [__file__]
+    assert _report._collector.get() is None  # taken out by the report that found it
+    also_left = _enters_a_block_and_is_gone()
+    relay([Diagnostic(RodliftWarning, "nobody collects: dropped")])
+    assert _report._collector.get() is None
+    assert left == also_left == []
+
+
+def _enters_two_blocks_and_is_gone() -> list[list[Diagnostic]]:
+    """A block inside a block, as a traverse has them, and neither is left."""
+    outer = collect().__enter__()
+    return [outer, _enters_a_block_and_is_gone()]
+
+
+@pytest.mark.usefixtures("no_collector_left")
+def test_a_report_goes_to_the_block_that_still_runs() -> None:
+    """Past the collectors that were left behind inside it, however many."""
+    with collect() as running:
+        left = _enters_two_blocks_and_is_gone()
+        report("to the block that runs", RodliftWarning)
+        left += _enters_two_blocks_and_is_gone()
+        relay([Diagnostic(RodliftWarning, "relayed to it")])
+        left += _enters_two_blocks_and_is_gone()
+        with collect() as inner:  # a new block finds the one that runs around it
+            report("to the new block", RodliftWarning)
+        report("to the block that runs, again", RodliftWarning)
+    assert [d.message for d in running] == [
+        "to the block that runs",
+        "relayed to it",
+        "to the block that runs, again",
+    ]
+    assert [d.message for d in inner] == ["to the new block"]
+    assert len(left) == 6
+    assert all(reports == [] for reports in left)
+    assert _report._collector.get() is None
+    left = _enters_two_blocks_and_is_gone()  # and with no block that runs
+    with pytest.warns(RodliftWarning, match="no collector is left"):
+        report("no collector is left", RodliftWarning)
+    assert left == [[], []]
+    assert _report._collector.get() is None
+
+
+@pytest.mark.usefixtures("no_collector_left")
+def test_a_block_that_ends_puts_back_what_it_found() -> None:
+    """A value and not a token: the block around one that was left behind repairs it."""
+    with collect():
+        with collect():
+            _enters_a_block_and_is_gone()
+            assert _report._collector.get() is not None
+        inside = _report._collector.get()
+        assert inside is not None
+        assert inside.owner is sys._getframe()
+    assert _report._collector.get() is None
+
+
+class _Interrupt(BaseException):
+    """What a signal handler raises in the code that it interrupts."""
+
+
+def _collects_inside() -> None:
+    with collect() as said:
+        report("from a block inside", RodliftWarning)
+    relay(said)
+
+
+@once
+def _says_a_thing_twice() -> None:
+    report("the chart ends here", RodliftWarning)
+    report("the chart ends here", RodliftWarning)
+
+
+def _collects() -> None:
+    """The shape of a public function: blocks inside a block, and what they said passed on."""
+    with collect() as said:
+        report("first", RodliftWarning)
+        for _ in range(2):
+            _collects_inside()
+        _says_a_thing_twice()
+        with collect():
+            report("of a trial: dropped", RodliftWarning)
+    for category, message in distinct(said):
+        report(message, category)
+
+
+def _run(function: Callable[[], object], *, interrupt_at: int | None = None) -> tuple[bool, int]:
+    """Run ``function`` and raise in it before one of its bytecodes, counted from zero.
+
+    Returns whether it was interrupted, and the number of bytecodes that it began. Every
+    function that it calls counts, those of rodlift included: a trace function is told of
+    each bytecode, and an exception that it raises is raised in the code that it traces,
+    as one of a signal handler is.
+
+    The garbage collector is off meanwhile. A collection runs the functions of
+    ``gc.callbacks`` (Hypothesis has one there) between two bytecodes of ``function``:
+    theirs would be counted with its own, and an interruption raised in one of them is
+    lost, since Python does not pass on what such a function raises.
+    """
+    count = 0
+
+    def trace(frame: FrameType, event: str, arg: Any) -> Any:
+        nonlocal count
+        frame.f_trace = trace  # before the next line, or Python 3.12 sends no bytecode
+        frame.f_trace_opcodes = True
+        if event == "opcode":
+            if count == interrupt_at:
+                raise _Interrupt
+            count += 1
+        return trace
+
+    before = sys.gettrace()
+    collecting = gc.isenabled()
+    gc.disable()
+    sys.settrace(trace)
+    try:
+        function()
+    except _Interrupt:
+        return True, count
+    finally:
+        sys.settrace(before)
+        if collecting:
+            gc.enable()
+    return False, count
+
+
+@pytest.mark.usefixtures("no_collector_left")
+def test_an_interruption_at_any_bytecode_leaves_no_collector() -> None:
+    """Every bytecode of a function that collects is tried, those of ``collect`` included.
+
+    The function is interrupted twice at each: inside a block that still runs afterwards,
+    where the next report has to go to that block, and inside none, as a call that the
+    user interrupts, after which the next report has to be a warning. The collector of
+    before #305, a generator that put back a token, lost each of the two at 38 of its 827
+    bytecodes on Python 3.12, and at 38 to 43 of 784 to 968 on 3.11 to 3.15.
+    """
+    with collect():
+        _run(_collects)  # Python 3.12 traces no bytecode of a function the first time
+        whole, bytecodes = _run(_collects)
+    assert not whole
+    assert bytecodes > 200
+    interrupted = 0
+    for step in range(bytecodes):
+        with collect() as around:
+            stopped, done = _run(_collects, interrupt_at=step)
+            report("to the block around", RodliftWarning)
+        assert around[-1] == (RodliftWarning, "to the block around"), step
+        assert _report._collector.get() is None, step
+        assert done == (step if stopped else bytecodes)
+        interrupted += stopped
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # what the function passes on when it ends
+            _run(_collects, interrupt_at=step)
+        with pytest.warns(RodliftWarning, match="^after the interruption$"):
+            report("after the interruption", RodliftWarning)
+        assert _report._collector.get() is None, step
+    assert interrupted > 0.9 * bytecodes
+
+
+def test_no_garbage_is_collected_inside_the_function_that_is_traced() -> None:
+    """A collection there would run its callbacks among the bytecodes of the function.
+
+    Seen once on Linux with Python 3.12: the interruption was raised in the callback
+    that Hypothesis keeps in ``gc.callbacks``, where Python ignores it, and the test
+    above failed for an exception that nobody could catch. The function here makes more
+    lists than the collector waits for, with a callback that counts its collections.
+    """
+    collections = 0
+    seen: list[int] = []
+
+    def callback(phase: str, info: dict[str, int]) -> None:
+        nonlocal collections
+        collections += phase == "start"
+
+    def makes_garbage() -> None:
+        seen.append(collections)
+        lists: list[list[int]] = [[] for _ in range(1000)]
+        seen.append(collections + len(lists) - 1000)
+
+    collecting, thresholds = gc.isenabled(), gc.get_threshold()
+    gc.callbacks.append(callback)
+    gc.enable()
+    gc.set_threshold(10, *thresholds[1:])
+    try:
+        makes_garbage()
+        assert seen[1] > seen[0]  # collected where nothing prevents it
+        assert _run(makes_garbage)[1] == _run(makes_garbage)[1]  # its bytecodes alone
+        assert seen[3] == seen[2]
+        assert seen[5] == seen[4]
+        assert _run(makes_garbage, interrupt_at=40) == (True, 40)
+        assert gc.isenabled()  # on again, also after an interruption
+        gc.disable()  # and a collector that was off stays off
+        _run(makes_garbage)
+        assert not gc.isenabled()
+    finally:
+        gc.set_threshold(*thresholds)
+        gc.callbacks.remove(callback)
+        if collecting:
+            gc.enable()
+
+
+def test_collect_is_the_manager_of_a_with_statement() -> None:
+    """In the function whose calls it collects, with no ``yield`` inside the block.
+
+    The collector counts while that function runs: one entered by a helper that returns
+    before the block ends, or held by a generator that is suspended, collects nothing.
+    """
+    found = []
+    for path in sorted(SRC.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        managers: set[int] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.With):
+                calls = [item.context_expr for item in node.items]
+                mine = [c for c in calls if isinstance(c, ast.Call) and _names_collect(c)]
+                managers.update(id(c) for c in mine)
+                if mine and any(
+                    isinstance(inner, ast.Yield | ast.YieldFrom | ast.Await)
+                    for statement in node.body
+                    for inner in ast.walk(statement)
+                ):
+                    found.append(f"{path.relative_to(SRC)}:{node.lineno}: a block that yields")
+        found += [
+            f"{path.relative_to(SRC)}:{node.lineno}: collect() outside a with statement"
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and _names_collect(node) and id(node) not in managers
+        ]
+    assert found == []
+
+
+def _names_collect(call: ast.Call) -> bool:
+    function = call.func
+    name = function.id if isinstance(function, ast.Name) else getattr(function, "attr", "")
+    return name == "collect"
 
 
 def test_emit_and_relay() -> None:

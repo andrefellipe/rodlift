@@ -173,19 +173,20 @@ fluid-property correlation in `rodlift.pvt`:
   branches (`np.where`, `np.clip`) stay outside the kernel, in each path.
 - Keep the logarithms, exponentials and roots as calls of NumPy (`np.log`, `np.exp`,
   `np.sqrt`), which round alike for a number and for an array.
-- Raise an argument of the kernel to a power as `as_array(argument) ** exponent`. The
-  power of a number is the C library's and that of an array is NumPy's own, and the two
-  need not round alike on every machine. A value computed inside the kernel is a number
-  on both paths and is raised to a power as it is.
+- Raise to a power with `np.power`, take a root with `np.sqrt` and write a square as a
+  product. The operator `**` is the power of the C library on a number and NumPy's own on
+  an array, and the two need not round alike on every machine.
+- In an iteration, keep a state at the value of the pass in which it converged while the
+  others go on. Otherwise its last digits depend on the other states of the array.
 - Leave to the path on arrays what it reports from its own lines (a chart read beyond
   its end, a state outside the range of a method): the path for one state returns
   `None` there and `properties` goes on as before.
 
 A new method of an existing property is compared without more ado (the tests take the
-methods from their `Literal` types), and a test of the same module puts a probe in the
-place of each argument and fails if a kernel raises one to a power as a number. The
-budget `traverse_states_on_arrays` of `tests/test_work_budgets.py` fails if a traverse
-goes back to the arrays.
+methods from their `Literal` types), also for a state among others in an array, and a
+test of the same module fails if a function of `rodlift.pvt` uses `**`. The budget
+`traverse_states_on_arrays` of `tests/test_work_budgets.py` fails if a traverse goes back
+to the arrays.
 
 ## Tests
 
@@ -419,6 +420,12 @@ A function that has something to say about its result calls
 - The list belongs to the context of the call (`contextvars`), so threads and tasks do
   not see each other's warnings. A filter of `warnings` is process-wide, which is why
   the package does not touch them.
+- `collect()` is the manager of a `with` statement, in the function whose calls it
+  collects, and the block has no `yield`. A call can be interrupted between two steps of
+  the block (Ctrl-C raises between any two bytecodes), so a collector counts only while
+  the function that entered it is running: what an interrupted block left behind is not
+  used. Entered by a helper that returns before the block ends, such as
+  `contextlib.ExitStack`, it would collect nothing. A test holds the package to this.
 - Write one fixed text for a condition that many states of a calculation share (not the
   value at each state), so that a traverse says it once.
 

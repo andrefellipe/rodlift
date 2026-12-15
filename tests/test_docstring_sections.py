@@ -9,11 +9,12 @@ charts than the one that warned.
 
 from __future__ import annotations
 
+import functools
 import inspect
 import math
 import warnings
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pytest
@@ -23,6 +24,7 @@ from rodlift.exceptions import (
     CorrelationDomainError,
     CorrelationRangeWarning,
     InvalidInputError,
+    SimulationWarning,
     UnitsWarning,
 )
 from rodlift.flow import FlowState, pressure_gradient
@@ -36,14 +38,24 @@ from rodlift.inflow import (
     radial_productivity_index,
 )
 from rodlift.nodal import operating_point, tubing_outflow
-from rodlift.pvt import BlackOil, oil
+from rodlift.pvt import BlackOil, Correlations, Separator, oil
 from rodlift.rodpump import (
     CrankCounterbalance,
+    DiagnosticResult,
+    Pump,
     PumpingUnit,
     RodPumpResult,
+    RodSection,
+    RodString,
+    SurfaceMotion,
+    Tubing,
     check_pumping_unit,
+    diagnose,
+    estimate_damping,
+    optimum_counterbalance,
     plunger_clearance,
     plunger_slippage,
+    simulate,
     torque_analysis,
 )
 from rodlift.traverse import Pipe, pressure_traverse
@@ -93,6 +105,55 @@ UNIT = PumpingUnit(
 )  # fmt: skip
 
 
+RODS = RodString((RodSection(length=1000.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN)
+
+
+@functools.cache
+def _simulated() -> tuple[RodPumpResult, dict[str, Any]]:
+    """The card of a simulated well, and what a diagnosis of it needs."""
+    result = simulate(
+        RODS,
+        Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN),
+        Pump(plunger_diameter=1.75 * IN, dead_space=0.5),
+        SurfaceMotion(stroke_length=2.5, strokes_per_minute=9.0),
+        BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.4),
+        intake_pressure=1.5e6,
+        wellhead_pressure=1.0e6,
+        pump_temperature=340.0,
+        surface_temperature=300.0,
+        damping_viscosity=0.0,
+        damping_factor=0.1,
+    )
+    pressures = {
+        "strokes_per_minute": 9.0,
+        "discharge_pressure": result.discharge_pressure,
+        "wellhead_pressure": 1.0e6,
+    }
+    return result, pressures
+
+
+def _diagnosis_after(change: Callable[[Any], Any]) -> DiagnosticResult:
+    """The diagnosis of the simulated card after ``change`` to its two series."""
+    result, pressures = _simulated()
+    return diagnose(RODS, change(result.surface_position), change(result.surface_load), **pressures)
+
+
+def _damping_of_a_cut_card() -> float:
+    """The damping estimated from the simulated card without its last 2 %."""
+    result, pressures = _simulated()
+    points = result.surface_position.size
+    step = 60.0 / 9.0 / points
+    velocity = (np.roll(result.pump_position, -1) - np.roll(result.pump_position, 1)) / (2 * step)
+    kept = int(0.98 * points)
+    return estimate_damping(
+        RODS,
+        result.surface_position[:kept],
+        result.surface_load[:kept],
+        hydraulic_power=float(np.mean(result.pump_load * velocity)),
+        **pressures,
+    )
+
+
 def _card(stroke: float) -> RodPumpResult:
     """A card built by hand, of a given stroke, m."""
     theta = 2.0 * math.pi * np.arange(60) / 60
@@ -113,6 +174,36 @@ def _card(stroke: float) -> RodPumpResult:
         pump_displacement=0.0,
         liquid_rate=0.0,
         discharge_pressure=0.0,
+    )
+
+
+def _separated(
+    method: Literal["vazquez_beggs", "kartoatmodjo_schmidt"], pressure: float, temperature: float
+) -> BlackOil:
+    """A fluid whose solution-GOR correlation corrects the gas gravity to a separator."""
+    return BlackOil(
+        api=30.0,
+        gas_sg=0.7,
+        gor=80.0,
+        correlations=Correlations(solution_gor=method),
+        separator=Separator(pressure=pressure, temperature=temperature),
+    )
+
+
+def _diagnosed() -> DiagnosticResult:
+    """A diagnosed card built by hand."""
+    empty = np.zeros(1)
+    return DiagnosticResult(
+        pump_position=empty,
+        pump_load=empty,
+        depth=empty,
+        min_load=empty,
+        max_load=empty,
+        min_stress=empty,
+        max_stress=empty,
+        damping_coefficient=0.0,
+        polished_rod_power=0.0,
+        pump_power=0.0,
     )
 
 
@@ -180,6 +271,25 @@ REFUSED: list[tuple[object, Call, type[Exception], str]] = [
         "``segments``",
     ),
     (BlackOil.properties, lambda: FLUID.properties(0.0, 350.0), InvalidInputError, "positive"),
+    (BlackOil.bubble_point, lambda: FLUID.bubble_point(0.0), InvalidInputError, "not positive"),
+    (
+        BlackOil.bubble_point,
+        lambda: _separated("kartoatmodjo_schmidt", 790_828.0, 250.0).bubble_point(350.0),
+        InvalidInputError,
+        "``separator`` at 0 °F",
+    ),
+    (
+        BlackOil.bubble_point,
+        lambda: _separated("vazquez_beggs", 5.0e3, 420.0).bubble_point(350.0),
+        CorrelationDomainError,
+        "gas gravity",
+    ),
+    (
+        BlackOil.bubble_point,
+        lambda: _separated("kartoatmodjo_schmidt", 5.0e3, 256.0).bubble_point(350.0),
+        CorrelationDomainError,
+        "gas gravity",
+    ),
     (
         BlackOil.properties,
         lambda: FLUID.properties(1.5e6, 250.0),
@@ -187,10 +297,34 @@ REFUSED: list[tuple[object, Call, type[Exception], str]] = [
         "dead-oil viscosity",
     ),
     (
+        BlackOil.properties,
+        lambda: FLUID.properties(1.0e12, 350.0),
+        CorrelationDomainError,
+        "volume factor of a liquid",
+    ),
+    (
         torque_analysis,
         lambda: torque_analysis(_card(1.0), UNIT, CrankCounterbalance(max_moment=3e4)),
         InvalidInputError,
         "stroke",
+    ),
+    (
+        torque_analysis,
+        lambda: torque_analysis(_diagnosed(), UNIT, CrankCounterbalance(max_moment=3e4)),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``result`` is not a result of",
+    ),
+    (
+        optimum_counterbalance,
+        lambda: optimum_counterbalance(_diagnosed(), UNIT),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``result`` is not a result of",
+    ),
+    (
+        optimum_counterbalance,
+        lambda: optimum_counterbalance(_card(UNIT.stroke_length), UNIT, criterion="nope"),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``criterion``",
     ),
     (
         plunger_slippage,
@@ -241,6 +375,12 @@ REFUSED: list[tuple[object, Call, type[Exception], str]] = [
         lambda: check_pumping_unit("X-1-2-3", _card(UNIT.stroke_length)),
         InvalidInputError,
         "unknown geometry letter",
+    ),
+    (
+        check_pumping_unit,
+        lambda: check_pumping_unit("C-228D-213-86", _diagnosed()),  # type: ignore[arg-type]
+        InvalidInputError,
+        "``result`` is not a result of",
     ),
     (
         LinearIPR.from_test,
@@ -329,6 +469,12 @@ WARNED: list[tuple[object, Call, type[Warning], str]] = [
     ),
     (
         pressure_traverse,
+        lambda: pressure_traverse(TUBING, FLUID, **{**TRAVERSE, "liquid_rate": 50.0}),
+        UnitsWarning,
+        "liquid rate alone",
+    ),
+    (
+        pressure_traverse,
         lambda: pressure_traverse(
             TUBING, FLUID, **{**TRAVERSE, "liquid_rate": 2.0 / 86400.0}, method="hagedorn_brown"
         ),
@@ -336,6 +482,15 @@ WARNED: list[tuple[object, Call, type[Warning], str]] = [
         "``hagedorn_brown``",
     ),
     (BlackOil.properties, lambda: FLUID.properties(1500.0, 350.0), UnitsWarning, "pressure"),
+    (BlackOil.bubble_point, lambda: FLUID.bubble_point(100.0), UnitsWarning, "200 to 700 K"),
+    (
+        BlackOil.bubble_point,
+        lambda: BlackOil(
+            api=45.0, gas_sg=0.9, gor=900.0, correlations=Correlations(solution_gor="lasater")
+        ).bubble_point(400.0),
+        CorrelationRangeWarning,
+        "Lasater's chart",
+    ),
     (
         BlackOil.properties,
         lambda: FLUID.properties(1.5e6, 285.0),
@@ -368,6 +523,19 @@ WARNED: list[tuple[object, Call, type[Warning], str]] = [
         UnitsWarning,
         "``pressure``",
     ),
+    (
+        diagnose,
+        lambda: _diagnosis_after(lambda series: series[: int(0.9 * series.size)]),
+        SimulationWarning,
+        "its last point does not lead back to its first",
+    ),
+    (
+        diagnose,
+        lambda: _diagnosis_after(lambda series: np.tile(series, 2)),
+        SimulationWarning,
+        "rises and falls more than once",
+    ),
+    (estimate_damping, _damping_of_a_cut_card, SimulationWarning, "not one whole cycle"),
 ]
 
 

@@ -266,7 +266,7 @@ def _gas_sg_100_kartoatmodjo(gas_sg: FloatOrArray, api: FloatOrArray, sep: Separ
         msg = "Kartoatmodjo-Schmidt requires a separator temperature above 0 °F"
         raise InvalidInputError(msg)
     factor = np.asarray(
-        1.0 + 0.1595 * as_array(api) ** 0.4078 * t_sep**-0.2466 * np.log10(p_sep / 114.7)
+        1.0 + 0.1595 * np.power(api, 0.4078) * np.power(t_sep, -0.2466) * np.log10(p_sep / 114.7)
     )
     if np.any(factor <= 0.0):  # False for NaN
         worst = int(np.nanargmin(factor))
@@ -321,7 +321,7 @@ def _rs_field(
         # Standing prints the exponent as 1.2048, i.e. 1/0.83 rounded; the exact value
         # keeps this the inverse of the bubble-point equation.
         x = 0.0125 * api - 0.00091 * t
-        return np.asarray(sg * ((p / 18.2 + 1.4) * 10.0**x) ** (1.0 / 0.83))
+        return np.asarray(sg * np.power((p / 18.2 + 1.4) * np.power(10.0, x), 1.0 / 0.83))
     if method == "lasater":
         sgo = 141.5 / (131.5 + api)
         pf = p * sg / (t + 459.67)
@@ -340,14 +340,15 @@ def _rs_field(
         c1 = np.where(heavy, 0.0362, 0.0178)
         c2 = np.where(heavy, 1.0937, 1.1870)
         c3 = np.where(heavy, 25.7240, 23.9310)
-        return np.asarray(c1 * sg100 * as_array(p) ** c2 * np.exp(c3 * api / (t + 459.67)))
+        return np.asarray(c1 * sg100 * np.power(p, c2) * np.exp(c3 * api / (t + 459.67)))
     if method == "glaso":
         # Exact inverse of Glasø's bubble-point equation (see _pb_field); Glasø's paper
         # prints the rounded form 2.8869 - (14.1811 - 3.3093 log p)^0.5.
         ga, gb, gc = 0.30218, 1.7447, 1.7669
         x = (gb - np.sqrt(gb * gb + 4.0 * ga * (gc - np.log10(p)))) / (2.0 * ga)
         return np.asarray(
-            sg * (as_array(api) ** 0.989 / as_array(t) ** 0.172 * 10.0**x) ** (1.0 / 0.816)
+            sg
+            * np.power(np.power(api, 0.989) / np.power(t, 0.172) * np.power(10.0, x), 1.0 / 0.816)
         )
     if method == "kartoatmodjo_schmidt":
         sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
@@ -356,7 +357,9 @@ def _rs_field(
         b = np.where(heavy, 0.7972, 0.7587)
         c = np.where(heavy, 1.0014, 1.0937)
         d = np.where(heavy, 13.1405, 11.2895)
-        return np.asarray(a * sg100**b * as_array(p) ** c * 10.0 ** (d * api / (t + 459.67)))
+        return np.asarray(
+            a * np.power(sg100, b) * np.power(p, c) * np.power(10.0, d * api / (t + 459.67))
+        )
     raise _unknown("solution GOR", method)
 
 
@@ -487,7 +490,7 @@ def _pb_field(
     """Bubble-point pressure in psia from Rs [scf/STB], t [°F]."""
     if method == "standing":
         a = 0.00091 * t - 0.0125 * api
-        return np.asarray(18.2 * ((rs / sg) ** 0.83 * 10.0**a - 1.4))
+        return np.asarray(18.2 * (np.power(rs / sg, 0.83) * np.power(10.0, a) - 1.4))
     if method == "lasater":
         sgo = 141.5 / (131.5 + api)
         yg = rs / (rs + 132755.0 * sgo / _lasater_mo(api))
@@ -507,11 +510,11 @@ def _pb_field(
         c1 = np.where(heavy, 0.0362, 0.0178)
         c2 = np.where(heavy, 1.0937, 1.1870)
         c3 = np.where(heavy, 25.7240, 23.9310)
-        return np.asarray((rs / (c1 * sg100 * np.exp(c3 * api / (t + 459.67)))) ** (1.0 / c2))
+        return np.asarray(np.power(rs / (c1 * sg100 * np.exp(c3 * api / (t + 459.67))), 1.0 / c2))
     if method == "glaso":
-        pb_star = (rs / sg) ** 0.816 * as_array(t) ** 0.172 / as_array(api) ** 0.989
+        pb_star = np.power(rs / sg, 0.816) * np.power(t, 0.172) / np.power(api, 0.989)
         lg = np.log10(pb_star)
-        return np.asarray(10.0 ** (1.7669 + 1.7447 * lg - 0.30218 * lg**2))
+        return np.asarray(np.power(10.0, 1.7669 + 1.7447 * lg - 0.30218 * (lg * lg)))
     if method == "kartoatmodjo_schmidt":
         sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
         heavy = api <= 30.0
@@ -519,7 +522,11 @@ def _pb_field(
         b = np.where(heavy, 0.7972, 0.7587)
         c = np.where(heavy, 1.0014, 1.0937)
         d = np.where(heavy, 13.1405, 11.2895)
-        return np.asarray((rs / (a * sg100**b * 10.0 ** (d * api / (t + 459.67)))) ** (1.0 / c))
+        return np.asarray(
+            np.power(
+                rs / (a * np.power(sg100, b) * np.power(10.0, d * api / (t + 459.67))), 1.0 / c
+            )
+        )
     raise _unknown("bubble-point", method)
 
 
@@ -644,7 +651,7 @@ def _bo_field(
     sgo = 141.5 / (131.5 + api)
     if method == "standing":
         f = rs * np.sqrt(sg / sgo) + 1.25 * t
-        bo = 0.972 + 0.000147 * f**1.175
+        bo = 0.972 + 0.000147 * np.power(f, 1.175)
     elif method == "vazquez_beggs":
         sg100 = _gas_sg_100_vazquez(sg, api, sep)
         d = (t - 60.0) * (api / sg100)
@@ -654,13 +661,13 @@ def _bo_field(
         c3 = np.where(heavy, -1.811e-8, 1.337e-9)
         bo = 1.0 + c1 * rs + c2 * d + c3 * rs * d
     elif method == "glaso":
-        y = rs * (sg / sgo) ** 0.526 + 0.968 * t
+        y = rs * np.power(sg / sgo, 0.526) + 0.968 * t
         yl = np.log10(y)
-        bo = 1.0 + 10.0 ** (-6.58511 + 2.91329 * yl - 0.27683 * yl**2)
+        bo = 1.0 + np.power(10.0, -6.58511 + 2.91329 * yl - 0.27683 * (yl * yl))
     elif method == "kartoatmodjo_schmidt":
         sg100 = _gas_sg_100_kartoatmodjo(sg, api, sep)
-        f = as_array(rs) ** 0.755 * sg100**0.25 * sgo**-1.5 + 0.45 * t
-        bo = 0.98496 + 0.0001 * f**1.5
+        f = np.power(rs, 0.755) * np.power(sg100, 0.25) * np.power(sgo, -1.5) + 0.45 * t
+        bo = 0.98496 + 0.0001 * np.power(f, 1.5)
     else:
         raise _unknown("oil FVF", method)
     return np.asarray(np.maximum(bo, 1.0))
@@ -1039,7 +1046,8 @@ def _trube_state(
     """
     sgo = 141.5 / (131.5 + api)
     # Apparent liquid density of the dissolved gas (Katz), lbm/ft³.
-    rho_app = 38.52 * 10.0 ** (-0.00326 * api) + (94.75 - 33.93 * np.log10(api)) * np.log10(sg)
+    slope = 94.75 - 33.93 * np.log10(api)
+    rho_app = 38.52 * np.power(10.0, -0.00326 * api) + slope * np.log10(sg)
     m_gas = 0.0764 * sg * rs
     m_oil = 350.3 * sgo
     sg60 = (m_gas + m_oil) / (5.615 + m_gas / rho_app) / 62.4
@@ -1089,7 +1097,7 @@ def _compression_field(
     """
     if method == "trube":
         tr, ppc = _trube_state(t, api, sg, rs)
-        cr = 10.0 ** interp2(tr, np.log10(p / ppc), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR)
+        cr = np.power(10.0, interp2(tr, np.log10(p / ppc), _TRUBE_TR, _TRUBE_LOGPR, _TRUBE_LOGCR))
         co = np.asarray(cr / ppc)
         if p_ref is None:
             return co, np.zeros(co.shape), ppc
@@ -1334,7 +1342,7 @@ def _oil_compressibility(
 def _dead_oil_compressibility_field(t: FloatOrArray, api: FloatOrArray) -> FloatArray:
     """Compressibility of gas-free crude oil, 1/psi, at ``t`` in °F (see the public one)."""
     rho60 = 141.5 / (131.5 + api) * _WATER_DENSITY_60F
-    f = np.exp(-1.9947 + 0.00013427 * t + (793920.0 + 2326.0 * t) / rho60**2)
+    f = np.exp(-1.9947 + 0.00013427 * t + (793920.0 + 2326.0 * t) / (rho60 * rho60))
     return np.asarray(f * 1.0e-5)
 
 
@@ -1474,7 +1482,7 @@ def _sg_at_temperature(sgo: FloatOrArray, t: FloatOrArray) -> FloatArray:
     ``α = 341.0957/ρ₆₀²`` per °F, ρ₆₀ in kg/m³.
     """
     rho60 = sgo * _WATER_DENSITY_60F
-    alpha = 341.0957 / rho60**2
+    alpha = 341.0957 / (rho60 * rho60)
     dt = t - 60.0
     return np.asarray(sgo * np.exp(-alpha * dt * (1.0 + 0.8 * alpha * dt)))
 
@@ -1520,14 +1528,21 @@ def _astm_dz(nu: FloatArray) -> FloatArray:
 def _astm_nu_from_z(
     z: FloatArray,
 ) -> FloatArray:
-    """Invert ``Z(ν)`` by Newton's method (ν in cSt)."""
+    """Invert ``Z(ν)`` by Newton's method (ν in cSt).
+
+    A state that has converged keeps its viscosity while the others go on, so that its
+    value does not depend on them.
+    """
     nu = np.maximum(z - 0.7, 0.21)
+    active = np.ones(np.shape(nu), dtype=bool)
     for _ in range(100):
         step = (_astm_z(nu) - z) / _astm_dz(nu)
         nu_new = np.maximum(nu - step, 0.5 * (nu + 0.2))
-        if np.all(np.abs(nu_new - nu) <= 1e-12 * np.maximum(nu, 1.0)):
-            return np.asarray(nu_new)
-        nu = nu_new
+        done = np.abs(nu_new - nu) <= 1e-12 * np.maximum(nu, 1.0)
+        nu = np.where(active, nu_new, nu)
+        active &= ~done
+        if not np.any(active):
+            return np.asarray(nu)
     report("ASTM D341 inversion did not converge", ConvergenceWarning)
     return np.asarray(nu)
 
@@ -1552,7 +1567,7 @@ def _astm_d341_interp(
     ll2 = np.log10(np.log10(_astm_z(nu2)))
     b = (ll1 - ll2) / (np.log10(t2_r) - np.log10(t1_r))
     a = ll1 + b * np.log10(t1_r)
-    z = 10.0 ** (10.0 ** (a - b * np.log10(t_r)))
+    z = np.power(10.0, np.power(10.0, a - b * np.log10(t_r)))
     nu = _astm_nu_from_z(np.asarray(z))
     if not _point_above_astm(nu1, nu2) and np.any(nu > _ASTM_NU_MAX):
         report(
@@ -1682,7 +1697,7 @@ def _singh_highest(t1_k: float) -> float:
     if p1 >= 0.0:
         return math.inf
     exponent = -math.exp(_SINGH_INTERCEPT * p1 - 1.0) / (_SINGH_SLOPE * p1) - _SINGH_SHIFT
-    return 10.0**exponent if exponent < 300.0 else math.inf
+    return math.pow(10.0, exponent) if exponent < 300.0 else math.inf
 
 
 def _refuse_beyond_singh(point: tuple[float, float], nu: FloatArray) -> None:
@@ -1761,19 +1776,22 @@ def _singh_kinematic(
     lny = np.log(y)
     # Below the solution: the equation at this value is lny + slope p1 (b - y) <= lny.
     b = np.asarray(y * np.exp(-np.maximum(p1, 0.0) * (slope * y + intercept)))
+    # A point that is solved keeps its ``b`` while the others go on.
+    active = np.ones(b.shape, dtype=bool)
     for _ in range(100):
         fb = np.log(b) + (slope * b + intercept) * p1 - lny
         b_new = b - fb / (1.0 / b + slope * p1)
         # Next to the highest viscosity of a hot point the two solutions meet, and the
         # passes end on the rounding of the equation and not on the size of the step.
-        done = np.all((np.abs(b_new - b) <= 1e-12) | (np.abs(fb) <= 1e-15))
-        b = b_new
-        if done:
+        done = (np.abs(b_new - b) <= 1e-12) | (np.abs(fb) <= 1e-15)
+        b = np.where(active, b_new, b)
+        active &= ~done
+        if not np.any(active):
             break
     else:
         report("Singh viscosity iteration did not converge", ConvergenceWarning)
     s = slope * b + intercept
-    return np.asarray(10.0 ** (b * (_SINGH_T_K / (t_c + 273.15)) ** s - shift))
+    return np.asarray(np.power(10.0, b * np.power(_SINGH_T_K / (t_c + 273.15), s) - shift))
 
 
 def _clamp_api(
@@ -1806,13 +1824,17 @@ def _fahrenheit_viscosity(method: str, t: FloatOrArray, api: FloatArray) -> Floa
     """
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         if method == "beggs_robinson":
-            x = 10.0 ** (3.0324 - 0.02023 * api) * as_array(t) ** -1.163
-            mu_cp = 10.0**x - 1.0
+            x = np.power(10.0, 3.0324 - 0.02023 * api) * np.power(t, -1.163)
+            mu_cp = np.power(10.0, x) - 1.0
         elif method == "egbogah_ng":
-            mu_cp = 10.0 ** (10.0 ** (1.8653 - 0.025086 * api - 0.5644 * np.log10(t))) - 1.0
+            mu_cp = (
+                np.power(10.0, np.power(10.0, 1.8653 - 0.025086 * api - 0.5644 * np.log10(t))) - 1.0
+            )
         else:
             mu_cp = (
-                3.141e10 * as_array(t) ** -3.444 * np.log10(api) ** (10.313 * np.log10(t) - 36.447)
+                3.141e10
+                * np.power(t, -3.444)
+                * np.power(np.log10(api), 10.313 * np.log10(t) - 36.447)
             )
     undefined = ~np.isfinite(mu_cp) & ~np.isnan(t) & ~np.isnan(api)
     if np.any(undefined):
@@ -2061,8 +2083,8 @@ def _dead_viscosity_field(
         return nu * sgo_t
     if method == "beal":
         a_api = _clamp_api(api, "Beal")
-        a = 10.0 ** (0.43 + 8.33 / a_api)
-        return (0.32 + 1.8e7 / a_api**4.53) * (360.0 / (t + 200.0)) ** a
+        a = np.power(10.0, 0.43 + 8.33 / a_api)
+        return (0.32 + 1.8e7 / np.power(a_api, 4.53)) * np.power(360.0 / (t + 200.0), a)
     if method in _FAHRENHEIT_METHODS:
         a_api = _clamp_api(api, _FAHRENHEIT_METHODS[method])
         mu_cp = _fahrenheit_viscosity(method, t, a_api)
@@ -2086,7 +2108,7 @@ def _dead_viscosity_field(
         sgo = 141.5 / (131.5 + api)
         a = -1.7095 - 0.0087917 * tp + 2.7523 * sgo
         b = -1.2943 + 0.0033214 * tp + 0.9581957 * sgo
-        return 10.0 ** (10.0 ** (a + b * np.log10(tc - tp))) - 1.0
+        return np.power(10.0, np.power(10.0, a + b * np.log10(tc - tp))) - 1.0
     raise _unknown("dead-oil viscosity", method)
 
 
@@ -2180,11 +2202,11 @@ def _live_viscosity_field(
         a = interp1(rs_t, _CC_RS, _CC_A)
         b = interp1(rs_t, _CC_RS, _CC_B)
     elif method == "beggs_robinson":
-        a = 10.715 * (rs + 100.0) ** -0.515
-        b = 5.44 * (rs + 150.0) ** -0.338
+        a = 10.715 * np.power(rs + 100.0, -0.515)
+        b = 5.44 * np.power(rs + 150.0, -0.338)
     else:
         raise _unknown("live-oil viscosity", method)
-    return np.where(rs > 0.0, a * as_array(mu_od) ** b, np.where(np.isnan(rs), np.nan, mu_od))
+    return np.where(rs > 0.0, a * np.power(mu_od, b), np.where(np.isnan(rs), np.nan, mu_od))
 
 
 @overload
@@ -2275,11 +2297,11 @@ def _undersaturated_viscosity_field(
     For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
     """
     if method == "beal":
-        beal = 0.024 * as_array(mu_ob) ** 1.6 + 0.038 * as_array(mu_ob) ** 0.56
+        beal = 0.024 * np.power(mu_ob, 1.6) + 0.038 * np.power(mu_ob, 0.56)
         mu = mu_ob + beal * (p - pb) / 1000.0
     elif method == "vazquez_beggs":
-        m = 2.6 * as_array(p) ** 1.187 * 10.0 ** (-3.9e-5 * p - 5.0)
-        mu = mu_ob * (p / pb) ** m
+        m = 2.6 * np.power(p, 1.187) * np.power(10.0, -3.9e-5 * p - 5.0)
+        mu = mu_ob * np.power(p / pb, m)
     else:
         raise _unknown("undersaturated viscosity", method)
     mu = np.where(p > pb, mu, mu_ob)

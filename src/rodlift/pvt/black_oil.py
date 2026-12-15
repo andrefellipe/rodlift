@@ -72,13 +72,16 @@ from rodlift._validate import (
     require_finite,
     require_instance,
     require_number,
+    require_temperature,
 )
 from rodlift.exceptions import (
+    CorrelationDomainError,
     CorrelationRangeWarning,
     Diagnostic,
     InvalidInputError,
     RodliftError,
     RodliftWarning,
+    UnitsWarning,
 )
 from rodlift.pvt import gas as _gas
 from rodlift.pvt import oil as _oil
@@ -137,6 +140,21 @@ def _free_gas_sg(
 ) -> FloatOrArray:
     """Gravity of the free gas by material balance (Eq. B-35 of Brill & Mukherjee 1999)."""
     return (total * sgg - dissolved * sggd) / free
+
+
+def _require_volume(liquid: str, fvf: FloatArray, p: FloatArray, t: FloatArray, why: str) -> None:
+    """Refuse a state at which a liquid has no volume: its density has no value there.
+
+    ``why`` names what gave the volume factor, and where it can come to this.
+    """
+    none = np.flatnonzero(np.ravel(fvf) <= 0.0)
+    if none.size:
+        first = none[0]
+        msg = (
+            f"no positive volume factor of the {liquid} at {p.ravel()[first]:.4g} Pa and "
+            f"{t.ravel()[first]:.4g} K: {why}"
+        )
+        raise CorrelationDomainError(msg)
 
 
 def _in_situ_density(
@@ -215,7 +233,8 @@ class PVTTable:
     measured undersaturated volumes), beyond which the oil is compressed by the integral
     of the oil-compressibility correlation from the last row (see
     :meth:`BlackOil.properties`). Rs is never taken below zero nor above the producing
-    GOR of the fluid.
+    GOR of the fluid, and a pressure at which the extrapolated Bo is not positive is
+    refused with :class:`~rodlift.exceptions.CorrelationDomainError`.
 
     Between the bubble point and the last row the compressibility of the oil is the
     slope of the table, ``−(1/Bo) dBo/dp`` of the interpolated Bo: constant but for the
@@ -662,6 +681,23 @@ class BlackOil:
         float or ndarray
             Bubble-point pressure, Pa (absolute), with the shape of ``temperature``.
 
+        Raises
+        ------
+        InvalidInputError
+            If a temperature is not positive, or if Kartoatmodjo & Schmidt is given a
+            ``separator`` at 0 °F (255.37 K) or below.
+        CorrelationDomainError
+            If Vazquez & Beggs or Kartoatmodjo & Schmidt is given a ``separator`` at which
+            the gas gravity that it corrects to 100 psig is not positive.
+
+        Warns
+        -----
+        UnitsWarning
+            If a temperature is outside 200 to 700 K, as one in °C or °F would be.
+        CorrelationRangeWarning
+            If the oil is outside the range of its solution-GOR correlation: a gas mole
+            fraction beyond the end of Lasater's chart, for example.
+
         Examples
         --------
         >>> from rodlift import units
@@ -670,11 +706,31 @@ class BlackOil:
         >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
         16.855
         """
-        t = as_array(temperature, "temperature")
+        require_temperature("temperature", temperature)
+        return to_output(self._bubble_point(as_array(temperature, "temperature")))
+
+    def _bubble_point_at(self, t: FloatArray) -> FloatArray:
+        """The bubble point at temperatures that the caller has checked.
+
+        :meth:`properties` and the pump chamber refuse a temperature that is not positive
+        and say that one looks like °C or °F before they come here: the check of
+        :meth:`bubble_point` would say it a second time. A subclass may have changed
+        :meth:`bubble_point`, as any part of what the fluid does: it is asked through that
+        method, and what the method says of the units is not passed on.
+        """
+        if type(self) is BlackOil:
+            return self._bubble_point(t)
+        with collect() as said:
+            pb = as_array(self.bubble_point(t))
+        _pass_on(report for report in said if not issubclass(report.category, UnitsWarning))
+        return pb
+
+    def _bubble_point(self, t: FloatArray) -> FloatArray:
+        """What :meth:`bubble_point` computes, without its check of the temperature."""
         if self.pvt_table is not None:
-            return to_output(np.full(t.shape, self.pvt_table.bubble_point))
+            return np.full(t.shape, self.pvt_table.bubble_point)
         if self.gor <= 0.0:
-            return to_output(np.full(t.shape, units.P_STANDARD))
+            return np.full(t.shape, units.P_STANDARD)
         pb = _oil._bubble_point_pressure(
             self.gor,
             t,
@@ -683,7 +739,7 @@ class BlackOil:
             method=self.correlations.solution_gor,
             separator=self.separator,
         )
-        return to_output(np.maximum(as_array(pb), units.P_STANDARD))
+        return as_array(np.maximum(as_array(pb), units.P_STANDARD))
 
     # ------------------------------------------------------------------ #
     def _undersaturated_co(
@@ -743,6 +799,8 @@ class BlackOil:
         beyond = p >= p_top
         measured = np.minimum(p, p_top)
         bo_top = interp1(measured, tab.pressure, tab.bo)
+        why = "the PVT table, extrapolated beyond its rows, gives none there"
+        _require_volume("oil", bo_top, p, t, why)
         rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
         co, compression = self._undersaturated_co(p, p_top, pb, t, rs_b, bool(np.any(beyond)))
         bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
@@ -919,17 +977,15 @@ class BlackOil:
           the like is done here with comparisons, and the unit conversions with the same
           multiplications and divisions: all of them exact, or rounded the same way;
         * an operation that is not rounded exactly (a power, a logarithm, an
-          exponential) is made by the same function on the same values. The logarithms
-          and exponentials of the kernels are NumPy's for a float too. A power of a float
-          is the C library's and that of an array may be NumPy's own, which need not
-          round alike: where :meth:`properties` hands a kernel an array of one state and
-          the kernel raises it to a power, the kernel does so on ``as_array`` of that
-          argument, so that the power is NumPy's here as well. What the kernel computes
-          from such an array is a single number on both paths, and its powers the C
-          library's on both.
+          exponential) is made by the same function of NumPy on the same values. The
+          operator ``**`` is not one function: it is the power of the C library on a
+          float or on a single number of NumPy, and NumPy's own, or a product for a
+          square, on an array of several states. These need not round alike, so the
+          kernels call ``np.power`` and ``np.sqrt`` and write a square as a product.
 
-        ``tests/pvt/test_single_state.py`` holds the two paths to the same bits and the
-        same warnings, and the kernels to that rule.
+        ``tests/pvt/test_single_state.py`` holds the two paths to the same bits, also
+        for a state among others in an array, and to the same warnings, and the kernels
+        to that rule.
 
         Returns None for :meth:`properties` to take over, where it has more to do than
         to compute: a subclass, which may have changed any part of what it does, a PVT
@@ -1076,27 +1132,24 @@ class BlackOil:
 
         What :func:`rodlift.pvt.oil._undersaturated_compression` does, for one state
         and in the units of the correlations: ``p`` and ``pb`` in psia, ``t`` in °F and
-        ``rs`` in scf/STB. That function gives the correlation the states that have gas
-        as arrays of one dimension, and so does this one, with its one state: such an
-        array stays an array through the arithmetic of the correlation, and its powers
-        NumPy's, which a single number does not.
+        ``rs`` in scf/STB.
         """
         dead = float(_oil._dead_oil_compressibility_field(t, self.api))
         co = dead
         integral = dead * ((pb if p < pb else p) - pb)
         if pb > _oil._P_ATM_PSI:  # the correlation only where it counts
-            state = [as_array([x]) for x in (p, t, self.api, self.gas_sg, rs, pb, dead)]
+            state = [as_array(x) for x in (p, t, self.api, self.gas_sg, rs, pb, dead)]
             c_l, i_l, low_l = _oil._compression_field(
                 *state[:6],
                 floor=state[6],
                 method=self.correlations.oil_compressibility,
                 separator=self.separator,
             )
-            live, lowest = float(c_l[0]), float(low_l[0])
+            live, lowest = float(c_l), float(low_l)
             w = (pb - _oil._P_ATM_PSI) / (lowest - _oil._P_ATM_PSI)
             w = 0.0 if w < 0.0 else 1.0 if w > 1.0 else w
             co = (1.0 - w) * dead + w * (dead if live < dead else live)
-            integral = (1.0 - w) * integral + w * float(i_l[0])
+            integral = (1.0 - w) * integral + w * float(i_l)
         return co / units.PSI, integral
 
     @overload
@@ -1129,7 +1182,9 @@ class BlackOil:
         CorrelationDomainError
             If a correlation of the fluid has no finite value at a state: the dead-oil
             viscosity of Beggs & Robinson, written in °F, below 0 °F (255.37 K), for
-            example. Vazquez & Beggs and Kartoatmodjo & Schmidt have none at any state
+            example; the volume factor of a liquid far above 1 GPa, where it falls to zero;
+            or that of a :class:`PVTTable` extrapolated so far beyond its rows that it is
+            not positive. Vazquez & Beggs and Kartoatmodjo & Schmidt have none at any state
             for a ``separator`` at which the gas gravity that they correct to 100 psig is
             not positive.
 
@@ -1150,8 +1205,8 @@ class BlackOil:
         -----
         One state given as two plain numbers is evaluated without arrays, as a traverse
         needs it, and has the same values, to the last bit, as the same state in an
-        array. Many states cost less in one call than one at a time: in an array of a
-        thousand, each takes about a tenth of the time of a state alone.
+        array of any size. Many states cost less in one call than one at a time: in an
+        array of a thousand, each takes about a tenth of the time of a state alone.
 
         Above the bubble point ``pb`` the oil is undersaturated: Rs is the producing GOR,
         and the oil is compressed from its volume factor at the bubble point, ``Bob``, by
@@ -1226,14 +1281,16 @@ class BlackOil:
             single = self._single_state(pressure, temperature)
             if single is not None:
                 return single
-        check_pressure("pressure", pressure)
-        check_temperature("temperature", temperature)
         p, t = np.broadcast_arrays(
             as_array(pressure, "pressure"), as_array(temperature, "temperature")
         )
+        # Refused before anything is said of the units: a state that is not possible is
+        # an error, and whoever turns warnings into errors is to see this one (#356).
         if np.any(p <= 0.0) or np.any(t <= 0.0):
             msg = "pressure (Pa, absolute) and temperature (K) must be positive"
             raise InvalidInputError(msg)
+        check_pressure("pressure", pressure)
+        check_temperature("temperature", temperature)
         # A state without a pressure or a temperature (NaN, or infinite) has no
         # properties. It is evaluated at a state of the same call that has both, so that
         # it adds no warning of its own, and every property is NaN there.
@@ -1251,7 +1308,7 @@ class BlackOil:
             t = np.where(missing, t.ravel()[given], t)
 
         with collect() as said:
-            pb = np.broadcast_to(as_array(self.bubble_point(t)), p.shape)
+            pb = np.broadcast_to(self._bubble_point_at(t), p.shape)
             rs, bo, co = self._rs_bo(p, t, pb)
             mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
         # Water alone: the oil is reported for completeness only.
@@ -1295,6 +1352,11 @@ class BlackOil:
         mu_g = as_array(_gas._gas_viscosity_lee(p, t, sggf, z))
         rho_g = as_array(_gas._gas_density(p, t, sggf, z))
 
+        # Far above the data of their correlations the volume factor of the oil falls to
+        # zero, and that of the water below it.
+        for liquid, fvf in (("oil", bo), ("water", bw)):
+            why = "the pressure is far above the data of its correlation"
+            _require_volume(liquid, fvf, p, t, why)
         # Each liquid carries the gas in solution in it: the gas that the water holds is
         # taken from the free gas, and its mass is the water's.
         rho_o = as_array(_in_situ_density(self.oil_sg, rs, sggd, bo))
