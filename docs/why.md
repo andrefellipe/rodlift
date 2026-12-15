@@ -202,9 +202,8 @@ Each choice has a cost, which is named with it.
   that the caller has to read the status and the warnings. The rules are not kept
   everywhere yet: many correlations have no range check
   ([Scope and limitations](scope.md#fluid-properties)), and of what the review made
-  before 0.7.0 found, some correlations still clip a result in silence, some functions
-  still take an input that they should refuse, and a traverse can still end with a status
-  that is wrong ([below](#where-it-stands)).
+  before 0.7.0 found, some correlations still clip a result in silence and some functions
+  still take an input that they should refuse ([below](#where-it-stands)).
 - **As published, with the departures named.** Where an original method and a later
   form of it are both in use, both are there under their own names (`beggs_brill` and
   `beggs_brill_palmer`, `hagedorn_brown` and `hagedorn_brown_modified`). Where rodlift
@@ -233,9 +232,9 @@ Each choice has a cost, which is named with it.
   again, with AI assistance: what the methods return over random inputs and at their
   limits, the numerical methods, the checks of the inputs and the documentation. It
   was not a second check of the methods against their sources: sources were read
-  again for a few of the findings only. It opened 50 issues. Version 1.0.0 closes 27 of
+  again for a few of the findings only. It opened 50 issues. Version 1.0.0 closes 34 of
   them, among them those on the checks of the inputs, on the work of a traverse and on
-  the statuses of the results; the other 23 were open
+  the statuses of the results; the other 16 were open
   [issues](https://github.com/andrefellipe/rodlift/issues) when it was released, and its
   release notes name those that a user is most likely to meet.
 - **Use in research.** We know of no publication that has used rodlift yet. Every
