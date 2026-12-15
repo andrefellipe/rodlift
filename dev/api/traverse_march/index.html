@@ -3479,12 +3479,14 @@ up.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>"ok"</code>; <code>"below_atmospheric"</code> if the pressure would fall below atmospheric
-before the end of the pipe, marching with the flow or against it down a
-descending pipe (arrays stop at the last valid node);
+                <p><code>"ok"</code>; <code>"below_atmospheric"</code> if the pressure would fall below one standard
+atmosphere (101,325 Pa) before the end of the pipe, or below the start pressure
+where that is lower, marching with the flow or against it down a descending pipe
+(arrays stop at the last valid node);
 <code>"out_of_correlation_domain"</code> if the correlation cannot be evaluated in some
-segment (<a class="autorefs autorefs-internal" title="CorrelationDomainError" href="../exceptions/#rodlift.exceptions.CorrelationDomainError"><code>CorrelationDomainError</code></a>), or if the fluid
-model gives no finite properties at a pressure that the march reaches (arrays
+segment (<a class="autorefs autorefs-internal" title="CorrelationDomainError" href="../exceptions/#rodlift.exceptions.CorrelationDomainError"><code>CorrelationDomainError</code></a>), if the fluid
+model gives no finite properties at a pressure that the march reaches, or if the
+pressure would rise above 1 GPa, or above a start pressure that is higher (arrays
 stop before it); <code>"critical_flow"</code> if the gradient of some segment was computed
 with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
 critical (choked) flow and the conditions cannot exist in the pipe (see
@@ -4496,13 +4498,14 @@ a temperature that is not positive.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code>UnitsWarning</code>
+                  <code><a class="autorefs autorefs-internal" title="UnitsWarning (rodlift.exceptions.UnitsWarning)" href="../exceptions/#rodlift.exceptions.UnitsWarning">UnitsWarning</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>If <code>pressure</code> is outside 5 kPa to 1 GPa, or a temperature (the two given, or
-the profile at the inlet and at the outlet) outside 200 to 700 K: a value in
-other units than Pa and K.</p>
+the profile at an end of the pipe or between them) outside 200 to 700 K, or if the
+liquid rate alone is a velocity of 100 m/s or more in the widest section of
+the pipe: a value in other units than Pa, K and m³/s.</p>
               </div>
             </td>
           </tr>
@@ -4513,8 +4516,9 @@ other units than Pa and K.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the traverse stops before the end of the pipe: the pressure would fall
-below atmospheric, the correlation cannot be evaluated, or the flow is at or
-beyond critical (see <code>status</code> in <a class="autorefs autorefs-internal" title="TraverseResult
+below one standard atmosphere (or below a <code>pressure</code> that is lower), the
+correlation cannot be evaluated, or the flow is at or beyond critical (see
+<code>status</code> in <a class="autorefs autorefs-internal" title="TraverseResult
 
 
   

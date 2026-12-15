@@ -3417,7 +3417,9 @@ equally spaced in time (e.g. <code>surface_position</code> and <code>surface_loa
 
   
       dataclass
-  " href="../rodpump_simulate/#rodlift.rodpump.simulate.RodPumpResult"><code>RodPumpResult</code></a>).</p>
+  " href="../rodpump_simulate/#rodlift.rodpump.simulate.RodPumpResult"><code>RodPumpResult</code></a>). The point that follows the last one is
+the first: a card whose first point is repeated at the end has one point too
+many.</p>
               </div>
             </td>
             <td>
@@ -3440,7 +3442,9 @@ equally spaced in time (e.g. <code>surface_position</code> and <code>surface_loa
 
   
       dataclass
-  " href="../rodpump_simulate/#rodlift.rodpump.simulate.RodPumpResult"><code>RodPumpResult</code></a>).</p>
+  " href="../rodpump_simulate/#rodlift.rodpump.simulate.RodPumpResult"><code>RodPumpResult</code></a>). The point that follows the last one is
+the first: a card whose first point is repeated at the end has one point too
+many.</p>
               </div>
             </td>
             <td>
@@ -3643,6 +3647,31 @@ coefficient used (1/s) and the mean polished-rod and pump powers (W).</p>
     </table>
 
 
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationWarning (rodlift.exceptions.SimulationWarning)" href="../exceptions/#rodlift.exceptions.SimulationWarning">SimulationWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the card is not one whole cycle: the polished rod rises and falls more than
+once in it, or its last point does not lead back to its first, with 1 % of a
+cycle or more missing or repeated between them (see the Notes).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <details class="see-also" open>
   <summary>See Also</summary>
   <p>estimate_damping : Damping coefficient from the hydraulic power.</p>
@@ -3652,6 +3681,35 @@ coefficient used (1/s) and the mean polished-rod and pump powers (W).</p>
   <summary>Notes</summary>
   <p>The Getting started page of the documentation has a worked example that computes
 the pump card from a simulated surface card.</p>
+<p>Both methods take the card as periodic, so a card that is not one whole cycle has a
+jump where it closes, which is read as motion. In the card of one simulated well,
+the last 2 % of the cycle missing put an error of 3 % of the fluid load (root mean
+square) into the pump load, and of 16 % at its worst point; the last 10 % missing,
+16 % and 79 %.</p>
+<p>The warning reads the position alone, whose motion is smooth. It extrapolates the
+position and the speed of the polished rod to the place where the card closes, from
+the last points and from the first, and reports the card when the two differ by more
+than a harmonic motion of the same stroke covers in 1 % of its cycle, and by more
+than three times what the same reading finds between neighbours inside the card.
+So it does not see</p>
+<ul>
+<li>a smaller jump, such as the first point repeated at the end of a card of 200
+  points: 0.5 % of a cycle, which put an error of 0.7 to 3.4 % of the fluid load
+  (root mean square) into the pump load of five simulated wells. In a card of 50
+  points that point is 2 % of a cycle;</li>
+<li>a jump that the noise of the position hides, or the corners of the motion of a
+  long-stroke unit in a card of fewer than about 300 points: both raise the reading
+  inside the card;</li>
+<li>a card of fewer than 24 points, which is not checked;</li>
+<li>a load that does not close when the position does, or a card that is whole and
+  not equally spaced in time.</li>
+</ul>
+<p>And it takes for a jump the start of a whole card at a reversal that is several
+times sharper than the other one, as a long-stroke unit with unequal reversals has.</p>
+<p>The number of points limits the result by itself. Whole cards of five simulated
+wells gave the pump load with an error of up to 1.2 % of the fluid load (root mean
+square) with 200 points, 2.7 % with 100, 4.4 % with 50 and 15 % with 24 by finite
+differences, and of up to 0.5 %, 2 %, 3.6 % and 13 % by the Fourier method.</p>
 </details>
 
     </div>
@@ -3918,6 +3976,29 @@ power of the pump card computed without damping.</p>
                 <p>If <code>tolerance</code> is not a positive finite number, if the pump card without
 damping carries no more power than <code>hydraulic_power</code>, or if the iteration does
 not converge.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationWarning (rodlift.exceptions.SimulationWarning)" href="../exceptions/#rodlift.exceptions.SimulationWarning">SimulationWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the card is not one whole cycle, as in <a class="autorefs autorefs-internal" title="diagnose" href="#rodlift.rodpump.diagnose.diagnose"><code>diagnose</code></a>, once for the card.</p>
               </div>
             </td>
           </tr>

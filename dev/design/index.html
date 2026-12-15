@@ -3023,8 +3023,9 @@ percent below about 800 steps. This one is within 0.07 % at 1,000 steps on the f
 string (0.4.0, issue #61).</p>
 <p><strong>What it costs.</strong> The valves put sharp corners on the loads, where the error falls only
 in proportion to the time step. With the default grid the peak and the minimum
-polished-rod loads are typically within a few tenths of a percent of those of a much
-finer grid, and doubling the points per cycle checks a result
+polished-rod loads are within a few tenths of a percent of those of a much finer grid in
+most wells, and less close above 10 strokes/min and in strings shorter than 750 m;
+doubling the points per cycle checks a result
 (<a href="../theory/rod-pump/#accuracy">Accuracy</a>). <code>diagnose</code>, which starts from a measured
 surface card, solves the same equation downwards, by the finite differences of Everitt
 &amp; Jennings (1992) or by the Fourier series of Gibbs &amp; Neely (1966).</p>

@@ -3485,7 +3485,8 @@ interpolated only up to the last tabulated pressure (rows above the bubble point
 measured undersaturated volumes), beyond which the oil is compressed by the integral
 of the oil-compressibility correlation from the last row (see
 <a class="autorefs autorefs-internal" title="properties" href="#rodlift.pvt.black_oil.BlackOil.properties"><code>BlackOil.properties</code></a>). Rs is never taken below zero nor above the producing
-GOR of the fluid.</p>
+GOR of the fluid, and a pressure at which the extrapolated Bo is not positive is
+refused with <a class="autorefs autorefs-internal" title="CorrelationDomainError" href="../exceptions/#rodlift.exceptions.CorrelationDomainError"><code>CorrelationDomainError</code></a>.</p>
 <p>Between the bubble point and the last row the compressibility of the oil is the
 slope of the table, <code>−(1/Bo) dBo/dp</code> of the interpolated Bo: constant but for the
 change of Bo between two rows, and with a step at each row. The pump chamber of
@@ -4345,6 +4346,75 @@ gives less (e.g. Standing's at a few scf/STB, where it turns negative). With a
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a temperature is not positive, or if Kartoatmodjo &amp; Schmidt is given a
+<code>separator</code> at 0 °F (255.37 K) or below.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If Vazquez &amp; Beggs or Kartoatmodjo &amp; Schmidt is given a <code>separator</code> at which
+the gas gravity that it corrects to 100 psig is not positive.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UnitsWarning (rodlift.exceptions.UnitsWarning)" href="../exceptions/#rodlift.exceptions.UnitsWarning">UnitsWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If a temperature is outside 200 to 700 K, as one in °C or °F would be.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If the oil is outside the range of its solution-GOR correlation: a gas mole
+fraction beyond the end of Lasater's chart, for example.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">BlackOil</span>
@@ -4482,13 +4552,20 @@ is given a <code>separator</code> at 0 °F (255.37 K) or below.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code>CorrelationDomainError</code>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>If a correlation of the fluid has no finite value at a state: the dead-oil
 viscosity of Beggs &amp; Robinson, written in °F, below 0 °F (255.37 K), for
-example. Vazquez &amp; Beggs and Kartoatmodjo &amp; Schmidt have none at any state
+example; the volume factor of a liquid far above 1 GPa, where it falls to zero;
+or that of a <a class="autorefs autorefs-internal" title="PVTTable
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.black_oil.PVTTable"><code>PVTTable</code></a> extrapolated so far beyond its rows that it is
+not positive. Vazquez &amp; Beggs and Kartoatmodjo &amp; Schmidt have none at any state
 for a <code>separator</code> at which the gas gravity that they correct to 100 psig is
 not positive.</p>
               </div>
@@ -4509,7 +4586,7 @@ not positive.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code>UnitsWarning</code>
+                  <code><a class="autorefs autorefs-internal" title="UnitsWarning (rodlift.exceptions.UnitsWarning)" href="../exceptions/#rodlift.exceptions.UnitsWarning">UnitsWarning</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -4549,8 +4626,8 @@ ASTM D341.</p>
   <summary>Notes</summary>
   <p>One state given as two plain numbers is evaluated without arrays, as a traverse
 needs it, and has the same values, to the last bit, as the same state in an
-array. Many states cost less in one call than one at a time: in an array of a
-thousand, each takes about a tenth of the time of a state alone.</p>
+array of any size. Many states cost less in one call than one at a time: in an
+array of a thousand, each takes about a tenth of the time of a state alone.</p>
 <p>Above the bubble point <code>pb</code> the oil is undersaturated: Rs is the producing GOR,
 and the oil is compressed from its volume factor at the bubble point, <code>Bob</code>, by
 its isothermal compressibility <code>co = −(1/Bo) dBo/dp</code> (<a href="#ref-rodlift.pvt.black_oil-Trube1957">[Trube1957]</a>, Eq. 1),</p>

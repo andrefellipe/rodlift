@@ -3284,12 +3284,76 @@ ciclos e terminar a um décimo do seu curso de onde estava. Uma simulação que 
 estabilizou em 100 ciclos termina com um <code>ConvergenceWarning</code>.</p>
 <h2 id="exatidao">Exatidão<a class="headerlink" href="#exatidao" title="Permanent link">&para;</a></h2>
 <p>O esquema é de segunda ordem onde a solução é suave. Nos cantos vivos que as válvulas
-introduzem nas cargas, o erro cai na proporção do passo de tempo. Com a malha padrão, as
-cargas máxima e mínima na haste polida ficam tipicamente a poucos décimos de por cento
-dos seus valores em uma malha muito mais fina (até 1 % na carga mínima, nos poços
-testados), e o curso do pistão, a um centésimo de por cento. Para conferir um resultado,
-dobre os pontos por ciclo: o erro é aproximadamente proporcional ao passo de tempo, e o
-tempo de execução, ao número de passos.</p>
+introduzem nas cargas, o erro cai na proporção do passo de tempo. A tabela traz os erros
+da malha padrão em poços aleatórios, em relação a oito vezes os seus pontos:</p>
+<table>
+<thead>
+<tr>
+<th>Poços</th>
+<th>Erro</th>
+<th>Metade dos poços até</th>
+<th>Nove em dez até</th>
+<th>Maior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Até 10 ciclos/min, coluna de hastes de 750 m ou mais (881 poços)</td>
+<td>Carga máxima, do seu valor</td>
+<td>0,1 %</td>
+<td>0,3 %</td>
+<td>1,0 %</td>
+</tr>
+<tr>
+<td></td>
+<td>Carga mínima, da faixa das cargas</td>
+<td>0,2 %</td>
+<td>0,4 %</td>
+<td>0,7 %</td>
+</tr>
+<tr>
+<td></td>
+<td>Curso do pistão, do seu valor</td>
+<td>0,001 %</td>
+<td>0,005 %</td>
+<td>0,09 %</td>
+</tr>
+<tr>
+<td>Poços mais rápidos ou colunas mais curtas (1.356 poços)</td>
+<td>Carga máxima, do seu valor</td>
+<td>0,2 %</td>
+<td>0,7 %</td>
+<td>2,5 %</td>
+</tr>
+<tr>
+<td></td>
+<td>Carga mínima, da faixa das cargas</td>
+<td>0,2 %</td>
+<td>0,7 %</td>
+<td>1,7 %</td>
+</tr>
+<tr>
+<td></td>
+<td>Curso do pistão, do seu valor</td>
+<td>0,002 %</td>
+<td>0,02 %</td>
+<td>0,3 %</td>
+</tr>
+</tbody>
+</table>
+<p>A faixa das cargas é a máxima menos a mínima. O erro da carga mínima é dado como parte
+dela porque a mínima pode ser próxima de zero: o mesmo erro é então de vários por cento
+da própria mínima (mais de 2 % em um poço em cinquenta do primeiro grupo e em um em sete
+do segundo). Os poços têm colunas de hastes de 250 a 3.000 m em uma a três seções, 3,9 a
+20 ciclos/min, cursos de 0,8 a 6 m, com e sem gás livre na bomba, metade deles com um
+movimento harmônico e metade com uma unidade convencional. A referência também tem um
+erro, um oitavo do da malha padrão, de modo que os erros verdadeiros são cerca de um
+sétimo maiores que os da tabela.</p>
+<p>Os poços mais rápidos são menos exatos porque um passo de 5 ms lhes deixa menos pontos
+por ciclo (600 a 20 ciclos/min), e as colunas curtas, porque têm menos células (a onda de
+tensão percorre cerca de 26 m em um passo). Para conferir um resultado, dobre os pontos
+por ciclo: o erro é aproximadamente proporcional ao passo de tempo, e o tempo de
+execução, ao número de passos.</p>
 <p>Esse é o erro do método numérico. Diante de uma carta medida, o modelo tem o que ele
 deixa de fora (<a href="#o-que-o-modelo-nao-faz">abaixo</a>) e os seus dados de entrada, dos quais
 o fator de amortecimento é o menos conhecido.</p>

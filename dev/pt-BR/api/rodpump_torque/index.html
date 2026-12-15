@@ -4733,7 +4733,10 @@ rotation), and the cyclic load factor.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the card was simulated with another pumping unit, or if its stroke is not
+                <p>If <code>result</code> is not a result of <a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>: a card of
+<a class="autorefs autorefs-internal" title="rodlift.rodpump.diagnose" href="../rodpump_diagnose/#rodlift.rodpump.diagnose"><code>diagnose</code></a> does not keep its surface card, and
+<a class="autorefs autorefs-internal" title="gearbox_torque" href="#rodlift.rodpump.torque.gearbox_torque"><code>gearbox_torque</code></a> takes the loads of a measured card at their crank angles.
+If the card was simulated with another pumping unit, or if its stroke is not
 within 1 % of that of <code>unit</code>; or if <code>structural_unbalance</code> or
 <code>beam_inertia</code> is not a number.</p>
               </div>
@@ -4944,6 +4947,33 @@ bearing, kg·m² (0 neglects articulating inertia, as API Spec 11E does).</p>
 peak without counterweights; with <code>"minimum_load_factor"</code>, when the moment that
 minimises the RMS net torque is negative, as when the structural unbalance
 already offsets more than a light well needs.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>criterion</code> is not one of the two; if <code>phase</code>, <code>structural_unbalance</code> or
+<code>beam_inertia</code> is not a number; if <code>result</code> is not a result of
+<a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>, or its card is not of <code>unit</code>, as in
+<a class="autorefs autorefs-internal" title="torque_analysis" href="#rodlift.rodpump.torque.torque_analysis"><code>torque_analysis</code></a>; or if the unit is air-balanced, or turns in reverse with
+a <code>phase</code> that is not zero.</p>
               </div>
             </td>
           </tr>

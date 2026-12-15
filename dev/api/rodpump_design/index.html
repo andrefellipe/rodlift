@@ -5032,7 +5032,9 @@ letter.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Result of <a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a> (peak polished-rod load and stroke).</p>
+                <p>Result of <a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a> (peak polished-rod load and stroke).
+A result of <a class="autorefs autorefs-internal" title="rodlift.rodpump.diagnose" href="../rodpump_diagnose/#rodlift.rodpump.diagnose"><code>diagnose</code></a> is refused: it does not keep the
+surface card and the speed that it was diagnosed from.</p>
               </div>
             </td>
             <td>
@@ -5153,7 +5155,9 @@ torque analysis; no speed, for a result built by hand without one) are NaN.</p>
 <a class="autorefs autorefs-internal" title="parse_unit_designation" href="#rodlift.rodpump.design.parse_unit_designation"><code>parse_unit_designation</code></a>), or <code>geometry</code> is unknown; if
 <code>strokes_per_minute</code> is not positive, or is not the speed that the result was
 simulated at; or if the geometry letter of the designation, or <code>geometry</code>, is
-not the geometry of the pumping unit that the result was simulated with.</p>
+not the geometry of the pumping unit that the result was simulated with. If
+<code>result</code> is not a result of <a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>: a card of
+<a class="autorefs autorefs-internal" title="rodlift.rodpump.diagnose" href="../rodpump_diagnose/#rodlift.rodpump.diagnose"><code>diagnose</code></a> cannot be checked against a unit.</p>
               </div>
             </td>
           </tr>

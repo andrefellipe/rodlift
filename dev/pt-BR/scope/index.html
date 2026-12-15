@@ -3159,9 +3159,9 @@ mostra, método por método, como cada um foi conferido.</p>
   escalares ou arrays NumPy. As correlações de escoamento, os perfis de pressão e o
   simulador de bombeio mecânico trabalham com um estado ou um poço por vez. Uma pressão
   e uma temperatura passadas a <code>BlackOil.properties</code> como dois números simples têm os
-  valores do mesmo estado em um array, até o último bit. Muitos estados custam menos em
-  uma só chamada do que um por vez: em um array de mil, cada um leva cerca de um décimo
-  do tempo de um estado sozinho.</li>
+  valores do mesmo estado em um array, até o último bit, quaisquer que sejam os outros
+  estados do array. Muitos estados custam menos em uma só chamada do que um por vez: em
+  um array de mil, cada um leva cerca de um décimo do tempo de um estado sozinho.</li>
 </ul>
 <h2 id="escoamento-multifasico-e-perfis-de-pressao">Escoamento multifásico e perfis de pressão<a class="headerlink" href="#escoamento-multifasico-e-perfis-de-pressao" title="Permanent link">&para;</a></h2>
 <ul>
@@ -3358,6 +3358,18 @@ ele deixa em aberto, está na entrada de <em>Modelling choices</em> citada acima
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.</li>
+<li><strong>A menor pressão de um perfil</strong> é uma atmosfera padrão, 101.325 Pa, ou a pressão
+  inicial onde ela é menor, como na cabeça de um poço muito acima do nível do mar. Um
+  perfil cuja pressão cairia abaixo dela para ali com o status <code>"below_atmospheric"</code>, e
+  nenhuma pressão do resultado fica abaixo dela. Com uma pressão inicial abaixo de uma
+  atmosfera o perfil é calculado como qualquer outro onde a pressão sobe a partir dela.
+  O limite não é um argumento: uma linha que termina em um vaso sob vácuo pode ser
+  calculada a partir do vaso, contra o escoamento, e não na direção dele.</li>
+<li><strong>A maior pressão de um perfil</strong> é 1 GPa, ou a pressão inicial onde ela é maior. Um
+  perfil cuja pressão subiria acima dela para ali com o status
+  <code>"out_of_correlation_domain"</code>: as correlações do fluido foram ajustadas muito abaixo
+  dela, e acima dela os fatores volume-formação dos líquidos caem a zero. O fluido não é
+  avaliado em nenhuma pressão além dos dois limites.</li>
 <li><strong>Rugosidade do tubo e Beggs &amp; Brill.</strong> O método original (<code>beggs_brill</code>) usa o fator
   de atrito de um tubo liso, porque os seus ensaios foram feitos em tubos lisos, e não
   usa a rugosidade do tubo. Em um tubo de aço o seu gradiente de atrito fica abaixo do
@@ -3796,7 +3808,10 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
 <li><strong>Torque no redutor</strong> (<code>torque_analysis</code>, <code>gearbox_torque</code>): segue o método dos
   fatores de torque da API, com contrabalanceio na manivela ou a ar e, opcionalmente, a
   inércia de articulação da viga; a inércia rotativa (velocidade variável da manivela) e
-  a eficiência de torque da estrutura não estão incluídas.</li>
+  a eficiência de torque da estrutura não estão incluídas. <code>torque_analysis</code> e
+  <code>optimum_counterbalance</code> recebem uma carta simulada e recusam uma carta diagnosticada,
+  que não guarda a sua carta de superfície; <code>gearbox_torque</code> recebe as cargas de uma
+  carta medida nos seus ângulos de manivela.</li>
 <li><strong>Análise diagnóstica</strong> (<code>diagnose</code>): calcula a carta de fundo e o perfil de cargas
   nas hastes a partir de uma carta de superfície medida (posição e carga igualmente
   espaçadas no tempo ao longo de um ciclo), por diferenças finitas ou por série de
@@ -3805,7 +3820,12 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
   ciclo e a coluna de hastes tem um único material; a conversão de uma carta de carga
   versus posição em uma série temporal fica a cargo do usuário. Por padrão, apenas os 20
   primeiros harmônicos da posição medida são usados, para que o ruído dela não chegue à
-  carta de fundo; a carga é usada como medida.</li>
+  carta de fundo; a carga é usada como medida. A carta é tratada como periódica.
+  <code>diagnose</code> relata a que não é um ciclo inteiro: mais de um ciclo, ou um último ponto
+  que não leva de volta ao primeiro, por 1 % de um ciclo ou mais. Ela lê apenas a
+  posição, e um salto precisa se destacar do ruído da posição e das reversões do
+  movimento para ser relatado. Não se verifica se os pontos estão igualmente espaçados
+  no tempo, e uma carta de menos de 24 pontos não tem o seu ciclo verificado.</li>
 <li><strong>Escorregamento no pistão</strong> (<code>plunger_slippage</code>, <code>plunger_clearance</code>): é um cálculo
   à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
   laminar em folgas; <code>simulate</code> não o subtrai da vazão entregue.
@@ -3867,17 +3887,23 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
   si não é modelado.</li>
 <li><strong>Malha das hastes.</strong> A coluna de hastes é dividida em células iguais, dimensionadas
   pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
-  célula: uma seção de hastes de qualquer comprimento é resolvida. Com o passo de tempo
-  padrão de no máximo 5 ms (<code>default_points_per_cycle</code>), as cargas máxima e mínima na
-  haste polida ficam tipicamente a poucos décimos de por cento dos valores obtidos com
-  uma malha muito mais fina (até 1 % na carga mínima, nos poços testados), e o curso do
-  pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
-  solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
-  na proporção do passo de tempo. Uma válvula abre ou fecha dentro de um passo de tempo,
-  e o amortecimento entre as hastes e o fluido, que difere entre os dois estados da
-  válvula de passeio, é o de cada estado pelo tempo que ele dura: um resultado muda sem
-  salto quando um dado de entrada desloca um evento de válvula para outro passo de
-  tempo.</li>
+  célula: uma seção de hastes de qualquer comprimento é resolvida. O passo de tempo
+  padrão é de no máximo 5 ms (<code>default_points_per_cycle</code>). Com ele, até 10 ciclos/min e
+  com uma coluna de hastes de 750 m ou mais, nove poços em dez têm a carga máxima na
+  haste polida a até 0,3 % do seu valor com oito vezes os pontos, a carga mínima a até
+  0,4 % da faixa das cargas, e o curso do pistão a até um centésimo de por cento (no
+  máximo 1,0 %, 0,7 % e 0,09 % em 881 poços aleatórios). Os poços mais rápidos têm menos
+  pontos por ciclo, e as colunas mais curtas, menos células: neles as cargas de nove
+  poços em dez ficam a até 0,7 %, e os erros chegam a 2,5 % da carga máxima e, na
+  mínima, a 1,7 % da faixa das cargas, o que pode ser vários por cento de uma carga
+  mínima pequena (<a href="../theory/rod-pump/#exatidao">Exatidão</a>). Para conferir um resultado,
+  dobre os pontos por ciclo: isso reduz o erro à metade. O esquema tem precisão de
+  segunda ordem onde a solução é suave; nos cantos vivos que as válvulas introduzem nas
+  cargas, o erro cai na proporção do passo de tempo. Uma válvula abre ou fecha dentro de
+  um passo de tempo, e o amortecimento entre as hastes e o fluido, que difere entre os
+  dois estados da válvula de passeio, é o de cada estado pelo tempo que ele dura: um
+  resultado muda sem salto quando um dado de entrada desloca um evento de válvula para
+  outro passo de tempo.</li>
 <li><strong>Ciclo periódico.</strong> Uma simulação parte da coluna de hastes em repouso e, salvo
   quando <code>cycles</code> é informado, prossegue até o ciclo se repetir: até que ele difira do
   anterior em menos de 0,1 % (as cargas na superfície em relação à diferença entre a
@@ -3976,13 +4002,16 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
   resultado, cada categoria e mensagem distintas uma só vez.</li>
 <li>Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   <code>UnitsWarning</code>; entradas não físicas levantam <code>InvalidInputError</code>, uma subclasse de
-  <code>ValueError</code>. Simulações de bombeio mecânico que pedem atenção emitem
-  <code>SimulationWarning</code>. As funções de uma correlação em <code>rodlift.pvt</code> verificam o
-  estado como o modelo de fluido: uma pressão fora de 5 kPa a 1 GPa ou uma temperatura
-  fora de 200 a 700 K é relatada, e uma pressão, uma temperatura ou uma densidade do
-  óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se conhece, é
-  aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um cálculo de
-  bombeio as avalia, o estado é verificado uma vez, pelo cálculo.</li>
+  <code>ValueError</code>. Um perfil de pressão também relata uma vazão de líquido que sozinha
+  escoaria a 100 m/s ou mais na seção mais larga do tubo, como uma em m³/d, e nada diz
+  das unidades dos estados que experimenta no caminho. Simulações de bombeio mecânico
+  que pedem atenção emitem <code>SimulationWarning</code>, e também o diagnóstico de uma carta de
+  superfície que não é um ciclo inteiro. As funções de uma correlação em <code>rodlift.pvt</code>
+  verificam o estado como o modelo de fluido: uma pressão fora de 5 kPa a 1 GPa ou uma
+  temperatura fora de 200 a 700 K é relatada, e uma pressão, uma temperatura ou uma
+  densidade do óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se
+  conhece, é aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um
+  cálculo de bombeio as avalia, o estado é verificado uma vez, pelo cálculo.</li>
 <li>No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão
   da bomba (<code>free_gas_fraction</code>, <code>surface_liquid_rate</code>, <code>pump_fluid</code>,
   <code>pump_intake_pressure</code>, <code>discharge_pressure</code>), um ângulo da manivela (de

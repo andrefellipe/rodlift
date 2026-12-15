@@ -3027,12 +3027,13 @@ no seu padrão de 200 passos por ciclo e ainda 0,1 % fora com 4.000, e com 100 m
 pesadas no fundo ela errava em dezenas por cento abaixo de cerca de 800 passos. Este fica
 a 0,07 % com 1.000 passos na primeira coluna (0.4.0, issue #61).</p>
 <p><strong>O que custa.</strong> As válvulas põem cantos vivos nas cargas, onde o erro cai só na proporção
-do passo de tempo. Com a malha padrão, as cargas máxima e mínima na haste polida ficam
-tipicamente a poucos décimos por cento das de uma malha muito mais fina, e dobrar os
-pontos por ciclo confere um resultado
-(<a href="../theory/rod-pump/#exatidao">Exatidão</a>). O <code>diagnose</code>, que parte de uma
-carta de superfície medida, resolve a mesma equação para baixo, pelas diferenças finitas
-de Everitt &amp; Jennings (1992) ou pela série de Fourier de Gibbs &amp; Neely (1966).</p>
+do passo de tempo. Com a malha padrão, as cargas máxima e mínima na haste polida ficam,
+na maioria dos poços, a poucos décimos de por cento das de uma malha muito mais fina, e
+menos próximas acima de 10 ciclos/min e em colunas com menos de 750 m; dobrar os pontos
+por ciclo confere um resultado (<a href="../theory/rod-pump/#exatidao">Exatidão</a>). O <code>diagnose</code>,
+que parte de uma carta de superfície medida, resolve a mesma equação para baixo, pelas
+diferenças finitas de Everitt &amp; Jennings (1992) ou pela série de Fourier de Gibbs &amp; Neely
+(1966).</p>
 <h2 id="o-que-e-publico">O que é público<a class="headerlink" href="#o-que-e-publico" title="Permanent link">&para;</a></h2>
 <p><strong>O quê.</strong> Um nome é público quando está no <code>__all__</code> de um módulo cujo nome não começa
 com sublinhado; a referência da API mostra exatamente esses. Todo nome público, com os
