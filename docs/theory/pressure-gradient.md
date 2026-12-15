@@ -275,7 +275,7 @@ then holds the part computed so far and a status other than `"ok"`:
 
 | Status | Meaning |
 |---|---|
-| `"below_atmospheric"` | the pressure would fall below atmospheric before the end |
+| `"below_atmospheric"` | the pressure would fall below one standard atmosphere before the end, or below the start pressure where that is lower |
 | `"critical_flow"` | the kinetic-energy group reached its cap |
 | `"out_of_correlation_domain"` | the correlation, or the fluid model, has no value at a state of the march |
 | `"not_converged"` | a segment, or the error estimate at the smallest step, did not meet its tolerance; a jump inside an equal segment can cause more error than `error_tolerance` allows; or the traverse reached its bound of work |

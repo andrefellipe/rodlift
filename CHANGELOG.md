@@ -59,6 +59,19 @@ All notable changes to this project are documented here. The format follows
   fewer than 24 points is not checked. The docstring of `diagnose` says what the check
   does not see, what it can take for a jump, and what the number of points of a card
   costs. No number of a card that was diagnosed before changes.
+- **No pressure of a traverse is below its limit, and a start below one atmosphere is
+  marched** (#302). A traverse ends where its pressure would fall below one standard
+  atmosphere. A segment that ran out of iterations was not held to that: a traverse of
+  2,607 m³/d up a tubing of 50.6 mm ended at 38,591 Pa, 14 µm after a node at 345,456 Pa,
+  and with a `max_iterations` of 1 to 20 the last pressure could be negative. It now
+  stops at the node before. With a start below 101,325 Pa, as at a wellhead high above
+  sea level, the size of the first step decided whether the traverse stopped there: down
+  from the wellhead of a well of 1,000 m, 100 kPa gave a bottomhole pressure and 85 kPa
+  gave `below_atmospheric`, and `tubing_outflow` gave NaN. Such a start is now its own
+  limit: the traverse goes on where the pressure rises from it, and stops where it would
+  fall below it, with a message that names the start pressure. With the default
+  `max_iterations`, the traverses that start at one atmosphere or above keep their
+  numbers, except where a segment ran out of iterations.
 
 ### Documentation
 

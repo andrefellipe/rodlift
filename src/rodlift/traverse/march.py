@@ -156,9 +156,10 @@ class TraverseResult(Result):
         the pressure follows a jump of the gradient the errors of the steps do not add
         up.
     status
-        ``"ok"``; ``"below_atmospheric"`` if the pressure would fall below atmospheric
-        before the end of the pipe, marching with the flow or against it down a
-        descending pipe (arrays stop at the last valid node);
+        ``"ok"``; ``"below_atmospheric"`` if the pressure would fall below one standard
+        atmosphere (101,325 Pa) before the end of the pipe, or below the start pressure
+        where that is lower, marching with the flow or against it down a descending pipe
+        (arrays stop at the last valid node);
         ``"out_of_correlation_domain"`` if the correlation cannot be evaluated in some
         segment (:class:`~rodlift.exceptions.CorrelationDomainError`), or if the fluid
         model gives no finite properties at a pressure that the march reaches (arrays
@@ -547,6 +548,9 @@ class _Marcher:
     tolerance: float
     max_iterations: int
     work: _Work = field(default_factory=_Work)
+    floor: float = units.P_STANDARD
+    """Lowest pressure of the march, Pa: one standard atmosphere, or the pressure of the
+    start where that is lower."""
 
     def properties(self, p: float, t: float) -> FluidProperties:
         """Properties of the fluid at a pressure and temperature of the march."""
@@ -622,20 +626,26 @@ class _Marcher:
         boundary) and has no fixed point: the segment is reported ``"not_converged"``
         at the jump.
 
-        Returns ``None`` when the converged pressure would be below atmospheric: marching
-        with the flow, or against it on a descending pipe (where the pressure falls
-        toward the inlet).
+        Returns ``None`` when the converged pressure would be below the floor of the
+        march (one atmosphere, or the pressure of its start where that is lower):
+        marching with the flow, or against it on a descending pipe (where the pressure
+        falls toward the inlet). At the limit of iterations it returns its last estimate,
+        ``"not_converged"`` and held above the floor as every trial is. Where that
+        estimate is below the floor, the trial at the floor decides: ``None`` if it asks
+        for a pressure below the floor too. (A trial flagged ``critical_flow`` stops the
+        traverse, whatever the pressure returned with it.)
 
         If a trial whose gradient is flagged ``critical_flow`` sends the next trial to a
         pressure where the fluid model fails, the flagged trial is returned for the
         caller to stop the traverse.
         """
         sign = 1.0 if self.with_flow else -1.0
-        # Trial pressures are kept above atmospheric; only a step that keeps asking for
-        # more than that is reported. Against the flow the pressure normally rises, but
-        # a negative gradient (downhill) makes it fall: ``dp`` is then negative.
-        max_drop = p0 - units.P_STANDARD if self.with_flow else math.inf
-        max_rise = math.inf if self.with_flow else p0 - units.P_STANDARD
+        # Trial pressures are kept above the floor of the march; only a step that keeps
+        # asking for more than that is reported. Against the flow the pressure normally
+        # rises, but a negative gradient (downhill) makes it fall: ``dp`` is then
+        # negative. No node of a march is below its floor, so neither limit is negative.
+        max_drop = p0 - self.floor if self.with_flow else math.inf
+        max_rise = math.inf if self.with_flow else p0 - self.floor
         capped = 0
         result: GradientResult | None = None
         state: FlowState | None = None
@@ -644,9 +654,10 @@ class _Marcher:
         h_lo = h_hi = math.nan
         for n_it in range(1, self.max_iterations + 1):
             if dp >= max_drop or -dp >= max_rise:
-                if min(max_drop, max_rise) <= 0.0 or capped >= 3:
+                if capped >= 3:
                     return None
-                dp = max_drop * (1.0 - 1e-6) if dp > 0 else -max_rise * (1.0 - 1e-6)
+                # The one that is finite: a limit of zero leaves the sign of ``dp`` open.
+                dp = max_drop * (1.0 - 1e-6) if self.with_flow else -max_rise * (1.0 - 1e-6)
             p1 = p0 - sign * dp
             try:
                 result, state = self.gradient(p0, p1, t0, t1, sec, dl)
@@ -674,17 +685,23 @@ class _Marcher:
                     p1, result, state, n_it, "not_converged", dp, abs(h), h_lo - h_hi
                 )
             dp, prev = _next_step(dp, h, prev, (lo, hi) if bracketed else None), (dp, h)
-        if result is None or state is None:  # pragma: no cover - max_iterations >= 1
-            msg = "no iteration was performed"
+        if result is None or state is None or prev is None:  # pragma: no cover
+            msg = "no iteration was performed"  # max_iterations >= 1
             raise RuntimeError(msg)
+        # The limit of iterations. ``dp`` is the next trial, the best estimate that the
+        # solver has, and the loop has not held it above the floor.
+        residual = abs(prev[1])
+        if (dp >= max_drop or -dp >= max_rise) and not result.critical_flow:
+            # As the loop would go on: the trial at the floor. If that one asks for a
+            # pressure below the floor too, none above it is seen to solve the segment.
+            dp = max_drop * (1.0 - 1e-6) if self.with_flow else -max_rise * (1.0 - 1e-6)
+            result, state = self.gradient(p0, p0 - sign * dp, t0, t1, sec, dl)
+            dpc = result.total * dl
+            if dpc >= max_drop or -dpc >= max_rise:
+                return None
+            residual = abs(dpc - dp)
         return _SegmentSolution(
-            p0 - sign * dp,
-            result,
-            state,
-            self.max_iterations,
-            "not_converged",
-            dp,
-            math.inf if prev is None else abs(prev[1]),
+            p0 - sign * dp, result, state, self.max_iterations, "not_converged", dp, residual
         )
 
 
@@ -700,6 +717,16 @@ _STOP_REASON: Final = {
         "the pressure would fall below atmospheric; the result ends where it stopped"
     ),
 }
+
+
+def _below_floor(floor: float) -> str:
+    """Why a march stops at its floor: one atmosphere, or a start that is below it."""
+    if floor < units.P_STANDARD:
+        return (
+            f"the pressure would fall below that of the start of the traverse, {floor:.6g} "
+            "Pa, which is below one standard atmosphere; the result ends where it stopped"
+        )
+    return _STOP_REASON["below_atmospheric"]
 
 
 @dataclass(slots=True)
@@ -734,7 +761,7 @@ def _try_segment(
     except CorrelationDomainError as exc:
         return None, "out_of_correlation_domain", str(exc)
     if sol is None:
-        return None, "below_atmospheric", _STOP_REASON["below_atmospheric"]
+        return None, "below_atmospheric", _below_floor(marcher.floor)
     if sol.gradient.critical_flow:
         return None, "critical_flow", _STOP_REASON["critical_flow"]
     return sol, None, ""
@@ -1373,8 +1400,9 @@ def pressure_traverse(
         other units than Pa and K.
     RodliftWarning
         When the traverse stops before the end of the pipe: the pressure would fall
-        below atmospheric, the correlation cannot be evaluated, or the flow is at or
-        beyond critical (see ``status`` in :class:`TraverseResult`).
+        below one standard atmosphere (or below a ``pressure`` that is lower), the
+        correlation cannot be evaluated, or the flow is at or beyond critical (see
+        ``status`` in :class:`TraverseResult`).
     ConvergenceWarning
         When a segment does not converge, when a step keeps an error estimate above the
         tolerance at the smallest step size, or when the traverse reaches its bound of
@@ -1462,6 +1490,7 @@ def pressure_traverse(
         if segments is not None
         else _segment_tolerance(tolerance, error_tolerance),
         max_iterations=max_iterations,
+        floor=min(units.P_STANDARD, pressure),
     )
 
     start_node = (segs[0][0], segs[0][1], pressure, profile(segs[0][0]))

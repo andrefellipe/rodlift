@@ -341,6 +341,13 @@ mostra, método por método, como cada um foi conferido.
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.
+- **A menor pressão de um perfil** é uma atmosfera padrão, 101.325 Pa, ou a pressão
+  inicial onde ela é menor, como na cabeça de um poço muito acima do nível do mar. Um
+  perfil cuja pressão cairia abaixo dela para ali com o status `"below_atmospheric"`, e
+  nenhuma pressão do resultado fica abaixo dela. Com uma pressão inicial abaixo de uma
+  atmosfera o perfil é calculado como qualquer outro onde a pressão sobe a partir dela.
+  O limite não é um argumento: uma linha que termina em um vaso sob vácuo pode ser
+  calculada a partir do vaso, contra o escoamento, e não na direção dele.
 - **Rugosidade do tubo e Beggs & Brill.** O método original (`beggs_brill`) usa o fator
   de atrito de um tubo liso, porque os seus ensaios foram feitos em tubos lisos, e não
   usa a rugosidade do tubo. Em um tubo de aço o seu gradiente de atrito fica abaixo do
