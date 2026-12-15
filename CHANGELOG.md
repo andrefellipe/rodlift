@@ -98,6 +98,14 @@ All notable changes to this project are documented here. The format follows
   `aziz_govier_fogarasi`, and the difference of that row reaches a result only where one
   of the two methods of Hagedorn & Brown is named. The row now says so, with a link to
   *The default method for wells*.
+- **The accuracy of the default grid of `simulate` is stated for the wells in which it
+  holds** (#282). The documentation said that the peak and the minimum polished-rod loads
+  are typically within a few tenths of a percent of those of a much finer grid, with up
+  to 1 % on the minimum load. That is so up to 10 strokes/min with a rod string of 750 m
+  or more. Faster wells and shorter strings can be further off: by up to 2.5 % of the
+  peak load, and by several percent of a small minimum load. The page on the theory of
+  the rod pump now has a table of the errors of 2,237 random wells, and the docstring of
+  `default_points_per_cycle` gives its figures. The grid and the results are the same.
 
 ## [1.0.0] - 2026-12-13
 

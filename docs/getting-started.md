@@ -321,8 +321,9 @@ The default run continues until the card repeats from one cycle to the next; a
     The rod string is divided into equal cells to match the time step, whatever the
     lengths of its sections, so a rod section of any length is resolved, a few metres of
     sinker bars included. With this grid the peak and minimum polished-rod loads are
-    typically within a few tenths of a percent of their values on a much finer grid. To
-    check a result, halve the time step with
+    within a few tenths of a percent of their values on a much finer grid in most wells,
+    and [less close](theory/rod-pump.md#accuracy) above 10 strokes/min and in strings
+    shorter than 750 m. To check a result, halve the time step with
     `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: the error is roughly
     proportional to the time step, and the run time to the number of steps.
 

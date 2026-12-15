@@ -853,17 +853,23 @@ mostra, método por método, como cada um foi conferido.
   si não é modelado.
 - **Malha das hastes.** A coluna de hastes é dividida em células iguais, dimensionadas
   pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
-  célula: uma seção de hastes de qualquer comprimento é resolvida. Com o passo de tempo
-  padrão de no máximo 5 ms (`default_points_per_cycle`), as cargas máxima e mínima na
-  haste polida ficam tipicamente a poucos décimos de por cento dos valores obtidos com
-  uma malha muito mais fina (até 1 % na carga mínima, nos poços testados), e o curso do
-  pistão, a um centésimo de por cento. O esquema tem precisão de segunda ordem onde a
-  solução é suave; nos cantos vivos que as válvulas introduzem nas cargas, o erro cai
-  na proporção do passo de tempo. Uma válvula abre ou fecha dentro de um passo de tempo,
-  e o amortecimento entre as hastes e o fluido, que difere entre os dois estados da
-  válvula de passeio, é o de cada estado pelo tempo que ele dura: um resultado muda sem
-  salto quando um dado de entrada desloca um evento de válvula para outro passo de
-  tempo.
+  célula: uma seção de hastes de qualquer comprimento é resolvida. O passo de tempo
+  padrão é de no máximo 5 ms (`default_points_per_cycle`). Com ele, até 10 ciclos/min e
+  com uma coluna de hastes de 750 m ou mais, nove poços em dez têm a carga máxima na
+  haste polida a até 0,3 % do seu valor com oito vezes os pontos, a carga mínima a até
+  0,4 % da faixa das cargas, e o curso do pistão a até um centésimo de por cento (no
+  máximo 1,0 %, 0,7 % e 0,09 % em 881 poços aleatórios). Os poços mais rápidos têm menos
+  pontos por ciclo, e as colunas mais curtas, menos células: neles as cargas de nove
+  poços em dez ficam a até 0,7 %, e os erros chegam a 2,5 % da carga máxima e, na
+  mínima, a 1,7 % da faixa das cargas, o que pode ser vários por cento de uma carga
+  mínima pequena ([Exatidão](theory/rod-pump.md#exatidao)). Para conferir um resultado,
+  dobre os pontos por ciclo: isso reduz o erro à metade. O esquema tem precisão de
+  segunda ordem onde a solução é suave; nos cantos vivos que as válvulas introduzem nas
+  cargas, o erro cai na proporção do passo de tempo. Uma válvula abre ou fecha dentro de
+  um passo de tempo, e o amortecimento entre as hastes e o fluido, que difere entre os
+  dois estados da válvula de passeio, é o de cada estado pelo tempo que ele dura: um
+  resultado muda sem salto quando um dado de entrada desloca um evento de válvula para
+  outro passo de tempo.
 - **Ciclo periódico.** Uma simulação parte da coluna de hastes em repouso e, salvo
   quando `cycles` é informado, prossegue até o ciclo se repetir: até que ele difira do
   anterior em menos de 0,1 % (as cargas na superfície em relação à diferença entre a

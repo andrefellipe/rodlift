@@ -325,9 +325,11 @@ Por padrão, a simulação continua até que a carta se repita de um ciclo para 
     A coluna de hastes é dividida em células iguais, de acordo com o passo de tempo,
     quaisquer que sejam os comprimentos das suas seções; assim, uma seção de hastes de
     qualquer comprimento é resolvida, inclusive alguns metros de hastes pesadas (sinker
-    bars). Com essa malha, as cargas máxima e mínima na haste polida ficam tipicamente a
-    poucos décimos de por cento dos valores obtidos com uma malha muito mais fina. Para
-    conferir um resultado, reduza o passo de tempo à metade com
+    bars). Com essa malha, as cargas máxima e mínima na haste polida ficam, na maioria
+    dos poços, a poucos décimos de por cento dos valores obtidos com uma malha muito mais
+    fina, e [menos próximas](theory/rod-pump.md#exatidao) acima de 10 ciclos/min e em
+    colunas com menos de 750 m. Para conferir um resultado, reduza o passo de tempo à
+    metade com
     `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: o erro é
     aproximadamente proporcional ao passo de tempo, e o tempo de execução, ao número de
     passos.

@@ -822,10 +822,16 @@ each one has been checked.
   pump lacks; the impact itself is not modelled.
 - **Rod grid.** The rod string is divided into equal cells sized by the time step, and a
   change of rod diameter may fall inside a cell: a rod section of any length is
-  resolved. With the default time step of at most 5 ms (`default_points_per_cycle`) the
-  peak and minimum polished-rod loads are typically within a few tenths of a percent of
-  their values on a much finer grid (up to 1 % on the minimum load in the wells tested),
-  and the plunger stroke within a hundredth of a percent. The scheme is second-order
+  resolved. The default time step is at most 5 ms (`default_points_per_cycle`). With it,
+  up to 10 strokes/min and with a rod string of 750 m or more, nine wells in ten have
+  the peak polished-rod load within 0.3 % of its value with eight times the points, the
+  minimum load within 0.4 % of the range of the loads, and the plunger stroke within a
+  hundredth of a percent (at most 1.0 %, 0.7 % and 0.09 % in 881 random wells). Faster
+  wells have fewer points per cycle and shorter strings fewer cells: there the loads of
+  nine wells in ten are within 0.7 %, and the errors reach 2.5 % of the peak load and
+  1.7 % of the range of the loads on the minimum, which can be several percent of a
+  small minimum load ([Accuracy](theory/rod-pump.md#accuracy)). To check a result,
+  double the points per cycle: that halves the error. The scheme is second-order
   accurate where the solution is smooth; at the sharp corners that the valves put on the
   loads, the error falls in proportion to the time step. A valve opens or closes inside
   a time step, and the rod-fluid damping, which differs between the two states of the
