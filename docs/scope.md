@@ -335,6 +335,11 @@ each one has been checked.
   any other where the pressure rises from it. The limit is not an argument: a line that
   ends in a vessel under vacuum can be marched from the vessel, against the flow, and
   not toward it.
+- **The highest pressure of a traverse** is 1 GPa, or the start pressure where that is
+  higher. A traverse whose pressure would rise above it stops there with status
+  `"out_of_correlation_domain"`: the correlations of the fluid were fitted far below it,
+  and above it the volume factors of the liquids fall to zero. The fluid is not
+  evaluated at any pressure beyond the two limits.
 - **Pipe roughness and Beggs & Brill.** The original method (`beggs_brill`) takes the
   friction factor of a smooth pipe, as its tests were made in smooth pipes, and does not
   use the roughness of the pipe. In a steel pipe its friction gradient is below that of
@@ -916,8 +921,11 @@ each one has been checked.
   distinct category and message once.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
-  `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`,
-  and so does the diagnosis of a surface card that is not one whole cycle.
+  `ValueError`. A traverse also reports a liquid rate that alone would flow at 100 m/s
+  or more in the widest section of the pipe, such as one in m³/d, and says nothing of
+  the units of the states that it tries on its way. Rod-pump simulations that need
+  attention emit `SimulationWarning`, and so does the diagnosis of a surface card that
+  is not one whole cycle.
   The functions of one correlation in `rodlift.pvt` check their state as the fluid
   model does: a pressure outside 5 kPa to 1 GPa or a temperature outside 200 to 700 K
   is reported, and a pressure, a temperature or an oil or gas gravity that is not

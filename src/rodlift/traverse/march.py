@@ -30,7 +30,7 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import KW_ONLY, dataclass, field, replace
 from fractions import Fraction
-from typing import Any, Final, Literal, TypeAlias, get_args
+from typing import Any, Final, Literal, NamedTuple, TypeAlias, get_args
 
 import numpy as np
 
@@ -41,6 +41,9 @@ from rodlift._results import Result, frozen, read_only
 from rodlift._status import raise_for_status, require_status
 from rodlift._typing import FloatArray
 from rodlift._validate import (
+    _P_MAX,
+    _T_MAX,
+    _T_MIN,
     check_pressure,
     check_temperature,
     require_count,
@@ -53,6 +56,7 @@ from rodlift.exceptions import (
     Diagnostic,
     InvalidInputError,
     RodliftWarning,
+    UnitsWarning,
 )
 from rodlift.flow import (
     CorrelationMethod,
@@ -84,6 +88,10 @@ TraverseStatus: TypeAlias = Literal[
 """How :func:`pressure_traverse` ended: the values of :attr:`TraverseResult.status`."""
 
 _INITIAL_GRADIENT: Final = 0.2 * units.PSI / units.FT  # 0.2 psi/ft first guess
+_VELOCITY_OF_ANOTHER_UNIT: Final = 100.0
+"""Velocity of the stock-tank liquid alone, m/s, from which a rate is reported as one in
+other units than m³/s. Liquids are pumped and produced at a few m/s, and 1 m³/d given
+where m³/s is asked is 330 m/s in a tubing of 62 mm."""
 
 
 def flanigan_factor(vsg: float) -> float:
@@ -161,8 +169,9 @@ class TraverseResult(Result):
         where that is lower, marching with the flow or against it down a descending pipe
         (arrays stop at the last valid node);
         ``"out_of_correlation_domain"`` if the correlation cannot be evaluated in some
-        segment (:class:`~rodlift.exceptions.CorrelationDomainError`), or if the fluid
-        model gives no finite properties at a pressure that the march reaches (arrays
+        segment (:class:`~rodlift.exceptions.CorrelationDomainError`), if the fluid
+        model gives no finite properties at a pressure that the march reaches, or if the
+        pressure would rise above 1 GPa, or above a start pressure that is higher (arrays
         stop before it); ``"critical_flow"`` if the gradient of some segment was computed
         with the kinetic-energy group at its cap, i.e. the flow there is at or beyond
         critical (choked) flow and the conditions cannot exist in the pipe (see
@@ -374,6 +383,44 @@ def _segments(pipe: Pipe, segments: int | None) -> list[_Segment]:
     return out
 
 
+class _GivenProfile:
+    """A temperature profile of the caller's: what it returns is checked at every call.
+
+    Unit mistakes are reported for the two ends of the pipe when the profile is taken,
+    and, where the ends look right, once for the first place between them that does not
+    (:meth:`report_between`, after the march).
+    """
+
+    def __init__(self, given: Callable[[float], float], length: float) -> None:
+        self._given = given
+        self._outside: tuple[float, float] | None = None  # the first distance and its K
+        check_temperature("temperature_profile at the inlet", self(0.0))
+        check_temperature("temperature_profile at the outlet", self(length))
+        self._ends_look_right = self._outside is None
+
+    def __call__(self, distance: float) -> float:
+        value: object = self._given(distance)
+        try:
+            kelvin = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            kelvin = math.nan
+        if not (math.isfinite(kelvin) and kelvin > 0.0):
+            msg = (
+                f"temperature_profile returned {value!r} at {distance:.6g} m from the inlet: "
+                "it must return a temperature in K, positive and finite"
+            )
+            raise InvalidInputError(msg)
+        if self._outside is None and not _T_MIN <= kelvin <= _T_MAX:
+            self._outside = distance, kelvin
+        return kelvin
+
+    def report_between(self) -> None:
+        """Report the first temperature between the ends that looks like °C or °F."""
+        if self._ends_look_right and self._outside is not None:
+            distance, kelvin = self._outside
+            check_temperature(f"temperature_profile at {distance:.6g} m from the inlet", kelvin)
+
+
 def _profile(
     pipe: Pipe,
     fluid: BlackOil,
@@ -415,24 +462,7 @@ def _profile(
         )
         raise InvalidInputError(msg)
 
-    def temperature(distance: float) -> float:
-        value: object = given(distance)
-        try:
-            kelvin = float(value)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
-            kelvin = math.nan
-        if not (math.isfinite(kelvin) and kelvin > 0.0):
-            msg = (
-                f"temperature_profile returned {value!r} at {distance:.6g} m from the inlet: "
-                "it must return a temperature in K, positive and finite"
-            )
-            raise InvalidInputError(msg)
-        return kelvin
-
-    # Unit mistakes are reported once, for the two ends of the pipe.
-    check_temperature("temperature_profile at the inlet", temperature(0.0))
-    check_temperature("temperature_profile at the outlet", temperature(pipe.length))
-    return temperature
+    return _GivenProfile(given, pipe.length)
 
 
 def _temperature_profile(
@@ -526,6 +556,46 @@ class _OutsideFluidModelError(CorrelationDomainError, InvalidInputError):
     """
 
 
+class _AboveCeilingError(CorrelationDomainError):
+    """A segment whose pressure would rise above the ceiling of the march (internal)."""
+
+    def __init__(self, ceiling: float) -> None:
+        super().__init__(
+            f"the pressure would rise above {ceiling:.6g} Pa, where no fluid of the model is "
+            "described; the result ends where it stopped"
+        )
+
+
+class _Room(NamedTuple):
+    """The pressure changes that keep a segment between the limits of its march (internal).
+
+    A change ``dp`` is positive where the pressure falls with the flow, or rises against
+    it: ``low`` and ``high`` are its values at the two limits.
+    """
+
+    low: float
+    high: float
+    with_flow: bool
+    ceiling: float
+
+    def left_by(self, change: float) -> bool:
+        """Whether a change takes the pressure to one of the limits or beyond it."""
+        return change >= self.high or change <= self.low
+
+    def above(self, change: float) -> bool:
+        """Whether a change that leaves the room does so at the ceiling."""
+        return (change >= self.high) is not self.with_flow
+
+    def held(self, change: float) -> float:
+        """A change that leaves the room, taken back to just within the limit."""
+        return (self.high if change >= self.high else self.low) * (1.0 - 1e-6)
+
+    def refuse_above(self, change: float) -> None:
+        """Raise the error of the ceiling, if it is there that a change leaves the room."""
+        if self.above(change):
+            raise _AboveCeilingError(self.ceiling)
+
+
 @dataclass(slots=True)
 class _Work:
     """What a traverse has computed so far (internal)."""
@@ -551,6 +621,9 @@ class _Marcher:
     floor: float = units.P_STANDARD
     """Lowest pressure of the march, Pa: one standard atmosphere, or the pressure of the
     start where that is lower."""
+    ceiling: float = _P_MAX
+    """Highest pressure of the march, Pa: the upper end of the range that the package
+    takes for a pressure in Pa, or the pressure of the start where that is higher."""
 
     def properties(self, p: float, t: float) -> FluidProperties:
         """Properties of the fluid at a pressure and temperature of the march."""
@@ -629,46 +702,53 @@ class _Marcher:
         Returns ``None`` when the converged pressure would be below the floor of the
         march (one atmosphere, or the pressure of its start where that is lower):
         marching with the flow, or against it on a descending pipe (where the pressure
-        falls toward the inlet). At the limit of iterations it returns its last estimate,
-        ``"not_converged"`` and held above the floor as every trial is. Where that
-        estimate is below the floor, the trial at the floor decides: ``None`` if it asks
-        for a pressure below the floor too. (A trial flagged ``critical_flow`` stops the
-        traverse, whatever the pressure returned with it.)
+        falls toward the inlet). Raises ``CorrelationDomainError`` when it would be above
+        the ceiling, where the fluid model describes no fluid: marching against the flow,
+        or with it down a descending pipe. Every trial is held between the two. At the
+        limit of iterations it returns its last estimate, ``"not_converged"``; where that
+        estimate is beyond the floor or the ceiling, the trial there decides: no solution
+        if it asks for a pressure beyond it too. (A trial flagged ``critical_flow`` stops
+        the traverse, whatever the pressure returned with it.)
 
-        If a trial whose gradient is flagged ``critical_flow`` sends the next trial to a
-        pressure where the fluid model fails, the flagged trial is returned for the
-        caller to stop the traverse.
+        If a trial whose gradient is flagged ``critical_flow`` sends the next trial above
+        the ceiling, or to a pressure where the fluid model fails, the flagged trial is
+        returned for the caller to stop the traverse.
         """
         sign = 1.0 if self.with_flow else -1.0
-        # Trial pressures are kept above the floor of the march; only a step that keeps
-        # asking for more than that is reported. Against the flow the pressure normally
-        # rises, but a negative gradient (downhill) makes it fall: ``dp`` is then
-        # negative. No node of a march is below its floor, so neither limit is negative.
-        max_drop = p0 - self.floor if self.with_flow else math.inf
-        max_rise = math.inf if self.with_flow else p0 - self.floor
+        # Trial pressures are kept between the floor and the ceiling of the march; only a
+        # step that keeps asking for more than that is reported.
+        room = self._room(p0)
         capped = 0
         result: GradientResult | None = None
         state: FlowState | None = None
+        flagged: _SegmentSolution | None = None  # the previous trial, at critical flow
         prev: tuple[float, float] | None = None  # previous (dp, h)
         lo = hi = math.nan  # bracket: h(lo) > 0 > h(hi)
         h_lo = h_hi = math.nan
         for n_it in range(1, self.max_iterations + 1):
-            if dp >= max_drop or -dp >= max_rise:
+            if room.left_by(dp):
+                if flagged is not None and room.above(dp):
+                    return flagged  # its capped gradient can be of tens of MPa/m
                 if capped >= 3:
+                    room.refuse_above(dp)
                     return None
-                # The one that is finite: a limit of zero leaves the sign of ``dp`` open.
-                dp = max_drop * (1.0 - 1e-6) if self.with_flow else -max_rise * (1.0 - 1e-6)
+                dp = room.held(dp)
             p1 = p0 - sign * dp
             try:
                 result, state = self.gradient(p0, p1, t0, t1, sec, dl)
             except InvalidInputError:
-                if result is None or state is None or prev is None or not result.critical_flow:
+                if flagged is None:
                     raise
-                # The capped gradient of the previous trial (it can be of tens of MPa/m)
-                # put this one at a pressure outside the fluid model: report that trial.
-                return _SegmentSolution(p0 - sign * prev[0], result, state, n_it, "ok", prev[0])
+                # The capped gradient of the previous trial put this one at a pressure
+                # outside the fluid model: report that trial.
+                return flagged
+            flagged = (
+                _SegmentSolution(p1, result, state, n_it, "ok", dp)
+                if result.critical_flow
+                else None
+            )
             dpc = result.total * dl
-            capped = capped + 1 if dpc >= max_drop or -dpc >= max_rise else 0
+            capped = capped + 1 if room.left_by(dpc) else 0
             tol = self.tolerance * max(abs(dp), 1e-9)
             h = dpc - dp
             if abs(h) <= tol:
@@ -689,20 +769,49 @@ class _Marcher:
             msg = "no iteration was performed"  # max_iterations >= 1
             raise RuntimeError(msg)
         # The limit of iterations. ``dp`` is the next trial, the best estimate that the
-        # solver has, and the loop has not held it above the floor.
-        residual = abs(prev[1])
-        if (dp >= max_drop or -dp >= max_rise) and not result.critical_flow:
-            # As the loop would go on: the trial at the floor. If that one asks for a
-            # pressure below the floor too, none above it is seen to solve the segment.
-            dp = max_drop * (1.0 - 1e-6) if self.with_flow else -max_rise * (1.0 - 1e-6)
-            result, state = self.gradient(p0, p0 - sign * dp, t0, t1, sec, dl)
-            dpc = result.total * dl
-            if dpc >= max_drop or -dpc >= max_rise:
-                return None
-            residual = abs(dpc - dp)
+        # solver has, and the loop has not held it. (After a flagged trial the traverse
+        # stops, and its pressure is not used.)
+        if flagged is None and room.left_by(dp):
+            return self._at_the_limit(room, p0, t0, t1, sec, dl, dp)
         return _SegmentSolution(
-            p0 - sign * dp, result, state, self.max_iterations, "not_converged", dp, residual
+            p0 - sign * dp, result, state, self.max_iterations, "not_converged", dp, abs(prev[1])
         )
+
+    def _at_the_limit(
+        self,
+        room: _Room,
+        p0: float,
+        t0: float,
+        t1: float,
+        sec: PipeSection,
+        dl: float,
+        dp: float,
+    ) -> _SegmentSolution | None:
+        """The last estimate of a segment out of iterations, where it leaves the ``room``.
+
+        As the loop would go on: the trial at the limit. If that one asks for a pressure
+        beyond it too, none within it is seen to solve the segment.
+        """
+        dp = room.held(dp)
+        p1 = p0 - (1.0 if self.with_flow else -1.0) * dp
+        result, state = self.gradient(p0, p1, t0, t1, sec, dl)
+        dpc = result.total * dl
+        if room.left_by(dpc):
+            room.refuse_above(dpc)
+            return None
+        return _SegmentSolution(
+            p1, result, state, self.max_iterations, "not_converged", dp, abs(dpc - dp)
+        )
+
+    def _room(self, p0: float) -> _Room:
+        """What the pressure can change by from ``p0``.
+
+        No node of a march is beyond its limits, so that ``low`` is not positive and
+        ``high`` not negative.
+        """
+        fall, rise = p0 - self.floor, self.ceiling - p0
+        low, high = (-rise, fall) if self.with_flow else (-fall, rise)
+        return _Room(low, high, self.with_flow, self.ceiling)
 
 
 _Node: TypeAlias = tuple[float, float, float, float]
@@ -1242,6 +1351,19 @@ def _stream(
     return fluid, liquid
 
 
+def _check_rate(name: str, liquid_rate: float, pipe: Pipe) -> None:
+    """Warn if a liquid rate in m³/s looks like one in m³/d or bbl/d."""
+    area = max(section.area for section in pipe.sections)  # not that of a restriction
+    velocity = liquid_rate / area
+    if velocity >= _VELOCITY_OF_ANOTHER_UNIT:
+        report(
+            f"{name} = {liquid_rate:.4g} m³/s is a liquid velocity of {velocity:.3g} m/s in "
+            f"the widest section of the pipe ({area:.3g} m²); rodlift expects rates in "
+            "m³/s (did you pass m³/d or bbl/d?)",
+            UnitsWarning,
+        )
+
+
 def _check_inputs(
     *,
     liquid_rate: float,
@@ -1396,8 +1518,9 @@ def pressure_traverse(
     -----
     UnitsWarning
         If ``pressure`` is outside 5 kPa to 1 GPa, or a temperature (the two given, or
-        the profile at the inlet and at the outlet) outside 200 to 700 K: a value in
-        other units than Pa and K.
+        the profile at an end of the pipe or between them) outside 200 to 700 K, or if the
+        liquid rate alone is a velocity of 100 m/s or more in the widest section of
+        the pipe: a value in other units than Pa, K and m³/s.
     RodliftWarning
         When the traverse stops before the end of the pipe: the pressure would fall
         below one standard atmosphere (or below a ``pressure`` that is lower), the
@@ -1448,6 +1571,7 @@ def pressure_traverse(
         tolerance=tolerance,
         max_iterations=max_iterations,
     )
+    _check_rate("liquid_rate" if rates is None else "oil + water of rates", liquid_rate, pipe)
     if segments is not None:
         _check_segments(segments, pipe)
     error_tolerance = require_number("error_tolerance", error_tolerance, positive=True)
@@ -1491,6 +1615,7 @@ def pressure_traverse(
         else _segment_tolerance(tolerance, error_tolerance),
         max_iterations=max_iterations,
         floor=min(units.P_STANDARD, pressure),
+        ceiling=max(_P_MAX, pressure),
     )
 
     start_node = (segs[0][0], segs[0][1], pressure, profile(segs[0][0]))
@@ -1503,9 +1628,13 @@ def pressure_traverse(
             march = _march_adaptive(marcher, segs, start_node, profile, error_tolerance)
         else:
             march = _march_equal(marcher, segs, start_node, profile, error_tolerance)
-    for category, message in distinct(said):
+    # What was given is checked above, under the name of its argument. The states of the
+    # march are not the caller's: what they say of their units is left out.
+    for category, message in distinct(d for d in said if d.category is not UnitsWarning):
         report(message, category)
     nodes, solutions, status = march.nodes, march.solutions, march.status
+    if isinstance(profile, _GivenProfile):
+        profile.report_between()
 
     # The march runs from ``start``; the result always runs from the inlet.
     order = slice(None) if where == "inlet" else slice(None, None, -1)

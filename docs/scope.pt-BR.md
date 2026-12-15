@@ -348,6 +348,11 @@ mostra, método por método, como cada um foi conferido.
   atmosfera o perfil é calculado como qualquer outro onde a pressão sobe a partir dela.
   O limite não é um argumento: uma linha que termina em um vaso sob vácuo pode ser
   calculada a partir do vaso, contra o escoamento, e não na direção dele.
+- **A maior pressão de um perfil** é 1 GPa, ou a pressão inicial onde ela é maior. Um
+  perfil cuja pressão subiria acima dela para ali com o status
+  `"out_of_correlation_domain"`: as correlações do fluido foram ajustadas muito abaixo
+  dela, e acima dela os fatores volume-formação dos líquidos caem a zero. O fluido não é
+  avaliado em nenhuma pressão além dos dois limites.
 - **Rugosidade do tubo e Beggs & Brill.** O método original (`beggs_brill`) usa o fator
   de atrito de um tubo liso, porque os seus ensaios foram feitos em tubos lisos, e não
   usa a rugosidade do tubo. Em um tubo de aço o seu gradiente de atrito fica abaixo do
@@ -957,14 +962,16 @@ mostra, método por método, como cada um foi conferido.
   resultado, cada categoria e mensagem distintas uma só vez.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
-  `ValueError`. Simulações de bombeio mecânico que pedem atenção emitem
-  `SimulationWarning`, e também o diagnóstico de uma carta de superfície que não é um
-  ciclo inteiro. As funções de uma correlação em `rodlift.pvt` verificam o
-  estado como o modelo de fluido: uma pressão fora de 5 kPa a 1 GPa ou uma temperatura
-  fora de 200 a 700 K é relatada, e uma pressão, uma temperatura ou uma densidade do
-  óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se conhece, é
-  aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um cálculo de
-  bombeio as avalia, o estado é verificado uma vez, pelo cálculo.
+  `ValueError`. Um perfil de pressão também relata uma vazão de líquido que sozinha
+  escoaria a 100 m/s ou mais na seção mais larga do tubo, como uma em m³/d, e nada diz
+  das unidades dos estados que experimenta no caminho. Simulações de bombeio mecânico
+  que pedem atenção emitem `SimulationWarning`, e também o diagnóstico de uma carta de
+  superfície que não é um ciclo inteiro. As funções de uma correlação em `rodlift.pvt`
+  verificam o estado como o modelo de fluido: uma pressão fora de 5 kPa a 1 GPa ou uma
+  temperatura fora de 200 a 700 K é relatada, e uma pressão, uma temperatura ou uma
+  densidade do óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se
+  conhece, é aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um
+  cálculo de bombeio as avalia, o estado é verificado uma vez, pelo cálculo.
 - No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão
   da bomba (`free_gas_fraction`, `surface_liquid_rate`, `pump_fluid`,
   `pump_intake_pressure`, `discharge_pressure`), um ângulo da manivela (de

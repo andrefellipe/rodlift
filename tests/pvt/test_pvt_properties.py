@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from rodlift import units as u
 from rodlift._interp import interp1, interp1_slope, interp2
-from rodlift.exceptions import CorrelationRangeWarning, RodliftWarning
+from rodlift.exceptions import CorrelationDomainError, CorrelationRangeWarning, RodliftWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable, Separator, gas, liquid, oil, water
 from rodlift.pvt.oil import _sg_at_temperature
 
@@ -538,6 +538,12 @@ def _monotone_tables(draw: st.DrawFn) -> PVTTable:
         )
 
 
+def _bo_below_the_first_row(table: PVTTable, p: float) -> float:
+    """Bo on the line through the first two rows, down to the pressure ``p``."""
+    (p0, p1), (bo0, bo1) = table.pressure[:2], table.bo[:2]
+    return bo0 + (bo1 - bo0) * min(p - p0, 0.0) / (p1 - p0)
+
+
 @settings(max_examples=200, deadline=None)
 @given(
     table=_monotone_tables(),
@@ -545,11 +551,39 @@ def _monotone_tables(draw: st.DrawFn) -> PVTTable:
     p=st.floats(1.1e5, 1.0e8),
     t=st.floats(290.0, 420.0),
 )
+@example(  # a Bo of exactly zero at p, by which the slope of the table was divided
+    table=PVTTable(
+        pressure=(528_000.0, 594_000.0, 1_122_000.0, 1_650_000.0),
+        rs=(1.0, 2.0, 3.0, 4.0),
+        bo=(1.1875, 1.375, 1.5625, 1.75),
+        bubble_point=1_650_000.0,
+    ),
+    gor=0.0,
+    p=110_000.0,
+    t=290.0,
+)
+@example(  # a Bo of −0.435 at p
+    table=PVTTable(
+        pressure=(500_000.0, 531_250.0), rs=(1.0, 2.0), bo=(1.125, 1.25), bubble_point=531_250.0
+    ),
+    gor=0.0,
+    p=110_000.0,
+    t=290.0,
+)
 def test_pvt_table_rs_is_bounded_property(table: PVTTable, gor: float, p: float, t: float) -> None:
-    """0 ≤ Rs ≤ GOR at any pressure, and Rs does not change above the bubble point."""
+    """0 ≤ Rs ≤ GOR at any pressure, and Rs does not change above the bubble point.
+
+    A steep table extrapolated far below its first row has no oil left: refused.
+    """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)  # GOR mismatch, co range
         fluid = BlackOil(api=30.0, gas_sg=0.75, gor=gor, pvt_table=table)
+        lowest = _bo_below_the_first_row(table, min(p, table.bubble_point))
+        assume(lowest == 0.0 or abs(lowest) > 1e-9)  # not by the rounding of the line
+        if lowest <= 0.0:
+            with pytest.raises(CorrelationDomainError, match="PVT table, extrapolated beyond"):
+                fluid.properties([p, table.bubble_point], t)
+            return
         props = fluid.properties(p, t)
         at_pb = fluid.properties(table.bubble_point, t)
         top = fluid.properties(max(table.bubble_point, *table.pressure), t)

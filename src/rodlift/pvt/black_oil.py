@@ -75,6 +75,7 @@ from rodlift._validate import (
     require_temperature,
 )
 from rodlift.exceptions import (
+    CorrelationDomainError,
     CorrelationRangeWarning,
     Diagnostic,
     InvalidInputError,
@@ -139,6 +140,21 @@ def _free_gas_sg(
 ) -> FloatOrArray:
     """Gravity of the free gas by material balance (Eq. B-35 of Brill & Mukherjee 1999)."""
     return (total * sgg - dissolved * sggd) / free
+
+
+def _require_volume(liquid: str, fvf: FloatArray, p: FloatArray, t: FloatArray, why: str) -> None:
+    """Refuse a state at which a liquid has no volume: its density has no value there.
+
+    ``why`` names what gave the volume factor, and where it can come to this.
+    """
+    none = np.flatnonzero(np.ravel(fvf) <= 0.0)
+    if none.size:
+        first = none[0]
+        msg = (
+            f"no positive volume factor of the {liquid} at {p.ravel()[first]:.4g} Pa and "
+            f"{t.ravel()[first]:.4g} K: {why}"
+        )
+        raise CorrelationDomainError(msg)
 
 
 def _in_situ_density(
@@ -217,7 +233,8 @@ class PVTTable:
     measured undersaturated volumes), beyond which the oil is compressed by the integral
     of the oil-compressibility correlation from the last row (see
     :meth:`BlackOil.properties`). Rs is never taken below zero nor above the producing
-    GOR of the fluid.
+    GOR of the fluid, and a pressure at which the extrapolated Bo is not positive is
+    refused with :class:`~rodlift.exceptions.CorrelationDomainError`.
 
     Between the bubble point and the last row the compressibility of the oil is the
     slope of the table, ``−(1/Bo) dBo/dp`` of the interpolated Bo: constant but for the
@@ -782,6 +799,8 @@ class BlackOil:
         beyond = p >= p_top
         measured = np.minimum(p, p_top)
         bo_top = interp1(measured, tab.pressure, tab.bo)
+        why = "the PVT table, extrapolated beyond its rows, gives none there"
+        _require_volume("oil", bo_top, p, t, why)
         rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
         co, compression = self._undersaturated_co(p, p_top, pb, t, rs_b, bool(np.any(beyond)))
         bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
@@ -1168,7 +1187,9 @@ class BlackOil:
         CorrelationDomainError
             If a correlation of the fluid has no finite value at a state: the dead-oil
             viscosity of Beggs & Robinson, written in °F, below 0 °F (255.37 K), for
-            example. Vazquez & Beggs and Kartoatmodjo & Schmidt have none at any state
+            example; the volume factor of a liquid far above 1 GPa, where it falls to zero;
+            or that of a :class:`PVTTable` extrapolated so far beyond its rows that it is
+            not positive. Vazquez & Beggs and Kartoatmodjo & Schmidt have none at any state
             for a ``separator`` at which the gas gravity that they correct to 100 psig is
             not positive.
 
@@ -1336,6 +1357,11 @@ class BlackOil:
         mu_g = as_array(_gas._gas_viscosity_lee(p, t, sggf, z))
         rho_g = as_array(_gas._gas_density(p, t, sggf, z))
 
+        # Far above the data of their correlations the volume factor of the oil falls to
+        # zero, and that of the water below it.
+        for liquid, fvf in (("oil", bo), ("water", bw)):
+            why = "the pressure is far above the data of its correlation"
+            _require_volume(liquid, fvf, p, t, why)
         # Each liquid carries the gas in solution in it: the gas that the water holds is
         # taken from the free gas, and its mass is the water's.
         rho_o = as_array(_in_situ_density(self.oil_sg, rs, sggd, bo))

@@ -72,6 +72,22 @@ All notable changes to this project are documented here. The format follows
   fall below it, with a message that names the start pressure. With the default
   `max_iterations`, the traverses that start at one atmosphere or above keep their
   numbers, except where a segment ran out of iterations.
+- **A traverse evaluates no pressure above 1 GPa, and a liquid rate in other units is
+  named** (#301). A traverse against the flow put no limit on the pressures that it
+  tried: the one of *Getting started* with its rate given in m³/d evaluated the fluid at
+  up to 2 × 10¹⁵ Pa and gave 39 warnings, of NumPy and of pressures that nobody had
+  given, and none named the rate. A valid search for an operating point could give 108
+  warnings of NumPy. The trials are now held at 1 GPa, or at a start pressure above it,
+  and a traverse whose pressure would rise further stops with
+  `out_of_correlation_domain`. A liquid rate that alone would flow at 100 m/s or more in
+  the widest section of the pipe gets a `UnitsWarning`. The states that a traverse tries
+  no longer say anything of their units: the pressure, the temperatures and the rate are
+  checked as they were given, and a `temperature_profile` also between its ends.
+  `BlackOil.properties` raises `CorrelationDomainError` at a pressure at which a liquid
+  has no positive volume factor, where it gave an infinite or a negative density: from
+  about 3 GPa, and below the first row of a `PVTTable` so steep that its Bo,
+  extrapolated, reaches zero. The other results move only where a trial of a traverse
+  was above 1 GPa.
 
 ### Documentation
 

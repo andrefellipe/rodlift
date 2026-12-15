@@ -297,6 +297,12 @@ REFUSED: list[tuple[object, Call, type[Exception], str]] = [
         "dead-oil viscosity",
     ),
     (
+        BlackOil.properties,
+        lambda: FLUID.properties(1.0e12, 350.0),
+        CorrelationDomainError,
+        "volume factor of a liquid",
+    ),
+    (
         torque_analysis,
         lambda: torque_analysis(_card(1.0), UNIT, CrankCounterbalance(max_moment=3e4)),
         InvalidInputError,
@@ -460,6 +466,12 @@ WARNED: list[tuple[object, Call, type[Warning], str]] = [
         lambda: pressure_traverse(TUBING, FLUID, **{**TRAVERSE, "pressure": 1500.0}),
         UnitsWarning,
         "``pressure``",
+    ),
+    (
+        pressure_traverse,
+        lambda: pressure_traverse(TUBING, FLUID, **{**TRAVERSE, "liquid_rate": 50.0}),
+        UnitsWarning,
+        "liquid rate alone",
     ),
     (
         pressure_traverse,
