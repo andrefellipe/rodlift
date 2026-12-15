@@ -104,6 +104,15 @@ All notable changes to this project are documented here. The format follows
   digit of the water viscosity and of Glasø's volume factor here and there, and of more
   properties on some machines. Results move by about 10⁻¹⁵, and by up to 10⁻¹¹ for
   arrays of oils with `singh`. A state alone takes about 1 % more time.
+- **The z-factor stays at the root that it has found** (#396). At the root the step of
+  the solver of `z_factor_dranchuk_abou_kassem` is zero. It was taken for a step out of
+  the bracket, and the solver bisected away and came back in up to thirty more. It came
+  back to within its tolerance, which is absolute, and so less close at a low pressure:
+  z was off by up to 5 × 10⁻¹¹ from a pseudo-reduced pressure of 0.2 up, and by up to
+  6 × 10⁻⁸ at one of 10⁻⁴. It is now the root to the last digits, and the properties of
+  200 states in an array take about 40 % less time. The other results move in their last
+  digits. A traverse through a change of flow pattern can move by up to 10⁻⁴ of its end
+  pressure, as it does when its start pressure changes in the last digits.
 
 ### Documentation
 

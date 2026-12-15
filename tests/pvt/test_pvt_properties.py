@@ -213,13 +213,15 @@ def test_undersaturated_viscosity_unchanged_below_bubble_point() -> None:
 # --------------------------------------------------------------------------- #
 # Gas
 # --------------------------------------------------------------------------- #
-@given(ppr=st.floats(0.2, 29.0), tpr=st.floats(gas._DAK_SINGLE_VALUED, 3.0, exclude_min=True))
+@given(ppr=st.floats(1e-4, 29.0), tpr=st.floats(gas._DAK_SINGLE_VALUED, 3.0, exclude_min=True))
+@example(ppr=1e-3, tpr=1.5)
 def test_dak_root_satisfies_equation(ppr: float, tpr: float) -> None:
+    """To rounding: the solver does not leave a root that it has found (#396)."""
     z = gas.z_factor_dranchuk_abou_kassem(ppr, tpr)
     rho = 0.27 * ppr / (z * tpr)
     c = gas._dak_terms(np.asarray(tpr))
     f, _ = gas._dak_residual(np.asarray(rho), np.asarray(tpr), np.asarray(ppr), c)
-    assert abs(float(f)) <= 1e-9 * ppr
+    assert abs(float(f)) <= 1e-14 * ppr
 
 
 def _second_virial_slope(tpr: float) -> float:
@@ -256,10 +258,8 @@ def test_z_at_low_pressure_follows_the_virial_limit(ppr: float, tpr: float) -> N
     z = float(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
     slope = _second_virial_slope(tpr)
     assert slope < 0.0
-    # Linear in Ppr up to a second-order term. The reduced density is solved to an
-    # absolute tolerance of 1e-12, i.e. z to a relative 1e-12/ρ_r = 1e-12 Tpr/(0.27 Ppr).
-    solver = 2.0 * 1e-12 * tpr / (0.27 * ppr)
-    assert abs(z - 1.0 - slope * ppr) <= 0.1 * ppr**2 + solver
+    # Linear in Ppr up to a second-order term.
+    assert abs(z - 1.0 - slope * ppr) <= 0.1 * ppr**2
     assert z < 1.0
 
 

@@ -449,7 +449,9 @@ def z_factor_dranchuk_abou_kassem(
 
     # Safeguarded Newton inside [lo, hi]. A state that has converged keeps its density
     # while the others go on: another step would move its last digits, and its z would
-    # depend on the other states of the array.
+    # depend on the other states of the array. Each density tried becomes an end of the
+    # bracket and the step from it points inwards, so a step too small to change it is the
+    # root found, and not a step out of the bracket: bisecting there would leave the root.
     rho = 0.5 * (lo + hi)
     active = found.copy()
     for _ in range(max_iterations):
@@ -459,7 +461,7 @@ def z_factor_dranchuk_abou_kassem(
         with np.errstate(divide="ignore", invalid="ignore"):
             step = np.where(df > 0.0, f / df, np.inf)
         new = rho - step
-        outside = ~np.isfinite(new) | (new <= lo) | (new >= hi)
+        outside = ~np.isfinite(new) | ((new != rho) & ((new <= lo) | (new >= hi)))
         new = np.where(outside, 0.5 * (lo + hi), new)
         change = np.abs(new - rho)
         rho = np.where(active, new, rho)
@@ -507,7 +509,7 @@ def _dak_single(
         if f >= 0.0:
             hi = rho
         new = rho - (f / df if df > 0.0 else math.inf)
-        if not math.isfinite(new) or new <= lo or new >= hi:
+        if not math.isfinite(new) or (new != rho and (new <= lo or new >= hi)):
             new = 0.5 * (lo + hi)
         converged = abs(new - rho) <= tolerance
         rho = float(new)
