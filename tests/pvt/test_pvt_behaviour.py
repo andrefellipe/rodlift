@@ -7,21 +7,25 @@ import math
 import pickle
 import re
 import tracemalloc
+import warnings
 from dataclasses import replace
 from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import assume, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift.exceptions import (
+    ConvergenceWarning,
     CorrelationDomainError,
     CorrelationRangeWarning,
     InvalidInputError,
+    RodliftWarning,
     UnitsWarning,
 )
 from rodlift.pvt import BlackOil, Correlations, PVTTable, gas, oil
+from rodlift.typing import FloatArray
 
 
 @pytest.mark.parametrize(
@@ -634,8 +638,105 @@ def test_z_factor_does_not_depend_on_the_size_of_the_blocks(
     expected = np.asarray(gas.z_factor_dranchuk_abou_kassem(ppr, tpr))
     monkeypatch.setattr(gas, "_SCAN_BLOCK", block)
     assert np.array_equal(gas.z_factor_dranchuk_abou_kassem(ppr, tpr), expected)
-    alone = gas.z_factor_dranchuk_abou_kassem(float(ppr[2, 17]), float(tpr[2, 17]))
-    assert alone == expected[2, 17]
+    assert np.array_equal(_each_alone(ppr.ravel(), tpr.ravel()), expected.ravel())
+
+
+def _each_alone(ppr: FloatArray, tpr: FloatArray, **options: Any) -> FloatArray:
+    """The z-factor of each state, computed in a call of its own."""
+    return np.array(
+        [
+            gas.z_factor_dranchuk_abou_kassem(float(pr), float(tr), **options)
+            for pr, tr in zip(ppr, tpr, strict=True)
+        ]
+    )
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    states=st.lists(
+        st.tuples(
+            # Up to densities beyond the last root, and with the isotherms of three roots.
+            st.floats(1e-3, 35.0) | st.floats(35.0, 400.0) | st.just(math.nan),
+            st.floats(1.0, 3.5) | st.floats(1.0, 1.0217) | st.just(math.nan),
+        ),
+        min_size=1,
+        max_size=12,
+    ),
+    max_iterations=st.sampled_from([0, 1, 2, 3, 4, 100]),
+)
+@example(states=[(1.0, 1.5), (25.0, 1.2)], max_iterations=100)  # of the issue
+def test_z_factor_does_not_depend_on_the_other_states(
+    states: list[tuple[float, float]], max_iterations: int
+) -> None:
+    """To the last bit, whatever the others are and whether they converge (#334)."""
+    ppr, tpr = np.array(states).T
+    with warnings.catch_warnings(record=True) as together_said:
+        warnings.simplefilter("always")
+        together = gas.z_factor_dranchuk_abou_kassem(ppr, tpr, max_iterations=max_iterations)
+    with warnings.catch_warnings(record=True) as alone_said:
+        warnings.simplefilter("always")
+        alone = _each_alone(ppr, tpr, max_iterations=max_iterations)
+    np.testing.assert_array_equal(together, alone)  # takes NaN as equal to NaN
+    # What is said of the array is what is said of one or other of its states.
+    assert {str(w.message) for w in together_said} == {str(w.message) for w in alone_said}
+
+
+NO_ROOT = (250.0, 1.5)  # denser than any root of the equation
+
+
+@pytest.mark.parametrize(
+    ("states", "max_iterations", "without_z"),
+    [
+        ([(2.0, 1.5), NO_ROOT, (8.0, 1.3)], 100, [False, True, False]),
+        ([(2.0, 1.5), (8.0, 1.3)], 1, [False, False]),  # the estimate after one step
+    ],
+)
+def test_z_factor_reports_a_state_of_an_array_that_is_not_solved(
+    states: list[tuple[float, float]], max_iterations: int, without_z: list[bool]
+) -> None:
+    ppr, tpr = np.array(states).T
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)  # Ppr of 30 and more
+        with pytest.warns(ConvergenceWarning, match="did not converge for some inputs"):
+            z = gas.z_factor_dranchuk_abou_kassem(ppr, tpr, max_iterations=max_iterations)
+    assert np.isnan(z).tolist() == without_z
+
+
+def test_z_factor_of_an_array_takes_the_steps_of_its_slowest_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A state without a root, or without a pressure, does not keep the others going."""
+    taken = []
+    residual = gas._dak_residual
+
+    def counted(*args: Any) -> Any:
+        taken.append(1)
+        return residual(*args)
+
+    monkeypatch.setattr(gas, "_dak_residual", counted)
+    rng = np.random.default_rng(5)
+    ppr, tpr = rng.uniform(0.01, 29.0, 60), rng.uniform(1.05, 3.0, 60)
+    alone = []
+    for pr, tr in zip(ppr, tpr, strict=True):
+        taken.clear()
+        gas.z_factor_dranchuk_abou_kassem(float(pr), float(tr))
+        alone.append(len(taken))
+    assert min(alone) < max(alone) < 100  # 100 is the default of max_iterations
+    taken.clear()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        gas.z_factor_dranchuk_abou_kassem([*ppr, NO_ROOT[0], math.nan], [*tpr, NO_ROOT[1], 1.5])
+    assert len(taken) == max(alone)
+
+
+def test_the_gas_of_a_fluid_does_not_depend_on_the_other_states() -> None:
+    """113 of these 200 differed from the same state alone, by up to 1e-11 of z."""
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=120.0)
+    pressures = np.linspace(1.0e6, 3.0e7, 200)
+    together = fluid.properties(pressures, 350.0).z
+    np.testing.assert_array_equal(
+        together, [fluid.properties(float(p), 350.0).z for p in pressures]
+    )
 
 
 # --------------------------------------------------------------------------- #

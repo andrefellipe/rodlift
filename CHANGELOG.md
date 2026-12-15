@@ -89,6 +89,14 @@ All notable changes to this project are documented here. The format follows
   extrapolated, reaches zero. The other results move only where a trial of a traverse
   was above 1 GPa.
 
+- **The z-factor of a state does not depend on the other states of the array** (#334).
+  `z_factor_dranchuk_abou_kassem` stepped every state of an array until the last of them
+  had converged, so the last digits of one state changed with the others: in an array of
+  200 pressures 113 differed from the same pressure alone, by up to 10⁻¹¹ of z, and the
+  volume factor, the density and the viscosity of the gas with them. Each state now stops
+  at its own convergence and has the value that it has alone. The numbers of arrays move
+  in those digits; those of a state alone, and of traverses, do not.
+
 ### Documentation
 
 - **The verification page no longer calls Hagedorn & Brown a default** (#373). Under

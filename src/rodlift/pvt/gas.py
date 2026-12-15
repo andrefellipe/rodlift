@@ -408,7 +408,8 @@ def z_factor_dranchuk_abou_kassem(
     tolerance
         Absolute tolerance on the reduced density.
     max_iterations
-        Maximum Newton iterations.
+        Maximum Newton iterations of each state. A state stops at its own convergence, so
+        its z does not depend on the other states of the array.
 
     Returns
     -------
@@ -446,9 +447,11 @@ def z_factor_dranchuk_abou_kassem(
 
     lo, hi, found = _dak_bracket(pr, tr, c)
 
-    # Safeguarded Newton inside [lo, hi].
+    # Safeguarded Newton inside [lo, hi]. A state that has converged keeps its density
+    # while the others go on: another step would move its last digits, and its z would
+    # depend on the other states of the array.
     rho = 0.5 * (lo + hi)
-    converged = np.zeros(pr.shape, dtype=bool)
+    active = found.copy()
     for _ in range(max_iterations):
         f, df = _dak_residual(rho, tr, pr, c)
         lo = np.where(f < 0.0, rho, lo)
@@ -458,13 +461,14 @@ def z_factor_dranchuk_abou_kassem(
         new = rho - step
         outside = ~np.isfinite(new) | (new <= lo) | (new >= hi)
         new = np.where(outside, 0.5 * (lo + hi), new)
-        converged = np.abs(new - rho) <= tolerance
-        rho = new
-        if np.all(converged | ~found):
+        change = np.abs(new - rho)
+        rho = np.where(active, new, rho)
+        active &= ~(change <= tolerance)
+        if not np.any(active):
             break
 
     # A state without a pressure or a temperature has no root to converge to: z is NaN.
-    if not np.all((found & converged) | np.isnan(pr) | np.isnan(tr)):
+    if not np.all((found & ~active) | np.isnan(pr) | np.isnan(tr)):
         report(
             "Dranchuk-Abou-Kassem z-factor did not converge for some inputs",
             ConvergenceWarning,
@@ -478,7 +482,8 @@ def _dak_single(
 ) -> tuple[float, bool] | None:
     """:func:`z_factor_dranchuk_abou_kassem` at one state, without its arrays.
 
-    The same scan, the same Newton steps and the same arithmetic, so the same bits.
+    The same scan, the same Newton steps and the same arithmetic, so the same bits as
+    that state in an array of any size.
     Returns z and whether the state is one for which that function warns. None where it
     has something else to say: a pseudo-reduced pressure or temperature that is not
     positive, no root, or no convergence.
