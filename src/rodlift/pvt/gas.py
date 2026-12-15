@@ -119,15 +119,13 @@ def _hydrocarbon_sg(
     return (sg - _SG_N2 * y_n2 - _SG_CO2 * y_co2 - _SG_H2S * y_h2s) / (1.0 - y_nhc)
 
 
-def _check_hydrocarbon_sg(
-    sg_hc: FloatArray,
-) -> None:
-    """Refuse or report a gas whose hydrocarbon part is lighter than a hydrocarbon.
+def _require_hydrocarbon_sg(sg_hc: FloatArray) -> None:
+    """Refuse a gas whose hydrocarbon part has no weight.
 
     ``gas_sg`` is the gravity of the whole gas. One who gives the gravity of the
     hydrocarbons alone together with the fractions of the other components has their
     weight taken off twice: the hydrocarbon part comes out lighter than methane, the
-    lightest hydrocarbon, or with no weight at all.
+    lightest hydrocarbon (:func:`_report_hydrocarbon_sg`), or with no weight at all.
     """
     if np.any(sg_hc <= 0.0):
         msg = (
@@ -135,6 +133,10 @@ def _check_hydrocarbon_sg(
             "the gas or more: gas_sg is the specific gravity of the whole gas, with them"
         )
         raise InvalidInputError(msg)
+
+
+def _report_hydrocarbon_sg(sg_hc: FloatArray) -> None:
+    """Warn of a gas whose hydrocarbon part is lighter than the lightest hydrocarbon."""
     light = sg_hc < _MIN_HYDROCARBON_SG
     if np.any(light):
         report(
@@ -160,7 +162,8 @@ def _check_composition(
     """
     _check_fractions(y_n2, y_co2, y_h2s)
     sg_hc = as_array(_hydrocarbon_sg(sg, y_n2, y_co2, y_h2s))
-    _check_hydrocarbon_sg(sg_hc)
+    _require_hydrocarbon_sg(sg_hc)
+    _report_hydrocarbon_sg(sg_hc)
 
 
 def _pseudo_critical_field(

@@ -113,6 +113,12 @@ All notable changes to this project are documented here. The format follows
   200 states in an array take about 40 % less time. The other results move in their last
   digits. A traverse through a change of flow pattern can move by up to 10⁻⁴ of its end
   pressure, as it does when its start pressure changes in the last digits.
+- **`BlackOil` refuses before it reports** (#397). A fluid with an impossible argument,
+  such as a negative `gor`, could first warn of the range of its brine or of its gas and
+  then raise `InvalidInputError`: the caller heard of a fluid that was not created, and a
+  program that turns warnings into errors got the warning. Every argument is now checked
+  before anything is reported. What a fluid reports when it is created, and the order, are
+  the same.
 
 ### Documentation
 
