@@ -419,10 +419,10 @@ def test_the_properties_of_a_fluid_have_the_bubble_point_of_its_method(name: str
         alone = [fluid.properties(8e6, float(t)).bubble_point for t in temperatures]
     expected = fluid.bubble_point(temperatures)
     np.testing.assert_array_equal(in_arrays, expected)
-    # A state alone need not have the last bit of the same state in an array of several
-    # (#289). On the Linux machines of CI the third of these eight was two units in the
-    # last place apart: 14262670.693894766 alone and 14262670.693894763 in the array.
-    np.testing.assert_allclose(alone, expected, rtol=1e-14)
+    # On the Linux machines of CI the third of these eight was two units in the last place
+    # apart, 14262670.693894766 alone and 14262670.693894763 in the array, until the
+    # powers of both were made by one function (#289).
+    np.testing.assert_array_equal(alone, expected)
 
 
 @pytest.mark.parametrize(
@@ -501,8 +501,7 @@ def test_a_subclass_with_a_bubble_point_of_its_own_is_asked_for_it() -> None:
     # of the correlation, whose bubble point is 16 MPa, does not.
     assert in_arrays.rs[1] == 80.0
     assert plain.properties(12e6, 350.0).rs < 80.0
-    # One state of an array and the same state alone, so not to the last bit (#289).
-    assert in_arrays.rs[0] == pytest.approx(plain.properties(5e6, 350.0).rs, rel=1e-13)
+    assert in_arrays.rs[0] == plain.properties(5e6, 350.0).rs
     raised = RaisedBubblePoint(api=30.0, gas_sg=0.7, gor=80.0)
     assert raised.properties(12e6, 350.0).bubble_point == 1.1 * plain.bubble_point(350.0)
 

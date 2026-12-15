@@ -977,17 +977,15 @@ class BlackOil:
           the like is done here with comparisons, and the unit conversions with the same
           multiplications and divisions: all of them exact, or rounded the same way;
         * an operation that is not rounded exactly (a power, a logarithm, an
-          exponential) is made by the same function on the same values. The logarithms
-          and exponentials of the kernels are NumPy's for a float too. A power of a float
-          is the C library's and that of an array may be NumPy's own, which need not
-          round alike: where :meth:`properties` hands a kernel an array of one state and
-          the kernel raises it to a power, the kernel does so on ``as_array`` of that
-          argument, so that the power is NumPy's here as well. What the kernel computes
-          from such an array is a single number on both paths, and its powers the C
-          library's on both.
+          exponential) is made by the same function of NumPy on the same values. The
+          operator ``**`` is not one function: it is the power of the C library on a
+          float or on a single number of NumPy, and NumPy's own, or a product for a
+          square, on an array of several states. These need not round alike, so the
+          kernels call ``np.power`` and ``np.sqrt`` and write a square as a product.
 
-        ``tests/pvt/test_single_state.py`` holds the two paths to the same bits and the
-        same warnings, and the kernels to that rule.
+        ``tests/pvt/test_single_state.py`` holds the two paths to the same bits, also
+        for a state among others in an array, and to the same warnings, and the kernels
+        to that rule.
 
         Returns None for :meth:`properties` to take over, where it has more to do than
         to compute: a subclass, which may have changed any part of what it does, a PVT
@@ -1134,27 +1132,24 @@ class BlackOil:
 
         What :func:`rodlift.pvt.oil._undersaturated_compression` does, for one state
         and in the units of the correlations: ``p`` and ``pb`` in psia, ``t`` in °F and
-        ``rs`` in scf/STB. That function gives the correlation the states that have gas
-        as arrays of one dimension, and so does this one, with its one state: such an
-        array stays an array through the arithmetic of the correlation, and its powers
-        NumPy's, which a single number does not.
+        ``rs`` in scf/STB.
         """
         dead = float(_oil._dead_oil_compressibility_field(t, self.api))
         co = dead
         integral = dead * ((pb if p < pb else p) - pb)
         if pb > _oil._P_ATM_PSI:  # the correlation only where it counts
-            state = [as_array([x]) for x in (p, t, self.api, self.gas_sg, rs, pb, dead)]
+            state = [as_array(x) for x in (p, t, self.api, self.gas_sg, rs, pb, dead)]
             c_l, i_l, low_l = _oil._compression_field(
                 *state[:6],
                 floor=state[6],
                 method=self.correlations.oil_compressibility,
                 separator=self.separator,
             )
-            live, lowest = float(c_l[0]), float(low_l[0])
+            live, lowest = float(c_l), float(low_l)
             w = (pb - _oil._P_ATM_PSI) / (lowest - _oil._P_ATM_PSI)
             w = 0.0 if w < 0.0 else 1.0 if w > 1.0 else w
             co = (1.0 - w) * dead + w * (dead if live < dead else live)
-            integral = (1.0 - w) * integral + w * float(i_l[0])
+            integral = (1.0 - w) * integral + w * float(i_l)
         return co / units.PSI, integral
 
     @overload
@@ -1210,8 +1205,8 @@ class BlackOil:
         -----
         One state given as two plain numbers is evaluated without arrays, as a traverse
         needs it, and has the same values, to the last bit, as the same state in an
-        array. Many states cost less in one call than one at a time: in an array of a
-        thousand, each takes about a tenth of the time of a state alone.
+        array of any size. Many states cost less in one call than one at a time: in an
+        array of a thousand, each takes about a tenth of the time of a state alone.
 
         Above the bubble point ``pb`` the oil is undersaturated: Rs is the producing GOR,
         and the oil is compressed from its volume factor at the bubble point, ``Bob``, by

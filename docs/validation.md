@@ -144,8 +144,9 @@ Property-based tests (Hypothesis) check, among others, that
 - the black-oil model is continuous at the bubble point and never dissolves more gas
   than is produced;
 - one pressure and temperature given as plain numbers, which are evaluated without
-  arrays, have the values of the same state in an array, to the last bit, with the same
-  warnings and the same errors, for every correlation of the black-oil model.
+  arrays, have the values of the same state in an array, alone or among others, to the
+  last bit, with the same warnings and the same errors, for every correlation of the
+  black-oil model.
 
 ## Limits and jumps of the flow correlations
 

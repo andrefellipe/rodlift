@@ -96,6 +96,15 @@ All notable changes to this project are documented here. The format follows
   volume factor, the density and the viscosity of the gas with them. Each state now stops
   at its own convergence and has the value that it has alone. The numbers of arrays move
   in those digits; those of a state alone, and of traverses, do not.
+- **A fluid at one state has the numbers of the same state inside an array, to the last
+  bit** (#289), as the documentation says. This held against an array of that state
+  alone. Among others, the dead-oil viscosity of `astm_d341` and of `singh` depended on
+  the other states or oils, by up to 10⁻¹¹, because their iterations went on until the
+  last of them had converged, as that of the z-factor did (#334). And a power of a
+  number is the C library's where that of an array is NumPy's, which changed the last
+  digit of the water viscosity and of Glasø's volume factor here and there, and of more
+  properties on some machines. Results move by about 10⁻¹⁵, and by up to 10⁻¹¹ for
+  arrays of oils with `singh`. A state alone takes about 1 % more time.
 
 ### Documentation
 

@@ -729,6 +729,22 @@ def test_z_factor_of_an_array_takes_the_steps_of_its_slowest_state(
     assert len(taken) == max(alone)
 
 
+def test_the_gas_of_a_fluid_does_not_depend_on_the_other_states() -> None:
+    """The fluid of #334, of which 113 states differed by up to 1e-11 of z.
+
+    On some Linux machines two still did when the z-factor no longer depended on the
+    others: the gravity of the free gas came out of a power (#289).
+    """
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=120.0)
+    pressures = np.linspace(1.0e6, 3.0e7, 200)
+    together = fluid.properties(pressures, 350.0)
+    alone = [fluid.properties(float(p), 350.0) for p in pressures]
+    for name in ("free_gas_sg", "z", "bg", "gas_density", "gas_viscosity"):
+        np.testing.assert_array_equal(
+            getattr(together, name), [getattr(state, name) for state in alone], err_msg=name
+        )
+
+
 # --------------------------------------------------------------------------- #
 # What is frozen stays as it was made (issue #288)
 # --------------------------------------------------------------------------- #
