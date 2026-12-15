@@ -3373,9 +3373,8 @@ have no such check yet.</p>
   that the caller has to read the status and the warnings. The rules are not kept
   everywhere yet: many correlations have no range check
   (<a href="../scope/#fluid-properties">Scope and limitations</a>), and of what the review made
-  before 0.7.0 found, some correlations still clip a result in silence, some functions
-  still take an input that they should refuse, and a traverse can still end with a status
-  that is wrong (<a href="#where-it-stands">below</a>).</li>
+  before 0.7.0 found, some correlations still clip a result in silence and some functions
+  still take an input that they should refuse (<a href="#where-it-stands">below</a>).</li>
 <li><strong>As published, with the departures named.</strong> Where an original method and a later
   form of it are both in use, both are there under their own names (<code>beggs_brill</code> and
   <code>beggs_brill_palmer</code>, <code>hagedorn_brown</code> and <code>hagedorn_brown_modified</code>). Where rodlift
@@ -3404,9 +3403,9 @@ have no such check yet.</p>
   again, with AI assistance: what the methods return over random inputs and at their
   limits, the numerical methods, the checks of the inputs and the documentation. It
   was not a second check of the methods against their sources: sources were read
-  again for a few of the findings only. It opened 50 issues. Version 1.0.0 closes 27 of
+  again for a few of the findings only. It opened 50 issues. Version 1.0.0 closes 34 of
   them, among them those on the checks of the inputs, on the work of a traverse and on
-  the statuses of the results; the other 23 were open
+  the statuses of the results; the other 16 were open
   <a href="https://github.com/andrefellipe/rodlift/issues">issues</a> when it was released, and its
   release notes name those that a user is most likely to meet.</li>
 <li><strong>Use in research.</strong> We know of no publication that has used rodlift yet. Every
