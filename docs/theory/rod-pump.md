@@ -209,12 +209,31 @@ ends with a `ConvergenceWarning`.
 ## Accuracy
 
 The scheme is of second order where the solution is smooth. At the sharp corners that
-the valves put on the loads the error falls in proportion to the time step. With the
-default grid the peak and the minimum polished-rod loads are typically within a few
-tenths of a percent of their values on a much finer grid (up to 1 % on the minimum load
-in the wells tested), and the plunger stroke within a hundredth of a percent. To check a
-result, double the points per cycle: the error is roughly proportional to the time step,
-and the run time to the number of steps.
+the valves put on the loads the error falls in proportion to the time step. The table has
+the errors of the default grid in random wells, against eight times its points:
+
+| Wells | Error | Half of the wells within | Nine in ten within | Largest |
+|---|---|---|---|---|
+| Up to 10 strokes/min, rod string of 750 m or more (881 wells) | Peak load, of its value | 0.1 % | 0.3 % | 1.0 % |
+| | Minimum load, of the range of the loads | 0.2 % | 0.4 % | 0.7 % |
+| | Plunger stroke, of its value | 0.001 % | 0.005 % | 0.09 % |
+| Faster wells or shorter strings (1,356 wells) | Peak load, of its value | 0.2 % | 0.7 % | 2.5 % |
+| | Minimum load, of the range of the loads | 0.2 % | 0.7 % | 1.7 % |
+| | Plunger stroke, of its value | 0.002 % | 0.02 % | 0.3 % |
+
+The range of the loads is the peak less the minimum. The error of the minimum load is
+given as a part of it because the minimum can be close to zero: the same error is then
+several percent of the minimum itself (more than 2 % in one well in fifty of the first
+group and in one in seven of the second). The wells have rod strings of 250 to 3,000 m in
+one to three sections, 3.9 to 20 strokes/min, strokes of 0.8 to 6 m, with and without free
+gas at the pump, half of them with a harmonic motion and half on a conventional unit. The
+reference has an error too, an eighth of that of the default grid, so that the true
+errors are about a seventh larger than those of the table.
+
+Faster wells are less accurate because a step of 5 ms leaves them fewer points per cycle
+(600 at 20 strokes/min), and short strings because they have fewer cells (the stress wave
+travels about 26 m in a step). To check a result, double the points per cycle: the error
+is roughly proportional to the time step, and the run time to the number of steps.
 
 That is the error of the numerical method. Against a measured card, the model has what
 it leaves out ([below](#what-the-model-does-not-do)) and its inputs, of which the

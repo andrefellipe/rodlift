@@ -277,10 +277,10 @@ def test_state_without_a_pressure_does_not_hide_an_impossible_one() -> None:
         (-math.inf, 350.0),
     )
     for pressure, temperature in states:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", UnitsWarning)  # said first, of -1 Pa and 0 K
-            with pytest.raises(InvalidInputError, match="must be positive"):
-                GASSY.properties(pressure, temperature)
+        # Warnings are errors here: nothing is said of the units of -1 Pa or of 0 K
+        # before they are refused (#356).
+        with pytest.raises(InvalidInputError, match="must be positive"):
+            GASSY.properties(pressure, temperature)
 
 
 def test_functions_of_the_pressure_give_nan_without_one() -> None:

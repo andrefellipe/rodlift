@@ -217,12 +217,32 @@ estabilizou em 100 ciclos termina com um `ConvergenceWarning`.
 ## Exatidão
 
 O esquema é de segunda ordem onde a solução é suave. Nos cantos vivos que as válvulas
-introduzem nas cargas, o erro cai na proporção do passo de tempo. Com a malha padrão, as
-cargas máxima e mínima na haste polida ficam tipicamente a poucos décimos de por cento
-dos seus valores em uma malha muito mais fina (até 1 % na carga mínima, nos poços
-testados), e o curso do pistão, a um centésimo de por cento. Para conferir um resultado,
-dobre os pontos por ciclo: o erro é aproximadamente proporcional ao passo de tempo, e o
-tempo de execução, ao número de passos.
+introduzem nas cargas, o erro cai na proporção do passo de tempo. A tabela traz os erros
+da malha padrão em poços aleatórios, em relação a oito vezes os seus pontos:
+
+| Poços | Erro | Metade dos poços até | Nove em dez até | Maior |
+|---|---|---|---|---|
+| Até 10 ciclos/min, coluna de hastes de 750 m ou mais (881 poços) | Carga máxima, do seu valor | 0,1 % | 0,3 % | 1,0 % |
+| | Carga mínima, da faixa das cargas | 0,2 % | 0,4 % | 0,7 % |
+| | Curso do pistão, do seu valor | 0,001 % | 0,005 % | 0,09 % |
+| Poços mais rápidos ou colunas mais curtas (1.356 poços) | Carga máxima, do seu valor | 0,2 % | 0,7 % | 2,5 % |
+| | Carga mínima, da faixa das cargas | 0,2 % | 0,7 % | 1,7 % |
+| | Curso do pistão, do seu valor | 0,002 % | 0,02 % | 0,3 % |
+
+A faixa das cargas é a máxima menos a mínima. O erro da carga mínima é dado como parte
+dela porque a mínima pode ser próxima de zero: o mesmo erro é então de vários por cento
+da própria mínima (mais de 2 % em um poço em cinquenta do primeiro grupo e em um em sete
+do segundo). Os poços têm colunas de hastes de 250 a 3.000 m em uma a três seções, 3,9 a
+20 ciclos/min, cursos de 0,8 a 6 m, com e sem gás livre na bomba, metade deles com um
+movimento harmônico e metade com uma unidade convencional. A referência também tem um
+erro, um oitavo do da malha padrão, de modo que os erros verdadeiros são cerca de um
+sétimo maiores que os da tabela.
+
+Os poços mais rápidos são menos exatos porque um passo de 5 ms lhes deixa menos pontos
+por ciclo (600 a 20 ciclos/min), e as colunas curtas, porque têm menos células (a onda de
+tensão percorre cerca de 26 m em um passo). Para conferir um resultado, dobre os pontos
+por ciclo: o erro é aproximadamente proporcional ao passo de tempo, e o tempo de
+execução, ao número de passos.
 
 Esse é o erro do método numérico. Diante de uma carta medida, o modelo tem o que ele
 deixa de fora ([abaixo](#o-que-o-modelo-nao-faz)) e os seus dados de entrada, dos quais

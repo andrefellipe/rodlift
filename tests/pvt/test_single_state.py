@@ -5,17 +5,19 @@ state :meth:`BlackOil.properties`, :func:`liquid_viscosity` and
 :func:`liquid_surface_tension` take a path on floats, several times quicker than the path
 on arrays. It must give the same numbers, bit for bit, the same warnings at the same
 line and the same errors: these tests hold the two paths together. The path on arrays is
-reached with the same state as arrays of no dimension.
+reached with the same state as arrays of no dimension, and the numbers are also compared
+with those of the state among others in an array.
 """
 
 from __future__ import annotations
 
+import ast
 import contextlib
-import functools
+import inspect
 import math
 import types
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import fields
 from typing import Any, Literal, get_args
 
@@ -193,6 +195,35 @@ def test_one_state_has_the_numbers_and_the_warnings_of_the_arrays(
     assert_same_properties(fluid, pressure, temperature)
 
 
+def assert_same_in_an_array(fluid: BlackOil, states: list[tuple[float, float]]) -> int:
+    """Each state has in an array of them the numbers that it has alone.
+
+    The states that are refused are left out, since they refuse the array. Returns the
+    number of the others.
+    """
+    alone: dict[tuple[float, float], FluidProperties] = {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for state in states:
+            with contextlib.suppress(RodliftError):
+                alone[state] = call(fluid, *state)
+        if alone:
+            together = call(fluid, *np.array(list(alone), dtype=float).T)
+            for name in NAMES:
+                expected = [getattr(answer, name) for answer in alone.values()]
+                np.testing.assert_array_equal(getattr(together, name), expected, err_msg=name)
+    return len(alone)
+
+
+@settings(max_examples=400, deadline=None)
+@given(fluid=FLUIDS, states=st.lists(st.tuples(PRESSURES, TEMPERATURES), min_size=2, max_size=12))
+def test_a_state_has_the_same_numbers_among_others_in_an_array(
+    fluid: BlackOil, states: list[tuple[float, float]]
+) -> None:
+    """To the last bit, whatever the others are (#289)."""
+    assert_same_in_an_array(fluid, states)
+
+
 @settings(max_examples=300, deadline=None)
 @given(fluid=FLUIDS, pressure=PRESSURES, temperature=TEMPERATURES)
 def test_a_warning_turned_into_an_error_is_the_same_error(
@@ -221,7 +252,7 @@ STREAMS: dict[str, dict[str, Any]] = {
 )
 def test_every_correlation_on_a_grid_of_states(group: str, method: str) -> None:
     """Each method of each property, for five streams, from 1 bar to 3,000 bar."""
-    answered = 0
+    answered = compared = 0
     for stream in STREAMS.values():
         fluid = quiet(**stream, correlations=one_method(group, method), **viscosity_data(method))
         assert fluid is not None
@@ -229,8 +260,11 @@ def test_every_correlation_on_a_grid_of_states(group: str, method: str) -> None:
             for temperature in GRID_TEMPERATURES:
                 assert_same_properties(fluid, pressure, temperature)
                 answered += taken(fluid, pressure, temperature)
+        states = [(p, temp) for p in GRID_PRESSURES for temp in GRID_TEMPERATURES]
+        compared += assert_same_in_an_array(fluid, states)
     # Most of them are answered on floats: the comparison is not of a path with itself.
     assert answered > 0.5 * len(STREAMS) * len(GRID_PRESSURES) * len(GRID_TEMPERATURES)
+    assert compared >= answered
 
 
 GASSY = BlackOil(api=30.0, gas_sg=0.75, gor=90.0, water_cut=0.3)
@@ -458,132 +492,77 @@ def test_viscosity_between_two_points_says_that_it_did_not_converge() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# The rule that keeps the bits: a power of an argument is NumPy's on both paths
+# The rules that keep the bits, also of a state among others in an array
 # --------------------------------------------------------------------------- #
-class Probe(float):
-    """A float that does not let itself be raised to a power as a float.
+@pytest.mark.parametrize(
+    "module", [oil, gas, water, liquid, black_oil_module, _interp], ids=lambda m: m.__name__
+)
+def test_no_function_of_the_fluid_model_uses_the_power_operator(module: types.ModuleType) -> None:
+    """``**`` is the C library's power on a number, and NumPy's on an array.
 
-    A kernel raises ``as_array(argument)`` to a power, never the argument itself, unless
-    the other operand is an array: the power is then NumPy's anyway.
+    The two are the same number on most machines and not on all: on the Linux machines
+    of CI a bubble point was two units in the last place away from that of the same state
+    in an array of eight. ``np.power`` and ``np.sqrt`` are the same function for both,
+    and a square is a product.
     """
-
-    def __pow__(self, other: Any, mod: Any = None) -> Any:
-        if isinstance(other, np.ndarray):
-            return NotImplemented
-        msg = f"an argument was raised to the power {other!r} as a float"
-        raise AssertionError(msg)
-
-    def __rpow__(self, other: Any, mod: Any = None) -> Any:
-        if isinstance(other, np.ndarray):
-            return NotImplemented
-        msg = f"{other!r} was raised to the power of an argument as a float"
-        raise AssertionError(msg)
+    tree = ast.parse(inspect.getsource(module))
+    powers = [
+        f"{function.name}, line {node.lineno}"
+        for function in ast.walk(tree)
+        if isinstance(function, ast.FunctionDef)
+        for node in ast.walk(function)
+        if isinstance(node, (ast.BinOp, ast.AugAssign)) and isinstance(node.op, ast.Pow)
+    ]
+    assert powers == []
 
 
-def private_functions() -> Iterator[tuple[types.ModuleType, str, Callable[..., Any]]]:
-    for module in (oil, gas, water, black_oil_module):
-        for name, obj in list(vars(module).items()):
-            if (
-                isinstance(obj, types.FunctionType)
-                and obj.__module__ == module.__name__
-                and name.startswith("_")
-            ):
-                yield module, name, obj
+@pytest.mark.parametrize(
+    ("method", "reference"),
+    [
+        ("astm_d341", ((310.93, 0.08), (372.04, 0.006))),
+        ("singh", ((310.93, 0.08),)),
+        ("singh", ((330.0, 0.04),)),  # not at 100 °F: its b is found by iteration
+        # Next to the highest viscosity of the equation at 390 K, where the oils need
+        # between a few and many passes.
+        ("singh", ((390.0, 1.0),)),
+    ],
+)
+def test_an_iteration_for_one_oil_does_not_depend_on_the_other_oils(
+    method: Any, reference: Any
+) -> None:
+    """Each oil stops at its own convergence, whatever the others of the array need."""
+    rng = np.random.default_rng(289)
+    temperatures, gravities = rng.uniform(290.0, 420.0, 300), rng.uniform(12.0, 45.0, 300)
+
+    def viscosity(temperature: Any, api: Any) -> Any:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)
+            return oil.dead_oil_viscosity(temperature, api, method=method, reference=reference)
+
+    expected = [viscosity(t, a) for t, a in zip(temperatures, gravities, strict=True)]
+    np.testing.assert_array_equal(viscosity(temperatures, gravities), expected)
 
 
-ARITHMETIC_ONLY = {"rodlift.pvt.gas._dak_scan"}
-"""Kernels that get one number where the arrays give them an array with dimensions, and
-may: the scan of the z-factor takes sums and products only, which round alike."""
-
-
-def test_kernels_are_given_what_keeps_the_bits(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The path on floats gives each kernel what makes it round as on the path on arrays.
-
-    The two paths give a kernel different things. Sums, products, quotients and the
-    functions of NumPy round alike on all of them, and the power does not: that of a
-    float, or of a NumPy number, is the C library's, and that of an array is NumPy's,
-    which is the same number on most machines and not on all.
-
-    First the path on arrays is followed, to learn what each private function is given
-    there. Then the path on floats is followed, and two things are checked:
-
-    * where the arrays give a kernel an array without dimensions, the floats give it a
-      :class:`Probe`: the kernel must raise ``as_array`` of it to a power, never the
-      argument itself;
-    * where the arrays always give a kernel an array with dimensions (the states that
-      have gas, for the compressibility), so do the floats: what is computed from such
-      an array is an array, and its powers NumPy's.
-    """
-    arrays: dict[str, set[int | str]] = {}
-    dimensions: dict[str, dict[int | str, list[int]]] = {}
-    probing = [False]
-
-    def watched(key: str, func: Callable[..., Any]) -> Callable[..., Any]:
-        places = arrays.setdefault(key, set())
-        counts = dimensions.setdefault(key, {})
-
-        def learn(place: int | str, value: Any) -> None:
-            if isinstance(value, np.ndarray):
-                places.add(place)
-            if isinstance(value, (np.ndarray, np.generic, float, int)):
-                count = counts.setdefault(place, [0, 0])
-                count[0] += isinstance(value, np.ndarray) and value.ndim > 0
-                count[1] += 1
-
-        def probe(place: int | str, value: Any) -> Any:
-            with_dimensions, calls = counts.get(place, (0, 0))
-            if calls and with_dimensions == calls and key not in ARITHMETIC_ONLY:
-                assert isinstance(value, np.ndarray), (key, place)
-                assert value.ndim > 0, (key, place)
-            return Probe(value) if place in places and type(value) is float else value
-
-        @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            if not probing[0]:
-                for index, value in enumerate(args):
-                    learn(index, value)
-                for name, value in kwargs.items():
-                    learn(name, value)
-                return func(*args, **kwargs)
-            args = tuple(probe(i, a) for i, a in enumerate(args))
-            return func(*args, **{k: probe(k, a) for k, a in kwargs.items()})
-
-        return wrapper
-
-    for module, name, func in private_functions():
-        monkeypatch.setattr(module, name, watched(f"{module.__name__}.{name}", func))
-    states = [(p, t) for p in GRID_PRESSURES for t in GRID_TEMPERATURES]
-    streams = []
-    for group, methods in METHODS.items():
-        for method in methods:
-            for stream in STREAMS.values():
-                fluid = quiet(
-                    **stream, correlations=one_method(group, method), **viscosity_data(method)
-                )
-                assert fluid is not None
-                streams.append(fluid)
-    answered = 0
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        for fluid in streams:
-            for pressure, temperature in states:
-                with contextlib.suppress(RodliftError):
-                    fluid.properties(np.asarray(pressure), np.asarray(temperature))
-        probing[0] = True
-        for fluid in streams:
-            for pressure, temperature in states:
-                answered += fluid._single_state(pressure, temperature) is not None
-    assert answered > 0.5 * len(streams) * len(states)
-    # The checks do check: the gas viscosity gets its temperature as an array without
-    # dimensions, and the compressibility its pressure as one with dimensions, always.
-    assert 0 in arrays["rodlift.pvt.gas._lee_field"]
-    with_dimensions, calls = dimensions["rodlift.pvt.oil._compression_field"][0]
-    assert with_dimensions == calls > 0
-    with pytest.raises(AssertionError, match="as a float"):
-        _ = Probe(2.0) ** 1.5
-    with pytest.raises(AssertionError, match="as a float"):
-        _ = 10.0 ** Probe(2.0)
-    assert (Probe(2.0) ** np.asarray(1.5)) == np.asarray(2.0) ** np.asarray(1.5)
+@pytest.mark.parametrize("method", get_args(liquid.LiquidViscosityMethod))
+def test_a_liquid_has_the_same_numbers_among_others_in_an_array(method: Any) -> None:
+    rng = np.random.default_rng(289)
+    pressures, temperatures = rng.uniform(1e5, 4e7, 300), rng.uniform(285.0, 420.0, 300)
+    gravities, fractions = rng.uniform(12.0, 45.0, 300), rng.uniform(0.0, 1.0, 300)
+    oils, waters = 10.0 ** rng.uniform(-3.0, 0.5, 300), rng.uniform(2e-4, 2e-3, 300)
+    np.testing.assert_array_equal(
+        liquid.liquid_viscosity(oils, waters, fractions, method=method),
+        [
+            liquid.liquid_viscosity(float(o), float(w), float(f), method=method)
+            for o, w, f in zip(oils, waters, fractions, strict=True)
+        ],
+    )
+    np.testing.assert_array_equal(
+        liquid.liquid_surface_tension(pressures, temperatures, gravities, fractions),
+        [
+            liquid.liquid_surface_tension(*map(float, state))
+            for state in zip(pressures, temperatures, gravities, fractions, strict=True)
+        ],
+    )
 
 
 # --------------------------------------------------------------------------- #

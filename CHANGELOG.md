@@ -6,6 +6,105 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A diagnosed card is refused by name where a simulated one is read** (#375).
+  `check_pumping_unit`, `torque_analysis` and `optimum_counterbalance` read the surface
+  card, the motion and the speed of a simulated card, which a result of `diagnose` does
+  not keep. Given one, they failed with `AttributeError: 'DiagnosticResult' object has no
+  attribute 'motion'`. They now raise `InvalidInputError`, which says what the result of
+  `diagnose` does not keep and asks for the result of `simulate`; for the torque it names
+  `gearbox_torque`, which takes the loads of a measured card at their crank angles.
+  Anything else that is not a `RodPumpResult` is refused as `result` too. The check of a
+  measured card against a unit is not there yet (#352), and `rod_string_loading` takes a
+  diagnosed card as before.
+- **An unknown `geometry` is called unknown by `check_pumping_unit`** (#357). With a card
+  simulated with a pumping unit, `geometry="nope"` was refused as the geometry of another
+  unit: "geometry = 'nope' names the geometry 'nope', but the card was simulated with a
+  unit of geometry 'class_i'". With a card of a measured motion the same argument got
+  `unknown geometry 'nope'; valid: class_i, air_balanced, class_iii`, the message of
+  `critical_pumping_speed`. Every card now gets that message. A `geometry` that is not
+  text gets it too: a list failed in `critical_pumping_speed` with `TypeError`.
+- **`BlackOil.bubble_point` checks its temperature, and `BlackOil.properties` refuses
+  before it warns** (#356). `bubble_point` checked nothing: a temperature of zero or below
+  gave a bubble point (4,143,066 Pa at 0 K for an oil of 30 °API with 80 m³/m³ of a gas
+  of gravity 0.7), and one in °C or °F gave no warning. It now raises `InvalidInputError`
+  for a temperature that is not positive and issues a `UnitsWarning` for one outside 200
+  to 700 K, as `oil.bubble_point_pressure` does. Its values do not change. `properties`
+  said that a pressure of zero looks like one in psi (`UnitsWarning`) and then refused
+  it. It now refuses first, so a program that turns warnings into errors gets the
+  `InvalidInputError`.
+- **An interrupted call no longer switches off the warnings of rodlift** (#305). A call
+  that was interrupted, by Ctrl-C or by another exception raised from a signal handler,
+  could leave in place the list in which a traverse or a search collects what its steps
+  report. From then on, in that interpreter, nothing that rodlift reported reached the
+  user: a traverse that stopped below atmospheric pressure said nothing. It depended on
+  the moment of the interruption, and in the runs of the issue it took between 3 and
+  3,710 interruptions of a long traverse. A collector now counts only while the function
+  that started it is running, and what an interrupted call left behind is dropped by
+  the next report.
+- **`diagnose` reports a surface card that is not one whole cycle** (#276). It asks for
+  a card over exactly one pumping cycle and did not check it. Both of its methods take
+  the card as periodic, so a card that was cut before the end of the cycle, or that
+  holds a cycle and a part of the next, was diagnosed with the jump from its last point
+  to its first read as motion: with the last 2 % of the cycle missing, the pump load of
+  a simulated well was wrong by 3 % of the fluid load (root mean square) and by 16 % at
+  its worst point; with the last 10 % missing, by 16 % and 79 %. A `SimulationWarning`
+  now reports a card whose last point does not lead back to its first, when 1 % of a
+  cycle or more is missing or repeated between them, and a card in which the polished
+  rod rises and falls more than once. `estimate_damping` reports it once. The check
+  reads the position alone, and a jump has to stand out from the noise of the position
+  to be reported. The first point repeated at the end is 0.5 % of the cycle in a card
+  of 200 points, under what is reported, and 2 % in a card of 50 points. A card of
+  fewer than 24 points is not checked. The docstring of `diagnose` says what the check
+  does not see, what it can take for a jump, and what the number of points of a card
+  costs. No number of a card that was diagnosed before changes.
+- **No pressure of a traverse is below its limit, and a start below one atmosphere is
+  marched** (#302). A traverse ends where its pressure would fall below one standard
+  atmosphere. A segment that ran out of iterations was not held to that: a traverse of
+  2,607 m³/d up a tubing of 50.6 mm ended at 38,591 Pa, 14 µm after a node at 345,456 Pa,
+  and with a `max_iterations` of 1 to 20 the last pressure could be negative. It now
+  stops at the node before. With a start below 101,325 Pa, as at a wellhead high above
+  sea level, the size of the first step decided whether the traverse stopped there: down
+  from the wellhead of a well of 1,000 m, 100 kPa gave a bottomhole pressure and 85 kPa
+  gave `below_atmospheric`, and `tubing_outflow` gave NaN. Such a start is now its own
+  limit: the traverse goes on where the pressure rises from it, and stops where it would
+  fall below it, with a message that names the start pressure. With the default
+  `max_iterations`, the traverses that start at one atmosphere or above keep their
+  numbers, except where a segment ran out of iterations.
+- **A traverse evaluates no pressure above 1 GPa, and a liquid rate in other units is
+  named** (#301). A traverse against the flow put no limit on the pressures that it
+  tried: the one that *Getting started* showed in 0.7, with its rate given in m³/d,
+  evaluated the fluid at up to 2 × 10¹⁵ Pa and gave 39 warnings, of NumPy and of
+  pressures that nobody had given, and none named the rate. A valid search for an operating point could give 108
+  warnings of NumPy. The trials are now held at 1 GPa, or at a start pressure above it,
+  and a traverse whose pressure would rise further stops with
+  `out_of_correlation_domain`. A liquid rate that alone would flow at 100 m/s or more in
+  the widest section of the pipe gets a `UnitsWarning`. The states that a traverse tries
+  no longer say anything of their units: the pressure, the temperatures and the rate are
+  checked as they were given, and a `temperature_profile` also between its ends.
+  `BlackOil.properties` raises `CorrelationDomainError` at a pressure at which a liquid
+  has no positive volume factor, where it gave an infinite or a negative density: from
+  about 3 GPa, and below the first row of a `PVTTable` so steep that its Bo,
+  extrapolated, reaches zero. The other results move only where a trial of a traverse
+  was above 1 GPa.
+- **The z-factor of a state does not depend on the other states of the array** (#334).
+  `z_factor_dranchuk_abou_kassem` stepped every state of an array until the last of them
+  had converged, so the last digits of one state changed with the others: in an array of
+  200 pressures 113 differed from the same pressure alone, by up to 10⁻¹¹ of z, and the
+  volume factor, the density and the viscosity of the gas with them. Each state now stops
+  at its own convergence and has the value that it has alone. The numbers of arrays move
+  in those digits; those of a state alone, and of traverses, do not.
+- **A fluid at one state has the numbers of the same state inside an array, to the last
+  bit** (#289), as the documentation says. This held against an array of that state
+  alone. Among others, the dead-oil viscosity of `astm_d341` and of `singh` depended on
+  the other states or oils, by up to 10⁻¹¹, because their iterations went on until the
+  last of them had converged, as that of the z-factor did (#334). And a power of a
+  number is the C library's where that of an array is NumPy's, which changed the last
+  digit of the water viscosity and of Glasø's volume factor here and there, and of more
+  properties on some machines. Results move by about 10⁻¹⁵, and by up to 10⁻¹¹ for
+  arrays of oils with `singh`. A state alone takes about 1 % more time.
+
 ### Documentation
 
 - **The verification page no longer calls Hagedorn & Brown a default** (#373). Under
@@ -27,6 +126,14 @@ All notable changes to this project are documented here. The format follows
   guide of its own, *Simulating a rod pump*, with its well and its numbers unchanged.
   Both pages have their Portuguese versions, and the tests compare every number that a
   comment quotes.
+- **The accuracy of the default grid of `simulate` is stated for the wells in which it
+  holds** (#282). The documentation said that the peak and the minimum polished-rod loads
+  are typically within a few tenths of a percent of those of a much finer grid, with up
+  to 1 % on the minimum load. That is so up to 10 strokes/min with a rod string of 750 m
+  or more. Faster wells and shorter strings can be further off: by up to 2.5 % of the
+  peak load, and by several percent of a small minimum load. The page on the theory of
+  the rod pump now has a table of the errors of 2,237 random wells, and the docstring of
+  `default_points_per_cycle` gives its figures. The grid and the results are the same.
 
 ## [1.0.0] - 2026-12-13
 

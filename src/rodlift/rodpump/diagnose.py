@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import KW_ONLY, dataclass
+from functools import lru_cache
 from typing import Literal, TypeAlias
 
 import numpy as np
@@ -58,10 +59,11 @@ from numpy.typing import ArrayLike
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
-from rodlift._results import Result, read_only
+from rodlift._report import once, report
+from rodlift._results import Result, frozen, read_only
 from rodlift._typing import FloatArray, as_array
 from rodlift._validate import require_count, require_finite, require_number
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import InvalidInputError, SimulationWarning
 from rodlift.rodpump.model import RodString
 
 __all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping"]
@@ -70,6 +72,16 @@ DiagnosticMethod: TypeAlias = Literal["finite_difference", "fourier"]
 """Methods of :func:`diagnose` (see the module description)."""
 _G: float = 9.80665
 _P_ATM: float = units.P_STANDARD
+_CLOSING_POINTS = 24
+"""Fewest points of a card whose closing is checked. With fewer, a parabola through three
+of them does not follow the motion, and a whole card can read as an open one."""
+_OPEN_PART = 0.01
+"""Part of a cycle, missing or repeated where the card closes, from which it is reported:
+1 % puts an error of 1 to 7 % of the fluid load (rms) into the pump card."""
+_OPEN_FACTOR = 3.0
+"""How many times the reading where the card closes has to exceed the largest reading
+between two neighbours inside it, which holds the noise of the position and the corners
+of the motion."""
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
@@ -301,6 +313,116 @@ def _envelope(
     )
 
 
+@lru_cache(maxsize=64)
+def _extrapolation(points: int) -> tuple[FloatArray, FloatArray]:
+    """Weights of the position and of the speed half a step past the end of a window.
+
+    Those of the parabola that fits the ``points`` positions of the window by least
+    squares. The positions are counted from that end of the window inwards, and the speed
+    is per step, positive along the count. Computed once for a length of window, and
+    read-only.
+    """
+    t = np.arange(points, dtype=float) / points
+    fit = np.linalg.pinv(np.stack([np.ones(points), t, t * t], axis=1))
+    x = -0.5 / points
+    value = np.array([1.0, x, x * x]) @ fit
+    slope = np.array([0.0, 1.0, 2.0 * x]) @ fit / points
+    return frozen(value), frozen(slope)
+
+
+def _phase_gaps(y: FloatArray, points: int) -> tuple[float, float]:
+    """Part of a cycle between the two sides of a gap: where the card closes, and inside it.
+
+    Half-way between two neighbours the position and the speed are extrapolated twice,
+    from the ``points`` positions before the gap and from those after it. In the units
+    of a harmonic motion of the same stroke the pair is a point of a circle, and the
+    distance between the two extrapolations is the phase that separates them. Inside a
+    card that phase is the noise of the position and what a parabola does not follow of
+    the motion; the largest is returned, of gaps a quarter of a window apart from the
+    first point of the card to the last.
+    """
+    n = y.size
+    amplitude = float(np.ptp(y)) / 2.0
+    value, slope = _extrapolation(points)
+
+    def phase(before: FloatArray, after: FloatArray) -> FloatArray:
+        # The window before the gap is counted backwards in time, so its speed changes sign.
+        position = (after - before) @ value / amplitude
+        speed = (after + before) @ slope / (amplitude * 2.0 * math.pi / n)
+        chord = np.minimum(np.hypot(position, speed), 2.0)
+        return np.asarray(np.arcsin(chord / 2.0) / math.pi, dtype=float)
+
+    windows = np.lib.stride_tricks.sliding_window_view(y, points)
+    last = n - 2 * points  # the gap whose second window ends at the last point
+    starts = np.append(np.arange(0, last, max(1, points // 4)), last)
+    inside = phase(windows[starts][:, ::-1], windows[starts + points])
+    closing = phase(y[: -points - 1 : -1], y[:points])
+    return float(closing), float(np.max(inside))
+
+
+def _open_part(y: FloatArray) -> float | None:
+    """Part of a cycle that is missing or repeated where the card closes, or None.
+
+    Read with windows of 3 points, 6, 12 and so on, and of an eighth of the card: the
+    short ones resolve a clean card, the long ones average the noise of a measured one.
+    A reading counts when it is above the floor and well above the readings inside the
+    card; the smallest that counts is returned.
+    """
+    n = y.size
+    if n < _CLOSING_POINTS or float(np.ptp(y)) == 0.0:
+        return None
+    longest = n // 8
+    windows = [3]
+    points = 6
+    while 2 * points <= longest:
+        windows.append(points)
+        points *= 2
+    if longest > 3:
+        windows.append(longest)
+    found: list[float] = []
+    for points in windows:
+        closing, inside = _phase_gaps(y, points)
+        if closing > max(_OPEN_PART, _OPEN_FACTOR * inside):
+            found.append(closing)
+    return min(found, default=None)
+
+
+def _strokes(y: FloatArray) -> int:
+    """How many times the polished rod rises and falls in the card: its largest harmonic."""
+    spectrum = np.abs(np.fft.rfft(y - np.mean(y)))
+    return int(np.argmax(spectrum[1:])) + 1
+
+
+def _check_one_cycle(y: FloatArray, period: float) -> None:
+    """Report a surface position that is not one whole cycle (issue #276).
+
+    Only the position is read. The motion of the polished rod is smooth, so a jump in it
+    is a part of the cycle that is missing or repeated, while the load has corners of its
+    own; and a part of a cycle that is missing shows in the position wherever the card
+    was cut.
+    """
+    strokes = _strokes(y)
+    if strokes != 1:
+        report(
+            "the surface card holds more than one pumping cycle: the polished rod rises and "
+            f"falls about {strokes} times in it, and the card is taken as one cycle of "
+            f"{period:.3g} s (60 / strokes_per_minute). Give one cycle of it",
+            SimulationWarning,
+        )
+    part = _open_part(y)
+    if part is not None:
+        report(
+            "the surface card is not one whole cycle: its last point does not lead back to "
+            "its first. The position and the speed of the polished rod jump between them by "
+            "what a harmonic motion of the same stroke covers in about "
+            f"{100.0 * part:.2g} % of a cycle. The card is taken as periodic, so a part of a "
+            "cycle that is missing or repeated can put an error of a large part of the fluid "
+            "load into the pump card. Give one whole cycle, without its first point repeated "
+            "at the end",
+            SimulationWarning,
+        )
+
+
 def diagnose(
     rods: RodString,
     surface_position: ArrayLike,
@@ -325,7 +447,9 @@ def diagnose(
     surface_position, surface_load
         Polished-rod position (m, upward) and load (N) over exactly one pumping cycle,
         equally spaced in time (e.g. ``surface_position`` and ``surface_load`` of
-        :class:`~rodlift.rodpump.RodPumpResult`).
+        :class:`~rodlift.rodpump.RodPumpResult`). The point that follows the last one is
+        the first: a card whose first point is repeated at the end has one point too
+        many.
     strokes_per_minute
         Pumping speed of the measurement, strokes/min.
     discharge_pressure
@@ -365,6 +489,13 @@ def diagnose(
         times, the load and stress envelopes along the rod string (N, Pa), the damping
         coefficient used (1/s) and the mean polished-rod and pump powers (W).
 
+    Warns
+    -----
+    SimulationWarning
+        If the card is not one whole cycle: the polished rod rises and falls more than
+        once in it, or its last point does not lead back to its first, with 1 % of a
+        cycle or more missing or repeated between them (see the Notes).
+
     See Also
     --------
     estimate_damping : Damping coefficient from the hydraulic power.
@@ -373,6 +504,38 @@ def diagnose(
     -----
     The Getting started page of the documentation has a worked example that computes
     the pump card from a simulated surface card.
+
+    Both methods take the card as periodic, so a card that is not one whole cycle has a
+    jump where it closes, which is read as motion. In the card of one simulated well,
+    the last 2 % of the cycle missing put an error of 3 % of the fluid load (root mean
+    square) into the pump load, and of 16 % at its worst point; the last 10 % missing,
+    16 % and 79 %.
+
+    The warning reads the position alone, whose motion is smooth. It extrapolates the
+    position and the speed of the polished rod to the place where the card closes, from
+    the last points and from the first, and reports the card when the two differ by more
+    than a harmonic motion of the same stroke covers in 1 % of its cycle, and by more
+    than three times what the same reading finds between neighbours inside the card.
+    So it does not see
+
+    - a smaller jump, such as the first point repeated at the end of a card of 200
+      points: 0.5 % of a cycle, which put an error of 0.7 to 3.4 % of the fluid load
+      (root mean square) into the pump load of five simulated wells. In a card of 50
+      points that point is 2 % of a cycle;
+    - a jump that the noise of the position hides, or the corners of the motion of a
+      long-stroke unit in a card of fewer than about 300 points: both raise the reading
+      inside the card;
+    - a card of fewer than 24 points, which is not checked;
+    - a load that does not close when the position does, or a card that is whole and
+      not equally spaced in time.
+
+    And it takes for a jump the start of a whole card at a reversal that is several
+    times sharper than the other one, as a long-stroke unit with unequal reversals has.
+
+    The number of points limits the result by itself. Whole cards of five simulated
+    wells gave the pump load with an error of up to 1.2 % of the fluid load (root mean
+    square) with 200 points, 2.7 % with 100, 4.4 % with 50 and 15 % with 24 by finite
+    differences, and of up to 0.5 %, 2 %, 3.6 % and 13 % by the Fourier method.
     """
     y = as_array(surface_position, "surface_position")
     load = as_array(surface_load, "surface_load")
@@ -407,6 +570,7 @@ def diagnose(
 
     period = 60.0 / strokes_per_minute
     n = y.size
+    given = y
     y = _first_harmonics(y, position_harmonics)
     q = resample if method == "finite_difference" else 1
     dt = period / (n * q)
@@ -433,6 +597,7 @@ def diagnose(
     surface = (float(np.min(load)) - shoulder, float(np.max(load)) - shoulder)  # the top rod
     depth, low, high, area, pressure = _envelope(grid, gauge, total, surface)
     dt_out = period / n
+    _check_one_cycle(given, period)  # after every refusal
     return DiagnosticResult(
         pump_position=pump_position,
         pump_load=pump_load,
@@ -459,6 +624,7 @@ def _speed_and_pressures(
     )
 
 
+@once  # the card is diagnosed at every damping that is tried, and it is one card
 def estimate_damping(
     rods: RodString,
     surface_position: ArrayLike,
@@ -517,6 +683,11 @@ def estimate_damping(
         If ``tolerance`` is not a positive finite number, if the pump card without
         damping carries no more power than ``hydraulic_power``, or if the iteration does
         not converge.
+
+    Warns
+    -----
+    SimulationWarning
+        If the card is not one whole cycle, as in :func:`diagnose`, once for the card.
 
     Notes
     -----

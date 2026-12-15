@@ -103,12 +103,13 @@ pesadas no fundo ela errava em dezenas por cento abaixo de cerca de 800 passos. 
 a 0,07 % com 1.000 passos na primeira coluna (0.4.0, issue #61).
 
 **O que custa.** As válvulas põem cantos vivos nas cargas, onde o erro cai só na proporção
-do passo de tempo. Com a malha padrão, as cargas máxima e mínima na haste polida ficam
-tipicamente a poucos décimos por cento das de uma malha muito mais fina, e dobrar os
-pontos por ciclo confere um resultado
-([Exatidão](theory/rod-pump.md#exatidao)). O `diagnose`, que parte de uma
-carta de superfície medida, resolve a mesma equação para baixo, pelas diferenças finitas
-de Everitt & Jennings (1992) ou pela série de Fourier de Gibbs & Neely (1966).
+do passo de tempo. Com a malha padrão, as cargas máxima e mínima na haste polida ficam,
+na maioria dos poços, a poucos décimos de por cento das de uma malha muito mais fina, e
+menos próximas acima de 10 ciclos/min e em colunas com menos de 750 m; dobrar os pontos
+por ciclo confere um resultado ([Exatidão](theory/rod-pump.md#exatidao)). O `diagnose`,
+que parte de uma carta de superfície medida, resolve a mesma equação para baixo, pelas
+diferenças finitas de Everitt & Jennings (1992) ou pela série de Fourier de Gibbs & Neely
+(1966).
 
 ## O que é público
 

@@ -146,8 +146,9 @@ each one has been checked.
   NumPy arrays. The flow correlations, traverses and the rod-pump simulator work on one
   state or one well at a time. A pressure and a temperature given to
   `BlackOil.properties` as two plain numbers have the values of the same state in an
-  array, to the last bit. Many states cost less in one call than one at a time: in an
-  array of a thousand, each takes about a tenth of the time of a state alone.
+  array, to the last bit, whatever the other states of the array are. Many states cost
+  less in one call than one at a time: in an array of a thousand, each takes about a
+  tenth of the time of a state alone.
 
 ## Multiphase flow and traverses
 
@@ -328,6 +329,18 @@ each one has been checked.
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
   no finite properties, as for the gas z-factor near 1 GPa.
+- **The lowest pressure of a traverse** is one standard atmosphere, 101,325 Pa, or the
+  start pressure where that is lower, as at a wellhead high above sea level. A traverse
+  whose pressure would fall below it stops there with status `"below_atmospheric"`, and
+  no pressure of the result is below it. A start below one atmosphere is marched like
+  any other where the pressure rises from it. The limit is not an argument: a line that
+  ends in a vessel under vacuum can be marched from the vessel, against the flow, and
+  not toward it.
+- **The highest pressure of a traverse** is 1 GPa, or the start pressure where that is
+  higher. A traverse whose pressure would rise above it stops there with status
+  `"out_of_correlation_domain"`: the correlations of the fluid were fitted far below it,
+  and above it the volume factors of the liquids fall to zero. The fluid is not
+  evaluated at any pressure beyond the two limits.
 - **Pipe roughness and Beggs & Brill.** The original method (`beggs_brill`) takes the
   friction factor of a smooth pipe, as its tests were made in smooth pipes, and does not
   use the roughness of the pipe. In a steel pipe its friction gradient is below that of
@@ -738,7 +751,9 @@ each one has been checked.
 - **Gearbox torque** (`torque_analysis`, `gearbox_torque`) follows the API torque-factor
   method with crank or air counterbalance and, optionally, the articulating inertia of
   the beam; rotary inertia (a varying crank speed) and the structural torque efficiency
-  are not included.
+  are not included. `torque_analysis` and `optimum_counterbalance` take a simulated card
+  and refuse a diagnosed one, which does not keep its surface card; `gearbox_torque`
+  takes the loads of a measured card at their crank angles.
 - **Diagnostic analysis** (`diagnose`) computes the pump card and the rod-load profile
   from a measured surface card (position and load equally spaced in time over one
   cycle), by finite differences or Fourier series, with a damping coefficient that is
@@ -746,7 +761,12 @@ each one has been checked.
   constant over the cycle and the rod string has one material; converting a
   load-versus-position card to a time series is left to the user. Only the first 20
   harmonics of the measured position are used by default, to keep its noise out of
-  the pump card; the load is used as measured.
+  the pump card; the load is used as measured. The card is taken as periodic.
+  `diagnose` reports one that is not a whole cycle: more than one cycle, or a last
+  point that does not lead back to the first, by 1 % of a cycle or more. It reads the
+  position alone, and a jump has to stand out from the noise of the position and from
+  the reversals of the motion to be reported. Whether the points are equally spaced in
+  time is not checked, and a card of fewer than 24 points is not checked for its cycle.
 - **Plunger slippage** (`plunger_slippage`, `plunger_clearance`) is a separate
   calculation from the empirical equations of Patterson et al. or laminar gap-flow
   theory; `simulate` does not subtract it from the delivered rate.
@@ -803,10 +823,16 @@ each one has been checked.
   pump lacks; the impact itself is not modelled.
 - **Rod grid.** The rod string is divided into equal cells sized by the time step, and a
   change of rod diameter may fall inside a cell: a rod section of any length is
-  resolved. With the default time step of at most 5 ms (`default_points_per_cycle`) the
-  peak and minimum polished-rod loads are typically within a few tenths of a percent of
-  their values on a much finer grid (up to 1 % on the minimum load in the wells tested),
-  and the plunger stroke within a hundredth of a percent. The scheme is second-order
+  resolved. The default time step is at most 5 ms (`default_points_per_cycle`). With it,
+  up to 10 strokes/min and with a rod string of 750 m or more, nine wells in ten have
+  the peak polished-rod load within 0.3 % of its value with eight times the points, the
+  minimum load within 0.4 % of the range of the loads, and the plunger stroke within a
+  hundredth of a percent (at most 1.0 %, 0.7 % and 0.09 % in 881 random wells). Faster
+  wells have fewer points per cycle and shorter strings fewer cells: there the loads of
+  nine wells in ten are within 0.7 %, and the errors reach 2.5 % of the peak load and
+  1.7 % of the range of the loads on the minimum, which can be several percent of a
+  small minimum load ([Accuracy](theory/rod-pump.md#accuracy)). To check a result,
+  double the points per cycle: that halves the error. The scheme is second-order
   accurate where the solution is smooth; at the sharp corners that the valves put on the
   loads, the error falls in proportion to the time step. A valve opens or closes inside
   a time step, and the rod-fluid damping, which differs between the two states of the
@@ -902,7 +928,11 @@ each one has been checked.
   distinct category and message once.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
-  `ValueError`. Rod-pump simulations that need attention emit `SimulationWarning`.
+  `ValueError`. A traverse also reports a liquid rate that alone would flow at 100 m/s
+  or more in the widest section of the pipe, such as one in m³/d, and says nothing of
+  the units of the states that it tries on its way. Rod-pump simulations that need
+  attention emit `SimulationWarning`, and so does the diagnosis of a surface card that
+  is not one whole cycle.
   The functions of one correlation in `rodlift.pvt` check their state as the fluid
   model does: a pressure outside 5 kPa to 1 GPa or a temperature outside 200 to 700 K
   is reported, and a pressure, a temperature or an oil or gas gravity that is not

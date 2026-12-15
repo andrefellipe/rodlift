@@ -82,7 +82,7 @@ class Well:
     rods: RodString
     tubing: Tubing = TUBING
     pump: Pump = PUMP
-    motion: SurfaceMotion = MOTION
+    motion: SurfaceMotion | PumpingUnit = MOTION
     fluid: BlackOil = DEAD_OIL
     conditions: Mapping[str, float] = field(default_factory=dict)  # changes to CONDITIONS
 
@@ -479,6 +479,168 @@ def test_default_grid_against_finer_grids(name: str) -> None:
         assert at_twice[quantity] <= limit, quantity
     gas = name in (SOME_GAS, GASSY, VISCOUS)
     assert at_twice["card"] < (0.75 if gas else 0.6) * at_default["card"]
+
+
+# --------------------------------------------------------------------------- #
+# The accuracy that the documentation states for the default grid
+# --------------------------------------------------------------------------- #
+# docs/theory/rod-pump.md, *Accuracy*, and the docstring of default_points_per_cycle: the
+# errors that nine wells in ten do not exceed and the largest ones, percent, of the peak
+# load (of its value), of the minimum load (of the range of the loads) and of the plunger
+# stroke (of its value). From 2,237 random wells against eight times the default points.
+NINE_IN_TEN = {"peak": 0.3, "minimum": 0.4, "stroke": 0.01}
+LARGEST = {"peak": 1.0, "minimum": 0.7, "stroke": 0.1}
+LARGEST_OUTSIDE = {"peak": 2.5, "minimum": 1.7, "stroke": 0.3}
+
+
+def _unit(stroke_length: float, strokes_per_minute: float) -> PumpingUnit:
+    """A conventional unit with the linkage, in m, scaled to the stroke."""
+
+    def scaled(s: float) -> PumpingUnit:
+        return PumpingUnit(
+            geometry="class_i",
+            strokes_per_minute=strokes_per_minute,
+            a=2.9039 * s,
+            c=2.9427 * s,
+            p=3.8279 * s,
+            r=1.0384 * s,
+            k=2.9718 * s,
+            i=2.5429 * s,
+        )
+
+    return scaled(stroke_length / scaled(1.0).stroke_length)
+
+
+def _sampled_well(k: int) -> Well:
+    """Well ``k`` of a sample of up to 10 strokes/min and 750 m of rods or more.
+
+    Its inputs are the fractional parts of the multiples of square roots of primes, which
+    fill their ranges evenly. The sample is then the same with any version of NumPy.
+    """
+    primes = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
+    part = [math.modf(k * math.sqrt(p))[0] for p in primes]
+
+    def between(j: int, lo: float, hi: float) -> float:
+        return lo + part[j] * (hi - lo)
+
+    def one_of(j: int, options: tuple[Any, ...]) -> Any:
+        return options[int(part[j] * len(options))]
+
+    length, spm = between(0, 750.0, 3000.0), between(1, 4.0, 10.0)
+    # The polished rod accelerates at 0.4 g at most, as a harmonic motion.
+    stroke = between(2, 0.8, min(6.0, 0.4 * 1790.0 / spm**2))
+    top = between(3, 0.25, 0.75)
+    tapers = one_of(
+        4,
+        (
+            ((1.0, 0.75),),
+            ((top, 0.875), (1.0 - top, 0.75)),
+            ((top, 1.0), (1.0 - top, 0.875)),
+            ((top / 2, 1.0), (0.5, 0.875), ((1.0 - top) / 2, 0.75)),
+        ),
+    )
+    motion = SurfaceMotion if k % 2 else _unit
+    return Well(
+        string(*((share / sum(x for x, _ in tapers) * length, d) for share, d in tapers)),
+        tubing=Tubing(inner_diameter=2.992 * IN, outer_diameter=3.5 * IN, anchored=part[5] < 0.5),
+        pump=Pump(
+            plunger_diameter=one_of(6, (1.25, 1.5, 1.75, 2.0, 2.25)) * IN,
+            dead_space=0.3 + 0.0008 * length,
+        ),
+        motion=motion(stroke_length=stroke, strokes_per_minute=spm),
+        fluid=BlackOil(
+            api=between(7, 12.0, 42.0),
+            gas_sg=0.75,
+            gor=max(between(8, -50.0, 50.0), 0.0),  # half of the wells have no gas
+            water_cut=between(9, 0.0, 0.95),
+        ),
+        conditions={
+            "intake_pressure": between(10, 1.0e6, 5.0e6),
+            "pump_temperature": 300.0 + 0.03 * length,
+            "damping_viscosity": 10.0 ** between(11, -3.0, -1.3),
+        },
+    )
+
+
+def _default_grid_errors(well: Well) -> dict[str, float] | None:
+    """The errors that the documentation states, against four times the default points.
+
+    An error that falls in proportion to the time step is 7/8 of itself against eight
+    times the points, the reference of the documentation, and 3/4 against four times.
+    None for a pump that delivers nothing.
+    """
+    points = default_points_per_cycle(well.rods, well.motion)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)  # ranges of the fluid model
+        coarse, fine = (well.run(cycles=6, points_per_cycle=m * points) for m in (1, 4))
+    if coarse.status != "ok" or fine.status != "ok":
+        return None
+    peak, minimum = fine.peak_polished_rod_load, fine.minimum_polished_rod_load
+    errors = {
+        "peak": (coarse.peak_polished_rod_load - peak) / peak,
+        "minimum": (coarse.minimum_polished_rod_load - minimum) / (peak - minimum),
+        "stroke": coarse.pump_stroke / fine.pump_stroke - 1.0,
+    }
+    return {name: 100.0 * abs(error) * (7 / 8) / (3 / 4) for name, error in errors.items()}
+
+
+@pytest.mark.slow
+def test_default_grid_has_the_accuracy_stated_for_its_wells() -> None:
+    """Up to 10 strokes/min and from 750 m on, the stated errors hold in a sample."""
+    runs = [_default_grid_errors(_sampled_well(k)) for k in range(1, 41)]
+    sample = [errors for errors in runs if errors is not None]
+    assert len(sample) >= 36  # 38: the pumps of the other two deliver nothing
+    for quantity, limit in NINE_IN_TEN.items():
+        within = sum(errors[quantity] <= limit for errors in sample)
+        assert within >= 0.9 * len(sample), quantity
+        assert max(errors[quantity] for errors in sample) <= LARGEST[quantity], quantity
+
+
+# The two wells of issue #282, among the worst of its sample: a fast one on a short string
+# and a fast one.
+FAST_AND_SHORT = {
+    "815 m, 16.8 strokes/min": Well(
+        string((705.923, 1.125), (41.292, 0.875), (68.306, 0.625)),
+        tubing=Tubing(inner_diameter=3.958 * IN, outer_diameter=4.5 * IN, anchored=False),
+        pump=Pump(plunger_diameter=2.175 * IN, dead_space=0.3405),
+        motion=SurfaceMotion(stroke_length=3.2849, strokes_per_minute=16.7553),
+        fluid=BlackOil(api=33.988, gas_sg=0.6907, gor=0.0, water_cut=0.5345),
+        conditions={
+            "intake_pressure": 157_102.6,
+            "wellhead_pressure": 192_952.6,
+            "pump_temperature": 335.8088,
+            "surface_temperature": 311.5093,
+            "damping_viscosity": 0.0008136677,
+            "discharge_pressure": 5_466_577.0,
+        },
+    ),
+    "978 m, 12.9 strokes/min": Well(
+        string((49.42, 1.0), (412.287, 0.875), (515.98, 0.625)),
+        pump=Pump(plunger_diameter=1.5767 * IN, dead_space=0.2425),
+        tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN),
+        motion=SurfaceMotion(stroke_length=4.5805, strokes_per_minute=12.9461),
+        fluid=BlackOil(api=15.938, gas_sg=0.9157, gor=0.0, water_cut=0.0),
+        conditions={
+            "intake_pressure": 759_556.1,
+            "wellhead_pressure": 2_204_866.0,
+            "pump_temperature": 377.061,
+            "surface_temperature": 313.1186,
+            "damping_viscosity": 0.01123947,
+            "discharge_pressure": 7_222_701.0,
+        },
+    ),
+}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", FAST_AND_SHORT)
+def test_default_grid_is_less_accurate_above_10_strokes_per_minute(name: str) -> None:
+    """The figures of the slower and longer wells do not hold there; the larger ones do."""
+    errors = _default_grid_errors(FAST_AND_SHORT[name])
+    assert errors is not None
+    assert any(errors[quantity] > limit for quantity, limit in NINE_IN_TEN.items())
+    for quantity, limit in LARGEST_OUTSIDE.items():
+        assert errors[quantity] <= limit, quantity
 
 
 # --------------------------------------------------------------------------- #

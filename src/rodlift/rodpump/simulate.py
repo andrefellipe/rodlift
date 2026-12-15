@@ -491,11 +491,18 @@ def default_points_per_cycle(rods: RodString, motion: PolishedRodMotion) -> int:
     """Number of time steps per pumping cycle that :func:`simulate` uses by default.
 
     The smallest number that gives a time step of at most 5 ms, at least 8 cells along
-    the rod string and at least 200 points on the cards (at most 25,000). With it the
-    peak and minimum polished-rod loads are typically within a few tenths of a percent
-    of their values on a much finer grid (up to 1 % on the minimum load in the wells
-    tested), and the plunger stroke within a hundredth of a percent; the error falls in
-    proportion to the time step.
+    the rod string and at least 200 points on the cards (at most 25,000).
+
+    Up to 10 strokes/min, with a rod string of 750 m or more, nine wells in ten have the
+    peak polished-rod load within 0.3 % of its value with eight times the points, the
+    minimum load within 0.4 % of the range of the loads, and the plunger stroke within a
+    hundredth of a percent. The largest errors in 881 random wells were 1.0 %, 0.7 % and
+    0.09 %. Faster wells have fewer points per cycle and shorter strings fewer cells:
+    there the loads of nine wells in ten are within 0.7 %, and the largest errors in
+    1,356 wells were 2.5 % of the peak load, 1.7 % of the range of the loads on the
+    minimum, and 0.3 % of the plunger stroke. Where the minimum load is small, its error
+    can be several percent of its value. The error falls in proportion to the time step:
+    twice the points halve it.
 
     Parameters
     ----------
@@ -1556,11 +1563,11 @@ def simulate(
     points_per_cycle
         Time steps per pumping cycle, which is also the number of points of each card
         (at most 25,000). Default: :func:`default_points_per_cycle`, a time step of at
-        most 5 ms (1,500 points at 8 strokes/min), with which the peak and minimum
-        polished-rod loads are typically within a few tenths of a percent of their
-        values on a much finer grid (up to 1 % on the minimum load in the wells tested).
-        The error and the run time are roughly proportional to the time step and to its
-        inverse, respectively.
+        most 5 ms (1,500 points at 8 strokes/min). It says how far the loads are then
+        from those of a finer grid: a few tenths of a percent in most wells, and more
+        above 10 strokes/min and in rod strings shorter than 750 m. The error and the
+        run time are roughly proportional to the time step and to its inverse,
+        respectively: to check a result, double the points.
     cycles
         Number of cycles to simulate (the last one is returned). Default: run until
         the cycle is periodic, for at least the first whole number of cycles that lasts
