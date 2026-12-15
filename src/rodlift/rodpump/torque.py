@@ -49,6 +49,7 @@ from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
 from rodlift._validate import number_field, require_finite, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
+from rodlift.rodpump.diagnose import DiagnosticResult
 from rodlift.rodpump.kinematics import PumpingUnit
 from rodlift.rodpump.simulate import RodPumpResult
 
@@ -467,8 +468,38 @@ class TorqueAnalysis(Result):
         read_only(self)
 
 
+def _require_simulated(result: object, *, keeps: str, instead: str) -> None:
+    """Refuse a result that is not a simulated card, saying what was to be read of it.
+
+    A result of :func:`~rodlift.rodpump.diagnose` holds the pump card and the loads along
+    the string. The surface card and the speed that it was diagnosed from are inputs of
+    ``diagnose`` and are not kept in it, so a function that reads them takes a result of
+    :func:`~rodlift.rodpump.simulate` alone. Given a diagnosed card, such a function
+    failed with ``AttributeError`` (issue #375); the check of a measured card is issue
+    #352.
+    """
+    if isinstance(result, RodPumpResult):
+        return
+    if isinstance(result, DiagnosticResult):
+        msg = (
+            f"result is a card of diagnose, which does not keep {keeps}: give the result "
+            f"of simulate (a RodPumpResult). {instead}"
+        )
+        raise InvalidInputError(msg)
+    msg = f"result must be a RodPumpResult, got {result!r}"
+    raise InvalidInputError(msg)
+
+
 def _card_angles(result: RodPumpResult, unit: PumpingUnit) -> FloatArray:
     """Crank angle of each point of the surface card, rad; refuses a card of another unit."""
+    _require_simulated(
+        result,
+        keeps="the surface card and the motion that the torque is computed from",
+        instead=(
+            "The torque of a measured card comes from gearbox_torque, with its loads at "
+            "their crank angles"
+        ),
+    )
     simulated = result.motion
     if isinstance(simulated, PumpingUnit) and simulated != unit:
         msg = (
@@ -537,6 +568,9 @@ def torque_analysis(
     Raises
     ------
     InvalidInputError
+        If ``result`` is not a result of :func:`~rodlift.rodpump.simulate`: a card of
+        :func:`~rodlift.rodpump.diagnose` does not keep its surface card, and
+        :func:`gearbox_torque` takes the loads of a measured card at their crank angles.
         If the card was simulated with another pumping unit, or if its stroke is not
         within 1 % of that of ``unit``; or if ``structural_unbalance`` or
         ``beam_inertia`` is not a number.
@@ -626,6 +660,15 @@ def optimum_counterbalance(
         peak without counterweights; with ``"minimum_load_factor"``, when the moment that
         minimises the RMS net torque is negative, as when the structural unbalance
         already offsets more than a light well needs.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``criterion`` is not one of the two; if ``phase``, ``structural_unbalance`` or
+        ``beam_inertia`` is not a number; if ``result`` is not a result of
+        :func:`~rodlift.rodpump.simulate`, or its card is not of ``unit``, as in
+        :func:`torque_analysis`; or if the unit is air-balanced, or turns in reverse with
+        a ``phase`` that is not zero.
 
     Examples
     --------

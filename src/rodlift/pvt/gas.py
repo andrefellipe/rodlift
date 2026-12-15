@@ -101,8 +101,8 @@ def _check_fractions(y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray) -> 
 
 def _standing_pc_field(sg: FloatOrArray) -> tuple[FloatOrArray, FloatOrArray]:
     """Standing (1977) natural-gas pseudo-criticals; returns (psia, °R)."""
-    ppc = 677.0 + 15.0 * sg - 37.5 * sg**2
-    tpc = 168.0 + 325.0 * sg - 12.5 * sg**2
+    ppc = 677.0 + 15.0 * sg - 37.5 * (sg * sg)
+    tpc = 168.0 + 325.0 * sg - 12.5 * (sg * sg)
     return ppc, tpc
 
 
@@ -180,7 +180,7 @@ def _pseudo_critical_field(
     # Wichert-Aziz correction for acid gases.
     a = y_co2 + y_h2s
     b = y_h2s
-    eps = 120.0 * (a**0.9 - a**1.6) + 15.0 * (as_array(b) ** 0.5 - as_array(b) ** 4.0)
+    eps = 120.0 * (np.power(a, 0.9) - np.power(a, 1.6)) + 15.0 * (np.sqrt(b) - np.power(b, 4.0))
     tpc_c = tpc - eps
     ppc_c = ppc * tpc_c / (tpc + b * (1.0 - b) * eps)
     return ppc_c, tpc_c
@@ -282,11 +282,11 @@ _DAK_OUTSIDE: Final = "Dranchuk-Abou-Kassem z-factor evaluated outside 1.0 < Tpr
 def _dak_terms(tr: FloatOrArray) -> tuple[FloatOrArray, ...]:
     """Coefficients of the equation at a pseudo-reduced temperature, a float or an array."""
     a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, _ = _DAK
-    t = as_array(tr)  # the powers are NumPy's, for a float as for an array
-    c1 = a1 + a2 / tr + a3 / t**3 + a4 / t**4 + a5 / t**5
-    c2 = a6 + a7 / tr + a8 / t**2
-    c3 = a9 * (a7 / tr + a8 / t**2)
-    c4 = a10 / t**3
+    t2, t3 = tr * tr, np.power(tr, 3)
+    c1 = a1 + a2 / tr + a3 / t3 + a4 / np.power(tr, 4) + a5 / np.power(tr, 5)
+    c2 = a6 + a7 / tr + a8 / t2
+    c3 = a9 * (a7 / tr + a8 / t2)
+    c4 = a10 / t3
     return c1, c2, c3, c4
 
 
@@ -408,7 +408,8 @@ def z_factor_dranchuk_abou_kassem(
     tolerance
         Absolute tolerance on the reduced density.
     max_iterations
-        Maximum Newton iterations.
+        Maximum Newton iterations of each state. A state stops at its own convergence, so
+        its z does not depend on the other states of the array.
 
     Returns
     -------
@@ -446,9 +447,11 @@ def z_factor_dranchuk_abou_kassem(
 
     lo, hi, found = _dak_bracket(pr, tr, c)
 
-    # Safeguarded Newton inside [lo, hi].
+    # Safeguarded Newton inside [lo, hi]. A state that has converged keeps its density
+    # while the others go on: another step would move its last digits, and its z would
+    # depend on the other states of the array.
     rho = 0.5 * (lo + hi)
-    converged = np.zeros(pr.shape, dtype=bool)
+    active = found.copy()
     for _ in range(max_iterations):
         f, df = _dak_residual(rho, tr, pr, c)
         lo = np.where(f < 0.0, rho, lo)
@@ -458,13 +461,14 @@ def z_factor_dranchuk_abou_kassem(
         new = rho - step
         outside = ~np.isfinite(new) | (new <= lo) | (new >= hi)
         new = np.where(outside, 0.5 * (lo + hi), new)
-        converged = np.abs(new - rho) <= tolerance
-        rho = new
-        if np.all(converged | ~found):
+        change = np.abs(new - rho)
+        rho = np.where(active, new, rho)
+        active &= ~(change <= tolerance)
+        if not np.any(active):
             break
 
     # A state without a pressure or a temperature has no root to converge to: z is NaN.
-    if not np.all((found & converged) | np.isnan(pr) | np.isnan(tr)):
+    if not np.all((found & ~active) | np.isnan(pr) | np.isnan(tr)):
         report(
             "Dranchuk-Abou-Kassem z-factor did not converge for some inputs",
             ConvergenceWarning,
@@ -478,7 +482,8 @@ def _dak_single(
 ) -> tuple[float, bool] | None:
     """:func:`z_factor_dranchuk_abou_kassem` at one state, without its arrays.
 
-    The same scan, the same Newton steps and the same arithmetic, so the same bits.
+    The same scan, the same Newton steps and the same arithmetic, so the same bits as
+    that state in an array of any size.
     Returns z and whether the state is one for which that function warns. None where it
     has something else to say: a pseudo-reduced pressure or temperature that is not
     positive, no root, or no convergence.
@@ -821,7 +826,7 @@ def _lee_field(t_r: FloatOrArray, sg: FloatOrArray, rho_gcc: FloatOrArray) -> Fl
     For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
     """
     m = 1.0e3 * AIR_MOLAR_MASS * sg  # g/mol
-    k = (9.4 + 0.02 * m) * as_array(t_r) ** 1.5 / (209.0 + 19.0 * m + t_r)
+    k = (9.4 + 0.02 * m) * np.power(t_r, 1.5) / (209.0 + 19.0 * m + t_r)
     x = 3.5 + 986.0 / t_r + 0.01 * m
     y = 2.4 - 0.2 * x
-    return 1.0e-4 * k * np.exp(x * rho_gcc**y)
+    return 1.0e-4 * k * np.exp(x * np.power(rho_gcc, y))

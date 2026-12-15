@@ -99,7 +99,8 @@ def _chamber_volume(
         return np.asarray(volume, dtype=float)
     # The oil admitted is saturated at the intake, or is the fluid's own undersaturated
     # oil if its bubble point is lower.
-    fluid_bubble_point = _f(fluid.bubble_point(temperature))
+    # The temperature was checked by the properties above: not a second time here.
+    fluid_bubble_point = _f(fluid._bubble_point_at(as_array(temperature)))
     table = fluid.pvt_table
     if table is not None and fluid_bubble_point <= intake < max(table.pressure):
         # The undersaturated oil of the table: its measured volumes, as in the fluid

@@ -278,7 +278,7 @@ def _brine_solubility_field(rw_pure: FloatOrArray, log_ratio: FloatOrArray) -> F
 
     For floats as for arrays, with the same bits (see ``BlackOil._single_state``).
     """
-    return np.maximum(rw_pure * 10.0 ** as_array(log_ratio), 0.0)
+    return np.maximum(rw_pure * np.power(10.0, as_array(log_ratio)), 0.0)
 
 
 def _solubility_point(p: float, t: float, ppm: float) -> float:
@@ -355,7 +355,7 @@ def _water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
 def _fvf_field(p: FloatOrArray, t: FloatOrArray) -> FloatOrArray:
     """Water formation volume factor at ``p`` in psia and ``t`` in °F."""
     dt = t - 60.0
-    return 1.0 + 1.2e-4 * dt + 1.0e-6 * dt**2 - 3.33e-6 * p
+    return 1.0 + 1.2e-4 * dt + 1.0e-6 * (dt * dt) - 3.33e-6 * p
 
 
 # Fit of the average curve of Van Wingen's chart (Brill & Beggs 1991, p. 2-54):
@@ -449,5 +449,5 @@ def _viscosity_field(
             CorrelationRangeWarning,
         )
     held = np.minimum(t, _VW_T_FLAT)
-    mu_pure = np.exp(_VW_A - _VW_B * held + _VW_C * held**2)
+    mu_pure = np.exp(_VW_A - _VW_B * held + _VW_C * (held * held))
     return mu_pure * (0.5 / 24.0 * salt_pct + 1.0)

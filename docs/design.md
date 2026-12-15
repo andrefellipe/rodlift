@@ -101,8 +101,9 @@ string (0.4.0, issue #61).
 
 **What it costs.** The valves put sharp corners on the loads, where the error falls only
 in proportion to the time step. With the default grid the peak and the minimum
-polished-rod loads are typically within a few tenths of a percent of those of a much
-finer grid, and doubling the points per cycle checks a result
+polished-rod loads are within a few tenths of a percent of those of a much finer grid in
+most wells, and less close above 10 strokes/min and in strings shorter than 750 m;
+doubling the points per cycle checks a result
 ([Accuracy](theory/rod-pump.md#accuracy)). `diagnose`, which starts from a measured
 surface card, solves the same equation downwards, by the finite differences of Everitt
 & Jennings (1992) or by the Fourier series of Gibbs & Neely (1966).

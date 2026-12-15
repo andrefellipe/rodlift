@@ -56,13 +56,15 @@ O rodlift avisa, em vez de falhar em silêncio. Todos os avisos derivam de
   verificação de faixa.
 - `ConvergenceWarning` — um método iterativo parou antes de atingir a tolerância.
 - `UnitsWarning` — uma entrada parece estar na unidade errada (por exemplo, °C em vez
-  de K): uma pressão fora de 5 kPa a 1 GPa, ou uma temperatura fora de 200 a 700 K. As
-  funções de uma correlação verificam isso como o modelo de fluido, e recusam com
+  de K): uma pressão fora de 5 kPa a 1 GPa, uma temperatura fora de 200 a 700 K ou, em
+  um perfil de pressão, uma vazão de líquido que escoaria a 100 m/s ou mais. As funções
+  de uma correlação verificam isso como o modelo de fluido, e recusam com
   `InvalidInputError` uma pressão, uma temperatura ou uma densidade que não seja
   positiva.
 - `SimulationWarning` — o resultado de uma simulação de bombeio requer atenção (por
   exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
-  campo `status` do resultado.
+  campo `status` do resultado. `diagnose` emite esse aviso para uma carta de superfície
+  que não é um ciclo inteiro.
 - o próprio `RodliftWarning` — um perfil de pressão parou antes do fim (veja o campo
   `status` do resultado), ou alguma outra entrada ou resultado é incomum.
 
@@ -301,6 +303,12 @@ deslocamento.
     número para um movimento com reversões bruscas, como o de uma unidade de curso
     longo.
 
+    A carta tem de ser exatamente um ciclo, e o ponto que vem depois do último é o
+    primeiro. `diagnose` trata a carta como periódica: uma carta cortada 2 % antes do
+    fim do ciclo deu uma carga de fundo errada em 16 % da carga de fluido no seu pior
+    ponto. Um `SimulationWarning` relata a carta cujo último ponto não leva de volta ao
+    primeiro, por 1 % de um ciclo ou mais, e a que contém mais de um ciclo.
+
 Por padrão, a simulação continua até que a carta se repita de um ciclo para o outro; um
 `ConvergenceWarning` informa quando isso não aconteceu.
 
@@ -317,9 +325,11 @@ Por padrão, a simulação continua até que a carta se repita de um ciclo para 
     A coluna de hastes é dividida em células iguais, de acordo com o passo de tempo,
     quaisquer que sejam os comprimentos das suas seções; assim, uma seção de hastes de
     qualquer comprimento é resolvida, inclusive alguns metros de hastes pesadas (sinker
-    bars). Com essa malha, as cargas máxima e mínima na haste polida ficam tipicamente a
-    poucos décimos de por cento dos valores obtidos com uma malha muito mais fina. Para
-    conferir um resultado, reduza o passo de tempo à metade com
+    bars). Com essa malha, as cargas máxima e mínima na haste polida ficam, na maioria
+    dos poços, a poucos décimos de por cento dos valores obtidos com uma malha muito mais
+    fina, e [menos próximas](theory/rod-pump.md#exatidao) acima de 10 ciclos/min e em
+    colunas com menos de 750 m. Para conferir um resultado, reduza o passo de tempo à
+    metade com
     `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: o erro é
     aproximadamente proporcional ao passo de tempo, e o tempo de execução, ao número de
     passos.

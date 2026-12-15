@@ -38,6 +38,7 @@ from rodlift.exceptions import (
     RodliftWarning,
     SimulationWarning,
     StatusError,
+    UnitsWarning,
 )
 from rodlift.pvt import BlackOil, Correlations, PVTTable
 from rodlift.pvt.gas import gas_fvf, z_factor
@@ -978,6 +979,52 @@ def test_chamber_of_incompressible_liquid() -> None:
     travel = np.abs(np.diff(result.pump_position))
     assert np.max(travel[between[:-1] & between[1:]]) < 1e-12
     assert np.ptp(result.pump_position) == pytest.approx(result.pump_stroke)
+
+
+def test_chamber_reports_the_units_of_its_temperature_once() -> None:
+    """The chamber takes the bubble point of a fluid whose properties it has just asked for.
+
+    The properties say that 720 K looks like a temperature in other units; the bubble
+    point of the fluid, which checks its temperature since #356, is taken on the path
+    that does not say it a second time.
+    """
+    pressure = np.array([INTAKE, 5.0e6, DISCHARGE])
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        _chamber_volume(GASSY, pressure, 720.0, WATER_COMPRESSIBILITY)
+    units_said = [str(w.message) for w in record if w.category is UnitsWarning]
+    assert len(units_said) == 1
+    assert units_said[0].startswith("temperature = 720 K is outside 200-700 K")
+
+
+class HalvedBubblePoint(BlackOil):
+    """A fluid that changes the bubble point of its correlation, which it asks for."""
+
+    def bubble_point(self, temperature: Any) -> Any:
+        return 0.5 * super().bubble_point(temperature)
+
+
+def test_chamber_asks_a_subclass_for_the_bubble_point_that_it_changed() -> None:
+    """The oil of a subclass is compressed from the bubble point of the subclass.
+
+    Taken in between the two bubble points, the oil of the subclass is undersaturated and
+    that of the correlation is not. So low a bubble point is where the compressibility is
+    joined to that of the dead oil, by the bubble point itself: the chamber has to ask
+    the subclass for it, as it did before the method checked its temperature (#356). The
+    volumes are those of rodlift before that change, and they are not those of a chamber
+    that asks the correlation (1.0414 and 1.0287 at the two higher pressures).
+    """
+    plain = BlackOil(api=30.0, gas_sg=0.7, gor=5.0)
+    halved = HalvedBubblePoint(api=30.0, gas_sg=0.7, gor=5.0)
+    bubble_point = plain.bubble_point(340.0)
+    assert halved.bubble_point(340.0) == 0.5 * bubble_point
+    pressure = bubble_point * np.array([0.75, 2.0, 8.0])
+    volume = _chamber_volume(halved, pressure, 340.0, WATER_COMPRESSIBILITY)
+    np.testing.assert_allclose(
+        volume, [1.05046572127458, 1.0438025708041598, 1.0326574757186027], rtol=1e-12
+    )
+    # The oil of the correlation has free gas at the intake, which the chamber compresses.
+    assert np.all(_chamber_volume(plain, pressure, 340.0, WATER_COMPRESSIBILITY) > volume)
 
 
 def test_chamber_of_water_alone_has_no_oil_to_warn_about() -> None:

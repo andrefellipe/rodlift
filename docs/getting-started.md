@@ -55,11 +55,13 @@ rodlift warns instead of failing silently. All warnings derive from
   outside it (the value is still returned). Many correlations have no range check.
 - `ConvergenceWarning` — an iterative solver stopped before its tolerance.
 - `UnitsWarning` — an input looks like the wrong units (e.g. °C instead of K): a
-  pressure outside 5 kPa to 1 GPa, or a temperature outside 200 to 700 K. The functions
-  of one correlation check it as the fluid model does, and refuse a pressure, a
-  temperature or a gravity that is not positive with `InvalidInputError`.
+  pressure outside 5 kPa to 1 GPa, a temperature outside 200 to 700 K or, in a traverse,
+  a liquid rate that would flow at 100 m/s or more. The functions of one correlation
+  check it as the fluid model does, and refuse a pressure, a temperature or a gravity
+  that is not positive with `InvalidInputError`.
 - `SimulationWarning` — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's `status`.
+  `diagnose` issues it for a surface card that is not one whole cycle.
 - `RodliftWarning` itself — a traverse stopped early (see the result's `status`), or
   some other input or result is unusual.
 
@@ -297,6 +299,12 @@ displacement.
     and all of the load, whose noise is not amplified. Raise the number for a motion
     with sharp reversals, such as that of a long-stroke unit.
 
+    The card has to be exactly one cycle, and the point that follows its last one is its
+    first. `diagnose` takes it as periodic: a card that was cut 2 % before the end of the
+    cycle gave a pump load that was wrong by 16 % of the fluid load at its worst point.
+    A `SimulationWarning` reports a card whose last point does not lead back to its
+    first, by 1 % of a cycle or more, and one that holds more than one cycle.
+
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
 
@@ -313,8 +321,9 @@ The default run continues until the card repeats from one cycle to the next; a
     The rod string is divided into equal cells to match the time step, whatever the
     lengths of its sections, so a rod section of any length is resolved, a few metres of
     sinker bars included. With this grid the peak and minimum polished-rod loads are
-    typically within a few tenths of a percent of their values on a much finer grid. To
-    check a result, halve the time step with
+    within a few tenths of a percent of their values on a much finer grid in most wells,
+    and [less close](theory/rod-pump.md#accuracy) above 10 strokes/min and in strings
+    shorter than 750 m. To check a result, halve the time step with
     `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: the error is roughly
     proportional to the time step, and the run time to the number of steps.
 
