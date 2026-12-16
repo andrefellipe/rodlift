@@ -1,9 +1,9 @@
 """The checks of the repository say the same thing in every file that sets them up.
 
 A job of the CI counts only when the required check waits for it, the workflows install
-one version of uv, a step that runs the tests runs them with what its job says, and the
-hooks of pre-commit run the ruff that the lock file names: the ``lint`` job and the hooks
-check the same files, and two versions of ruff can ask for two forms of the same line.
+one version of uv, a ``uv run`` runs with what its job says, and the hooks of pre-commit
+run the ruff that the lock file names: the ``lint`` job and the hooks check the same
+files, and two versions of ruff can ask for two forms of the same line.
 These tests fail when one of the files is left behind.
 """
 
@@ -45,35 +45,37 @@ def test_every_workflow_installs_the_uv_that_its_action_knows() -> None:
         assert '\n          version: "latest-known"' in step, step
 
 
-def test_a_step_that_runs_the_tests_runs_them_with_what_its_job_installs() -> None:
+def test_a_uv_run_of_a_workflow_runs_with_what_its_job_installs() -> None:
     """``uv run`` installs the default groups before it runs, whatever was installed before.
 
-    So a step of ``ci.yml`` that runs pytest does one of three things. It names its
-    groups, as the steps of ``test-macos`` do. It passes ``--no-sync`` after a ``uv sync``
-    of its job. Or it is the plain command of the guide, in a job whose ``uv sync`` is
-    plain as well: both install the default groups. The jobs ``test`` did none of these:
-    their first step installed the group of the tests alone, their second every
-    development tool, and the file did not say that the tests ran with them.
+    So a ``uv run`` of a workflow does one of four things. It names its groups, as the
+    steps of ``test-macos`` do. It passes ``--no-sync`` after a ``uv sync`` of its job. It
+    is the plain command of the guide, in a job whose ``uv sync`` is plain as well: both
+    install the default groups. Or it runs outside the project (``--no-project``). Six
+    jobs did none of these: their first step installed one or two groups, their second
+    every development tool, and no file said that they ran with them.
     """
-    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     found = 0
-    for job in re.split(r"\n  (?=[\w-]+:\n)", ci.partition("\njobs:\n")[2]):
-        # The commands of the job, without the comments.
-        lines = [
-            line.partition("  #")[0].strip()
-            for line in job.splitlines()
-            if not line.lstrip().startswith("#")
-        ]
-        for number, line in enumerate(lines):
-            if not re.search(r"\buv run\b.*\bpytest\b", line):
-                continue
-            found += 1
-            installed = [before for before in lines[:number] if "uv sync" in before]
-            if "--no-sync" in line:
-                assert installed, line
-            elif "--no-default-groups" not in line and "--only-group" not in line:
-                assert installed == ["- run: uv sync --locked"], line
-    assert found >= 8  # test, the five of test-macos, lowest-deps and crosscheck
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")[2]
+        for job in re.split(r"\n  (?=[\w-]+:\n)", jobs):
+            # The commands of the job, without the comments.
+            lines = [
+                line.partition("  #")[0].strip()
+                for line in job.splitlines()
+                if not line.lstrip().startswith("#")
+            ]
+            for number, line in enumerate(lines):
+                if not re.search(r"\buv run\b", line) or "--no-project" in line:
+                    continue
+                found += 1
+                where = f"{workflow.name}: {line}"
+                installed = [before for before in lines[:number] if "uv sync" in before]
+                if "--no-sync" in line:
+                    assert installed, where
+                elif "--no-default-groups" not in line and "--only-group" not in line:
+                    assert installed == ["- run: uv sync --locked"], where
+    assert found >= 25  # 30 today: the reading above still finds them
 
 
 def test_the_tests_of_the_documentation_run_in_the_jobs_of_linux_and_windows() -> None:
