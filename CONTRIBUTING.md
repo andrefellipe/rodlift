@@ -83,7 +83,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `mkdocs_figures.py` | The figures of the guides, drawn from their examples when the documentation is built |
-| `paper/` | The paper for the Journal of Open Source Software (`paper.md`) and its bibliography (`paper.bib`) |
+| `paper/` | The paper for the Journal of Open Source Software (`paper.md`), its bibliography (`paper.bib`), and its figure (`cards.png`) with the script that draws it (`figure.py`) |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
 | `.claude/` | Settings shared by those who use Claude Code here, and the hook that they start |
 
@@ -514,7 +514,12 @@ Three more workflows do not decide a merge:
 - **Paper** builds the PDF of the paper with the journal's own action, on a pull request
   that changes `paper/` and on `main`. The PDF is the artifact of the run. A citation
   without its entry does not stop the build: `tests/test_paper.py` checks the citations,
-  the front matter and the sections.
+  the front matter and the sections. It also holds the paper to the library: what the
+  paper says of the rod pump is computed again, and its figure is drawn again and
+  compared, where the tools of the documentation are installed: on your machine, and
+  not in the test jobs. The journal builds the paper from the files of the repository,
+  so the figure is a file: `uv run python paper/figure.py` draws it from the code of the
+  *Validation* page, when a change of the library or of Matplotlib has changed it.
 
 CodeQL scans the Python code and the workflows on every pull request and once a week.
 It has no workflow file: it is the default setup of code scanning, in the settings of

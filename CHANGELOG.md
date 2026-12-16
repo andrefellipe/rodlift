@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **The paper shows the rod pump against a published example** (#403). The library is
+  not changed. The paper for the Journal of Open Source Software gains a figure, the
+  surface and pump cards of Example 4.12 of Takacs (2015) as rodlift computes them, with
+  the two loads that the handbook gives, and says what rodlift gives for that example and
+  for the two that the handbook solves by API RP 11L, where the result follows the
+  damping factor that has to be assumed. `paper/figure.py` draws the figure from the code
+  of the *Validation* page, and `tests/test_paper.py` computes the numbers again and
+  compares the figure. The results of the study of measured wells take less of the
+  paper. Its references gain the methods of Orkiszewski (1967) and of Duns & Ros (1963),
+  which its table names, and the repository and the two articles of PU; those of fluids
+  and of the handbook gain their DOIs.
 - **The OpenSSF Best Practices badge, at the passing level** (#401). The library is not
   changed. The 67 criteria of this level ask what a project documents, how it keeps its
   versions and its changes, how it takes a report of a bug or of a vulnerability, how it
