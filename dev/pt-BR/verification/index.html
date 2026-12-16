@@ -2763,6 +2763,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Confirmed">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-examples-solved-by-api-rp-11l" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The examples solved by API RP 11L
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3070,6 +3087,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Confirmed">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-examples-solved-by-api-rp-11l" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The examples solved by API RP 11L
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3547,7 +3581,7 @@ in rodlift was changed for it.</p>
 <tr>
 <td>Rod-pump simulator (damped wave equation, plunger and valve model)</td>
 <td>📗</td>
-<td>Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6 (plunger stroke and displacement within 2 %, peak load within 4 %; see below). The numerical scheme is checked separately (<code>tests/rodpump/test_rodpump_grid.py</code>): by grid convergence on seven wells, with rod sections as short as 20 m and with up to 77 % of free gas at the pump intake (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs &amp; Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke. The pump chamber has its own tests (<code>tests/rodpump/test_pump_chamber.py</code>): the volume of its fluid against Takacs (2015), Eq. 6.44 (the free gas admitted follows the gas law, and none of it dissolves while the valves are closed) and against the fluid's own properties at the intake; the mass in the chamber is constant while both valves are closed; the liquid rate is the liquid that comes in through the standing valve; and a pump whose chamber cannot be compressed to the discharge pressure delivers nothing (the comparison of Takacs' Sec. 3.2.6.3.1, there for gas alone). The travel of the plunger below its position at rest is checked on an unloaded string in harmonic motion, against the analytical solution of the damped wave equation, (S/2)(1/|cos kL| − 1) at each end of the stroke (within 0.006 %; Coberly's formula, Takacs' Eq. 4.14, is its leading term), and a run whose plunger passes the standing valve has the cards of the same pump with the valves further apart by the distance passed</td>
+<td>Takacs (2015), <em>Sucker-Rod Pumping Handbook</em>: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6, which give no damping (with a damping factor of 0.1: plunger stroke and displacement within 2 %, peak load within 4 %; the differences with three factors are under <a href="#the-examples-solved-by-api-rp-11l"><em>The examples solved by API RP 11L</em></a>). The numerical scheme is checked separately (<code>tests/rodpump/test_rodpump_grid.py</code>): by grid convergence on seven wells, with rod sections as short as 20 m and with up to 77 % of free gas at the pump intake (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs &amp; Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke. The pump chamber has its own tests (<code>tests/rodpump/test_pump_chamber.py</code>): the volume of its fluid against Takacs (2015), Eq. 6.44 (the free gas admitted follows the gas law, and none of it dissolves while the valves are closed) and against the fluid's own properties at the intake; the mass in the chamber is constant while both valves are closed; the liquid rate is the liquid that comes in through the standing valve; and a pump whose chamber cannot be compressed to the discharge pressure delivers nothing (the comparison of Takacs' Sec. 3.2.6.3.1, there for gas alone). The travel of the plunger below its position at rest is checked on an unloaded string in harmonic motion, against the analytical solution of the damped wave equation, (S/2)(1/|cos kL| − 1) at each end of the stroke (within 0.006 %; Coberly's formula, Takacs' Eq. 4.14, is its leading term), and a run whose plunger passes the standing valve has the cards of the same pump with the valves further apart by the distance passed</td>
 </tr>
 <tr>
 <td>Gibbs wave-equation damping; rod–fluid damping</td>
@@ -4319,7 +4353,7 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill &amp; Beggs
 </tr>
 <tr>
 <td>Rod-pump simulator: surface and pump cards, loads, polished-rod and hydraulic power, plunger stroke and displacement</td>
-<td>Takacs (2015), Examples 4.5, 4.6 and 4.12 (<code>tests/rodpump/test_rodpump_published_examples.py</code>). Against the API RP 11L examples the minimum polished-rod load is 11–13 % lower: the wave equation gives a wider load range than the RP 11L chart correlation</td>
+<td>Takacs (2015), Examples 4.5, 4.6 and 4.12 (<code>tests/rodpump/test_rodpump_published_examples.py</code>). Examples 4.5 and 4.6 are solved by API RP 11L and give no damping: with the factor of 0.1 of the tests the minimum polished-rod load is 11 % lower, and the differences follow the factor (<a href="#the-examples-solved-by-api-rp-11l"><em>The examples solved by API RP 11L</em></a>)</td>
 </tr>
 <tr>
 <td>Water formation volume factor (Gould; Eq. B-48, whose first term is printed as 2.0 where a volume factor of 1 at standard conditions needs 1.0), water viscosity (Van Wingen's chart as fitted by Brill &amp; Beggs 1991, p. 2-54 and Fig. 2.32; Eq. B-53), brine-viscosity factor (fit to Frick's chart), gas solubility in water (Culberson &amp; McKetta) with the salinity correction of Dodson &amp; Standing, water surface tension (Hough et al.)</td>
@@ -4399,6 +4433,91 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill &amp; Beggs
 </tr>
 </tbody>
 </table>
+<h3 id="the-examples-solved-by-api-rp-11l">The examples solved by API RP 11L<a class="headerlink" href="#the-examples-solved-by-api-rp-11l" title="Permanent link">&para;</a></h3>
+<p>Examples 4.5 and 4.6 of Takacs (2015, pp. 264–267) are solved by the procedure of API
+RP 11L, and they give no damping. The procedure has none to set: its charts correlate
+the runs of an electric analog model, for which "normal downhole friction due to viscous
+damping is assumed" (pp. 258–259). The damping factor of the wave equation is then a
+choice of the comparison, and the tests take 0.1
+(<code>tests/rodpump/test_rodpump_published_examples.py</code>). The table has the difference of
+rodlift from the printed result, with the set-up of the tests and three factors:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Example</th>
+<th style="text-align: right;">Damping factor</th>
+<th style="text-align: right;">Plunger stroke</th>
+<th style="text-align: right;">Pump displacement</th>
+<th style="text-align: right;">Peak load</th>
+<th style="text-align: right;">Minimum load</th>
+<th style="text-align: right;">Polished-rod power</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">4.5</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">−0.5 %</td>
+<td style="text-align: right;">−0.1 %</td>
+<td style="text-align: right;">−1.2 %</td>
+<td style="text-align: right;">−3.2 %</td>
+<td style="text-align: right;">−15.0 %</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">−1.7 %</td>
+<td style="text-align: right;">−1.3 %</td>
+<td style="text-align: right;">+0.9 %</td>
+<td style="text-align: right;">−11.4 %</td>
+<td style="text-align: right;">−5.7 %</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">0.2</td>
+<td style="text-align: right;">−3.1 %</td>
+<td style="text-align: right;">−2.6 %</td>
+<td style="text-align: right;">+5.0 %</td>
+<td style="text-align: right;">−25.7 %</td>
+<td style="text-align: right;">+13.1 %</td>
+</tr>
+<tr>
+<td style="text-align: left;">4.6</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">+0.9 %</td>
+<td style="text-align: right;">+0.9 %</td>
+<td style="text-align: right;">+1.4 %</td>
+<td style="text-align: right;">−6.0 %</td>
+<td style="text-align: right;">−14.4 %</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">0.1</td>
+<td style="text-align: right;">−0.3 %</td>
+<td style="text-align: right;">−0.3 %</td>
+<td style="text-align: right;">+2.7 %</td>
+<td style="text-align: right;">−11.2 %</td>
+<td style="text-align: right;">−4.6 %</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: right;">0.2</td>
+<td style="text-align: right;">−2.3 %</td>
+<td style="text-align: right;">−2.3 %</td>
+<td style="text-align: right;">+4.4 %</td>
+<td style="text-align: right;">−17.0 %</td>
+<td style="text-align: right;">+14.0 %</td>
+</tr>
+</tbody>
+</table>
+<p>With each of the three factors the plunger stroke and the pump displacement are within
+about 3 % of the printed values, and the peak load within about 5 %: these are what the
+comparison checks. The minimum load and the polished-rod power follow the factor. The
+minimum load is 3 to 6 % lower with 0.05, the default of <code>simulate</code>; 11 % lower with
+0.1; and 17 to 26 % lower with 0.2, the factor that the handbook gives for its
+Example 4.12. The power is 14 to 15 % lower with 0.05, and 13 to 14 % higher with 0.2.
+None of the three factors gives both as printed, and the comparison of these two cannot
+be closer than the damping is known.</p>
 <h2 id="differences-found">Differences found<a class="headerlink" href="#differences-found" title="Permanent link">&para;</a></h2>
 <p>Where a check against the source found a difference that the code still has. Correcting
 one changes results, so each is decided on its own.</p>

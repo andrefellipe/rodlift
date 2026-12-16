@@ -3241,6 +3241,14 @@
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v1.0.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>The <em>Verification</em> page names the damping of the comparison with API RP 11L</strong>
+  (#405). The library is not changed. Examples 4.5 and 4.6 of Takacs (2015), which the
+  handbook solves by API RP 11L, give no damping, and the tests of the rod pump take a
+  damping factor of 0.1. The page said that rodlift's minimum polished-rod load is
+  11–13 % lower because the wave equation gives a wider load range. The difference
+  follows the factor that is assumed: the minimum load is 3 to 6 % lower with 0.05, 11 %
+  lower with 0.1, and 17 to 26 % lower with 0.2. The page now says so, with a table of
+  five results at the three factors, and a test computes the table again.</li>
 <li><strong>The paper shows the rod pump against a published example</strong> (#403). The library is
   not changed. The paper for the Journal of Open Source Software gains a figure, the
   surface and pump cards of Example 4.12 of Takacs (2015) as rodlift computes them, with
