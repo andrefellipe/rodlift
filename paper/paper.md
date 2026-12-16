@@ -145,7 +145,7 @@ of their time computed them, which the study compares with rodlift's:
 | @orkiszewski1967 | 43 | 8.9 | 10.6 | 2.3 |
 | @dunsros1963 | 35 | 11.1 | 10.5 | 4.2 |
 | @hagedorn1965, modified | 35 | 20.5 | 19.9 | 4.9 |
-| @hagedorn1965, as published | 35 | 20.5 | 44.6 | 23.2 |
+| @hagedorn1965, original | 35 | 20.5 | 44.6 | 23.2 |
 
 : Mean absolute error of the bottom-hole pressure in the wells of @aziz1972, as printed
 and as rodlift computes it, and the median difference between the two errors of a well,
@@ -154,10 +154,10 @@ in percentage points.
 For the method of @aziz1972, rodlift is within 2 points of the authors' own program in
 28 of the 44 wells, although the paper gives neither gas gravity nor temperature. In the
 last two rows, the printed errors are, on average, those of the modified form
-[@brill1999], not of the method as published. The study has limits: both papers tested
-their own methods on these wells, and 71 vertical wells say nothing of deviated wells,
-gas wells or high rates. Its first version has already changed rodlift: it chose the
-default method for the tubing of a pumped well.
+[@brill1999], not of the original. The study has limits: both papers tested their own
+methods on these wells, and 71 vertical wells say nothing of deviated wells, gas wells
+or high rates. Its first version has already changed rodlift: it chose the default
+method for the tubing of a pumped well.
 
 rodlift is tested on Linux, macOS and Windows with Python 3.11 to 3.15, and documented
 in English and Portuguese.
