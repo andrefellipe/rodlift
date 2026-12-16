@@ -12,7 +12,7 @@ authors:
     orcid: 0009-0003-1938-3435
     affiliation: 1
 affiliations:
-  - name: Caylent
+  - name: Independent researcher, Brazil
     index: 1
 date: 13 December 2026
 bibliography: paper.bib
@@ -68,12 +68,13 @@ drop in pipes there are fluids [@fluids], neftpy [@neftpy] and petropt [@petropt
 the pressure along a well, its traverse, and nodal analysis there are PressureDrop.jl
 [@noynaert2019], pyResToolbox [@pyrestoolbox], under the GPL, and ResX [@resx]. Of the
 projects that we found, three model the rod string or the pumping system: ResX, which
-computes a pump card from a measured surface card; PU, scripts for Python 2 and Modelica
-under the GPL; and the scripts of @hansen2019, which have no licence. In none of them
-did we find a package that a program can install and import with a model that predicts:
-the pump with its valves and its gas, moved by the kinematics of the unit, in the fluid
-and the flow of its well. The searches of December 2026 (PyPI, GitHub and this journal)
-and tables of what they found are in the documentation.
+computes a pump card from a measured surface card; PU [@pu; @kopei2017; @kopeietal2017],
+scripts for Python 2 and Modelica under the GPL; and the scripts of @hansen2019, which
+have no licence. In none of them did we find a package that a program can install and
+import with a model that predicts: the pump with its valves and its gas, moved by the
+kinematics of the unit, in the fluid and the flow of its well. The searches of December
+2026 (PyPI, GitHub and this journal) and tables of what they found are in the
+documentation.
 
 rodlift was written, and not added to one of these projects, for three reasons. First,
 the pump needs its fluid and its well: in rodlift the pump compresses the oil and the
@@ -115,44 +116,48 @@ pyResToolbox and ResX; and against physical identities and limits, with property
 tests [@maciver2019]. A mutation check changes the constants one at a time, and records
 those that no test notices.
 
+\autoref{fig:cards} shows one of these examples, which the handbook of @takacs2015
+[pp. 297-298] solves with the wave equation: rodlift's peak polished-rod load is 0.3 %
+above the printed 18,263 lbf, and its polished-rod power 9.6 hp against about 9.7 hp.
+Two examples that the handbook solves by the charts of API RP 11L are a looser check,
+since their damping is assumed: at a factor of 0.1, rodlift's peak load is within 3 %
+and its minimum load 11 % lower [@takacs2015, pp. 264-267].
+
+![Surface and pump cards of Example 4.12 of @takacs2015 as rodlift computes them, with
+the handbook's printed peak load and the minimum load of its
+figure.\label{fig:cards}](cards.png){width=100%}
+
 # Research impact statement
 
 rodlift has been public since 29 November 2026, with its releases on PyPI and archived
 on Zenodo. We know of no publication by others that uses it yet.
 
-What it offers so far is a benchmark that anyone can run again: a study [@wellstudy] of
-the 25 pressure-gradient correlations against the measured pressures of 71 flowing oil
-wells from two published tables [@aziz1972; @chierici1974]. It installs rodlift as a
-user would, publishes the transcribed data with their sources, varies what the papers do
-not give, and computes every number again in continuous integration. @aziz1972 also
-print, well by well, the error of four methods as the programs of their time computed
-it, so the study tests rodlift's implementations against those programs:
+What it offers is a benchmark that anyone can run again: a study [@wellstudy] of the 25
+pressure-gradient correlations against the measured pressures of 71 flowing oil wells
+from two published tables [@aziz1972; @chierici1974]. It installs rodlift as a user
+would, publishes the transcribed data, and computes every number again in continuous
+integration. @aziz1972 also print, well by well, the errors of four methods as programs
+of their time computed them, which the study compares with rodlift's:
 
 | Method | Wells | Printed, % | rodlift, % | Median difference |
 |:--|--:|--:|--:|--:|
-| Aziz et al. | 44 | 8.9 | 8.4 | 1.0 |
-| Orkiszewski | 43 | 8.9 | 10.6 | 2.3 |
-| Duns and Ros | 35 | 11.1 | 10.5 | 4.2 |
-| Hagedorn and Brown, modified | 35 | 20.5 | 19.9 | 4.9 |
-| Hagedorn and Brown, as published | 35 | 20.5 | 44.6 | 23.2 |
+| @aziz1972 | 44 | 8.9 | 8.4 | 1.0 |
+| @orkiszewski1967 | 43 | 8.9 | 10.6 | 2.3 |
+| @dunsros1963 | 35 | 11.1 | 10.5 | 4.2 |
+| @hagedorn1965, modified | 35 | 20.5 | 19.9 | 4.9 |
+| @hagedorn1965, original | 35 | 20.5 | 44.6 | 23.2 |
 
 : Mean absolute error of the bottom-hole pressure in the wells of @aziz1972, as printed
 and as rodlift computes it, and the median difference between the two errors of a well,
-in percentage points [@wellstudy].
+in percentage points.
 
-For the method of @aziz1972, rodlift gives the errors of the authors' own program,
-within 2 points in 28 of the 44 wells, although the paper gives no gas gravity and no
-temperature. Two programs of the time agree no better: for Orkiszewski's method, those
-of @aziz1972 and @espanol1969 differ by a median of 2.8 points in 35 of these wells,
-where rodlift is 2.6 from the first. @aziz1972 take the errors of Hagedorn and Brown
-from the program of @espanol1969, who had modified the method: they are, on average,
-those of the form with the modifications that @brill1999 list. In 43 of the 44 wells
-rodlift warns that the charts of the published method give less liquid in the pipe than
-upward flow allows, the defect that the modifications remove. The study has limits: both
-papers tested their own methods on these wells, and 71 vertical wells say nothing of
-deviated wells, gas wells or high rates. It has already changed rodlift: the default
-method for the tubing of a pumped well was chosen from its first version, and it found
-an error in the documentation.
+For the method of @aziz1972, rodlift is within 2 points of the authors' own program in
+28 of the 44 wells, although the paper gives neither gas gravity nor temperature. In the
+last two rows, the printed errors are, on average, those of the modified form
+[@brill1999], not of the original. The study has limits: both papers tested their own
+methods on these wells, and 71 vertical wells say nothing of deviated wells, gas wells
+or high rates. Its first version has already changed rodlift: it chose the default
+method for the tubing of a pumped well.
 
 rodlift is tested on Linux, macOS and Windows with Python 3.11 to 3.15, and documented
 in English and Portuguese.
