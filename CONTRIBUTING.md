@@ -516,10 +516,10 @@ Three more workflows do not decide a merge:
   without its entry does not stop the build: `tests/test_paper.py` checks the citations,
   the front matter and the sections. It also holds the paper to the library: what the
   paper says of the rod pump is computed again, and its figure is drawn again and
-  compared, where the tools of the documentation are installed: on your machine, and
-  not in the test jobs. The journal builds the paper from the files of the repository,
-  so the figure is a file: `uv run python paper/figure.py` draws it from the code of the
-  *Validation* page, when a change of the library or of Matplotlib has changed it.
+  compared with the file, where Matplotlib is installed. The journal builds the paper
+  from the files of the repository, so the figure is a file:
+  `uv run python paper/figure.py` draws it from the code of the *Validation* page, when
+  a change of the library or of Matplotlib has changed it.
 
 CodeQL scans the Python code and the workflows on every pull request and once a week.
 It has no workflow file: it is the default setup of code scanning, in the settings of

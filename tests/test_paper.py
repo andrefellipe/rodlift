@@ -189,10 +189,12 @@ def test_the_paper_has_the_files_of_its_figures() -> None:
 def test_the_figure_is_the_one_that_the_code_draws() -> None:
     """``paper/cards.png`` is what ``paper/figure.py`` draws today, pixel by pixel.
 
-    The same Matplotlib draws the same file again. A load that moves by 0.1 %, or one
-    digit of a name, changes the pixels by more than the tolerance: seven and two times
-    it. So does another Matplotlib, which draws the letters in its own way (3.10 against
-    3.11: thirty times): the file says which one drew it, and the message gives both.
+    The same Matplotlib draws the same file again, and within the tolerance on another
+    system: the file was drawn on macOS, and the test jobs on Linux and Windows compare
+    with it. A load that moves by 0.1 %, or one digit of a name, changes the pixels by
+    more than the tolerance: seven and two times it. So does another Matplotlib, which
+    draws the letters in its own way (3.10 against 3.11: thirty times): the file says
+    which one drew it, and the message gives both.
     """
     pytest.importorskip("matplotlib")
     pytest.importorskip("mkdocs")
