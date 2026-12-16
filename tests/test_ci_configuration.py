@@ -1,9 +1,10 @@
 """The checks of the repository say the same thing in every file that sets them up.
 
 A job of the CI counts only when the required check waits for it, the workflows install
-one version of uv, and the hooks of pre-commit run the ruff that the lock file names: the
-``lint`` job and the hooks check the same files, and two versions of ruff can ask for two
-forms of the same line. These tests fail when one of the files is left behind.
+one version of uv, a step that runs the tests runs them with what its job says, and the
+hooks of pre-commit run the ruff that the lock file names: the ``lint`` job and the hooks
+check the same files, and two versions of ruff can ask for two forms of the same line.
+These tests fail when one of the files is left behind.
 """
 
 from __future__ import annotations
@@ -42,6 +43,57 @@ def test_every_workflow_installs_the_uv_that_its_action_knows() -> None:
     assert len(steps) >= 10
     for step in steps:
         assert '\n          version: "latest-known"' in step, step
+
+
+def test_a_step_that_runs_the_tests_runs_them_with_what_its_job_installs() -> None:
+    """``uv run`` installs the default groups before it runs, whatever was installed before.
+
+    So a step of ``ci.yml`` that runs pytest does one of three things. It names its
+    groups, as the steps of ``test-macos`` do. It passes ``--no-sync`` after a ``uv sync``
+    of its job. Or it is the plain command of the guide, in a job whose ``uv sync`` is
+    plain as well: both install the default groups. The jobs ``test`` did none of these:
+    their first step installed the group of the tests alone, their second every
+    development tool, and the file did not say that the tests ran with them.
+    """
+    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    found = 0
+    for job in re.split(r"\n  (?=[\w-]+:\n)", ci.partition("\njobs:\n")[2]):
+        # The commands of the job, without the comments.
+        lines = [
+            line.partition("  #")[0].strip()
+            for line in job.splitlines()
+            if not line.lstrip().startswith("#")
+        ]
+        for number, line in enumerate(lines):
+            if not re.search(r"\buv run\b.*\bpytest\b", line):
+                continue
+            found += 1
+            installed = [before for before in lines[:number] if "uv sync" in before]
+            if "--no-sync" in line:
+                assert installed, line
+            elif "--no-default-groups" not in line and "--only-group" not in line:
+                assert installed == ["- run: uv sync --locked"], line
+    assert found >= 8  # test, the five of test-macos, lowest-deps and crosscheck
+
+
+def test_the_tests_of_the_documentation_run_in_the_jobs_of_linux_and_windows() -> None:
+    """They skip themselves where a tool of the documentation cannot be imported.
+
+    ``test-macos`` and ``lowest-deps`` install the group of the tests alone, so the jobs
+    ``test`` are where these tests run. Those install the default groups, and a step of
+    theirs imports every package that such a test looks for: there a missing tool fails.
+    """
+    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    job = ci.partition("\n  test:\n")[2].partition("\n  test-macos:\n")[0]
+    assert "\n      - run: uv sync --locked\n" in job
+    (imported,) = re.findall(r'- run: uv run python -c "import ([\w., ]+)"\n', job)
+    looked_for = {
+        name.partition(".")[0]
+        for path in sorted((ROOT / "tests").glob("test_*.py"))
+        for name in re.findall(r'importorskip\("([\w.]+)"\)', path.read_text(encoding="utf-8"))
+    }
+    assert len(looked_for) >= 5
+    assert {name.partition(".")[0] for name in imported.split(", ")} == looked_for
 
 
 def test_the_hooks_run_the_locked_ruff() -> None:

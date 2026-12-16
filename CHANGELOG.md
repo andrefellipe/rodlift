@@ -26,6 +26,18 @@ All notable changes to this project are documented here. The format follows
   public on [the page of its badge](https://www.bestpractices.dev/projects/18224), to
   which the new badge of the README links.
 
+### Internal
+
+- **The test jobs on Linux and Windows say what they install** (#406). The library is
+  not changed. Their first step installed the dependency group of the tests alone, and
+  their second, a `uv run` without `--no-sync`, installed every development tool before
+  it ran pytest. The tests that read the documentation with its tools ran in these jobs
+  for that reason alone, and nothing would have failed had they stopped running. The
+  jobs now install every development tool in one step, fail where a tool of the
+  documentation is missing, and run pytest with what is installed. A test holds that a
+  step of `ci.yml` that runs pytest runs it with what its job installs, and
+  *Contributing* says which jobs run with the tools of the documentation.
+
 ## [1.0.0] - 2026-12-15
 
 The stable API. From this release on rodlift follows semantic versioning: a public name

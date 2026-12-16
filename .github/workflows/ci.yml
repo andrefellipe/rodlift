@@ -52,7 +52,13 @@ jobs:
         with:
           version: "latest-known"
           python-version: ${{ matrix.python }}
-      - run: uv sync --locked --no-default-groups --group test
+      # Every development tool, as on a contributor's machine: `uv sync` installs the
+      # default groups, and so does a `uv run`, which here finds them installed. The
+      # tests that read the documentation with its tools skip themselves where a tool is
+      # missing, and these jobs are where they run: test-macos and lowest-deps install
+      # the group of the tests alone. Here a missing tool is a failure.
+      - run: uv sync --locked
+      - run: uv run python -c "import griffe, markdown, matplotlib, mkdocs, PIL.Image"
       - run: uv run pytest --cov --cov-report=xml
       # Uploads (and must succeed) once the CODECOV_TOKEN secret exists; skipped before.
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
