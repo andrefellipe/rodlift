@@ -3,9 +3,12 @@
 * Example 4.12 is a predictive wave-equation calculation (the same kind of model as
   :func:`rodlift.rodpump.simulate`) for a conventional unit with damping factor 0.2.
 * Examples 4.5 and 4.6 are API RP 11L calculations (chart correlations of an
-  electric-analog model of a conventional unit). The wave equation is run with damping
-  factor 0.1; its minimum polished-rod load comes out lower than RP 11L's (wider load
-  range), so that comparison has a wider tolerance.
+  electric-analog model of a conventional unit, for which "normal downhole friction due
+  to viscous damping is assumed", pp. 258-259). They give no damping, so the factor of
+  the wave equation is a choice of this comparison: 0.1. The minimum polished-rod load
+  and the polished-rod power follow the factor, and have a wider tolerance: the
+  differences with 0.05, 0.1 and 0.2 are ``RP_11L_DIFFERENCES``, the table of
+  ``docs/verification.md``, which a test of its own computes again.
 * Examples 4.14 and 4.15 are volumetric efficiencies of the pump: the stock-tank liquid
   that a displaced volume holds when part of it is taken by leaked liquid (Eq. 4.91) or
   by free gas (Eq. 4.92), which is what :func:`rodlift.rodpump.surface_liquid_rate`
@@ -24,6 +27,7 @@ from __future__ import annotations
 
 import dataclasses
 import warnings
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -100,7 +104,7 @@ def test_example_4_12_predictive_cards() -> None:
         intake_pressure=ATM, wellhead_pressure=ATM,
     )  # fmt: skip
     hydraulic = r.pump_displacement * (r.discharge_pressure - ATM) / HP
-    # Printed to the pound: 18,313 lb here, and 18,330 lb on a grid 16 times finer.
+    # Printed to the pound: 18,319 lb here, and about 18,340 lb on a grid 16 times finer.
     assert r.peak_polished_rod_load / LBF == pytest.approx(18_263, rel=0.01)
     assert r.minimum_polished_rod_load / LBF == pytest.approx(6_200, rel=0.05)  # Fig. 4.11
     assert prhp == pytest.approx(9.7, rel=0.03)
@@ -108,22 +112,32 @@ def test_example_4_12_predictive_cards() -> None:
     assert 58.0 < np.ptp(r.pump_position) / IN < 62.0  # "slightly" below 62 in
 
 
-@pytest.mark.parametrize(
-    ("case", "expected"),
-    [
-        (
-            "4.5",  # unanchored, three tapers, SG 0.95, level 4,800 ft of 5,000 ft
-            {"stroke": 101.8, "pd": 265.7, "pprl": 11_678, "mprl": 3_443, "prhp": 11.9},
-        ),
-        (
-            "4.6",  # anchored, two tapers, SG 1.0, level 7,000 ft of 7,500 ft, 100 psi WHP
-            {"stroke": 98.0, "pd": 178.5, "pprl": 15_661, "mprl": 5_834, "prhp": 12.8},
-        ),
-    ],
-)
-@pytest.mark.slow
-def test_api_rp_11l_examples(case: str, expected: dict[str, float]) -> None:
-    if case == "4.5":
+# What the handbook prints for the two examples that it solves by API RP 11L: plunger
+# stroke (in), pump displacement (bpd), peak and minimum polished-rod loads (lb) and
+# polished-rod power (hp).
+RP_11L = {
+    "4.5": {"stroke": 101.8, "pd": 265.7, "pprl": 11_678, "mprl": 3_443, "prhp": 11.9},
+    "4.6": {"stroke": 98.0, "pd": 178.5, "pprl": 15_661, "mprl": 5_834, "prhp": 12.8},
+}
+
+# rodlift against those numbers with three damping factors, percent, in the same order:
+# the table of *The examples solved by API RP 11L* in ``docs/verification.md``.
+RP_11L_DIFFERENCES = {
+    ("4.5", 0.05): (-0.5, -0.1, -1.2, -3.2, -15.0),
+    ("4.5", 0.1): (-1.7, -1.3, 0.9, -11.4, -5.7),
+    ("4.5", 0.2): (-3.1, -2.6, 5.0, -25.7, 13.1),
+    ("4.6", 0.05): (0.9, 0.9, 1.4, -6.0, -14.4),
+    ("4.6", 0.1): (-0.3, -0.3, 2.7, -11.2, -4.6),
+    ("4.6", 0.2): (-2.3, -2.3, 4.4, -17.0, 14.0),
+}
+
+VERIFICATION = Path(__file__).parents[2] / "docs" / "verification.md"
+
+
+def _rp_11l(case: str, damping: float) -> dict[str, float]:
+    """An example by API RP 11L as rodlift computes it with a damping factor, in the units
+    of the handbook."""
+    if case == "4.5":  # unanchored, three tapers, SG 0.95, level 4,800 ft of 5,000 ft
         depth, level, sg, whp, anchored, plunger = 5000.0, 4800.0, 0.95, 0.0, False, 1.5
         rods = RodString(
             (
@@ -133,7 +147,7 @@ def test_api_rp_11l_examples(case: str, expected: dict[str, float]) -> None:
             ),
             polished_rod_diameter=1.25 * IN,
         )
-    else:
+    else:  # anchored, two tapers, SG 1.0, level 7,000 ft of 7,500 ft, 100 psi WHP
         depth, level, sg, whp, anchored, plunger = 7500.0, 7000.0, 1.0, 100.0, True, 1.25
         rods = RodString(
             (
@@ -146,17 +160,89 @@ def test_api_rp_11l_examples(case: str, expected: dict[str, float]) -> None:
     wellhead = ATM + whp * PSI
     r, prhp = _run(
         rods, anchored=anchored, plunger_in=plunger, stroke_in=120.0, spm=10.0, sg=sg,
-        damping=0.1, intake_pressure=ATM + gradient * (depth - level) * FT,
+        damping=damping, intake_pressure=ATM + gradient * (depth - level) * FT,
         wellhead_pressure=wellhead, discharge_pressure=wellhead + gradient * depth * FT,
     )  # fmt: skip
     net_stroke = r.pump_displacement / (np.pi * (plunger * IN) ** 2 / 4.0) * 60.0 / 10.0
-    assert net_stroke / IN == pytest.approx(expected["stroke"], rel=0.02)
-    assert r.pump_displacement / BPD == pytest.approx(expected["pd"], rel=0.02)
-    assert r.peak_polished_rod_load / LBF == pytest.approx(expected["pprl"], rel=0.04)
-    assert prhp == pytest.approx(expected["prhp"], rel=0.08)
-    # Wave equation: wider load range than the RP 11L correlation.
-    assert r.minimum_polished_rod_load / LBF == pytest.approx(expected["mprl"], rel=0.15)
-    assert r.minimum_polished_rod_load / LBF < expected["mprl"]
+    return {
+        "stroke": net_stroke / IN,
+        "pd": r.pump_displacement / BPD,
+        "pprl": r.peak_polished_rod_load / LBF,
+        "mprl": r.minimum_polished_rod_load / LBF,
+        "prhp": prhp,
+    }
+
+
+@pytest.mark.parametrize("case", ["4.5", "4.6"])
+@pytest.mark.slow
+def test_api_rp_11l_examples(case: str) -> None:
+    """With a damping factor of 0.1, which is not of the examples: they give none."""
+    expected, got = RP_11L[case], _rp_11l(case, 0.1)
+    assert got["stroke"] == pytest.approx(expected["stroke"], rel=0.02)
+    assert got["pd"] == pytest.approx(expected["pd"], rel=0.02)
+    assert got["pprl"] == pytest.approx(expected["pprl"], rel=0.04)
+    assert got["prhp"] == pytest.approx(expected["prhp"], rel=0.08)
+    # The minimum load follows the damping factor: with 0.1 it is lower than RP 11L's.
+    assert got["mprl"] == pytest.approx(expected["mprl"], rel=0.15)
+    assert got["mprl"] < expected["mprl"]
+
+
+@pytest.mark.parametrize(("case", "damping"), list(RP_11L_DIFFERENCES))
+@pytest.mark.slow
+def test_the_examples_by_rp_11l_follow_the_damping_factor(case: str, damping: float) -> None:
+    """The differences that ``docs/verification.md`` prints for three damping factors.
+
+    The page prints them to 0.1 %, and each is held to that digit: within 0.06, which is
+    half the digit and 0.01 for the arithmetic of another machine. When a change to the
+    simulator moves one, the table of the page and ``RP_11L_DIFFERENCES`` move with it.
+    """
+    expected, got = RP_11L[case], _rp_11l(case, damping)
+    differences = [100.0 * (got[name] / expected[name] - 1.0) for name in expected]
+    assert differences == pytest.approx(RP_11L_DIFFERENCES[case, damping], abs=0.06)
+
+
+@pytest.mark.skipif(not VERIFICATION.is_file(), reason="no docs folder")
+def test_the_verification_page_has_the_differences_of_the_three_factors() -> None:
+    """The table of *The examples solved by API RP 11L*, and what the page says of it."""
+    text = VERIFICATION.read_text(encoding="utf-8")
+    section = text.split("### The examples solved by API RP 11L", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ")][1:]
+    assert rows, "the table is not where the test looks for it"
+    printed: dict[tuple[str, float], tuple[float, ...]] = {}
+    case = ""
+    for row in rows:
+        first, damping, *cells = [cell.strip() for cell in row.strip("|").split("|")]
+        case = first or case
+        assert all(cell.endswith(" %") for cell in cells), row
+        numbers = tuple(float(cell.removesuffix(" %").replace("−", "-")) for cell in cells)
+        # A difference is printed with its sign, and the minus is the typographic one.
+        assert [cell[0] for cell in cells] == ["−" if n < 0 else "+" for n in numbers], row
+        printed[case, float(damping)] = numbers
+    assert printed == RP_11L_DIFFERENCES
+
+    # The sentences under the table, from its numbers.
+    said = " ".join(section.split())
+    stroke, displacement, peak, minimum, power = (
+        {key: row[column] for key, row in RP_11L_DIFFERENCES.items()} for column in range(5)
+    )
+    cases = ("4.5", "4.6")
+    assert "the pump displacement are within about 3 % of the printed values" in said
+    assert round(max(abs(v) for v in (*stroke.values(), *displacement.values()))) == 3
+    assert "the peak load within about 5 %" in said
+    assert round(max(abs(v) for v in peak.values())) == 5
+    assert "The minimum load is 3 to 6 % lower with 0.05" in said
+    assert sorted(round(-minimum[case, 0.05]) for case in cases) == [3, 6]
+    assert "11 % lower with 0.1" in said
+    assert {round(-minimum[case, 0.1]) for case in cases} == {11}
+    assert "17 to 26 % lower with 0.2" in said
+    assert sorted(round(-minimum[case, 0.2]) for case in cases) == [17, 26]
+    assert "The power is 14 to 15 % lower with 0.05" in said
+    assert sorted(round(-power[case, 0.05]) for case in cases) == [14, 15]
+    assert "13 to 14 % higher with 0.2" in said
+    assert sorted(round(power[case, 0.2]) for case in cases) == [13, 14]
+    # At each factor one of the two is more than 10 % away.
+    assert "None of the three factors gives both as printed" in said
+    assert all(max(abs(minimum[key]), abs(power[key])) > 10.0 for key in RP_11L_DIFFERENCES)
 
 
 # --------------------------------------------------------------------------- #
