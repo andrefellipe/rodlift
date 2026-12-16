@@ -12,7 +12,7 @@ authors:
     orcid: 0009-0003-1938-3435
     affiliation: 1
 affiliations:
-  - name: Caylent
+  - name: Independent researcher, Brazil
     index: 1
 date: 13 December 2026
 bibliography: paper.bib
