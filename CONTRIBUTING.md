@@ -475,9 +475,9 @@ Every pull request runs:
 | Job | What it checks |
 |---|---|
 | `lint` | `ruff format --check`, `ruff check` and `mypy` |
-| `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each |
-| `test-macos` | The test suite on macOS with Python 3.11–3.15, one after another in a single job |
-| `lowest-deps` | The tests with the oldest supported dependency versions |
+| `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each, with every development tool installed |
+| `test-macos` | The test suite on macOS with Python 3.11–3.15, one after another in a single job, with the dependency group `test` alone |
+| `lowest-deps` | The tests with the oldest supported dependency versions, with the dependency group `test` alone |
 | `crosscheck` | The comparisons with other open-source packages (`tests/crosscheck`), with the versions of the lock file |
 | `docs` | `mkdocs build --strict`, with the lists of each page compared with their source |
 | `build` | Building the sdist and the wheel, and the tests of the sdist against the installed wheel |
@@ -485,6 +485,17 @@ Every pull request runs:
 | `workflows` | The workflows themselves: zizmor, actionlint and, for the scripts of their steps, shellcheck |
 | `codecov/patch` | Coverage of the changed lines |
 | `all-green` | Passes only when all the jobs above passed; required to merge |
+
+Some tests read the documentation with its own tools: tests of
+`tests/test_docs_citations.py`, `tests/test_docs_figures.py` and
+`tests/test_docs_lists.py`, and the comparison of the figure in `tests/test_paper.py`.
+They skip themselves where griffe, Markdown, Matplotlib, MkDocs or Pillow is not
+installed. The `test` jobs are where they run: those install every development tool, as
+`uv sync` does on your machine, and fail where one of these packages is missing.
+`test-macos` and `lowest-deps` install the dependency group `test` alone, and skip them.
+A `uv run` installs the default groups before it runs, so a step of `ci.yml` that runs
+pytest with less names its groups (`--no-default-groups --group test`), or keeps what its
+job has installed (`--no-sync`); `tests/test_ci_configuration.py` holds both.
 
 The *Mutation* workflow is not part of a pull request. Once a week, and in a pull request
 that changes `tests/mutation.py`, its plugin, its record or the workflow, its four
