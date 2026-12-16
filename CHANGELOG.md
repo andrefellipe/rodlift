@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- **The OpenSSF Best Practices badge, at the passing level** (#401). The library is not
+  changed. The 67 criteria of this level ask what a project documents, how it keeps its
+  versions and its changes, how it takes a report of a bug or of a vulnerability, how it
+  builds and tests, and how it analyses and delivers its code. The answers of rodlift are
+  public on [the page of its badge](https://www.bestpractices.dev/projects/18224), to
+  which the new badge of the README links.
+
 ## [1.0.0] - 2026-12-15
 
 The stable API. From this release on rodlift follows semantic versioning: a public name
