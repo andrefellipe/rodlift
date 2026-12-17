@@ -34,7 +34,7 @@ divida por ela para voltar, como em `150 * units.BBL_PER_DAY` e
 
 Um valor que vem de um arquivo, de uma tabela ou de um assistente de IA traz consigo o
 nome da sua unidade. `units.to_si` recebe o valor e o nome e devolve o valor na unidade
-em que a rodlift trabalha, e `units.from_si` faz o caminho de volta:
+em que o rodlift trabalha, e `units.from_si` faz o caminho de volta:
 
 ```python
 from rodlift import units
@@ -48,7 +48,7 @@ units.parse_quantity("1500 bbl/d", kind="liquid_rate")  # m³/s (cerca de 0.0027
 Os nomes formam uma lista fechada, `units.UNITS_BY_KIND`, em que cada unidade pertence a
 um tipo de grandeza. A primeira unidade de cada tipo é a das funções públicas.
 
-| Tipo | Unidade da rodlift | Outras unidades |
+| Tipo | Unidade do rodlift | Outras unidades |
 |---|---|---|
 | `pressure` | `Pa` | `kPa`, `MPa`, `bar`, `psi`, `atm`, `kgf/cm2`; manométricas: `psig`, `barg`, `kPag`, `kgf/cm2g` |
 | `temperature` | `K` | `degC`, `degF`, `degR` |
