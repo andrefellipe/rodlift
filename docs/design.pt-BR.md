@@ -219,3 +219,34 @@ com a versão do Python, de modo que as palavras da ajuda não são guardadas co
 argumentos são. Um comando dá um resultado de um cálculo: um estudo sobre muitos poços é
 um laço em um shell, ou algumas linhas de Python. Todo comando é mais uma coisa pública:
 um argumento que muda de nome quebra um script como quebra código.
+
+## Uma ferramenta não dá nenhuma unidade por certa
+
+**O quê.** O [servidor para assistentes de IA](mcp.md) está no pacote, atrás do extra
+`mcp`: o SDK do Model Context Protocol só é instalado para o servidor, e `import rodlift`
+nunca o importa. Uma ferramenta é a função que está atrás de um comando do programa de
+linha de comando, e a sua resposta é o JSON desse comando. Os seus argumentos são partes
+de um [caso](case.md) com os seus nomes, lidas pelo leitor de um caso com uma diferença:
+toda grandeza leva o nome da sua unidade, e um número sozinho, que um arquivo de caso
+toma como SI, é recusado. O esquema que um modelo recebe é escrito a partir das classes
+de entrada, como o esquema de um caso, e um registro o guarda com todas as descrições
+(`tests/mcp.json`).
+
+**Por quê.** Uma pessoa que escreve um arquivo de caso escolheu as suas unidades e pode
+lê-las de novo. Um modelo preenche um argumento a partir de uma conversa em que a pressão
+era de 2.175 psi, e um número sozinho seria lido como pascals sem uma palavra: a resposta
+estaria errada e não pareceria. Com a unidade exigida, o esquema diz o que uma ferramenta
+precisa, uma chamada sem unidade volta com o lugar do que falta, e a resposta repete as
+entradas que usou. Um só formato para um comando e para uma ferramenta é um só formato a
+documentar e a manter estável, e os testes comparam a resposta de uma ferramenta com a
+chamada direta, até o último dígito. Uma descrição é tudo o que um modelo sabe de uma
+ferramenta, de modo que uma palavra mudada é uma mudança a revisar, que o registro
+mostra.
+
+**O que custa.** O extra traz o SDK e o que o SDK precisa, em versões que o rodlift não
+escolhe, e um protocolo que muda mais depressa do que uma correlação: os testes do
+servidor são executados com o SDK mais antigo que o extra permite e com o do `uv.lock`.
+Um fluido copiado de um arquivo de caso, onde um número sozinho é SI, precisa receber as
+suas unidades antes que uma ferramenta o aceite: os mesmos dados têm duas formas. Uma
+faixa de estados são outras tantas chamadas. Toda ferramenta é mais uma coisa pública, e
+a sua descrição é lida por um modelo que nenhum teste do rodlift executa.

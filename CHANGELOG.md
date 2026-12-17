@@ -57,6 +57,28 @@ All notable changes to this project are documented here. The format follows
   API. The new page *rodlift from the command line* of the documentation is the guide,
   the page *Command-line program* of the API reference lists the commands, and *Scope
   and limitations* says what the program leaves out.
+- **A server for AI assistants, `rodlift-mcp`** (#184). `pip install "rodlift[mcp]"`
+  installs the command `rodlift-mcp`, a server of the Model Context Protocol: a chat
+  application or a coding agent starts it, and its model calls calculations of rodlift
+  as tools. The model fills in the arguments, rodlift computes, and the answer is the
+  JSON of the command-line program: the version, the status, the inputs, the methods,
+  the result with the unit of each quantity, and the warnings. The first tools are
+  `fluid_properties`, the properties of a black-oil fluid at one pressure and
+  temperature, and `methods`, the methods that are chosen by a name, with their sources.
+  Every quantity of a call carries the name of its unit, as
+  `{"value": 2175, "unit": "psi"}`, and a number alone is refused: the model does no
+  arithmetic with units, and no unit is taken for granted. A calculation without a
+  result is an answer whose `status` says why, and arguments that are refused are an
+  error of the tool with the message of the library. A tool reads no file, uses no
+  network and keeps nothing between two calls. The server speaks on its standard input
+  and output, and needs the SDK of the protocol (`mcp`, from 2.3 on), which the extra
+  installs: the library alone still needs NumPy and nothing else. The names of the
+  tools, their arguments, the keys of an answer and the statuses follow the rules of the
+  public API, and the words of a description may change in any release.
+  `rodlift.mcp.server()` builds the same server for a program that runs it in another
+  way. The new page *rodlift from an AI assistant* of the documentation is the guide,
+  the page *Server for AI assistants* of the API reference lists the tools, and *Scope
+  and limitations* says what the server leaves out.
 
 ### Changed
 

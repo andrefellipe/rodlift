@@ -1117,6 +1117,42 @@ que ele deixa de fora:
 - **Inglês.** O programa escreve as suas tabelas, a sua ajuda e os seus erros em inglês,
   como a biblioteca escreve as suas mensagens.
 
+## O servidor para assistentes de IA
+
+`pip install "rodlift[mcp]"` instala o comando `rodlift-mcp`, um servidor do Model Context
+Protocol que dá cálculos a um assistente de IA como ferramentas.
+[O rodlift por um assistente de IA](mcp.md) é o guia, e a
+[referência das ferramentas](api/mcp.md) as lista. O que o servidor faz, e o que ele
+deixa de fora:
+
+- **As primeiras ferramentas, e ainda não todos os cálculos.** As propriedades de um
+  fluido em um estado, e os métodos que são escolhidos por um nome com as suas fontes.
+  Um perfil de pressão, um ponto de operação e a simulação de um bombeio mecânico não
+  têm ferramenta: eles são chamados em Python.
+- **Um estado por chamada.** `fluid_properties` recebe uma pressão e uma temperatura.
+  Uma faixa delas são outras tantas chamadas, ou um array em Python.
+- **Uma unidade com toda grandeza de uma chamada.** Um número sozinho é recusado, e
+  também um texto como `"15 MPa"`, onde um arquivo de caso aceita os dois. As unidades
+  são a lista fechada de `rodlift.units`.
+- **Unidades SI ou de campo para uma resposta**, e a unidade que é indicada para um tipo
+  de grandeza. Uma unidade não pode ser indicada para um só campo.
+- **Nada é lido, guardado ou buscado.** Uma chamada leva o seu fluido: o servidor não
+  abre nenhum arquivo, não se lembra de uma chamada anterior e não usa nenhuma rede.
+- **Só a entrada e a saída padrão.** Um assistente inicia o servidor como um processo
+  na sua própria máquina. Nenhum servidor escuta em uma rede.
+- **Só ferramentas.** O servidor não tem prompts nem recursos do protocolo.
+- **Uma chamada de 10.000 valores no máximo**, contados nos seus argumentos, e uma
+  resposta cujo texto um teste mantém abaixo de 25.000 bytes.
+- **Ele não escolhe as entradas.** Um modelo as lê de uma conversa, e pode lê-las
+  errado. A resposta repete as entradas que foram usadas, para que possam ser
+  conferidas.
+- **As palavras que um modelo lê podem mudar em qualquer versão**: o título e a
+  descrição de uma ferramenta, os dos seus argumentos, e as instruções do servidor. Os
+  nomes das ferramentas, os seus argumentos, as chaves de uma resposta e os status são
+  guardados ([Estabilidade da API](#estabilidade-da-api)).
+- **Inglês.** As descrições, as mensagens e os avisos estão em inglês, como os da
+  biblioteca.
+
 ## A sua própria correlação e o seu perfil de temperatura
 
 - **Uma correlação de gradiente de pressão sua** é uma função de um `FlowState` que
@@ -1204,7 +1240,12 @@ lista no seu `__all__`. Um nome que não está lá é privado, mesmo sem o subli
 inicial, e pode mudar em qualquer versão. O programa de linha de comando é público como
 os nomes são: os seus comandos, os argumentos deles, as chaves do JSON que eles escrevem
 e os códigos de saída, que a [referência do programa](api/cli.md) lista. Um comando ou um
-argumento é renomeado ou removido como uma função ou um argumento é.
+argumento é renomeado ou removido como uma função ou um argumento é. O
+[servidor para assistentes de IA](mcp.md) é público do mesmo modo: os nomes das suas
+ferramentas, os argumentos delas, as chaves de uma resposta e os status, que a
+[referência das ferramentas](api/mcp.md) lista. As palavras que um modelo lê de uma
+ferramenta, o seu título e as suas descrições, não são guardadas: podem mudar em
+qualquer versão.
 
 A partir da versão 1.0, o rodlift segue o versionamento semântico: uma mudança
 incompatível só vem em uma nova versão principal. Uma função ou um argumento público só é
@@ -1229,7 +1270,11 @@ equação é retificada; essas mudanças são listadas em *Fixed*.
   vida, e uma nova é incluída assim que o NumPy a suporta.
 - **NumPy.** O NumPy mais antigo suportado é o que o `pyproject.toml` indica, hoje o
   1.26, e o conjunto de testes é executado com ele a cada pull request, além do mais
-  novo. O NumPy é a única dependência.
+  novo. O NumPy é a única dependência da biblioteca.
+- **O SDK do Model Context Protocol** só é necessário ao
+  [servidor para assistentes de IA](mcp.md), e o extra `mcp` o instala: o pacote `mcp`
+  na sua versão 2, a partir da 2.3. Os testes do servidor são executados com a 2.3.0 a
+  cada pull request.
 - **Elevar um mínimo** é uma mudança que o usuário precisa conhecer: é feita em uma
   versão secundária, nunca em uma versão de correção, e listada em *Changed* no
   histórico de mudanças.

@@ -56,9 +56,11 @@ jobs:
       # default groups, and so does a `uv run`, which here finds them installed. The
       # tests that read the documentation with its tools skip themselves where a tool is
       # missing, and these jobs are where they run: test-macos and lowest-deps install
-      # the group of the tests alone. Here a missing tool is a failure.
+      # the group of the tests alone. Here a missing tool is a failure. So is a missing
+      # SDK of the Model Context Protocol, without which the tests of the server for AI
+      # assistants skip themselves: the group of the tests names it.
       - run: uv sync --locked
-      - run: uv run python -c "import griffe, markdown, matplotlib, mkdocs, PIL.Image"
+      - run: uv run python -c "import griffe, markdown, matplotlib, mcp, mkdocs, PIL.Image"
       # One test runs the patterns of the schema of a case in Node.js, which is where
       # the regular expressions of a JSON Schema come from, and skips itself where
       # Node.js is not installed. The runners have it: here a missing one is a failure.

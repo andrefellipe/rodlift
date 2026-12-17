@@ -1,10 +1,11 @@
 """The checks of the repository say the same thing in every file that sets them up.
 
 A job of the CI counts only when the required check waits for it, the workflows install
-one version of uv, a step that runs the tests runs them with what its job says, and the
-hooks of pre-commit run the ruff that the lock file names: the ``lint`` job and the hooks
-check the same files, and two versions of ruff can ask for two forms of the same line.
-These tests fail when one of the files is left behind.
+one version of uv, a step that runs the tests runs them with what its job says, the
+Inspector reads the command that the package installs, and the hooks of pre-commit run
+the ruff that the lock file names: the ``lint`` job and the hooks check the same files,
+and two versions of ruff can ask for two forms of the same line. These tests fail when
+one of the files is left behind.
 """
 
 from __future__ import annotations
@@ -76,12 +77,15 @@ def test_a_step_that_runs_the_tests_runs_them_with_what_its_job_installs() -> No
     assert found >= 8  # test, the five of test-macos, lowest-deps and crosscheck
 
 
-def test_the_tests_of_the_documentation_run_in_the_jobs_of_linux_and_windows() -> None:
-    """They skip themselves where a tool of the documentation cannot be imported.
+def test_the_tests_that_skip_themselves_run_in_the_jobs_of_linux_and_windows() -> None:
+    """A test skips itself where a package that it needs cannot be imported.
 
-    ``test-macos`` and ``lowest-deps`` install the group of the tests alone, so the jobs
-    ``test`` are where these tests run. Those install the default groups, and a step of
-    theirs imports every package that such a test looks for: there a missing tool fails.
+    The tests of the documentation need its tools. ``test-macos`` and ``lowest-deps``
+    install the group of the tests alone, so the jobs ``test`` are where these tests
+    run. The tests of the server for AI assistants need the SDK of its protocol, which
+    the group of the tests names. The jobs ``test`` install the default groups, and a
+    step of theirs imports every package that such a test looks for: there a missing
+    package fails.
     """
     ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     job = ci.partition("\n  test:\n")[2].partition("\n  test-macos:\n")[0]
@@ -92,7 +96,8 @@ def test_the_tests_of_the_documentation_run_in_the_jobs_of_linux_and_windows() -
         for path in sorted((ROOT / "tests").glob("test_*.py"))
         for name in re.findall(r'importorskip\("([\w.]+)"\)', path.read_text(encoding="utf-8"))
     }
-    assert len(looked_for) >= 5
+    assert len(looked_for) >= 6
+    assert "mcp" in looked_for
     assert {name.partition(".")[0] for name in imported.split(", ")} == looked_for
 
 
@@ -109,6 +114,34 @@ def test_the_test_that_runs_node_runs_in_the_jobs_of_linux_and_windows() -> None
     assert job.index(asks) < job.index(runs)
     schema_tests = (ROOT / "tests" / "test_case_schema.py").read_text(encoding="utf-8")
     assert 'shutil.which("node")' in schema_tests  # the test that the step is for
+
+
+def test_the_inspector_reads_the_command_that_the_package_installs() -> None:
+    """The workflow *Inspector* starts the server as an assistant does, by its command.
+
+    It installs the package with the extra of the server and nothing else, and it names
+    the version of the Inspector that it runs: without one, npx installs the newest of
+    the day of the run. It runs when what the server lists changes, which is what
+    ``tests/mcp.json`` holds.
+    """
+    workflow = (WORKFLOWS / "inspector.yml").read_text(encoding="utf-8")
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert "rodlift-mcp" in project["scripts"]
+    assert "mcp" in project["optional-dependencies"]
+    assert "\n      - run: uv sync --locked --no-default-groups --extra mcp\n" in workflow
+    (version,) = re.findall(r"npx --yes @modelcontextprotocol/inspector@(\S+)\n", workflow)
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+    assert "\n          --cli .venv/bin/rodlift-mcp --method tools/list --strict\n" in workflow
+    paths = re.findall(r'^      - "([^"]+)"', workflow, re.MULTILINE)
+    assert paths == [
+        "tests/mcp.json",
+        "src/rodlift/mcp.py",
+        "pyproject.toml",
+        "uv.lock",
+        ".github/workflows/inspector.yml",
+    ]
+    assert (ROOT / "tests" / "mcp.json").is_file()
+    assert (ROOT / "src" / "rodlift" / "mcp.py").is_file()
 
 
 def test_the_hooks_run_the_locked_ruff() -> None:

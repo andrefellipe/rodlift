@@ -1071,6 +1071,42 @@ program does, and what it leaves out:
 - **English.** The program writes its tables, its help and its errors in English, as
   the library writes its messages.
 
+## The server for AI assistants
+
+`pip install "rodlift[mcp]"` installs the command `rodlift-mcp`, a server of the Model
+Context Protocol that gives calculations to an AI assistant as tools.
+[rodlift from an AI assistant](mcp.md) is the guide, and the
+[reference of the tools](api/mcp.md) lists them. What the server does, and what it leaves
+out:
+
+- **The first tools, and not yet every calculation.** The properties of a fluid at one
+  state, and the methods that are chosen by a name with their sources. A pressure
+  traverse, an operating point and the simulation of a rod pump have no tool: they are
+  called from Python.
+- **One state for a call.** `fluid_properties` takes one pressure and one temperature. A
+  range of them is as many calls, or an array in Python.
+- **A unit with every quantity of a call.** A number alone is refused, and so is a text
+  such as `"15 MPa"`, where a case file takes both. The units are the closed list of
+  `rodlift.units`.
+- **SI or oilfield units for an answer**, and the unit that is named for a kind of
+  quantity. A unit cannot be named for one field alone.
+- **Nothing is read, kept or fetched.** A call carries its fluid: the server opens no
+  file, remembers no earlier call and uses no network.
+- **The standard input and output alone.** An assistant starts the server as a process
+  on its own machine. No server listens on a network.
+- **Tools alone.** The server has no prompts and no resources of the protocol.
+- **A call of 10,000 values at most**, counted over its arguments, and an answer whose
+  text a test holds below 25,000 bytes.
+- **It does not choose the inputs.** A model reads them from a conversation, and can
+  read them wrong. The answer repeats the inputs that were used, so that they can be
+  checked.
+- **The words that a model reads may change in any release**: the title and the
+  description of a tool, those of its arguments, and the instructions of the server.
+  The names of the tools, their arguments, the keys of an answer and the statuses are
+  held ([Stability of the API](#stability-of-the-api)).
+- **English.** The descriptions, the messages and the warnings are in English, as those
+  of the library.
+
 ## Your own correlation and temperature profile
 
 - **A pressure-gradient correlation of your own** is a function of a `FlowState` that
@@ -1158,7 +1194,11 @@ lists in its `__all__`. A name that is not there is private, also when it has no
 underscore, and can change in any release. The command-line program is public as the
 names are: its commands, their arguments, the keys of the JSON that they write and the
 exit statuses, which the [reference of the program](api/cli.md) lists. A command or an
-argument is renamed or removed as a function or an argument is.
+argument is renamed or removed as a function or an argument is. The
+[server for AI assistants](mcp.md) is public in the same way: the names of its tools,
+their arguments, the keys of an answer and the statuses, which the
+[reference of the tools](api/mcp.md) lists. The words that a model reads of a tool, its
+title and its descriptions, are not held: they may change in any release.
 
 From 1.0 on, rodlift follows semantic versioning: a breaking change comes only in a new
 major version. A public function or argument is renamed or removed only there, and never
@@ -1182,7 +1222,11 @@ when a bug is fixed or an equation is corrected; such changes are listed under *
   new one is added once NumPy supports it.
 - **NumPy.** The oldest NumPy that is supported is the one that `pyproject.toml` names,
   today 1.26, and the test suite runs with it for every pull request, besides the
-  newest. NumPy is the only dependency.
+  newest. NumPy is the only dependency of the library.
+- **The SDK of the Model Context Protocol** is needed by the
+  [server for AI assistants](mcp.md) alone, and the extra `mcp` installs it: the
+  package `mcp` in its version 2, from 2.3 on. The tests of the server run with 2.3.0
+  for every pull request.
 - **Raising a minimum** is a change that a user has to know of: it is made in a minor
   release, never in a patch release, and listed under *Changed* in the changelog.
 - **rodlift itself.** Fixes are made on the latest release. There are no maintenance

@@ -1,0 +1,113 @@
+"""The reference of the tools for AI assistants, written when the documentation is built.
+
+A line
+
+    <!-- tools of rodlift -->
+
+in a page stands for the reference of the tools that the server ``rodlift-mcp`` gives to
+an assistant: each tool with its title, the description that a model reads, its
+arguments and the statuses of its answer. The text is written from
+``rodlift._tools``, which is what the server publishes, so the page cannot name an
+argument that a tool does not have, or leave out one that it has (``hooks`` in
+``mkdocs.yml``). Nothing here needs the SDK of the protocol, which the environment that
+builds the documentation does not install.
+
+What is written has headings, paragraphs, a quotation, tables and code, and no list: the
+build compares the lists of a page with those of its Markdown (``mkdocs_hooks.py``).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
+
+from rodlift._status import MEANINGS
+from rodlift._tools import MOST_VALUES, TOOLS, Tool, reference
+from rodlift.case import Case
+
+if TYPE_CHECKING:
+    from mkdocs.config.defaults import MkDocsConfig
+    from mkdocs.structure.files import Files
+    from mkdocs.structure.pages import Page
+
+MARKER = re.compile(r"^<!-- tools of rodlift -->[ \t]*$", re.MULTILINE)
+PAGE = "api/mcp.md"
+"""The page that has the line. One without it would be an empty reference."""
+
+PARTS = tuple(field.name for field in dataclasses.fields(Case))
+"""The parts of a case, which a tool takes under their names and in their form."""
+
+_SPECIAL = re.compile(r"([\\`*_{}\[\]<>|])")
+
+
+def plain(text: str) -> str:
+    """A text as Markdown shows it to the letter, also in a cell of a table."""
+    escaped = _SPECIAL.sub(r"\\\1", " ".join(text.split()))
+    return escaped.replace("\\<", "&lt;").replace("\\>", "&gt;")
+
+
+def _sentence(text: str) -> str:
+    """A text as a sentence of a page: a capital letter first, and a full stop."""
+    text = " ".join(text.split())
+    return text[:1].upper() + text[1:] + ("" if text.endswith(".") else ".")
+
+
+def _argument(argument: Mapping[str, Any]) -> str:
+    """The row of one argument: its name, whether a call must have it, and what it is."""
+    said = plain(_sentence(argument["description"]))
+    if argument["name"] in PARTS:
+        said += f" It has the form of the part `{argument['name']}` of a [case](../case.md)."
+    required = "yes" if argument["required"] else "no"
+    return f"| `{argument['name']}` | {required} | {said} |"
+
+
+def tool(described: Tool, said: Mapping[str, Any]) -> list[str]:
+    """The section of one tool."""
+    return [
+        f"## `{described.name}`",
+        "",
+        f"**{plain(said['title'])}.** What a model reads of the tool:",
+        "",
+        "> " + plain(said["description"]),
+        "",
+        "| Argument | Required | What it is |",
+        "|---|---|---|",
+        *(_argument(each) for each in said["arguments"]),
+        "",
+        f"The answer is that of the command `rodlift {described.command}`. The statuses "
+        "that it may have:",
+        "",
+        "| Status | Meaning |",
+        "|---|---|",
+        *(
+            f"| `{status}` | {plain(_sentence(MEANINGS[status]))} |"
+            for status in described.statuses
+        ),
+        "",
+    ]
+
+
+def written() -> str:
+    """The reference of the tools as Markdown: the tools in their order, then the bound."""
+    lines: list[str] = []
+    said = reference()
+    for name, described in TOOLS.items():
+        lines += tool(described, said[name])
+    lines += [
+        "## The size of a call",
+        "",
+        f"The arguments of one call hold {MOST_VALUES:,} values at most: every number, text, "
+        "list and object counts for one. A call with more is refused.",
+    ]
+    return "\n".join(lines)
+
+
+def on_page_markdown(markdown: str, page: Page, config: MkDocsConfig, files: Files) -> str:
+    """Put the reference in the place of its line."""
+    found = len(MARKER.findall(markdown))
+    if page.file.src_uri == PAGE and found != 1:
+        msg = f"{PAGE} has the line of the tools {found} times, and it is written once"
+        raise ValueError(msg)
+    return MARKER.sub(lambda _: written(), markdown) if found else markdown

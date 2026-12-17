@@ -212,3 +212,33 @@ the version of Python, so the words of the help are not held as the arguments ar
 command gives one result of one calculation: a study over many wells is a loop in a
 shell, or a few lines of Python. Every command is one more thing that is public: an
 argument that is renamed breaks a script as it breaks code.
+
+## A tool takes no unit for granted
+
+**What.** The [server for AI assistants](mcp.md) is in the package, behind the extra
+`mcp`: the SDK of the Model Context Protocol is installed for the server alone, and
+`import rodlift` never imports it. A tool is the function behind a command of the
+command-line program, and its answer is the JSON of that command. Its arguments are parts
+of a [case](case.md) under their names, read by the reader of a case with one difference:
+every quantity carries the name of its unit, and a number alone, which a case file takes
+as SI, is refused. The schema that a model is given is written from the input classes, as
+the schema of a case is, and a snapshot holds it with every description
+(`tests/mcp.json`).
+
+**Why.** A person who writes a case file chose its units and can read them again. A model
+fills in an argument from a conversation in which the pressure was 2,175 psi, and a
+number alone would be read as pascals without a word: the answer would be wrong and
+would not look so. With the unit required, the schema says what a tool needs, a call
+without a unit comes back with the place of what is missing, and the answer repeats the
+inputs that it used. One format for a command and for a tool is one format to document
+and to keep stable, and the tests compare the answer of a tool with the direct call, to
+the last digit. A description is all that a model knows of a tool, so one changed word is
+a change to review, which the snapshot shows.
+
+**What it costs.** The extra brings the SDK and what the SDK needs, in versions that
+rodlift does not choose, and a protocol that changes faster than a correlation does: the
+tests of the server run with the oldest SDK that the extra allows and with that of the
+lock file. A fluid copied from a case file, where a number alone is SI, has to be given
+its units before a tool takes it: the same data have two forms. A range of states is as
+many calls. Every tool is one more thing that is public, and its description is read by
+a model that no test of rodlift runs.

@@ -332,9 +332,39 @@ def test_collect_is_the_manager_of_a_with_statement() -> None:
 
 
 def _names_collect(call: ast.Call) -> bool:
+    """Whether the call is one of ``collect``, by its name or as the attribute of a module.
+
+    Not ``gc.collect()``, the garbage collector of Python, which collects no report: the
+    command of the server for AI assistants calls it once, as a statement.
+    """
     function = call.func
-    name = function.id if isinstance(function, ast.Name) else getattr(function, "attr", "")
-    return name == "collect"
+    if isinstance(function, ast.Name):
+        return function.id == "collect"
+    of_python = (
+        isinstance(function, ast.Attribute)
+        and isinstance(function.value, ast.Name)
+        and function.value.id == "gc"
+    )
+    return getattr(function, "attr", "") == "collect" and not of_python
+
+
+@pytest.mark.parametrize(
+    ("source", "named"),
+    [
+        ("collect()", True),
+        ("_report.collect()", True),
+        ("rodlift._report.collect()", True),
+        ("gc.collect()", False),
+        ("collected()", False),
+        ("report.collection()", False),
+    ],
+)
+def test_the_rule_on_collect_tells_it_from_the_collector_of_python(
+    source: str, named: bool
+) -> None:
+    call = ast.parse(source, mode="eval").body
+    assert isinstance(call, ast.Call)
+    assert _names_collect(call) is named
 
 
 def test_emit_and_relay() -> None:

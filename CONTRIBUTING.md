@@ -76,6 +76,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `src/rodlift/inflow.py`, `src/rodlift/nodal.py` | Inflow performance relationships and nodal analysis |
 | `src/rodlift/units.py` | Unit conversions (the public API is SI) |
 | `src/rodlift/_cli.py`, `src/rodlift/_calculations.py`, `src/rodlift/_catalogue.py` | The command-line program `rodlift`, the calculations that it writes as data, and the methods that are chosen by a name, with their sources |
+| `src/rodlift/mcp.py`, `src/rodlift/_tools.py` | The server for AI assistants `rodlift-mcp`, which needs the extra `mcp`, and its tools as data that need no SDK: their descriptions, their schemas and their calls |
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `tests/crosscheck/` | Comparisons with other open-source packages, and with one installed from its repository by a workflow of its own (see [Tests](#tests)) |
@@ -85,6 +86,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `mkdocs_figures.py` | The figures of the guides, drawn from their examples when the documentation is built |
 | `mkdocs_commands.py` | The reference page of the command-line program, written from its parser when the documentation is built |
+| `mkdocs_tools.py` | The reference page of the tools of the server for AI assistants, written from what the server publishes when the documentation is built |
 | `paper/` | The paper for the Journal of Open Source Software (`paper.md`), its bibliography (`paper.bib`), and its figure (`cards.png`) with the script that draws it (`figure.py`) |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
 | `.claude/` | Settings shared by those who use Claude Code here, and the hook that they start |
@@ -501,6 +503,21 @@ table are not held: they are for a person, and `argparse` writes the help in ano
 in another version of Python. A new command gets one example in its `--help`, which the
 tests run, and the reference page of the documentation lists it by itself.
 
+The tools of the server for AI assistants are public as well: their names, their
+arguments, the keys of an answer and the statuses. What a model reads of them may change
+in any release, and is held all the same, because a model takes a description as an
+instruction: `tests/test_tools.py` compares the titles, the descriptions, the schemas of
+the arguments and of the answer, and the instructions of the server with
+`tests/mcp.json`, so that one changed word is seen in the review. A deliberate change
+writes the snapshot again with `UPDATE_MCP_SNAPSHOT=1 uv run pytest tests/test_tools.py`.
+A new tool is an entry of `TOOLS` in `rodlift._tools`, which calls a function of
+`rodlift._calculations`: the server and the reference page of the documentation list it
+by themselves. Every quantity of its arguments carries its unit, its answer is that of a
+command, and it gets the tests that each tool has: the direct call to the last digit, a
+case that does not succeed, the refusals with their messages, and valid arguments in
+`VALID` of `tests/test_tools.py`, from which the tests that compare the schema with the
+tool start.
+
 The warning comes from a helper of `rodlift._deprecate`, never from a `warnings.warn` of
 your own (a test fails on one). Each helper takes the release that deprecates the old form
 (`since`) and the release that removes it (`removal`), writes the same text for all of
@@ -547,6 +564,12 @@ They skip themselves where griffe, Markdown, Matplotlib, MkDocs or Pillow is not
 installed. The `test` jobs are where they run: those install every development tool, as
 `uv sync` does on your machine, and fail where one of these packages is missing.
 `test-macos` and `lowest-deps` install the dependency group `test` alone, and skip them.
+The tests of the server for AI assistants (`tests/test_mcp.py`) skip themselves where the
+SDK of the Model Context Protocol is not installed, as for someone who runs the tests of
+a source distribution without the extra `mcp`. In CI they run in every job that runs the
+tests: the group `test` names the SDK in the words of the extra, which
+`tests/test_release_metadata.py` holds, and `lowest-deps` runs them with the oldest SDK
+that the extra allows.
 A `uv run` installs the default groups before it runs, so a step of `ci.yml` that runs
 pytest with less names its groups (`--no-default-groups --group test`), or keeps what its
 job has installed (`--no-sync`); `tests/test_ci_configuration.py` holds both.
@@ -564,6 +587,14 @@ the tests have come to hold more: `python tests/mutation.py --from mutation.json
 The workflows *Cross-checks (GPL)* and *Cross-check (ResX)* are apart from these: they
 run every week, on demand, and on a pull request that changes their files (for ResX,
 also `src/rodlift/rodpump/`), and they are not required to merge.
+
+So is the workflow *Inspector*. The tests call the server for AI assistants with the
+client of the SDK that the server is written with. In this workflow another client, the
+[Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/cli) of the
+Model Context Protocol, starts `rodlift-mcp`, lists its tools and checks their schemas
+for what clients refuse. It is a program of Node.js, which the workflow installs for the
+run at the version that it names. It runs on demand, and on a pull request that changes
+what the server lists (`tests/mcp.json`), the server, its requirement or the workflow.
 
 GitHub's macOS runners are scarce, so all macOS versions share one runner. If a job fails with *"The job was
 not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
@@ -627,8 +658,9 @@ The pull request:
 3. in `CHANGELOG.md`, turns *Unreleased* into `## [X.Y.Z] - YYYY-MM-DD` under a new,
    empty *Unreleased* heading, and at the end of the file adds the link `[X.Y.Z]` and
    points `[Unreleased]` at `vX.Y.Z...HEAD`;
-4. sets the version in the JSON that `docs/cli.md` and `docs/cli.pt-BR.md` show, which
-   begins with the version of rodlift that wrote it.
+4. sets the version in the JSON that the guides of the command-line program and of the
+   server for AI assistants show (`docs/cli.md`, `docs/mcp.md` and their translations),
+   which begins with the version of rodlift that wrote it.
 
 A test (`tests/test_release_metadata.py`) fails while these files disagree.
 

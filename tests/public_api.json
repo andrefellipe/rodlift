@@ -1088,6 +1088,15 @@
    "-> FloatOrArray"
   ]
  },
+ "rodlift.mcp": {
+  "main": [
+   "argv:POSITIONAL_OR_KEYWORD:Sequence[str] | None=None",
+   "-> int"
+  ],
+  "server": [
+   "-> Server[Any]"
+  ]
+ },
  "rodlift.nodal": {
   "NodalResult": {
    "fields": [

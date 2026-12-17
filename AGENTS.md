@@ -54,7 +54,8 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   ([Tests](CONTRIBUTING.md#tests)).
 - The public API is typed, documented with the unit of every parameter, and exported. A
   change to it is deliberate and updates `tests/public_api.json`, or `tests/cli.json`
-  for the command-line program
+  for the command-line program and `tests/mcp.json` for the tools of the server for AI
+  assistants
   ([Changing the public API](CONTRIBUTING.md#changing-the-public-api)).
 - The documentation says what the code does: `docs/verification.md`, `docs/scope.md`, and
   the Portuguese version of every guide page that changed
