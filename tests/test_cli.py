@@ -874,9 +874,11 @@ def test_a_character_that_the_terminal_does_not_have_is_written_by_its_number(
         if any(not CITATIONS[key].isascii() for keys in entry.sources.values() for key in keys)
     )
     written = io.BytesIO()
-    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(written, encoding="ascii"))
+    # The ends of the lines are not what is tested: on Windows a text stream writes its own.
+    terminal = io.TextIOWrapper(written, encoding="ascii", newline="\n")
+    monkeypatch.setattr(sys, "stdout", terminal)
     status = main(["methods", kind])
-    sys.stdout.flush()
+    terminal.flush()
     text = written.getvalue().decode("ascii")
     assert status == OK
     assert text.startswith(f"{kind}: {KINDS[kind].what}\n")
