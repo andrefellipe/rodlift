@@ -64,7 +64,7 @@ from rodlift.exceptions import (
     UnitsWarning,
 )
 from rodlift.flow import FlowRegime
-from rodlift.inflow import CompositeIPR, LinearIPR
+from rodlift.inflow import CompositeIPR, FetkovichIPR, LinearIPR, VogelIPR, WigginsIPR
 from rodlift.pvt import BlackOil
 from rodlift.traverse import Pipe, PipeSection, TemperatureProfile, TraverseResult
 from schema_check import check
@@ -489,6 +489,147 @@ def test_every_inflow_relationship_gives_what_the_library_gives(name: str) -> No
     assert rates[0] == pytest.approx(0.0, abs=1e-12 * most)  # at the reservoir pressure
     assert rates[-1] == pytest.approx(most)  # and at a flowing pressure of zero
     assert all(later >= earlier for earlier, later in itertools.pairwise(rates))
+
+
+#: Every way of writing an inflow that the tool takes, in SI, each with the object of the
+#: library that it is: a relationship by its parameters, or fitted to tests by the library.
+WAYS: Final[dict[str, tuple[dict[str, Any], Any]]] = {
+    "LinearIPR": (
+        {
+            "type": "LinearIPR",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "productivity_index": quantity(2.0e-10, "m3/s/Pa"),
+        },
+        LinearIPR(15.0e6, 2.0e-10),
+    ),
+    "LinearIPR.from_test": (
+        {
+            "type": "LinearIPR.from_test",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "rate": quantity(6.0e-4, "m3/s"),
+            "pressure": quantity(9.0e6, "Pa"),
+        },
+        LinearIPR.from_test(15.0e6, 6.0e-4, pressure=9.0e6),
+    ),
+    "VogelIPR": (
+        {
+            "type": "VogelIPR",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "max_rate_undamaged": quantity(1.2e-3, "m3/s"),
+            "flow_efficiency": 0.8,
+        },
+        VogelIPR(15.0e6, 1.2e-3, flow_efficiency=0.8),
+    ),
+    "VogelIPR.from_test": (
+        {
+            "type": "VogelIPR.from_test",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "rate": quantity(6.0e-4, "m3/s"),
+            "pressure": quantity(9.0e6, "Pa"),
+            "flow_efficiency": 0.8,
+        },
+        VogelIPR.from_test(15.0e6, 6.0e-4, pressure=9.0e6, flow_efficiency=0.8),
+    ),
+    "FetkovichIPR": (
+        {
+            "type": "FetkovichIPR",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "max_rate": quantity(1.2e-3, "m3/s"),
+            "exponent": 0.8,
+        },
+        FetkovichIPR(15.0e6, 1.2e-3, exponent=0.8),
+    ),
+    "FetkovichIPR.from_test": (
+        {
+            "type": "FetkovichIPR.from_test",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "rate": quantity(6.0e-4, "m3/s"),
+            "pressure": quantity(9.0e6, "Pa"),
+            "exponent": 0.8,
+        },
+        FetkovichIPR.from_test(15.0e6, 6.0e-4, pressure=9.0e6, exponent=0.8),
+    ),
+    "FetkovichIPR.from_tests": (
+        {
+            "type": "FetkovichIPR.from_tests",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "rates": {"value": [3.0e-4, 6.0e-4, 8.0e-4], "unit": "m3/s"},
+            "pressures": {"value": [12.0e6, 9.0e6, 6.0e6], "unit": "Pa"},
+        },
+        FetkovichIPR.from_tests(15.0e6, [3.0e-4, 6.0e-4, 8.0e-4], pressures=[12.0e6, 9.0e6, 6.0e6]),
+    ),
+    "WigginsIPR": (
+        {
+            "type": "WigginsIPR",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "max_oil_rate": quantity(8.0e-4, "m3/s"),
+            "max_water_rate": quantity(4.0e-4, "m3/s"),
+        },
+        WigginsIPR(15.0e6, 8.0e-4, max_water_rate=4.0e-4),
+    ),
+    "WigginsIPR.from_test": (
+        {
+            "type": "WigginsIPR.from_test",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "oil_rate": quantity(4.0e-4, "m3/s"),
+            "water_rate": quantity(2.0e-4, "m3/s"),
+            "pressure": quantity(9.0e6, "Pa"),
+        },
+        WigginsIPR.from_test(15.0e6, 4.0e-4, water_rate=2.0e-4, pressure=9.0e6),
+    ),
+    "CompositeIPR": (
+        {
+            "type": "CompositeIPR",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "productivity_index": quantity(2.0e-10, "m3/s/Pa"),
+            "bubble_point": quantity(10.0e6, "Pa"),
+            "water_cut": 0.3,
+        },
+        CompositeIPR(15.0e6, 2.0e-10, bubble_point=10.0e6, water_cut=0.3),
+    ),
+    "CompositeIPR.from_test": (
+        {
+            "type": "CompositeIPR.from_test",
+            "reservoir_pressure": quantity(15.0e6, "Pa"),
+            "rate": quantity(6.0e-4, "m3/s"),
+            "pressure": quantity(9.0e6, "Pa"),
+            "bubble_point": quantity(10.0e6, "Pa"),
+            "water_cut": 0.3,
+        },
+        CompositeIPR.from_test(15.0e6, 6.0e-4, pressure=9.0e6, bubble_point=10.0e6, water_cut=0.3),
+    ),
+}
+
+
+def test_the_ways_of_writing_an_inflow_of_these_tests_are_those_of_the_tool() -> None:
+    relationships = INPUTS["inflow"]["$defs"]["InflowPerformance"]["oneOf"]
+    assert [each["$ref"].rpartition("/")[2] for each in relationships] == list(WAYS)
+    assert all(given["type"] == way for way, (given, _) in WAYS.items())
+
+
+@pytest.mark.parametrize("way", WAYS)
+def test_every_way_of_writing_an_inflow_is_the_relationship_of_the_library(way: str) -> None:
+    """By its parameters or fitted to tests, the tool answers with what the library builds."""
+    given, direct = WAYS[way]
+    name = way.partition(".")[0]
+    assert type(direct).__name__ == name
+    assert case_of({"inflow": given}).need("inflow") == direct
+    pressure = 0.4 * direct.reservoir_pressure
+    at_a_pressure = answered("inflow", {"inflow": given, "pressure": quantity(pressure, "Pa")})
+    assert at_a_pressure["status"] == "ok"
+    assert at_a_pressure["warnings"] == []
+    assert at_a_pressure["result"] == {
+        "relationship": name,
+        "reservoir_pressure": quantity(direct.reservoir_pressure, "Pa"),
+        "max_rate": quantity(direct.max_rate, "m3/s"),
+        "pressure": quantity(pressure, "Pa"),
+        "rate": quantity(float(direct.rate(pressure)), "m3/s"),
+    }
+    rate = 0.3 * direct.max_rate
+    at_a_rate = answered("inflow", {"inflow": given, "rate": quantity(rate, "m3/s")})
+    assert at_a_rate["result"]["rate"] == quantity(rate, "m3/s")
+    assert at_a_rate["result"]["pressure"] == quantity(float(direct.pressure(rate)), "Pa")
+    assert 0.0 < value(at_a_rate, "pressure") < direct.reservoir_pressure
 
 
 def test_an_operating_point_is_what_the_library_gives_to_the_last_digit() -> None:
