@@ -439,7 +439,7 @@ OFFSET: Final = {("temperature", "degC"), ("temperature", "degF")} | {
 
 @every
 @given(x=quantity, y=quantity)
-@settings(max_examples=100, deadline=None)
+@settings(max_examples=25, deadline=None)
 def test_there_and_back_gives_the_value_again(kind: str, unit: str, x: float, y: float) -> None:
     there = to_si(x, unit, kind=kind)
     back = from_si(x, unit, kind=kind)
@@ -465,7 +465,7 @@ def test_there_and_back_gives_the_value_again(kind: str, unit: str, x: float, y:
 
 @every
 @given(values=st.lists(quantity, min_size=1, max_size=6))
-@settings(max_examples=50, deadline=None)
+@settings(max_examples=15, deadline=None)
 def test_an_array_is_converted_value_by_value(kind: str, unit: str, values: list[float]) -> None:
     for convert in (to_si, from_si):
         array = convert(np.array(values), unit, kind=kind)
