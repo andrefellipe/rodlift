@@ -30,6 +30,7 @@ validation:
 hooks:
   - mkdocs_hooks.py
   - mkdocs_figures.py  # draws the figures of the guides from their examples
+  - mkdocs_commands.py  # writes the reference of the command-line program from its parser
 
 plugins:
   - i18n:
@@ -54,6 +55,7 @@ plugins:
             Designing a rod-pumped well: Projeto de um poço com bombeio mecânico
             Units: Unidades
             A well as data: Um poço como dados
+            rodlift from the command line: O rodlift pela linha de comando
             Scope and limitations: Escopo e limitações
             Theory: Teoria
             Fluid properties: Propriedades dos fluidos
@@ -128,6 +130,7 @@ nav:
   - Designing a rod-pumped well: well-design.md
   - Units: units.md
   - A well as data: case.md
+  - rodlift from the command line: cli.md
   - Scope and limitations: scope.md
   - Theory:
       - Fluid properties: theory/fluid-properties.md
@@ -196,6 +199,7 @@ nav:
       - Units: api/units.md
       - Type aliases: api/typing.md
       - Warnings and errors: api/exceptions.md
+      - Command-line program: api/cli.md
   - Validation: validation.md
   - Verification status: verification.md
   - Design decisions: design.md

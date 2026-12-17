@@ -46,6 +46,9 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
   ratings.
 - **Inflow and nodal analysis** – inflow performance curves (linear, Vogel, Fetkovich,
   composite, Wiggins) and the operating point of a flowing or a rod-pumped well.
+- **A command-line program** – `rodlift`, installed with the library from version 1.1
+  on: the fluid of a well written as a case file, the methods with their sources, units
+  and the check of a case, as a short table or as JSON for a script or an AI agent.
 - **SI units everywhere**, with explicit converters for oilfield units in
   `rodlift.units`.
 - **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow

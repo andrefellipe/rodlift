@@ -188,3 +188,27 @@ public API. The format says no more than the classes do, and the arguments of a
 calculation that are not fields of a class are not in a case. The schema says the form
 of the data and not the ranges of the values, which the constructors check. The units
 are a closed list.
+
+## A command is a function that returns data
+
+**What.** The [command-line program](cli.md) is in the package, written with `argparse`
+of the standard library. Behind each command is one function that takes a case and
+returns plain data: the status, the inputs, the methods, the result with the kind of each
+quantity, and the warnings. The program reads the command line, calls the function and
+writes what it returns, as a table or as JSON. Its commands, their arguments, the keys of
+the JSON and the exit statuses are public, and a snapshot holds them (`tests/cli.json`);
+its module is private.
+
+**Why.** An engineer with a well in a file, a script in another language and an AI agent
+with a shell get the numbers that Python code gets, because the command calls the code
+that Python calls: the tests compare each result with the direct call, to the last
+digit. The data are apart from the way they are written, so that another way in, such as
+a server for the assistants that have no shell, calls the same functions and returns the
+same data. No dependency was added, and so there is no extra whose absence a command
+would have to explain.
+
+**What it costs.** `argparse` writes no completion for a shell, and its help changes with
+the version of Python, so the words of the help are not held as the arguments are. A
+command gives one result of one calculation: a study over many wells is a loop in a
+shell, or a few lines of Python. Every command is one more thing that is public: an
+argument that is renamed breaks a script as it breaks code.

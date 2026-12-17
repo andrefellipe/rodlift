@@ -1,0 +1,459 @@
+{
+ "exit_statuses": {
+  "0": "The result is written, and its status is ok.",
+  "1": "The calculation ran, and the status of its result is another one. The result is still written.",
+  "2": "The input was refused: the command line, a file that it names (a case that cannot be read, an output that cannot be written), or a value that the library does not take. One line of the standard error says why, after the usage of the command where the command line is what was refused.",
+  "3": "The standard output could not be written to, or rodlift has a defect. One line of the standard error says which, and that of a defect asks for a report."
+ },
+ "commands": {
+  "fluid": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--pressure": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--temperature": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift fluid well.toml --pressure '150 bar' --temperature '80 degC' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "pressure": "quantity in Pa",
+      "temperature": "quantity in K"
+     },
+     "methods": {
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "bubble_point": "quantity in Pa",
+      "rs": "quantity in m3/m3",
+      "bo": "number",
+      "oil_compressibility": "quantity in 1/Pa",
+      "dead_oil_viscosity": "quantity in Pa.s",
+      "oil_viscosity": "quantity in Pa.s",
+      "oil_density": "quantity in kg/m3",
+      "rw": "quantity in m3/m3",
+      "bw": "number",
+      "water_viscosity": "quantity in Pa.s",
+      "water_density": "quantity in kg/m3",
+      "free_gas_sg": "number",
+      "dissolved_gas_sg": "number",
+      "z": "number",
+      "bg": "number",
+      "gas_viscosity": "quantity in Pa.s",
+      "gas_density": "quantity in kg/m3"
+     },
+     "warnings": []
+    },
+    "rodlift fluid well.toml --pressure '150 bar' --temperature '250 K' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "message": "text",
+     "inputs": {
+      "pressure": "quantity in Pa",
+      "temperature": "quantity in K"
+     },
+     "methods": {
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": "nothing",
+     "warnings": []
+    },
+    "rodlift fluid well.toml --pressure '2e9 Pa' --temperature '350 K' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "pressure": "quantity in Pa",
+      "temperature": "quantity in K"
+     },
+     "methods": {
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "bubble_point": "quantity in Pa",
+      "rs": "quantity in m3/m3",
+      "bo": "number",
+      "oil_compressibility": "quantity in 1/Pa",
+      "dead_oil_viscosity": "quantity in Pa.s",
+      "oil_viscosity": "quantity in Pa.s",
+      "oil_density": "quantity in kg/m3",
+      "rw": "quantity in m3/m3",
+      "bw": "number",
+      "water_viscosity": "quantity in Pa.s",
+      "water_density": "quantity in kg/m3",
+      "free_gas_sg": "number",
+      "dissolved_gas_sg": "number",
+      "z": "nothing",
+      "bg": "nothing",
+      "gas_viscosity": "quantity in Pa.s",
+      "gas_density": "quantity in kg/m3"
+     },
+     "warnings": [
+      {
+       "category": "text",
+       "message": "text"
+      }
+     ]
+    }
+   }
+  },
+  "methods": {
+   "arguments": {
+    "KIND": {
+     "value": null,
+     "required": false
+    },
+    "METHOD": {
+     "value": null,
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift methods --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {},
+     "result": {
+      "kinds": {
+       "<name>": [
+        {
+         "what": "text",
+         "methods": [
+          "text"
+         ],
+         "chosen_in": [
+          {
+           "where": "text",
+           "argument": "text",
+           "default": "text"
+          },
+          {
+           "where": "text",
+           "argument": "text",
+           "default": "text",
+           "in_a_case": "text"
+          }
+         ]
+        },
+        {
+         "what": "text",
+         "methods": [
+          "text"
+         ],
+         "chosen_in": [
+          {
+           "where": "text",
+           "argument": "text",
+           "default": "text"
+          }
+         ]
+        },
+        {
+         "what": "text",
+         "methods": [
+          "text"
+         ],
+         "chosen_in": [
+          {
+           "where": "text",
+           "argument": "text",
+           "default": "text",
+           "in_a_case": "text"
+          },
+          {
+           "where": "text",
+           "argument": "text",
+           "default": "text"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "warnings": []
+    },
+    "rodlift methods pressure_gradient --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "kind": "text"
+     },
+     "methods": {},
+     "result": {
+      "what": "text",
+      "methods": {
+       "<name>": [
+        {
+         "developed_for": "text",
+         "inclination": "quantity in rad",
+         "sources": [
+          "text"
+         ]
+        }
+       ]
+      },
+      "chosen_in": [
+       {
+        "where": "text",
+        "argument": "text",
+        "default": "text"
+       },
+       {
+        "where": "text",
+        "argument": "text",
+        "default": "text",
+        "in_a_case": "text"
+       }
+      ],
+      "references": {
+       "<name>": [
+        "text"
+       ]
+      }
+     },
+     "warnings": []
+    },
+    "rodlift methods solution_gor --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "kind": "text"
+     },
+     "methods": {},
+     "result": {
+      "what": "text",
+      "methods": {
+       "<name>": [
+        {
+         "sources": [
+          "text"
+         ]
+        }
+       ]
+      },
+      "chosen_in": [
+       {
+        "where": "text",
+        "argument": "text",
+        "default": "text",
+        "in_a_case": "text"
+       },
+       {
+        "where": "text",
+        "argument": "text",
+        "default": "text"
+       }
+      ],
+      "references": {
+       "<name>": [
+        "text"
+       ]
+      }
+     },
+     "warnings": []
+    },
+    "rodlift methods solution_gor standing --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "kind": "text",
+      "method": "text"
+     },
+     "methods": {},
+     "result": {
+      "what": "text",
+      "methods": {
+       "<name>": [
+        {
+         "sources": [
+          "text"
+         ]
+        }
+       ]
+      },
+      "chosen_in": [
+       {
+        "where": "text",
+        "argument": "text",
+        "default": "text",
+        "in_a_case": "text"
+       },
+       {
+        "where": "text",
+        "argument": "text",
+        "default": "text"
+       }
+      ],
+      "references": {
+       "<name>": [
+        "text"
+       ]
+      }
+     },
+     "warnings": []
+    }
+   }
+  },
+  "convert": {
+   "arguments": {
+    "QUANTITY": {
+     "value": null,
+     "required": true
+    },
+    "--to": {
+     "value": "UNIT",
+     "required": true
+    },
+    "--kind": {
+     "value": "KIND",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift convert '2500 psi' --to MPa --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "value": "quantity in psi",
+      "kind": "text"
+     },
+     "methods": {},
+     "result": "quantity in MPa",
+     "warnings": []
+    }
+   }
+  },
+  "case check": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift case check well.toml --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {},
+     "result": {
+      "parts": [
+       "text"
+      ]
+     },
+     "warnings": []
+    }
+   }
+  },
+  "case schema": {
+   "arguments": {
+    "--output": {
+     "value": "FILE",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift case schema --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {},
+     "result": "the JSON Schema of a case, which tests/case_schema.json holds",
+     "warnings": []
+    }
+   }
+  }
+ }
+}

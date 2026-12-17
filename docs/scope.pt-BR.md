@@ -1087,6 +1087,36 @@ fora:
   classe ou um método de classe que uma versão posterior do rodlift acrescenta não a
   muda.
 
+## O programa de linha de comando
+
+`pip install rodlift` instala o programa `rodlift`, que dá cálculos como comandos para um
+poço escrito como um arquivo de caso. [O rodlift pela linha de comando](cli.md) é o guia,
+e a [referência do programa](api/cli.md) lista os comandos. O que o programa faz, e o
+que ele deixa de fora:
+
+- **Os primeiros comandos, e ainda não todos os cálculos.** O fluido de um caso em um
+  estado, os métodos que são escolhidos por um nome com as suas fontes, a conversão de
+  uma grandeza, e a verificação e o esquema de um arquivo de caso. Um perfil de pressão,
+  um ponto de operação e a simulação de um bombeio mecânico não têm comando: eles são
+  chamados em Python.
+- **Um estado e uma grandeza.** `rodlift fluid` recebe uma pressão e uma temperatura, e
+  `rodlift convert` um número. Uma faixa deles é um laço em um shell, ou um array em
+  Python.
+- **Uma unidade com toda grandeza da linha de comando.** Um número sozinho é recusado
+  ali, onde um arquivo de caso o toma como SI. As unidades são a lista fechada de
+  `rodlift.units`.
+- **Unidades SI ou de campo para um resultado**, e a unidade que é indicada para um tipo
+  de grandeza. Uma unidade não pode ser indicada para um só campo.
+- **As faixas de um método só são listadas para o gradiente de pressão.** As suas
+  correlações declaram para que foram desenvolvidas (`correlation_limits`). Os métodos
+  dos outros tipos são listados com as suas fontes, e as suas faixas estão nesta página
+  e nos seus avisos.
+- **As palavras de uma tabela e do `--help` podem mudar em qualquer versão.** Elas são
+  para uma pessoa. Um programa lê o JSON, cujas chaves são guardadas com os comandos, os
+  seus argumentos e os códigos de saída ([Estabilidade da API](#estabilidade-da-api)).
+- **Inglês.** O programa escreve as suas tabelas, a sua ajuda e os seus erros em inglês,
+  como a biblioteca escreve as suas mensagens.
+
 ## A sua própria correlação e o seu perfil de temperatura
 
 - **Uma correlação de gradiente de pressão sua** é uma função de um `FlowState` que
@@ -1171,7 +1201,10 @@ Um nome significa o mesmo em todos os resultados que o têm:
 
 A API pública é o que a [referência da API](api/units.md) mostra: os nomes que um módulo
 lista no seu `__all__`. Um nome que não está lá é privado, mesmo sem o sublinhado
-inicial, e pode mudar em qualquer versão.
+inicial, e pode mudar em qualquer versão. O programa de linha de comando é público como
+os nomes são: os seus comandos, os argumentos deles, as chaves do JSON que eles escrevem
+e os códigos de saída, que a [referência do programa](api/cli.md) lista. Um comando ou um
+argumento é renomeado ou removido como uma função ou um argumento é.
 
 A partir da versão 1.0, o rodlift segue o versionamento semântico: uma mudança
 incompatível só vem em uma nova versão principal. Uma função ou um argumento público só é

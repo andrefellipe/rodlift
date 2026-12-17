@@ -413,18 +413,24 @@ def test_threads_do_not_see_each_others_reports() -> None:
 
 def test_no_function_counts_frames_or_changes_the_filters() -> None:
     """The rule of the package: ``report``, never ``warnings.warn`` and its filters."""
-    allowed = {"_report.py"}  # issues the warnings, with their place
+    words = ("warnings.warn(", "catch_warnings", "simplefilter", "stacklevel")
+    allowed = {
+        "_report.py": words,  # issues the warnings, with their place
+        # The command-line program is a process of its own and no function of the library.
+        # While a command runs it records every warning of Python, to write those that the
+        # library did not report (one of NumPy, a deprecation) among those of the result.
+        "_cli.py": ("catch_warnings", "simplefilter"),
+    }
     found = []
     for path in sorted(SRC.rglob("*.py")):
-        if path.name in allowed:
-            continue
         text = path.read_text(encoding="utf-8")
         found += [
             f"{path.relative_to(SRC)}: {word}"
-            for word in ("warnings.warn(", "catch_warnings", "simplefilter", "stacklevel")
-            if word in text
+            for word in words
+            if word in text and word not in allowed.get(path.name, ())
         ]
     assert found == []
+    assert set(allowed) <= {path.name for path in SRC.rglob("*.py")}
 
 
 def test_the_default_filter_shows_a_report_for_each_line_that_caused_it() -> None:

@@ -39,6 +39,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.scripts]
+rodlift = "rodlift._cli:main"
+
 [project.urls]
 Homepage = "https://github.com/andrefellipe/rodlift"
 Documentation = "https://rodlift.andrefellipelabs.com"
