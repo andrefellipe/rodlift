@@ -29,8 +29,9 @@ Every tool follows the same rules:
   that a traverse repeats at each of its steps comes once.
 - **Bounded work.** The arguments of one call hold :data:`MOST_VALUES` values at most,
   and the pipe of a well :data:`MOST_SECTIONS` sections. The time of a call is not
-  bounded here: a traverse far from any well goes on to the bound of the library on its
-  own evaluations (``rodlift.traverse.march``), which is tens of seconds.
+  bounded here: a traverse far from any well can take what the bound of the library on
+  its own evaluations allows (``rodlift.traverse.march``), which is tens of seconds, and
+  an operating point is some sixty traverses.
 - **The descriptions are part of the interface.** A model reads the name, the
   description and the schema of a tool as instructions: ``tests/mcp.json`` holds them,
   and they change on purpose.

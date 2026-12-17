@@ -536,9 +536,12 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
 - **Nenhum limite para o tempo de uma chamada.** Um perfil de pressão de um poço como o
   desta página leva alguns centésimos de segundo, e um ponto de operação cerca de um
   segundo. Com números longe de qualquer poço, como uma vazão um milhão de vezes grande
-  demais em uma correlação para dutos, a marcha vai até o limite que a biblioteca põe ao
-  seu próprio trabalho: em um laptop, o perfil mais lento que se encontrou levou uns
-  40 s, e o ponto de operação mais lento um minuto e meio.
+  demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que
+  a biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
+  marchas: em um laptop, o perfil mais lento que se encontrou levou uns 40 s, e o ponto
+  de operação mais lento quarenta minutos. O servidor não interrompe um cálculo que
+  começou. Quando o assistente fecha o servidor durante um cálculo, o servidor termina
+  quando o cálculo termina; um sinal o encerra na hora.
 - **Ele não escolhe os números.** O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.

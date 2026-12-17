@@ -1135,9 +1135,11 @@ deixa de fora:
   outras tantas chamadas, ou um array em Python.
 - **Nem toda opção de uma função.** As ferramentas de escoamento recebem o fluido, o
   poço, o influxo, e a escolha dos métodos. As vazões das três fases no lugar de uma
-  vazão de líquido, um perfil de temperatura medido, os segmentos de uma marcha e as
-  suas tolerâncias, e os pontos e a tolerância da busca de um ponto de operação são
-  argumentos só das funções da biblioteca.
+  vazão de líquido, um perfil de temperatura medido, as subidas de uma linha em terreno
+  acidentado (`flanigan_rise`), o padrão de escoamento mecanicista de cada segmento, os
+  segmentos de uma marcha, as suas tolerâncias e o seu limite de iterações, e os pontos
+  e a tolerância da busca de um ponto de operação são argumentos só das funções da
+  biblioteca.
 - **Um perfil e uma curva quando pedidos, em 100 pontos no máximo.** O perfil de um
   perfil de pressão tem nós da sua marcha, escolhidos por igual pela sua ordem, e não um
   ponto em cada profundidade que se pede. As duas curvas de um ponto de operação estão
@@ -1150,8 +1152,13 @@ deixa de fora:
   onde a biblioteca dá todos.
 - **Nenhum limite para o tempo de uma chamada.** Um ponto de operação são uns sessenta
   perfis de pressão: cerca de um segundo para o poço de *Primeiros passos*. Com números
-  longe de qualquer poço um perfil de pressão vai até o limite que a biblioteca põe ao
-  seu próprio trabalho, que são dezenas de segundos, e o servidor não o interrompe.
+  longe de qualquer poço um perfil de pressão pode levar o que permite o limite que a
+  biblioteca põe ao seu próprio trabalho, que são dezenas de segundos, e um ponto de
+  operação pode ser sessenta deles: o mais lento que se encontrou, com uma pressão na
+  cabeça do poço e um diâmetro que nenhum poço tem, levou quarenta minutos em um laptop.
+  O servidor não interrompe um cálculo. Um servidor cujo assistente fecha a sua entrada
+  enquanto uma chamada é calculada termina quando esse cálculo termina; um sinal o
+  encerra na hora.
 - **Uma unidade com toda grandeza de uma chamada.** Um número sozinho é recusado, e
   também um texto como `"15 MPa"`, onde um arquivo de caso aceita os dois. As unidades
   são a lista fechada de `rodlift.units`.

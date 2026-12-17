@@ -1088,9 +1088,10 @@ out:
   many calls, or an array in Python.
 - **Not every option of a function.** The tools of flow take the fluid, the well, the
   inflow, and the choice of the methods. The rates of the three phases in the place of a
-  liquid rate, a measured temperature log, the segments of a march and its tolerances,
-  and the points and the tolerance of the search of an operating point are arguments of
-  the functions of the library alone.
+  liquid rate, a measured temperature log, the rises of a pipeline over hills
+  (`flanigan_rise`), the mechanistic flow pattern of each segment, the segments of a
+  march, its tolerances and its limit of iterations, and the points and the tolerance of
+  the search of an operating point are arguments of the functions of the library alone.
 - **A profile and a curve on request, at 100 points at most.** The profile of a traverse
   has nodes of its march, chosen evenly by their order, and not a point at each depth
   that is asked for. The two curves of an operating point are at the 40 rates that its
@@ -1103,8 +1104,12 @@ out:
   them all.
 - **No limit on the time of a call.** An operating point is some sixty traverses: about
   a second for the well of *Getting started*. With numbers far from any well a traverse
-  goes on to the bound of the library on its own work, which is tens of seconds, and
-  the server does not stop it.
+  can take what the bound of the library on its own work allows, which is tens of
+  seconds, and an operating point can be sixty of those: the slowest that was found,
+  with a wellhead pressure and a diameter that no well has, took forty minutes on a
+  laptop. The server does not stop a calculation. A server whose assistant closes its
+  input while a call is being computed ends when that calculation does; a signal ends it
+  at once.
 - **A unit with every quantity of a call.** A number alone is refused, and so is a text
   such as `"15 MPa"`, where a case file takes both. The units are the closed list of
   `rodlift.units`.

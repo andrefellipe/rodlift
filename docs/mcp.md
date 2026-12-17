@@ -534,9 +534,11 @@ that asks for a report; its traceback goes to the log of the server.
 - **No limit on the time of a call.** A traverse of a well such as that of this page takes
   some hundredths of a second, and an operating point about a second. With numbers far
   from any well, such as a rate a million times too large in a correlation for pipelines,
-  the march goes on to the bound of the library on its own work: on a laptop, the slowest
-  traverse that was found took some 40 s, and the slowest operating point a minute and a
-  half.
+  a march can take what the bound of the library on its own work allows, and an operating
+  point is some sixty marches: on a laptop, the slowest traverse that was found took some
+  40 s, and the slowest operating point forty minutes. The server does not stop a
+  calculation that it began. When the assistant closes the server during one, the server
+  ends when the calculation does; a signal ends it at once.
 - **It does not choose the numbers.** The model reads the gravity of the oil and the
   pressure from the conversation, and it can read them wrong. The tool makes the
   calculation right, and the answer shows the inputs that it used.
