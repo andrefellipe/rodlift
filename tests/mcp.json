@@ -1,0 +1,1137 @@
+{
+ "instructions": "The tools of this server are calculations of rodlift, a Python library of published methods of production engineering: black-oil fluid properties, multiphase flow in wells, inflow, and sucker-rod pumping. A tool computes and does nothing else: it reads no file, keeps nothing between two calls, and gives the same answer to the same arguments.\n\nGive every quantity with its unit, in the unit that the user gave, as {\"value\": 150, \"unit\": \"psi\"}: rodlift converts it, so do not convert a value yourself. A number alone is refused where a unit belongs. A fraction is a number, as 0.3, or {\"value\": 30, \"unit\": \"%\"}.\n\nChoose the units of the answer with the argument units: {\"system\": \"si\"} (the default) or {\"system\": \"field\"} for oilfield units, and the unit of a kind of quantity besides, as {\"system\": \"field\", \"pressure\": \"bar\"}.\n\nIn an answer read status first. ok is a result. Any other status means that the calculation ran and has no result to quote as it stands, and message says why. methods names the published method used for each choice, and the tool methods gives its source. warnings are part of the result: pass them on with it. rodlift is the version that computed the answer.\n\nAn argument that is refused comes back as an error that names the argument and what it takes: correct the call and repeat it.",
+ "annotations": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false
+ },
+ "tools": {
+  "fluid_properties": {
+   "title": "Black-oil fluid properties at one pressure and temperature",
+   "description": "The properties of a produced black-oil fluid (oil, gas and water) at one pressure and temperature, from published correlations: the bubble-point pressure; the gas in solution, the formation volume factor, the density and the viscosity of the oil and of the water; the compressibility of the undersaturated oil; and the gravity, the compressibility factor, the formation volume factor, the density and the viscosity of the gas. Use it wherever a question needs a property of the fluid at a state, and do not compute one from memory of a correlation. fluid needs the stock-tank oil gravity (api), the gas gravity (gas_sg) and the producing gas-oil ratio (gor) at least; fluid.correlations names the correlation of each property, and the tool methods lists them with their sources. The pressure is absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). In the answer, status is ok or out_of_correlation_domain: a correlation has no value at this state, message says which, and result is null. methods has the correlation used for each property.",
+   "arguments": [
+    {
+     "name": "fluid",
+     "required": true,
+     "description": "The produced fluid."
+    },
+    {
+     "name": "pressure",
+     "required": true,
+     "description": "The pressure at which the properties are wanted: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g)."
+    },
+    {
+     "name": "temperature",
+     "required": true,
+     "description": "The temperature at which the properties are wanted."
+    },
+    {
+     "name": "units",
+     "required": false,
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, temperature, gas_oil_ratio, viscosity, density and compressibility."
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fluid": {
+      "description": "The produced fluid.",
+      "$ref": "#/$defs/BlackOil"
+     },
+     "pressure": {
+      "description": "The pressure at which the properties are wanted: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g).",
+      "$ref": "#/$defs/pressure"
+     },
+     "temperature": {
+      "description": "The temperature at which the properties are wanted.",
+      "$ref": "#/$defs/temperature"
+     },
+     "units": {
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, temperature, gas_oil_ratio, viscosity, density and compressibility.",
+      "type": "object",
+      "properties": {
+       "system": {
+        "enum": [
+         "si",
+         "field"
+        ],
+        "default": "si"
+       },
+       "pressure": {
+        "$ref": "#/$defs/pressure_unit"
+       },
+       "temperature": {
+        "$ref": "#/$defs/temperature_unit"
+       },
+       "gas_oil_ratio": {
+        "$ref": "#/$defs/gas_oil_ratio_unit"
+       },
+       "viscosity": {
+        "$ref": "#/$defs/viscosity_unit"
+       },
+       "density": {
+        "$ref": "#/$defs/density_unit"
+       },
+       "compressibility": {
+        "$ref": "#/$defs/compressibility_unit"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "fluid",
+     "pressure",
+     "temperature"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "BlackOil": {
+      "description": "A produced black-oil fluid.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "BlackOil"
+       },
+       "api": {
+        "description": "Stock-tank oil gravity, °API.",
+        "type": "number"
+       },
+       "gas_sg": {
+        "description": "Specific gravity (air = 1) of the total gas liberated from the oil, with its non-hydrocarbon components.",
+        "type": "number"
+       },
+       "gor": {
+        "description": "Producing gas-oil ratio, standard m³ of gas per standard m³ of oil.",
+        "$ref": "#/$defs/gas_oil_ratio"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid at standard conditions, from 0 to 1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "water_sg": {
+        "description": "Specific gravity of the water relative to pure water at 60 °F, 1 or more.",
+        "type": "number",
+        "default": 1.07
+       },
+       "y_n2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_co2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_h2s": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "separator": {
+        "description": "Separator conditions at which gas_sg was measured.",
+        "$ref": "#/$defs/Separator"
+       },
+       "correlations": {
+        "description": "Correlation choices.",
+        "$ref": "#/$defs/Correlations"
+       },
+       "pour_point": {
+        "description": "Oil pour point, K.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/temperature"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference": {
+        "description": "Measured dead-oil viscosities ((T_K, μ), ...), in Pa·s: two points at different temperatures for the method \"astm_d341\", one for \"singh\" (see rodlift.pvt.oil.dead_oil_viscosity).",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/kinematic_viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference_kinematic": {
+        "description": "Whether viscosity_reference holds kinematic viscosities (m²/s).",
+        "type": "boolean",
+        "default": false
+       },
+       "pvt_table": {
+        "description": "Laboratory data replacing the Rs/Bo correlations and the bubble point.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/PVTTable"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "api",
+       "gas_sg",
+       "gor"
+      ]
+     },
+     "gas_oil_ratio": {
+      "description": "Gas oil ratio: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/gas_oil_ratio_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "gas_oil_ratio_unit": {
+      "enum": [
+       "m3/m3",
+       "scf/STB",
+       "m³/m³"
+      ]
+     },
+     "fraction": {
+      "description": "Fraction: a number, or a value with its unit.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "value": {
+          "type": "number"
+         },
+         "unit": {
+          "$ref": "#/$defs/fraction_unit"
+         }
+        },
+        "required": [
+         "value",
+         "unit"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "fraction_unit": {
+      "enum": [
+       "1",
+       "%"
+      ]
+     },
+     "Separator": {
+      "description": "Separator conditions at which the gas gravity was measured.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Separator"
+       },
+       "pressure": {
+        "description": "Separator pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure",
+        "default": {
+         "value": 790828.661526411,
+         "unit": "Pa"
+        }
+       },
+       "temperature": {
+        "description": "Separator temperature, K.",
+        "$ref": "#/$defs/temperature",
+        "default": {
+         "value": 288.7055555555556,
+         "unit": "K"
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "pressure": {
+      "description": "Pressure: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/pressure_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "pressure_unit": {
+      "enum": [
+       "Pa",
+       "kPa",
+       "MPa",
+       "bar",
+       "psi",
+       "atm",
+       "kgf/cm2",
+       "psig",
+       "barg",
+       "kPag",
+       "kgf/cm2g",
+       "psia",
+       "kgf/cm²",
+       "kgf/cm²g"
+      ]
+     },
+     "temperature": {
+      "description": "Temperature: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/temperature_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "temperature_unit": {
+      "enum": [
+       "K",
+       "degC",
+       "degF",
+       "degR",
+       "°C",
+       "°F",
+       "°R"
+      ]
+     },
+     "Correlations": {
+      "description": "Choice of correlation for each black-oil property.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Correlations"
+       },
+       "solution_gor": {
+        "description": "Method for the solution gas-oil ratio and the bubble-point pressure (rodlift.pvt.oil.solution_gor).",
+        "enum": [
+         "standing",
+         "lasater",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_fvf": {
+        "description": "Method for the saturated oil formation volume factor (rodlift.pvt.oil.saturated_oil_fvf).",
+        "enum": [
+         "standing",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_compressibility": {
+        "description": "Method for the undersaturated oil compressibility (rodlift.pvt.oil.oil_compressibility).",
+        "enum": [
+         "trube",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       },
+       "dead_oil_viscosity": {
+        "description": "Method for the dead-oil viscosity (rodlift.pvt.oil.dead_oil_viscosity).",
+        "enum": [
+         "astm_d341",
+         "beal",
+         "beggs_robinson",
+         "egbogah_ng_pour_point",
+         "egbogah_ng",
+         "glaso",
+         "singh"
+        ],
+        "default": "beggs_robinson"
+       },
+       "live_oil_viscosity": {
+        "description": "Method for the gas-saturated oil viscosity (rodlift.pvt.oil.live_oil_viscosity).",
+        "enum": [
+         "chew_connally",
+         "beggs_robinson"
+        ],
+        "default": "beggs_robinson"
+       },
+       "undersaturated_oil_viscosity": {
+        "description": "Method for the oil viscosity above the bubble point (rodlift.pvt.oil.undersaturated_oil_viscosity).",
+        "enum": [
+         "beal",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       }
+      },
+      "additionalProperties": false
+     },
+     "viscosity": {
+      "description": "Viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "viscosity_unit": {
+      "enum": [
+       "Pa.s",
+       "mPa.s",
+       "cP",
+       "Pa·s",
+       "mPa·s"
+      ]
+     },
+     "kinematic_viscosity": {
+      "description": "Kinematic viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/kinematic_viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "kinematic_viscosity_unit": {
+      "enum": [
+       "m2/s",
+       "mm2/s",
+       "cSt",
+       "m²/s",
+       "mm²/s"
+      ]
+     },
+     "PVTTable": {
+      "description": "Laboratory PVT data used instead of the Rs and Bo correlations.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "PVTTable"
+       },
+       "pressure": {
+        "description": "Absolute pressures, Pa.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/pressure"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/pressure_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "rs": {
+        "description": "Solution gas-oil ratio at each pressure, m³/m³.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/gas_oil_ratio"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/gas_oil_ratio_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "bo": {
+        "description": "Oil formation volume factor at each pressure, m³/m³.",
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "bubble_point": {
+        "description": "Saturation pressure of the sample, Pa.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pressure",
+       "rs",
+       "bo",
+       "bubble_point"
+      ]
+     },
+     "density_unit": {
+      "enum": [
+       "kg/m3",
+       "g/cm3",
+       "lbm/ft3",
+       "kg/m³",
+       "g/cm³",
+       "lbm/ft³"
+      ]
+     },
+     "compressibility_unit": {
+      "enum": [
+       "1/Pa",
+       "1/psi"
+      ]
+     }
+    }
+   },
+   "output_schema": {
+    "type": "object",
+    "properties": {
+     "rodlift": {
+      "description": "The version of rodlift that computed the answer.",
+      "type": "string"
+     },
+     "format_version": {
+      "description": "The version of the format of a case, which the answer follows.",
+      "type": "integer"
+     },
+     "command": {
+      "description": "The calculation, by the name of the command of the program rodlift that gives the same answer.",
+      "const": "fluid"
+     },
+     "status": {
+      "description": "ok for a result. Another status says that the calculation ran and has no result to quote as it stands.",
+      "enum": [
+       "ok",
+       "out_of_correlation_domain"
+      ]
+     },
+     "message": {
+      "description": "Why the status is not ok. Only with such a status.",
+      "type": "string"
+     },
+     "inputs": {
+      "description": "What was asked, beside the parts of a case, as the answer writes it.",
+      "type": "object",
+      "properties": {
+       "pressure": {
+        "$ref": "#/$defs/quantity"
+       },
+       "temperature": {
+        "$ref": "#/$defs/quantity"
+       }
+      },
+      "required": [
+       "pressure",
+       "temperature"
+      ],
+      "additionalProperties": false
+     },
+     "methods": {
+      "description": "The method used for each choice that the calculation made.",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "result": {
+      "description": "The properties at the state, each with its unit. null where the status is not ok.",
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "bubble_point": {
+          "description": "Bubble-point pressure of the oil at the producing GOR, Pa.",
+          "$ref": "#/$defs/quantity"
+         },
+         "rs": {
+          "description": "Solution gas-oil ratio, m³/m³.",
+          "$ref": "#/$defs/quantity"
+         },
+         "bo": {
+          "description": "Oil formation volume factor, m³/m³.",
+          "$ref": "#/$defs/number"
+         },
+         "oil_compressibility": {
+          "description": "Isothermal compressibility of the undersaturated oil, −(1/Bo) dBo/dp, 1/Pa: the correlation's value at the pressure, not taken below the compressibility of the gas-free (dead) oil, and joined to it for an oil with little or no gas (see BlackOil.properties).",
+          "$ref": "#/$defs/quantity"
+         },
+         "dead_oil_viscosity": {
+          "description": "Dead-oil and in-situ oil viscosity, Pa·s.",
+          "$ref": "#/$defs/quantity"
+         },
+         "oil_viscosity": {
+          "description": "Dead-oil and in-situ oil viscosity, Pa·s.",
+          "$ref": "#/$defs/quantity"
+         },
+         "oil_density": {
+          "description": "In-situ oil density, kg/m³.",
+          "$ref": "#/$defs/quantity"
+         },
+         "rw": {
+          "description": "Gas solubility in water, m³/m³.",
+          "$ref": "#/$defs/quantity"
+         },
+         "bw": {
+          "description": "Water formation volume factor, m³/m³.",
+          "$ref": "#/$defs/number"
+         },
+         "water_viscosity": {
+          "description": "Water viscosity, Pa·s.",
+          "$ref": "#/$defs/quantity"
+         },
+         "water_density": {
+          "description": "In-situ water density, kg/m³, with the gas in solution in the water.",
+          "$ref": "#/$defs/quantity"
+         },
+         "free_gas_sg": {
+          "description": "Specific gravities (air = 1) of the free gas and of the gas in solution in the oil and in the water.",
+          "$ref": "#/$defs/number"
+         },
+         "dissolved_gas_sg": {
+          "description": "Specific gravities (air = 1) of the free gas and of the gas in solution in the oil and in the water.",
+          "$ref": "#/$defs/number"
+         },
+         "z": {
+          "description": "Free-gas compressibility factor.",
+          "$ref": "#/$defs/number"
+         },
+         "bg": {
+          "description": "Gas formation volume factor, m³/m³.",
+          "$ref": "#/$defs/number"
+         },
+         "gas_viscosity": {
+          "description": "Free-gas viscosity, Pa·s.",
+          "$ref": "#/$defs/quantity"
+         },
+         "gas_density": {
+          "description": "Free-gas density, kg/m³.",
+          "$ref": "#/$defs/quantity"
+         }
+        },
+        "required": [
+         "bubble_point",
+         "rs",
+         "bo",
+         "oil_compressibility",
+         "dead_oil_viscosity",
+         "oil_viscosity",
+         "oil_density",
+         "rw",
+         "bw",
+         "water_viscosity",
+         "water_density",
+         "free_gas_sg",
+         "dissolved_gas_sg",
+         "z",
+         "bg",
+         "gas_viscosity",
+         "gas_density"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "warnings": {
+      "description": "What rodlift reports about the result, each text once. They are part of the result.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "category": {
+         "description": "The class of the warning in rodlift.exceptions.",
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "category",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "rodlift",
+     "format_version",
+     "command",
+     "status",
+     "inputs",
+     "methods",
+     "result",
+     "warnings"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "number": {
+      "description": "A number, or null where the calculation has no value for it.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quantity": {
+      "description": "A value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "$ref": "#/$defs/number"
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     }
+    }
+   }
+  },
+  "methods": {
+   "title": "The methods of rodlift and their sources",
+   "description": "The methods that rodlift chooses by a name, such as the correlation for a pressure gradient or for the viscosity of the oil, with the publications that each one comes from. Without arguments: every kind of method, what it computes, the names of its methods, and where one is chosen, with the default there. With kind: the methods of that kind with their sources, and the references in full; a correlation for the pressure gradient also says the flow that it was developed for and the pipe inclinations in which it is used without a warning. With kind and method: that method alone. Use it before a correlation is chosen, and to cite the source of a method that an answer names.",
+   "arguments": [
+    {
+     "name": "kind",
+     "required": false,
+     "description": "A kind of method."
+    },
+    {
+     "name": "method",
+     "required": false,
+     "description": "One method of the kind, by its name. Given with kind."
+    },
+    {
+     "name": "units",
+     "required": false,
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: angle."
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "description": "A kind of method.",
+      "enum": [
+       "pressure_gradient",
+       "liquid_holdup",
+       "solution_gor",
+       "oil_fvf",
+       "oil_compressibility",
+       "dead_oil_viscosity",
+       "live_oil_viscosity",
+       "undersaturated_oil_viscosity",
+       "liquid_viscosity",
+       "liquid_density",
+       "temperature_profile",
+       "plunger_slippage",
+       "allowable_rod_stress",
+       "pump_card"
+      ]
+     },
+     "method": {
+      "description": "One method of the kind, by its name. Given with kind.",
+      "type": "string"
+     },
+     "units": {
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: angle.",
+      "type": "object",
+      "properties": {
+       "system": {
+        "enum": [
+         "si",
+         "field"
+        ],
+        "default": "si"
+       },
+       "angle": {
+        "$ref": "#/$defs/angle_unit"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "additionalProperties": false,
+    "$defs": {
+     "angle_unit": {
+      "enum": [
+       "rad",
+       "deg"
+      ]
+     }
+    }
+   },
+   "output_schema": {
+    "type": "object",
+    "properties": {
+     "rodlift": {
+      "description": "The version of rodlift that computed the answer.",
+      "type": "string"
+     },
+     "format_version": {
+      "description": "The version of the format of a case, which the answer follows.",
+      "type": "integer"
+     },
+     "command": {
+      "description": "The calculation, by the name of the command of the program rodlift that gives the same answer.",
+      "const": "methods"
+     },
+     "status": {
+      "description": "ok for a result. Another status says that the calculation ran and has no result to quote as it stands.",
+      "enum": [
+       "ok"
+      ]
+     },
+     "message": {
+      "description": "Why the status is not ok. Only with such a status.",
+      "type": "string"
+     },
+     "inputs": {
+      "description": "What was asked, beside the parts of a case, as the answer writes it.",
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string"
+       },
+       "method": {
+        "type": "string"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     },
+     "methods": {
+      "description": "The method used for each choice that the calculation made.",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "result": {
+      "description": "The kinds of method, or the methods of one kind.",
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "kinds": {
+          "description": "Every kind of method, by name.",
+          "type": "object",
+          "additionalProperties": {
+           "type": "object",
+           "properties": {
+            "what": {
+             "description": "What a method of this kind computes.",
+             "type": "string"
+            },
+            "chosen_in": {
+             "description": "Where a method of this kind is chosen.",
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "where": {
+                "description": "The function or the class of rodlift.",
+                "type": "string"
+               },
+               "argument": {
+                "description": "Its argument that takes the name.",
+                "type": "string"
+               },
+               "default": {
+                "description": "The method used when none is named.",
+                "type": "string"
+               },
+               "in_a_case": {
+                "description": "The same choice in the data of a case.",
+                "type": "string"
+               }
+              },
+              "required": [
+               "where",
+               "argument",
+               "default"
+              ],
+              "additionalProperties": false
+             }
+            },
+            "methods": {
+             "description": "Its methods, by name.",
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "required": [
+            "what",
+            "chosen_in",
+            "methods"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "required": [
+         "kinds"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "object",
+        "properties": {
+         "what": {
+          "description": "What a method of this kind computes.",
+          "type": "string"
+         },
+         "chosen_in": {
+          "description": "Where a method of this kind is chosen.",
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "where": {
+             "description": "The function or the class of rodlift.",
+             "type": "string"
+            },
+            "argument": {
+             "description": "Its argument that takes the name.",
+             "type": "string"
+            },
+            "default": {
+             "description": "The method used when none is named.",
+             "type": "string"
+            },
+            "in_a_case": {
+             "description": "The same choice in the data of a case.",
+             "type": "string"
+            }
+           },
+           "required": [
+            "where",
+            "argument",
+            "default"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "methods": {
+          "description": "The methods of the kind, or the one that was named, by name.",
+          "type": "object",
+          "additionalProperties": {
+           "type": "object",
+           "properties": {
+            "developed_for": {
+             "description": "The flow that a pressure-gradient correlation was developed for.",
+             "type": "string"
+            },
+            "inclination": {
+             "description": "The pipe inclinations, from the horizontal and in the direction of flow, in which a pressure-gradient correlation is used without a warning.",
+             "$ref": "#/$defs/range"
+            },
+            "sources": {
+             "description": "The keys of the references that the method comes from.",
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "required": [
+            "sources"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "references": {
+          "description": "The references in full, by key: those of the sources, and those that the text of one of them cites.",
+          "type": "object",
+          "additionalProperties": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "what",
+         "chosen_in",
+         "methods",
+         "references"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "warnings": {
+      "description": "What rodlift reports about the result, each text once. They are part of the result.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "category": {
+         "description": "The class of the warning in rodlift.exceptions.",
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "category",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "rodlift",
+     "format_version",
+     "command",
+     "status",
+     "inputs",
+     "methods",
+     "result",
+     "warnings"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "range": {
+      "description": "Two values with their unit: the lowest and the highest.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     }
+    }
+   }
+  }
+ }
+}

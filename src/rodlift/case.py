@@ -502,17 +502,32 @@ class Case(Input):
                     "",
                     f"a case has no part {short(key)}: {nearest(key, parts)}it has {listed(parts)}",
                 )
-        built: dict[str, Any] = {}
-        for name, classes in _PARTS.items():
-            if name not in data:
-                continue
-            if name != "rod_pump":
-                built[name] = read(classes, data[name], name)
-            elif "fluid" not in built:
-                raise refuse(name, "a rod pump pumps the fluid of the case, which has no fluid")
-            else:
-                built[name] = read(classes, data[name], name, given={"fluid": built["fluid"]})
-        return cls(**built)
+        return cls(**_read_parts(data))
+
+
+def _read_parts(data: Mapping[str, Any], *, units_required: bool = False) -> dict[str, Any]:
+    """The parts of a case that ``data`` have, each one built by its class, by name.
+
+    With ``units_required``, every quantity comes with its unit, as the arguments of a
+    tool of a server for AI assistants have it (``rodlift._data.read``).
+    """
+    built: dict[str, Any] = {}
+    for name, classes in _PARTS.items():
+        if name not in data:
+            continue
+        if name != "rod_pump":
+            built[name] = read(classes, data[name], name, units_required=units_required)
+        elif "fluid" not in built:
+            raise refuse(name, "a rod pump pumps the fluid of the case, which has no fluid")
+        else:
+            built[name] = read(
+                classes,
+                data[name],
+                name,
+                given={"fluid": built["fluid"]},
+                units_required=units_required,
+            )
+    return built
 
 
 def loads(text: str, syntax: Literal["toml", "json"]) -> Case:
@@ -671,6 +686,21 @@ def load(path: str | os.PathLike[str]) -> Case:
         raise InvalidInputError(msg) from None
 
 
+def _part_schema(builder: SchemaBuilder, name: str) -> dict[str, Any]:
+    """The schema of the part ``name`` of a case, with what the case says of the part.
+
+    The definitions that the part needs are those of ``builder`` afterwards.
+    """
+    _, parts = documented(Case.__doc__)
+    part = (
+        builder.own_form(RodPumpSystem, given=("fluid",))
+        if name == "rod_pump"
+        else builder.one_of(_PARTS[name])
+    )
+    described = {"description": parts[name]} if name in parts else {}
+    return {**described, **{k: v for k, v in part.items() if k != "description"}}
+
+
 def schema() -> dict[str, Any]:
     """The JSON Schema of a case: what :meth:`Case.from_dict` takes, for other programs.
 
@@ -702,7 +732,7 @@ def schema() -> dict[str, Any]:
     """
     builder = SchemaBuilder()
     builder.define_all()
-    summary, parts = documented(Case.__doc__)
+    summary, _ = documented(Case.__doc__)
     properties: dict[str, Any] = {
         _SCHEMA: {"description": "The address of this schema, for an editor.", "type": "string"},
         _VERSION: {
@@ -710,14 +740,8 @@ def schema() -> dict[str, Any]:
             "const": FORMAT_VERSION,
         },
     }
-    for name, classes in _PARTS.items():
-        part = (
-            builder.own_form(RodPumpSystem, given=("fluid",))
-            if name == "rod_pump"
-            else builder.one_of(classes)
-        )
-        described = {"description": parts[name]} if name in parts else {}
-        properties[name] = {**described, **{k: v for k, v in part.items() if k != "description"}}
+    for name in _PARTS:
+        properties[name] = _part_schema(builder, name)
     return {
         "$schema": _DIALECT,
         "title": "A well as data for rodlift",
