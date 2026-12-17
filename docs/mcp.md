@@ -65,6 +65,11 @@ Ctrl-C stops it.
 | `temperature_profile` | The temperature of the fluid along a well or a flowline, and that of its surroundings |
 | `inflow` | The rate that a reservoir delivers at a flowing bottomhole pressure, the pressure for a rate and the maximum rate, for each inflow relationship; the curve on request |
 | `operating_point` | The rate and the flowing bottomhole pressure of a flowing well, where the inflow of the reservoir meets the outflow of the tubing; the two curves on request |
+| `rod_pump_operating_point` | The rate that a rod pump produces from a well and its pump intake pressure, where the delivery of the pump meets the inflow of the reservoir, with the loads and the strokes of the cycle there; the surface card and the pump card on request |
+| `rod_pump_simulate` | One pumping cycle of a rod pump at a known intake pressure: the polished-rod loads, the stroke of the plunger and the rate that the pump delivers; the two cards on request |
+| `rod_pump_design_checks` | Whether the rods, the gear reducer and the structure of the pumping unit carry a simulated cycle: the rod stresses on the modified Goodman diagram, the gearbox torque, and the unit against the ratings of its API designation; the torque over the cycle on request |
+| `rod_pump_diagnose` | The pump card that a measured surface card gives, with the stroke of the plunger and the loads on the bottom rod |
+| `pumping_unit_kinematics` | The stroke that the dimensions of a pumping unit give; the position, the velocity and the torque factor over one turn of the crank on request |
 | `methods` | The published methods that rodlift chooses by a name, such as the correlation for a viscosity, with their sources |
 
 The [reference of the tools](api/mcp.md) lists them with the description that a model
@@ -385,6 +390,331 @@ there. The search computed the outflow curve 56 times, each time by one pressure
   `last_pressure` and `last_distance` say where it stopped. For the well of *Getting
   started* years later, `operating_point` has the status `no_flow` and a rate of 0.
 
+## A rod-pumped well in a call
+
+Years later the well of *Getting started* no longer flows, and gets a rod pump. The pump
+is one more part of the case, `rod_pump`: the rod string from the surface down, the
+tubing, the pump, and the motion of the polished rod, which is here a pumping unit by its
+dimensions. Asked what the pump produces, a model calls `rod_pump_operating_point` with
+the four parts, the viscosity that damps the rods, and the fit of the plunger in its
+barrel:
+
+```json title="pump-call.json"
+{
+  "name": "rod_pump_operating_point",
+  "arguments": {
+    "fluid": {
+      "api": 30,
+      "gas_sg": 0.7,
+      "gor": {
+        "value": 60,
+        "unit": "m3/m3"
+      },
+      "water_cut": {
+        "value": 40,
+        "unit": "%"
+      }
+    },
+    "well": {
+      "pipe": {
+        "type": "Pipe.vertical_well",
+        "depth": {
+          "value": 1500,
+          "unit": "m"
+        },
+        "diameter": {
+          "value": 2.441,
+          "unit": "in"
+        }
+      },
+      "bottomhole_temperature": {
+        "value": 70,
+        "unit": "degC"
+      },
+      "surface_temperature": {
+        "value": 25,
+        "unit": "degC"
+      },
+      "wellhead_pressure": {
+        "value": 0.5,
+        "unit": "MPa"
+      }
+    },
+    "inflow": {
+      "type": "CompositeIPR.from_test",
+      "reservoir_pressure": {
+        "value": 9,
+        "unit": "MPa"
+      },
+      "rate": {
+        "value": 20,
+        "unit": "m3/d"
+      },
+      "pressure": {
+        "value": 5,
+        "unit": "MPa"
+      },
+      "bubble_point": {
+        "value": 12.23,
+        "unit": "MPa"
+      },
+      "water_cut": {
+        "value": 40,
+        "unit": "%"
+      }
+    },
+    "rod_pump": {
+      "rods": {
+        "sections": [
+          {
+            "length": {
+              "value": 600,
+              "unit": "m"
+            },
+            "diameter": {
+              "value": 0.875,
+              "unit": "in"
+            }
+          },
+          {
+            "length": {
+              "value": 900,
+              "unit": "m"
+            },
+            "diameter": {
+              "value": 0.75,
+              "unit": "in"
+            }
+          }
+        ],
+        "polished_rod_diameter": {
+          "value": 1.25,
+          "unit": "in"
+        }
+      },
+      "tubing": {
+        "inner_diameter": {
+          "value": 2.441,
+          "unit": "in"
+        },
+        "outer_diameter": {
+          "value": 2.875,
+          "unit": "in"
+        },
+        "anchored": true
+      },
+      "pump": {
+        "plunger_diameter": {
+          "value": 1.75,
+          "unit": "in"
+        },
+        "dead_space": {
+          "value": 0.5,
+          "unit": "m"
+        }
+      },
+      "motion": {
+        "type": "PumpingUnit",
+        "geometry": "class_i",
+        "a": {
+          "value": 111,
+          "unit": "in"
+        },
+        "c": {
+          "value": 96.05,
+          "unit": "in"
+        },
+        "p": {
+          "value": 114,
+          "unit": "in"
+        },
+        "r": {
+          "value": 37,
+          "unit": "in"
+        },
+        "k": {
+          "value": 151.34,
+          "unit": "in"
+        },
+        "i": {
+          "value": 96,
+          "unit": "in"
+        },
+        "strokes_per_minute": {
+          "value": 8,
+          "unit": "1/min"
+        }
+      }
+    },
+    "damping_viscosity": {
+      "value": 5,
+      "unit": "mPa.s"
+    },
+    "plunger_clearance": {
+      "value": 0.004,
+      "unit": "in"
+    },
+    "plunger_length": {
+      "value": 48,
+      "unit": "in"
+    },
+    "units": {
+      "pressure": "MPa",
+      "liquid_rate": "m3/d",
+      "force": "kN"
+    }
+  }
+}
+```
+
+```json title="pump-answer.json"
+{
+  "rodlift": "1.0.0",
+  "format_version": 1,
+  "command": "pump",
+  "status": "ok",
+  "inputs": {
+    "damping_viscosity": {
+      "value": 0.005,
+      "unit": "Pa.s"
+    },
+    "plunger_clearance": {
+      "value": 0.0001016,
+      "unit": "m"
+    },
+    "plunger_length": {
+      "value": 1.2191999999999998,
+      "unit": "m"
+    }
+  },
+  "methods": {
+    "pressure_gradient": "aziz_govier_fogarasi",
+    "plunger_slippage": "patterson_2007",
+    "solution_gor": "standing",
+    "oil_fvf": "standing",
+    "oil_compressibility": "vazquez_beggs",
+    "dead_oil_viscosity": "beggs_robinson",
+    "live_oil_viscosity": "beggs_robinson",
+    "undersaturated_oil_viscosity": "vazquez_beggs"
+  },
+  "result": {
+    "relationship": "CompositeIPR",
+    "rate": {
+      "value": 21.408494551309374,
+      "unit": "m3/d"
+    },
+    "intake_pressure": {
+      "value": 4.637563623046875,
+      "unit": "MPa"
+    },
+    "bottomhole_pressure": {
+      "value": 4.637563623046875,
+      "unit": "MPa"
+    },
+    "slippage": {
+      "value": 0.26103915567003616,
+      "unit": "m3/d"
+    },
+    "last_intake_pressure": {
+      "value": 4.637563623046875,
+      "unit": "MPa"
+    },
+    "pump": {
+      "status": "ok",
+      "peak_polished_rod_load": {
+        "value": 53.836069833927965,
+        "unit": "kN"
+      },
+      "minimum_polished_rod_load": {
+        "value": 28.681690874286925,
+        "unit": "kN"
+      },
+      "stroke_length": {
+        "value": 2.243993677346874,
+        "unit": "m"
+      },
+      "strokes_per_minute": {
+        "value": 8.0,
+        "unit": "1/min"
+      },
+      "pump_stroke": {
+        "value": 2.1175098160345827,
+        "unit": "m"
+      },
+      "effective_pump_stroke": {
+        "value": 1.9921496006475377,
+        "unit": "m"
+      },
+      "pump_displacement": {
+        "value": 37.853960386685316,
+        "unit": "m3/d"
+      },
+      "liquid_rate": {
+        "value": 21.578726740773753,
+        "unit": "m3/d"
+      },
+      "discharge_pressure": {
+        "value": 11.773815365771227,
+        "unit": "MPa"
+      },
+      "min_valve_spacing": {
+        "value": 0.4131642467179832,
+        "unit": "m"
+      },
+      "respaced_pump_stroke": {
+        "value": 2.1175098160345827,
+        "unit": "m"
+      },
+      "respaced_effective_pump_stroke": {
+        "value": 1.9921496006475377,
+        "unit": "m"
+      },
+      "respaced_liquid_rate": {
+        "value": 21.578726740773753,
+        "unit": "m3/d"
+      },
+      "points_per_cycle": 1500
+    }
+  },
+  "warnings": []
+}
+```
+
+The well is back at 21.4 m³/d with 4.6 MPa at the intake of the pump, between a peak
+polished-rod load of 54 kN and a minimum of 29 kN, as in *Getting started*. `pump` is the
+simulation at that intake pressure, with a `status` of its own.
+
+- **Three tools simulate the pump.** `rod_pump_operating_point` searches the intake
+  pressure at which the pump delivers what the reservoir supplies. `rod_pump_simulate`
+  runs one cycle at an intake pressure that is known, as from a fluid level, and takes no
+  `inflow`. `rod_pump_design_checks` simulates in the same way, and says whether the
+  rods, the gear reducer and the structure of the unit carry that cycle: for the checks at
+  the operating point, it is given the `intake_pressure` of the answer above.
+- **Of `well`, the wellhead pressure and the two temperatures.** The pump is at the depth
+  of the rod string, in a vertical tubing, and `bottomhole_temperature` is taken at the
+  pump. The pipe of the well is not read. `options` has the numerical choices of the
+  simulation, as in a case.
+- **A status is a result.** With `pumped_off`, `flowing`, `pump_tagging` and
+  `not_pumping`, the answer has the point that the library returns with each, which the
+  description of the tool explains. With `not_converged` the rate and the pressures of
+  the point are `null`.
+- **The cards and the torque come on request.** `card_points` asks for the surface card
+  and the pump card, and `torque_points` for the torque over the cycle: 100 points at
+  most, spread evenly over those of the cycle. The loads and the strokes of an answer are
+  of the whole cycle, which has 1,500 points here.
+- **The unit by its designation.** `rod_pump_design_checks` takes `unit_rating` as the API
+  designation of the unit, as `"C-228D-213-86"`, or as its three ratings, each with its
+  unit. `service_factor` and `derating` are numbers without a unit.
+- **A measured card is the one large argument.** `rod_pump_diagnose` takes a rod string
+  and a surface card of 8 to 2,000 points, and gives the pump card. A column of the card
+  is best one object with its values and their unit, as
+  `{"value": [0.0, 0.31, …], "unit": "m"}`: with a unit for each point, a card of
+  1,700 points holds more than the 10,000 values of a call. The cards of a simulation
+  come back at 100 points at most, and so this tool is for a card that was measured.
+- **A pumping unit by itself.** `pumping_unit_kinematics` takes the geometry, the six
+  dimensions and the speed of a unit. It gives the stroke, and on request the position of
+  the polished rod, its velocity and the torque factor over one turn of the crank.
+
 ## An answer without a result, and an error
 
 A calculation that ran and has no result says so in `status`. At 250 K the default
@@ -499,9 +829,12 @@ that asks for a report; its traceback goes to the log of the server.
 ## The rules that every tool follows
 
 - **A calculation and nothing else.** A tool reads its arguments and returns its answer.
-  It reads no file, writes none, fetches nothing from a network and keeps nothing
-  between two calls: the same arguments give the same answer. Every tool says so to the
-  assistant, in the annotations of the protocol (read-only, closed world).
+  It reads no file, writes none, fetches nothing from a network and keeps nothing between
+  two calls: the same arguments give the same answer. Every tool says so to the
+  assistant, in the annotations of the protocol (read-only, closed world). One answer is
+  known to vary, in a last digit: with NumPy 1.26, a second call of `rod_pump_diagnose`
+  with the method `fourier` can differ in the last digit of a number, because that NumPy
+  rounds a product of complex numbers by where it lies in memory.
 - **No arithmetic with units for the model.** A quantity comes with its unit, and the
   answer has the unit of every value.
 - **The method and the version in every answer.** `methods` names the published method
@@ -509,13 +842,19 @@ that asks for a report; its traceback goes to the log of the server.
   that computed.
 - **Warnings are part of the answer.** What the library says about a result, such as a
   pressure outside the data of a correlation, is in the list `warnings`.
-- **Small.** An answer has what an engineer would quote of a result, and a profile or a
-  curve only on request, with 100 points at most. A warning that a traverse repeats at
-  each of its steps, or a search at each of its rates, comes once. A test holds the text
-  of the answers below 25,000 bytes, where one client cuts the result of a tool at
-  25,000 tokens.
+- **Small.** An answer has what an engineer would quote of a result, and a profile, a
+  curve, a card or the torque of a cycle only on request, with 100 points at most. A
+  warning that a traverse repeats at each of its steps, or a search at each of its rates,
+  comes once. A test holds the text of the answers below 25,000 bytes, where one client
+  cuts the result of a tool at 25,000 tokens.
 - **Bounded.** One call is one calculation of one well. Its arguments hold 10,000 values
-  at most, and the pipe of its well 50 sections.
+  at most, the pipe of its well 50 sections, and so does the rod string of its pump. A
+  measured card has 2,000 points at most. A simulation runs 100 cycles at most: its
+  options ask for no more, and a pumping speed from 400 strokes/min, at which a
+  simulation runs more by itself, is refused unless the options give the cycles. The rod
+  string of a simulation or of a diagnosis is one that a stress wave travels within a
+  cycle of the pump, which at 8 strokes/min is a string of 38 km at most: the grid of the
+  calculation then has no more cells than the cycle has points.
 - **Stable.** The names of the tools, their arguments, the keys of an answer and the
   statuses are part of the public API, and change as it does
   ([Stability of the API](scope.md#stability-of-the-api)). The words of a description
@@ -524,19 +863,33 @@ that asks for a report; its traceback goes to the log of the server.
 ## What the server does not do
 
 - **Not every calculation.** This release has the fluid at one state, the pressure
-  traverse, the temperatures, the inflow, the operating point of a flowing well and the
-  list of the methods. The simulation of a rod pump has no tool: it is called from
-  Python.
+  traverse, the temperatures, the inflow, the operating point of a flowing well, the rod
+  pump and the list of the methods. Of the rod pump it has the operating point, the
+  simulation at an intake pressure, the checks of a design, the pump card of a measured
+  card and the motion of a pumping unit. The pump intake pressure from a fluid level in
+  the annulus, the free gas at the intake, the slippage past a plunger by itself, the
+  damping that a card gives and the loads that a gear reducer permits are functions of
+  the library without a tool: they are called from Python.
 - **Not every option.** A tool takes what a question usually gives. The rates of the
   three phases in the place of a liquid rate, a measured temperature log, the number of
   segments of a march and its tolerances are arguments of the functions of the library,
-  and of no tool.
-- **No limit on the time of a call.** A traverse of a well such as that of this page takes
-  some hundredths of a second, and an operating point about a second. With numbers far
-  from any well, such as a rate a million times too large in a correlation for pipelines,
-  a march can take what the bound of the library on its own work allows, and an operating
-  point is some sixty marches: on a laptop, the slowest traverse that was found took some
-  40 s, and the slowest operating point forty minutes. The server does not stop a
+  and of no tool. So are, for the rod pump, the inertia of the beam in the gearbox
+  torque, the other criterion of the optimum counterbalance, a grade of rods for each
+  section of the string, the harmonics that a diagnosis keeps of a card, and the
+  tolerance of the search of an operating point.
+- **No limit on the time of a call.** A traverse of a well such as that of this page
+  takes some hundredths of a second, and an operating point about a second. With numbers
+  far from any well, such as a rate a million times too large in a correlation for
+  pipelines, a march can take what the bound of the library on its own work allows, and
+  an operating point is some sixty marches: on a laptop, the slowest traverse that was
+  found took some 40 s, and the slowest operating point forty minutes. The operating
+  point of the rod pump of this page is ten simulations of its cycle, in less than a
+  second. The options of a simulation can ask for a grid of 25,000 points in a cycle and
+  for 100 cycles: one such simulation took 13 s, and the operating point of this page two
+  minutes with them, or six and a half with a rod string of 50 sections. A search that
+  ends without a balance runs 31 simulations, which is the most. The heaviest simulation
+  that the bounds of a call leave, on that grid with a rod string of 50 sections that a
+  stress wave travels in one cycle, took two minutes. The server does not stop a
   calculation that it began. When the assistant closes the server during one, the server
   ends when the calculation does; a signal ends it at once.
 - **It does not choose the numbers.** The model reads the gravity of the oil and the

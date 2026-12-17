@@ -28,10 +28,17 @@ Every tool follows the same rules:
   or a curve comes on request, with :data:`MOST_POINTS` points at most, and a warning
   that a traverse repeats at each of its steps comes once.
 - **Bounded work.** The arguments of one call hold :data:`MOST_VALUES` values at most,
-  and the pipe of a well :data:`MOST_SECTIONS` sections. The time of a call is not
-  bounded here: a traverse far from any well can take what the bound of the library on
-  its own evaluations allows (``rodlift.traverse.march``), which is tens of seconds, and
-  an operating point is some sixty traverses.
+  the pipe of a well and the rod string of a pump :data:`MOST_SECTIONS` sections, and a
+  measured card :data:`MOST_CARD_POINTS` points. A simulation of a rod pump runs
+  :data:`MOST_CYCLES` cycles at most, and its rod string, as that of a diagnosis, is one
+  that a stress wave travels within a cycle (:data:`LONGEST_TRAVEL`), which holds the
+  cells of the grid of the calculation. The time of a call is not bounded here: a
+  traverse far from any well can take what the bound of the library on its own
+  evaluations allows (``rodlift.traverse.march``), which is tens of seconds, and an
+  operating point is some sixty traverses. The heaviest simulation of a rod pump that
+  these bounds leave takes two minutes, and the operating point of a rod pump is some
+  ten simulations, and thirty-one where its search ends without a balance.
+  ``docs/scope.md`` gives the times as they were measured.
 - **The descriptions are part of the interface.** A model reads the name, the
   description and the schema of a tool as instructions: ``tests/mcp.json`` holds them,
   and they change on purpose.
@@ -41,7 +48,9 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import inspect
 import json
+import math
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -56,6 +65,11 @@ from rodlift._calculations import (
     methods,
     operating_point,
     pressure_traverse,
+    pumping_unit_kinematics,
+    rod_pump_design_checks,
+    rod_pump_diagnose,
+    rod_pump_operating_point,
+    rod_pump_simulate,
     temperature_profile,
 )
 from rodlift._catalogue import KINDS, Use, default_of
@@ -64,6 +78,8 @@ from rodlift._data import (
     documented,
     listed,
     nearest,
+    read,
+    read_number,
     read_quantity,
     refuse,
     short,
@@ -73,14 +89,28 @@ from rodlift._data import (
 )
 from rodlift._kinds import kind_of
 from rodlift._report import collect, distinct
-from rodlift.case import Case, _part_schema, _read_parts
+from rodlift.case import _CARD_POINTS, Case, SurfaceCard, _part_schema, _read_parts
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow import FlowRegime
 from rodlift.pvt import FluidProperties
+from rodlift.rodpump import (
+    ROD_GRADE_TENSILE_STRENGTH,
+    SERVICE_FACTORS,
+    AirCounterbalance,
+    CrankCounterbalance,
+    PumpingUnit,
+    RodString,
+    UnitRating,
+    diagnose,
+    parse_unit_designation,
+)
 
 __all__ = [
     "ANNOTATIONS",
     "INSTRUCTIONS",
+    "LONGEST_TRAVEL",
+    "MOST_CARD_POINTS",
+    "MOST_CYCLES",
     "MOST_POINTS",
     "MOST_SECTIONS",
     "MOST_VALUES",
@@ -103,7 +133,7 @@ reads and computes grows with their number, and a server takes whatever it is se
 """
 
 MOST_SECTIONS: Final = 50
-"""The most sections that the pipe of one call has.
+"""The most sections that the pipe of one call has, and the most that its rod string has.
 
 The work of a pressure traverse grows with the sections of its pipe, in each of which the
 march takes several steps, and an operating point is some sixty traverses. Fifty sections
@@ -111,14 +141,77 @@ are a deviated well with a station every 30 m down to 1,500 m. A survey with mor
 is joined into fewer sections, or the calculation is run from Python, where nothing is
 bounded. ``tests/test_tools_flow.py`` counts the steps of an operating point with a pipe
 of this many sections.
+
+A simulation of a rod pump follows the load at the two ends of every section of the rod
+string, at every step of time, and the checks of a design answer with a row for each
+section: the work and the answer grow with their number too. A rod string has a few
+sections, one for each diameter; fifty are more than a string that is described rod size
+by rod size, with its sinker bars. ``tests/test_tools_rodpump.py`` counts the points that
+a simulation follows with this many, and holds the answer of the checks below the size at
+which a client cuts it.
+"""
+
+MOST_CYCLES: Final = 100
+"""The most cycles that a simulation of a rod pump runs in one call.
+
+Without ``cycles`` in its options a simulation runs until its cycle repeats: for this many
+cycles at most, or for the 15 s of the well that it simulates at least, which are more
+cycles from 400 strokes/min (``rodlift.rodpump.simulate``). With ``cycles`` it runs as
+many as it is told, whatever their number. A call is refused where either would be more
+than these: with more ``cycles`` in its options, and without them at a pumping speed from
+400 strokes/min.
+
+The operating point of a rod pump is some ten simulations, and thirty-one where its search
+ends without a balance: one at the lowest intake pressure, and one for each halving of the
+interval of the search, which closes after thirty
+(``rodlift.nodal.rod_pump_operating_point``). ``tests/test_tools_rodpump.py`` counts them.
+"""
+
+_SIMULATED_AT_LEAST: Final = 15.0
+"""The time of the well, in seconds, that a simulation without ``cycles`` covers at least.
+
+As ``rodlift.rodpump.simulate`` has it, where it has no name.
+``tests/test_tools_rodpump.py`` holds the cycles that the library runs against this number,
+at the two sides of the bound.
+"""
+
+LONGEST_TRAVEL: Final = 1.0
+"""The longest that a stress wave takes to travel the rod string of one call, in cycles.
+
+A simulation and a diagnosis follow the stress waves of a rod string on a grid whose cells
+a wave crosses in one step of time. The cells are as many as the steps of time that a wave
+takes to travel the string, and the memory and the time of the calculation grow with
+them: with the length of the string and with the pumping speed. The library does not
+bound them (``rodlift.rodpump.simulate``, ``rodlift.rodpump.diagnose``): a diagnosis
+with a rod string of 10⁹ km took 1.5 GB of memory in less than a second, where it was
+stopped, and a simulation at 100,000 strokes/min twelve minutes.
+
+Where a wave travels the string in one cycle of the pump at most, the grid has no more
+cells than the cycle has points: 25,000 at most in a simulation and
+:data:`MOST_CARD_POINTS` in a diagnosis. A wave travels the rod string of *Getting
+started*, of 1,500 m at 8 strokes/min, in 0.04 of a cycle, and a string of 5,000 m at 20
+strokes/min in 0.32 of one. ``tests/test_tools_rodpump.py`` holds the cells of the grids
+against the points of a cycle.
+"""
+
+MOST_CARD_POINTS: Final = 2_000
+"""The most points that the measured card of one call has.
+
+The card is the one large argument of a tool: a model writes every number of it, and the
+two columns of a card of this many points are tens of thousands of characters. The card
+that *Getting started* diagnoses, of a simulation at 8 strokes/min, has 1,500 points. A
+longer card is given with fewer points, equally spaced in time over the cycle, or it is
+diagnosed from Python, where a card has up to 25,000.
 """
 
 MOST_POINTS: Final = 100
 """The most points of a profile or of a curve that one answer has.
 
 A model reads every number that it is given, and one client cuts the result of a tool at
-25,000 tokens. ``tests/test_tools_flow.py`` holds the longest answers with this many
-points below that size, counted in bytes: the longest that was found has 13,308.
+25,000 tokens. ``tests/test_tools_flow.py`` and ``tests/test_tools_rodpump.py`` hold the
+longest answers with this many points below that size, counted in bytes: the longest that
+was found has 15,581, the checks of a rod string of fifty sections with the torque of a
+cycle.
 """
 
 ANNOTATIONS: Final[Mapping[str, bool]] = MappingProxyType(
@@ -151,9 +244,9 @@ INSTRUCTIONS: Final = (
     'default) or {"system": "field"} for oilfield units, and the unit of a kind of '
     'quantity besides, as {"system": "field", "pressure": "bar"}.\n'
     "\n"
-    "fluid, well and inflow are the parts of one well, as a case of rodlift describes "
-    "it, and they are the same in every tool. Nothing is kept between two calls: give "
-    "them again in each one.\n"
+    "fluid, well, inflow, rod_pump and options are the parts of one well, as a case of "
+    "rodlift describes it, and they are the same in every tool. Nothing is kept between "
+    "two calls: give them again in each one.\n"
     "\n"
     "In an answer read status first. ok is a result. Any other status means that the "
     "calculation ran and has no result to quote as it stands, and message says why. "
@@ -168,9 +261,22 @@ INSTRUCTIONS: Final = (
 
 _SYSTEM: Final = "system"
 _UNITS: Final = "units"
+_A_DESIGNATION: Final = "C-228D-213-86"
+"""An API Spec 11E designation of a pumping unit, for the descriptions and the messages."""
+_LONGEST_DESIGNATION: Final = 40
+"""The most characters of a designation that is read.
+
+A designation has some fifteen. The library reads one of any length, and a long run of
+spaces takes it a time that grows with the square of the length: a text is one value of
+the arguments, whatever its length, so that the count of the values does not bound it.
+"""
+_COUNTERBALANCES: Final = (CrankCounterbalance, AirCounterbalance)
 _SYSTEMS: Final = ("si", "field")
 _TRAVERSE: Final = "rodlift.traverse.pressure_traverse"
 _OUTFLOW: Final = "rodlift.nodal.tubing_outflow"
+_ROD_PUMP_POINT: Final = "rodlift.nodal.rod_pump_operating_point"
+_ROD_LOADING: Final = "rodlift.rodpump.rod_string_loading"
+_DIAGNOSIS: Final = "rodlift.rodpump.diagnose"
 _ENDS: Final = ("inlet", "outlet")
 
 
@@ -197,8 +303,10 @@ class Tool:
     which the program has for some of the tools and not yet for the others. ``statuses``
     are those that its answer may have, ``kinds`` the kinds of quantity that the answer
     may hold, and ``inputs`` and ``result`` the schemas of these two parts of the answer.
-    ``no_result`` says whether an answer whose status is not ``"ok"`` has no result at
-    all.
+    ``no_result`` are the statuses with which an answer has no result at all. ``sized``
+    refuses arguments that are too large for the tool in its own words, before the
+    refusal of every tool for too many values: it is given the arguments as they came,
+    and whether they hold more values than one call takes.
     """
 
     name: str
@@ -212,21 +320,32 @@ class Tool:
     inputs: Callable[[], dict[str, Any]]
     result: Callable[[], dict[str, Any]]
     result_description: str
-    no_result: bool = False
+    no_result: tuple[str, ...] = ()
+    sized: Callable[[Mapping[str, Any], bool], None] | None = None
 
 
 # --------------------------------------------------------------------------- #
 # The arguments: their schemas and how they are read
 # --------------------------------------------------------------------------- #
+_BOUND_OF_A_PART: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "well": f"Its pipe has {MOST_SECTIONS} sections at most.",
+        "rod_pump": f"Its rod string has {MOST_SECTIONS} sections at most.",
+        "options": f"Its cycles are {MOST_CYCLES} at most.",
+    }
+)
+"""What a part of a case says besides of its size in one call."""
+
+
 def _part(name: str, *, required: bool = True) -> Argument:
     """The argument that is the part ``name`` of a case, by the name and the form of the case.
 
-    The well says besides how many sections its pipe has in one call.
+    A part that one call bounds says besides how large it may be.
     """
     _, parts = documented(Case.__doc__)
     said = parts.get(name, "")
-    if name == "well":
-        said = f"{said} Its pipe has {MOST_SECTIONS} sections at most.".lstrip()
+    if name in _BOUND_OF_A_PART:
+        said = f"{said} {_BOUND_OF_A_PART[name]}".lstrip()
 
     def form(builder: SchemaBuilder) -> dict[str, Any]:
         part = {k: v for k, v in _part_schema(builder, name).items() if k != "description"}
@@ -260,11 +379,22 @@ def _name(
     return Argument(name, description, lambda _: {"description": description, **form}, required)
 
 
-def _method(argument: str, kind: str, description: str, *, where: str = _TRAVERSE) -> Argument:
-    """The optional argument that names a method of ``kind``, with the default of ``where``."""
+def _method(
+    argument: str,
+    kind: str,
+    description: str,
+    *,
+    where: str = _TRAVERSE,
+    name: str | None = None,
+) -> Argument:
+    """The optional argument that names a method of ``kind``, with the default of ``where``.
+
+    ``argument`` is the argument of ``where`` that takes the method, and ``name`` that of
+    the tool where it is another.
+    """
     default = default_of(Use(where, argument))
     said = f"{description} Without it, {default}."
-    return _name(argument, said, KINDS[kind].names, default=default)
+    return _name(name or argument, said, KINDS[kind].names, default=default)
 
 
 def _points(name: str, description: str, what: str) -> Argument:
@@ -279,6 +409,97 @@ def _flag(name: str, description: str) -> Argument:
     return Argument(name, description, lambda _: dict(form), False)
 
 
+def _number(name: str, description: str) -> Argument:
+    """An optional argument that is a number without a unit."""
+    form = {"description": description, "type": "number"}
+    return Argument(name, description, lambda _: dict(form), False)
+
+
+def _object(name: str, description: str, *classes: type, required: bool = True) -> Argument:
+    """An argument that is an object of one of ``classes``, in the form of its data."""
+    return Argument(
+        name,
+        description,
+        lambda builder: {"description": description, **builder.one_of(classes)},
+        required,
+    )
+
+
+def _capped(schema: Any, most: int) -> Any:
+    """``schema`` with no list of more than ``most`` items, at any depth."""
+    if isinstance(schema, Mapping):
+        return {
+            key: min(value, most) if key == "maxItems" else _capped(value, most)
+            for key, value in schema.items()
+        }
+    if isinstance(schema, list):
+        return [_capped(item, most) for item in schema]
+    return schema
+
+
+def _card(name: str, description: str) -> Argument:
+    """The argument that is a measured card, with the points that one call takes."""
+
+    def form(builder: SchemaBuilder) -> dict[str, Any]:
+        reference = builder.one_of((SurfaceCard,))
+        defined = reference["$ref"].rpartition("/")[2]
+        # The class takes the longest card of a simulation, and one call fewer points.
+        builder.definitions[defined] = _capped(builder.definitions[defined], MOST_CARD_POINTS)
+        return {"description": description, **reference}
+
+    return Argument(name, description, form)
+
+
+def _bounded_rods(rods: RodString, path: str) -> RodString:
+    """``rods``, or the refusal of a rod string of more sections than one call takes."""
+    sections = len(rods.sections)
+    if sections > MOST_SECTIONS:
+        raise refuse(
+            path,
+            f"has {sections} sections, and the rod string of one call has {MOST_SECTIONS} at "
+            "most: join the sections of one diameter that follow each other, or run the "
+            "calculation from Python, where nothing is bounded",
+        )
+    return rods
+
+
+def _bounded_travel(rods: RodString, period: float, path: str, whose: str) -> None:
+    """Refuse the rod string that a stress wave does not travel in one cycle of ``period``.
+
+    ``whose`` says whose cycle it is, for the message: the pump, or the card.
+    """
+    if rods.length <= LONGEST_TRAVEL * rods.sound_speed * period:
+        return
+    travel = rods.length / rods.sound_speed if rods.sound_speed > 0.0 else math.inf
+    raise refuse(
+        path,
+        f"a stress wave takes {travel:.4g} s to travel this rod string ({rods.length:.4g} m), "
+        f"which is more than the cycle of {whose} ({period:.4g} s at {60.0 / period:.4g} "
+        "strokes/min), and the rod string of one call is one that a wave travels within a "
+        "cycle: check the lengths of its sections and the pumping speed, with their units, "
+        "or run the calculation from Python, where nothing is bounded",
+    )
+
+
+def _bounded_speed(period: float) -> None:
+    """Refuse the speed at which a simulation runs more than its cycles of one call.
+
+    Without ``cycles`` in its options, a simulation runs for the time of
+    :data:`_SIMULATED_AT_LEAST` at least, in whole cycles, and one more.
+    """
+    alone = _SIMULATED_AT_LEAST / period + 1.0
+    if alone < MOST_CYCLES + 1:
+        return
+    cycles = f"{math.floor(alone)}" if alone < 1e9 else f"{alone:.3g}"
+    raise refuse(
+        "rod_pump.motion.strokes_per_minute",
+        f"at {60.0 / period:.4g} strokes/min a simulation runs {cycles} cycles, for the "
+        f"{_SIMULATED_AT_LEAST:g} s of the well that it simulates at least, and the "
+        f"simulation of one call runs {MOST_CYCLES} cycles at most: check the pumping speed "
+        "and its unit, or give the cycles of the simulation in options.cycles",
+    )
+
+
 def _case(given: Mapping[str, Any], *parts: str) -> Case:
     """The case that has the parts ``parts`` of the arguments, every quantity with its unit."""
     data = {name: given[name] for name in parts if name in given}
@@ -291,12 +512,38 @@ def _case(given: Mapping[str, Any], *parts: str) -> Case:
             "join the stations of a survey into fewer sections, or run the calculation "
             "from Python, where nothing is bounded",
         )
+    cycles = None if case.options is None else case.options.cycles
+    if cycles is not None and cycles > MOST_CYCLES:
+        raise refuse(
+            "options.cycles",
+            f"is {cycles}, and the simulation of one call runs {MOST_CYCLES} cycles at most: "
+            "leave cycles out, and the simulation runs until its cycle repeats, or run it "
+            "from Python, where nothing is bounded",
+        )
+    if case.rod_pump is not None:
+        rods, period = case.rod_pump.rods, case.rod_pump.motion.period
+        _bounded_rods(rods, "rod_pump.rods")
+        _bounded_travel(rods, period, "rod_pump.rods", "the pump")
+        if cycles is None:
+            _bounded_speed(period)
     return case
 
 
 def _one_quantity(given: Mapping[str, Any], name: str, kind: str) -> float | None:
     """The number in SI of the quantity ``name`` of the arguments; ``None`` without it."""
     return read_quantity(given[name], kind, name) if name in given else None
+
+
+def _one_number(given: Mapping[str, Any], name: str) -> float | None:
+    """The number ``name`` of the arguments, which has no unit; ``None`` without it."""
+    return read_number(given[name], name) if name in given else None
+
+
+def _one_object(given: Mapping[str, Any], name: str, *classes: type) -> Any:
+    """The object of one of ``classes`` that is the argument ``name``; ``None`` without it."""
+    if name not in given:
+        return None
+    return read(classes, given[name], name, units_required=True)
 
 
 def _how_many(given: Mapping[str, Any], name: str) -> int | None:
@@ -404,7 +651,10 @@ def _given(tool: Tool, arguments: object) -> Mapping[str, Any]:
             f"got {shown(arguments)}"
         )
         raise InvalidInputError(msg)
-    if _count(arguments) > MOST_VALUES:
+    too_many = _count(arguments) > MOST_VALUES
+    if tool.sized is not None:
+        tool.sized(arguments, too_many)
+    if too_many:
         msg = (
             f"the arguments of {tool.name} hold more than {MOST_VALUES} values, which is "
             "the most that one call takes: every number, text, list and object counts"
@@ -582,7 +832,7 @@ def output_schema(tool: Tool) -> dict[str, Any]:
     neither NaN nor infinity.
     """
     result = tool.result()
-    if tool.no_result:  # with another status than ok
+    if tool.no_result:  # with one of these statuses
         result = {"anyOf": [result, {"type": "null"}]}
     properties = {
         "rodlift": {"description": "The version of rodlift that computed the answer.", **_TEXT},
@@ -703,6 +953,163 @@ def _inflow(given: Mapping[str, Any]) -> Answer:
 def _operating_point(given: Mapping[str, Any]) -> Answer:
     case = _case(given, "fluid", "well", "inflow")
     return operating_point(case, method=given.get("method"), curves=_whether(given, "curves"))
+
+
+_PUMPED: Final = ("fluid", "well", "rod_pump", "options")
+"""The parts of a case that a simulation of a rod pump takes."""
+
+
+def _at_an_intake_pressure(given: Mapping[str, Any]) -> dict[str, Any]:
+    """The quantities of a simulation at an intake pressure, by the names of its arguments."""
+    return {
+        "intake_pressure": read_quantity(given["intake_pressure"], "pressure", "intake_pressure"),
+        "damping_viscosity": read_quantity(
+            given["damping_viscosity"], "viscosity", "damping_viscosity"
+        ),
+        "discharge_pressure": _one_quantity(given, "discharge_pressure", "pressure"),
+    }
+
+
+def _rod_pump_operating_point(given: Mapping[str, Any]) -> Answer:
+    case = _case(given, *_PUMPED, "inflow")
+    return rod_pump_operating_point(
+        case,
+        damping_viscosity=read_quantity(
+            given["damping_viscosity"], "viscosity", "damping_viscosity"
+        ),
+        pressure_below_pump=_one_quantity(given, "pressure_below_pump", "pressure_difference"),
+        minimum_intake_pressure=_one_quantity(given, "minimum_intake_pressure", "pressure"),
+        plunger_clearance=_one_quantity(given, "plunger_clearance", "length"),
+        plunger_length=_one_quantity(given, "plunger_length", "length"),
+        slippage_method=given.get("slippage_method"),
+        slippage_viscosity=_one_quantity(given, "slippage_viscosity", "viscosity"),
+        card_points=_how_many(given, "card_points"),
+    )
+
+
+def _rod_pump_simulate(given: Mapping[str, Any]) -> Answer:
+    case = _case(given, *_PUMPED)
+    return rod_pump_simulate(
+        case, **_at_an_intake_pressure(given), card_points=_how_many(given, "card_points")
+    )
+
+
+def _unit_rating(given: Mapping[str, Any]) -> UnitRating | None:
+    """The ratings of a unit that the arguments give: by its designation, or one by one."""
+    if "unit_rating" not in given:
+        return None
+    value = given["unit_rating"]
+    if isinstance(value, str):
+        if len(value) > _LONGEST_DESIGNATION:
+            raise refuse(
+                "unit_rating",
+                f"has {len(value)} characters, and the designation of a pumping unit, as "
+                f"{_A_DESIGNATION!r}, has {_LONGEST_DESIGNATION} at most",
+            )
+        try:
+            return parse_unit_designation(value)
+        except InvalidInputError as error:
+            raise refuse("unit_rating", str(error)) from None
+    if not isinstance(value, Mapping):
+        raise refuse(
+            "unit_rating",
+            f"must be the API designation of the unit as text, as {_A_DESIGNATION!r}, or an "
+            f"object with its ratings, got {shown(value)}",
+        )
+    rating: UnitRating = read((UnitRating,), value, "unit_rating", units_required=True)
+    return rating
+
+
+def _rod_pump_design_checks(given: Mapping[str, Any]) -> Answer:
+    case = _case(given, *_PUMPED)
+    return rod_pump_design_checks(
+        case,
+        **_at_an_intake_pressure(given),
+        unit_rating=_unit_rating(given),
+        counterbalance=_one_object(given, "counterbalance", *_COUNTERBALANCES),
+        counterbalance_phase=_one_quantity(given, "counterbalance_phase", "angle"),
+        structural_unbalance=_one_quantity(given, "structural_unbalance", "force"),
+        tensile_strength=_one_quantity(given, "tensile_strength", "stress"),
+        service_factor=_one_number(given, "service_factor"),
+        goodman_method=given.get("goodman_method"),
+        derating=_one_number(given, "derating"),
+        torque_points=_how_many(given, "torque_points"),
+    )
+
+
+def _card_fits(arguments: Mapping[str, Any], too_many: bool) -> None:
+    """Refuse a card that has not the points of one call, in either form of a column.
+
+    The reader of a case takes a column as a list, or as an object with the list under
+    ``value``, and nothing else: a card that passes here has no more points when it is
+    read. What is not a card is left for the reader to refuse. ``too_many`` says whether
+    the arguments hold more values than one call takes: a column with a unit for each
+    point holds three values for a point, and is told the form that holds one.
+    """
+    card = arguments.get("card")
+    if not isinstance(card, Mapping):
+        return
+    fewest = _CARD_POINTS[0]
+    with_a_unit_each: list[str] = []
+    for name in ("position", "load"):
+        column = card.get(name)
+        if isinstance(column, Mapping):
+            column = column.get("value")
+        elif isinstance(column, list | tuple):
+            with_a_unit_each.append(name)
+        if not isinstance(column, list | tuple):
+            continue
+        if len(column) > MOST_CARD_POINTS:
+            raise refuse(
+                f"card.{name}",
+                f"has {len(column)} points, and the card of one call has {MOST_CARD_POINTS} "
+                "at most: give the card with fewer points, equally spaced in time over the "
+                "cycle, or run the diagnosis from Python, where a card has more",
+            )
+        if len(column) < fewest:
+            raise refuse(
+                f"card.{name}",
+                f"has {len(column)} points, and a card has {fewest} at least: one whole "
+                "cycle, at points equally spaced in time",
+            )
+    if not (too_many and with_a_unit_each):
+        return
+    # With those columns as one object each, which holds a value for a point: would the
+    # arguments fit? If not, the card is not what makes them too many.
+    rest = {name: each for name, each in card.items() if name not in with_a_unit_each}
+    as_objects = sum(len(card[name]) + 3 for name in with_a_unit_each)
+    if _count({**arguments, "card": rest}) + as_objects <= MOST_VALUES:
+        raise refuse(
+            f"card.{with_a_unit_each[0]}",
+            f"the arguments hold more than {MOST_VALUES} values, which is the most that one "
+            "call takes: give each column of the card as one object with the values and "
+            "their unit, as {'value': [0.0, 0.1], 'unit': 'm'}, and not a unit with each point",
+        )
+
+
+def _rod_pump_diagnose(given: Mapping[str, Any]) -> Answer:
+    rods = _bounded_rods(_one_object(given, "rods", RodString), "rods")
+    card: SurfaceCard = _one_object(given, "card", SurfaceCard)
+    _bounded_travel(rods, 60.0 / card.strokes_per_minute, "rods", "the card")
+    return rod_pump_diagnose(
+        rods,
+        card,
+        discharge_pressure=read_quantity(
+            given["discharge_pressure"], "pressure", "discharge_pressure"
+        ),
+        wellhead_pressure=_one_quantity(given, "wellhead_pressure", "pressure"),
+        damping_factor=_one_number(given, "damping_factor"),
+        damping_coefficient=_one_quantity(given, "damping_coefficient", "damping_coefficient"),
+        method=given.get("method"),
+        card_points=_how_many(given, "card_points"),
+    )
+
+
+def _pumping_unit_kinematics(given: Mapping[str, Any]) -> Answer:
+    return pumping_unit_kinematics(
+        _one_object(given, "pumping_unit", PumpingUnit),
+        cycle_points=_how_many(given, "cycle_points"),
+    )
 
 
 _FROM_THE_INLET: Final = "from the inlet toward the outlet"
@@ -882,6 +1289,348 @@ def _operating_point_result() -> dict[str, Any]:
     )
 
 
+def _pump_properties() -> dict[str, Any]:
+    """The schema of what an answer has of one simulated pump, by its keys."""
+    respaced = (
+        "of the pump that was simulated: for a pump that tags, the same pump with the "
+        "valve spacing that it lacks; otherwise the same number."
+    )
+    tagging = "null for a pump that tags."
+    cards = _closed(
+        {
+            "surface_position": _column(
+                "length", "The position of the polished rod above the bottom of its stroke."
+            ),
+            "surface_load": _column("force", "The load on the polished rod."),
+            "pump_position": _column("length", "The position of the plunger."),
+            "pump_load": _column(
+                "force", "The load on the bottom rod: tension positive, with the buoyancy."
+            ),
+        }
+    )
+    return {
+        "peak_polished_rod_load": _one("force", "The largest load on the polished rod."),
+        "minimum_polished_rod_load": _one("force", "The smallest load on the polished rod."),
+        "stroke_length": _one("length", "The stroke of the polished rod."),
+        "strokes_per_minute": _one("pumping_speed", "The pumping speed."),
+        "pump_stroke": _one(
+            "length", f"The stroke of the plunger in the pump barrel (gross stroke). {tagging}"
+        ),
+        "effective_pump_stroke": _one(
+            "length",
+            "The part of the stroke of the plunger that takes in fluid (net stroke): its "
+            "travel with the standing valve open. The rest expands the fluid left between "
+            f"the valves. {tagging}",
+        ),
+        "pump_displacement": _one(
+            "liquid_rate",
+            "The volume that the stroke of the plunger sweeps in a unit of time, at the "
+            f"conditions of the pump. {tagging}",
+        ),
+        "liquid_rate": _one(
+            "liquid_rate",
+            f"The stock-tank liquid rate that the pump delivers: 0 with not_pumping. {tagging}",
+        ),
+        "discharge_pressure": _one(
+            "pressure",
+            "The absolute pressure above the pump that was used: the one given, or that of "
+            "the traverse down the tubing.",
+        ),
+        "min_valve_spacing": _one(
+            "length",
+            "The smallest distance between the travelling and the standing valve in the "
+            "cycle. Negative for a pump that tags, by the valve spacing that it lacks.",
+        ),
+        "respaced_pump_stroke": _one("length", f"pump_stroke {respaced}"),
+        "respaced_effective_pump_stroke": _one("length", f"effective_pump_stroke {respaced}"),
+        "respaced_liquid_rate": _one("liquid_rate", f"liquid_rate {respaced}"),
+        "points_per_cycle": _said("How many points each card of the simulation has.", _WHOLE),
+        "cards": _said(
+            "The surface card and the pump card: points of the cycle evenly by their order, "
+            "which is their order in time, the first just after the bottom of the stroke "
+            "of the polished rod. Only with card_points.",
+            cards,
+        ),
+    }
+
+
+_PUMP_STATUSES: Final = ("ok", "pump_tagging", "not_pumping")
+"""The statuses of one simulation of a rod pump."""
+
+
+def _rod_pump_result() -> dict[str, Any]:
+    return _closed(_pump_properties(), optional=("cards",))
+
+
+def _rod_pump_point_result() -> dict[str, Any]:
+    without = "null with not_converged."
+    pump = _closed(
+        {
+            "status": _said(
+                "The status of that simulation by itself.", {"enum": list(_PUMP_STATUSES)}
+            ),
+            **_pump_properties(),
+        },
+        optional=("cards",),
+    )
+    return _closed(
+        {
+            "relationship": _RELATIONSHIP,
+            "rate": _one(
+                "liquid_rate",
+                "The stock-tank liquid rate of the well: what the reservoir supplies at "
+                f"intake_pressure. {without}",
+            ),
+            "intake_pressure": _one(
+                "pressure", f"The pump intake pressure of the point, absolute. {without}"
+            ),
+            "bottomhole_pressure": _one(
+                "pressure",
+                "The flowing bottomhole pressure, absolute: intake_pressure plus "
+                f"pressure_below_pump. {without}",
+            ),
+            "slippage": _one(
+                "liquid_rate",
+                "The liquid that slips past the plunger, at the conditions of the pump: 0 "
+                "without the fit of the plunger.",
+            ),
+            "last_intake_pressure": _one(
+                "pressure",
+                "The intake pressure at which the search ended: intake_pressure, or with "
+                "not_converged the pressure at which the delivery of the pump jumps past "
+                "the supply of the reservoir.",
+            ),
+            "pump": _said("The simulation of the pump at last_intake_pressure.", pump),
+        }
+    )
+
+
+_YES_OR_NO: Final = {"type": "boolean"}
+
+
+def _checks_result() -> dict[str, Any]:
+    rod_string = _closed(
+        {
+            "tensile_strength": _one(
+                "stress", "The minimum tensile strength of the rods that was used."
+            ),
+            "service_factor": _said("The service factor that was used.", _NUMBER),
+            "derating": _said("The factor on the allowable stress that was used.", _NUMBER),
+            "top_depth": _column("length", "The depth of the top of each section."),
+            "max_stress": _column(
+                "stress",
+                "The maximum stress at the most heavily loaded point of each section, "
+                "which is usually its top.",
+            ),
+            "min_stress": _column("stress", "The minimum stress at that point."),
+            "allowable_stress": _column(
+                "stress",
+                "The allowable stress at that point, by the modified Goodman diagram: the "
+                "limit of max_stress.",
+            ),
+            "loading_percent": _column(
+                None, "max_stress as a percent of allowable_stress: 100 or less passes."
+            ),
+            "actual_service_factor": _column(
+                None, "The service factor at which each section would be fully loaded."
+            ),
+            "in_compression": _said(
+                "Whether the effective load of each section becomes negative somewhere in "
+                "it: a tendency to buckle, which the Goodman diagram does not judge.",
+                {"type": "array", "items": _YES_OR_NO},
+            ),
+            "ok": _said(
+                "Whether every section is within its allowable stress and none is in compression.",
+                _YES_OR_NO,
+            ),
+        }
+    )
+    cycle = _closed(
+        {
+            "crank_angle": _column(
+                "angle",
+                "The crank angle of each point, from the bottom of the stroke in the "
+                "direction of rotation.",
+            ),
+            "rod": _column(
+                "torque",
+                "The torque of the polished-rod load, less the structural unbalance of the unit.",
+            ),
+            "counterbalance": _column(
+                "torque", "The torque of the counterbalance, which opposes it."
+            ),
+            "net": _column("torque", "The net torque of the gear reducer: their sum."),
+        }
+    )
+    torque = _closed(
+        {
+            "counterbalance": _said(
+                "given, or optimum for the crank counterweights whose moment makes the "
+                "two peaks of the net torque equal.",
+                {"enum": ["optimum", "given"]},
+            ),
+            "max_moment": _one(
+                "torque",
+                "The maximum moment of the crank counterweights about the crankshaft: that "
+                "of the optimum, or the one given. null for an air counterbalance.",
+            ),
+            "peak": _one("torque", "The largest net torque of the gear reducer in the cycle."),
+            "minimum": _one(
+                "torque",
+                "The smallest net torque in the cycle: negative where the load drives the "
+                "gear reducer.",
+            ),
+            "cyclic_load_factor": _said(
+                "The root mean square of the net torque over its mean. null where the mean "
+                "is not positive.",
+                _NUMBER,
+            ),
+            "cycle": _said(
+                "The torques at points of the cycle, evenly by their order, which is their "
+                "order in time. Only with torque_points.",
+                cycle,
+            ),
+        },
+        optional=("cycle",),
+    )
+    pumping_unit = _closed(
+        {
+            "torque_rating": _one("torque", "The peak torque rating of the gear reducer."),
+            "structure_capacity": _one(
+                "force", "The largest polished-rod load that the structure is rated for."
+            ),
+            "max_stroke": _one("length", "The longest stroke of the unit, by its rating."),
+            "torque_loading_percent": _said(
+                "The largest net torque of the cycle, whatever its sign, as a percent of "
+                "torque_rating. null where the answer has no torque.",
+                _NUMBER,
+            ),
+            "structure_loading_percent": _said(
+                "peak_polished_rod_load as a percent of structure_capacity.", _NUMBER
+            ),
+            "stroke_loading_percent": _said(
+                "The stroke of the polished rod as a percent of max_stroke. Up to 105 "
+                "passes: the stroke of a designation is nominal.",
+                _NUMBER,
+            ),
+            "critical_speed": _one(
+                "pumping_speed",
+                "The pumping speed above which the rods no longer follow the horsehead on "
+                "the downstroke, for this stroke. null where the geometry of the unit is "
+                "not known.",
+            ),
+            "rating_speed": _one(
+                "pumping_speed", "The nominal speed of the rating of the gear reducer."
+            ),
+            "speed_loading_percent": _said(
+                "The pumping speed as a percent of the lower of the two speeds.", _NUMBER
+            ),
+            "ok": _said(
+                "Whether no loading that has a value is above 100, and the stroke not above 105.",
+                _YES_OR_NO,
+            ),
+        }
+    )
+    return _closed(
+        {
+            "peak_polished_rod_load": _one("force", "The largest load on the polished rod."),
+            "minimum_polished_rod_load": _one("force", "The smallest load on the polished rod."),
+            "stroke_length": _one("length", "The stroke of the polished rod."),
+            "strokes_per_minute": _one("pumping_speed", "The pumping speed."),
+            "rod_string": _said(
+                "The rod string on the modified Goodman diagram: one entry for each "
+                "section, from the top one down.",
+                rod_string,
+            ),
+            "torque": _said(
+                "The net torque of the gear reducer over the cycle. Only where "
+                "rod_pump.motion is a pumping unit, and for an air-balanced one only with "
+                "counterbalance.",
+                torque,
+            ),
+            "pumping_unit": _said(
+                "The cycle against the ratings of the unit. Only with unit_rating.",
+                pumping_unit,
+            ),
+        },
+        optional=("torque", "pumping_unit"),
+    )
+
+
+def _diagnosis_result() -> dict[str, Any]:
+    card = _closed(
+        {
+            "pump_position": _column(
+                "length", "The position of the plunger, upward from its lowest point."
+            ),
+            "pump_load": _column(
+                "force", "The load on the bottom rod: tension positive, with the buoyancy."
+            ),
+        }
+    )
+    return _closed(
+        {
+            "pump_stroke": _one(
+                "length",
+                "The travel of the plunger in the cycle, relative to the ground: the "
+                "stretch of the tubing is not taken from it.",
+            ),
+            "peak_pump_load": _one("force", "The largest load on the bottom rod in the cycle."),
+            "minimum_pump_load": _one("force", "The smallest load on the bottom rod in the cycle."),
+            "damping_coefficient": _one(
+                "damping_coefficient", "The damping coefficient that was used."
+            ),
+            "polished_rod_power": _one(
+                "power", "The mean power of the surface card: its area over the period."
+            ),
+            "pump_power": _one("power", "The mean power of the pump card."),
+            "points": _said("How many points the card has.", _WHOLE),
+            "card": _said(
+                "The pump card: points of the cycle evenly by their order, which is their "
+                "order in time, the first and the last of the card among them. Only with "
+                "card_points.",
+                card,
+            ),
+        },
+        optional=("card",),
+    )
+
+
+def _kinematics_result() -> dict[str, Any]:
+    cycle = _closed(
+        {
+            "crank_angle": _column(
+                "angle",
+                "The crank angle of each point, from the bottom of the stroke in the "
+                "direction of rotation: from 0 to one whole turn.",
+            ),
+            "api_crank_angle": _column(
+                "angle", "The same angle in the convention of API Spec 11E for the geometry."
+            ),
+            "position": _column(
+                "length", "The position of the polished rod above the bottom of its stroke."
+            ),
+            "velocity": _column("velocity", "The velocity of the polished rod, upward positive."),
+            "torque_factor": _column(
+                "length",
+                "The torque factor: the torque on the crankshaft for each unit of "
+                "polished-rod load. Positive on the upstroke.",
+            ),
+        }
+    )
+    return _closed(
+        {
+            "stroke_length": _one("length", "The stroke of the polished rod."),
+            "period": _one("time", "The time of one pumping cycle."),
+            "upstroke_angle": _one("angle", "The turn of the crank during the upstroke."),
+            "bottom_crank_angle": _one("angle", "The API crank angle at the bottom of the stroke."),
+            "top_crank_angle": _one("angle", "The API crank angle at the top of the stroke."),
+            "cycle": _said("One turn of the crank. Only with cycle_points.", cycle),
+        },
+        optional=("cycle",),
+    )
+
+
 _PLACE: Final = _closed(
     {
         "where": {"description": "The function or the class of rodlift.", **_TEXT},
@@ -963,6 +1712,67 @@ _GAUGE: Final = tuple(
 )
 """The units of a gauge pressure, whose zero is one atmosphere: a description names them."""
 
+_ABSOLUTE: Final = f"absolute, unless its unit is a gauge one ({', '.join(_GAUGE)})"
+_INTAKE_PRESSURE: Final = f"The pressure at the intake of the pump: {_ABSOLUTE}."
+_DISCHARGE_PRESSURE: Final = (
+    f"The pressure above the pump, in the tubing: {_ABSOLUTE}. Without it, that of a "
+    "pressure traverse down the tubing from the wellhead pressure."
+)
+_DAMPING_VISCOSITY: Final = (
+    "The viscosity of the fluid around the rods, for the damping of the rod string by the fluid."
+)
+_CARDS_ON_REQUEST: Final = (
+    "How many points of the cycle the answer has as the surface card and the pump card"
+)
+_THE_ROD_PUMP: Final = (
+    "rod_pump has the rod string from the surface down (rods), the tubing, the pump, and "
+    "motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions "
+    "(type PumpingUnit), or a motion without a unit (types SurfaceMotion.harmonic and "
+    "SurfaceMotion). The pump is at the depth of the rod string, in a vertical tubing: of "
+    "well the tool reads wellhead_pressure, surface_temperature and "
+    "bottomhole_temperature, which is taken at the pump, and not well.pipe. options has "
+    "the numerical choices of the simulation."
+)
+"""What the tools that simulate a rod pump say of the parts of a case that they take."""
+_GRADES: Final = ", ".join(
+    f"{grade} {strength / units.PSI:,.0f} psi"
+    for grade, strength in ROD_GRADE_TENSILE_STRENGTH.items()
+)
+"""The minimum tensile strength of each API grade of rods, as the library has them."""
+_SERVICE: Final = "; ".join(
+    f"Grade {grade}, "
+    + ", ".join(f"{factor:g} {where.replace('_', ' ')}" for where, factor in factors.items())
+    for grade, factors in SERVICE_FACTORS.items()
+)
+"""The service factors of the library, by the grade of the rods and by the environment."""
+_RATED: Final = parse_unit_designation(_A_DESIGNATION)
+_THE_DESIGNATION: Final = (
+    f"a gear reducer of {_RATED.torque_rating / units.IN_LBF:,.0f} in.lbf, a structure of "
+    f"{_RATED.structure_capacity / units.LBF:,.0f} lbf and a stroke of "
+    f"{_RATED.max_stroke / units.INCH:.0f} in"
+)
+"""What that designation says, in the units of a designation."""
+_UNIT_RATING: Final = (
+    "The ratings of the pumping unit: its API Spec 11E designation as text, as "
+    f"{_A_DESIGNATION}, of {_LONGEST_DESIGNATION} characters at most, or an object with "
+    "torque_rating, structure_capacity and max_stroke. Without it, the unit is not checked "
+    "against ratings."
+)
+_DAMPING_FACTOR: Final[float] = inspect.signature(diagnose).parameters["damping_factor"].default
+"""The damping factor of a diagnosis when none is given."""
+
+
+def _simulation_inputs() -> dict[str, Any]:
+    return _closed(
+        {
+            "intake_pressure": _ONE_QUANTITY,
+            "damping_viscosity": _ONE_QUANTITY,
+            "discharge_pressure": _ONE_QUANTITY,
+        },
+        optional=("discharge_pressure",),
+    )
+
+
 TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
     {
         tool.name: tool
@@ -1013,7 +1823,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     "The properties at the state, each with its unit. null where the status "
                     "is not ok."
                 ),
-                no_result=True,
+                no_result=("out_of_correlation_domain",),
             ),
             Tool(
                 name="pressure_traverse",
@@ -1292,6 +2102,480 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                 result_description=(
                     "The rate and the flowing bottomhole pressure of the well, and where "
                     "the search ended. With any status."
+                ),
+            ),
+            Tool(
+                name="rod_pump_operating_point",
+                title="Rate and pump intake pressure of a rod-pumped well",
+                description=(
+                    "The stock-tank liquid rate that a sucker-rod pump (a beam pump) "
+                    "produces from a well, and its pump intake pressure: the point where "
+                    "the liquid that the pump delivers equals what the reservoir supplies "
+                    "at the same pressure. The search simulates the pumping cycle at each "
+                    "trial pressure, by the wave equation of the rod string with the pump "
+                    "at its lower end, and the answer has the simulation at the point: the "
+                    "peak and the minimum polished-rod load, the stroke of the plunger "
+                    "(pump_stroke) and the part of it that takes in fluid "
+                    "(effective_pump_stroke). It needs fluid, well, inflow, rod_pump and "
+                    f"damping_viscosity. {_THE_ROD_PUMP} pressure_below_pump is the "
+                    "bottomhole pressure less the intake pressure, for a pump above the "
+                    "perforations. plunger_clearance and plunger_length, given together, "
+                    "take the slippage past the plunger from what the pump delivers. "
+                    "In the answer, status is ok at a balance of the pump and the "
+                    "reservoir. With pumped_off the pump could lift more than the "
+                    "reservoir supplies at the lowest intake pressure: the well produces "
+                    "what the reservoir delivers there, and the pump runs partly empty. "
+                    "With flowing the well flows through the pump, and rate is a lower "
+                    "bound. With pump_tagging the plunger reaches the standing valve: the "
+                    "point is that of the same pump with the valve spacing that it lacks, "
+                    "which is pump.min_valve_spacing without its sign. With not_pumping no "
+                    "fluid goes through the valves of the pump at any intake pressure, as "
+                    "in a gas-locked pump. With not_converged no balance was found, and "
+                    "rate, intake_pressure and bottomhole_pressure are null. With "
+                    "out_of_correlation_domain the fluid model has no value at a pressure "
+                    "of the pump, and result is null. For the checks of the rods and of "
+                    "the unit at the point, give its intake_pressure to the tool "
+                    "rod_pump_design_checks. A well that flows by itself is the tool "
+                    "operating_point. card_points asks for the surface card and the pump "
+                    "card."
+                ),
+                command="pump",
+                arguments=(
+                    _part("fluid"),
+                    _part("well"),
+                    _part("inflow"),
+                    _part("rod_pump"),
+                    _part("options", required=False),
+                    _quantity("damping_viscosity", "viscosity", _DAMPING_VISCOSITY),
+                    _quantity(
+                        "pressure_below_pump",
+                        "pressure_difference",
+                        "The flowing bottomhole pressure less the pump intake pressure: the "
+                        "pressure of the fluid between the pump and the perforations, "
+                        "negative for a pump below them. Without it, 0.",
+                        required=False,
+                    ),
+                    _quantity(
+                        "minimum_intake_pressure",
+                        "pressure",
+                        f"The lowest pump intake pressure that the search considers: {_ABSOLUTE}. "
+                        "Without it, one standard atmosphere.",
+                        required=False,
+                    ),
+                    _quantity(
+                        "plunger_clearance",
+                        "length",
+                        "The diametral clearance between the plunger and the barrel of the "
+                        "pump, for the slippage past the plunger. With plunger_length.",
+                        required=False,
+                    ),
+                    _quantity(
+                        "plunger_length",
+                        "length",
+                        "The length of the plunger. With plunger_clearance.",
+                        required=False,
+                    ),
+                    _method(
+                        "slippage_method",
+                        "plunger_slippage",
+                        "The method of the slippage past the plunger. Only with "
+                        "plunger_clearance and plunger_length.",
+                        where=_ROD_PUMP_POINT,
+                    ),
+                    _quantity(
+                        "slippage_viscosity",
+                        "viscosity",
+                        "The viscosity of the liquid that slips, at the pump. Without it, "
+                        "damping_viscosity. Only with plunger_clearance and plunger_length.",
+                        required=False,
+                    ),
+                    _points("card_points", _CARDS_ON_REQUEST, "cards"),
+                ),
+                run=_rod_pump_operating_point,
+                statuses=(
+                    "ok",
+                    "pumped_off",
+                    "flowing",
+                    "pump_tagging",
+                    "not_pumping",
+                    "not_converged",
+                    "out_of_correlation_domain",
+                ),
+                kinds=_ordered(
+                    "pressure",
+                    "pressure_difference",
+                    "length",
+                    "liquid_rate",
+                    "viscosity",
+                    "force",
+                    "pumping_speed",
+                ),
+                inputs=lambda: _closed(
+                    {
+                        "damping_viscosity": _ONE_QUANTITY,
+                        "pressure_below_pump": _ONE_QUANTITY,
+                        "minimum_intake_pressure": _ONE_QUANTITY,
+                        "plunger_clearance": _ONE_QUANTITY,
+                        "plunger_length": _ONE_QUANTITY,
+                        "slippage_viscosity": _ONE_QUANTITY,
+                    },
+                    optional=(
+                        "pressure_below_pump",
+                        "minimum_intake_pressure",
+                        "plunger_clearance",
+                        "plunger_length",
+                        "slippage_viscosity",
+                    ),
+                ),
+                result=_rod_pump_point_result,
+                result_description=(
+                    "The rate and the pump intake pressure of the well, and the simulation "
+                    "of the pump there. null with out_of_correlation_domain."
+                ),
+                no_result=("out_of_correlation_domain",),
+            ),
+            Tool(
+                name="rod_pump_simulate",
+                title="A rod pump at a known intake pressure: loads, strokes and rate",
+                description=(
+                    "One pumping cycle of a sucker-rod pump at a pump intake pressure that "
+                    "is known, by the wave equation of the rod string with the pump at its "
+                    "lower end: the peak and the minimum polished-rod load, the stroke of "
+                    "the plunger in the barrel (pump_stroke), the part of it that takes in "
+                    "fluid (effective_pump_stroke), the displacement of the pump and the "
+                    "stock-tank liquid rate that it delivers. Use it where the intake "
+                    "pressure is known, as from a fluid level; where it is not, the tool "
+                    "rod_pump_operating_point finds the one at which the pump balances the "
+                    "inflow of the well. It needs fluid, well, rod_pump, intake_pressure "
+                    f"and damping_viscosity. {_THE_ROD_PUMP} Without discharge_pressure, "
+                    "the pressure above the pump is that of a pressure traverse down the "
+                    "tubing from the wellhead pressure, with the correlation "
+                    "options.tubing_correlation. "
+                    "In the answer, status is ok for a normal cycle. With pump_tagging the "
+                    "plunger reaches the standing valve: pump_stroke, "
+                    "effective_pump_stroke, pump_displacement and liquid_rate are null, "
+                    "min_valve_spacing is negative by the valve spacing that the pump "
+                    "lacks, and the numbers whose names start with respaced are those of "
+                    "the same pump with that spacing. With not_pumping no fluid goes "
+                    "through the valves, and liquid_rate is 0: a warning says why. With "
+                    "out_of_correlation_domain the fluid model has no value at a pressure "
+                    "of the pump, and result is null. card_points asks for the surface "
+                    "card and the pump card."
+                ),
+                command="simulate",
+                arguments=(
+                    _part("fluid"),
+                    _part("well"),
+                    _part("rod_pump"),
+                    _part("options", required=False),
+                    _quantity("intake_pressure", "pressure", _INTAKE_PRESSURE),
+                    _quantity("damping_viscosity", "viscosity", _DAMPING_VISCOSITY),
+                    _quantity(
+                        "discharge_pressure", "pressure", _DISCHARGE_PRESSURE, required=False
+                    ),
+                    _points("card_points", _CARDS_ON_REQUEST, "cards"),
+                ),
+                run=_rod_pump_simulate,
+                statuses=(*_PUMP_STATUSES, "out_of_correlation_domain"),
+                kinds=_ordered(
+                    "pressure", "length", "liquid_rate", "viscosity", "force", "pumping_speed"
+                ),
+                inputs=_simulation_inputs,
+                result=_rod_pump_result,
+                result_description=(
+                    "The loads, the strokes and the rate of the pump in the cycle. null with "
+                    "out_of_correlation_domain."
+                ),
+                no_result=("out_of_correlation_domain",),
+            ),
+            Tool(
+                name="rod_pump_design_checks",
+                title="Rods, gearbox torque and unit ratings of a rod-pump design",
+                description=(
+                    "The checks of a sucker-rod pumping design for one simulated cycle: "
+                    "whether the rods, the gear reducer and the structure of the pumping "
+                    "unit carry it. It needs fluid, well, rod_pump, intake_pressure and "
+                    "damping_viscosity, which are those of the tool rod_pump_simulate: the "
+                    "pump is simulated in the same way at intake_pressure. For the checks "
+                    "at the operating point of a well, give the intake_pressure that "
+                    "rod_pump_operating_point returned. "
+                    "rod_string has the stresses of each section of the rod string on the "
+                    "modified Goodman diagram, from the top section down: loading_percent "
+                    "is the maximum stress as a percent of the allowable one, and "
+                    "in_compression says whether the section tends to buckle. "
+                    "tensile_strength is the minimum tensile strength of the rods, and "
+                    "service_factor lowers the allowable stress in a corrosive well. "
+                    "torque has the net torque of the gear reducer over the cycle, where "
+                    "rod_pump.motion is a pumping unit: with counterbalance, or without it "
+                    "with the crank counterweights whose moment makes the peaks of the "
+                    "upstroke and of the downstroke equal, which max_moment gives. An "
+                    "air-balanced unit has its torque with counterbalance alone. "
+                    "pumping_unit, with unit_rating, has the torque, the peak polished-rod "
+                    "load, the stroke and the pumping speed as percents of the ratings of "
+                    "the unit. unit_rating is the API Spec 11E designation of the unit as "
+                    f"text, as {_A_DESIGNATION} ({_THE_DESIGNATION}), or the three "
+                    "ratings. A loading of 100 or less passes, and a stroke up to 105, "
+                    "since the stroke of a designation is nominal; each ok says whether its "
+                    "checks pass. In the answer, status is that of the simulation: ok for "
+                    "a normal cycle. With pump_tagging or not_pumping the checks are of "
+                    "the cycle that was simulated, which is not a normal one. With "
+                    "out_of_correlation_domain the fluid model has no value at a pressure "
+                    "of the pump, and result is null. torque_points asks for the torque "
+                    "over the cycle."
+                ),
+                command="checks",
+                arguments=(
+                    _part("fluid"),
+                    _part("well"),
+                    _part("rod_pump"),
+                    _part("options", required=False),
+                    _quantity("intake_pressure", "pressure", _INTAKE_PRESSURE),
+                    _quantity("damping_viscosity", "viscosity", _DAMPING_VISCOSITY),
+                    _quantity(
+                        "discharge_pressure", "pressure", _DISCHARGE_PRESSURE, required=False
+                    ),
+                    Argument(
+                        "unit_rating",
+                        _UNIT_RATING,
+                        lambda builder: {
+                            "description": _UNIT_RATING,
+                            "anyOf": [dict(_TEXT), builder.one_of((UnitRating,))],
+                        },
+                        required=False,
+                    ),
+                    _object(
+                        "counterbalance",
+                        "The counterbalance of the unit: crank counterweights by their "
+                        "maximum moment (type CrankCounterbalance), or the air cylinder of "
+                        "an air-balanced unit (type AirCounterbalance). Without it, the "
+                        "crank counterweights whose moment makes the two peaks of the net "
+                        "torque equal.",
+                        *_COUNTERBALANCES,
+                        required=False,
+                    ),
+                    _quantity(
+                        "counterbalance_phase",
+                        "angle",
+                        "The phase angle of those crank counterweights: 0 for a "
+                        "conventional unit, positive for a Class III unit. Without it, 0. "
+                        "Not with counterbalance, which has its own.",
+                        required=False,
+                    ),
+                    _quantity(
+                        "structural_unbalance",
+                        "force",
+                        "The structural unbalance of the unit, positive downward, with the "
+                        "sign that its maker gives. Without it, 0. Not for an air-balanced "
+                        "unit.",
+                        required=False,
+                    ),
+                    _quantity(
+                        "tensile_strength",
+                        "stress",
+                        "The minimum tensile strength of the rods, one value for the "
+                        f"string. API grades: {_GRADES}. Without it, that of Grade D.",
+                        required=False,
+                    ),
+                    _number(
+                        "service_factor",
+                        "The service factor of the rods, which lowers the allowable stress "
+                        f"in a corrosive well. Generally accepted values: {_SERVICE}. "
+                        "Without it, 1.",
+                    ),
+                    _method(
+                        "method",
+                        "allowable_rod_stress",
+                        "The line of the allowable stress on the modified Goodman diagram: "
+                        "the tool methods lists them (kind allowable_rod_stress).",
+                        where=_ROD_LOADING,
+                        name="goodman_method",
+                    ),
+                    _number(
+                        "derating",
+                        "A factor on the allowable stress, above 0 and up to 1, as for "
+                        "slimhole couplings: one value for the string. Without it, 1.",
+                    ),
+                    _points(
+                        "torque_points",
+                        "How many points of the cycle the answer has as the torque over the cycle",
+                        "torque over the cycle",
+                    ),
+                ),
+                run=_rod_pump_design_checks,
+                statuses=(*_PUMP_STATUSES, "out_of_correlation_domain"),
+                kinds=_ordered(
+                    "pressure",
+                    "length",
+                    "viscosity",
+                    "force",
+                    "torque",
+                    "stress",
+                    "pumping_speed",
+                    "angle",
+                ),
+                inputs=lambda: _closed(
+                    {
+                        **_simulation_inputs()["properties"],
+                        "counterbalance_phase": _ONE_QUANTITY,
+                        "structural_unbalance": _ONE_QUANTITY,
+                        "tensile_strength": _ONE_QUANTITY,
+                        "service_factor": {"type": "number"},
+                        "derating": {"type": "number"},
+                    },
+                    optional=(
+                        "discharge_pressure",
+                        "counterbalance_phase",
+                        "structural_unbalance",
+                        "tensile_strength",
+                        "service_factor",
+                        "derating",
+                    ),
+                ),
+                result=_checks_result,
+                result_description=(
+                    "The loads of the cycle, and the checks of the rod string, of the "
+                    "gearbox torque and of the ratings of the unit. null with "
+                    "out_of_correlation_domain."
+                ),
+                no_result=("out_of_correlation_domain",),
+            ),
+            Tool(
+                name="rod_pump_diagnose",
+                title="Pump card from a measured surface card",
+                description=(
+                    "The pump card that a measured surface card (a dynamometer card) "
+                    "gives: the load on the bottom rod against the position of the "
+                    "plunger, by the wave equation of the rod string solved from the "
+                    "surface down. Use it for a card that was measured on a well; the "
+                    "tool rod_pump_simulate computes the cards of a pump that is "
+                    "described. It needs rods, card and discharge_pressure. rods is the "
+                    "rod string from the surface down, as rod_pump.rods in the other "
+                    "tools. card has position and load, those of the polished rod at "
+                    "points equally spaced in time over one whole cycle, the point after "
+                    "the last being the first, and strokes_per_minute. A column is a list "
+                    "of values each with its unit, or one object with the values and "
+                    'their unit, as {"value": [0, 0.1], "unit": "m"}. A card has from '
+                    f"{_CARD_POINTS[0]} to {MOST_CARD_POINTS:,} points. discharge_pressure "
+                    "is the pressure in "
+                    "the tubing at the pump, as rod_pump_simulate gives it. In the answer, "
+                    "pump_stroke is the travel of the plunger; peak_pump_load and "
+                    "minimum_pump_load are the largest and the smallest load on the bottom "
+                    "rod, whose difference is the fluid load on the plunger; and "
+                    "polished_rod_power and pump_power are the mean powers of the two "
+                    "cards. A card that is not one whole cycle gives a warning. "
+                    "card_points asks for the pump card."
+                ),
+                command="diagnose",
+                arguments=(
+                    _object(
+                        "rods",
+                        "The rod string of the well, from the surface down to the pump. It "
+                        f"has {MOST_SECTIONS} sections at most.",
+                        RodString,
+                    ),
+                    _card(
+                        "card",
+                        "The measured surface card: the position and the load of the "
+                        "polished rod at points equally spaced in time over one cycle, and "
+                        f"the pumping speed. It has {MOST_CARD_POINTS:,} points at most.",
+                    ),
+                    _quantity(
+                        "discharge_pressure",
+                        "pressure",
+                        f"The pressure in the tubing at the pump: {_ABSOLUTE}.",
+                    ),
+                    _quantity(
+                        "wellhead_pressure",
+                        "pressure",
+                        f"The tubing-head pressure: {_ABSOLUTE}. Without it, one standard "
+                        "atmosphere.",
+                        required=False,
+                    ),
+                    _number(
+                        "damping_factor",
+                        "Gibbs' dimensionless damping factor of the rod string. Without "
+                        f"it, {_DAMPING_FACTOR:g}. Not with damping_coefficient.",
+                    ),
+                    _quantity(
+                        "damping_coefficient",
+                        "damping_coefficient",
+                        "The damping coefficient of the rod string, in place of damping_factor.",
+                        required=False,
+                    ),
+                    _method(
+                        "method",
+                        "pump_card",
+                        "How the wave equation is solved: by finite differences, or by a "
+                        "Fourier series.",
+                        where=_DIAGNOSIS,
+                    ),
+                    _points(
+                        "card_points",
+                        "How many points of the cycle the answer has as the pump card",
+                        "card",
+                    ),
+                ),
+                run=_rod_pump_diagnose,
+                statuses=("ok",),
+                kinds=_ordered("pressure", "length", "force", "damping_coefficient", "power"),
+                inputs=lambda: _closed(
+                    {
+                        "discharge_pressure": _ONE_QUANTITY,
+                        "wellhead_pressure": _ONE_QUANTITY,
+                        "damping_factor": {"type": "number"},
+                        "damping_coefficient": _ONE_QUANTITY,
+                    },
+                    optional=("wellhead_pressure", "damping_factor", "damping_coefficient"),
+                ),
+                result=_diagnosis_result,
+                result_description=(
+                    "The travel of the plunger, the loads on the bottom rod and the powers "
+                    "of the two cards."
+                ),
+                sized=_card_fits,
+            ),
+            Tool(
+                name="pumping_unit_kinematics",
+                title="Stroke, position, velocity and torque factor of a pumping unit",
+                description=(
+                    "The motion that a beam pumping unit gives the polished rod, from its "
+                    "geometry and its API Spec 11E dimensions (a, c, p, r, k and i) at a "
+                    "constant crank speed: the length of the stroke, the time of one "
+                    "cycle, the turn of the crank during the upstroke, and the API crank "
+                    "angles at the bottom and at the top of the stroke. It needs "
+                    "pumping_unit, whose geometry is class_i for a conventional unit, "
+                    "class_iii for a front-mounted unit with crank counterweights, or "
+                    "air_balanced. cycle_points asks for one "
+                    "turn of the crank: the position of the polished rod above the bottom "
+                    "of its stroke, its velocity and the torque factor, which is the "
+                    "torque on the crankshaft for each unit of polished-rod load, at crank "
+                    "angles equally spaced from the bottom of the stroke and back to it, "
+                    "with the same angles in the convention of API Spec 11E. Use it for "
+                    "the stroke that the dimensions of a unit give, and to compare a unit "
+                    "with the table of its maker."
+                ),
+                command="unit",
+                arguments=(
+                    _object(
+                        "pumping_unit",
+                        "The pumping unit: its geometry, its API Spec 11E dimensions and "
+                        "its pumping speed.",
+                        PumpingUnit,
+                    ),
+                    _points(
+                        "cycle_points",
+                        "How many crank angles the answer has as one turn of the crank",
+                        "cycle",
+                    ),
+                ),
+                run=_pumping_unit_kinematics,
+                statuses=("ok",),
+                kinds=_ordered("length", "time", "angle", "velocity"),
+                inputs=lambda: _closed({}),
+                result=_kinematics_result,
+                result_description=(
+                    "The stroke of the unit, the time of its cycle and the crank angles of "
+                    "its stroke."
                 ),
             ),
             Tool(

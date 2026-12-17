@@ -96,6 +96,29 @@ All notable changes to this project are documented here. The format follows
   at most. A warning that a traverse repeats at each of its steps, or a search at each
   of its rates, is in the answer once. *rodlift from an AI assistant* shows a well in a
   call, and *Scope and limitations* says what the tools leave out.
+- **Tools for the rod pump in the server for AI assistants** (#186). `rodlift-mcp` has
+  five more tools. `rod_pump_operating_point` gives the rate that a rod pump produces
+  from a well and its pump intake pressure, where the delivery of the pump meets the
+  inflow of the reservoir, with the pumping cycle at that point: the polished-rod loads,
+  the stroke of the plunger and the part of it that takes in fluid. `rod_pump_simulate`
+  gives the cycle at an intake pressure that is known. `rod_pump_design_checks` says
+  whether the rods, the gear reducer and the structure of the pumping unit carry a
+  simulated cycle: the stresses of each section of the rod string on the modified
+  Goodman diagram, the gearbox torque with a counterbalance that is given or with the
+  one that makes its two peaks equal, and the unit against the ratings of its API
+  Spec 11E designation. `rod_pump_diagnose` gives the pump card of a measured surface
+  card. `pumping_unit_kinematics` gives the stroke of a pumping unit from its
+  dimensions, and its position, its velocity and its torque factor over one turn of the
+  crank. The pump is one more part of the well of a call, `rod_pump`, as a case
+  describes it, with `options` for the numerical choices of its simulation. A pump that
+  is pumped off, one that tags, one that pumps nothing and a well that flows through its
+  pump are answers whose `status` says so. The cards and the torque over the cycle come
+  on request, at 100 points at most. The rod string of one call has 50 sections at most
+  and a measured card 2,000 points. A simulation runs 100 cycles at most, and a rod
+  string is one that a stress wave travels within a cycle of the pump: a pumping speed or
+  a length far from any well is refused, where the library by itself bounds neither the
+  time nor the memory of the calculation. *rodlift from an AI assistant* shows a
+  rod-pumped well in a call, and *Scope and limitations* says what the tools leave out.
 
 ### Changed
 

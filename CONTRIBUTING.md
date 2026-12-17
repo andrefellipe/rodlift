@@ -518,7 +518,12 @@ tests that each tool has: the direct call to the last digit, a case that does no
 succeed, the refusals with their messages, and valid arguments in `VALID` of
 `tests/test_tools.py`, from which the tests that compare the schema with the tool start.
 The arguments that several test files use, such as the well of *Getting started* as a
-model writes it, are in `tests/tool_arguments.py`.
+model writes it, are in `tests/tool_arguments.py`. Where the work or the memory of a
+calculation grows with a number that a call gives, the tool bounds what a call asks for
+and refuses a call beyond it, in words that say what to change, and a test counts the
+work that the bound leaves: the sections of a pipe, the cycles of a simulation, the cells
+of the grid of a rod string (`MOST_SECTIONS`, `MOST_CYCLES` and `LONGEST_TRAVEL` of
+`rodlift._tools`).
 
 The warning comes from a helper of `rodlift._deprecate`, never from a `warnings.warn` of
 your own (a test fails on one). Each helper takes the release that deprecates the old form

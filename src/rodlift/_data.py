@@ -57,6 +57,7 @@ __all__ = [
     "listed",
     "nearest",
     "read",
+    "read_number",
     "read_quantity",
     "refuse",
     "require_class",
@@ -962,6 +963,15 @@ def read_quantity(value: object, kind: str, path: str) -> float:
     """
     formats = dataclasses.replace(_formats(), units_required=True)
     return float(_read_number(formats, _Number(kind), value, path))
+
+
+def read_number(value: object, path: str) -> float:
+    """The number at ``path`` that has no unit, as a factor: a finite number, and nothing else.
+
+    For a number that is not a field of a class, as a service factor among the arguments
+    of a tool. It is read as :func:`read` reads the number of a field that has no kind.
+    """
+    return float(_read_number(_formats(), _Number(None), value, path))
 
 
 # --------------------------------------------------------------------------- #

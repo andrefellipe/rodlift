@@ -58,7 +58,14 @@ from rodlift.case import FORMAT_VERSION, Case
 from rodlift.exceptions import InvalidInputError
 from rodlift.pvt import BlackOil
 from tool_arguments import FLUID as FLOWING
-from tool_arguments import RATE, SHALLOW, SHALLOW_INFLOW, VALID_FLOW, WELL
+from tool_arguments import (
+    RATE,
+    SHALLOW,
+    SHALLOW_INFLOW,
+    VALID_FLOW,
+    VALID_ROD_PUMP,
+    WELL,
+)
 
 Result = TypeVar("Result")
 
@@ -122,6 +129,7 @@ CALLS: Final[tuple[tuple[str, dict[str, Any] | None], ...]] = (
     ("methods", {"kind": "pressure_gradient", "method": "beggs_brill", "units": {"angle": "deg"}}),
     # The tools of flow, each with and without what it gives on request.
     *((name, arguments) for name, each in VALID_FLOW.items() for arguments in each),
+    *((name, arguments) for name, each in VALID_ROD_PUMP.items() for arguments in each),
     ("pressure_traverse", OUT_OF_PRESSURE),
 )
 

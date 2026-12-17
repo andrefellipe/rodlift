@@ -65,6 +65,11 @@ Ctrl-C o interrompe.
 | `temperature_profile` | A temperatura do fluido ao longo de um poço ou de uma linha de produção, e a do meio em volta |
 | `inflow` | A vazão que um reservatório entrega a uma pressão de fluxo no fundo do poço, a pressão para uma vazão e a vazão máxima, para cada curva de desempenho do influxo; a curva quando pedida |
 | `operating_point` | A vazão e a pressão de fluxo no fundo de um poço surgente, onde o influxo do reservatório encontra a pressão requerida pela coluna de produção; as duas curvas quando pedidas |
+| `rod_pump_operating_point` | A vazão que um bombeio mecânico produz de um poço e a sua pressão de sucção, onde a vazão entregue pela bomba encontra o influxo do reservatório, com as cargas e os cursos do ciclo nesse ponto; a carta de superfície e a carta de fundo quando pedidas |
+| `rod_pump_simulate` | Um ciclo de um bombeio mecânico com uma pressão de sucção conhecida: as cargas na haste polida, o curso do pistão e a vazão que a bomba entrega; as duas cartas quando pedidas |
+| `rod_pump_design_checks` | Se as hastes, o redutor e a estrutura da unidade de bombeio suportam um ciclo simulado: as tensões das hastes no diagrama de Goodman modificado, o torque no redutor, e a unidade diante das capacidades nominais da sua designação API; o torque ao longo do ciclo quando pedido |
+| `rod_pump_diagnose` | A carta de fundo que uma carta de superfície medida dá, com o curso do pistão e as cargas na base da coluna de hastes |
+| `pumping_unit_kinematics` | O curso que as dimensões de uma unidade de bombeio dão; a posição, a velocidade e o fator de torque ao longo de uma volta da manivela quando pedidos |
 | `methods` | Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade, com as suas fontes |
 
 A [referência das ferramentas](api/mcp.md) (em inglês) lista cada uma com a descrição que
@@ -387,6 +392,334 @@ por um perfil de pressão.
   `last_pressure` e `last_distance` dizem onde ele parou. Para o poço de *Primeiros
   passos* anos depois, `operating_point` tem o status `no_flow` e uma vazão de 0.
 
+## Um poço com bombeio mecânico em uma chamada
+
+Anos depois, o poço de *Primeiros passos* não produz mais por surgência, e recebe um
+bombeio mecânico. A bomba é mais uma parte do caso, `rod_pump`: a coluna de hastes da
+superfície para baixo, a coluna de produção, a bomba, e o movimento da haste polida, que
+aqui é uma unidade de bombeio pelas suas dimensões. Quando lhe perguntam o que a bomba
+produz, um modelo chama `rod_pump_operating_point` com as quatro partes, a viscosidade
+que amortece as hastes, e a folga e o comprimento do pistão:
+
+```json title="pump-call.json"
+{
+  "name": "rod_pump_operating_point",
+  "arguments": {
+    "fluid": {
+      "api": 30,
+      "gas_sg": 0.7,
+      "gor": {
+        "value": 60,
+        "unit": "m3/m3"
+      },
+      "water_cut": {
+        "value": 40,
+        "unit": "%"
+      }
+    },
+    "well": {
+      "pipe": {
+        "type": "Pipe.vertical_well",
+        "depth": {
+          "value": 1500,
+          "unit": "m"
+        },
+        "diameter": {
+          "value": 2.441,
+          "unit": "in"
+        }
+      },
+      "bottomhole_temperature": {
+        "value": 70,
+        "unit": "degC"
+      },
+      "surface_temperature": {
+        "value": 25,
+        "unit": "degC"
+      },
+      "wellhead_pressure": {
+        "value": 0.5,
+        "unit": "MPa"
+      }
+    },
+    "inflow": {
+      "type": "CompositeIPR.from_test",
+      "reservoir_pressure": {
+        "value": 9,
+        "unit": "MPa"
+      },
+      "rate": {
+        "value": 20,
+        "unit": "m3/d"
+      },
+      "pressure": {
+        "value": 5,
+        "unit": "MPa"
+      },
+      "bubble_point": {
+        "value": 12.23,
+        "unit": "MPa"
+      },
+      "water_cut": {
+        "value": 40,
+        "unit": "%"
+      }
+    },
+    "rod_pump": {
+      "rods": {
+        "sections": [
+          {
+            "length": {
+              "value": 600,
+              "unit": "m"
+            },
+            "diameter": {
+              "value": 0.875,
+              "unit": "in"
+            }
+          },
+          {
+            "length": {
+              "value": 900,
+              "unit": "m"
+            },
+            "diameter": {
+              "value": 0.75,
+              "unit": "in"
+            }
+          }
+        ],
+        "polished_rod_diameter": {
+          "value": 1.25,
+          "unit": "in"
+        }
+      },
+      "tubing": {
+        "inner_diameter": {
+          "value": 2.441,
+          "unit": "in"
+        },
+        "outer_diameter": {
+          "value": 2.875,
+          "unit": "in"
+        },
+        "anchored": true
+      },
+      "pump": {
+        "plunger_diameter": {
+          "value": 1.75,
+          "unit": "in"
+        },
+        "dead_space": {
+          "value": 0.5,
+          "unit": "m"
+        }
+      },
+      "motion": {
+        "type": "PumpingUnit",
+        "geometry": "class_i",
+        "a": {
+          "value": 111,
+          "unit": "in"
+        },
+        "c": {
+          "value": 96.05,
+          "unit": "in"
+        },
+        "p": {
+          "value": 114,
+          "unit": "in"
+        },
+        "r": {
+          "value": 37,
+          "unit": "in"
+        },
+        "k": {
+          "value": 151.34,
+          "unit": "in"
+        },
+        "i": {
+          "value": 96,
+          "unit": "in"
+        },
+        "strokes_per_minute": {
+          "value": 8,
+          "unit": "1/min"
+        }
+      }
+    },
+    "damping_viscosity": {
+      "value": 5,
+      "unit": "mPa.s"
+    },
+    "plunger_clearance": {
+      "value": 0.004,
+      "unit": "in"
+    },
+    "plunger_length": {
+      "value": 48,
+      "unit": "in"
+    },
+    "units": {
+      "pressure": "MPa",
+      "liquid_rate": "m3/d",
+      "force": "kN"
+    }
+  }
+}
+```
+
+```json title="pump-answer.json"
+{
+  "rodlift": "1.0.0",
+  "format_version": 1,
+  "command": "pump",
+  "status": "ok",
+  "inputs": {
+    "damping_viscosity": {
+      "value": 0.005,
+      "unit": "Pa.s"
+    },
+    "plunger_clearance": {
+      "value": 0.0001016,
+      "unit": "m"
+    },
+    "plunger_length": {
+      "value": 1.2191999999999998,
+      "unit": "m"
+    }
+  },
+  "methods": {
+    "pressure_gradient": "aziz_govier_fogarasi",
+    "plunger_slippage": "patterson_2007",
+    "solution_gor": "standing",
+    "oil_fvf": "standing",
+    "oil_compressibility": "vazquez_beggs",
+    "dead_oil_viscosity": "beggs_robinson",
+    "live_oil_viscosity": "beggs_robinson",
+    "undersaturated_oil_viscosity": "vazquez_beggs"
+  },
+  "result": {
+    "relationship": "CompositeIPR",
+    "rate": {
+      "value": 21.408494551309374,
+      "unit": "m3/d"
+    },
+    "intake_pressure": {
+      "value": 4.637563623046875,
+      "unit": "MPa"
+    },
+    "bottomhole_pressure": {
+      "value": 4.637563623046875,
+      "unit": "MPa"
+    },
+    "slippage": {
+      "value": 0.26103915567003616,
+      "unit": "m3/d"
+    },
+    "last_intake_pressure": {
+      "value": 4.637563623046875,
+      "unit": "MPa"
+    },
+    "pump": {
+      "status": "ok",
+      "peak_polished_rod_load": {
+        "value": 53.836069833927965,
+        "unit": "kN"
+      },
+      "minimum_polished_rod_load": {
+        "value": 28.681690874286925,
+        "unit": "kN"
+      },
+      "stroke_length": {
+        "value": 2.243993677346874,
+        "unit": "m"
+      },
+      "strokes_per_minute": {
+        "value": 8.0,
+        "unit": "1/min"
+      },
+      "pump_stroke": {
+        "value": 2.1175098160345827,
+        "unit": "m"
+      },
+      "effective_pump_stroke": {
+        "value": 1.9921496006475377,
+        "unit": "m"
+      },
+      "pump_displacement": {
+        "value": 37.853960386685316,
+        "unit": "m3/d"
+      },
+      "liquid_rate": {
+        "value": 21.578726740773753,
+        "unit": "m3/d"
+      },
+      "discharge_pressure": {
+        "value": 11.773815365771227,
+        "unit": "MPa"
+      },
+      "min_valve_spacing": {
+        "value": 0.4131642467179832,
+        "unit": "m"
+      },
+      "respaced_pump_stroke": {
+        "value": 2.1175098160345827,
+        "unit": "m"
+      },
+      "respaced_effective_pump_stroke": {
+        "value": 1.9921496006475377,
+        "unit": "m"
+      },
+      "respaced_liquid_rate": {
+        "value": 21.578726740773753,
+        "unit": "m3/d"
+      },
+      "points_per_cycle": 1500
+    }
+  },
+  "warnings": []
+}
+```
+
+O poço volta a 21,4 m³/d com 4,6 MPa na sucção da bomba, entre uma carga máxima de 54 kN
+na haste polida e uma mínima de 29 kN, como em *Primeiros passos*. `pump` é a simulação
+nessa pressão de sucção, com um `status` próprio.
+
+- **Três ferramentas simulam a bomba.** `rod_pump_operating_point` busca a pressão de
+  sucção em que a bomba entrega o que o reservatório fornece. `rod_pump_simulate` roda um
+  ciclo com uma pressão de sucção conhecida, como a de um nível de fluido, e não recebe
+  `inflow`. `rod_pump_design_checks` simula do mesmo modo, e diz se as hastes, o redutor
+  e a estrutura da unidade suportam esse ciclo: para as verificações no ponto de
+  operação, ela recebe a `intake_pressure` da resposta acima.
+- **De `well`, a pressão na cabeça do poço e as duas temperaturas.** A bomba fica na
+  profundidade da coluna de hastes, em uma coluna de produção vertical, e
+  `bottomhole_temperature` é tomada na bomba. O tubo do poço não é lido. `options` tem as
+  escolhas numéricas da simulação, como em um caso.
+- **Um status é um resultado.** Com `pumped_off`, `flowing`, `pump_tagging` e
+  `not_pumping`, a resposta tem o ponto que a biblioteca devolve com cada um, que a
+  descrição da ferramenta explica. Com `not_converged`, a vazão e as pressões do ponto
+  são `null`.
+- **As cartas e o torque vêm quando pedidos.** `card_points` pede a carta de superfície
+  e a carta de fundo, e `torque_points` o torque ao longo do ciclo: 100 pontos no
+  máximo, distribuídos por igual entre os do ciclo. As cargas e os cursos de uma resposta
+  são do ciclo inteiro, que aqui tem 1.500 pontos.
+- **A unidade pela sua designação.** `rod_pump_design_checks` recebe `unit_rating` como
+  a designação API da unidade, como `"C-228D-213-86"`, ou como as suas três capacidades
+  nominais, cada uma com a sua unidade de medida. `service_factor` e `derating` são
+  números sem unidade.
+- **Uma carta medida é o único argumento grande.** `rod_pump_diagnose` recebe uma coluna
+  de hastes e uma carta de superfície de 8 a 2.000 pontos, e dá a carta de fundo. O
+  melhor é dar a posição e a carga da carta cada uma como um objeto com os seus valores e
+  a unidade deles, como `{"value": [0.0, 0.31, …], "unit": "m"}`: com uma unidade em
+  cada ponto, uma carta de 1.700 pontos guarda mais do que os 10.000 valores de uma
+  chamada. As cartas de uma simulação voltam com 100 pontos no máximo, e por isso esta
+  ferramenta é para uma carta que foi medida.
+- **Uma unidade de bombeio sozinha.** `pumping_unit_kinematics` recebe a geometria, as
+  seis dimensões e a velocidade de uma unidade. Ela dá o curso e, quando pedidos, a
+  posição da haste polida, a sua velocidade e o fator de torque ao longo de uma volta da
+  manivela.
+
 ## Uma resposta sem resultado, e um erro
 
 Um cálculo que rodou e não tem resultado diz isso em `status`. A 250 K a correlação
@@ -504,7 +837,10 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   resposta. Ela não lê nenhum arquivo, não escreve nenhum, não busca nada em uma rede e
   não guarda nada entre duas chamadas: os mesmos argumentos dão a mesma resposta. Toda
   ferramenta diz isso ao assistente, nas anotações do protocolo (somente leitura, mundo
-  fechado).
+  fechado). Sabe-se de uma resposta que varia, em um último dígito: com o NumPy 1.26, uma
+  segunda chamada de `rod_pump_diagnose` com o método `fourier` pode diferir no último
+  dígito de um número, porque esse NumPy arredonda um produto de números complexos
+  conforme o lugar dele na memória.
 - **Nenhuma aritmética de unidades para o modelo.** Uma grandeza vem com a sua unidade,
   e a resposta tem a unidade de todo valor.
 - **O método e a versão em toda resposta.** `methods` dá o nome do método publicado por
@@ -512,13 +848,21 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   que calculou.
 - **Os avisos fazem parte da resposta.** O que a biblioteca diz sobre um resultado, como
   uma pressão fora dos dados de uma correlação, está na lista `warnings`.
-- **Pequeno.** Uma resposta tem o que um engenheiro citaria de um resultado, e um perfil
-  ou uma curva só quando pedidos, com 100 pontos no máximo. Um aviso que um perfil de
-  pressão repete em cada um dos seus passos, ou uma busca em cada uma das suas vazões,
-  vem uma vez. Um teste mantém o texto das respostas abaixo de 25.000 bytes, onde um
-  cliente corta o resultado de uma ferramenta em 25.000 tokens.
+- **Pequeno.** Uma resposta tem o que um engenheiro citaria de um resultado, e um
+  perfil, uma curva, uma carta ou o torque de um ciclo só quando pedidos, com 100 pontos
+  no máximo. Um aviso que um perfil de pressão repete em cada um dos seus passos, ou uma
+  busca em cada uma das suas vazões, vem uma vez. Um teste mantém o texto das respostas
+  abaixo de 25.000 bytes, onde um cliente corta o resultado de uma ferramenta em
+  25.000 tokens.
 - **Limitado.** Uma chamada é um cálculo de um poço. Os seus argumentos guardam 10.000
-  valores no máximo, e o tubo do seu poço 50 trechos.
+  valores no máximo, o tubo do seu poço 50 trechos, e a coluna de hastes da sua bomba 50
+  seções. Uma carta medida tem 2.000 pontos no máximo. Uma simulação roda 100 ciclos no
+  máximo: as suas opções não pedem mais, e uma velocidade de bombeio a partir de 400
+  ciclos/min, em que uma simulação roda mais por si mesma, é recusada, a menos que as
+  opções deem os ciclos. A coluna de hastes de uma simulação ou de um diagnóstico é uma
+  que uma onda de tensão percorre dentro de um ciclo da bomba, o que a 8 ciclos/min é uma
+  coluna de 38 km no máximo: a malha do cálculo não tem então mais células do que o ciclo
+  tem pontos.
 - **Estável.** Os nomes das ferramentas, os seus argumentos, as chaves de uma resposta e
   os status fazem parte da API pública, e mudam como ela muda
   ([Estabilidade da API](scope.md#estabilidade-da-api)). As palavras de uma descrição
@@ -527,21 +871,36 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
 ## O que o servidor não faz
 
 - **Nem todo cálculo.** Esta versão tem o fluido em um estado, o perfil de pressão, as
-  temperaturas, o influxo, o ponto de operação de um poço surgente e a lista dos
-  métodos. A simulação de um bombeio mecânico não tem ferramenta: é chamada do Python.
+  temperaturas, o influxo, o ponto de operação de um poço surgente, o bombeio mecânico e
+  a lista dos métodos. Do bombeio mecânico ela tem o ponto de operação, a simulação com
+  uma pressão de sucção, as verificações de um projeto, a carta de fundo de uma carta
+  medida e o movimento de uma unidade de bombeio. A pressão de sucção a partir de um
+  nível de fluido no anular, o gás livre na sucção, o escorregamento no pistão sozinho,
+  o amortecimento que uma carta dá e as cargas que um redutor permite são funções da
+  biblioteca sem ferramenta: são chamadas do Python.
 - **Nem toda opção.** Uma ferramenta recebe o que uma pergunta costuma dar. As vazões das
   três fases no lugar de uma vazão de líquido, um perfil de temperatura medido, o
   número de segmentos de uma marcha e as suas tolerâncias são argumentos das funções da
-  biblioteca, e de nenhuma ferramenta.
+  biblioteca, e de nenhuma ferramenta. Também o são, para o bombeio mecânico, a inércia
+  da viga no torque no redutor, o outro critério do contrabalanceio ótimo, um grau de
+  hastes para cada seção da coluna, os harmônicos que um diagnóstico guarda de uma
+  carta, e a tolerância da busca de um ponto de operação.
 - **Nenhum limite para o tempo de uma chamada.** Um perfil de pressão de um poço como o
   desta página leva alguns centésimos de segundo, e um ponto de operação cerca de um
   segundo. Com números longe de qualquer poço, como uma vazão um milhão de vezes grande
-  demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que
-  a biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
+  demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que a
+  biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
   marchas: em um laptop, o perfil mais lento que se encontrou levou uns 40 s, e o ponto
-  de operação mais lento quarenta minutos. O servidor não interrompe um cálculo que
-  começou. Quando o assistente fecha o servidor durante um cálculo, o servidor termina
-  quando o cálculo termina; um sinal o encerra na hora.
+  de operação mais lento quarenta minutos. O ponto de operação do bombeio mecânico desta
+  página são dez simulações do seu ciclo, em menos de um segundo. As opções de uma
+  simulação podem pedir uma malha de 25.000 pontos em um ciclo e 100 ciclos: uma
+  simulação assim levou 13 s, e o ponto de operação desta página dois minutos com elas,
+  ou seis e meio com uma coluna de hastes de 50 seções. Uma busca que termina sem um
+  equilíbrio roda 31 simulações, que é o máximo. A simulação mais pesada que os limites
+  de uma chamada deixam, nessa malha com uma coluna de hastes de 50 seções que uma onda
+  de tensão percorre em um ciclo, levou dois minutos. O servidor não interrompe um
+  cálculo que começou. Quando o assistente fecha o servidor durante um cálculo, o
+  servidor termina quando o cálculo termina; um sinal o encerra na hora.
 - **Ele não escolhe os números.** O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.
