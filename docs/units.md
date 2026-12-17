@@ -39,10 +39,10 @@ unit that rodlift works in, and `units.from_si` goes back:
 ```python
 from rodlift import units
 
-units.to_si(2.441, "in", kind="length")          # 0.0620014 m
-units.to_si(150.0, "psig", kind="pressure")      # 1 135 539 Pa, absolute
-units.from_si(288.15, "degC", kind="temperature")  # 15 °C
-units.parse_quantity("1500 bbl/d", kind="liquid_rate")  # 0.00276 m³/s
+units.to_si(2.441, "in", kind="length")                 # m (about 0.0620014)
+units.to_si(150.0, "psig", kind="pressure") / 1e6       # MPa, absolute (about 1.13554)
+units.from_si(288.15, "degC", kind="temperature")       # °C (about 15.0)
+units.parse_quantity("1500 bbl/d", kind="liquid_rate")  # m³/s (about 0.002760196)
 ```
 
 The names are a closed list, `units.UNITS_BY_KIND`, in which every unit belongs to a

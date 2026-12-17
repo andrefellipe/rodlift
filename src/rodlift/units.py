@@ -50,6 +50,10 @@ Examples
 0.062001
 >>> round(units.from_si(288.15, "degC", kind="temperature"), 2)
 15.0
+>>> units.UNITS_BY_KIND["length"]
+('m', 'mm', 'cm', 'ft', 'in')
+>>> units.UNITS_BY_KIND["gas_rate"]
+('m3/s', 'm3/d', 'scf/d', 'Mscf/d')
 """
 
 from __future__ import annotations
@@ -1194,14 +1198,6 @@ The first unit of each kind is the one that the functions of rodlift take and re
 ``Pa`` for a pressure, ``K`` for a temperature, ``m3/s`` for a rate, and ``1/min``,
 strokes per minute, for a pumping speed. A pressure is absolute, but for the four names
 that end in ``g`` (``psig``, ``barg``, ``kPag``, ``kgf/cm2g``), which are gauge pressures.
-
-Examples
---------
->>> from rodlift.units import UNITS_BY_KIND
->>> UNITS_BY_KIND["length"]
-('m', 'mm', 'cm', 'ft', 'in')
->>> UNITS_BY_KIND["gas_rate"]
-('m3/s', 'm3/d', 'scf/d', 'Mscf/d')
 """
 
 # The number is an atomic group: it is taken whole, and no digit of it is left to be

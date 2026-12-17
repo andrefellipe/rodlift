@@ -9,7 +9,9 @@ printed there to seven significant digits, or in bold when it is exact.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable
+from pathlib import Path
 from typing import Final
 
 import numpy as np
@@ -51,6 +53,10 @@ FUNCTIONS: Final[dict[tuple[str, str], tuple[Converter, Converter]]] = {
 
 #: Numbers that have no short form in binary, of both signs, and the zero.
 AWKWARD: Final = np.array([0.0, 1.0, -1.0, 0.1, 1 / 3, 14.696, 2.441, 59.99, -40.0, 1234.5678e3])
+
+#: The page of the units, in the two languages. A source distribution has no pages.
+ROOT: Final = Path(__file__).resolve().parents[1]
+PAGES: Final = [ROOT / "docs" / "units.md", ROOT / "docs" / "units.pt-BR.md"]
 
 #: The four gauge pressures, each with the absolute unit that it is read in.
 GAUGES: Final = {"psig": "psi", "barg": "bar", "kPag": "kPa", "kgf/cm2g": "kgf/cm2"}
@@ -205,6 +211,19 @@ def test_the_first_unit_of_a_kind_is_the_one_of_the_library() -> None:
     for kind, unit in first.items():
         assert np.array_equal(to_si(AWKWARD, unit, kind=kind), AWKWARD)
         assert np.array_equal(from_si(AWKWARD, unit, kind=kind), AWKWARD)
+
+
+@pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
+@pytest.mark.parametrize("page", PAGES, ids=lambda page: page.name)
+def test_the_table_of_the_page_is_the_list(page: Path) -> None:
+    """A row of the table has a kind, its first unit and its other units, in their order."""
+    rows: dict[str, tuple[str, ...]] = {}
+    for line in page.read_text(encoding="utf-8").splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) == 3 and re.fullmatch(r"`[a-z_]+`", cells[0]):
+            rows[cells[0].strip("`")] = tuple(re.findall(r"`([^`]+)`", cells[1] + cells[2]))
+    assert rows == dict(UNITS_BY_KIND)
+    assert list(rows) == list(UNITS_BY_KIND)
 
 
 def test_the_list_cannot_be_changed() -> None:

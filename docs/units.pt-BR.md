@@ -39,10 +39,10 @@ em que a rodlift trabalha, e `units.from_si` faz o caminho de volta:
 ```python
 from rodlift import units
 
-units.to_si(2.441, "in", kind="length")          # 0.0620014 m
-units.to_si(150.0, "psig", kind="pressure")      # 1 135 539 Pa, absoluta
-units.from_si(288.15, "degC", kind="temperature")  # 15 °C
-units.parse_quantity("1500 bbl/d", kind="liquid_rate")  # 0.00276 m³/s
+units.to_si(2.441, "in", kind="length")                 # m (cerca de 0.0620014)
+units.to_si(150.0, "psig", kind="pressure") / 1e6       # MPa, absoluta (cerca de 1.13554)
+units.from_si(288.15, "degC", kind="temperature")       # °C (cerca de 15.0)
+units.parse_quantity("1500 bbl/d", kind="liquid_rate")  # m³/s (cerca de 0.002760196)
 ```
 
 Os nomes formam uma lista fechada, `units.UNITS_BY_KIND`, em que cada unidade pertence a
@@ -87,8 +87,8 @@ um tipo de grandeza. A primeira unidade de cada tipo é a das funções pública
   para `1/min`. Qualquer outro nome é recusado: expressões não são lidas, de modo que
   `kg/cm2` e `lb/gal` não são unidades aqui.
 - **As definições**, da Publicação Especial 811 do NIST: `atm` é a atmosfera padrão,
-  101 325 Pa; `kgf` são 9,806 65 N; `hp` é o cavalo-vapor mecânico (*horsepower*),
-  550 ft·lbf/s (745,70 W), e `cv` o métrico, 75 kgf·m/s (735,50 W). `Mscf/d` são mil
+  101 325 Pa; `kgf` são 9,806 65 N; `hp` é o *horsepower* mecânico,
+  550 ft·lbf/s (745,70 W), e `cv` o cavalo-vapor, 75 kgf·m/s (735,50 W). `Mscf/d` são mil
   pés cúbicos padrão por dia. Uma velocidade de bombeio fica em ciclos por minuto, a
   unidade que as funções do bombeio mecânico recebem.
 
