@@ -51,18 +51,23 @@ kind of quantity. The first unit of each kind is the one of the public functions
 | Kind | Unit of rodlift | Other units |
 |---|---|---|
 | `pressure` | `Pa` | `kPa`, `MPa`, `bar`, `psi`, `atm`, `kgf/cm2`; gauge: `psig`, `barg`, `kPag`, `kgf/cm2g` |
+| `pressure_difference` | `Pa` | `kPa`, `MPa`, `bar`, `psi`, `kgf/cm2` |
 | `temperature` | `K` | `degC`, `degF`, `degR` |
 | `temperature_difference` | `K` | `degC`, `degF`, `degR` |
 | `length` | `m` | `mm`, `cm`, `ft`, `in` |
+| `area` | `m2` | `cm2`, `in2` |
 | `liquid_rate` | `m3/s` | `m3/d`, `bbl/d` |
 | `gas_rate` | `m3/s` | `m3/d`, `scf/d`, `Mscf/d` |
 | `gas_oil_ratio` | `m3/m3` | `scf/STB` |
 | `viscosity` | `Pa.s` | `mPa.s`, `cP` |
+| `kinematic_viscosity` | `m2/s` | `mm2/s`, `cSt` |
 | `density` | `kg/m3` | `g/cm3`, `lbm/ft3` |
 | `force` | `N` | `kN`, `lbf`, `kgf` |
 | `torque` | `N.m` | `kN.m`, `in.lbf` |
-| `stress` | `Pa` | `MPa`, `psi` |
+| `stress` | `Pa` | `MPa`, `GPa`, `psi` |
 | `pumping_speed` | `1/min` |  |
+| `time` | `s` |  |
+| `damping_coefficient` | `1/s` |  |
 | `power` | `W` | `kW`, `hp`, `cv` |
 | `angle` | `rad` | `deg` |
 | `fraction` | `1` | `%` |
@@ -81,16 +86,21 @@ kind of quantity. The first unit of each kind is the one of the public functions
 - **A gauge pressure is a unit of its own.** `psi` is absolute, as in `units.psi_to_pa`.
   `psig`, `barg`, `kPag` and `kgf/cm2g` add one standard atmosphere (101 325 Pa), and not
   the pressure of the air where the gauge was read.
+- **A difference of pressures has no gauge.** A pressure that rises by 100 psi rises by
+  the same on either scale, so `pressure_difference` takes the units of a pressure but
+  the gauge ones and `atm`.
 - **A name is written exactly as in the table**: `MPa` is not `mPa`. A few other
   spellings are read as well: `°C`, `°F` and `°R`; `³` and `²` for the powers and `·` for
-  the dot (`m³/d`, `kgf/cm²`, `N·m`); `psia` for `psi`; `bpd` and `STB/d` for `bbl/d`;
-  `spm` for `1/min`. Any other name is refused: expressions are not read, so `kg/cm2`
-  and `lb/gal` are not units here.
+  the dot (`m³/d`, `kgf/cm²`, `N·m`); `psia` for the `psi` of a pressure, which is
+  absolute (a stress and a difference of pressures are in `psi`); `bpd` and `STB/d` for
+  `bbl/d`; `spm` for `1/min`. Any other name is refused: expressions are not read, so
+  `kg/cm2` and `lb/gal` are not units here.
 - **The definitions**, from NIST Special Publication 811: `atm` is the standard
   atmosphere, 101 325 Pa; `kgf` is 9.806 65 N; `hp` is the mechanical horsepower,
-  550 ft·lbf/s (745.70 W), and `cv` the metric one, 75 kgf·m/s (735.50 W). `Mscf/d` is
-  a thousand standard cubic feet per day. A pumping speed stays in strokes per minute,
-  the unit that the functions of the rod pump take.
+  550 ft·lbf/s (745.70 W), and `cv` the metric one, 75 kgf·m/s (735.50 W); `cSt` is the
+  centistokes, 1 mm²/s, and `in2` the square inch, 6.4516 cm². `Mscf/d` is a thousand
+  standard cubic feet per day. A pumping speed stays in strokes per minute, the unit
+  that the functions of the rod pump take.
 
 `units.parse_quantity` reads a number and its unit from one text, `"150 psi"` or
 `"35%"`: a decimal number with a point and without separators of thousands, then the

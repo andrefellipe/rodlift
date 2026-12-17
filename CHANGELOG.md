@@ -11,8 +11,8 @@ All notable changes to this project are documented here. The format follows
 - **A value with the name of its unit, to SI and back** (#380). `units.to_si(150.0,
   "psig", kind="pressure")` and `units.from_si` convert a value that comes with the name
   of its unit, from a file or from a table, and `units.parse_quantity("1500 bbl/d")`
-  reads the two from one text. The names are a closed list, `units.UNITS_BY_KIND`, of 71
-  units in 21 kinds of quantity, with the definitions of NIST SP 811. A unit of another
+  reads the two from one text. The names are a closed list, `units.UNITS_BY_KIND`, of 86
+  units in 26 kinds of quantity, with the definitions of NIST SP 811. A unit of another
   kind than the one expected is refused, a gauge pressure (`psig`, `barg`, `kPag`,
   `kgf/cm2g`) is a unit of its own, and `degC` and `degF` need the kind, since a
   temperature has an offset and a difference of temperatures has none. The converters

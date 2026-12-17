@@ -3,7 +3,9 @@
 The published factors are those of NIST Special Publication 811 (2008 edition), *Guide
 for the Use of the International System of Units (SI)*, Appendix B.8, "Factors for units
 listed alphabetically", read on the web pages of NIST on 17 December 2026. A factor is
-printed there to seven significant digits, or in bold when it is exact.
+printed there to seven significant digits, or in bold when it is exact. The factor of
+the square inch was read in Appendix B.9 of the same guide, under "Area and Second
+Moment of Area".
 """
 
 from __future__ import annotations
@@ -125,6 +127,10 @@ def test_factors_of_nist_sp_811(kind: str, unit: str, digits: str, power_of_ten:
         ("density", "g/cm3", 1.0e3),
         # "degree Celsius (temperature interval) (°C)" to "kelvin (K)": 1.0 E+00, in bold
         ("temperature_difference", "degC", 1.0),
+        # "square inch (in2)" to "square meter (m2)": 6.4516 E-04, in bold
+        ("area", "in2", 6.4516e-4),
+        # "centistokes (cSt)" to "meter squared per second (m2/s)": 1.0 E-06, in bold
+        ("kinematic_viscosity", "cSt", 1.0e-6),
     ],
 )
 def test_exact_factors_of_nist_sp_811(kind: str, unit: str, printed: float) -> None:
@@ -155,6 +161,10 @@ def test_factors_follow_from_the_definitions() -> None:
     assert to_si(1.0, "atm") == units.P_STANDARD
     # Half a turn.
     assert to_si(180.0, "deg") == math.pi
+    # A square inch is an inch by an inch, and a square centimetre a hundredth of a metre
+    # by a hundredth of a metre.
+    assert to_si(1.0, "in2") == units.INCH**2
+    assert to_si(1.0, "cm2") == pytest.approx(to_si(1.0, "cm") ** 2, rel=1e-15)
     # A thousand standard cubic feet, a pressure over a length, a rate over a pressure.
     assert to_si(1.0, "Mscf/d") == pytest.approx(to_si(1000.0, "scf/d"), rel=1e-15)
     assert to_si(1.0, "psi/ft") == pytest.approx(units.PSI / units.FT, rel=1e-15)
@@ -167,6 +177,11 @@ def test_factors_follow_from_the_definitions() -> None:
         ("pressure", "kPa", 1.0e3),
         ("pressure", "MPa", 1.0e6),
         ("stress", "MPa", 1.0e6),
+        ("stress", "GPa", 1.0e9),
+        ("pressure_difference", "kPa", 1.0e3),
+        ("pressure_difference", "MPa", 1.0e6),
+        ("area", "cm2", 1.0e-4),
+        ("kinematic_viscosity", "mm2/s", 1.0e-6),
         ("length", "mm", 1.0e-3),
         ("length", "cm", 1.0e-2),
         ("force", "kN", 1.0e3),
@@ -187,18 +202,23 @@ def test_the_first_unit_of_a_kind_is_the_one_of_the_library() -> None:
     first = {kind: names[0] for kind, names in UNITS_BY_KIND.items()}
     assert first == {
         "pressure": "Pa",
+        "pressure_difference": "Pa",
         "temperature": "K",
         "temperature_difference": "K",
         "length": "m",
+        "area": "m2",
         "liquid_rate": "m3/s",
         "gas_rate": "m3/s",
         "gas_oil_ratio": "m3/m3",
         "viscosity": "Pa.s",
+        "kinematic_viscosity": "m2/s",
         "density": "kg/m3",
         "force": "N",
         "torque": "N.m",
         "stress": "Pa",
         "pumping_speed": "1/min",
+        "time": "s",
+        "damping_coefficient": "1/s",
         "power": "W",
         "angle": "rad",
         "fraction": "1",
@@ -268,12 +288,40 @@ def test_names_are_plain_text_and_the_other_spellings_stand_for_one_of_them() ->
         ("spm", "1/min", "pumping_speed"),
         ("m³/s/Pa", "m3/s/Pa", "productivity_index"),
         ("m³/d/kPa", "m3/d/kPa", "productivity_index"),
+        ("m²", "m2", "area"),
+        ("cm²", "cm2", "area"),
+        ("in²", "in2", "area"),
+        ("m²/s", "m2/s", "kinematic_viscosity"),
+        ("mm²/s", "mm2/s", "kinematic_viscosity"),
     ],
 )
 def test_another_spelling_is_the_same_unit(other: str, name: str, kind: str) -> None:
     assert np.array_equal(to_si(AWKWARD, other, kind=kind), to_si(AWKWARD, name, kind=kind))
     assert np.array_equal(from_si(AWKWARD, other, kind=kind), from_si(AWKWARD, name, kind=kind))
     assert to_si(2.5, f"  {other} ", kind=kind) == to_si(2.5, name, kind=kind)
+    assert other in units._spellings(kind)
+
+
+def test_psia_is_the_psi_of_a_pressure_and_of_nothing_else() -> None:
+    """An absolute pressure is no stress and no difference of pressures."""
+    assert to_si(1.0, "psia") == to_si(1.0, "psi", kind="pressure") == units.PSI
+    assert parse_quantity("14.696 psia", kind="pressure") == to_si(14.696, "psi")
+    for kind, names in (("stress", "Pa, MPa, GPa, psi"), ("pressure_difference", "Pa, kPa")):
+        assert "psi" in UNITS_BY_KIND[kind]
+        assert "psia" not in units._spellings(kind)
+        refusal = (
+            f"unit must be a unit of {kind}, one of {names}.*"
+            "got 'psia', which is a unit of pressure$"
+        )
+        with pytest.raises(InvalidInputError, match=refusal):
+            to_si(1.0, "psia", kind=kind)
+        with pytest.raises(InvalidInputError, match=refusal):
+            from_si(1.0, "psia", kind=kind)
+    # Every other spelling is read in each kind that has its unit.
+    for other, name in units._ALIASES.items():
+        kinds = [kind for kind, names in UNITS_BY_KIND.items() if name in names]
+        read = [kind for kind in kinds if other in units._spellings(kind)]
+        assert read == (["pressure"] if other == "psia" else kinds)
 
 
 def test_every_other_spelling_is_tried() -> None:
@@ -299,6 +347,21 @@ def test_a_gauge_pressure_is_one_standard_atmosphere_above(gauge: str) -> None:
 
 def test_every_gauge_pressure_is_tried() -> None:
     assert set(GAUGES) == {unit for unit in UNITS_BY_KIND["pressure"] if unit.endswith("g")}
+
+
+def test_a_difference_of_pressures_has_the_units_of_a_pressure_but_the_gauge_ones() -> None:
+    """A rise of 100 psi is the same rise on the absolute scale and on the gauge one."""
+    pressure = UNITS_BY_KIND["pressure"]
+    difference = UNITS_BY_KIND["pressure_difference"]
+    assert set(pressure) - set(difference) == {*GAUGES, "atm"}
+    assert [unit for unit in pressure if unit in difference] == list(difference)
+    for unit in difference:
+        there = to_si(AWKWARD, unit, kind="pressure_difference")
+        assert np.array_equal(there, to_si(AWKWARD, unit, kind="pressure"))
+        assert np.array_equal(there, to_si(AWKWARD, unit))  # the name alone is enough
+    for unit in (*GAUGES, "atm"):
+        with pytest.raises(InvalidInputError, match="unit must be a unit of pressure_difference"):
+            to_si(1.0, unit, kind="pressure_difference")
 
 
 @pytest.mark.parametrize(
@@ -345,7 +408,17 @@ def test_a_unit_of_another_kind_is_refused(convert: Callable[..., FloatOrArray])
         convert(2.441, "psi", kind="length")
     message = str(refusal.value)
     assert "unit must be a unit of length, one of m, mm, cm, ft, in, got 'psi'" in message
-    assert message.endswith("which is a unit of pressure and of stress")
+    assert message.endswith("which is a unit of pressure, of pressure_difference and of stress")
+    # The kinds of the unit are listed: two of them, and one.
+    with pytest.raises(
+        InvalidInputError,
+        match=r"got 'degC', which is a unit of temperature and of temperature_difference$",
+    ):
+        convert(20.0, "degC", kind="length")
+    with pytest.raises(InvalidInputError, match=r"got 'bbl/d', which is a unit of liquid_rate$"):
+        convert(20.0, "bbl/d", kind="length")
+    with pytest.raises(InvalidInputError, match=r"got 'kg/cm2'$"):
+        convert(20.0, "kg/cm2", kind="length")
 
 
 @pytest.mark.parametrize("convert", [to_si, from_si])
@@ -502,8 +575,11 @@ def test_a_quantity_as_text(text: str, kind: str | None, value: float, unit: str
 
 @pytest.mark.parametrize(
     "text",
-    ["", "   ", "150", "psi", "psi 150", "1,5 m", "1 500 m", "0x10 m", "nan m", "inf Pa", "1e m"],
-)
+    [
+        "", "   ", "150", "psi", "psi 150", "1,5 m", "1 500 m", "0x10 m", "nan m", "inf Pa",
+        "1e m", "١٥٠ psi", "1٥ m",
+    ],
+)  # fmt: skip
 def test_a_text_that_is_not_a_quantity_is_refused(text: str) -> None:
     with pytest.raises(InvalidInputError):
         parse_quantity(text)
