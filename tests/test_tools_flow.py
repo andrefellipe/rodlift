@@ -990,6 +990,7 @@ def test_a_profile_has_the_nodes_of_the_march_that_its_points_fall_on(points: in
     chosen = _some(points, nodes)
     assert len(chosen) == points
     assert profile["distance"]["value"] == [float(direct.distance[node]) for node in chosen]
+    assert profile["elevation"]["value"] == [float(direct.elevation[node]) for node in chosen]
     assert profile["pressure"]["value"] == [float(direct.pressure[node]) for node in chosen]
     assert profile["temperature"]["value"] == [float(direct.temperature[node]) for node in chosen]
     segments = [min(node, nodes - 2) for node in chosen]
@@ -998,6 +999,31 @@ def test_a_profile_has_the_nodes_of_the_march_that_its_points_fall_on(points: in
     assert set(profile["regime"]) <= {regime.value for regime in FlowRegime}
     # The two ends of the pipe are among them, the bottom first.
     assert (profile["distance"]["value"][0], profile["distance"]["value"][-1]) == (0.0, 1500.0)
+
+
+def test_the_elevation_of_a_profile_is_the_height_above_the_inlet_and_not_the_distance() -> None:
+    """Forty metres at 60° from the horizontal and sixty vertical: 94.6 m above the inlet."""
+    asked = {**DOWN, "well": SHALLOW, "profile_points": 6}
+    case = case_of(asked)
+    well = case.need("well")
+    direct = rodlift.traverse.pressure_traverse(
+        well.pipe,
+        case.need("fluid"),
+        liquid_rate=54.0 * DAY,
+        pressure=0.5e6,
+        start="outlet",
+        inlet_temperature=well.bottomhole_temperature,
+        outlet_temperature=well.surface_temperature,
+    )
+    profile = answered("pressure_traverse", asked)["result"]["profile"]
+    chosen = _some(6, len(direct.distance))
+    distance, elevation = profile["distance"]["value"], profile["elevation"]["value"]
+    assert distance == [float(direct.distance[node]) for node in chosen]
+    assert elevation == [float(direct.elevation[node]) for node in chosen]
+    assert (distance[0], elevation[0]) == (0.0, 0.0)
+    assert distance[-1] == 100.0
+    assert elevation[-1] == pytest.approx(40.0 * math.sin(math.radians(60.0)) + 60.0, rel=1e-12)
+    assert all(high < along for high, along in zip(elevation[1:], distance[1:], strict=True))
 
 
 def test_the_regimes_of_a_profile_are_those_that_the_schema_lists() -> None:
@@ -1162,6 +1188,23 @@ def test_an_operating_point_is_so_many_traverses_and_its_curves_cost_none(
     assert {key: each for key, each in with_curves["result"].items() if key != "curves"} == (
         alone["result"]
     )
+
+
+def test_the_last_rate_of_the_curves_is_the_maximum_of_the_inflow_to_the_last_digit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Forty fortieths of this maximum rate are not that rate, by the last digit."""
+    far = {**SHALLOW_INFLOW, "reservoir_pressure": quantity(15.0, "MPa")}
+    asked = {"fluid": FLUID, "well": SHALLOW, "inflow": far, "curves": True}
+    maximum = case_of(asked).need("inflow").max_rate
+    scanned = calculations._SCANNED
+    assert maximum * scanned / scanned != maximum
+    counted = Counted(monkeypatch)
+    written = answered("operating_point", asked)
+    assert written["status"] == "ok"
+    assert written["result"]["curves"]["rate"]["value"][-1] == maximum
+    # So the curves end at a rate of the search, and cost no traverse of their own.
+    assert len(counted.nodes) == written["result"]["outflow_evaluations"] + 1
 
 
 def test_the_largest_pipe_of_a_call_is_so_much_work(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1393,6 +1436,23 @@ def test_the_points_of_a_calculation_are_a_count_of_two_at_least() -> None:
     assert len(many["rate"].value) == 5 * MOST_POINTS
 
 
+@pytest.mark.parametrize("point", ["pressure", "rate"])
+def test_the_point_of_an_inflow_is_one_number_for_the_calculation(point: str) -> None:
+    """Checked before the relationship is asked, which takes an array as well."""
+    refused_points: tuple[tuple[Any, str], ...] = (
+        ("9e6", "must be one number, got '9e6'"),
+        (True, "must be one number, got True"),
+        ([9.0e6], "must be one number, got [9000000.0]"),
+        (np.array([9.0e6, 8.0e6]), "must be one number, got array([9000000., 8000000.])"),
+        (math.nan, "must be finite, got nan"),
+        (math.inf, "must be finite, got inf"),
+    )
+    for wrong, said in refused_points:
+        with pytest.raises(InvalidInputError) as refused:
+            inflow(CASE, **{point: wrong})
+        assert str(refused.value) == f"{point} {said}"
+
+
 # --------------------------------------------------------------------------- #
 # Warnings are part of the answer
 # --------------------------------------------------------------------------- #
@@ -1432,6 +1492,92 @@ def test_a_fit_that_the_library_warns_of_is_in_the_answer_of_the_inflow() -> Non
     [said] = written["warnings"]
     assert said["category"] == "CorrelationRangeWarning"
     assert "flow efficiency" in said["message"]
+
+
+def test_a_rate_in_another_unit_is_reported_with_the_temperatures_as_by_a_traverse() -> None:
+    """Shiu & Beggs take the rate, and the tool says of it what a traverse says."""
+    asked = {
+        "fluid": FLUID,
+        "well": WELL,
+        "liquid_rate": quantity(50000.0, "m3/d"),
+        "temperature_model": "shiu_beggs",
+    }
+    written = answered("temperature_profile", asked)
+    assert written["warnings"] == [
+        {
+            "category": "UnitsWarning",
+            "message": "liquid_rate = 0.5787 m³/s is a liquid velocity of 192 m/s in the "
+            "widest section of the pipe (0.00302 m²); rodlift expects rates in m³/s (did "
+            "you pass m³/d or bbl/d?)",
+        }
+    ]
+    case = case_of(asked)
+    well = case.need("well")
+    with collect() as said:
+        rodlift.traverse.pressure_traverse(
+            well.pipe,
+            case.need("fluid"),
+            liquid_rate=50000.0 * DAY,
+            pressure=0.5e6,
+            start="outlet",
+            inlet_temperature=well.bottomhole_temperature,
+            outlet_temperature=well.surface_temperature,
+            temperature_model="shiu_beggs",
+        )
+    assert (UnitsWarning, written["warnings"][0]["message"]) in said
+    # And nothing of the rate at which this well flows.
+    assert answered("temperature_profile", {**asked, "liquid_rate": RATE})["warnings"] == []
+
+
+def test_what_a_relationship_says_of_a_point_is_in_the_answer_of_the_inflow(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No relationship of the library reports of a point of its curve: one that does."""
+    real = LinearIPR.rate
+
+    def telling(self: LinearIPR, pressure: Any) -> Any:
+        report("the curve is read far below its test", CorrelationRangeWarning)
+        return real(self, pressure)
+
+    monkeypatch.setattr(LinearIPR, "rate", telling)
+    asked = {"inflow": SHALLOW_INFLOW, "pressure": quantity(10.0, "bar")}
+    with collect() as said:
+        written = answered("inflow", asked)
+    assert said == []  # nothing is left for a caller that collects
+    assert written["warnings"] == [
+        {"category": "CorrelationRangeWarning", "message": "the curve is read far below its test"}
+    ]
+
+
+def test_what_a_traverse_notes_without_a_warning_is_in_the_answer() -> None:
+    """A change of flow regime inside its segments: a note of the result of the library."""
+    case = case_of(DOWN)
+    well = case.need("well")
+    with collect() as said:
+        direct = rodlift.traverse.pressure_traverse(
+            well.pipe,
+            case.need("fluid"),
+            liquid_rate=100.0 * DAY,
+            pressure=0.5e6,
+            start="outlet",
+            inlet_temperature=well.bottomhole_temperature,
+            outlet_temperature=well.surface_temperature,
+            method="chierici",
+        )
+    assert direct.ok
+    assert len(direct.diagnostics) == 1  # what the library keeps and does not warn of
+    asked = {**DOWN, "liquid_rate": quantity(100.0, "m3/d"), "method": "chierici"}
+    written = answered("pressure_traverse", asked)
+    assert written["status"] == "ok"
+    kept = [(each["category"], each["message"]) for each in written["warnings"]]
+    assert kept == [
+        (category.__name__, message)
+        for category, message in calculations._once_whatever_the_numbers(
+            [*said, *direct.diagnostics]
+        )
+    ]
+    assert kept[-1] == ("RodliftWarning", direct.diagnostics[0].message)
+    assert kept[-1][1].startswith("the pressure gradient jumps across the solution of ")
 
 
 def test_what_a_traverse_says_at_every_step_is_in_the_answer_once() -> None:
@@ -1504,7 +1650,11 @@ def test_what_a_search_says_at_every_rate_is_in_the_answer_once() -> None:
 def test_the_warnings_at_the_operating_point_come_before_those_of_the_search(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Those of the traverse at the rate that was found have the numbers of the answer."""
+    """Those of the traverse at the rate that was found have the numbers of the answer.
+
+    What the curve says of the well when it is built comes before them as it is: it is
+    said once, and no rate of the search stands for it.
+    """
     real = rodlift.nodal.tubing_outflow
 
     def tubing_outflow(*args: Any, **keywords: Any) -> Callable[[float], float]:
@@ -1515,6 +1665,7 @@ def test_the_warnings_at_the_operating_point_come_before_those_of_the_search(
             return outflow(rate)
 
         report("the wellhead of this well is checked", UnitsWarning)
+        report("the chart is left at 0.000 m³/d", RodliftWarning)
         return telling
 
     monkeypatch.setattr(rodlift.nodal, "tubing_outflow", tubing_outflow)
@@ -1522,6 +1673,7 @@ def test_the_warnings_at_the_operating_point_come_before_those_of_the_search(
     rate = value(written, "rate")
     assert written["warnings"] == [
         {"category": "UnitsWarning", "message": "the wellhead of this well is checked"},
+        {"category": "RodliftWarning", "message": "the chart is left at 0.000 m³/d"},
         {"category": "RodliftWarning", "message": f"the chart is left at {rate:.3f} m³/d"},
     ]
 
@@ -1556,6 +1708,7 @@ def test_a_report_is_kept_once_whatever_its_numbers(
         ("stopped 0 m from its start", "stopped 3.71134 m from its start", True),
         ("velocity of 192 m/s", "velocity of 1.92e+04 m/s", True),
         ("outside -5 to 30 °C", "outside 5 to 30 °C", True),
+        ("a holdup of .5", "a holdup of 0.25", True),
         ("0° to 45° from the horizontal", "0° to 90° from the horizontal", True),
         ("the area is 0.00302 m²", "the area is 0.00302 m³", False),  # a unit is no number
         ("Beggs-Robinson at 250 K", "Egbogah-Ng at 250 K", False),
