@@ -36,6 +36,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **The dependency group of the documentation names ruff, which formats the signatures
+  of the API pages** (#409). The library and the published pages are not changed.
+  mkdocstrings wraps a signature that does not fit its line with ruff, and leaves it on
+  one line where ruff is not installed, with a message that does not fail
+  `mkdocs build --strict`. ruff was in the group `lint` alone, and the workflows built
+  the pages with it because a `uv run` installs every development tool before it runs.
+  With the group `docs` alone, 58 of the 145 pages came out in another form, with
+  signatures of up to 824 characters on one line. The group now names ruff, and the
+  build warns where ruff is missing, which fails the strict build.
 - **The test jobs on Linux and Windows say what they install** (#406). The library is
   not changed. Their first step installed the dependency group of the tests alone, and
   their second, a `uv run` without `--no-sync`, installed every development tool before

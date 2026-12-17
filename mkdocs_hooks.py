@@ -1,8 +1,8 @@
 """Checks that run with the documentation build (``hooks`` in ``mkdocs.yml``).
 
-Four things are checked: the lists of the guide pages, the citations and cross-references
-of the API pages, the names that the package exports, and the files that a page takes
-from another site (the last three at the end of this text).
+Five things are checked: the lists of the guide pages, the citations and cross-references
+of the API pages, the names that the package exports, the files that a page takes from
+another site, and the formatter of the signatures (the last four at the end of this text).
 
 The site is rendered by Python-Markdown, which reads lists more strictly than GitHub
 does: a nested list wants four spaces, and the blank lines around it decide where it
@@ -34,6 +34,12 @@ The fourth check is on the files that every page takes from another site, the st
 and the scripts of KaTeX. Each gets its integrity hash on the page, and a browser then
 refuses a file that is not the one that was published. A file from another site that has
 no hash here is a warning too.
+
+The fifth check is on the signatures of the API pages. mkdocstrings formats a signature
+that does not fit its line with a formatter that it finds installed: Black, or ruff, which
+is the one of this project. Where it finds neither it leaves the signature on one line,
+and says so in a message that is not a warning. Here a build without ruff gets a warning:
+the pages are not built in two forms, by what else is installed.
 """
 
 from __future__ import annotations
@@ -42,6 +48,7 @@ import itertools
 import logging
 import re
 from html.parser import HTMLParser
+from importlib.util import find_spec
 from pathlib import Path
 from posixpath import relpath
 from typing import TYPE_CHECKING, Final
@@ -339,6 +346,15 @@ def on_config(config: MkDocsConfig) -> MkDocsConfig:
                 address,
             )
     return config
+
+
+def on_pre_build(config: MkDocsConfig) -> None:
+    """Warn where ruff, which formats the signatures of the API pages, is not installed."""
+    if find_spec("ruff") is None:
+        log.warning(
+            "ruff is not installed: the signatures of the API pages are left on one line. "
+            "ruff is in the dependency group docs, which uv sync installs."
+        )
 
 
 def _hashed(output: str, name: str, config: MkDocsConfig) -> str:
