@@ -101,10 +101,15 @@ def number_field(
 ) -> float:
     """:func:`require_number` for a field of a frozen input class, which then holds the float.
 
-    ``name`` is the name in the message, the attribute's by default.
+    ``name`` is the name in the message, the attribute's by default. The error of a field
+    that is refused knows the field, for the reading of an object from plain data.
     """
     value = getattr(instance, attribute)
-    number = require_number(name or attribute, value, positive=positive, finite=finite)
+    try:
+        number = require_number(name or attribute, value, positive=positive, finite=finite)
+    except InvalidInputError as error:
+        error._field = attribute
+        raise
     if type(value) is not float:
         object.__setattr__(instance, attribute, number)
     return number

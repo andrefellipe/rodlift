@@ -403,6 +403,41 @@ can end without succeeding has a `status`, with `ok` and `raise_for_status()`
 (`rodlift._status`). A result carries what a function that takes it would otherwise ask
 for again, as `RodPumpResult` carries its motion and its rod string.
 
+### Input classes
+
+An input is a frozen dataclass with slots that inherits from `rodlift._data.Input`, which
+gives it `to_dict()` and `from_dict()`: the object is written as plain data and read from
+them ([A well as data](docs/case.md)). The data are the arguments of the constructor, so
+a new field is in the format when it is in the class. Three declarations go with it:
+
+- A field that holds numbers declares its kind of quantity, as in
+  `field(metadata=of_kind("length"))` (`rodlift._kinds`): one of the kinds of
+  `units.UNITS_BY_KIND`, whose units the field then takes in data, or `None` for a number
+  that has no unit. A quantity that no kind covers gets its kind in `rodlift.units`, with
+  the source of every factor.
+- The docstring gives the unit after the description of the field, as in `Section
+  length, m.` Its first sentences are the description of the field in the schema.
+- A new class is listed in `rodlift._data._formats`, and a class method that builds an
+  object, such as `Pipe.vertical_well`, in `_METHOD_KINDS` with the kinds of its
+  arguments.
+
+The constructor checks the values, as it does for Python code, and names the field that
+it refuses (`number_field` does), so that the reader can say where in the data it is.
+`tests/test_kinds.py` holds every public class to these rules.
+`tests/input_strategies.py` has a Hypothesis strategy for each input class, from which
+`tests/test_case_data.py` draws the objects that it writes and reads again.
+
+`tests/test_case_schema.py` compares the schema of the format, `rodlift.case.schema()`,
+with `tests/case_schema.json`. Update the snapshot with
+`UPDATE_CASE_SCHEMA=1 uv run pytest tests/test_case_schema.py` and read the difference.
+A JSON Schema writes its patterns for the regular expressions of JavaScript, so one of
+the tests runs them in Node.js; it skips itself where Node.js is not installed.
+One more field with a default, unit, class or class method leaves every case that exists
+valid. A field that becomes required, a name that changes or goes away and a unit that
+is removed do not: they are a breaking change of the public API
+([Changing the public API](#changing-the-public-api)) and of the format, whose version
+is `FORMAT_VERSION` in `rodlift.case`.
+
 ### Warnings
 
 A function that has something to say about its result calls

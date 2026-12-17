@@ -12,7 +12,9 @@ from __future__ import annotations
 import math
 from dataclasses import KW_ONLY, dataclass, field
 
+from rodlift._data import Input
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._results import Result
 from rodlift._validate import number_field, require_inclination, require_instance
 from rodlift.exceptions import InvalidInputError
@@ -65,7 +67,7 @@ class FlowRegime(FormerIntEnum, since="0.6.0", removal="2.0"):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class FlowState:
+class FlowState(Input):
     """Gas-liquid flow conditions at one point (or segment mid-point) of a pipe. SI units.
 
     Attributes
@@ -126,29 +128,29 @@ class FlowState:
         of one phase (:func:`rodlift.flow.single_phase_gradient`).
     """
 
-    vsl: float
-    vsg: float
-    rho_l: float
-    rho_g: float
-    mu_l: float
-    mu_g: float
-    sigma: float
-    diameter: float
-    roughness: float = 0.0
-    inclination: float = math.pi / 2
-    pressure: float = 101_325.0
-    temperature: float | None = None
-    vso: float | None = None
-    vsw: float | None = None
-    gas_sg: float | None = None
-    z: float | None = None
-    gas_liquid_ratio: float | None = None
-    liquid_sg_standard: float | None = None
+    vsl: float = field(metadata=of_kind("velocity"))
+    vsg: float = field(metadata=of_kind("velocity"))
+    rho_l: float = field(metadata=of_kind("density"))
+    rho_g: float = field(metadata=of_kind("density"))
+    mu_l: float = field(metadata=of_kind("viscosity"))
+    mu_g: float = field(metadata=of_kind("viscosity"))
+    sigma: float = field(metadata=of_kind("surface_tension"))
+    diameter: float = field(metadata=of_kind("length"))
+    roughness: float = field(default=0.0, metadata=of_kind("length"))
+    inclination: float = field(default=math.pi / 2, metadata=of_kind("angle"))
+    pressure: float = field(default=101_325.0, metadata=of_kind("pressure"))
+    temperature: float | None = field(default=None, metadata=of_kind("temperature"))
+    vso: float | None = field(default=None, metadata=of_kind("velocity"))
+    vsw: float | None = field(default=None, metadata=of_kind("velocity"))
+    gas_sg: float | None = field(default=None, metadata=of_kind(None))
+    z: float | None = field(default=None, metadata=of_kind(None))
+    gas_liquid_ratio: float | None = field(default=None, metadata=of_kind("gas_oil_ratio"))
+    liquid_sg_standard: float | None = field(default=None, metadata=of_kind(None))
     upstream: FlowState | None = field(default=None, repr=False, compare=False)
     downstream: FlowState | None = field(default=None, repr=False, compare=False)
-    segment_length: float | None = None
-    flow_area: float | None = None
-    friction_geometry: float = 16.0
+    segment_length: float | None = field(default=None, metadata=of_kind("length"))
+    flow_area: float | None = field(default=None, metadata=of_kind("area"))
+    friction_geometry: float = field(default=16.0, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
         self._check_types()
@@ -299,10 +301,10 @@ class GradientResult(Result):
     """
 
     _: KW_ONLY
-    friction: float
-    elevation: float
-    acceleration: float
-    holdup: float
+    friction: float = field(metadata=of_kind("pressure_gradient"))
+    elevation: float = field(metadata=of_kind("pressure_gradient"))
+    acceleration: float = field(metadata=of_kind("pressure_gradient"))
+    holdup: float = field(metadata=of_kind("fraction"))
     regime: FlowRegime = FlowRegime.UNKNOWN
     critical_flow: bool = False
 

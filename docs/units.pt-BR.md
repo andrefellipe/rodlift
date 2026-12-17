@@ -105,6 +105,9 @@ um tipo de grandeza. A primeira unidade de cada tipo é a das funções pública
 `units.parse_quantity` lê um número e a sua unidade de um só texto, `"150 psi"` ou
 `"35%"`: um número decimal com ponto e sem separadores de milhar, e depois o nome.
 
+Um poço inteiro é lido da mesma maneira, de um arquivo em que cada valor tem a unidade
+que o seu campo aceita: [Um poço como dados](case.md).
+
 ## Nomes dos argumentos e dos resultados
 
 Os nomes dos argumentos são escritos por extenso, em inglês (`intake_pressure`,

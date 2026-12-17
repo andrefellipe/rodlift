@@ -52,12 +52,14 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from typing import Protocol, overload
 
 import numpy as np
 
+from rodlift._data import Input
 from rodlift._deprecate import keyword_only_after, keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import number_field, require_finite, require_number
@@ -266,7 +268,7 @@ def radial_productivity_index(
 
 
 @dataclass(frozen=True, slots=True)
-class LinearIPR:
+class LinearIPR(Input):
     """Constant productivity index: ``q = J (p_r − p_wf)``.
 
     Attributes
@@ -288,8 +290,8 @@ class LinearIPR:
     250.0
     """
 
-    reservoir_pressure: float
-    productivity_index: float
+    reservoir_pressure: float = field(metadata=of_kind("pressure"))
+    productivity_index: float = field(metadata=of_kind("productivity_index"))
 
     def __post_init__(self) -> None:
         number_field(self, "reservoir_pressure", positive=True)
@@ -380,7 +382,7 @@ class LinearIPR:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class VogelIPR:
+class VogelIPR(Input):
     """Vogel's curve with Standing's flow efficiency.
 
     ``q = q_max · V(x')`` with ``V(x) = 1 − 0.2 x − 0.8 x²`` and
@@ -419,10 +421,10 @@ class VogelIPR:
     12.0
     """
 
-    reservoir_pressure: float
-    max_rate_undamaged: float
+    reservoir_pressure: float = field(metadata=of_kind("pressure"))
+    max_rate_undamaged: float = field(metadata=of_kind("liquid_rate"))
     _: KW_ONLY
-    flow_efficiency: float = 1.0
+    flow_efficiency: float = field(default=1.0, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
         number_field(self, "reservoir_pressure", positive=True)
@@ -553,7 +555,7 @@ class VogelIPR:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class FetkovichIPR:
+class FetkovichIPR(Input):
     """Fetkovich's back-pressure equation, ``q = q_max (1 − (p_wf/p_r)²)^n``.
 
     This is ``q = C (p_r² − p_wf²)^n`` with ``C = q_max / p_r^(2n)``; ``n = 1`` is
@@ -569,10 +571,10 @@ class FetkovichIPR:
         Back-pressure exponent ``n``.
     """
 
-    reservoir_pressure: float
-    max_rate: float
+    reservoir_pressure: float = field(metadata=of_kind("pressure"))
+    max_rate: float = field(metadata=of_kind("liquid_rate"))
     _: KW_ONLY
-    exponent: float = 1.0
+    exponent: float = field(default=1.0, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
         number_field(self, "reservoir_pressure", positive=True)
@@ -715,7 +717,7 @@ class FetkovichIPR:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class CompositeIPR:
+class CompositeIPR(Input):
     """Brown's composite curve for oil and water, as given by Takacs Eqs. 2.53-2.60.
 
     * Above the bubble point ``p_b`` (rates up to ``q_b = J (p_r − p_b)``), and for water
@@ -743,11 +745,11 @@ class CompositeIPR:
         Water fraction of the produced liquid, 0-1.
     """
 
-    reservoir_pressure: float
-    productivity_index: float
+    reservoir_pressure: float = field(metadata=of_kind("pressure"))
+    productivity_index: float = field(metadata=of_kind("productivity_index"))
     _: KW_ONLY
-    bubble_point: float
-    water_cut: float = 0.0
+    bubble_point: float = field(metadata=of_kind("pressure"))
+    water_cut: float = field(default=0.0, metadata=of_kind("fraction"))
 
     def __post_init__(self) -> None:
         number_field(self, "reservoir_pressure", positive=True)
@@ -926,7 +928,7 @@ class CompositeIPR:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class WigginsIPR:
+class WigginsIPR(Input):
     """Wiggins' generalized curves for oil and water in three-phase flow.
 
     ``q_o/q_o,max = 1 − 0.52 x − 0.48 x²`` and ``q_w/q_w,max = 1 − 0.72 x − 0.28 x²``
@@ -941,10 +943,10 @@ class WigginsIPR:
         Rates of each phase at zero flowing pressure, m³/s.
     """
 
-    reservoir_pressure: float
-    max_oil_rate: float
+    reservoir_pressure: float = field(metadata=of_kind("pressure"))
+    max_oil_rate: float = field(metadata=of_kind("liquid_rate"))
     _: KW_ONLY
-    max_water_rate: float = 0.0
+    max_water_rate: float = field(default=0.0, metadata=of_kind("liquid_rate"))
 
     def __post_init__(self) -> None:
         number_field(self, "reservoir_pressure", positive=True)

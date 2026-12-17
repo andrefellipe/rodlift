@@ -96,6 +96,21 @@ def test_the_tests_of_the_documentation_run_in_the_jobs_of_linux_and_windows() -
     assert {name.partition(".")[0] for name in imported.split(", ")} == looked_for
 
 
+def test_the_test_that_runs_node_runs_in_the_jobs_of_linux_and_windows() -> None:
+    """A test of the schema of a case skips itself where Node.js is not installed.
+
+    The runners have Node.js, and a step of the jobs ``test`` asks for its version before
+    the tests run: there a missing Node.js fails.
+    """
+    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    job = ci.partition("\n  test:\n")[2].partition("\n  test-macos:\n")[0]
+    asks, runs = "\n      - run: node --version\n", "\n      - run: uv run pytest"
+    assert job.count(asks) == 1
+    assert job.index(asks) < job.index(runs)
+    schema_tests = (ROOT / "tests" / "test_case_schema.py").read_text(encoding="utf-8")
+    assert 'shutil.which("node")' in schema_tests  # the test that the step is for
+
+
 def test_the_hooks_run_the_locked_ruff() -> None:
     lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
     if "resolution-mode" in lock.get("options", {}):

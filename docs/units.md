@@ -106,6 +106,9 @@ kind of quantity. The first unit of each kind is the one of the public functions
 `"35%"`: a decimal number with a point and without separators of thousands, then the
 name.
 
+A whole well is read in the same way, from a file in which each value has the unit that
+its field takes: [A well as data](case.md).
+
 ## Names of arguments and results
 
 Arguments are spelled out (`intake_pressure`, `surface_temperature`, `tolerance`,

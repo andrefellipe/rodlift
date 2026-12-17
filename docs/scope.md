@@ -967,8 +967,10 @@ each one has been checked.
   to one of them raises `ValueError`. Take a copy to change it:
   `pressure = result.pressure.copy()`.
 - **`to_dict()`** gives every field as plain data, ready for `json.dumps`: lists for
-  arrays, names for flow regimes, a dictionary for a result or an input object inside
-  the result, and `None` for a number that is NaN or infinite, since JSON has neither.
+  arrays, names for flow regimes, a dictionary for a result inside the result, and
+  `None` for a number that is NaN or infinite, since JSON has neither. An input object
+  inside the result is written as its own `to_dict()` writes it, so that its
+  `from_dict` reads it again, and field by field if it has no description as data.
 - **A traverse as two tables.** A `TraverseResult` has values at its nodes and values in
   the segments between them, one less. `result.nodes()` and `result.segments()` give each
   set as columns of one length, with the distances of the two ends of every segment;
@@ -1002,6 +1004,43 @@ each one has been checked.
   that has a water cut of its own (`CompositeIPR`) when it is not that of the fluid.
   `pressure_traverse` takes a liquid rate, with the water cut of the fluid, or `rates`
   of oil and water, whose water cut is then that of the stream.
+
+## A well as data
+
+Every input object reads and writes itself as plain data, with `from_dict` and
+`to_dict`, and `rodlift.case` reads a whole well from a file of TOML or of JSON.
+[A well as data](case.md) is the guide. What the format takes, and what it leaves out:
+
+- **Inputs, and not what a calculation is asked.** A case has a fluid, a well, an inflow
+  relationship, a rod pump and the numerical options of its simulation. The arguments
+  of a function that are not fields of a class are not in it: the viscosity of the
+  rod-fluid damping, the fit and the length of the plunger, the pressure below the
+  pump. A measured card and a counterbalance are read and written on their own, and are
+  not parts of a case.
+- **The classes of rodlift.** An object of a class of your own (a polished-rod motion,
+  an inflow relationship, a subclass of an input class) and a correlation that is given
+  as a function have no description as data: `to_dict()` raises `TypeError`. A
+  correlation that you registered is written by its name, and the program that reads
+  the name has to register it before it calculates.
+- **Finite numbers.** JSON has neither NaN nor infinity. The `to_dict()` of an input
+  raises `ValueError` for one, where that of a result writes `None`, and the reader
+  refuses one in every field. That includes the fields of a `SimulationOptions`, which
+  Python code checks when a simulation uses them, and not when the object is built.
+- **A count may be written as `6.0`.** JSON does not tell `6.0` from `6`, so the reader
+  takes either for a field that is a whole number. In Python code `6.0` is refused
+  there.
+- **A whole number is one that 64 bits hold.** Python code takes a larger one for such a
+  field. The reader refuses it, and `to_dict()` raises `ValueError` for an object that
+  has one.
+- **A closed list of units**, that of `rodlift.units`, and no expressions: `"2.441 in"`
+  is read and `"2.441 inches"` is refused.
+- **TOML and JSON are read, and JSON is written.** A case is written with `to_dict()`
+  and `json.dumps`; there is no writer of TOML.
+- **The schema says the form of the data.** What the classes check of the values, and
+  of one field against another, is not in it: a case that is valid by the schema can be
+  refused when it is read. A case that is read is valid by the schema.
+- **The format has a version**, 1, which a case states. A field, a unit, a class or a
+  class method that a later release adds does not change it.
 
 ## Your own correlation and temperature profile
 

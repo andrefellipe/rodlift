@@ -58,10 +58,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from typing import Final, NamedTuple
 
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._results import Result
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import fanning_friction_factor, smooth_pipe_fanning
@@ -135,11 +136,11 @@ class UpwardTransitions(Result):
     """
 
     _: KW_ONLY
-    vsg_annular: float
-    vsg_annular_min: float
-    vsl_dispersed: float
-    vsg_dispersed: float
-    vsg_bubble: float
+    vsg_annular: float = field(metadata=of_kind("velocity"))
+    vsg_annular_min: float = field(metadata=of_kind("velocity"))
+    vsl_dispersed: float = field(metadata=of_kind("velocity"))
+    vsg_dispersed: float = field(metadata=of_kind("velocity"))
+    vsg_bubble: float = field(metadata=of_kind("velocity"))
 
 
 @dataclass(frozen=True, slots=True)

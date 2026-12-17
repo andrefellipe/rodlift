@@ -51,8 +51,9 @@ References
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from rodlift._kinds import of_kind
 from rodlift._validate import require_finite, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
 
@@ -155,8 +156,8 @@ class DampingCoefficients:
         that only they displace, as on the downstroke), 1/s.
     """
 
-    upstroke: float
-    downstroke: float
+    upstroke: float = field(metadata=of_kind("damping_coefficient"))
+    downstroke: float = field(metadata=of_kind("damping_coefficient"))
 
 
 def damping_coefficients(

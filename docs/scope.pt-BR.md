@@ -1007,8 +1007,10 @@ mostra, método por método, como cada um foi conferido.
   `pressure = result.pressure.copy()`.
 - **`to_dict()`** devolve todos os campos como dados simples, prontos para `json.dumps`:
   listas para arrays, nomes para regimes de escoamento, um dicionário para um resultado
-  ou um objeto de entrada dentro do resultado, e `None` para um número que é NaN ou
-  infinito, pois o JSON não tem nenhum dos dois.
+  dentro do resultado, e `None` para um número que é NaN ou infinito, pois o JSON não
+  tem nenhum dos dois. Um objeto de entrada dentro do resultado é escrito como o seu
+  próprio `to_dict()` o escreve, de modo que o seu `from_dict` o lê de novo, e campo a
+  campo se ele não tem descrição como dados.
 - **Um perfil de pressão como duas tabelas.** Um `TraverseResult` tem valores nos nós e
   valores nos segmentos entre eles, um a menos. `result.nodes()` e `result.segments()`
   devolvem cada conjunto como colunas de um só comprimento, com as distâncias das duas
@@ -1044,6 +1046,46 @@ mostra, método por método, como cada um foi conferido.
   afluxo que tem a sua própria fração de água (`CompositeIPR`) quando ela não é a do
   fluido. `pressure_traverse` recebe uma vazão de líquido, com a fração de água do
   fluido, ou `rates` de óleo e de água, cuja fração de água é então a da corrente.
+
+## Um poço como dados
+
+Todo objeto de entrada se lê e se escreve como dados simples, com `from_dict` e
+`to_dict`, e `rodlift.case` lê um poço inteiro de um arquivo TOML ou JSON.
+[Um poço como dados](case.md) é o guia. O que o formato aceita, e o que ele deixa de
+fora:
+
+- **Entradas, e não o que se pede a um cálculo.** Um caso tem um fluido, um poço, uma
+  curva de influxo, um bombeio mecânico e as opções numéricas da sua simulação. Os
+  argumentos de uma função que não são campos de uma classe não estão nele: a
+  viscosidade do amortecimento entre hastes e fluido, a folga e o comprimento do pistão,
+  a pressão abaixo da bomba. Uma carta medida e um contrabalanceio são lidos e escritos
+  sozinhos, e não são partes de um caso.
+- **As classes do rodlift.** Um objeto de uma classe sua (um movimento da haste polida,
+  uma curva de influxo, uma subclasse de uma classe de entrada) e uma correlação que é
+  dada como uma função não têm descrição como dados: `to_dict()` levanta `TypeError`.
+  Uma correlação que você registrou é escrita pelo seu nome, e o programa que lê o nome
+  precisa registrá-la antes de calcular.
+- **Números finitos.** O JSON não tem NaN nem infinito. O `to_dict()` de uma entrada
+  levanta `ValueError` para um deles, onde o de um resultado escreve `None`, e o leitor
+  recusa um deles em todo campo. Isso inclui os campos de um `SimulationOptions`, que o
+  código em Python verifica quando uma simulação os usa, e não quando o objeto é
+  construído.
+- **Uma contagem pode ser escrita como `6.0`.** O JSON não distingue `6.0` de `6`; por
+  isso o leitor aceita os dois em um campo que é um número inteiro. No código em Python
+  `6.0` é recusado ali.
+- **Um número inteiro é um que cabe em 64 bits.** O código em Python aceita um maior em
+  um campo desses. O leitor o recusa, e `to_dict()` levanta `ValueError` para um objeto
+  que tem um.
+- **Uma lista fechada de unidades**, a de `rodlift.units`, e nenhuma expressão:
+  `"2.441 in"` é lido e `"2.441 inches"` é recusado.
+- **TOML e JSON são lidos, e JSON é escrito.** Um caso é escrito com `to_dict()` e
+  `json.dumps`; não há um escritor de TOML.
+- **O esquema diz a forma dos dados.** O que as classes verificam dos valores, e de um
+  campo em relação a outro, não está nele: um caso válido pelo esquema pode ser recusado
+  quando é lido. Um caso que é lido é válido pelo esquema.
+- **O formato tem uma versão**, 1, que um caso declara. Um campo, uma unidade, uma
+  classe ou um método de classe que uma versão posterior do rodlift acrescenta não a
+  muda.
 
 ## A sua própria correlação e o seu perfil de temperatura
 

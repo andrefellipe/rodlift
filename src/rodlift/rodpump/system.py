@@ -8,8 +8,10 @@ The numerical choices, which are the same from one run to the next of a study, g
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from rodlift._data import Input
+from rodlift._kinds import of_kind
 from rodlift._validate import number_field, require_integer
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow import CorrelationMethod
@@ -23,7 +25,7 @@ __all__ = ["RodPumpSystem", "SimulationOptions"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class RodPumpSystem:
+class RodPumpSystem(Input):
     """The parts of a rod-pumped well that a simulation needs.
 
     Attributes
@@ -79,7 +81,7 @@ class RodPumpSystem:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SimulationOptions:
+class SimulationOptions(Input):
     """Numerical choices of :func:`~rodlift.rodpump.simulate`.
 
     That each is a number, or an integer, is checked here; the values are checked by the
@@ -106,12 +108,14 @@ class SimulationOptions:
         0.0457 mm, :data:`~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, as for any pipe).
     """
 
-    points_per_cycle: int | None = None
-    cycles: int | None = None
-    damping_factor: float = 0.05
-    water_compressibility: float = WATER_COMPRESSIBILITY
+    points_per_cycle: int | None = field(default=None, metadata=of_kind(None))
+    cycles: int | None = field(default=None, metadata=of_kind(None))
+    damping_factor: float = field(default=0.05, metadata=of_kind(None))
+    water_compressibility: float = field(
+        default=WATER_COMPRESSIBILITY, metadata=of_kind("compressibility")
+    )
     tubing_correlation: CorrelationMethod = "aziz_govier_fogarasi"
-    tubing_roughness: float = COMMERCIAL_STEEL_ROUGHNESS
+    tubing_roughness: float = field(default=COMMERCIAL_STEEL_ROUGHNESS, metadata=of_kind("length"))
 
     def __post_init__(self) -> None:
         for name in ("points_per_cycle", "cycles"):

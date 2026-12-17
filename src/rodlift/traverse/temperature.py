@@ -20,7 +20,9 @@ from typing import Literal, TypeAlias, TypeGuard, cast, overload
 import numpy as np
 
 from rodlift import units
+from rodlift._data import Input
 from rodlift._deprecate import keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import number_field, require_finite, require_number
 from rodlift.exceptions import InvalidInputError
@@ -131,7 +133,7 @@ def shiu_beggs_relaxation_distance(
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class TemperatureProfile:
+class TemperatureProfile(Input):
     """Surrounding and flowing temperatures as functions of distance from the pipe inlet.
 
     The surrounding temperature runs from ``inlet_temperature`` at the inlet to
@@ -200,12 +202,16 @@ class TemperatureProfile:
     """
 
     _: KW_ONLY
-    inlet_temperature: float
-    outlet_temperature: float
-    length: float
-    rise: float = 0.0
-    relaxation_distance: float | tuple[float, ...] | None = None
-    sections: tuple[tuple[float, float], ...] | None = field(default=None, kw_only=True)
+    inlet_temperature: float = field(metadata=of_kind("temperature"))
+    outlet_temperature: float = field(metadata=of_kind("temperature"))
+    length: float = field(metadata=of_kind("length"))
+    rise: float = field(default=0.0, metadata=of_kind("length"))
+    relaxation_distance: float | tuple[float, ...] | None = field(
+        default=None, metadata=of_kind("length")
+    )
+    sections: tuple[tuple[float, float], ...] | None = field(
+        default=None, kw_only=True, metadata=of_kind("length", "length")
+    )
 
     def __post_init__(self) -> None:
         number_field(self, "inlet_temperature", positive=True)

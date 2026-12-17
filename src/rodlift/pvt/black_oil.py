@@ -47,8 +47,10 @@ from typing import Final, Generic, overload
 import numpy as np
 
 from rodlift import units
+from rodlift._data import Input
 from rodlift._deprecate import keyword_only_fields
 from rodlift._interp import interp1, interp1_slope
+from rodlift._kinds import of_kind
 from rodlift._methods import resolve
 from rodlift._report import collect, report
 from rodlift._results import Result, frozen
@@ -170,7 +172,7 @@ def _in_situ_density(
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class Correlations:
+class Correlations(Input):
     """Choice of correlation for each black-oil property.
 
     See the corresponding functions in :mod:`rodlift.pvt.oil` for the options.
@@ -223,7 +225,7 @@ class Correlations:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class PVTTable:
+class PVTTable(Input):
     """Laboratory PVT data used instead of the Rs and Bo correlations.
 
     Values are interpolated linearly in pressure up to the bubble point (and
@@ -268,10 +270,10 @@ class PVTTable:
     """
 
     _: KW_ONLY
-    pressure: tuple[float, ...]
-    rs: tuple[float, ...]
-    bo: tuple[float, ...]
-    bubble_point: float
+    pressure: tuple[float, ...] = field(metadata=of_kind("pressure"))
+    rs: tuple[float, ...] = field(metadata=of_kind("gas_oil_ratio"))
+    bo: tuple[float, ...] = field(metadata=of_kind(None))
+    bubble_point: float = field(metadata=of_kind("pressure"))
 
     def __post_init__(self) -> None:
         for name in ("pressure", "rs", "bo"):
@@ -372,23 +374,23 @@ class FluidProperties(Result, Generic[ValueT_co]):
     """
 
     _: KW_ONLY
-    bubble_point: ValueT_co
-    rs: ValueT_co
-    bo: ValueT_co
-    oil_compressibility: ValueT_co
-    dead_oil_viscosity: ValueT_co
-    oil_viscosity: ValueT_co
-    oil_density: ValueT_co
-    rw: ValueT_co
-    bw: ValueT_co
-    water_viscosity: ValueT_co
-    water_density: ValueT_co
-    free_gas_sg: ValueT_co
-    dissolved_gas_sg: ValueT_co
-    z: ValueT_co
-    bg: ValueT_co
-    gas_viscosity: ValueT_co
-    gas_density: ValueT_co
+    bubble_point: ValueT_co = field(metadata=of_kind("pressure"))
+    rs: ValueT_co = field(metadata=of_kind("gas_oil_ratio"))
+    bo: ValueT_co = field(metadata=of_kind(None))
+    oil_compressibility: ValueT_co = field(metadata=of_kind("compressibility"))
+    dead_oil_viscosity: ValueT_co = field(metadata=of_kind("viscosity"))
+    oil_viscosity: ValueT_co = field(metadata=of_kind("viscosity"))
+    oil_density: ValueT_co = field(metadata=of_kind("density"))
+    rw: ValueT_co = field(metadata=of_kind("gas_oil_ratio"))
+    bw: ValueT_co = field(metadata=of_kind(None))
+    water_viscosity: ValueT_co = field(metadata=of_kind("viscosity"))
+    water_density: ValueT_co = field(metadata=of_kind("density"))
+    free_gas_sg: ValueT_co = field(metadata=of_kind(None))
+    dissolved_gas_sg: ValueT_co = field(metadata=of_kind(None))
+    z: ValueT_co = field(metadata=of_kind(None))
+    bg: ValueT_co = field(metadata=of_kind(None))
+    gas_viscosity: ValueT_co = field(metadata=of_kind("viscosity"))
+    gas_density: ValueT_co = field(metadata=of_kind("density"))
 
 
 def _pass_on(reports: Iterable[Diagnostic], *, ranges: bool = True) -> None:
@@ -408,7 +410,7 @@ _PROPERTY_FIELDS: Final = tuple(f.name for f in fields(FluidProperties))
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class BlackOil:
+class BlackOil(Input):
     """A produced black-oil fluid.
 
     Attributes
@@ -518,18 +520,25 @@ class BlackOil:
     """
 
     _: KW_ONLY
-    api: float
-    gas_sg: float
-    gor: float
-    water_cut: float = 0.0
-    water_sg: float = 1.07
-    y_n2: float = 0.0
-    y_co2: float = 0.0
-    y_h2s: float = 0.0
+    api: float = field(metadata=of_kind(None))
+    gas_sg: float = field(metadata=of_kind(None))
+    gor: float = field(metadata=of_kind("gas_oil_ratio"))
+    water_cut: float = field(default=0.0, metadata=of_kind("fraction"))
+    water_sg: float = field(default=1.07, metadata=of_kind(None))
+    y_n2: float = field(default=0.0, metadata=of_kind("fraction"))
+    y_co2: float = field(default=0.0, metadata=of_kind("fraction"))
+    y_h2s: float = field(default=0.0, metadata=of_kind("fraction"))
     separator: _oil.Separator = field(default_factory=_oil.Separator)
     correlations: Correlations = field(default_factory=Correlations)
-    pour_point: float | None = None
-    viscosity_reference: tuple[tuple[float, float], ...] | None = None
+    pour_point: float | None = field(default=None, metadata=of_kind("temperature"))
+    viscosity_reference: tuple[tuple[float, float], ...] | None = field(
+        default=None,
+        metadata=of_kind(
+            "temperature",
+            "viscosity",
+            when=("viscosity_reference_kinematic", ("temperature", "kinematic_viscosity")),
+        ),
+    )
     viscosity_reference_kinematic: bool = False
     pvt_table: PVTTable | None = None
 
