@@ -1,5 +1,5 @@
 {
- "instructions": "The tools of this server are calculations of rodlift, a Python library of published methods of production engineering: black-oil fluid properties, multiphase flow in wells, inflow, and sucker-rod pumping. A tool computes and does nothing else: it reads no file, keeps nothing between two calls, and gives the same answer to the same arguments.\n\nGive every quantity with its unit, in the unit that the user gave, as {\"value\": 150, \"unit\": \"psi\"}: rodlift converts it, so do not convert a value yourself. A number alone is refused where a unit belongs. A fraction is a number, as 0.3, or {\"value\": 30, \"unit\": \"%\"}.\n\nChoose the units of the answer with the argument units: {\"system\": \"si\"} (the default) or {\"system\": \"field\"} for oilfield units, and the unit of a kind of quantity besides, as {\"system\": \"field\", \"pressure\": \"bar\"}.\n\nIn an answer read status first. ok is a result. Any other status means that the calculation ran and has no result to quote as it stands, and message says why. methods names the published method used for each choice, and the tool methods gives its source. warnings are part of the result: pass them on with it. rodlift is the version that computed the answer.\n\nAn argument that is refused comes back as an error that names the argument and what it takes: correct the call and repeat it.",
+ "instructions": "The tools of this server are calculations of rodlift, a Python library of published methods of production engineering: black-oil fluid properties, multiphase flow in wells, inflow, and sucker-rod pumping. A tool computes and does nothing else: it reads no file, keeps nothing between two calls, and gives the same answer to the same arguments.\n\nGive every quantity with its unit, in the unit that the user gave, as {\"value\": 150, \"unit\": \"psi\"}: rodlift converts it, so do not convert a value yourself. A number alone is refused where a unit belongs. A fraction is a number, as 0.3, or {\"value\": 30, \"unit\": \"%\"}.\n\nChoose the units of the answer with the argument units: {\"system\": \"si\"} (the default) or {\"system\": \"field\"} for oilfield units, and the unit of a kind of quantity besides, as {\"system\": \"field\", \"pressure\": \"bar\"}.\n\nfluid, well and inflow are the parts of one well, as a case of rodlift describes it, and they are the same in every tool. Nothing is kept between two calls: give them again in each one.\n\nIn an answer read status first. ok is a result. Any other status means that the calculation ran and has no result to quote as it stands, and message says why. methods names the published method used for each choice, and the tool methods gives its source. warnings are part of the result: pass them on with it. rodlift is the version that computed the answer.\n\nAn argument that is refused comes back as an error that names the argument and what it takes: correct the call and repeat it.",
  "annotations": {
   "readOnlyHint": true,
   "destructiveHint": false,
@@ -597,7 +597,7 @@
       "type": "integer"
      },
      "command": {
-      "description": "The calculation, by the name of the command of the program rodlift that gives the same answer.",
+      "description": "The calculation, by its name. The command of this name of the program rodlift, where the program has it, gives the same answer.",
       "const": "fluid"
      },
      "status": {
@@ -801,6 +801,4536 @@
     }
    }
   },
+  "pressure_traverse": {
+   "title": "Pressure at the other end of a well or of a flowline",
+   "description": "The pressure at the other end of a well or of a flowline that carries oil, gas and water together, from the pressure at one end and the liquid rate: a march along the pipe, by steps that it chooses for their error, with a published correlation for the pressure gradient. Use it for the flowing bottomhole pressure of a well from its wellhead pressure (start outlet), for the wellhead pressure from a bottomhole pressure (start inlet), and for the pressure along a line. It needs fluid, well, liquid_rate, pressure and start. well.pipe has the sections of the pipe in the direction of flow, from the inlet (the bottom of a well) to the outlet (its wellhead), each with its inclination from the horizontal: 90 deg in a vertical well, 0 in a level line, negative where the flow goes down. well.bottomhole_temperature and well.surface_temperature are the temperatures of the surroundings at the inlet and at the outlet. The wellhead pressure of well is not used: the pressure of the traverse is the argument pressure, at the end that start names. Without method the correlation is beggs_brill, where the tool operating_point takes aziz_govier_fogarasi: name the same one in both to compare them. The correlations do not give the same pressure, and in a slow well they can be far apart; the tool methods lists them (kind pressure_gradient) with the flow that each was developed for. In the answer, status is ok; not_converged for a march that reached the other end without meeting its tolerance; or below_atmospheric, out_of_correlation_domain or critical_flow for a march that stopped before the other end: end_pressure is then null, and last_pressure and last_distance say where it stopped. pressure_error is the estimate of the error that the steps leave in the pressure, and not the error of the correlation. A warning that the march makes at many of its steps comes once, with the numbers of the first. profile_points asks for the profile: nodes of the march with their pressure, their temperature, the liquid holdup and the flow regime.",
+   "arguments": [
+    {
+     "name": "fluid",
+     "required": true,
+     "description": "The produced fluid."
+    },
+    {
+     "name": "well",
+     "required": true,
+     "description": "The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most."
+    },
+    {
+     "name": "liquid_rate",
+     "required": true,
+     "description": "The stock-tank liquid rate of the stream: oil and water together, with the water cut of the fluid."
+    },
+    {
+     "name": "pressure",
+     "required": true,
+     "description": "The pressure that is known, at the end of the pipe that start names: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g)."
+    },
+    {
+     "name": "start",
+     "required": true,
+     "description": "The end of the pipe where the pressure is known, from which the march starts: inlet, the bottom of a well, or outlet, its wellhead."
+    },
+    {
+     "name": "method",
+     "required": false,
+     "description": "The correlation of the pressure gradient. Without it, beggs_brill."
+    },
+    {
+     "name": "temperature_model",
+     "required": false,
+     "description": "The temperature of the fluid between those of the two ends: linear, that of the surroundings, or shiu_beggs, that of a fluid that cools more slowly than the surroundings on its way up a well. Without it, linear."
+    },
+    {
+     "name": "liquid_viscosity_method",
+     "required": false,
+     "description": "The rule for the viscosity of oil and water flowing together. Without it, volumetric."
+    },
+    {
+     "name": "liquid_density_method",
+     "required": false,
+     "description": "The rule for the density of oil and water flowing together. Without it, no_slip."
+    },
+    {
+     "name": "profile_points",
+     "required": false,
+     "description": "How many nodes of the march the answer has as its profile, from 2 to 100. Without it, the answer has no profile."
+    },
+    {
+     "name": "units",
+     "required": false,
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, temperature, length, liquid_rate and fraction."
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fluid": {
+      "description": "The produced fluid.",
+      "$ref": "#/$defs/BlackOil"
+     },
+     "well": {
+      "description": "The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most.",
+      "$ref": "#/$defs/Well"
+     },
+     "liquid_rate": {
+      "description": "The stock-tank liquid rate of the stream: oil and water together, with the water cut of the fluid.",
+      "$ref": "#/$defs/liquid_rate"
+     },
+     "pressure": {
+      "description": "The pressure that is known, at the end of the pipe that start names: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g).",
+      "$ref": "#/$defs/pressure"
+     },
+     "start": {
+      "description": "The end of the pipe where the pressure is known, from which the march starts: inlet, the bottom of a well, or outlet, its wellhead.",
+      "enum": [
+       "inlet",
+       "outlet"
+      ]
+     },
+     "method": {
+      "description": "The correlation of the pressure gradient. Without it, beggs_brill.",
+      "enum": [
+       "poettmann_carpenter",
+       "baxendell_thomas",
+       "fancher_brown",
+       "hagedorn_brown",
+       "hagedorn_brown_modified",
+       "beggs_brill",
+       "beggs_brill_palmer",
+       "orkiszewski",
+       "orkiszewski_modified",
+       "duns_ros",
+       "chierici",
+       "aziz_govier_fogarasi",
+       "pearson",
+       "mukherjee_brill",
+       "hasan_kabir",
+       "dukler",
+       "dukler_eaton",
+       "dukler_hughmark",
+       "dukler_minami",
+       "eaton",
+       "lockhart_martinelli",
+       "olujic",
+       "guzhov",
+       "yocum",
+       "oliemans"
+      ],
+      "default": "beggs_brill"
+     },
+     "temperature_model": {
+      "description": "The temperature of the fluid between those of the two ends: linear, that of the surroundings, or shiu_beggs, that of a fluid that cools more slowly than the surroundings on its way up a well. Without it, linear.",
+      "enum": [
+       "linear",
+       "shiu_beggs"
+      ],
+      "default": "linear"
+     },
+     "liquid_viscosity_method": {
+      "description": "The rule for the viscosity of oil and water flowing together. Without it, volumetric.",
+      "enum": [
+       "volumetric",
+       "woelflin"
+      ],
+      "default": "volumetric"
+     },
+     "liquid_density_method": {
+      "description": "The rule for the density of oil and water flowing together. Without it, no_slip.",
+      "enum": [
+       "no_slip",
+       "guzhov_litvinov",
+       "mukhopadhyay"
+      ],
+      "default": "no_slip"
+     },
+     "profile_points": {
+      "description": "How many nodes of the march the answer has as its profile, from 2 to 100. Without it, the answer has no profile.",
+      "type": "integer"
+     },
+     "units": {
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, temperature, length, liquid_rate and fraction.",
+      "type": "object",
+      "properties": {
+       "system": {
+        "enum": [
+         "si",
+         "field"
+        ],
+        "default": "si"
+       },
+       "pressure": {
+        "$ref": "#/$defs/pressure_unit"
+       },
+       "pressure_difference": {
+        "$ref": "#/$defs/pressure_difference_unit"
+       },
+       "temperature": {
+        "$ref": "#/$defs/temperature_unit"
+       },
+       "length": {
+        "$ref": "#/$defs/length_unit"
+       },
+       "liquid_rate": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       },
+       "fraction": {
+        "$ref": "#/$defs/fraction_unit"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "fluid",
+     "well",
+     "liquid_rate",
+     "pressure",
+     "start"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "BlackOil": {
+      "description": "A produced black-oil fluid.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "BlackOil"
+       },
+       "api": {
+        "description": "Stock-tank oil gravity, °API.",
+        "type": "number"
+       },
+       "gas_sg": {
+        "description": "Specific gravity (air = 1) of the total gas liberated from the oil, with its non-hydrocarbon components.",
+        "type": "number"
+       },
+       "gor": {
+        "description": "Producing gas-oil ratio, standard m³ of gas per standard m³ of oil.",
+        "$ref": "#/$defs/gas_oil_ratio"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid at standard conditions, from 0 to 1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "water_sg": {
+        "description": "Specific gravity of the water relative to pure water at 60 °F, 1 or more.",
+        "type": "number",
+        "default": 1.07
+       },
+       "y_n2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_co2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_h2s": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "separator": {
+        "description": "Separator conditions at which gas_sg was measured.",
+        "$ref": "#/$defs/Separator"
+       },
+       "correlations": {
+        "description": "Correlation choices.",
+        "$ref": "#/$defs/Correlations"
+       },
+       "pour_point": {
+        "description": "Oil pour point, K.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/temperature"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference": {
+        "description": "Measured dead-oil viscosities ((T_K, μ), ...), in Pa·s: two points at different temperatures for the method \"astm_d341\", one for \"singh\" (see rodlift.pvt.oil.dead_oil_viscosity).",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/kinematic_viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference_kinematic": {
+        "description": "Whether viscosity_reference holds kinematic viscosities (m²/s).",
+        "type": "boolean",
+        "default": false
+       },
+       "pvt_table": {
+        "description": "Laboratory data replacing the Rs/Bo correlations and the bubble point.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/PVTTable"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "api",
+       "gas_sg",
+       "gor"
+      ]
+     },
+     "gas_oil_ratio": {
+      "description": "Gas oil ratio: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/gas_oil_ratio_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "gas_oil_ratio_unit": {
+      "enum": [
+       "m3/m3",
+       "scf/STB",
+       "m³/m³"
+      ]
+     },
+     "fraction": {
+      "description": "Fraction: a number, or a value with its unit.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "value": {
+          "type": "number"
+         },
+         "unit": {
+          "$ref": "#/$defs/fraction_unit"
+         }
+        },
+        "required": [
+         "value",
+         "unit"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "fraction_unit": {
+      "enum": [
+       "1",
+       "%"
+      ]
+     },
+     "Separator": {
+      "description": "Separator conditions at which the gas gravity was measured.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Separator"
+       },
+       "pressure": {
+        "description": "Separator pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure",
+        "default": {
+         "value": 790828.661526411,
+         "unit": "Pa"
+        }
+       },
+       "temperature": {
+        "description": "Separator temperature, K.",
+        "$ref": "#/$defs/temperature",
+        "default": {
+         "value": 288.7055555555556,
+         "unit": "K"
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "pressure": {
+      "description": "Pressure: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/pressure_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "pressure_unit": {
+      "enum": [
+       "Pa",
+       "kPa",
+       "MPa",
+       "bar",
+       "psi",
+       "atm",
+       "kgf/cm2",
+       "psig",
+       "barg",
+       "kPag",
+       "kgf/cm2g",
+       "psia",
+       "kgf/cm²",
+       "kgf/cm²g"
+      ]
+     },
+     "temperature": {
+      "description": "Temperature: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/temperature_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "temperature_unit": {
+      "enum": [
+       "K",
+       "degC",
+       "degF",
+       "degR",
+       "°C",
+       "°F",
+       "°R"
+      ]
+     },
+     "Correlations": {
+      "description": "Choice of correlation for each black-oil property.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Correlations"
+       },
+       "solution_gor": {
+        "description": "Method for the solution gas-oil ratio and the bubble-point pressure (rodlift.pvt.oil.solution_gor).",
+        "enum": [
+         "standing",
+         "lasater",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_fvf": {
+        "description": "Method for the saturated oil formation volume factor (rodlift.pvt.oil.saturated_oil_fvf).",
+        "enum": [
+         "standing",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_compressibility": {
+        "description": "Method for the undersaturated oil compressibility (rodlift.pvt.oil.oil_compressibility).",
+        "enum": [
+         "trube",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       },
+       "dead_oil_viscosity": {
+        "description": "Method for the dead-oil viscosity (rodlift.pvt.oil.dead_oil_viscosity).",
+        "enum": [
+         "astm_d341",
+         "beal",
+         "beggs_robinson",
+         "egbogah_ng_pour_point",
+         "egbogah_ng",
+         "glaso",
+         "singh"
+        ],
+        "default": "beggs_robinson"
+       },
+       "live_oil_viscosity": {
+        "description": "Method for the gas-saturated oil viscosity (rodlift.pvt.oil.live_oil_viscosity).",
+        "enum": [
+         "chew_connally",
+         "beggs_robinson"
+        ],
+        "default": "beggs_robinson"
+       },
+       "undersaturated_oil_viscosity": {
+        "description": "Method for the oil viscosity above the bubble point (rodlift.pvt.oil.undersaturated_oil_viscosity).",
+        "enum": [
+         "beal",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       }
+      },
+      "additionalProperties": false
+     },
+     "viscosity": {
+      "description": "Viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "viscosity_unit": {
+      "enum": [
+       "Pa.s",
+       "mPa.s",
+       "cP",
+       "Pa·s",
+       "mPa·s"
+      ]
+     },
+     "kinematic_viscosity": {
+      "description": "Kinematic viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/kinematic_viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "kinematic_viscosity_unit": {
+      "enum": [
+       "m2/s",
+       "mm2/s",
+       "cSt",
+       "m²/s",
+       "mm²/s"
+      ]
+     },
+     "PVTTable": {
+      "description": "Laboratory PVT data used instead of the Rs and Bo correlations.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "PVTTable"
+       },
+       "pressure": {
+        "description": "Absolute pressures, Pa.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/pressure"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/pressure_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "rs": {
+        "description": "Solution gas-oil ratio at each pressure, m³/m³.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/gas_oil_ratio"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/gas_oil_ratio_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "bo": {
+        "description": "Oil formation volume factor at each pressure, m³/m³.",
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "bubble_point": {
+        "description": "Saturation pressure of the sample, Pa.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pressure",
+       "rs",
+       "bo",
+       "bubble_point"
+      ]
+     },
+     "Well": {
+      "description": "A well for the calculations of flow: its pipe, its temperatures and its wellhead pressure.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Well"
+       },
+       "pipe": {
+        "description": "The flow path from the bottom of the well (the perforations, or the pump) to the wellhead: the sections of a Pipe from its inlet to its outlet, each with its inclination in the direction of flow (+π/2 rad for a vertical well).",
+        "oneOf": [
+         {
+          "$ref": "#/$defs/Pipe"
+         },
+         {
+          "$ref": "#/$defs/Pipe.vertical_well"
+         },
+         {
+          "$ref": "#/$defs/Pipe.straight"
+         }
+        ]
+       },
+       "bottomhole_temperature": {
+        "description": "Temperature at the bottom of the well, K.",
+        "$ref": "#/$defs/temperature"
+       },
+       "surface_temperature": {
+        "description": "Temperature at the wellhead, K.",
+        "$ref": "#/$defs/temperature"
+       },
+       "wellhead_pressure": {
+        "description": "Flowing pressure at the wellhead, Pa (absolute).",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/pressure"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pipe",
+       "bottomhole_temperature",
+       "surface_temperature"
+      ]
+     },
+     "Pipe": {
+      "description": "A flow path made of straight sections, ordered from inlet to outlet.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe"
+       },
+       "sections": {
+        "description": "The straight sections, from inlet to outlet (at least one).",
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/PipeSection"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "sections"
+      ]
+     },
+     "PipeSection": {
+      "description": "A straight pipe section, or a straight section of an annulus.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "PipeSection"
+       },
+       "length": {
+        "description": "Measured length, m.",
+        "$ref": "#/$defs/length"
+       },
+       "inclination": {
+        "description": "Angle from horizontal in the flow direction, rad (+π/2 for a vertical producing well, flow upward).",
+        "$ref": "#/$defs/angle"
+       },
+       "diameter": {
+        "description": "Inside diameter, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       },
+       "inner_string_diameter": {
+        "description": "Outside diameter of a string that runs inside the pipe, m: the rods inside the tubing of a pumping well, or the tubing for flow up the casing-tubing annulus.",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 0.0,
+         "unit": "m"
+        }
+       },
+       "inner_string_eccentricity": {
+        "description": "Where the inner string lies in the pipe, dimensionless: twice the distance between the two axes over the difference of the diameters. 0, the default, is a string on the axis of the pipe, and 1 one that lies on its wall.",
+        "type": "number",
+        "default": 0.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "length",
+       "inclination",
+       "diameter"
+      ]
+     },
+     "length": {
+      "description": "Length: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/length_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "length_unit": {
+      "enum": [
+       "m",
+       "mm",
+       "cm",
+       "ft",
+       "in"
+      ]
+     },
+     "angle": {
+      "description": "Angle: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/angle_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "angle_unit": {
+      "enum": [
+       "rad",
+       "deg"
+      ]
+     },
+     "Pipe.vertical_well": {
+      "description": "A vertical well of depth metres, flow upward.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe.vertical_well"
+       },
+       "depth": {
+        "description": "Depth of the bottom of the well (length of the single vertical section), m.",
+        "$ref": "#/$defs/length"
+       },
+       "diameter": {
+        "description": "Inside diameter of the flow conduit, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "depth",
+       "diameter"
+      ]
+     },
+     "Pipe.straight": {
+      "description": "A single straight section.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe.straight"
+       },
+       "length": {
+        "description": "Measured length, m.",
+        "$ref": "#/$defs/length"
+       },
+       "inclination": {
+        "description": "Angle from horizontal in the flow direction, rad (positive for uphill flow, within ±π/2).",
+        "$ref": "#/$defs/angle"
+       },
+       "diameter": {
+        "description": "Inside diameter, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "length",
+       "inclination",
+       "diameter"
+      ]
+     },
+     "liquid_rate": {
+      "description": "Liquid rate: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "liquid_rate_unit": {
+      "enum": [
+       "m3/s",
+       "m3/d",
+       "bbl/d",
+       "m³/s",
+       "m³/d",
+       "bpd",
+       "STB/d"
+      ]
+     },
+     "pressure_difference_unit": {
+      "enum": [
+       "Pa",
+       "kPa",
+       "MPa",
+       "bar",
+       "psi",
+       "kgf/cm2",
+       "kgf/cm²"
+      ]
+     }
+    }
+   },
+   "output_schema": {
+    "type": "object",
+    "properties": {
+     "rodlift": {
+      "description": "The version of rodlift that computed the answer.",
+      "type": "string"
+     },
+     "format_version": {
+      "description": "The version of the format of a case, which the answer follows.",
+      "type": "integer"
+     },
+     "command": {
+      "description": "The calculation, by its name. The command of this name of the program rodlift, where the program has it, gives the same answer.",
+      "const": "traverse"
+     },
+     "status": {
+      "description": "ok for a result. Another status says that the calculation ran and has no result to quote as it stands.",
+      "enum": [
+       "ok",
+       "not_converged",
+       "below_atmospheric",
+       "out_of_correlation_domain",
+       "critical_flow"
+      ]
+     },
+     "message": {
+      "description": "Why the status is not ok. Only with such a status.",
+      "type": "string"
+     },
+     "inputs": {
+      "description": "What was asked, beside the parts of a case, as the answer writes it.",
+      "type": "object",
+      "properties": {
+       "liquid_rate": {
+        "$ref": "#/$defs/quantity"
+       },
+       "pressure": {
+        "$ref": "#/$defs/quantity"
+       },
+       "start": {
+        "enum": [
+         "inlet",
+         "outlet"
+        ]
+       }
+      },
+      "required": [
+       "liquid_rate",
+       "pressure",
+       "start"
+      ],
+      "additionalProperties": false
+     },
+     "methods": {
+      "description": "The method used for each choice that the calculation made.",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "result": {
+      "description": "The pressure at the other end of the pipe, with the estimate of its error, and where the march ended. With any status.",
+      "type": "object",
+      "properties": {
+       "end": {
+        "description": "The end of the pipe that the march goes toward: the one opposite to start.",
+        "enum": [
+         "inlet",
+         "outlet"
+        ]
+       },
+       "end_pressure": {
+        "description": "The absolute pressure at that end. null for a march that stopped before it.",
+        "$ref": "#/$defs/quantity"
+       },
+       "pressure_error": {
+        "description": "The estimate of the error that the steps of the march leave in last_pressure. It is not the error of the correlation.",
+        "$ref": "#/$defs/quantity"
+       },
+       "last_pressure": {
+        "description": "The absolute pressure at the last node that was computed: end_pressure, or the pressure where the march stopped.",
+        "$ref": "#/$defs/quantity"
+       },
+       "last_distance": {
+        "description": "The distance of that node from the inlet.",
+        "$ref": "#/$defs/quantity"
+       },
+       "nodes": {
+        "description": "How many nodes the march has.",
+        "type": "integer"
+       },
+       "profile": {
+        "description": "Nodes of the march, from the inlet toward the outlet: evenly by their order, with the first and the last among them, or every node where there are no more than were asked for. Only with profile_points.",
+        "type": "object",
+        "properties": {
+         "distance": {
+          "description": "The distance of each node from the inlet.",
+          "$ref": "#/$defs/quantities"
+         },
+         "elevation": {
+          "description": "The elevation of each node above the inlet.",
+          "$ref": "#/$defs/quantities"
+         },
+         "pressure": {
+          "description": "The absolute pressure at each node.",
+          "$ref": "#/$defs/quantities"
+         },
+         "temperature": {
+          "description": "The temperature of the fluid at each node.",
+          "$ref": "#/$defs/quantities"
+         },
+         "holdup": {
+          "description": "The liquid holdup in the segment of the march that starts at each node, toward the outlet; at the last node, in the one that ends there.",
+          "anyOf": [
+           {
+            "type": "array",
+            "items": {
+             "$ref": "#/$defs/number"
+            }
+           },
+           {
+            "$ref": "#/$defs/quantities"
+           }
+          ]
+         },
+         "regime": {
+          "description": "The flow regime in the same segment, as the correlation names it.",
+          "type": "array",
+          "items": {
+           "anyOf": [
+            {
+             "enum": [
+              "unknown",
+              "liquid",
+              "bubble",
+              "slug",
+              "transition",
+              "annular",
+              "stratified",
+              "gas",
+              "dispersed",
+              "churn"
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        },
+        "required": [
+         "distance",
+         "elevation",
+         "pressure",
+         "temperature",
+         "holdup",
+         "regime"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "end",
+       "end_pressure",
+       "pressure_error",
+       "last_pressure",
+       "last_distance",
+       "nodes"
+      ],
+      "additionalProperties": false
+     },
+     "warnings": {
+      "description": "What rodlift reports about the result, each text once. They are part of the result.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "category": {
+         "description": "The class of the warning in rodlift.exceptions.",
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "category",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "rodlift",
+     "format_version",
+     "command",
+     "status",
+     "inputs",
+     "methods",
+     "result",
+     "warnings"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "number": {
+      "description": "A number, or null where the calculation has no value for it.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quantity": {
+      "description": "A value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "$ref": "#/$defs/number"
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "quantities": {
+      "description": "The values of a column with their unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/number"
+        }
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     }
+    }
+   }
+  },
+  "temperature_profile": {
+   "title": "Temperature of the fluid along a well or a flowline",
+   "description": "The temperature of the fluid along a well or a flowline, and that of its surroundings, between the temperatures of the surroundings at the two ends of the pipe (well.bottomhole_temperature at the inlet, well.surface_temperature at the outlet): the temperatures that the tool pressure_traverse uses. With the model linear, the default, the fluid is at the temperature of its surroundings, which follows the vertical depth in a well and the distance in a level line. With shiu_beggs the fluid of a well cools on its way up more slowly than its surroundings, by the relaxation distance of Shiu and Beggs: use it for the flowing temperature at the wellhead. It needs fluid and liquid_rate, which the model linear does not take. In the answer, outlet_temperature is the temperature of the fluid at the outlet, and relaxation_distance has one distance for each section of the pipe. profile_points asks for the profile, at distances equally spaced from the inlet to the outlet.",
+   "arguments": [
+    {
+     "name": "well",
+     "required": true,
+     "description": "The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most."
+    },
+    {
+     "name": "fluid",
+     "required": false,
+     "description": "The produced fluid."
+    },
+    {
+     "name": "liquid_rate",
+     "required": false,
+     "description": "The stock-tank liquid rate of the stream, oil and water together. With the model shiu_beggs, and with no other."
+    },
+    {
+     "name": "temperature_model",
+     "required": false,
+     "description": "The model of the temperature of the fluid: linear or shiu_beggs. Without it, linear."
+    },
+    {
+     "name": "profile_points",
+     "required": false,
+     "description": "How many points along the pipe the answer has as its profile, from 2 to 100. Without it, the answer has no profile."
+    },
+    {
+     "name": "units",
+     "required": false,
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: temperature, length and liquid_rate."
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "well": {
+      "description": "The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most.",
+      "$ref": "#/$defs/Well"
+     },
+     "fluid": {
+      "description": "The produced fluid.",
+      "$ref": "#/$defs/BlackOil"
+     },
+     "liquid_rate": {
+      "description": "The stock-tank liquid rate of the stream, oil and water together. With the model shiu_beggs, and with no other.",
+      "$ref": "#/$defs/liquid_rate"
+     },
+     "temperature_model": {
+      "description": "The model of the temperature of the fluid: linear or shiu_beggs. Without it, linear.",
+      "enum": [
+       "linear",
+       "shiu_beggs"
+      ],
+      "default": "linear"
+     },
+     "profile_points": {
+      "description": "How many points along the pipe the answer has as its profile, from 2 to 100. Without it, the answer has no profile.",
+      "type": "integer"
+     },
+     "units": {
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: temperature, length and liquid_rate.",
+      "type": "object",
+      "properties": {
+       "system": {
+        "enum": [
+         "si",
+         "field"
+        ],
+        "default": "si"
+       },
+       "temperature": {
+        "$ref": "#/$defs/temperature_unit"
+       },
+       "length": {
+        "$ref": "#/$defs/length_unit"
+       },
+       "liquid_rate": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "well"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "Well": {
+      "description": "A well for the calculations of flow: its pipe, its temperatures and its wellhead pressure.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Well"
+       },
+       "pipe": {
+        "description": "The flow path from the bottom of the well (the perforations, or the pump) to the wellhead: the sections of a Pipe from its inlet to its outlet, each with its inclination in the direction of flow (+π/2 rad for a vertical well).",
+        "oneOf": [
+         {
+          "$ref": "#/$defs/Pipe"
+         },
+         {
+          "$ref": "#/$defs/Pipe.vertical_well"
+         },
+         {
+          "$ref": "#/$defs/Pipe.straight"
+         }
+        ]
+       },
+       "bottomhole_temperature": {
+        "description": "Temperature at the bottom of the well, K.",
+        "$ref": "#/$defs/temperature"
+       },
+       "surface_temperature": {
+        "description": "Temperature at the wellhead, K.",
+        "$ref": "#/$defs/temperature"
+       },
+       "wellhead_pressure": {
+        "description": "Flowing pressure at the wellhead, Pa (absolute).",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/pressure"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pipe",
+       "bottomhole_temperature",
+       "surface_temperature"
+      ]
+     },
+     "Pipe": {
+      "description": "A flow path made of straight sections, ordered from inlet to outlet.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe"
+       },
+       "sections": {
+        "description": "The straight sections, from inlet to outlet (at least one).",
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/PipeSection"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "sections"
+      ]
+     },
+     "PipeSection": {
+      "description": "A straight pipe section, or a straight section of an annulus.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "PipeSection"
+       },
+       "length": {
+        "description": "Measured length, m.",
+        "$ref": "#/$defs/length"
+       },
+       "inclination": {
+        "description": "Angle from horizontal in the flow direction, rad (+π/2 for a vertical producing well, flow upward).",
+        "$ref": "#/$defs/angle"
+       },
+       "diameter": {
+        "description": "Inside diameter, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       },
+       "inner_string_diameter": {
+        "description": "Outside diameter of a string that runs inside the pipe, m: the rods inside the tubing of a pumping well, or the tubing for flow up the casing-tubing annulus.",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 0.0,
+         "unit": "m"
+        }
+       },
+       "inner_string_eccentricity": {
+        "description": "Where the inner string lies in the pipe, dimensionless: twice the distance between the two axes over the difference of the diameters. 0, the default, is a string on the axis of the pipe, and 1 one that lies on its wall.",
+        "type": "number",
+        "default": 0.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "length",
+       "inclination",
+       "diameter"
+      ]
+     },
+     "length": {
+      "description": "Length: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/length_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "length_unit": {
+      "enum": [
+       "m",
+       "mm",
+       "cm",
+       "ft",
+       "in"
+      ]
+     },
+     "angle": {
+      "description": "Angle: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/angle_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "angle_unit": {
+      "enum": [
+       "rad",
+       "deg"
+      ]
+     },
+     "Pipe.vertical_well": {
+      "description": "A vertical well of depth metres, flow upward.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe.vertical_well"
+       },
+       "depth": {
+        "description": "Depth of the bottom of the well (length of the single vertical section), m.",
+        "$ref": "#/$defs/length"
+       },
+       "diameter": {
+        "description": "Inside diameter of the flow conduit, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "depth",
+       "diameter"
+      ]
+     },
+     "Pipe.straight": {
+      "description": "A single straight section.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe.straight"
+       },
+       "length": {
+        "description": "Measured length, m.",
+        "$ref": "#/$defs/length"
+       },
+       "inclination": {
+        "description": "Angle from horizontal in the flow direction, rad (positive for uphill flow, within ±π/2).",
+        "$ref": "#/$defs/angle"
+       },
+       "diameter": {
+        "description": "Inside diameter, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "length",
+       "inclination",
+       "diameter"
+      ]
+     },
+     "temperature": {
+      "description": "Temperature: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/temperature_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "temperature_unit": {
+      "enum": [
+       "K",
+       "degC",
+       "degF",
+       "degR",
+       "°C",
+       "°F",
+       "°R"
+      ]
+     },
+     "pressure": {
+      "description": "Pressure: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/pressure_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "pressure_unit": {
+      "enum": [
+       "Pa",
+       "kPa",
+       "MPa",
+       "bar",
+       "psi",
+       "atm",
+       "kgf/cm2",
+       "psig",
+       "barg",
+       "kPag",
+       "kgf/cm2g",
+       "psia",
+       "kgf/cm²",
+       "kgf/cm²g"
+      ]
+     },
+     "BlackOil": {
+      "description": "A produced black-oil fluid.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "BlackOil"
+       },
+       "api": {
+        "description": "Stock-tank oil gravity, °API.",
+        "type": "number"
+       },
+       "gas_sg": {
+        "description": "Specific gravity (air = 1) of the total gas liberated from the oil, with its non-hydrocarbon components.",
+        "type": "number"
+       },
+       "gor": {
+        "description": "Producing gas-oil ratio, standard m³ of gas per standard m³ of oil.",
+        "$ref": "#/$defs/gas_oil_ratio"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid at standard conditions, from 0 to 1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "water_sg": {
+        "description": "Specific gravity of the water relative to pure water at 60 °F, 1 or more.",
+        "type": "number",
+        "default": 1.07
+       },
+       "y_n2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_co2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_h2s": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "separator": {
+        "description": "Separator conditions at which gas_sg was measured.",
+        "$ref": "#/$defs/Separator"
+       },
+       "correlations": {
+        "description": "Correlation choices.",
+        "$ref": "#/$defs/Correlations"
+       },
+       "pour_point": {
+        "description": "Oil pour point, K.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/temperature"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference": {
+        "description": "Measured dead-oil viscosities ((T_K, μ), ...), in Pa·s: two points at different temperatures for the method \"astm_d341\", one for \"singh\" (see rodlift.pvt.oil.dead_oil_viscosity).",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/kinematic_viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference_kinematic": {
+        "description": "Whether viscosity_reference holds kinematic viscosities (m²/s).",
+        "type": "boolean",
+        "default": false
+       },
+       "pvt_table": {
+        "description": "Laboratory data replacing the Rs/Bo correlations and the bubble point.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/PVTTable"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "api",
+       "gas_sg",
+       "gor"
+      ]
+     },
+     "gas_oil_ratio": {
+      "description": "Gas oil ratio: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/gas_oil_ratio_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "gas_oil_ratio_unit": {
+      "enum": [
+       "m3/m3",
+       "scf/STB",
+       "m³/m³"
+      ]
+     },
+     "fraction": {
+      "description": "Fraction: a number, or a value with its unit.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "value": {
+          "type": "number"
+         },
+         "unit": {
+          "$ref": "#/$defs/fraction_unit"
+         }
+        },
+        "required": [
+         "value",
+         "unit"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "fraction_unit": {
+      "enum": [
+       "1",
+       "%"
+      ]
+     },
+     "Separator": {
+      "description": "Separator conditions at which the gas gravity was measured.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Separator"
+       },
+       "pressure": {
+        "description": "Separator pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure",
+        "default": {
+         "value": 790828.661526411,
+         "unit": "Pa"
+        }
+       },
+       "temperature": {
+        "description": "Separator temperature, K.",
+        "$ref": "#/$defs/temperature",
+        "default": {
+         "value": 288.7055555555556,
+         "unit": "K"
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "Correlations": {
+      "description": "Choice of correlation for each black-oil property.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Correlations"
+       },
+       "solution_gor": {
+        "description": "Method for the solution gas-oil ratio and the bubble-point pressure (rodlift.pvt.oil.solution_gor).",
+        "enum": [
+         "standing",
+         "lasater",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_fvf": {
+        "description": "Method for the saturated oil formation volume factor (rodlift.pvt.oil.saturated_oil_fvf).",
+        "enum": [
+         "standing",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_compressibility": {
+        "description": "Method for the undersaturated oil compressibility (rodlift.pvt.oil.oil_compressibility).",
+        "enum": [
+         "trube",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       },
+       "dead_oil_viscosity": {
+        "description": "Method for the dead-oil viscosity (rodlift.pvt.oil.dead_oil_viscosity).",
+        "enum": [
+         "astm_d341",
+         "beal",
+         "beggs_robinson",
+         "egbogah_ng_pour_point",
+         "egbogah_ng",
+         "glaso",
+         "singh"
+        ],
+        "default": "beggs_robinson"
+       },
+       "live_oil_viscosity": {
+        "description": "Method for the gas-saturated oil viscosity (rodlift.pvt.oil.live_oil_viscosity).",
+        "enum": [
+         "chew_connally",
+         "beggs_robinson"
+        ],
+        "default": "beggs_robinson"
+       },
+       "undersaturated_oil_viscosity": {
+        "description": "Method for the oil viscosity above the bubble point (rodlift.pvt.oil.undersaturated_oil_viscosity).",
+        "enum": [
+         "beal",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       }
+      },
+      "additionalProperties": false
+     },
+     "viscosity": {
+      "description": "Viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "viscosity_unit": {
+      "enum": [
+       "Pa.s",
+       "mPa.s",
+       "cP",
+       "Pa·s",
+       "mPa·s"
+      ]
+     },
+     "kinematic_viscosity": {
+      "description": "Kinematic viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/kinematic_viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "kinematic_viscosity_unit": {
+      "enum": [
+       "m2/s",
+       "mm2/s",
+       "cSt",
+       "m²/s",
+       "mm²/s"
+      ]
+     },
+     "PVTTable": {
+      "description": "Laboratory PVT data used instead of the Rs and Bo correlations.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "PVTTable"
+       },
+       "pressure": {
+        "description": "Absolute pressures, Pa.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/pressure"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/pressure_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "rs": {
+        "description": "Solution gas-oil ratio at each pressure, m³/m³.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/gas_oil_ratio"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/gas_oil_ratio_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "bo": {
+        "description": "Oil formation volume factor at each pressure, m³/m³.",
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "bubble_point": {
+        "description": "Saturation pressure of the sample, Pa.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pressure",
+       "rs",
+       "bo",
+       "bubble_point"
+      ]
+     },
+     "liquid_rate": {
+      "description": "Liquid rate: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "liquid_rate_unit": {
+      "enum": [
+       "m3/s",
+       "m3/d",
+       "bbl/d",
+       "m³/s",
+       "m³/d",
+       "bpd",
+       "STB/d"
+      ]
+     }
+    }
+   },
+   "output_schema": {
+    "type": "object",
+    "properties": {
+     "rodlift": {
+      "description": "The version of rodlift that computed the answer.",
+      "type": "string"
+     },
+     "format_version": {
+      "description": "The version of the format of a case, which the answer follows.",
+      "type": "integer"
+     },
+     "command": {
+      "description": "The calculation, by its name. The command of this name of the program rodlift, where the program has it, gives the same answer.",
+      "const": "temperature"
+     },
+     "status": {
+      "description": "ok for a result. Another status says that the calculation ran and has no result to quote as it stands.",
+      "enum": [
+       "ok"
+      ]
+     },
+     "message": {
+      "description": "Why the status is not ok. Only with such a status.",
+      "type": "string"
+     },
+     "inputs": {
+      "description": "What was asked, beside the parts of a case, as the answer writes it.",
+      "type": "object",
+      "properties": {
+       "liquid_rate": {
+        "$ref": "#/$defs/quantity"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     },
+     "methods": {
+      "description": "The method used for each choice that the calculation made.",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "result": {
+      "description": "The temperature of the fluid at the outlet and the relaxation distances.",
+      "type": "object",
+      "properties": {
+       "relaxation_distance": {
+        "description": "The relaxation distance of each section of the pipe, from the inlet. An empty list for a model that has none.",
+        "$ref": "#/$defs/quantities"
+       },
+       "outlet_temperature": {
+        "description": "The temperature of the fluid at the outlet.",
+        "$ref": "#/$defs/quantity"
+       },
+       "profile": {
+        "description": "Points equally spaced along the pipe, from the inlet toward the outlet. Only with profile_points.",
+        "type": "object",
+        "properties": {
+         "distance": {
+          "description": "The distance of each point from the inlet.",
+          "$ref": "#/$defs/quantities"
+         },
+         "surrounding_temperature": {
+          "description": "The temperature of the surroundings at each point.",
+          "$ref": "#/$defs/quantities"
+         },
+         "temperature": {
+          "description": "The temperature of the fluid at each point.",
+          "$ref": "#/$defs/quantities"
+         }
+        },
+        "required": [
+         "distance",
+         "surrounding_temperature",
+         "temperature"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "relaxation_distance",
+       "outlet_temperature"
+      ],
+      "additionalProperties": false
+     },
+     "warnings": {
+      "description": "What rodlift reports about the result, each text once. They are part of the result.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "category": {
+         "description": "The class of the warning in rodlift.exceptions.",
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "category",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "rodlift",
+     "format_version",
+     "command",
+     "status",
+     "inputs",
+     "methods",
+     "result",
+     "warnings"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "number": {
+      "description": "A number, or null where the calculation has no value for it.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quantity": {
+      "description": "A value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "$ref": "#/$defs/number"
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "quantities": {
+      "description": "The values of a column with their unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/number"
+        }
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     }
+    }
+   }
+  },
+  "inflow": {
+   "title": "Inflow performance of a well: its rate at a flowing pressure",
+   "description": "What an inflow performance relationship (IPR) gives for a well: the stock-tank rate that the reservoir delivers at a flowing bottomhole pressure, or the flowing bottomhole pressure for a rate, and the maximum rate, at a flowing pressure of zero. inflow is the relationship, by its type: LinearIPR (a constant productivity index), VogelIPR (Vogel's curve, with Standing's flow efficiency), FetkovichIPR (the back-pressure equation), WigginsIPR (oil and water, each with its curve) or CompositeIPR (oil and water, above and below the bubble point). Each one is given by its own numbers, or fitted to a well test by the type whose name ends in .from_test: VogelIPR.from_test takes reservoir_pressure and the rate and the pressure of the test. Give pressure for the rate at that pressure, or rate for the pressure at that rate, or neither for the maximum rate alone. A pressure above the reservoir pressure and a rate above the maximum are refused. Pressures are absolute. curve_points asks for the curve: the rates at pressures equally spaced from the reservoir pressure down to zero.",
+   "arguments": [
+    {
+     "name": "inflow",
+     "required": true,
+     "description": "The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR."
+    },
+    {
+     "name": "pressure",
+     "required": false,
+     "description": "The flowing bottomhole pressure at which the rate is wanted: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Not with rate."
+    },
+    {
+     "name": "rate",
+     "required": false,
+     "description": "The stock-tank rate for which the flowing bottomhole pressure is wanted. Not with pressure."
+    },
+    {
+     "name": "curve_points",
+     "required": false,
+     "description": "How many points the answer has as the curve, from 2 to 100. Without it, the answer has no curve."
+    },
+    {
+     "name": "units",
+     "required": false,
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure and liquid_rate."
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "inflow": {
+      "description": "The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR.",
+      "$ref": "#/$defs/InflowPerformance"
+     },
+     "pressure": {
+      "description": "The flowing bottomhole pressure at which the rate is wanted: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Not with rate.",
+      "$ref": "#/$defs/pressure"
+     },
+     "rate": {
+      "description": "The stock-tank rate for which the flowing bottomhole pressure is wanted. Not with pressure.",
+      "$ref": "#/$defs/liquid_rate"
+     },
+     "curve_points": {
+      "description": "How many points the answer has as the curve, from 2 to 100. Without it, the answer has no curve.",
+      "type": "integer"
+     },
+     "units": {
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure and liquid_rate.",
+      "type": "object",
+      "properties": {
+       "system": {
+        "enum": [
+         "si",
+         "field"
+        ],
+        "default": "si"
+       },
+       "pressure": {
+        "$ref": "#/$defs/pressure_unit"
+       },
+       "liquid_rate": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "inflow"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "InflowPerformance": {
+      "description": "An inflow performance relationship, by its parameters or fitted to tests.",
+      "oneOf": [
+       {
+        "$ref": "#/$defs/LinearIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/LinearIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/VogelIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/VogelIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/FetkovichIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/FetkovichIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/FetkovichIPR.from_tests"
+       },
+       {
+        "$ref": "#/$defs/WigginsIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/WigginsIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/CompositeIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/CompositeIPR.from_test"
+       }
+      ]
+     },
+     "LinearIPR": {
+      "description": "Constant productivity index: q = J (p_r − p_wf).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "LinearIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "productivity_index": {
+        "description": "Productivity index J, m³/s/Pa.",
+        "$ref": "#/$defs/productivity_index"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "productivity_index"
+      ]
+     },
+     "pressure": {
+      "description": "Pressure: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/pressure_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "pressure_unit": {
+      "enum": [
+       "Pa",
+       "kPa",
+       "MPa",
+       "bar",
+       "psi",
+       "atm",
+       "kgf/cm2",
+       "psig",
+       "barg",
+       "kPag",
+       "kgf/cm2g",
+       "psia",
+       "kgf/cm²",
+       "kgf/cm²g"
+      ]
+     },
+     "productivity_index": {
+      "description": "Productivity index: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/productivity_index_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "productivity_index_unit": {
+      "enum": [
+       "m3/s/Pa",
+       "m3/d/kPa",
+       "bbl/d/psi",
+       "m³/s/Pa",
+       "m³/d/kPa"
+      ]
+     },
+     "LinearIPR.from_test": {
+      "description": "Fit to a test rate (m³/s) at a flowing bottomhole pressure (Pa).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "LinearIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank rate measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure"
+      ]
+     },
+     "liquid_rate": {
+      "description": "Liquid rate: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "liquid_rate_unit": {
+      "enum": [
+       "m3/s",
+       "m3/d",
+       "bbl/d",
+       "m³/s",
+       "m³/d",
+       "bpd",
+       "STB/d"
+      ]
+     },
+     "VogelIPR": {
+      "description": "Vogel's curve with Standing's flow efficiency.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "VogelIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa, at or below the bubble point.",
+        "$ref": "#/$defs/pressure"
+       },
+       "max_rate_undamaged": {
+        "description": "Maximum oil rate of the well with a flow efficiency of 1 (Standing's normalisation), m³/s.",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "flow_efficiency": {
+        "description": "Standing's flow efficiency FE.",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "max_rate_undamaged"
+      ]
+     },
+     "VogelIPR.from_test": {
+      "description": "Fit to a test oil rate (m³/s) at a flowing bottomhole pressure (Pa).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "VogelIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank oil rate measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       },
+       "flow_efficiency": {
+        "description": "Standing's flow efficiency FE of the well (1 for an undamaged well).",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure"
+      ]
+     },
+     "FetkovichIPR": {
+      "description": "Fetkovich's back-pressure equation, q = q_max (1 − (p_wf/p_r)²)^n.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "FetkovichIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "max_rate": {
+        "description": "Absolute open flow q_max, m³/s.",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "exponent": {
+        "description": "Back-pressure exponent n.",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "max_rate"
+      ]
+     },
+     "FetkovichIPR.from_test": {
+      "description": "Fit q_max to one test with a given exponent.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "FetkovichIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank rate measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       },
+       "exponent": {
+        "description": "Back-pressure exponent n, dimensionless (positive).",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure"
+      ]
+     },
+     "FetkovichIPR.from_tests": {
+      "description": "Fit q_max and n to two or more tests (least squares on log q vs log Δp²).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "FetkovichIPR.from_tests"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rates": {
+        "description": "Stock-tank rates measured in the tests, m³/s (positive).",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/liquid_rate"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/liquid_rate_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "pressures": {
+        "description": "Flowing bottomhole pressure of each test, Pa (absolute), below the reservoir pressure and not all equal; same length as rates.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/pressure"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/pressure_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rates",
+       "pressures"
+      ]
+     },
+     "WigginsIPR": {
+      "description": "Wiggins' generalized curves for oil and water in three-phase flow.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "WigginsIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "max_oil_rate": {
+        "description": "Rates of each phase at zero flowing pressure, m³/s.",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "max_water_rate": {
+        "description": "Rates of each phase at zero flowing pressure, m³/s.",
+        "$ref": "#/$defs/liquid_rate",
+        "default": {
+         "value": 0.0,
+         "unit": "m3/s"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "max_oil_rate"
+      ]
+     },
+     "WigginsIPR.from_test": {
+      "description": "Fit both curves to the oil and water rates (m³/s) of one test.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "WigginsIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "oil_rate": {
+        "description": "Stock-tank oil and water rates measured in the test, m³/s (non-negative, not both zero).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "water_rate": {
+        "description": "Stock-tank oil and water rates measured in the test, m³/s (non-negative, not both zero).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "oil_rate",
+       "water_rate",
+       "pressure"
+      ]
+     },
+     "CompositeIPR": {
+      "description": "Brown's composite curve for oil and water, as given by Takacs Eqs. 2.53-2.60.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "CompositeIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "productivity_index": {
+        "description": "Productivity index J of the straight part, m³/s/Pa (liquid).",
+        "$ref": "#/$defs/productivity_index"
+       },
+       "bubble_point": {
+        "description": "Bubble-point pressure at reservoir temperature, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid, 0-1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "productivity_index",
+       "bubble_point"
+      ]
+     },
+     "fraction": {
+      "description": "Fraction: a number, or a value with its unit.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "value": {
+          "type": "number"
+         },
+         "unit": {
+          "$ref": "#/$defs/fraction_unit"
+         }
+        },
+        "required": [
+         "value",
+         "unit"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "fraction_unit": {
+      "enum": [
+       "1",
+       "%"
+      ]
+     },
+     "CompositeIPR.from_test": {
+      "description": "Fit the productivity index to a test liquid rate (m³/s) at a pressure (Pa).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "CompositeIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank liquid rate (oil + water) measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       },
+       "bubble_point": {
+        "description": "Bubble-point pressure at reservoir temperature, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid, 0-1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure",
+       "bubble_point"
+      ]
+     }
+    }
+   },
+   "output_schema": {
+    "type": "object",
+    "properties": {
+     "rodlift": {
+      "description": "The version of rodlift that computed the answer.",
+      "type": "string"
+     },
+     "format_version": {
+      "description": "The version of the format of a case, which the answer follows.",
+      "type": "integer"
+     },
+     "command": {
+      "description": "The calculation, by its name. The command of this name of the program rodlift, where the program has it, gives the same answer.",
+      "const": "inflow"
+     },
+     "status": {
+      "description": "ok for a result. Another status says that the calculation ran and has no result to quote as it stands.",
+      "enum": [
+       "ok"
+      ]
+     },
+     "message": {
+      "description": "Why the status is not ok. Only with such a status.",
+      "type": "string"
+     },
+     "inputs": {
+      "description": "What was asked, beside the parts of a case, as the answer writes it.",
+      "type": "object",
+      "properties": {
+       "pressure": {
+        "$ref": "#/$defs/quantity"
+       },
+       "rate": {
+        "$ref": "#/$defs/quantity"
+       }
+      },
+      "required": [],
+      "additionalProperties": false
+     },
+     "methods": {
+      "description": "The method used for each choice that the calculation made.",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "result": {
+      "description": "The reservoir pressure and the maximum rate of the relationship, and the point of its curve that was asked for.",
+      "type": "object",
+      "properties": {
+       "relationship": {
+        "description": "The inflow relationship, by the name of its class in rodlift.inflow.",
+        "type": "string"
+       },
+       "reservoir_pressure": {
+        "description": "The average reservoir pressure, absolute.",
+        "$ref": "#/$defs/quantity"
+       },
+       "max_rate": {
+        "description": "The stock-tank rate at a flowing bottomhole pressure of zero.",
+        "$ref": "#/$defs/quantity"
+       },
+       "pressure": {
+        "description": "The flowing bottomhole pressure of the point that was asked for: the one given, or the one at the rate given. null where neither was given.",
+        "$ref": "#/$defs/quantity"
+       },
+       "rate": {
+        "description": "The stock-tank rate of that point: the one at the pressure given, or the one given. null where neither was given.",
+        "$ref": "#/$defs/quantity"
+       },
+       "curve": {
+        "description": "The inflow curve. Only with curve_points.",
+        "type": "object",
+        "properties": {
+         "pressure": {
+          "description": "Flowing bottomhole pressures, equally spaced from the reservoir pressure down to zero.",
+          "$ref": "#/$defs/quantities"
+         },
+         "rate": {
+          "description": "The stock-tank rate at each pressure.",
+          "$ref": "#/$defs/quantities"
+         }
+        },
+        "required": [
+         "pressure",
+         "rate"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "relationship",
+       "reservoir_pressure",
+       "max_rate",
+       "pressure",
+       "rate"
+      ],
+      "additionalProperties": false
+     },
+     "warnings": {
+      "description": "What rodlift reports about the result, each text once. They are part of the result.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "category": {
+         "description": "The class of the warning in rodlift.exceptions.",
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "category",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "rodlift",
+     "format_version",
+     "command",
+     "status",
+     "inputs",
+     "methods",
+     "result",
+     "warnings"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "number": {
+      "description": "A number, or null where the calculation has no value for it.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quantity": {
+      "description": "A value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "$ref": "#/$defs/number"
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "quantities": {
+      "description": "The values of a column with their unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/number"
+        }
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     }
+    }
+   }
+  },
+  "operating_point": {
+   "title": "Rate and bottomhole pressure of a flowing well",
+   "description": "The stock-tank liquid rate at which a flowing well produces, and its flowing bottomhole pressure: the point where the inflow curve of the reservoir meets the outflow curve of the tubing, which is the bottomhole pressure that the tubing needs to carry each rate to the wellhead (nodal analysis, with the node at the bottom of the well). It needs fluid, inflow and well, and well.wellhead_pressure with them. Each point of the outflow curve is one pressure traverse down the tubing, and the search computes some sixty of them: this is the slowest of the tools, and slower with a pipe of many sections. Without method the correlation is aziz_govier_fogarasi. In the answer, status is ok where the curves meet at rate and pressure; no_flow for a well that does not flow, where the tubing needs more pressure than the reservoir gives at every rate, and rate is 0; inflow_above_outflow, outflow_undefined or discontinuous where the curves were not found to meet: rate and pressure are then null, and last_rate is where the search ended. A warning that the traverses make at many rates comes once, with the numbers of the first. A well that pumps is not this tool: it describes a well that flows by itself. curves asks for the two curves, at the rates that the search scans.",
+   "arguments": [
+    {
+     "name": "fluid",
+     "required": true,
+     "description": "The produced fluid."
+    },
+    {
+     "name": "well",
+     "required": true,
+     "description": "The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most."
+    },
+    {
+     "name": "inflow",
+     "required": true,
+     "description": "The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR."
+    },
+    {
+     "name": "method",
+     "required": false,
+     "description": "The correlation of the pressure gradient of the outflow curve. Without it, aziz_govier_fogarasi."
+    },
+    {
+     "name": "curves",
+     "required": false,
+     "description": "Whether the answer has the two curves, at the rates that the search scans. Without it, false."
+    },
+    {
+     "name": "units",
+     "required": false,
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure and liquid_rate."
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fluid": {
+      "description": "The produced fluid.",
+      "$ref": "#/$defs/BlackOil"
+     },
+     "well": {
+      "description": "The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most.",
+      "$ref": "#/$defs/Well"
+     },
+     "inflow": {
+      "description": "The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR.",
+      "$ref": "#/$defs/InflowPerformance"
+     },
+     "method": {
+      "description": "The correlation of the pressure gradient of the outflow curve. Without it, aziz_govier_fogarasi.",
+      "enum": [
+       "poettmann_carpenter",
+       "baxendell_thomas",
+       "fancher_brown",
+       "hagedorn_brown",
+       "hagedorn_brown_modified",
+       "beggs_brill",
+       "beggs_brill_palmer",
+       "orkiszewski",
+       "orkiszewski_modified",
+       "duns_ros",
+       "chierici",
+       "aziz_govier_fogarasi",
+       "pearson",
+       "mukherjee_brill",
+       "hasan_kabir",
+       "dukler",
+       "dukler_eaton",
+       "dukler_hughmark",
+       "dukler_minami",
+       "eaton",
+       "lockhart_martinelli",
+       "olujic",
+       "guzhov",
+       "yocum",
+       "oliemans"
+      ],
+      "default": "aziz_govier_fogarasi"
+     },
+     "curves": {
+      "description": "Whether the answer has the two curves, at the rates that the search scans. Without it, false.",
+      "type": "boolean",
+      "default": false
+     },
+     "units": {
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure and liquid_rate.",
+      "type": "object",
+      "properties": {
+       "system": {
+        "enum": [
+         "si",
+         "field"
+        ],
+        "default": "si"
+       },
+       "pressure": {
+        "$ref": "#/$defs/pressure_unit"
+       },
+       "liquid_rate": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "fluid",
+     "well",
+     "inflow"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "BlackOil": {
+      "description": "A produced black-oil fluid.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "BlackOil"
+       },
+       "api": {
+        "description": "Stock-tank oil gravity, °API.",
+        "type": "number"
+       },
+       "gas_sg": {
+        "description": "Specific gravity (air = 1) of the total gas liberated from the oil, with its non-hydrocarbon components.",
+        "type": "number"
+       },
+       "gor": {
+        "description": "Producing gas-oil ratio, standard m³ of gas per standard m³ of oil.",
+        "$ref": "#/$defs/gas_oil_ratio"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid at standard conditions, from 0 to 1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "water_sg": {
+        "description": "Specific gravity of the water relative to pure water at 60 °F, 1 or more.",
+        "type": "number",
+        "default": 1.07
+       },
+       "y_n2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_co2": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "y_h2s": {
+        "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       },
+       "separator": {
+        "description": "Separator conditions at which gas_sg was measured.",
+        "$ref": "#/$defs/Separator"
+       },
+       "correlations": {
+        "description": "Correlation choices.",
+        "$ref": "#/$defs/Correlations"
+       },
+       "pour_point": {
+        "description": "Oil pour point, K.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/temperature"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference": {
+        "description": "Measured dead-oil viscosities ((T_K, μ), ...), in Pa·s: two points at different temperatures for the method \"astm_d341\", one for \"singh\" (see rodlift.pvt.oil.dead_oil_viscosity).",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "prefixItems": [
+            {
+             "$ref": "#/$defs/temperature"
+            },
+            {
+             "$ref": "#/$defs/kinematic_viscosity"
+            }
+           ],
+           "items": false,
+           "minItems": 2
+          }
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "viscosity_reference_kinematic": {
+        "description": "Whether viscosity_reference holds kinematic viscosities (m²/s).",
+        "type": "boolean",
+        "default": false
+       },
+       "pvt_table": {
+        "description": "Laboratory data replacing the Rs/Bo correlations and the bubble point.",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/PVTTable"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "api",
+       "gas_sg",
+       "gor"
+      ]
+     },
+     "gas_oil_ratio": {
+      "description": "Gas oil ratio: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/gas_oil_ratio_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "gas_oil_ratio_unit": {
+      "enum": [
+       "m3/m3",
+       "scf/STB",
+       "m³/m³"
+      ]
+     },
+     "fraction": {
+      "description": "Fraction: a number, or a value with its unit.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "value": {
+          "type": "number"
+         },
+         "unit": {
+          "$ref": "#/$defs/fraction_unit"
+         }
+        },
+        "required": [
+         "value",
+         "unit"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     },
+     "fraction_unit": {
+      "enum": [
+       "1",
+       "%"
+      ]
+     },
+     "Separator": {
+      "description": "Separator conditions at which the gas gravity was measured.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Separator"
+       },
+       "pressure": {
+        "description": "Separator pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure",
+        "default": {
+         "value": 790828.661526411,
+         "unit": "Pa"
+        }
+       },
+       "temperature": {
+        "description": "Separator temperature, K.",
+        "$ref": "#/$defs/temperature",
+        "default": {
+         "value": 288.7055555555556,
+         "unit": "K"
+        }
+       }
+      },
+      "additionalProperties": false
+     },
+     "pressure": {
+      "description": "Pressure: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/pressure_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "pressure_unit": {
+      "enum": [
+       "Pa",
+       "kPa",
+       "MPa",
+       "bar",
+       "psi",
+       "atm",
+       "kgf/cm2",
+       "psig",
+       "barg",
+       "kPag",
+       "kgf/cm2g",
+       "psia",
+       "kgf/cm²",
+       "kgf/cm²g"
+      ]
+     },
+     "temperature": {
+      "description": "Temperature: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/temperature_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "temperature_unit": {
+      "enum": [
+       "K",
+       "degC",
+       "degF",
+       "degR",
+       "°C",
+       "°F",
+       "°R"
+      ]
+     },
+     "Correlations": {
+      "description": "Choice of correlation for each black-oil property.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Correlations"
+       },
+       "solution_gor": {
+        "description": "Method for the solution gas-oil ratio and the bubble-point pressure (rodlift.pvt.oil.solution_gor).",
+        "enum": [
+         "standing",
+         "lasater",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_fvf": {
+        "description": "Method for the saturated oil formation volume factor (rodlift.pvt.oil.saturated_oil_fvf).",
+        "enum": [
+         "standing",
+         "vazquez_beggs",
+         "glaso",
+         "kartoatmodjo_schmidt"
+        ],
+        "default": "standing"
+       },
+       "oil_compressibility": {
+        "description": "Method for the undersaturated oil compressibility (rodlift.pvt.oil.oil_compressibility).",
+        "enum": [
+         "trube",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       },
+       "dead_oil_viscosity": {
+        "description": "Method for the dead-oil viscosity (rodlift.pvt.oil.dead_oil_viscosity).",
+        "enum": [
+         "astm_d341",
+         "beal",
+         "beggs_robinson",
+         "egbogah_ng_pour_point",
+         "egbogah_ng",
+         "glaso",
+         "singh"
+        ],
+        "default": "beggs_robinson"
+       },
+       "live_oil_viscosity": {
+        "description": "Method for the gas-saturated oil viscosity (rodlift.pvt.oil.live_oil_viscosity).",
+        "enum": [
+         "chew_connally",
+         "beggs_robinson"
+        ],
+        "default": "beggs_robinson"
+       },
+       "undersaturated_oil_viscosity": {
+        "description": "Method for the oil viscosity above the bubble point (rodlift.pvt.oil.undersaturated_oil_viscosity).",
+        "enum": [
+         "beal",
+         "vazquez_beggs"
+        ],
+        "default": "vazquez_beggs"
+       }
+      },
+      "additionalProperties": false
+     },
+     "viscosity": {
+      "description": "Viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "viscosity_unit": {
+      "enum": [
+       "Pa.s",
+       "mPa.s",
+       "cP",
+       "Pa·s",
+       "mPa·s"
+      ]
+     },
+     "kinematic_viscosity": {
+      "description": "Kinematic viscosity: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/kinematic_viscosity_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "kinematic_viscosity_unit": {
+      "enum": [
+       "m2/s",
+       "mm2/s",
+       "cSt",
+       "m²/s",
+       "mm²/s"
+      ]
+     },
+     "PVTTable": {
+      "description": "Laboratory PVT data used instead of the Rs and Bo correlations.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "PVTTable"
+       },
+       "pressure": {
+        "description": "Absolute pressures, Pa.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/pressure"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/pressure_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "rs": {
+        "description": "Solution gas-oil ratio at each pressure, m³/m³.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/gas_oil_ratio"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/gas_oil_ratio_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "bo": {
+        "description": "Oil formation volume factor at each pressure, m³/m³.",
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "bubble_point": {
+        "description": "Saturation pressure of the sample, Pa.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pressure",
+       "rs",
+       "bo",
+       "bubble_point"
+      ]
+     },
+     "Well": {
+      "description": "A well for the calculations of flow: its pipe, its temperatures and its wellhead pressure.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Well"
+       },
+       "pipe": {
+        "description": "The flow path from the bottom of the well (the perforations, or the pump) to the wellhead: the sections of a Pipe from its inlet to its outlet, each with its inclination in the direction of flow (+π/2 rad for a vertical well).",
+        "oneOf": [
+         {
+          "$ref": "#/$defs/Pipe"
+         },
+         {
+          "$ref": "#/$defs/Pipe.vertical_well"
+         },
+         {
+          "$ref": "#/$defs/Pipe.straight"
+         }
+        ]
+       },
+       "bottomhole_temperature": {
+        "description": "Temperature at the bottom of the well, K.",
+        "$ref": "#/$defs/temperature"
+       },
+       "surface_temperature": {
+        "description": "Temperature at the wellhead, K.",
+        "$ref": "#/$defs/temperature"
+       },
+       "wellhead_pressure": {
+        "description": "Flowing pressure at the wellhead, Pa (absolute).",
+        "anyOf": [
+         {
+          "$ref": "#/$defs/pressure"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pipe",
+       "bottomhole_temperature",
+       "surface_temperature"
+      ]
+     },
+     "Pipe": {
+      "description": "A flow path made of straight sections, ordered from inlet to outlet.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe"
+       },
+       "sections": {
+        "description": "The straight sections, from inlet to outlet (at least one).",
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/PipeSection"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "sections"
+      ]
+     },
+     "PipeSection": {
+      "description": "A straight pipe section, or a straight section of an annulus.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "PipeSection"
+       },
+       "length": {
+        "description": "Measured length, m.",
+        "$ref": "#/$defs/length"
+       },
+       "inclination": {
+        "description": "Angle from horizontal in the flow direction, rad (+π/2 for a vertical producing well, flow upward).",
+        "$ref": "#/$defs/angle"
+       },
+       "diameter": {
+        "description": "Inside diameter, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       },
+       "inner_string_diameter": {
+        "description": "Outside diameter of a string that runs inside the pipe, m: the rods inside the tubing of a pumping well, or the tubing for flow up the casing-tubing annulus.",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 0.0,
+         "unit": "m"
+        }
+       },
+       "inner_string_eccentricity": {
+        "description": "Where the inner string lies in the pipe, dimensionless: twice the distance between the two axes over the difference of the diameters. 0, the default, is a string on the axis of the pipe, and 1 one that lies on its wall.",
+        "type": "number",
+        "default": 0.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "length",
+       "inclination",
+       "diameter"
+      ]
+     },
+     "length": {
+      "description": "Length: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/length_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "length_unit": {
+      "enum": [
+       "m",
+       "mm",
+       "cm",
+       "ft",
+       "in"
+      ]
+     },
+     "angle": {
+      "description": "Angle: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/angle_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "angle_unit": {
+      "enum": [
+       "rad",
+       "deg"
+      ]
+     },
+     "Pipe.vertical_well": {
+      "description": "A vertical well of depth metres, flow upward.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe.vertical_well"
+       },
+       "depth": {
+        "description": "Depth of the bottom of the well (length of the single vertical section), m.",
+        "$ref": "#/$defs/length"
+       },
+       "diameter": {
+        "description": "Inside diameter of the flow conduit, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "depth",
+       "diameter"
+      ]
+     },
+     "Pipe.straight": {
+      "description": "A single straight section.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "Pipe.straight"
+       },
+       "length": {
+        "description": "Measured length, m.",
+        "$ref": "#/$defs/length"
+       },
+       "inclination": {
+        "description": "Angle from horizontal in the flow direction, rad (positive for uphill flow, within ±π/2).",
+        "$ref": "#/$defs/angle"
+       },
+       "diameter": {
+        "description": "Inside diameter, m.",
+        "$ref": "#/$defs/length"
+       },
+       "roughness": {
+        "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+        "$ref": "#/$defs/length",
+        "default": {
+         "value": 4.572e-05,
+         "unit": "m"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "length",
+       "inclination",
+       "diameter"
+      ]
+     },
+     "InflowPerformance": {
+      "description": "An inflow performance relationship, by its parameters or fitted to tests.",
+      "oneOf": [
+       {
+        "$ref": "#/$defs/LinearIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/LinearIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/VogelIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/VogelIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/FetkovichIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/FetkovichIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/FetkovichIPR.from_tests"
+       },
+       {
+        "$ref": "#/$defs/WigginsIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/WigginsIPR.from_test"
+       },
+       {
+        "$ref": "#/$defs/CompositeIPR",
+        "required": [
+         "type"
+        ]
+       },
+       {
+        "$ref": "#/$defs/CompositeIPR.from_test"
+       }
+      ]
+     },
+     "LinearIPR": {
+      "description": "Constant productivity index: q = J (p_r − p_wf).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "LinearIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "productivity_index": {
+        "description": "Productivity index J, m³/s/Pa.",
+        "$ref": "#/$defs/productivity_index"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "productivity_index"
+      ]
+     },
+     "productivity_index": {
+      "description": "Productivity index: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/productivity_index_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "productivity_index_unit": {
+      "enum": [
+       "m3/s/Pa",
+       "m3/d/kPa",
+       "bbl/d/psi",
+       "m³/s/Pa",
+       "m³/d/kPa"
+      ]
+     },
+     "LinearIPR.from_test": {
+      "description": "Fit to a test rate (m³/s) at a flowing bottomhole pressure (Pa).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "LinearIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank rate measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure"
+      ]
+     },
+     "liquid_rate": {
+      "description": "Liquid rate: a value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "number"
+       },
+       "unit": {
+        "$ref": "#/$defs/liquid_rate_unit"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "liquid_rate_unit": {
+      "enum": [
+       "m3/s",
+       "m3/d",
+       "bbl/d",
+       "m³/s",
+       "m³/d",
+       "bpd",
+       "STB/d"
+      ]
+     },
+     "VogelIPR": {
+      "description": "Vogel's curve with Standing's flow efficiency.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "VogelIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa, at or below the bubble point.",
+        "$ref": "#/$defs/pressure"
+       },
+       "max_rate_undamaged": {
+        "description": "Maximum oil rate of the well with a flow efficiency of 1 (Standing's normalisation), m³/s.",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "flow_efficiency": {
+        "description": "Standing's flow efficiency FE.",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "max_rate_undamaged"
+      ]
+     },
+     "VogelIPR.from_test": {
+      "description": "Fit to a test oil rate (m³/s) at a flowing bottomhole pressure (Pa).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "VogelIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank oil rate measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       },
+       "flow_efficiency": {
+        "description": "Standing's flow efficiency FE of the well (1 for an undamaged well).",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure"
+      ]
+     },
+     "FetkovichIPR": {
+      "description": "Fetkovich's back-pressure equation, q = q_max (1 − (p_wf/p_r)²)^n.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "FetkovichIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "max_rate": {
+        "description": "Absolute open flow q_max, m³/s.",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "exponent": {
+        "description": "Back-pressure exponent n.",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "max_rate"
+      ]
+     },
+     "FetkovichIPR.from_test": {
+      "description": "Fit q_max to one test with a given exponent.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "FetkovichIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank rate measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       },
+       "exponent": {
+        "description": "Back-pressure exponent n, dimensionless (positive).",
+        "type": "number",
+        "default": 1.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure"
+      ]
+     },
+     "FetkovichIPR.from_tests": {
+      "description": "Fit q_max and n to two or more tests (least squares on log q vs log Δp²).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "FetkovichIPR.from_tests"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rates": {
+        "description": "Stock-tank rates measured in the tests, m³/s (positive).",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/liquid_rate"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/liquid_rate_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       },
+       "pressures": {
+        "description": "Flowing bottomhole pressure of each test, Pa (absolute), below the reservoir pressure and not all equal; same length as rates.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "$ref": "#/$defs/pressure"
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "value": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "unit": {
+            "$ref": "#/$defs/pressure_unit"
+           }
+          },
+          "required": [
+           "value",
+           "unit"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rates",
+       "pressures"
+      ]
+     },
+     "WigginsIPR": {
+      "description": "Wiggins' generalized curves for oil and water in three-phase flow.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "WigginsIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "max_oil_rate": {
+        "description": "Rates of each phase at zero flowing pressure, m³/s.",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "max_water_rate": {
+        "description": "Rates of each phase at zero flowing pressure, m³/s.",
+        "$ref": "#/$defs/liquid_rate",
+        "default": {
+         "value": 0.0,
+         "unit": "m3/s"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "max_oil_rate"
+      ]
+     },
+     "WigginsIPR.from_test": {
+      "description": "Fit both curves to the oil and water rates (m³/s) of one test.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "WigginsIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "oil_rate": {
+        "description": "Stock-tank oil and water rates measured in the test, m³/s (non-negative, not both zero).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "water_rate": {
+        "description": "Stock-tank oil and water rates measured in the test, m³/s (non-negative, not both zero).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "oil_rate",
+       "water_rate",
+       "pressure"
+      ]
+     },
+     "CompositeIPR": {
+      "description": "Brown's composite curve for oil and water, as given by Takacs Eqs. 2.53-2.60.",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "CompositeIPR"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "productivity_index": {
+        "description": "Productivity index J of the straight part, m³/s/Pa (liquid).",
+        "$ref": "#/$defs/productivity_index"
+       },
+       "bubble_point": {
+        "description": "Bubble-point pressure at reservoir temperature, Pa.",
+        "$ref": "#/$defs/pressure"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid, 0-1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "reservoir_pressure",
+       "productivity_index",
+       "bubble_point"
+      ]
+     },
+     "CompositeIPR.from_test": {
+      "description": "Fit the productivity index to a test liquid rate (m³/s) at a pressure (Pa).",
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "CompositeIPR.from_test"
+       },
+       "reservoir_pressure": {
+        "description": "Average reservoir pressure, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "rate": {
+        "description": "Stock-tank liquid rate (oil + water) measured in the test, m³/s (positive).",
+        "$ref": "#/$defs/liquid_rate"
+       },
+       "pressure": {
+        "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+        "$ref": "#/$defs/pressure"
+       },
+       "bubble_point": {
+        "description": "Bubble-point pressure at reservoir temperature, Pa (absolute).",
+        "$ref": "#/$defs/pressure"
+       },
+       "water_cut": {
+        "description": "Water fraction of the produced liquid, 0-1.",
+        "$ref": "#/$defs/fraction",
+        "default": 0.0
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "type",
+       "reservoir_pressure",
+       "rate",
+       "pressure",
+       "bubble_point"
+      ]
+     }
+    }
+   },
+   "output_schema": {
+    "type": "object",
+    "properties": {
+     "rodlift": {
+      "description": "The version of rodlift that computed the answer.",
+      "type": "string"
+     },
+     "format_version": {
+      "description": "The version of the format of a case, which the answer follows.",
+      "type": "integer"
+     },
+     "command": {
+      "description": "The calculation, by its name. The command of this name of the program rodlift, where the program has it, gives the same answer.",
+      "const": "nodal"
+     },
+     "status": {
+      "description": "ok for a result. Another status says that the calculation ran and has no result to quote as it stands.",
+      "enum": [
+       "ok",
+       "no_flow",
+       "inflow_above_outflow",
+       "outflow_undefined",
+       "discontinuous"
+      ]
+     },
+     "message": {
+      "description": "Why the status is not ok. Only with such a status.",
+      "type": "string"
+     },
+     "inputs": {
+      "description": "What was asked, beside the parts of a case, as the answer writes it.",
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+     },
+     "methods": {
+      "description": "The method used for each choice that the calculation made.",
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "result": {
+      "description": "The rate and the flowing bottomhole pressure of the well, and where the search ended. With any status.",
+      "type": "object",
+      "properties": {
+       "relationship": {
+        "description": "The inflow relationship, by the name of its class in rodlift.inflow.",
+        "type": "string"
+       },
+       "rate": {
+        "description": "The stock-tank liquid rate at which the well produces: 0 with no_flow, and null where the curves were not found to meet.",
+        "$ref": "#/$defs/quantity"
+       },
+       "pressure": {
+        "description": "The flowing bottomhole pressure, absolute: that of the inflow curve at rate. The reservoir pressure with no_flow, and null where the curves were not found to meet.",
+        "$ref": "#/$defs/quantity"
+       },
+       "last_rate": {
+        "description": "The rate at which the search ended: rate, or what the status says.",
+        "$ref": "#/$defs/quantity"
+       },
+       "outflow_pressure": {
+        "description": "The bottomhole pressure that the tubing needs at rate, by one more traverse. null unless the status is ok.",
+        "$ref": "#/$defs/quantity"
+       },
+       "outflow_evaluations": {
+        "description": "How many times the search computed the outflow curve, each time by one pressure traverse.",
+        "type": "integer"
+       },
+       "curves": {
+        "description": "The two curves. Only with curves.",
+        "type": "object",
+        "properties": {
+         "rate": {
+          "description": "The stock-tank liquid rates that the search scans, equally spaced up to the maximum rate of the inflow.",
+          "$ref": "#/$defs/quantities"
+         },
+         "inflow_pressure": {
+          "description": "The flowing bottomhole pressure of the inflow curve at each rate.",
+          "$ref": "#/$defs/quantities"
+         },
+         "outflow_pressure": {
+          "description": "The bottomhole pressure that the tubing needs at each rate. null where the traverse does not reach the bottom.",
+          "$ref": "#/$defs/quantities"
+         }
+        },
+        "required": [
+         "rate",
+         "inflow_pressure",
+         "outflow_pressure"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "relationship",
+       "rate",
+       "pressure",
+       "last_rate",
+       "outflow_pressure",
+       "outflow_evaluations"
+      ],
+      "additionalProperties": false
+     },
+     "warnings": {
+      "description": "What rodlift reports about the result, each text once. They are part of the result.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "category": {
+         "description": "The class of the warning in rodlift.exceptions.",
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "category",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "rodlift",
+     "format_version",
+     "command",
+     "status",
+     "inputs",
+     "methods",
+     "result",
+     "warnings"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+     "number": {
+      "description": "A number, or null where the calculation has no value for it.",
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quantity": {
+      "description": "A value with its unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "$ref": "#/$defs/number"
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     },
+     "quantities": {
+      "description": "The values of a column with their unit.",
+      "type": "object",
+      "properties": {
+       "value": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/number"
+        }
+       },
+       "unit": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "value",
+       "unit"
+      ],
+      "additionalProperties": false
+     }
+    }
+   }
+  },
   "methods": {
    "title": "The methods of rodlift and their sources",
    "description": "The methods that rodlift chooses by a name, such as the correlation for a pressure gradient or for the viscosity of the oil, with the publications that each one comes from. Without arguments: every kind of method, what it computes, the names of its methods, and where one is chosen, with the default there. With kind: the methods of that kind with their sources, and the references in full; a correlation for the pressure gradient also says the flow that it was developed for and the pipe inclinations in which it is used without a warning. With kind and method: that method alone. Use it before a correlation is chosen, and to cite the source of a method that an answer names.",
@@ -887,7 +5417,7 @@
       "type": "integer"
      },
      "command": {
-      "description": "The calculation, by the name of the command of the program rodlift that gives the same answer.",
+      "description": "The calculation, by its name. The command of this name of the program rodlift, where the program has it, gives the same answer.",
       "const": "methods"
      },
      "status": {

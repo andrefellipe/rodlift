@@ -23,8 +23,9 @@ import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
+from rodlift._cli import reference as commands
 from rodlift._status import MEANINGS
-from rodlift._tools import MOST_VALUES, TOOLS, Tool, reference
+from rodlift._tools import MOST_POINTS, MOST_SECTIONS, MOST_VALUES, TOOLS, Tool, reference
 from rodlift.case import Case
 
 if TYPE_CHECKING:
@@ -38,6 +39,9 @@ PAGE = "api/mcp.md"
 
 PARTS = tuple(field.name for field in dataclasses.fields(Case))
 """The parts of a case, which a tool takes under their names and in their form."""
+COMMANDS = frozenset(commands())
+"""The commands that the program ``rodlift`` has. The calculation of a tool has the name of
+a command, and the page names the command only where the program has it."""
 
 _SPECIAL = re.compile(r"([\\`*_{}\[\]<>|])")
 
@@ -65,6 +69,13 @@ def _argument(argument: Mapping[str, Any]) -> str:
 
 def tool(described: Tool, said: Mapping[str, Any]) -> list[str]:
     """The section of one tool."""
+    if described.command in COMMANDS:
+        statuses = (
+            f"The answer is that of the command `rodlift {described.command}`. The statuses "
+            "that it may have:"
+        )
+    else:
+        statuses = "The statuses that its answer may have:"
     return [
         f"## `{described.name}`",
         "",
@@ -76,8 +87,7 @@ def tool(described: Tool, said: Mapping[str, Any]) -> list[str]:
         "|---|---|---|",
         *(_argument(each) for each in said["arguments"]),
         "",
-        f"The answer is that of the command `rodlift {described.command}`. The statuses "
-        "that it may have:",
+        statuses,
         "",
         "| Status | Meaning |",
         "|---|---|",
@@ -99,7 +109,8 @@ def written() -> str:
         "## The size of a call",
         "",
         f"The arguments of one call hold {MOST_VALUES:,} values at most: every number, text, "
-        "list and object counts for one. A call with more is refused.",
+        f"list and object counts for one. The pipe of a well has {MOST_SECTIONS} sections at "
+        f"most, and a profile or a curve {MOST_POINTS} points. A call with more is refused.",
     ]
     return "\n".join(lines)
 

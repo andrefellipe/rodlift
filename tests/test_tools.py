@@ -1,4 +1,4 @@
-"""The calculations of rodlift as tools that an AI assistant calls (#184).
+"""The calculations of rodlift as tools that an AI assistant calls (#184, #185).
 
 ``rodlift._tools`` has each tool as plain data and a plain function: its name, its title,
 its description, the JSON Schema of its arguments and of its answer, and :func:`call`,
@@ -16,6 +16,9 @@ publishes these tools is tested in ``tests/test_mcp.py``. These tests hold:
 - what the schema of the arguments refuses, the tool refuses, in the words of the
   library, and nothing else leaves a call but an answer or that refusal;
 - the bound on the arguments of one call, and the work of one call.
+
+What is particular to the tools of flow is in ``tests/test_tools_flow.py``, and
+``tests/tool_arguments.py`` has the arguments of each of them that the tests here change.
 
 The descriptions are part of the interface: a model reads them as instructions. After a
 deliberate change, update the snapshot with::
@@ -36,7 +39,7 @@ import re
 import subprocess
 import sys
 import warnings
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path as FilePath
 from typing import Any, Final
 
@@ -83,6 +86,15 @@ from rodlift.pvt import BlackOil, Correlations, FluidProperties
 from rodlift.units import UNITS_BY_KIND
 from schema_check import ANNOTATIONS as SAYING_NOTHING
 from schema_check import KEYWORDS, Path, check, keywords, subschemas
+from tool_arguments import (
+    VALID_FLOW,
+    at,
+    put,
+    quantity_in,
+    shown_units,
+    unit_names,
+    with_units,
+)
 
 SNAPSHOT: Final = FilePath(__file__).with_name("mcp.json")
 CASE_SCHEMA: Final = schema()
@@ -138,20 +150,6 @@ def refusal(name: str, arguments: object) -> str:
     return str(refused.value)
 
 
-def unit_names(kind: str) -> list[str]:
-    return [*UNITS_BY_KIND[kind], *units._spellings(kind)]
-
-
-def at(data: Any, path: Path) -> Any:
-    for part in path:
-        data = data[part]
-    return data
-
-
-def put(data: Any, path: Path, value: object) -> None:
-    at(data, path[:-1])[path[-1]] = value
-
-
 # --------------------------------------------------------------------------- #
 # The snapshot: what a model reads
 # --------------------------------------------------------------------------- #
@@ -168,7 +166,10 @@ def test_what_a_model_reads_is_what_the_snapshot_holds() -> None:
 
 def test_the_reference_lists_the_tools_in_their_order_with_every_argument() -> None:
     listed = reference()
-    assert list(listed) == list(TOOLS) == ["fluid_properties", "methods"]
+    assert list(listed) == list(TOOLS) == [
+        "fluid_properties", "pressure_traverse", "temperature_profile", "inflow",
+        "operating_point", "methods",
+    ]  # fmt: skip
     for name, tool in TOOLS.items():
         entry = listed[name]
         assert tool.name == name
@@ -295,8 +296,9 @@ def test_the_description_names_what_the_tool_needs_and_what_it_may_answer(name: 
         if len(tool.statuses) > 1:
             assert status in tool.description, status
     for argument in tool.arguments:
-        if not argument.required or argument.name != "fluid":
-            continue
+        if argument.required and argument.name != "units":
+            assert argument.name in tool.description, argument.name
+    if name == "fluid_properties":  # the tool of the fluid says what a fluid needs
         for needed in INPUTS[name]["$defs"]["BlackOil"]["required"]:
             assert f"({needed})" in tool.description, needed
 
@@ -453,7 +455,8 @@ def test_the_answer_has_the_same_keys_for_every_tool(name: str) -> None:
     assert tool.statuses[0] == "ok"
     result = said["properties"]["result"]
     may_be_null = {"type": "null"} in result.get("anyOf", [])
-    assert may_be_null == (len(tool.statuses) > 1)
+    assert may_be_null == tool.no_result
+    assert not tool.no_result or len(tool.statuses) > 1
 
 
 @with_documentation
@@ -551,79 +554,6 @@ def test_in_oilfield_units_every_kind_of_the_answer_has_its_unit() -> None:
         if isinstance(value, dict)
     }
     assert found == {FIELD_UNITS[kind] for kind in TOOLS["fluid_properties"].kinds}
-
-
-def with_units(written: Any, draw: Callable[[Any], Any]) -> tuple[Any, Any]:
-    """What a fluid wrote, in SI, with every quantity as a value with a unit of its kind.
-
-    Returns the data for a tool, and the same data in SI as ``to_si`` gives them, which
-    are what the tool reads. A fraction stays a number in some of them, which it may; a
-    column of numbers has one unit for all of them in some, and each its own in others.
-    """
-    wrong, marks = check(CASE_SCHEMA, {"$ref": "#/$defs/BlackOil"}, written)
-    assert wrong == []
-    kinds = dict(marks)
-    for path, kind in kinds.items():
-        # The schema cannot say which of the two viscosities a measured point holds: the
-        # flag of the fluid does.
-        if kind == "viscosity" and "viscosity_reference" in path:
-            kinds[path] = (
-                "kinematic_viscosity" if written["viscosity_reference_kinematic"] else kind
-            )
-    given_, expected = copy.deepcopy(written), copy.deepcopy(written)
-    columns = {
-        path[:-1] for path in kinds if isinstance(path[-1], int) and isinstance(path[-2], str)
-    }
-    for column in sorted(columns, key=repr):
-        if not draw(st.booleans()):
-            continue
-        kind = kinds[(*column, 0)]
-        unit = draw(st.sampled_from(unit_names(kind)))
-        values = [
-            float(v) for v in np.atleast_1d(units.from_si(at(written, column), unit, kind=kind))
-        ]
-        put(given_, column, {"value": values, "unit": unit})
-        put(
-            expected,
-            column,
-            [float(v) for v in np.atleast_1d(units.to_si(values, unit, kind=kind))],
-        )
-        for index in range(len(values)):
-            del kinds[(*column, index)]
-    for path, kind in sorted(kinds.items(), key=repr):
-        if UNITS_BY_KIND[kind][0] == "1" and draw(st.booleans()):
-            continue
-        unit = draw(st.sampled_from(unit_names(kind)))
-        value = float(units.from_si(at(written, path), unit, kind=kind))
-        put(given_, path, {"value": value, "unit": unit})
-        put(expected, path, float(units.to_si(value, unit, kind=kind)))
-    return given_, expected
-
-
-def quantity_in(
-    draw: Callable[[Any], Any], number: float, kind: str
-) -> tuple[dict[str, Any], float]:
-    """``number`` as a value with a unit of its kind, and what ``to_si`` reads of it."""
-    unit = draw(st.sampled_from(unit_names(kind)))
-    value = float(units.from_si(number, unit, kind=kind))
-    return {"value": value, "unit": unit}, float(units.to_si(value, unit, kind=kind))
-
-
-@st.composite
-def shown_units(draw: st.DrawFn, name: str) -> tuple[dict[str, str] | None, Units]:
-    """The argument ``units`` of the tool ``name``, or none, and the units that it names."""
-    if draw(st.booleans()):
-        return None, Units()
-    named: dict[str, str] = {}
-    system = draw(st.sampled_from([None, "si", "field"]))
-    if system is not None:
-        named["system"] = system
-    by_kind = {
-        kind: draw(st.sampled_from(unit_names(kind)))
-        for kind in TOOLS[name].kinds
-        if draw(st.booleans())
-    }
-    return {**named, **by_kind}, Units("field" if system == "field" else "si", by_kind)
 
 
 @settings(max_examples=60, deadline=None)
@@ -903,6 +833,28 @@ def test_no_answer_is_longer_than_a_client_reads() -> None:
     assert max(sizes, key=lambda name: sizes[name]) == "pressure_gradient"
 
 
+def test_the_list_of_the_tools_is_no_longer_than_it_was() -> None:
+    """What a client that loads every tool puts before its model, counted in characters.
+
+    A tool that takes a part of a case has the schema of that part among its own: the
+    list of the protocol has a schema for each tool, and no field for what several tools
+    share. So the fluid is written four times, the well three and the inflow twice. The
+    list was 102,344 characters when the tools of flow came, of which 71,031 are the
+    schemas of the arguments. It grows on purpose, with this number.
+    """
+    sizes = {
+        name: {
+            key: len(json.dumps(entry[key], ensure_ascii=False, separators=(",", ":")))
+            for key in ("title", "description", "input_schema", "output_schema")
+        }
+        for name, entry in reference().items()
+    }
+    total = sum(sum(each.values()) for each in sizes.values())
+    assert total <= 104_000, sizes
+    assert max(sizes, key=lambda name: sizes[name]["input_schema"]) == "operating_point"
+    assert len(INSTRUCTIONS) <= 1600
+
+
 def test_the_text_of_an_answer_is_its_json_and_nothing_else() -> None:
     """One line, with the letters of a name as they are written, and no NaN."""
     written = call("methods", {"kind": "dead_oil_viscosity"})
@@ -1068,6 +1020,9 @@ def test_the_file_of_a_case_still_takes_a_number_in_the_unit_of_the_library() ->
 # What is refused, in the words of the library
 # --------------------------------------------------------------------------- #
 ALL: Final = "fluid, pressure, temperature and units"
+EVERY_TOOL: Final = (
+    "fluid_properties, pressure_traverse, temperature_profile, inflow, operating_point and methods"
+)
 KINDS_OF_METHOD: Final = ", ".join(KINDS)
 
 
@@ -1288,17 +1243,17 @@ def test_no_arguments_are_arguments_that_name_nothing() -> None:
 @pytest.mark.parametrize(
     ("name", "said"),
     [
-        ("fluid", "'fluid' is not a tool of rodlift: there are fluid_properties and methods"),
+        ("fluid", f"'fluid' is not a tool of rodlift: there are {EVERY_TOOL}"),
         (
             "fluid_propertys",
             "'fluid_propertys' is not a tool of rodlift: did you mean 'fluid_properties'? "
-            "there are fluid_properties and methods",
+            f"there are {EVERY_TOOL}",
         ),
-        (None, "None is not a tool of rodlift: there are fluid_properties and methods"),
-        (3, "3 is not a tool of rodlift: there are fluid_properties and methods"),
+        (None, f"None is not a tool of rodlift: there are {EVERY_TOOL}"),
+        (3, f"3 is not a tool of rodlift: there are {EVERY_TOOL}"),
         (
             ["methods"],
-            "['methods'] is not a tool of rodlift: there are fluid_properties and methods",
+            f"['methods'] is not a tool of rodlift: there are {EVERY_TOOL}",
         ),
     ],
 )
@@ -1414,6 +1369,7 @@ VALID: Final[dict[str, list[dict[str, Any]]]] = {
         {"kind": "oil_fvf"},
         {"kind": "pressure_gradient", "method": "beggs_brill", "units": {"angle": "deg"}},
     ],
+    **VALID_FLOW,
 }
 
 

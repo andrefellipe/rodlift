@@ -1079,19 +1079,39 @@ Context Protocol that gives calculations to an AI assistant as tools.
 [reference of the tools](api/mcp.md) lists them. What the server does, and what it leaves
 out:
 
-- **The first tools, and not yet every calculation.** The properties of a fluid at one
-  state, and the methods that are chosen by a name with their sources. A pressure
-  traverse, an operating point and the simulation of a rod pump have no tool: they are
-  called from Python.
-- **One state for a call.** `fluid_properties` takes one pressure and one temperature. A
-  range of them is as many calls, or an array in Python.
+- **The fluid and the flow, and not yet every calculation.** The properties of a fluid at
+  one state, the pressure traverse, the temperatures along a pipe, the inflow, the
+  operating point of a flowing well, and the methods that are chosen by a name with their
+  sources. The simulation of a rod pump has no tool: it is called from Python.
+- **One state, one well and one rate for a call.** `fluid_properties` takes one pressure
+  and one temperature, and `pressure_traverse` one liquid rate. A range of them is as
+  many calls, or an array in Python.
+- **Not every option of a function.** The tools of flow take the fluid, the well, the
+  inflow, and the choice of the methods. The rates of the three phases in the place of a
+  liquid rate, a measured temperature log, the segments of a march and its tolerances,
+  and the points and the tolerance of the search of an operating point are arguments of
+  the functions of the library alone.
+- **A profile and a curve on request, at 100 points at most.** The profile of a traverse
+  has nodes of its march, chosen evenly by their order, and not a point at each depth
+  that is asked for. The two curves of an operating point are at the 40 rates that its
+  search scans.
+- **A pipe of 50 sections at most.** A survey with more stations is joined into fewer
+  sections, or the calculation is run from Python.
+- **A warning once.** A traverse says the same thing at each of its steps, and the search
+  of an operating point at each of its rates, with the numbers of each. An answer has
+  the first of the warnings that differ only in their numbers, where the library gives
+  them all.
+- **No limit on the time of a call.** An operating point is some sixty traverses: about
+  a second for the well of *Getting started*. With numbers far from any well a traverse
+  goes on to the bound of the library on its own work, which is tens of seconds, and
+  the server does not stop it.
 - **A unit with every quantity of a call.** A number alone is refused, and so is a text
   such as `"15 MPa"`, where a case file takes both. The units are the closed list of
   `rodlift.units`.
 - **SI or oilfield units for an answer**, and the unit that is named for a kind of
   quantity. A unit cannot be named for one field alone.
-- **Nothing is read, kept or fetched.** A call carries its fluid: the server opens no
-  file, remembers no earlier call and uses no network.
+- **Nothing is read, kept or fetched.** A call carries its fluid and its well: the
+  server opens no file, remembers no earlier call and uses no network.
 - **The standard input and output alone.** An assistant starts the server as a process
   on its own machine. No server listens on a network.
 - **Tools alone.** The server has no prompts and no resources of the protocol.

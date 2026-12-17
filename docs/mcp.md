@@ -61,6 +61,10 @@ Ctrl-C stops it.
 | Tool | What it gives |
 |---|---|
 | `fluid_properties` | The properties of a black-oil fluid at one pressure and temperature: the bubble point, and the gas in solution, the volume factor, the density and the viscosity of each phase |
+| `pressure_traverse` | The pressure at the other end of a well or of a flowline, from the pressure at one end and the liquid rate, with the estimate of its error; the profile along the pipe on request |
+| `temperature_profile` | The temperature of the fluid along a well or a flowline, and that of its surroundings |
+| `inflow` | The rate that a reservoir delivers at a flowing bottomhole pressure, the pressure for a rate and the maximum rate, for each inflow relationship; the curve on request |
+| `operating_point` | The rate and the flowing bottomhole pressure of a flowing well, where the inflow of the reservoir meets the outflow of the tubing; the two curves on request |
 | `methods` | The published methods that rodlift chooses by a name, such as the correlation for a viscosity, with their sources |
 
 The [reference of the tools](api/mcp.md) lists them with the description that a model
@@ -194,8 +198,8 @@ These are the numbers of the first step of *Getting started*: a bubble point of
 |---|---|
 | `rodlift` | The version of rodlift that computed the answer |
 | `format_version` | The version of the format of the data, which is that of a [case](case.md#the-version-of-the-format) |
-| `command` | The command of the [command-line program](cli.md) that gives the same answer |
-| `status` | `"ok"`, or the reason why the calculation gives no result. With another status than `"ok"`, a key `message` comes after it and says the reason in words |
+| `command` | The calculation, by its name. The command of this name of the [command-line program](cli.md) gives the same answer, where the program has it: it has `fluid` and `methods`, and not yet those of the other tools |
+| `status` | `"ok"`, or the reason why the calculation did not give what was asked. With another status than `"ok"`, a key `message` comes after it and says the reason in words |
 | `inputs` | What the tool was asked, in the units of the answer |
 | `methods` | The methods that the calculation used, by their names |
 | `result` | The result. A quantity is its `value` and its `unit`; a number without a unit, such as a volume factor, is the number alone; a number without a value is `null` |
@@ -229,6 +233,157 @@ each kind of quantity, and the schema of a tool gives the list to the model.
 - **The units of the answer** are SI. The argument `units` changes them:
   `{"system": "field"}` writes the answer in oilfield units, and a kind of quantity
   names the unit of that kind, as `"pressure": "MPa"` in the call above.
+
+## A well in a call
+
+The tools of flow take a well as a [case](case.md) describes it, in three parts: `fluid`,
+`well` and `inflow`, each under the name and in the form of that part of a case. `well` has
+the pipe, from the bottom of the well to its wellhead, the temperatures of the surroundings
+at the two ends, and the wellhead pressure. Asked at which rate the well of *Getting
+started* flows, a model calls `operating_point` with the three:
+
+```json title="well-call.json"
+{
+  "name": "operating_point",
+  "arguments": {
+    "fluid": {
+      "api": 30,
+      "gas_sg": 0.7,
+      "gor": {
+        "value": 60,
+        "unit": "m3/m3"
+      },
+      "water_cut": {
+        "value": 10,
+        "unit": "%"
+      }
+    },
+    "well": {
+      "pipe": {
+        "type": "Pipe.vertical_well",
+        "depth": {
+          "value": 1500,
+          "unit": "m"
+        },
+        "diameter": {
+          "value": 2.441,
+          "unit": "in"
+        }
+      },
+      "bottomhole_temperature": {
+        "value": 70,
+        "unit": "degC"
+      },
+      "surface_temperature": {
+        "value": 25,
+        "unit": "degC"
+      },
+      "wellhead_pressure": {
+        "value": 0.5,
+        "unit": "MPa"
+      }
+    },
+    "inflow": {
+      "type": "CompositeIPR.from_test",
+      "reservoir_pressure": {
+        "value": 15,
+        "unit": "MPa"
+      },
+      "rate": {
+        "value": 58,
+        "unit": "m3/d"
+      },
+      "pressure": {
+        "value": 9,
+        "unit": "MPa"
+      },
+      "bubble_point": {
+        "value": 12.23,
+        "unit": "MPa"
+      },
+      "water_cut": {
+        "value": 10,
+        "unit": "%"
+      }
+    },
+    "units": {
+      "pressure": "MPa",
+      "liquid_rate": "m3/d"
+    }
+  }
+}
+```
+
+The bubble point of the inflow is the one that `fluid_properties` gave for this oil. The
+answer has the keys of every answer:
+
+```json title="well-answer.json"
+{
+  "rodlift": "1.0.0",
+  "format_version": 1,
+  "command": "nodal",
+  "status": "ok",
+  "inputs": {},
+  "methods": {
+    "pressure_gradient": "aziz_govier_fogarasi",
+    "temperature_profile": "linear",
+    "liquid_viscosity": "volumetric",
+    "liquid_density": "no_slip",
+    "solution_gor": "standing",
+    "oil_fvf": "standing",
+    "oil_compressibility": "vazquez_beggs",
+    "dead_oil_viscosity": "beggs_robinson",
+    "live_oil_viscosity": "beggs_robinson",
+    "undersaturated_oil_viscosity": "vazquez_beggs"
+  },
+  "result": {
+    "relationship": "CompositeIPR",
+    "rate": {
+      "value": 53.99848144047943,
+      "unit": "m3/d"
+    },
+    "pressure": {
+      "value": 9.488471286972125,
+      "unit": "MPa"
+    },
+    "last_rate": {
+      "value": 53.99848144047943,
+      "unit": "m3/d"
+    },
+    "outflow_pressure": {
+      "value": 9.488470091491674,
+      "unit": "MPa"
+    },
+    "outflow_evaluations": 56
+  },
+  "warnings": []
+}
+```
+
+The well flows at 54.0 m³/d with 9.5 MPa at its bottom, as in *Getting started*.
+`outflow_pressure` is the pressure that the tubing needs at that rate, by one more
+traverse: it agrees with `pressure`, that of the inflow curve, and so the two curves meet
+there. The search computed the outflow curve 56 times, each time by one pressure traverse.
+
+- **The parts are the same in every tool.** `pressure_traverse` takes `fluid` and
+  `well`, `temperature_profile` takes `well`, and `inflow` takes `inflow`. A call keeps
+  nothing for the next one, and so each call carries its parts.
+- **The pipe is written from the bottom up**: its sections in the direction of flow,
+  each with its length, its inclination from the horizontal and its diameter. A
+  flowline is a `well` too, with its inlet in the place of the bottom.
+- **A profile and a curve come on request.** An answer has the numbers that an engineer
+  would quote. `profile_points`, `curve_points` and `curves` ask for the pressure along
+  the pipe, the temperatures, the inflow curve and the two curves of the operating
+  point.
+- **The correlation is in the answer.** `operating_point` takes `aziz_govier_fogarasi`
+  where none is named and `pressure_traverse` takes `beggs_brill`, as the functions of
+  the library do, and the correlations do not give the same pressure: the four traverses
+  of *Getting started* end between 6.1 and 9.5 MPa. `methods` lists them with the flow
+  that each was developed for.
+- **A calculation that stopped has a result all the same.** A traverse that runs out of
+  pressure has the status `below_atmospheric`: its `end_pressure` is `null`, and
+  `last_pressure` and `last_distance` say where it stopped. For the well of *Getting
+  started* years later, `operating_point` has the status `no_flow` and a rate of 0.
 
 ## An answer without a result, and an error
 
@@ -354,11 +509,13 @@ that asks for a report; its traceback goes to the log of the server.
   that computed.
 - **Warnings are part of the answer.** What the library says about a result, such as a
   pressure outside the data of a correlation, is in the list `warnings`.
-- **Small.** An answer has what an engineer would quote of a result. A test holds the
-  text of the answers below 25,000 bytes, where one client cuts the result of a tool at
+- **Small.** An answer has what an engineer would quote of a result, and a profile or a
+  curve only on request, with 100 points at most. A warning that a traverse repeats at
+  each of its steps, or a search at each of its rates, comes once. A test holds the text
+  of the answers below 25,000 bytes, where one client cuts the result of a tool at
   25,000 tokens.
-- **Bounded.** One call is one calculation at one state, and its arguments hold 10,000
-  values at most.
+- **Bounded.** One call is one calculation of one well. Its arguments hold 10,000 values
+  at most, and the pipe of its well 50 sections.
 - **Stable.** The names of the tools, their arguments, the keys of an answer and the
   statuses are part of the public API, and change as it does
   ([Stability of the API](scope.md#stability-of-the-api)). The words of a description
@@ -366,16 +523,27 @@ that asks for a report; its traceback goes to the log of the server.
 
 ## What the server does not do
 
-- **Not every calculation.** This release has the fluid at one state and the list of the
-  methods. A pressure traverse, an operating point and the simulation of a rod pump
-  have no tool: they are called from Python.
+- **Not every calculation.** This release has the fluid at one state, the pressure
+  traverse, the temperatures, the inflow, the operating point of a flowing well and the
+  list of the methods. The simulation of a rod pump has no tool: it is called from
+  Python.
+- **Not every option.** A tool takes what a question usually gives. The rates of the
+  three phases in the place of a liquid rate, a measured temperature log, the number of
+  segments of a march and its tolerances are arguments of the functions of the library,
+  and of no tool.
+- **No limit on the time of a call.** A traverse of a well such as that of this page takes
+  some hundredths of a second, and an operating point about a second. With numbers far
+  from any well, such as a rate a million times too large in a correlation for pipelines,
+  the march goes on to the bound of the library on its own work: on a laptop, the slowest
+  traverse that was found took some 40 s, and the slowest operating point a minute and a
+  half.
 - **It does not choose the numbers.** The model reads the gravity of the oil and the
   pressure from the conversation, and it can read them wrong. The tool makes the
   calculation right, and the answer shows the inputs that it used.
 - **It does not write the reply.** The model writes the sentence that the user reads. A
   number in it is worth what it is worth when it is the number of the answer.
 - **No well is kept.** There is no file and no memory of an earlier call: every call
-  carries its fluid.
+  carries its fluid and its well.
 - **The standard input and output alone.** The assistant starts the server on its own
   machine. This release has no server that listens on a network.
 - **Tools alone.** The server offers no prompts and no resources of the protocol.

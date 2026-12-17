@@ -61,6 +61,10 @@ Ctrl-C o interrompe.
 | Ferramenta | O que ela dá |
 |---|---|
 | `fluid_properties` | As propriedades de um fluido black-oil em uma pressão e uma temperatura: o ponto de bolha, e o gás em solução, o fator volume de formação, a massa específica e a viscosidade de cada fase |
+| `pressure_traverse` | A pressão na outra ponta de um poço ou de uma linha de produção, a partir da pressão em uma ponta e da vazão de líquido, com a estimativa do seu erro; o perfil ao longo do tubo quando pedido |
+| `temperature_profile` | A temperatura do fluido ao longo de um poço ou de uma linha de produção, e a do meio em volta |
+| `inflow` | A vazão que um reservatório entrega a uma pressão de fluxo no fundo do poço, a pressão para uma vazão e a vazão máxima, para cada curva de desempenho do influxo; a curva quando pedida |
+| `operating_point` | A vazão e a pressão de fluxo no fundo de um poço surgente, onde o influxo do reservatório encontra a pressão requerida pela coluna de produção; as duas curvas quando pedidas |
 | `methods` | Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade, com as suas fontes |
 
 A [referência das ferramentas](api/mcp.md) (em inglês) lista cada uma com a descrição que
@@ -194,8 +198,8 @@ fator volume de formação do óleo de 1,18 e uma viscosidade do óleo de 1,33 m
 |---|---|
 | `rodlift` | A versão do rodlift que calculou a resposta |
 | `format_version` | A versão do formato dos dados, que é a de um [caso](case.md#a-versao-do-formato) |
-| `command` | O comando do [programa de linha de comando](cli.md) que dá a mesma resposta |
-| `status` | `"ok"`, ou o motivo pelo qual o cálculo não dá um resultado. Com um status que não é `"ok"`, uma chave `message` vem depois dele e diz o motivo em palavras |
+| `command` | O cálculo, pelo seu nome. O comando com esse nome do [programa de linha de comando](cli.md) dá a mesma resposta, onde o programa o tem: ele tem `fluid` e `methods`, e ainda não os das outras ferramentas |
+| `status` | `"ok"`, ou o motivo pelo qual o cálculo não deu o que foi pedido. Com um status que não é `"ok"`, uma chave `message` vem depois dele e diz o motivo em palavras |
 | `inputs` | O que foi pedido à ferramenta, nas unidades da resposta |
 | `methods` | Os métodos que o cálculo usou, pelos seus nomes |
 | `result` | O resultado. Uma grandeza é o seu `value` e a sua `unit`; um número sem unidade, como um fator volume de formação, é o número sozinho; um número sem valor é `null` |
@@ -229,6 +233,159 @@ para cada tipo de grandeza, e o esquema de uma ferramenta dá a lista ao modelo.
 - **As unidades da resposta** são as do SI. O argumento `units` as muda:
   `{"system": "field"}` escreve a resposta em unidades de campo, e um tipo de grandeza
   indica a unidade desse tipo, como `"pressure": "MPa"` na chamada acima.
+
+## Um poço em uma chamada
+
+As ferramentas de escoamento recebem um poço como um [caso](case.md) o descreve, em três
+partes: `fluid`, `well` e `inflow`, cada uma com o nome e a forma dessa parte de um caso.
+`well` tem o tubo, do fundo do poço até a sua cabeça, as temperaturas do meio nas duas
+pontas, e a pressão na cabeça do poço. Quando lhe perguntam com que vazão o poço de
+*Primeiros passos* surge, um modelo chama `operating_point` com as três:
+
+```json title="well-call.json"
+{
+  "name": "operating_point",
+  "arguments": {
+    "fluid": {
+      "api": 30,
+      "gas_sg": 0.7,
+      "gor": {
+        "value": 60,
+        "unit": "m3/m3"
+      },
+      "water_cut": {
+        "value": 10,
+        "unit": "%"
+      }
+    },
+    "well": {
+      "pipe": {
+        "type": "Pipe.vertical_well",
+        "depth": {
+          "value": 1500,
+          "unit": "m"
+        },
+        "diameter": {
+          "value": 2.441,
+          "unit": "in"
+        }
+      },
+      "bottomhole_temperature": {
+        "value": 70,
+        "unit": "degC"
+      },
+      "surface_temperature": {
+        "value": 25,
+        "unit": "degC"
+      },
+      "wellhead_pressure": {
+        "value": 0.5,
+        "unit": "MPa"
+      }
+    },
+    "inflow": {
+      "type": "CompositeIPR.from_test",
+      "reservoir_pressure": {
+        "value": 15,
+        "unit": "MPa"
+      },
+      "rate": {
+        "value": 58,
+        "unit": "m3/d"
+      },
+      "pressure": {
+        "value": 9,
+        "unit": "MPa"
+      },
+      "bubble_point": {
+        "value": 12.23,
+        "unit": "MPa"
+      },
+      "water_cut": {
+        "value": 10,
+        "unit": "%"
+      }
+    },
+    "units": {
+      "pressure": "MPa",
+      "liquid_rate": "m3/d"
+    }
+  }
+}
+```
+
+O ponto de bolha do influxo é o que `fluid_properties` deu para este óleo. A resposta tem
+as chaves de toda resposta:
+
+```json title="well-answer.json"
+{
+  "rodlift": "1.0.0",
+  "format_version": 1,
+  "command": "nodal",
+  "status": "ok",
+  "inputs": {},
+  "methods": {
+    "pressure_gradient": "aziz_govier_fogarasi",
+    "temperature_profile": "linear",
+    "liquid_viscosity": "volumetric",
+    "liquid_density": "no_slip",
+    "solution_gor": "standing",
+    "oil_fvf": "standing",
+    "oil_compressibility": "vazquez_beggs",
+    "dead_oil_viscosity": "beggs_robinson",
+    "live_oil_viscosity": "beggs_robinson",
+    "undersaturated_oil_viscosity": "vazquez_beggs"
+  },
+  "result": {
+    "relationship": "CompositeIPR",
+    "rate": {
+      "value": 53.99848144047943,
+      "unit": "m3/d"
+    },
+    "pressure": {
+      "value": 9.488471286972125,
+      "unit": "MPa"
+    },
+    "last_rate": {
+      "value": 53.99848144047943,
+      "unit": "m3/d"
+    },
+    "outflow_pressure": {
+      "value": 9.488470091491674,
+      "unit": "MPa"
+    },
+    "outflow_evaluations": 56
+  },
+  "warnings": []
+}
+```
+
+O poço surge com 54,0 m³/d e 9,5 MPa no fundo, como em *Primeiros passos*.
+`outflow_pressure` é a pressão que a coluna de produção requer nessa vazão, por mais um
+perfil de pressão: ela concorda com `pressure`, a da curva de influxo, e portanto as duas
+curvas se encontram ali. A busca calculou a curva de pressão requerida 56 vezes, cada vez
+por um perfil de pressão.
+
+- **As partes são as mesmas em toda ferramenta.** `pressure_traverse` recebe `fluid` e
+  `well`, `temperature_profile` recebe `well`, e `inflow` recebe `inflow`. Uma chamada
+  não guarda nada para a seguinte, e por isso cada chamada leva as suas partes.
+- **O tubo é escrito do fundo para cima**: os seus trechos no sentido do escoamento,
+  cada um com o seu comprimento, a sua inclinação a partir da horizontal e o seu
+  diâmetro. Uma linha de produção também é um `well`, com a sua entrada no lugar do
+  fundo.
+- **Um perfil e uma curva vêm quando pedidos.** Uma resposta tem os números que um
+  engenheiro citaria. `profile_points`, `curve_points` e `curves` pedem a pressão ao
+  longo do tubo, as temperaturas, a curva de influxo e as duas curvas do ponto de
+  operação.
+- **A correlação está na resposta.** `operating_point` usa `aziz_govier_fogarasi` onde
+  nenhuma é indicada e `pressure_traverse` usa `beggs_brill`, como fazem as funções da
+  biblioteca, e as correlações não dão a mesma pressão: os quatro perfis de pressão de
+  *Primeiros passos* terminam entre 6,1 e 9,5 MPa. `methods` as lista com o escoamento
+  para o qual cada uma foi desenvolvida.
+- **Um cálculo que parou tem um resultado mesmo assim.** Um perfil de pressão ao qual
+  falta pressão tem o status `below_atmospheric`: o seu `end_pressure` é `null`, e
+  `last_pressure` e `last_distance` dizem onde ele parou. Para o poço de *Primeiros
+  passos* anos depois, `operating_point` tem o status `no_flow` e uma vazão de 0.
 
 ## Uma resposta sem resultado, e um erro
 
@@ -355,11 +512,13 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   que calculou.
 - **Os avisos fazem parte da resposta.** O que a biblioteca diz sobre um resultado, como
   uma pressão fora dos dados de uma correlação, está na lista `warnings`.
-- **Pequeno.** Uma resposta tem o que um engenheiro citaria de um resultado. Um teste
-  mantém o texto das respostas abaixo de 25.000 bytes, onde um cliente corta o resultado
-  de uma ferramenta em 25.000 tokens.
-- **Limitado.** Uma chamada é um cálculo em um estado, e os seus argumentos guardam
-  10.000 valores no máximo.
+- **Pequeno.** Uma resposta tem o que um engenheiro citaria de um resultado, e um perfil
+  ou uma curva só quando pedidos, com 100 pontos no máximo. Um aviso que um perfil de
+  pressão repete em cada um dos seus passos, ou uma busca em cada uma das suas vazões,
+  vem uma vez. Um teste mantém o texto das respostas abaixo de 25.000 bytes, onde um
+  cliente corta o resultado de uma ferramenta em 25.000 tokens.
+- **Limitado.** Uma chamada é um cálculo de um poço. Os seus argumentos guardam 10.000
+  valores no máximo, e o tubo do seu poço 50 trechos.
 - **Estável.** Os nomes das ferramentas, os seus argumentos, as chaves de uma resposta e
   os status fazem parte da API pública, e mudam como ela muda
   ([Estabilidade da API](scope.md#estabilidade-da-api)). As palavras de uma descrição
@@ -367,16 +526,26 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
 
 ## O que o servidor não faz
 
-- **Nem todo cálculo.** Esta versão tem o fluido em um estado e a lista dos métodos. Um
-  perfil de pressão, um ponto de operação e a simulação de um bombeio mecânico não têm
-  ferramenta: são chamados do Python.
+- **Nem todo cálculo.** Esta versão tem o fluido em um estado, o perfil de pressão, as
+  temperaturas, o influxo, o ponto de operação de um poço surgente e a lista dos
+  métodos. A simulação de um bombeio mecânico não tem ferramenta: é chamada do Python.
+- **Nem toda opção.** Uma ferramenta recebe o que uma pergunta costuma dar. As vazões das
+  três fases no lugar de uma vazão de líquido, um perfil de temperatura medido, o
+  número de segmentos de uma marcha e as suas tolerâncias são argumentos das funções da
+  biblioteca, e de nenhuma ferramenta.
+- **Nenhum limite para o tempo de uma chamada.** Um perfil de pressão de um poço como o
+  desta página leva alguns centésimos de segundo, e um ponto de operação cerca de um
+  segundo. Com números longe de qualquer poço, como uma vazão um milhão de vezes grande
+  demais em uma correlação para dutos, a marcha vai até o limite que a biblioteca põe ao
+  seu próprio trabalho: em um laptop, o perfil mais lento que se encontrou levou uns
+  40 s, e o ponto de operação mais lento um minuto e meio.
 - **Ele não escolhe os números.** O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.
 - **Ele não escreve a réplica.** O modelo escreve a frase que o usuário lê. Um número
   nela vale o que vale quando é o número da resposta.
 - **Nenhum poço é guardado.** Não há arquivo nem memória de uma chamada anterior: toda
-  chamada leva o seu fluido.
+  chamada leva o seu fluido e o seu poço.
 - **Só a entrada e a saída padrão.** O assistente inicia o servidor na sua própria
   máquina. Esta versão não tem um servidor que escute em uma rede.
 - **Só ferramentas.** O servidor não oferece prompts nem recursos do protocolo.
