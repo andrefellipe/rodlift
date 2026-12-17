@@ -473,10 +473,11 @@ def test_a_defect_of_rodlift_is_an_error_without_the_text_of_the_exception(
     assert result.is_error is True
     assert result.structured_content is None
     assert text_alone(result) == (
-        "rodlift failed in the tool methods, and the arguments are not the reason: this is a "
-        "defect of rodlift, and the same call fails again. The log of the server has the "
-        "error. Please report it at https://github.com/andrefellipe/rodlift/issues, with the "
-        "arguments of the call."
+        "rodlift failed in the tool methods: this is a defect of rodlift, and the same call "
+        "fails again. A value of the arguments that is far from any well, as one given in "
+        "another unit than the unit named, can be what the calculation failed on: check the "
+        "values. The log of the server has the error. Please report it at "
+        "https://github.com/andrefellipe/rodlift/issues, with the arguments of the call."
     )
     (record,) = [each for each in caplog.records if each.name == "rodlift.mcp"]
     assert record.levelno == logging.ERROR

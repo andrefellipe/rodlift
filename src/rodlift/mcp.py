@@ -60,10 +60,18 @@ _NEEDS_THE_SDK: Final = (
     'its extra "mcp": pip install "rodlift[mcp]"'
 )
 _DEFECT: Final = (
-    "rodlift failed in the tool {name}, and the arguments are not the reason: this is a "
-    "defect of rodlift, and the same call fails again. The log of the server has the "
-    f"error. Please report it at {_ISSUES}, with the arguments of the call."
+    "rodlift failed in the tool {name}: this is a defect of rodlift, and the same call "
+    "fails again. A value of the arguments that is far from any well, as one given in "
+    "another unit than the unit named, can be what the calculation failed on: check the "
+    f"values. The log of the server has the error. Please report it at {_ISSUES}, with "
+    "the arguments of the call."
 )
+"""What a model reads where a tool raised what is no refusal of the library.
+
+The arithmetic of a flow correlation fails on a number far from any well, such as a rate
+of 1e300 m³/d, where the library would refuse the number or answer with a status: the
+arguments can be the reason, and the text says what to look at.
+"""
 _AT_A_TERMINAL: Final = (
     "rodlift-mcp: the server reads the messages of the Model Context Protocol on its "
     "standard input, where an assistant writes them: it is the assistant that starts "
