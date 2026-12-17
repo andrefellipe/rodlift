@@ -17,11 +17,11 @@ from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 import rodlift
-from input_strategies import fluids
+from input_strategies import ABOVE_THE_POUR_POINT, fluids, just_above_its_pour_point
 from rodlift import units
 from rodlift._calculations import (
     FIELD_UNITS,
@@ -48,7 +48,7 @@ from rodlift.exceptions import (
 )
 from rodlift.flow import correlation_limits
 from rodlift.inflow import VogelIPR
-from rodlift.pvt import BlackOil, FluidProperties, PVTTable
+from rodlift.pvt import BlackOil, Correlations, FluidProperties, PVTTable
 from rodlift.traverse import Pipe
 
 FLUID = BlackOil(api=30.0, gas_sg=0.7, gor=60.0, water_cut=0.4)
@@ -333,16 +333,50 @@ def test_the_fluid_in_oilfield_units_has_every_quantity_in_the_unit_of_its_kind(
     assert written["inputs"]["temperature"]["unit"] == "degF"
 
 
+WITH_A_POUR_POINT = BlackOil(
+    api=30.0,
+    gas_sg=0.7,
+    gor=60.0,
+    pour_point=280.0,
+    correlations=Correlations(dead_oil_viscosity="egbogah_ng_pour_point"),
+)
+
+
+def test_a_temperature_just_above_a_pour_point_is_one_within_a_hundredth_of_a_kelvin() -> None:
+    """The states that the test below leaves out, and no other."""
+    assert ABOVE_THE_POUR_POINT == 0.01
+    assert not just_above_its_pour_point(FLUID, 280.0)  # which has no pour point
+    assert FLUID.pour_point is None
+    for above, left_out in (
+        (-1.0, False),
+        (0.0, False),  # at the pour point and below it, the library refuses
+        (5.0e-14, True),
+        (1.0e-4, True),
+        (0.009, True),
+        (0.011, False),
+        (140.0, False),
+    ):
+        assert just_above_its_pour_point(WITH_A_POUR_POINT, 280.0 + above) is left_out, above
+
+
 @settings(max_examples=40, deadline=None)
 @given(
     fluid=fluids(),
     pressure=st.floats(1.0e5, 6.0e7),
     temperature=st.floats(280.0, 420.0),
 )
+@example(fluid=WITH_A_POUR_POINT, pressure=1.5e7, temperature=280.0)  # refused: not above it
+@example(fluid=WITH_A_POUR_POINT, pressure=1.5e7, temperature=280.00001)  # left out, see below
+@example(fluid=WITH_A_POUR_POINT, pressure=1.5e7, temperature=280.02)
 def test_any_fluid_at_any_state_is_what_the_library_gives(
     fluid: BlackOil, pressure: float, temperature: float
 ) -> None:
-    """The same numbers, the same reports, the same refusal, as the direct call."""
+    """The same numbers, the same reports, the same refusal, as the direct call.
+
+    Without the states just above a pour point, where the library has a defect of its
+    own (see ``just_above_its_pour_point``).
+    """
+    assume(not just_above_its_pour_point(fluid, temperature))
     with warnings.catch_warnings(record=True) as direct_said:
         warnings.simplefilter("always")
         try:

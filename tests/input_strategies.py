@@ -45,6 +45,8 @@ DIMENSIONS: Final = {
 }
 #: The dead-oil viscosity methods that take no measured data.
 _NO_DATA: Final = ("beal", "beggs_robinson", "egbogah_ng", "glaso")
+#: How far above the pour point of a fluid, K, a test first takes a temperature.
+ABOVE_THE_POUR_POINT: Final = 0.01
 
 
 def numbers(low: float, high: float) -> st.SearchStrategy[float]:
@@ -96,6 +98,22 @@ def pvt_tables(draw: st.DrawFn) -> PVTTable:
         bo=rising(1.0, 0.01, 0.08),
         bubble_point=pressure[-1],
     )
+
+
+def just_above_its_pour_point(fluid: BlackOil, temperature: float) -> bool:
+    """Whether ``temperature``, K, is above the pour point of ``fluid`` by less than 0.01 K.
+
+    The dead-oil viscosity of Egbogah and Ng that takes the pour point rises without
+    bound as the temperature comes down to it. Up to a few ten-thousandths of a kelvin
+    above the pour point, overflow warnings of NumPy leave the library, and nearest to
+    it the viscosity that the library gives is infinite. Elsewhere it refuses a state at
+    which a correlation has no finite value: this is a defect of the library, with an
+    issue of its own. A test of something else leaves those states out with ``assume``.
+    It keeps the pour point itself and what is below it, where the library refuses the
+    temperature, and every state from 0.01 K above it.
+    """
+    pour_point = fluid.pour_point
+    return pour_point is not None and 0.0 < temperature - pour_point < ABOVE_THE_POUR_POINT
 
 
 @st.composite
