@@ -3671,6 +3671,7 @@
   "SCF_PER_DAY": "float",
   "SCF_PER_STB": "float",
   "T_STANDARD": "float",
+  "UNITS_BY_KIND": "mappingproxy",
   "api_to_sg": [
    "api:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
@@ -3705,6 +3706,12 @@
   ],
   "dyn_per_cm_to_n_per_m": [
    "sigma:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "from_si": [
+   "value:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "unit:POSITIONAL_OR_KEYWORD:str",
+   "kind:KEYWORD_ONLY:str | None=None",
    "-> FloatOrArray"
   ],
   "ft3_per_scf_to_m3_per_m3": [
@@ -3791,6 +3798,11 @@
    "p:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
   ],
+  "parse_quantity": [
+   "text:POSITIONAL_OR_KEYWORD:str",
+   "kind:KEYWORD_ONLY:str | None=None",
+   "-> float"
+  ],
   "per_pa_to_per_psi": [
    "c:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
@@ -3813,6 +3825,12 @@
   ],
   "sg_to_api": [
    "sg:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "-> FloatOrArray"
+  ],
+  "to_si": [
+   "value:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "unit:POSITIONAL_OR_KEYWORD:str",
+   "kind:KEYWORD_ONLY:str | None=None",
    "-> FloatOrArray"
   ]
  }

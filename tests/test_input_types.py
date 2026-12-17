@@ -138,15 +138,17 @@ VALUES: dict[str, Any] = {
     "surface_pressure": 1e6, "surface_temperature": 300.0, "surface_tension": 0.03, "t": 300.0,
     "temperature": 350.0, "tensile_strength": 6.2e8, "theta": 1.0, "thickness": 10.0,
     "torque": 1e4, "torque_rating": 6e4, "tpr": 1.5, "tubing_outer_diameter": 0.073,
-    "viscosity": 1e-3, "volume_factor": 1.2, "water_fraction": 0.3, "water_sg": 1.05,
-    "water_viscosity": 5e-4, "wellbore_radius": 0.1, "x": 1.0, "y_co2": 0.0, "y_h2s": 0.0,
-    "y_n2": 0.0, "z": 0.9, "laminar_limit": 2300.0, "friction_geometry": 16.0,
+    "value": 150.0, "viscosity": 1e-3, "volume_factor": 1.2, "water_fraction": 0.3,
+    "water_sg": 1.05, "water_viscosity": 5e-4, "wellbore_radius": 0.1, "x": 1.0, "y_co2": 0.0,
+    "y_h2s": 0.0, "y_n2": 0.0, "z": 0.9, "laminar_limit": 2300.0, "friction_geometry": 16.0,
     "max_iterations": 100, "tolerance": 1e-12, "segments": 50,
 }  # fmt: skip
 # Arguments of one function that are not in VALUES: a method, and an argument left out by
 # default that the method uses. The "laminar" method takes every argument of slippage.
 SLIPPAGE: dict[str, Any] = {"method": "laminar", "strokes_per_minute": 8.0, "stroke_length": 2.5}
 CALL_ARGUMENTS: dict[str, dict[str, Any]] = {
+    "rodlift.units.to_si": {"unit": "psi"},
+    "rodlift.units.from_si": {"unit": "psi"},
     "rodlift.pvt.oil.dead_oil_viscosity": {
         "method": "astm_d341",
         "reference": ((311.0, 5e-3), (366.0, 1.5e-3)),

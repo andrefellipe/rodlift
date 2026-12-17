@@ -30,6 +30,72 @@ of one unit in SI (`units.PSI`, `units.INCH`, `units.LBF`, `units.IN_LBF`,
 divide by it to come back, as in `150 * units.BBL_PER_DAY` and
 `rate / units.M3_PER_DAY`.
 
+## A value with the name of its unit
+
+A value that comes from a file, from a table or from an AI assistant has the name of its
+unit with it. `units.to_si` takes the value and the name and returns the value in the
+unit that rodlift works in, and `units.from_si` goes back:
+
+```python
+from rodlift import units
+
+units.to_si(2.441, "in", kind="length")          # 0.0620014 m
+units.to_si(150.0, "psig", kind="pressure")      # 1 135 539 Pa, absolute
+units.from_si(288.15, "degC", kind="temperature")  # 15 °C
+units.parse_quantity("1500 bbl/d", kind="liquid_rate")  # 0.00276 m³/s
+```
+
+The names are a closed list, `units.UNITS_BY_KIND`, in which every unit belongs to a
+kind of quantity. The first unit of each kind is the one of the public functions.
+
+| Kind | Unit of rodlift | Other units |
+|---|---|---|
+| `pressure` | `Pa` | `kPa`, `MPa`, `bar`, `psi`, `atm`, `kgf/cm2`; gauge: `psig`, `barg`, `kPag`, `kgf/cm2g` |
+| `temperature` | `K` | `degC`, `degF`, `degR` |
+| `temperature_difference` | `K` | `degC`, `degF`, `degR` |
+| `length` | `m` | `mm`, `cm`, `ft`, `in` |
+| `liquid_rate` | `m3/s` | `m3/d`, `bbl/d` |
+| `gas_rate` | `m3/s` | `m3/d`, `scf/d`, `Mscf/d` |
+| `gas_oil_ratio` | `m3/m3` | `scf/STB` |
+| `viscosity` | `Pa.s` | `mPa.s`, `cP` |
+| `density` | `kg/m3` | `g/cm3`, `lbm/ft3` |
+| `force` | `N` | `kN`, `lbf`, `kgf` |
+| `torque` | `N.m` | `kN.m`, `in.lbf` |
+| `stress` | `Pa` | `MPa`, `psi` |
+| `pumping_speed` | `1/min` |  |
+| `power` | `W` | `kW`, `hp`, `cv` |
+| `angle` | `rad` | `deg` |
+| `fraction` | `1` | `%` |
+| `compressibility` | `1/Pa` | `1/psi` |
+| `surface_tension` | `N/m` | `mN/m`, `dyn/cm` |
+| `velocity` | `m/s` | `ft/s` |
+| `pressure_gradient` | `Pa/m` | `kPa/m`, `psi/ft` |
+| `productivity_index` | `m3/s/Pa` | `m3/d/kPa`, `bbl/d/psi` |
+
+- **The kind is a check.** With `kind="length"`, a diameter given in `psi` is refused
+  before anything is computed, and the message lists the units of a length. Without a
+  kind the name alone decides.
+- **A temperature and a difference of temperatures are two kinds.** 20 °C is 293.15 K
+  as a temperature and 20 K as a difference, so `degC` and `degF` are refused when no
+  kind is given.
+- **A gauge pressure is a unit of its own.** `psi` is absolute, as in `units.psi_to_pa`.
+  `psig`, `barg`, `kPag` and `kgf/cm2g` add one standard atmosphere (101 325 Pa), and not
+  the pressure of the air where the gauge was read.
+- **A name is written exactly as in the table**: `MPa` is not `mPa`. A few other
+  spellings are read as well: `°C`, `°F` and `°R`; `³` and `²` for the powers and `·` for
+  the dot (`m³/d`, `kgf/cm²`, `N·m`); `psia` for `psi`; `bpd` and `STB/d` for `bbl/d`;
+  `spm` for `1/min`. Any other name is refused: expressions are not read, so `kg/cm2`
+  and `lb/gal` are not units here.
+- **The definitions**, from NIST Special Publication 811: `atm` is the standard
+  atmosphere, 101 325 Pa; `kgf` is 9.806 65 N; `hp` is the mechanical horsepower,
+  550 ft·lbf/s (745.70 W), and `cv` the metric one, 75 kgf·m/s (735.50 W). `Mscf/d` is
+  a thousand standard cubic feet per day. A pumping speed stays in strokes per minute,
+  the unit that the functions of the rod pump take.
+
+`units.parse_quantity` reads a number and its unit from one text, `"150 psi"` or
+`"35%"`: a decimal number with a point and without separators of thousands, then the
+name.
+
 ## Names of arguments and results
 
 Arguments are spelled out (`intake_pressure`, `surface_temperature`, `tolerance`,

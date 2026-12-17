@@ -30,6 +30,71 @@ uma unidade em SI (`units.PSI`, `units.INCH`, `units.LBF`, `units.IN_LBF`,
 divida por ela para voltar, como em `150 * units.BBL_PER_DAY` e
 `rate / units.M3_PER_DAY`.
 
+## Um valor com o nome da sua unidade
+
+Um valor que vem de um arquivo, de uma tabela ou de um assistente de IA traz consigo o
+nome da sua unidade. `units.to_si` recebe o valor e o nome e devolve o valor na unidade
+em que a rodlift trabalha, e `units.from_si` faz o caminho de volta:
+
+```python
+from rodlift import units
+
+units.to_si(2.441, "in", kind="length")          # 0.0620014 m
+units.to_si(150.0, "psig", kind="pressure")      # 1 135 539 Pa, absoluta
+units.from_si(288.15, "degC", kind="temperature")  # 15 °C
+units.parse_quantity("1500 bbl/d", kind="liquid_rate")  # 0.00276 m³/s
+```
+
+Os nomes formam uma lista fechada, `units.UNITS_BY_KIND`, em que cada unidade pertence a
+um tipo de grandeza. A primeira unidade de cada tipo é a das funções públicas.
+
+| Tipo | Unidade da rodlift | Outras unidades |
+|---|---|---|
+| `pressure` | `Pa` | `kPa`, `MPa`, `bar`, `psi`, `atm`, `kgf/cm2`; manométricas: `psig`, `barg`, `kPag`, `kgf/cm2g` |
+| `temperature` | `K` | `degC`, `degF`, `degR` |
+| `temperature_difference` | `K` | `degC`, `degF`, `degR` |
+| `length` | `m` | `mm`, `cm`, `ft`, `in` |
+| `liquid_rate` | `m3/s` | `m3/d`, `bbl/d` |
+| `gas_rate` | `m3/s` | `m3/d`, `scf/d`, `Mscf/d` |
+| `gas_oil_ratio` | `m3/m3` | `scf/STB` |
+| `viscosity` | `Pa.s` | `mPa.s`, `cP` |
+| `density` | `kg/m3` | `g/cm3`, `lbm/ft3` |
+| `force` | `N` | `kN`, `lbf`, `kgf` |
+| `torque` | `N.m` | `kN.m`, `in.lbf` |
+| `stress` | `Pa` | `MPa`, `psi` |
+| `pumping_speed` | `1/min` |  |
+| `power` | `W` | `kW`, `hp`, `cv` |
+| `angle` | `rad` | `deg` |
+| `fraction` | `1` | `%` |
+| `compressibility` | `1/Pa` | `1/psi` |
+| `surface_tension` | `N/m` | `mN/m`, `dyn/cm` |
+| `velocity` | `m/s` | `ft/s` |
+| `pressure_gradient` | `Pa/m` | `kPa/m`, `psi/ft` |
+| `productivity_index` | `m3/s/Pa` | `m3/d/kPa`, `bbl/d/psi` |
+
+- **O tipo é uma verificação.** Com `kind="length"`, um diâmetro dado em `psi` é
+  recusado antes de qualquer cálculo, e a mensagem lista as unidades de comprimento. Sem
+  o tipo, só o nome decide.
+- **Uma temperatura e uma diferença de temperaturas são dois tipos.** 20 °C são
+  293,15 K como temperatura e 20 K como diferença; por isso `degC` e `degF` são
+  recusados quando o tipo não é dado.
+- **Uma pressão manométrica é uma unidade própria.** `psi` é absoluta, como em
+  `units.psi_to_pa`. `psig`, `barg`, `kPag` e `kgf/cm2g` somam uma atmosfera padrão
+  (101 325 Pa), e não a pressão do ar no local em que o manômetro foi lido.
+- **Um nome é escrito exatamente como na tabela**: `MPa` não é `mPa`. Algumas outras
+  grafias também são lidas: `°C`, `°F` e `°R`; `³` e `²` nas potências e `·` no ponto
+  (`m³/d`, `kgf/cm²`, `N·m`); `psia` para `psi`; `bpd` e `STB/d` para `bbl/d`; `spm`
+  para `1/min`. Qualquer outro nome é recusado: expressões não são lidas, de modo que
+  `kg/cm2` e `lb/gal` não são unidades aqui.
+- **As definições**, da Publicação Especial 811 do NIST: `atm` é a atmosfera padrão,
+  101 325 Pa; `kgf` são 9,806 65 N; `hp` é o cavalo-vapor mecânico (*horsepower*),
+  550 ft·lbf/s (745,70 W), e `cv` o métrico, 75 kgf·m/s (735,50 W). `Mscf/d` são mil
+  pés cúbicos padrão por dia. Uma velocidade de bombeio fica em ciclos por minuto, a
+  unidade que as funções do bombeio mecânico recebem.
+
+`units.parse_quantity` lê um número e a sua unidade de um só texto, `"150 psi"` ou
+`"35%"`: um número decimal com ponto e sem separadores de milhar, e depois o nome.
+
 ## Nomes dos argumentos e dos resultados
 
 Os nomes dos argumentos são escritos por extenso, em inglês (`intake_pressure`,
