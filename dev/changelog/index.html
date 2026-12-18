@@ -3291,6 +3291,14 @@
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Five more jobs run with what their steps install</strong> (#410). The library is not
+  changed. As the test jobs before #406, they installed one or two dependency groups,
+  and then every development tool at their first <code>uv run</code>. <code>lint</code> in <code>ci.yml</code>, <code>docs</code>
+  in <code>ci.yml</code> and <code>deploy</code> in <code>docs.yml</code> now keep the groups that they name, so the CI
+  shows that these are enough to check the code and to build the site. The tests of a
+  release and the weekly tests with fifty times the examples install every development
+  tool in one step, as the test jobs do: what they run is not changed. A test holds every
+  <code>uv run</code> of every workflow to what its job installs.</li>
 <li><strong>The dependency group of the documentation names ruff, which formats the signatures
   of the API pages</strong> (#409). The library and the published pages are not changed.
   mkdocstrings wraps a signature that does not fit its line with ruff, and leaves it on
