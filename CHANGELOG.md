@@ -138,6 +138,28 @@ All notable changes to this project are documented here. The format follows
   tool of the same calculation of the server for AI assistants, and for one well the two
   write the same JSON. *rodlift from the command line* shows the well of *Getting
   started* through the commands, and *Scope and limitations* says what they leave out.
+- **Commands for the rod pump in the command-line program** (#384). `rodlift` has five
+  more commands, for a rod-pumped well written as a case file.
+  `rodlift pump well.toml --damping-viscosity "5 mPa.s"` gives the rate that the pump
+  produces from the well and its pump intake pressure, with the pumping cycle at that
+  point; `rodlift simulate`, the cycle at an intake pressure that is given;
+  `rodlift checks`, whether the rods, the gear reducer and the structure of the pumping
+  unit carry that cycle, with `--unit-rating C-228D-213-86` for the ratings of the unit
+  and options for crank counterweights or an air cylinder;
+  `rodlift diagnose well.toml card.csv`, the pump card of a surface card measured at a
+  speed and a discharge pressure that are given; and `rodlift unit`, the stroke and the
+  motion of the pumping unit of the case. A pump that is pumped off, one that tags, one that pumps nothing and
+  a well that flows through its pump are results whose `status` says so, with the exit
+  status 1. The cards, the torque over the cycle and the cycle of the unit come on
+  request, in the result or in a CSV file (`--card-csv`, `--torque-csv`, `--cycle-csv`),
+  and a file has every point of the cycle where no number is given. The measured card
+  is a CSV file too, whose first line names the columns `position` and `load` with their
+  units, of 8 to 25,000 points, where a tool takes 2,000. A command has the arguments of
+  the tool of the same calculation, but for the counterbalance, the rods, the card and
+  the pumping unit, which come from options, from the case and from a file, and for one
+  well the two write the same JSON. *rodlift from the command line* shows the rod-pumped
+  well of *Getting started* through the commands, and *Scope and limitations* says what
+  they leave out.
 
 ### Changed
 

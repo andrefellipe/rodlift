@@ -259,7 +259,8 @@ Cada escolha tem um custo, que é dito com ela.
 - **Sem interface gráfica**: uma biblioteca, um programa de linha de comando
   ([O rodlift pela linha de comando](cli.md)) e um servidor para assistentes de IA
   ([O rodlift por um assistente de IA](mcp.md)); sem banco de dados de poços, sem
-  leitura de arquivos de dinamômetros ou de outros programas.
+  leitura de arquivos de dinamômetros ou de outros programas: uma carta medida chega
+  ao `rodlift diagnose` como um arquivo CSV de posições e cargas.
 - **Só fluidos black-oil**: sem equação de estado e sem modelo composicional.
 - **Regime permanente**: sem escoamento transiente na coluna de produção ou no
   reservatório.

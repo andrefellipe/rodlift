@@ -392,10 +392,180 @@ methods
   [Results that did not succeed](scope.md#results-that-did-not-succeed) lists the
   statuses of every calculation.
 
+## A rod-pumped well
+
+Five commands compute the rod pump of a case: `rodlift pump` gives the rate at which the
+pump and the reservoir agree, `rodlift simulate` the pumping cycle at an intake pressure
+that is given, `rodlift checks` whether the rods and the pumping unit carry that cycle,
+`rodlift diagnose` the pump card of a measured surface card, and `rodlift unit` the
+motion of the pumping unit. `rodlift pump` finds the intake pressure at which the
+delivery of the pump, less the slippage past its plunger, is what the reservoir
+delivers:
+
+```console
+$ rodlift pump well.toml --damping-viscosity "5 mPa.s" --plunger-clearance "0.004 in" --plunger-length "48 in" --card-csv cards.csv --units pressure=MPa,liquid_rate=m3/d,force=kN
+inputs
+  damping_viscosity                 0.005 Pa.s
+  plunger_clearance                 0.0001016 m
+  plunger_length                    1.2192 m
+  card_csv                          cards.csv
+result
+  relationship                      CompositeIPR
+  rate                              21.4085 m3/d
+  intake_pressure                   4.63756 MPa
+...
+  pump
+    status                          ok
+    peak_polished_rod_load          53.8361 kN
+    minimum_polished_rod_load       28.6817 kN
+    stroke_length                   2.24399 m
+    strokes_per_minute              8 1/min
+    pump_stroke                     2.11751 m
+...
+    discharge_pressure              11.7738 MPa
+...
+methods
+  pressure_gradient                 aziz_govier_fogarasi
+  plunger_slippage                  patterson_2007
+...
+the cards are written to cards.csv
+```
+
+These are the numbers of *Getting started*: 21.4 m³/d at an intake pressure of 4.6 MPa,
+polished-rod loads of 54 and 29 kN, and a plunger that travels 2.12 m of the 2.24 m of
+the polished rod. The simulation at that point is the block `pump`, with a status of its
+own. The file has the surface card and the pump card, at every point of the cycle:
+
+```console
+$ head -n 1 cards.csv
+surface_position (m),surface_load (kN),pump_position (m),pump_load (kN)
+```
+
+`rodlift checks` simulates the cycle at an intake pressure that is given, here that of
+the operating point, and checks it: the stresses of the rods on the modified Goodman
+diagram, the gearbox torque with the counterweights that make its two peaks equal, and
+the unit against the ratings of its API designation. The service factor 0.9 is that of
+Grade D rods in salt water:
+
+```console
+$ rodlift checks well.toml --intake-pressure "4.63756 MPa" --damping-viscosity "5 mPa.s" --unit-rating C-228D-213-86 --service-factor 0.9 --units force=kN,torque=kN.m,stress=MPa
+inputs
+  intake_pressure               4.63756e+06 Pa
+  damping_viscosity             0.005 Pa.s
+  service_factor                0.9
+result
+...
+  rod_string
+...
+    loading_percent             64.4262, 56.1421
+...
+    in_compression              False, False
+    ok                          True
+  torque
+    counterbalance              optimum
+    max_moment                  51.1175 kN.m
+    peak                        18.0789 kN.m
+...
+  pumping_unit
+...
+    torque_loading_percent      70.1805
+    structure_loading_percent   56.8208
+    stroke_loading_percent      102.728
+...
+    speed_loading_percent       43.8541
+    ok                          True
+...
+```
+
+The gearbox is at 70 % of its rating, the structure at 57 %, the stroke at 103 % of the
+nominal 86 in, the speed at 44 % of the critical one, and the two sections of rods at 64
+and 56 % of their allowable stress: the numbers of *Getting started* again. A list, as
+that of `loading_percent`, has one number for each section of the rods, from the top.
+
+`rodlift diagnose` takes the surface card that a dynamometer measured, from a CSV file,
+with the pumping speed and the pressure in the tubing at the pump when it was measured.
+The file of the cards of `rodlift pump` is a card: here the simulated card stands for a
+measured one, as in *Getting started*, and the pump card that comes back has the stroke
+of the simulation:
+
+```console
+$ rodlift diagnose well.toml cards.csv --strokes-per-minute "8 spm" --discharge-pressure "11.7738 MPa" --wellhead-pressure "0.5 MPa" --units force=kN
+inputs
+  discharge_pressure   1.17738e+07 Pa
+  wellhead_pressure    500000 Pa
+result
+  pump_stroke          2.11731 m
+  peak_pump_load       7.77523 kN
+  minimum_pump_load    -3.47738 kN
+  damping_coefficient  0.268772 1/s
+  polished_rod_power   2984.18 W
+  pump_power           2521.2 W
+  points               1500
+methods
+  pump_card            finite_difference
+```
+
+`rodlift unit` gives the stroke and the motion of the pumping unit of the case, from its
+dimensions. The stroke is 3 % longer than the nominal 86 in of the designation, as
+`stroke_loading_percent` said:
+
+```console
+$ rodlift unit well.toml --units length=in,angle=deg
+result
+  stroke_length       88.3462 in
+  period              7.5 s
+  upstroke_angle      184.322 deg
+  bottom_crank_angle  2.32436 deg
+  top_crank_angle     186.646 deg
+```
+
+A pump that does not agree with the reservoir is a result with its status. Here the
+intake pressure may not fall below 8 MPa, where the pump could lift more than the
+reservoir delivers:
+
+```console
+$ rodlift pump well.toml --damping-viscosity "5 mPa.s" --minimum-intake-pressure "8 MPa" --units pressure=MPa,liquid_rate=m3/d,force=kN
+status: pumped_off: the pump could lift more than the reservoir supplies at the lowest intake pressure allowed
+...
+$ echo $?
+1
+```
+
+- **The damping of the rods** by the fluid around them comes from the viscosity of
+  `--damping-viscosity`, which the case does not hold: `rodlift pump`,
+  `rodlift simulate` and `rodlift checks` need it. `rodlift diagnose` takes a damping
+  factor or a damping coefficient in its place.
+- **The slippage past the plunger** is computed where `--plunger-clearance` and
+  `--plunger-length` are given, and left out where they are not.
+- **`rodlift simulate`** takes the intake pressure as `rodlift checks` does, and gives
+  the cycle that `rodlift pump` gives in its block `pump`.
+- **The counterbalance** of `rodlift checks` is, without an option, that of crank
+  counterweights whose moment makes the two peaks of the torque equal.
+  `--counterbalance-moment` gives the moment of the counterweights, and
+  `--counterbalance-phase` their phase, with the moment or alone for the counterweights
+  of the two equal peaks. An air-balanced unit is balanced by its cylinder, which the
+  four options `--air-` give; without them, its torque is not computed.
+- **The ratings of a unit** come from its API Spec 11E designation, as
+  `C-228D-213-86`: a gearbox of 228,000 in·lbf, a structure of 21,300 lbf and a stroke
+  of 86 in. Without `--unit-rating` the unit is not checked against ratings.
+- **A measured card** is a CSV file whose first line names the columns `position` and
+  `load`, each with its unit, as `position (m),load (N)`, and whose other lines are the
+  points of one cycle, equally spaced in time: from 8 to 25,000 of them. A file of the
+  cards of `rodlift pump` or of `rodlift simulate` is one too, by its columns
+  `surface_position` and `surface_load`. Other columns are not read, nor lines without
+  a value. The fields are separated by commas, the decimal mark is a point, and the text
+  is UTF-8. The card is a file, and not `-`: the standard input can have the case.
+- **The pressures of a diagnosis** are those of the options. The discharge pressure is
+  the pressure in the tubing at the pump, which an operating point gives as
+  `discharge_pressure` of its block `pump`. The wellhead pressure is one standard
+  atmosphere without `--wellhead-pressure`, and not that of the case, of which
+  `rodlift diagnose` reads the rods alone.
+
 ## Profiles and curves
 
-The result of a command is short. A profile along the pipe, or a curve, comes where an
-option asks for it: in the result, or in a CSV file that the option names.
+The result of a command is short. A profile along the pipe, a curve, the cards of a pump,
+its torque over the cycle or the cycle of its unit comes where an option asks for it: in
+the result, or in a CSV file that the option names.
 
 | Command | In the result | In a file |
 |---|---|---|
@@ -403,6 +573,11 @@ option asks for it: in the result, or in a CSV file that the option names.
 | `rodlift temperature` | `--profile-points N`: N points, equally spaced along the pipe | `--profile-csv FILE`, with `--profile-points N` |
 | `rodlift inflow` | `--curve-points N`: N points of the curve, at pressures equally spaced from the reservoir pressure down to zero | `--curve-csv FILE`, with `--curve-points N` |
 | `rodlift nodal` | `--curves`: the inflow curve and the outflow curve, at the forty rates that the search scans | `--curves-csv FILE` |
+| `rodlift pump` | `--card-points N`: N points of the cycle of the pump at the operating point, with its surface card and its pump card | `--card-csv FILE`: every point of the cycle, or N of them with `--card-points N` |
+| `rodlift simulate` | `--card-points N`: N points of the cycle, with the surface card and the pump card | `--card-csv FILE`: every point of the cycle, or N of them |
+| `rodlift checks` | `--torque-points N`: N points of the gearbox torque over the cycle, with its two parts | `--torque-csv FILE`: every point of the cycle, or N of them |
+| `rodlift diagnose` | `--card-points N`: N points of the pump card | `--card-csv FILE`: every point of the card, or N of them |
+| `rodlift unit` | `--cycle-points N`: the motion at N crank angles, equally spaced over a turn | `--cycle-csv FILE`, with `--cycle-points N` |
 
 In the result, a profile is a table of columns under its name. This one is of the
 temperatures along the well, with the model of Shiu and Beggs in the place of the
@@ -449,14 +624,16 @@ distance (m),elevation (m),pressure (MPa),temperature (K),holdup,regime
 - **The first line** names each column, with its unit where it has one. The units are
   those of the result, which `--units` changes.
 - **One line for each point**, in the order of the result: from the inlet of a pipe to
-  its outlet. A number has every digit, as in the JSON. The fields are separated by
+  its outlet, and over a cycle in the order of its points. A number has every digit, as
+  in the JSON. The fields are separated by
   commas and the decimal mark is a point, on every computer. A number without a value
   is an empty field.
 - **The file is replaced** if it exists. It is written after the calculation, also for
   a result whose status is not `"ok"`, with the points that there are. A command that is
-  refused writes no file.
+  refused writes no file, and so does a result without the part, as that of a pump whose
+  fluid is outside the range of a correlation: a file of that name is left as it was.
 - **The name of a file**, and not `-`, since the standard output has the result. Nor
-  the file of the case, which it would replace.
+  the file of the case, which it would replace, nor the card of `rodlift diagnose`.
 - **The curves of `rodlift nodal`** are those of the figure of the third step of
   *Getting started*: for each rate, the pressure of the inflow curve and the pressure
   that the tubing needs.

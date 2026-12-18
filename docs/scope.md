@@ -1049,31 +1049,47 @@ commands for a well written as a case file. [rodlift from the command line](cli.
 the guide, and the [reference of the program](api/cli.md) lists the commands. What the
 program does, and what it leaves out:
 
-- **The fluid and the flow of a well, and not yet its rod pump.** The fluid of a case at
-  one state, the pressure traverse, the temperatures along the pipe, the inflow and the
-  operating point of a flowing well, the methods that are chosen by a name with their
-  sources, the conversion of a quantity, and the check and the schema of a case file.
-  The operating point, the simulation, the design checks and the diagnosis of a rod pump
-  have no command: they are called from Python, or by an AI assistant as tools of
-  [the server](#the-server-for-ai-assistants).
+- **The fluid, the flow and the rod pump of a well.** The fluid of a case at one state,
+  the pressure traverse, the temperatures along the pipe, the inflow and the operating
+  point of a flowing well, the operating point, the simulation, the design checks and
+  the diagnosis of a rod pump, the motion of its pumping unit, the methods that are
+  chosen by a name with their sources, the conversion of a quantity, and the check and
+  the schema of a case file.
 - **One well, one state, one rate and one method in a run.** `rodlift fluid` takes one
   pressure and one temperature, `rodlift traverse` one liquid rate and one correlation,
   and `rodlift convert` one number. A range of them, a second method or a second well is
   a loop in a shell, or an array or a loop in Python. No command reads many wells in one
-  run.
-- **The options of a command are the arguments of its tool.** A command of flow takes
-  the case and the choice of the methods, as the tool of the same calculation does. What
-  that tool leaves to the functions of the library, the command leaves too (*Not every
-  option of a function*, [below](#the-server-for-ai-assistants)).
-- **A profile and a curve on request, in the result or in a CSV file.** The profile of a
-  traverse has nodes of its march, chosen evenly by their order, and not a point at each
-  depth that is asked for. The two curves of an operating point are at the 40 rates that
-  its search scans. An option takes from 2 to 10,000 points, where a tool takes 100 at
-  most, and the file of a traverse has every node of the march where no number is given.
-  A CSV file has commas between its fields and a point as the decimal mark, on every
-  computer: a spreadsheet program that expects another form must be told so when it
-  opens the file. The file is written after the calculation, and so a name that cannot
-  be written is refused only then.
+  run. The pump, the rods and the speed of a rod pump are fields of its case, and so a
+  study of designs is a case for each design.
+- **The options of a command are the arguments of its tool.** A command takes the case
+  and the choice of the methods, as the tool of the same calculation does. What that
+  tool leaves to the functions of the library, the command leaves too (*Not every option
+  of a function*, [below](#the-server-for-ai-assistants)). Some arguments of a tool are
+  given otherwise: the counterbalance of `rodlift checks` by two options of crank
+  counterweights or by four of an air cylinder, where the tool takes an object, and the
+  ratings of a unit by its designation alone; the rods of `rodlift diagnose` and the
+  pumping unit of `rodlift unit` are those of the case, and the measured card is a CSV
+  file.
+- **A profile, a curve, the cards and a cycle on request, in the result or in a CSV
+  file.** The profile of a traverse has nodes of its march, chosen evenly by their
+  order, and not a point at each depth that is asked for. The two curves of an operating
+  point are at the 40 rates that its search scans. The cards of a rod pump and its
+  gearbox torque have points of the cycle, chosen evenly by their order too, and the
+  cycle of a unit is at crank angles spread evenly over a turn. An option takes from 2
+  to 10,000 points, where a tool takes 100 at most. Where no number is given, a file has
+  every node of the march or every point of the cycle; the cycle of a unit has no points
+  of its own, and its file needs the number. A result without its part, as that of a
+  pump whose fluid is outside the range of a correlation, writes no file, and a file of
+  that name is left as it was. A CSV file has commas between its fields and a point as
+  the decimal mark, on every computer: a spreadsheet program that expects another form
+  must be told so when it opens the file. The file is written after the calculation, and
+  so a name that cannot be written is refused only then.
+- **A measured card in one form.** `rodlift diagnose` reads one cycle at points equally
+  spaced in time, from 8 to 25,000 of them, where a tool takes 2,000: a CSV file whose
+  first line names the columns `position` and `load`, each with its unit, or the columns
+  `surface_position` and `surface_load` of the cards that `rodlift simulate` writes. The
+  program does not read the files of a dynamometer in other forms, and does not cut one
+  cycle out of a longer record.
 - **A unit with every quantity of the command line.** A number alone is refused there,
   where a case file takes it as SI. The units are the closed list of `rodlift.units`.
 - **SI or oilfield units for a result**, and the unit that is named for a kind of

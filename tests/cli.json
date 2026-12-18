@@ -655,6 +655,893 @@
     }
    }
   },
+  "pump": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--damping-viscosity": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--pressure-below-pump": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--minimum-intake-pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--plunger-clearance": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--plunger-length": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--slippage-method": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--slippage-viscosity": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--card-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--card-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift pump pumped.toml --damping-viscosity '5 mPa.s' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "damping_viscosity": "quantity in Pa.s"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "intake_pressure": "quantity in Pa",
+      "bottomhole_pressure": "quantity in Pa",
+      "slippage": "quantity in m3/s",
+      "last_intake_pressure": "quantity in Pa",
+      "pump": {
+       "status": "text",
+       "peak_polished_rod_load": "quantity in N",
+       "minimum_polished_rod_load": "quantity in N",
+       "stroke_length": "quantity in m",
+       "strokes_per_minute": "quantity in 1/min",
+       "pump_stroke": "quantity in m",
+       "effective_pump_stroke": "quantity in m",
+       "pump_displacement": "quantity in m3/s",
+       "liquid_rate": "quantity in m3/s",
+       "discharge_pressure": "quantity in Pa",
+       "min_valve_spacing": "quantity in m",
+       "respaced_pump_stroke": "quantity in m",
+       "respaced_effective_pump_stroke": "quantity in m",
+       "respaced_liquid_rate": "quantity in m3/s",
+       "points_per_cycle": "whole number"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift pump pumped.toml --damping-viscosity '5 mPa.s' --plunger-clearance '0.004 in' --plunger-length '48 in' --card-points 3 --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "damping_viscosity": "quantity in Pa.s",
+      "plunger_clearance": "quantity in m",
+      "plunger_length": "quantity in m"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "plunger_slippage": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "intake_pressure": "quantity in Pa",
+      "bottomhole_pressure": "quantity in Pa",
+      "slippage": "quantity in m3/s",
+      "last_intake_pressure": "quantity in Pa",
+      "pump": {
+       "status": "text",
+       "peak_polished_rod_load": "quantity in N",
+       "minimum_polished_rod_load": "quantity in N",
+       "stroke_length": "quantity in m",
+       "strokes_per_minute": "quantity in 1/min",
+       "pump_stroke": "quantity in m",
+       "effective_pump_stroke": "quantity in m",
+       "pump_displacement": "quantity in m3/s",
+       "liquid_rate": "quantity in m3/s",
+       "discharge_pressure": "quantity in Pa",
+       "min_valve_spacing": "quantity in m",
+       "respaced_pump_stroke": "quantity in m",
+       "respaced_effective_pump_stroke": "quantity in m",
+       "respaced_liquid_rate": "quantity in m3/s",
+       "points_per_cycle": "whole number",
+       "cards": {
+        "surface_position": "quantity in m",
+        "surface_load": "quantity in N",
+        "pump_position": "quantity in m",
+        "pump_load": "quantity in N"
+       }
+      }
+     },
+     "warnings": []
+    },
+    "rodlift pump pumped.toml --damping-viscosity '5 mPa.s' --card-csv cards.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "damping_viscosity": "quantity in Pa.s",
+      "card_csv": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "intake_pressure": "quantity in Pa",
+      "bottomhole_pressure": "quantity in Pa",
+      "slippage": "quantity in m3/s",
+      "last_intake_pressure": "quantity in Pa",
+      "pump": {
+       "status": "text",
+       "peak_polished_rod_load": "quantity in N",
+       "minimum_polished_rod_load": "quantity in N",
+       "stroke_length": "quantity in m",
+       "strokes_per_minute": "quantity in 1/min",
+       "pump_stroke": "quantity in m",
+       "effective_pump_stroke": "quantity in m",
+       "pump_displacement": "quantity in m3/s",
+       "liquid_rate": "quantity in m3/s",
+       "discharge_pressure": "quantity in Pa",
+       "min_valve_spacing": "quantity in m",
+       "respaced_pump_stroke": "quantity in m",
+       "respaced_effective_pump_stroke": "quantity in m",
+       "respaced_liquid_rate": "quantity in m3/s",
+       "points_per_cycle": "whole number"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift pump pumped.toml --damping-viscosity '5 mPa.s' --minimum-intake-pressure '8 MPa' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "message": "text",
+     "inputs": {
+      "damping_viscosity": "quantity in Pa.s",
+      "minimum_intake_pressure": "quantity in Pa"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "intake_pressure": "quantity in Pa",
+      "bottomhole_pressure": "quantity in Pa",
+      "slippage": "quantity in m3/s",
+      "last_intake_pressure": "quantity in Pa",
+      "pump": {
+       "status": "text",
+       "peak_polished_rod_load": "quantity in N",
+       "minimum_polished_rod_load": "quantity in N",
+       "stroke_length": "quantity in m",
+       "strokes_per_minute": "quantity in 1/min",
+       "pump_stroke": "quantity in m",
+       "effective_pump_stroke": "quantity in m",
+       "pump_displacement": "quantity in m3/s",
+       "liquid_rate": "quantity in m3/s",
+       "discharge_pressure": "quantity in Pa",
+       "min_valve_spacing": "quantity in m",
+       "respaced_pump_stroke": "quantity in m",
+       "respaced_effective_pump_stroke": "quantity in m",
+       "respaced_liquid_rate": "quantity in m3/s",
+       "points_per_cycle": "whole number"
+      }
+     },
+     "warnings": []
+    }
+   }
+  },
+  "simulate": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--intake-pressure": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--damping-viscosity": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--discharge-pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--card-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--card-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift simulate pumped.toml --intake-pressure '4.6 MPa' --damping-viscosity '5 mPa.s' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "intake_pressure": "quantity in Pa",
+      "damping_viscosity": "quantity in Pa.s"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "peak_polished_rod_load": "quantity in N",
+      "minimum_polished_rod_load": "quantity in N",
+      "stroke_length": "quantity in m",
+      "strokes_per_minute": "quantity in 1/min",
+      "pump_stroke": "quantity in m",
+      "effective_pump_stroke": "quantity in m",
+      "pump_displacement": "quantity in m3/s",
+      "liquid_rate": "quantity in m3/s",
+      "discharge_pressure": "quantity in Pa",
+      "min_valve_spacing": "quantity in m",
+      "respaced_pump_stroke": "quantity in m",
+      "respaced_effective_pump_stroke": "quantity in m",
+      "respaced_liquid_rate": "quantity in m3/s",
+      "points_per_cycle": "whole number"
+     },
+     "warnings": []
+    },
+    "rodlift simulate pumped.toml --intake-pressure '4.6 MPa' --damping-viscosity '5 mPa.s' --card-points 3 --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "intake_pressure": "quantity in Pa",
+      "damping_viscosity": "quantity in Pa.s"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "peak_polished_rod_load": "quantity in N",
+      "minimum_polished_rod_load": "quantity in N",
+      "stroke_length": "quantity in m",
+      "strokes_per_minute": "quantity in 1/min",
+      "pump_stroke": "quantity in m",
+      "effective_pump_stroke": "quantity in m",
+      "pump_displacement": "quantity in m3/s",
+      "liquid_rate": "quantity in m3/s",
+      "discharge_pressure": "quantity in Pa",
+      "min_valve_spacing": "quantity in m",
+      "respaced_pump_stroke": "quantity in m",
+      "respaced_effective_pump_stroke": "quantity in m",
+      "respaced_liquid_rate": "quantity in m3/s",
+      "points_per_cycle": "whole number",
+      "cards": {
+       "surface_position": "quantity in m",
+       "surface_load": "quantity in N",
+       "pump_position": "quantity in m",
+       "pump_load": "quantity in N"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift simulate pumped.toml --intake-pressure '4.6 MPa' --damping-viscosity '5 mPa.s' --card-csv cards.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "intake_pressure": "quantity in Pa",
+      "damping_viscosity": "quantity in Pa.s",
+      "card_csv": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "peak_polished_rod_load": "quantity in N",
+      "minimum_polished_rod_load": "quantity in N",
+      "stroke_length": "quantity in m",
+      "strokes_per_minute": "quantity in 1/min",
+      "pump_stroke": "quantity in m",
+      "effective_pump_stroke": "quantity in m",
+      "pump_displacement": "quantity in m3/s",
+      "liquid_rate": "quantity in m3/s",
+      "discharge_pressure": "quantity in Pa",
+      "min_valve_spacing": "quantity in m",
+      "respaced_pump_stroke": "quantity in m",
+      "respaced_effective_pump_stroke": "quantity in m",
+      "respaced_liquid_rate": "quantity in m3/s",
+      "points_per_cycle": "whole number"
+     },
+     "warnings": []
+    }
+   }
+  },
+  "checks": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--intake-pressure": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--damping-viscosity": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--discharge-pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--unit-rating": {
+     "value": "DESIGNATION",
+     "required": false
+    },
+    "--counterbalance-moment": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--counterbalance-phase": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--air-area-factor": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--air-unbalance-pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--air-bottom-pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--air-top-pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--structural-unbalance": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--tensile-strength": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--service-factor": {
+     "value": "NUMBER",
+     "required": false
+    },
+    "--goodman-method": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--derating": {
+     "value": "NUMBER",
+     "required": false
+    },
+    "--torque-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--torque-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift checks pumped.toml --intake-pressure '4.6 MPa' --damping-viscosity '5 mPa.s' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "intake_pressure": "quantity in Pa",
+      "damping_viscosity": "quantity in Pa.s"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "allowable_rod_stress": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "peak_polished_rod_load": "quantity in N",
+      "minimum_polished_rod_load": "quantity in N",
+      "stroke_length": "quantity in m",
+      "strokes_per_minute": "quantity in 1/min",
+      "rod_string": {
+       "tensile_strength": "quantity in Pa",
+       "service_factor": "number",
+       "derating": "number",
+       "top_depth": "quantity in m",
+       "max_stress": "quantity in Pa",
+       "min_stress": "quantity in Pa",
+       "allowable_stress": "quantity in Pa",
+       "loading_percent": [
+        "number"
+       ],
+       "actual_service_factor": [
+        "number"
+       ],
+       "in_compression": [
+        "true or false"
+       ],
+       "ok": "true or false"
+      },
+      "torque": {
+       "counterbalance": "text",
+       "max_moment": "quantity in N.m",
+       "peak": "quantity in N.m",
+       "minimum": "quantity in N.m",
+       "cyclic_load_factor": "number"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift checks pumped.toml --intake-pressure '4.6 MPa' --damping-viscosity '5 mPa.s' --unit-rating C-228D-213-86 --torque-points 3 --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "intake_pressure": "quantity in Pa",
+      "damping_viscosity": "quantity in Pa.s"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "allowable_rod_stress": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "peak_polished_rod_load": "quantity in N",
+      "minimum_polished_rod_load": "quantity in N",
+      "stroke_length": "quantity in m",
+      "strokes_per_minute": "quantity in 1/min",
+      "rod_string": {
+       "tensile_strength": "quantity in Pa",
+       "service_factor": "number",
+       "derating": "number",
+       "top_depth": "quantity in m",
+       "max_stress": "quantity in Pa",
+       "min_stress": "quantity in Pa",
+       "allowable_stress": "quantity in Pa",
+       "loading_percent": [
+        "number"
+       ],
+       "actual_service_factor": [
+        "number"
+       ],
+       "in_compression": [
+        "true or false"
+       ],
+       "ok": "true or false"
+      },
+      "torque": {
+       "counterbalance": "text",
+       "max_moment": "quantity in N.m",
+       "peak": "quantity in N.m",
+       "minimum": "quantity in N.m",
+       "cyclic_load_factor": "number",
+       "cycle": {
+        "crank_angle": "quantity in rad",
+        "rod": "quantity in N.m",
+        "counterbalance": "quantity in N.m",
+        "net": "quantity in N.m"
+       }
+      },
+      "pumping_unit": {
+       "torque_rating": "quantity in N.m",
+       "structure_capacity": "quantity in N",
+       "max_stroke": "quantity in m",
+       "torque_loading_percent": "number",
+       "structure_loading_percent": "number",
+       "stroke_loading_percent": "number",
+       "critical_speed": "quantity in 1/min",
+       "rating_speed": "quantity in 1/min",
+       "speed_loading_percent": "number",
+       "ok": "true or false"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift checks pumped.toml --intake-pressure '4.6 MPa' --damping-viscosity '5 mPa.s' --counterbalance-moment '50 kN.m' --torque-csv torque.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "intake_pressure": "quantity in Pa",
+      "damping_viscosity": "quantity in Pa.s",
+      "torque_csv": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "allowable_rod_stress": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "peak_polished_rod_load": "quantity in N",
+      "minimum_polished_rod_load": "quantity in N",
+      "stroke_length": "quantity in m",
+      "strokes_per_minute": "quantity in 1/min",
+      "rod_string": {
+       "tensile_strength": "quantity in Pa",
+       "service_factor": "number",
+       "derating": "number",
+       "top_depth": "quantity in m",
+       "max_stress": "quantity in Pa",
+       "min_stress": "quantity in Pa",
+       "allowable_stress": "quantity in Pa",
+       "loading_percent": [
+        "number"
+       ],
+       "actual_service_factor": [
+        "number"
+       ],
+       "in_compression": [
+        "true or false"
+       ],
+       "ok": "true or false"
+      },
+      "torque": {
+       "counterbalance": "text",
+       "max_moment": "quantity in N.m",
+       "peak": "quantity in N.m",
+       "minimum": "quantity in N.m",
+       "cyclic_load_factor": "number"
+      }
+     },
+     "warnings": []
+    }
+   }
+  },
+  "diagnose": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "CARD": {
+     "value": null,
+     "required": true
+    },
+    "--strokes-per-minute": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--discharge-pressure": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--wellhead-pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--damping-factor": {
+     "value": "NUMBER",
+     "required": false
+    },
+    "--damping-coefficient": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--method": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--card-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--card-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift diagnose pumped.toml card.csv --strokes-per-minute '8 spm' --discharge-pressure '11.8 MPa' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "discharge_pressure": "quantity in Pa"
+     },
+     "methods": {
+      "pump_card": "text"
+     },
+     "result": {
+      "pump_stroke": "quantity in m",
+      "peak_pump_load": "quantity in N",
+      "minimum_pump_load": "quantity in N",
+      "damping_coefficient": "quantity in 1/s",
+      "polished_rod_power": "quantity in W",
+      "pump_power": "quantity in W",
+      "points": "whole number"
+     },
+     "warnings": []
+    },
+    "rodlift diagnose pumped.toml card.csv --strokes-per-minute '8 spm' --discharge-pressure '11.8 MPa' --card-points 3 --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "discharge_pressure": "quantity in Pa"
+     },
+     "methods": {
+      "pump_card": "text"
+     },
+     "result": {
+      "pump_stroke": "quantity in m",
+      "peak_pump_load": "quantity in N",
+      "minimum_pump_load": "quantity in N",
+      "damping_coefficient": "quantity in 1/s",
+      "polished_rod_power": "quantity in W",
+      "pump_power": "quantity in W",
+      "points": "whole number",
+      "card": {
+       "pump_position": "quantity in m",
+       "pump_load": "quantity in N"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift diagnose pumped.toml card.csv --strokes-per-minute '8 spm' --discharge-pressure '11.8 MPa' --card-csv pump_card.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "discharge_pressure": "quantity in Pa",
+      "card_csv": "text"
+     },
+     "methods": {
+      "pump_card": "text"
+     },
+     "result": {
+      "pump_stroke": "quantity in m",
+      "peak_pump_load": "quantity in N",
+      "minimum_pump_load": "quantity in N",
+      "damping_coefficient": "quantity in 1/s",
+      "polished_rod_power": "quantity in W",
+      "pump_power": "quantity in W",
+      "points": "whole number"
+     },
+     "warnings": []
+    }
+   }
+  },
+  "unit": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--cycle-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--cycle-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift unit pumped.toml --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {},
+     "result": {
+      "stroke_length": "quantity in m",
+      "period": "quantity in s",
+      "upstroke_angle": "quantity in rad",
+      "bottom_crank_angle": "quantity in rad",
+      "top_crank_angle": "quantity in rad"
+     },
+     "warnings": []
+    },
+    "rodlift unit pumped.toml --cycle-points 3 --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {},
+     "result": {
+      "stroke_length": "quantity in m",
+      "period": "quantity in s",
+      "upstroke_angle": "quantity in rad",
+      "bottom_crank_angle": "quantity in rad",
+      "top_crank_angle": "quantity in rad",
+      "cycle": {
+       "crank_angle": "quantity in rad",
+       "api_crank_angle": "quantity in rad",
+       "position": "quantity in m",
+       "velocity": "quantity in m/s",
+       "torque_factor": "quantity in m"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift unit pumped.toml --cycle-points 3 --cycle-csv cycle.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "cycle_csv": "text"
+     },
+     "methods": {},
+     "result": {
+      "stroke_length": "quantity in m",
+      "period": "quantity in s",
+      "upstroke_angle": "quantity in rad",
+      "bottom_crank_angle": "quantity in rad",
+      "top_crank_angle": "quantity in rad"
+     },
+     "warnings": []
+    }
+   }
+  },
   "methods": {
    "arguments": {
     "KIND": {

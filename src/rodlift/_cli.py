@@ -16,9 +16,11 @@ Every command follows the same rules:
 - **Units in and out.** A quantity of an option carries its unit (``--pressure
   "150 bar"``). A result is written in SI or in oilfield units, or with the unit that
   ``--units`` names for a kind of quantity, each value with its unit.
-- **Small.** A command writes what an engineer would quote of a result. A profile or a
-  curve comes where an option asks for it: in the result, with as many points as the
-  option says, or in the CSV file that another option names, in the place of the result.
+- **Small.** A command writes what an engineer would quote of a result. A profile, a
+  curve, the cards of a rod pump or the points of a cycle come where an option asks for
+  them: in the result, with as many points as the option says, or in the CSV file that
+  another option names, in the place of the result. The one long input, a measured card,
+  is read from a CSV file up to the most points that a card has.
 - **Warnings are part of the result.** With the table they go to the standard error,
   one line each; in the JSON they are a list of the object. What is reported while the
   case is read is among them, and so is a warning of Python that is not of rodlift.
@@ -38,6 +40,7 @@ import argparse
 import contextlib
 import csv
 import dataclasses
+import inspect
 import io
 import json
 import math
@@ -46,7 +49,7 @@ import re
 import sys
 import traceback
 import warnings
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Final, NoReturn, TextIO
@@ -65,13 +68,26 @@ from rodlift._calculations import (
     methods,
     operating_point,
     pressure_traverse,
+    pumping_unit_kinematics,
+    rod_pump_design_checks,
+    rod_pump_diagnose,
+    rod_pump_operating_point,
+    rod_pump_simulate,
     temperature_profile,
 )
 from rodlift._catalogue import KINDS, Use, default_of
 from rodlift._data import bounded, listed, short
 from rodlift._report import collect, distinct
-from rodlift.case import Case, load, loads
+from rodlift.case import _CARD_POINTS, Case, SurfaceCard, load, loads
 from rodlift.exceptions import Diagnostic, InvalidInputError
+from rodlift.rodpump import (
+    ROD_GRADE_TENSILE_STRENGTH,
+    SERVICE_FACTORS,
+    AirCounterbalance,
+    CrankCounterbalance,
+    PumpingUnit,
+    diagnose,
+)
 
 __all__ = [
     "EXIT_STATUSES",
@@ -129,18 +145,33 @@ More than a figure shows, and a number that is read before anything is computed:
 command does not take the memory of a billion points to write them, or to fail.
 """
 _EVERY_NODE: Final = sys.maxsize
-"""How many nodes of a march a profile has where it goes to a file whole: every one."""
+"""How many points a part has where it goes to a file whole: every node of a march, every
+point of the cycle of a simulation."""
 _ENDS: Final = ("inlet", "outlet")
 _TRAVERSE: Final = "rodlift.traverse.pressure_traverse"
 _OUTFLOW: Final = "rodlift.nodal.tubing_outflow"
-_APART: Final[Mapping[str, str]] = MappingProxyType(
+_ROD_PUMP_POINT: Final = "rodlift.nodal.rod_pump_operating_point"
+_ROD_LOADING: Final = "rodlift.rodpump.rod_string_loading"
+_DIAGNOSIS: Final = "rodlift.rodpump.diagnose"
+_APART: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
     {
-        "profile_csv": "the profile is written to",
-        "curve_csv": "the curve is written to",
-        "curves_csv": "the curves are written to",
+        ("traverse", "profile_csv"): "the profile is written to",
+        ("temperature", "profile_csv"): "the profile is written to",
+        ("inflow", "curve_csv"): "the curve is written to",
+        ("nodal", "curves_csv"): "the curves are written to",
+        ("pump", "card_csv"): "the cards are written to",
+        ("simulate", "card_csv"): "the cards are written to",
+        ("checks", "torque_csv"): "the torque over the cycle is written to",
+        ("diagnose", "card_csv"): "the pump card is written to",
+        ("unit", "cycle_csv"): "the cycle is written to",
     }
 )
-"""What a table says of the file that a profile or a curve went to, by the option that named it."""
+"""What a table says of the file that a part of the result went to, by the command and the
+option that named the file."""
+_AIR: Final = ("area_factor", "unbalance_pressure", "bottom_pressure", "top_pressure")
+"""The fields of an air counterbalance, each the option ``--air-`` and its name."""
+_OF_THE_SURFACE: Final = "surface_"
+"""What the names of the columns of a surface card begin with, in a file of the cards."""
 
 
 # --------------------------------------------------------------------------- #
@@ -184,6 +215,18 @@ def _units(text: str) -> Units:
         raise argparse.ArgumentTypeError(_line(str(error))) from None
 
 
+def _a_number(text: str) -> float:
+    """A number without a unit, as a factor, which must be finite."""
+    try:
+        value = float(text)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        msg = f"must be a finite number, as 0.9, got {short(text)}"
+        raise argparse.ArgumentTypeError(msg)
+    return value
+
+
 _A_COUNT: Final = re.compile("[0-9]+")
 
 
@@ -220,6 +263,169 @@ def _case(path: str) -> Case:
         raise InvalidInputError(msg) from None
 
 
+_A_COLUMN: Final = re.compile(r"(?P<name>[^()]*?)\s*\((?P<unit>[^()]*)\)")
+"""The name of a column of a CSV file with its unit between parentheses: ``position (m)``."""
+_THE_FORM: Final = "as position (m),load (N)"
+"""How the first line of the file of a card is written, for a message."""
+_LONGEST_LINE: Final = 4_096
+"""The most characters that a line of the file of a card has: a few numbers, or names."""
+
+
+def _measured(path: str, strokes_per_minute: float) -> SurfaceCard:
+    """The measured card of a CSV file, with the pumping speed at which it was measured.
+
+    The first line names the columns, each with its unit between parentheses, as the CSV
+    files of the program have them. The card is in the columns ``position`` and ``load``
+    or, in a file without them, ``surface_position`` and ``surface_load``: those of the
+    surface card in the file of the cards of ``rodlift simulate``, which is a card too.
+    Other columns are left aside, and so is a line without a value. Each other line is
+    one point, with its values between commas and a point as the decimal mark.
+
+    The file is read up to one point more than a card has at most, and as many lines
+    without a value, each line up to one character more than a line of a card has: a file
+    of any size is refused without being read whole.
+    """
+    if path == _STDIN:
+        msg = (
+            "CARD takes the name of a file, and - is not one: the standard input can have the case"
+        )
+        raise InvalidInputError(msg)
+    name = Path(path).name
+    fewest, most = _CARD_POINTS
+    try:
+        with Path(path).open(encoding="utf-8-sig", newline="") as file:
+            lines = csv.reader(_lines_of(file))
+            first = next(lines, [])
+            (at_position, position_unit), (at_load, load_unit) = _card_columns(first)
+            points: list[tuple[float, float]] = []
+            without_a_value = 0
+            for row in lines:
+                if not any(field.strip() for field in row):
+                    without_a_value += 1
+                    if without_a_value > most:
+                        msg = (
+                            f"the file has more than {most:,} lines without a value, and a "
+                            f"card has one line for each of its points, {most:,} at most"
+                        )
+                        raise InvalidInputError(msg)
+                    continue
+                if len(points) == most:
+                    msg = (
+                        f"the card has more than {most:,} points, the most that a card has: "
+                        "give one cycle at fewer points, equally spaced in time"
+                    )
+                    raise InvalidInputError(msg)
+                where = f"line {lines.line_num}"
+                if len(row) != len(first):
+                    msg = (
+                        f"{where} has {len(row)} value{'s' if len(row) > 1 else ''}, and the "
+                        f"first line names {len(first)} columns: commas separate the values, "
+                        "and a point is the decimal mark"
+                    )
+                    raise InvalidInputError(msg)
+                points.append(
+                    (
+                        _card_value(row[at_position], "position", where),
+                        _card_value(row[at_load], "load", where),
+                    )
+                )
+    except UnicodeDecodeError:
+        msg = f"{name}: the text of a card is UTF-8, and this file is not"
+        raise InvalidInputError(msg) from None
+    except (csv.Error, InvalidInputError) as error:  # csv: a value longer than it reads
+        msg = f"{name}: {error}"
+        raise InvalidInputError(msg) from None
+    if len(points) < fewest:
+        msg = (
+            f"{name}: the card has {len(points)} point{'s' if len(points) != 1 else ''}, and a "
+            f"card has {fewest} at least: one whole cycle, at points equally spaced in time"
+        )
+        raise InvalidInputError(msg)
+    position, load = np.array(points).T
+    return SurfaceCard(
+        position=tuple(units.to_si(position, position_unit, kind="length").tolist()),
+        load=tuple(units.to_si(load, load_unit, kind="force").tolist()),
+        strokes_per_minute=strokes_per_minute,
+    )
+
+
+def _lines_of(file: TextIO) -> Iterator[str]:
+    """The lines of a text, each refused where it is longer than a line of a card can be."""
+    number = 0
+    while line := file.readline(_LONGEST_LINE + 1):
+        number += 1
+        if len(line.rstrip("\r\n")) > _LONGEST_LINE:
+            msg = (
+                f"line {number} is longer than {_LONGEST_LINE:,} characters, which no line of "
+                "a card is"
+            )
+            raise InvalidInputError(msg)
+        yield line
+
+
+def _card_columns(first: list[str]) -> tuple[tuple[int, str], tuple[int, str]]:
+    """The place of the position and of the load in the first line of a card, and their units."""
+    if not any(text.strip() for text in first):
+        msg = f"the first line is empty: it names the columns, {_THE_FORM}"
+        raise InvalidInputError(msg)
+    places: dict[str, list[int]] = {}
+    unit_at: dict[int, str] = {}
+    for place, text in enumerate(first):
+        named = _A_COLUMN.fullmatch(text.strip())
+        places.setdefault(named["name"] if named else text.strip(), []).append(place)
+        if named:
+            unit_at[place] = named["unit"].strip()
+    pair = next(
+        (
+            (prefix + "position", prefix + "load")
+            for prefix in ("", _OF_THE_SURFACE)
+            if f"{prefix}position" in places and f"{prefix}load" in places
+        ),
+        None,
+    )
+    if pair is None:
+        lacking = " and ".join(
+            f"no column {name}" for name in ("position", "load") if name not in places
+        )
+        msg = (
+            f"the first line names {lacking}: a card has them, each with its unit, "
+            f"{_THE_FORM}, and this line has " + listed([repr(text.strip()) for text in first])
+        )
+        raise InvalidInputError(msg)
+    found: list[tuple[int, str]] = []
+    for column, kind in zip(pair, ("length", "force"), strict=True):
+        if len(places[column]) > 1:
+            msg = f"the first line names the column {column} {len(places[column])} times"
+            raise InvalidInputError(msg)
+        unit = unit_at.get(places[column][0], "")
+        if not unit:
+            msg = f"the column {column} has no unit: the first line has it, {_THE_FORM}"
+            raise InvalidInputError(msg)
+        try:
+            units.to_si(0.0, unit, kind=kind)
+        except InvalidInputError as error:
+            msg = f"the column {column}: {error}"
+            raise InvalidInputError(msg) from None
+        found.append((places[column][0], unit))
+    return found[0], found[1]
+
+
+def _card_value(text: str, field: str, where: str) -> float:
+    """One number of a column of a card, which must have a finite value."""
+    shown = text.strip()
+    if not shown:
+        msg = f"{where}: the {field} has no value"
+        raise InvalidInputError(msg)
+    try:
+        value = float(shown)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        msg = f"{where}: the {field} must be a finite number, got {short(shown)}"
+        raise InvalidInputError(msg)
+    return value
+
+
 # --------------------------------------------------------------------------- #
 # The commands: what each one computes
 # --------------------------------------------------------------------------- #
@@ -229,27 +435,28 @@ def _fluid(arguments: argparse.Namespace) -> Answer:
     )
 
 
-def _the_file_of_the_case(path: str, case: str) -> bool:
-    """Whether ``path`` names the file that the case is read from, which a CSV would replace.
+def _one_file(path: str, read: str) -> bool:
+    """Whether ``path`` names the file ``read``, which a command reads and a CSV would replace.
 
-    By the name of the case, or by any other name of the same file. For a case on the
+    By the name of that file, or by any other name of the same file. For ``-``, the
     standard input, by a name of what the standard input is: a file, or a pipe that the
     program would write into and never read. Windows gives a pipe, and its null device,
     no number of their own, and they are compared with nothing.
     """
     with contextlib.suppress(OSError, ValueError, AttributeError):  # no file, or no name
-        if case != _STDIN:
-            return os.path.samefile(path, case)
+        if read != _STDIN:
+            return os.path.samefile(path, read)
         given = os.fstat(sys.stdin.fileno())
         return bool(given.st_ino) and os.path.samestat(given, os.stat(path))
     return False
 
 
 def _file_for(arguments: argparse.Namespace, part: str, *, counted_by: str | None = None) -> bool:
-    """Whether an option names a CSV file for ``part``, a profile or a curve of the result.
+    """Whether the option ``--PART-csv`` names a CSV file for a part of the result.
 
-    The name is checked before anything is computed. ``counted_by`` is the option that
-    says how many points the part has, where nothing else does.
+    The name is checked before anything is computed: it is not ``-``, nor a file that
+    the command reads, its case or its card. ``counted_by`` is the option that says how
+    many points the part has, where nothing else does.
     """
     option = f"--{part}-csv"
     path = getattr(arguments, f"{part}_csv")
@@ -261,9 +468,10 @@ def _file_for(arguments: argparse.Namespace, part: str, *, counted_by: str | Non
             "the result"
         )
         raise InvalidInputError(msg)
-    if _the_file_of_the_case(path, arguments.case):
-        msg = f"{option} names the file of the case, which it would replace"
-        raise InvalidInputError(msg)
+    for read, what in ((arguments.case, "case"), (getattr(arguments, "card", None), "card")):
+        if read is not None and _one_file(path, read):
+            msg = f"{option} names the file of the {what}, which it would replace"
+            raise InvalidInputError(msg)
     if counted_by is not None and getattr(arguments, counted_by) is None:
         asked = f"--{counted_by.replace('_', '-')}"
         msg = f"{option} is given without {asked}, which says how many points the {part} has"
@@ -285,19 +493,27 @@ def _columns(table: Mapping[str, Any]) -> tuple[list[str], list[list[Any]]]:
     return names, values
 
 
-def _apart(arguments: argparse.Namespace, answer: Answer, part: str) -> Answer:
-    """``answer`` with its ``part`` in the CSV file that an option names, where one does.
+def _apart(arguments: argparse.Namespace, answer: Answer, part: str, *within: str) -> Answer:
+    """``answer`` with a part of its result in the CSV file of the option ``--PART-csv``.
 
-    The file has one line with the names of the columns, each with its unit between
-    parentheses, and one line for each point, with every digit and in the units of the
-    result. A number without a value is an empty field. The answer then has the name of
-    the file among its inputs, and the part no longer.
+    ``within`` is the place of the part in the result: ``("pump", "cards")`` for the cards
+    of the simulation at an operating point. The file has one line with the names of the
+    columns, each with its unit between parentheses, and one line for each point, with
+    every digit and in the units of the result. A number without a value is an empty
+    field. The answer then has the name of the file among its inputs, and the part no
+    longer. A result without the part, as that of a calculation that gives none, leaves
+    the answer as it is, and no file is written.
     """
     option = f"{part}_csv"
     path = getattr(arguments, option)
     if path is None:
         return answer
-    names, values = _columns(answer.written(arguments.units)["result"][part])
+    found: Any = answer.written(arguments.units)["result"]
+    for name in within:
+        found = found.get(name) if isinstance(found, Mapping) else None
+    if found is None:
+        return answer
+    names, values = _columns(found)
     text = io.StringIO(newline="")
     lines = csv.writer(text, lineterminator="\n")
     lines.writerow(names)
@@ -307,8 +523,16 @@ def _apart(arguments: argparse.Namespace, answer: Answer, part: str) -> Answer:
     except ValueError as error:  # of a name that no file can have: one with a null character
         msg = f"--{part}-csv takes the name of a file, got {short(path)}: {error}"
         raise InvalidInputError(msg) from None
-    result = {name: value for name, value in answer.result.items() if name != part}
+    result = _without(answer.result, within)
     return dataclasses.replace(answer, result=result, inputs={**answer.inputs, option: path})
+
+
+def _without(result: Mapping[str, Any], within: Sequence[str]) -> dict[str, Any]:
+    """``result`` without the part at the place ``within``, and the rest as it is."""
+    name, *deeper = within
+    if not deeper:
+        return {each: value for each, value in result.items() if each != name}
+    return {**result, name: _without(result[name], deeper)}
 
 
 def _traverse(arguments: argparse.Namespace) -> Answer:
@@ -325,7 +549,7 @@ def _traverse(arguments: argparse.Namespace) -> Answer:
         liquid_density_method=arguments.liquid_density_method,
         profile_points=_EVERY_NODE if to_a_file and points is None else points,
     )
-    return _apart(arguments, answer, "profile")
+    return _apart(arguments, answer, "profile", "profile")
 
 
 def _temperature(arguments: argparse.Namespace) -> Answer:
@@ -336,7 +560,7 @@ def _temperature(arguments: argparse.Namespace) -> Answer:
         temperature_model=arguments.temperature_model,
         profile_points=arguments.profile_points,
     )
-    return _apart(arguments, answer, "profile")
+    return _apart(arguments, answer, "profile", "profile")
 
 
 def _inflow(arguments: argparse.Namespace) -> Answer:
@@ -347,7 +571,7 @@ def _inflow(arguments: argparse.Namespace) -> Answer:
         rate=arguments.rate,
         curve_points=arguments.curve_points,
     )
-    return _apart(arguments, answer, "curve")
+    return _apart(arguments, answer, "curve", "curve")
 
 
 def _nodal(arguments: argparse.Namespace) -> Answer:
@@ -355,7 +579,171 @@ def _nodal(arguments: argparse.Namespace) -> Answer:
     answer = operating_point(
         _case(arguments.case), method=arguments.method, curves=arguments.curves or to_a_file
     )
-    return _apart(arguments, answer, "curves")
+    return _apart(arguments, answer, "curves", "curves")
+
+
+def _cards_at(arguments: argparse.Namespace, part: str) -> int | None:
+    """How many points the part has that ``--PART-points`` asks for, or every point.
+
+    Every point where the part goes to a file without a count, and none where it does
+    not go to one: the part is then in the result where the count asks for it.
+    """
+    to_a_file = _file_for(arguments, part)
+    points: int | None = getattr(arguments, f"{part}_points")
+    return _EVERY_NODE if to_a_file and points is None else points
+
+
+def _pump(arguments: argparse.Namespace) -> Answer:
+    card_points = _cards_at(arguments, "card")
+    answer = rod_pump_operating_point(
+        _case(arguments.case),
+        damping_viscosity=arguments.damping_viscosity,
+        pressure_below_pump=arguments.pressure_below_pump,
+        minimum_intake_pressure=arguments.minimum_intake_pressure,
+        plunger_clearance=arguments.plunger_clearance,
+        plunger_length=arguments.plunger_length,
+        slippage_method=arguments.slippage_method,
+        slippage_viscosity=arguments.slippage_viscosity,
+        card_points=card_points,
+    )
+    return _apart(arguments, answer, "card", "pump", "cards")
+
+
+def _simulate(arguments: argparse.Namespace) -> Answer:
+    card_points = _cards_at(arguments, "card")
+    answer = rod_pump_simulate(
+        _case(arguments.case),
+        intake_pressure=arguments.intake_pressure,
+        damping_viscosity=arguments.damping_viscosity,
+        discharge_pressure=arguments.discharge_pressure,
+        card_points=card_points,
+    )
+    return _apart(arguments, answer, "card", "cards")
+
+
+def _counterbalance(
+    arguments: argparse.Namespace,
+) -> tuple[CrankCounterbalance | AirCounterbalance | None, float | None]:
+    """The counterbalance that the command line gives, and the phase of the optimum one.
+
+    ``--counterbalance-moment`` gives crank counterweights, of the phase of
+    ``--counterbalance-phase``, and the four options ``--air-`` an air counterbalance.
+    Without either, the checks take the crank counterweights that make the two peaks of
+    the net torque equal, of the phase of ``--counterbalance-phase``.
+    """
+    air = {name: getattr(arguments, f"air_{name}") for name in _AIR}
+    given = [f"--air-{name.replace('_', '-')}" for name, value in air.items() if value is not None]
+    moment, phase = arguments.counterbalance_moment, arguments.counterbalance_phase
+    if given:
+        crank = [
+            option
+            for option, value in (
+                ("--counterbalance-moment", moment),
+                ("--counterbalance-phase", phase),
+            )
+            if value is not None
+        ]
+        if crank:
+            msg = (
+                f"{crank[0]} and {given[0]} do not go together: a unit is balanced by crank "
+                "counterweights or by an air cylinder"
+            )
+            raise InvalidInputError(msg)
+        missing = [
+            f"--air-{name.replace('_', '-')}" for name, value in air.items() if value is None
+        ]
+        if missing:
+            msg = (
+                f"an air counterbalance takes the four options --air-, and {listed(missing)} "
+                f"{'is' if len(missing) == 1 else 'are'} not given"
+            )
+            raise InvalidInputError(msg)
+        return AirCounterbalance(**air), None
+    if moment is not None:
+        return CrankCounterbalance(max_moment=moment, phase=0.0 if phase is None else phase), None
+    return None, phase
+
+
+def _checks(arguments: argparse.Namespace) -> Answer:
+    to_a_file = _file_for(arguments, "torque")
+    case = _case(arguments.case)
+    counterbalance, phase = _counterbalance(arguments)
+    torque_points = arguments.torque_points
+    if to_a_file and torque_points is None:
+        _a_torque_to_write(case, counterbalance)
+        torque_points = _EVERY_NODE
+    answer = rod_pump_design_checks(
+        case,
+        intake_pressure=arguments.intake_pressure,
+        damping_viscosity=arguments.damping_viscosity,
+        discharge_pressure=arguments.discharge_pressure,
+        unit_rating=arguments.unit_rating,
+        counterbalance=counterbalance,
+        counterbalance_phase=phase,
+        structural_unbalance=arguments.structural_unbalance,
+        tensile_strength=arguments.tensile_strength,
+        service_factor=arguments.service_factor,
+        goodman_method=arguments.goodman_method,
+        derating=arguments.derating,
+        torque_points=torque_points,
+    )
+    return _apart(arguments, answer, "torque", "torque", "cycle")
+
+
+def _a_torque_to_write(
+    case: Case, counterbalance: CrankCounterbalance | AirCounterbalance | None
+) -> None:
+    """Refuse ``--torque-csv`` where the checks compute no torque, and so no cycle of it.
+
+    A case without a rod pump is left for the checks to refuse.
+    """
+    if case.rod_pump is None:
+        return
+    motion = case.rod_pump.motion
+    if not isinstance(motion, PumpingUnit):
+        why = (
+            "the motion of the rod pump of the case is not a pumping unit, and the torque "
+            "needs its linkage"
+        )
+    elif motion.geometry == "air_balanced" and counterbalance is None:
+        why = (
+            "the torque of an air-balanced unit needs its counterbalance, the four options "
+            "--air-, and has no optimum here"
+        )
+    else:
+        return
+    msg = f"--torque-csv is given, and the gearbox torque is not computed: {why}"
+    raise InvalidInputError(msg)
+
+
+def _diagnose(arguments: argparse.Namespace) -> Answer:
+    card_points = _cards_at(arguments, "card")
+    rods = _case(arguments.case).need("rod_pump", by="the diagnosis of a card").rods
+    answer = rod_pump_diagnose(
+        rods,
+        _measured(arguments.card, arguments.strokes_per_minute),
+        discharge_pressure=arguments.discharge_pressure,
+        wellhead_pressure=arguments.wellhead_pressure,
+        damping_factor=arguments.damping_factor,
+        damping_coefficient=arguments.damping_coefficient,
+        method=arguments.method,
+        card_points=card_points,
+    )
+    return _apart(arguments, answer, "card", "card")
+
+
+def _unit(arguments: argparse.Namespace) -> Answer:
+    _file_for(arguments, "cycle", counted_by="cycle_points")
+    rod_pump = _case(arguments.case).need("rod_pump", by="the motion of a pumping unit")
+    if not isinstance(rod_pump.motion, PumpingUnit):
+        msg = (
+            f"the motion of the rod pump of the case is a {type(rod_pump.motion).__name__}, "
+            "and not a pumping unit by its API Spec 11E dimensions (type PumpingUnit), "
+            "whose motion the command gives"
+        )
+        raise InvalidInputError(msg)
+    answer = pumping_unit_kinematics(rod_pump.motion, cycle_points=arguments.cycle_points)
+    return _apart(arguments, answer, "cycle", "cycle")
 
 
 def _methods(arguments: argparse.Namespace) -> Answer:
@@ -426,35 +814,55 @@ def _aligned(rows: Sequence[Sequence[str]], indent: str = "") -> list[str]:
     ]
 
 
+def _in_columns(part: Mapping[str, Any]) -> bool:
+    """Whether a part of a result is columns of one length: lists, or quantities of lists.
+
+    A profile, a curve, the cards of a pump or the points of a cycle. A part with one
+    number or one name in it, as the check of a rod string, is not.
+    """
+    return bool(part) and all(
+        isinstance(column.get("value") if isinstance(column, Mapping) else column, list)
+        for column in part.values()
+    )
+
+
 def _table(written: Mapping[str, Any]) -> list[str]:
     """The inputs, the result and the methods of the answer, each under its name.
 
-    A profile or a curve of the result comes after them under its own name, a line for
-    each of its points. One that went to a file is named in a last line.
+    A part of the result that has parts of its own, as the simulation of the pump at an
+    operating point or the check of the rod string, is a block under its name, two
+    spaces further in. Columns of one length, as a profile or the cards of a pump, come
+    after them under their own name, a line for each of their points. One that went to a
+    file is named in a last line.
     """
-    blocks: dict[str, list[list[str]]] = {}
+    rows: list[tuple[str, str | None]] = []  # a label, and its text: none for a block
     tables: dict[str, Mapping[str, Any]] = {}
-    for part in ("inputs", "result", "methods"):
-        blocks[part] = []
-        for name, value in (written[part] or {}).items():
-            if isinstance(value, Mapping) and set(value) != {"value", "unit"}:
-                tables[name] = value  # columns of one length, and not a quantity
+
+    def add(part: Mapping[str, Any], indent: str) -> None:
+        for name, value in part.items():
+            if not isinstance(value, Mapping) or set(value) == {"value", "unit"}:
+                rows.append((indent + name, _shown(value)))
+            elif _in_columns(value):
+                tables[name] = value
             else:
-                blocks[part].append([name, _shown(value)])
-    width = max(len(name) for rows in blocks.values() for name, _ in rows)
-    lines: list[str] = []
-    for part, rows in blocks.items():
-        if rows:
-            lines.append(part)
-            lines.extend(f"  {name.ljust(width)}  {text}" for name, text in rows)
+                rows.append((indent + name, None))
+                add(value, indent + "  ")
+
+    for part in ("inputs", "result", "methods"):
+        rows.append((part, None))
+        add(written[part] or {}, "  ")
+        if rows[-1] == (part, None):  # nothing under it
+            rows.pop()
+    width = max((len(label) for label, text in rows if text is not None), default=0)
+    lines = [label if text is None else f"{label.ljust(width)}  {text}" for label, text in rows]
     for name, table in tables.items():
         names, values = _columns(table)
         points = ([_number(item) for item in point] for point in zip(*values, strict=True))
         lines += [name, *_aligned([names, *points], "  ")]
     lines += [
         f"{said} {written['inputs'][option]}"
-        for option, said in _APART.items()
-        if option in written["inputs"]
+        for (command, option), said in _APART.items()
+        if command == written["command"] and option in written["inputs"]
     ]
     return lines
 
@@ -580,6 +988,24 @@ _UNITS_HELP: Final = (
 
 
 _POINTS_HELP: Final = "from 2 to {most}; without it, the result has no {part}"
+_ABSOLUTE_HELP: Final = 'absolute with its unit, as in "{example}", or a gauge one'
+_DAMPING_HELP: Final = (
+    "the viscosity of the fluid around the rods, for the damping of the rod string by the "
+    'fluid, with its unit, as in "5 mPa.s"'
+)
+_DAMPING_FACTOR: Final[float] = inspect.signature(diagnose).parameters["damping_factor"].default
+"""Gibbs' damping factor of a diagnosis where none is given."""
+_SERVICE: Final = "; ".join(
+    f"Grade {grade} rods, "
+    + ", ".join(f"{factor:g} {where.replace('_', ' ')}" for where, factor in factors.items())
+    for grade, factors in SERVICE_FACTORS.items()
+)
+"""The service factors of the library, by the grade of the rods and by the environment."""
+_GRADES: Final = ", ".join(
+    f"{grade} {strength / units.PSI:,.0f} psi"
+    for grade, strength in ROD_GRADE_TENSILE_STRENGTH.items()
+)
+"""The minimum tensile strength of each API grade of rods, as the library has them."""
 _CSV_HELP: Final = (
     "write the {part} to this file, which is replaced, and not in the result: a CSV file "
     "with the unit of each column in its first line{more}"
@@ -839,6 +1265,351 @@ def _of_flow(program: _Parser, commands: Any) -> None:
     _for_every_command(nodal, with_units=True)
 
 
+def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
+    """The commands of the rod pump.
+
+    Its operating point, a simulation, the checks of a design, the diagnosis of a measured
+    card and the motion of a pumping unit.
+    """
+    point = _command(
+        program,
+        commands,
+        "pump",
+        summary=(
+            "the rate and the pump intake pressure at which the rod pump of a case balances "
+            "the inflow of its well, with the simulation of the pump there"
+        ),
+        example='rodlift pump well.toml --damping-viscosity "5 mPa.s"',
+        run=_pump,
+        table=_table,
+    )
+    point.take("case", metavar="CASE", help=_CASE_HELP)
+    point.take(
+        "--damping-viscosity", type=_quantity("viscosity"), required=True, metavar="QUANTITY",
+        help=_DAMPING_HELP,
+    )  # fmt: skip
+    point.take(
+        "--pressure-below-pump", type=_quantity("pressure_difference"), metavar="QUANTITY",
+        help=(
+            "the flowing bottomhole pressure less the pump intake pressure, with its unit, as "
+            'in "30 psi": that of the fluid between the pump and the perforations, negative '
+            "for a pump below them; 0 without it"
+        ),
+    )  # fmt: skip
+    point.take(
+        "--minimum-intake-pressure", type=_quantity("pressure"), metavar="QUANTITY",
+        help=(
+            "the lowest pump intake pressure that the search considers: "
+            + _ABSOLUTE_HELP.format(example="0.2 MPa")
+            + "; one standard atmosphere without it"
+        ),
+    )  # fmt: skip
+    point.take(
+        "--plunger-clearance", type=_quantity("length"), metavar="QUANTITY",
+        help=(
+            "the diametral clearance between the plunger and the barrel, with its unit, as in "
+            '"0.004 in", for the slippage past the plunger: with --plunger-length'
+        ),
+    )  # fmt: skip
+    point.take(
+        "--plunger-length", type=_quantity("length"), metavar="QUANTITY",
+        help='the length of the plunger, with its unit, as in "48 in": with --plunger-clearance',
+    )  # fmt: skip
+    point.take(
+        "--slippage-method", metavar="METHOD",
+        help=_method_help(
+            "the slippage past the plunger, with --plunger-clearance and --plunger-length",
+            "plunger_slippage", _ROD_PUMP_POINT, "slippage_method",
+        ),
+    )  # fmt: skip
+    point.take(
+        "--slippage-viscosity", type=_quantity("viscosity"), metavar="QUANTITY",
+        help=(
+            "the viscosity of the liquid that slips past the plunger, with its unit, with "
+            "--plunger-clearance and --plunger-length; that of --damping-viscosity without it"
+        ),
+    )  # fmt: skip
+    _cards(point, "the two cards of the pump, its surface card and its pump card")
+    _for_every_command(point, with_units=True)
+
+    simulation = _command(
+        program,
+        commands,
+        "simulate",
+        summary=(
+            "the loads, the strokes and the rate of the rod pump of a case at a pump intake "
+            "pressure"
+        ),
+        example=(
+            'rodlift simulate well.toml --intake-pressure "4.6 MPa" --damping-viscosity "5 mPa.s"'
+        ),
+        run=_simulate,
+        table=_table,
+    )
+    simulation.take("case", metavar="CASE", help=_CASE_HELP)
+    _at_an_intake_pressure(simulation)
+    _cards(simulation, "the surface card and the pump card")
+    _for_every_command(simulation, with_units=True)
+
+    checks = _command(
+        program,
+        commands,
+        "checks",
+        summary=(
+            "the checks of the rod string, of the gearbox torque and of the ratings of the "
+            "pumping unit of a case, over a cycle of its pump at a pump intake pressure"
+        ),
+        example=(
+            'rodlift checks well.toml --intake-pressure "4.6 MPa" --damping-viscosity "5 mPa.s" '
+            "--unit-rating C-228D-213-86"
+        ),
+        run=_checks,
+        table=_table,
+    )
+    checks.take("case", metavar="CASE", help=_CASE_HELP)
+    _at_an_intake_pressure(checks)
+    checks.take(
+        "--unit-rating", metavar="DESIGNATION",
+        help=(
+            "the ratings of the pumping unit: its API Spec 11E designation, as C-228D-213-86; "
+            "without it, the unit is not checked against ratings"
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--counterbalance-moment", type=_quantity("torque"), metavar="QUANTITY",
+        help=(
+            "the moment of the crank counterweights of the unit about its crankshaft, with its "
+            'unit, as in "50 kN.m"; without it, the moment that makes the two peaks of the net '
+            "torque equal"
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--counterbalance-phase", type=_quantity("angle"), metavar="QUANTITY",
+        help=(
+            'the phase angle of the crank counterweights, with its unit, as in "-15 deg": '
+            "negative where the weights lag the crank pin, positive for a Class III unit; 0 "
+            "without it"
+        ),
+    )  # fmt: skip
+    for name, kind, what in (
+        ("area_factor", "area", 'the area factor of its cylinder (API M), as in "150 in2"'),
+        (
+            "unbalance_pressure", "pressure_difference",
+            'the gauge pressure that balances its beam (API S), as in "40 psi"',
+        ),
+        (
+            "bottom_pressure", "pressure_difference",
+            'the gauge pressure of its tank at the bottom of the stroke, as in "280 psi"',
+        ),
+        (
+            "top_pressure", "pressure_difference",
+            'the gauge pressure of its tank at the top of the stroke, as in "320 psi"',
+        ),
+    ):  # fmt: skip
+        checks.take(
+            f"--air-{name.replace('_', '-')}", type=_quantity(kind), metavar="QUANTITY",
+            help=(
+                f"the air counterbalance of an air-balanced unit, with the three other options "
+                f"--air-: {what}, with its unit"
+            ),
+        )  # fmt: skip
+    checks.take(
+        "--structural-unbalance", type=_quantity("force"), metavar="QUANTITY",
+        help=(
+            'the structural unbalance of the unit, positive downward, with its unit, as in "500 '
+            'lbf"; 0 without it, and not for an air-balanced unit'
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--tensile-strength", type=_quantity("stress"), metavar="QUANTITY",
+        help=(
+            "the minimum tensile strength of the rods, one for the string, with its unit "
+            f"(API grades {_GRADES}); that of Grade D rods without it"
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--service-factor", type=_a_number, metavar="NUMBER",
+        help=(
+            "the service factor of the rods, which lowers their allowable stress in a "
+            f"corrosive well (API: {_SERVICE}); 1 without it"
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--goodman-method", metavar="METHOD",
+        help=_method_help(
+            "the line of the allowable stress on the modified Goodman diagram",
+            "allowable_rod_stress", _ROD_LOADING,
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--derating", type=_a_number, metavar="NUMBER",
+        help=(
+            "a factor on the allowable stress of the rods, above 0 and up to 1, as for slimhole "
+            "couplings; 1 without it"
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--torque-points", type=_points, metavar="COUNT",
+        help=(
+            "how many points of the cycle the result has as the torque over the cycle: the "
+            "crank angle, and the torques of the rod load, of the counterbalance and net, "
+            + _POINTS_HELP.format(most=_MOST_POINTS, part="torque over the cycle")
+        ),
+    )  # fmt: skip
+    checks.take(
+        "--torque-csv", metavar="FILE",
+        help=_CSV_HELP.format(
+            part="torque over the cycle", more="; every point of the cycle, without --torque-points"
+        ),
+    )  # fmt: skip
+    _for_every_command(checks, with_units=True)
+
+    diagnosis = _command(
+        program,
+        commands,
+        "diagnose",
+        summary=(
+            "the pump card that a measured surface card gives, through the rod string of a case"
+        ),
+        example=(
+            'rodlift diagnose well.toml card.csv --strokes-per-minute "8 spm" '
+            '--discharge-pressure "11.8 MPa"'
+        ),
+        run=_diagnose,
+        table=_table,
+    )
+    diagnosis.take("case", metavar="CASE", help=_CASE_HELP)
+    diagnosis.take(
+        "card", metavar="CARD",
+        help=(
+            "the measured surface card: a CSV file whose first line names the columns position "
+            "and load, each with its unit, as position (m),load (N), and whose other lines are "
+            f"from {_CARD_POINTS[0]} to {_CARD_POINTS[1]:,} points of one cycle, equally spaced "
+            "in time; a file of the cards of rodlift simulate is one too"
+        ),
+    )  # fmt: skip
+    diagnosis.take(
+        "--strokes-per-minute", type=_quantity("pumping_speed"), required=True, metavar="QUANTITY",
+        help='the pumping speed at which the card was measured, with its unit, as in "8 spm"',
+    )  # fmt: skip
+    diagnosis.take(
+        "--discharge-pressure", type=_quantity("pressure"), required=True, metavar="QUANTITY",
+        help="the pressure in the tubing at the pump: " + _ABSOLUTE_HELP.format(example="11.8 MPa"),
+    )  # fmt: skip
+    diagnosis.take(
+        "--wellhead-pressure", type=_quantity("pressure"), metavar="QUANTITY",
+        help=(
+            "the tubing-head pressure: "
+            + _ABSOLUTE_HELP.format(example="0.5 MPa")
+            + "; one standard atmosphere without it"
+        ),
+    )  # fmt: skip
+    damping = diagnosis.add_mutually_exclusive_group()
+    diagnosis.take(
+        "--damping-factor", within=damping, type=_a_number, metavar="NUMBER",
+        help=(
+            f"Gibbs' dimensionless damping factor of the rod string; {_DAMPING_FACTOR:g} "
+            "without it, and not with --damping-coefficient"
+        ),
+    )  # fmt: skip
+    diagnosis.take(
+        "--damping-coefficient", within=damping, type=_quantity("damping_coefficient"),
+        metavar="QUANTITY",
+        help=(
+            'the damping coefficient of the rod string, with its unit, as in "0.3 1/s", in the '
+            "place of --damping-factor"
+        ),
+    )  # fmt: skip
+    diagnosis.take(
+        "--method", metavar="METHOD",
+        help=_method_help(
+            "how the wave equation of the rod string is solved", "pump_card", _DIAGNOSIS
+        ),
+    )  # fmt: skip
+    diagnosis.take(
+        "--card-points", type=_points, metavar="COUNT",
+        help=(
+            "how many points of the cycle the result has as the pump card, evenly by their "
+            "order, the first and the last among them, "
+            + _POINTS_HELP.format(most=_MOST_POINTS, part="card")
+        ),
+    )  # fmt: skip
+    diagnosis.take(
+        "--card-csv", metavar="FILE",
+        help=_CSV_HELP.format(
+            part="pump card", more="; every point of the card, without --card-points"
+        ),
+    )  # fmt: skip
+    _for_every_command(diagnosis, with_units=True)
+
+    kinematics = _command(
+        program,
+        commands,
+        "unit",
+        summary=(
+            "the stroke of the pumping unit of a case and, over one turn of its crank, the "
+            "motion that it gives the polished rod"
+        ),
+        example="rodlift unit well.toml --cycle-points 5",
+        run=_unit,
+        table=_table,
+    )
+    kinematics.take("case", metavar="CASE", help=_CASE_HELP)
+    kinematics.take(
+        "--cycle-points", type=_points, metavar="COUNT",
+        help=(
+            "how many crank angles the result has as one turn of the crank, equally spaced from "
+            "the bottom of the stroke and back to it, with the position of the polished rod, "
+            "its velocity and the torque factor at each, "
+            + _POINTS_HELP.format(most=_MOST_POINTS, part="cycle")
+        ),
+    )  # fmt: skip
+    kinematics.take(
+        "--cycle-csv", metavar="FILE",
+        help=_CSV_HELP.format(part="cycle", more="; with --cycle-points"),
+    )  # fmt: skip
+    _for_every_command(kinematics, with_units=True)
+
+
+def _at_an_intake_pressure(command: _Parser) -> None:
+    """The options of a simulation at a pump intake pressure: that pressure, and the damping."""
+    command.take(
+        "--intake-pressure", type=_quantity("pressure"), required=True, metavar="QUANTITY",
+        help="the pressure at the intake of the pump: " + _ABSOLUTE_HELP.format(example="4.6 MPa"),
+    )  # fmt: skip
+    command.take(
+        "--damping-viscosity", type=_quantity("viscosity"), required=True, metavar="QUANTITY",
+        help=_DAMPING_HELP,
+    )  # fmt: skip
+    command.take(
+        "--discharge-pressure", type=_quantity("pressure"), metavar="QUANTITY",
+        help=(
+            "the pressure above the pump, in the tubing: "
+            + _ABSOLUTE_HELP.format(example="11.8 MPa")
+            + "; without it, that of a pressure traverse down the tubing from the wellhead "
+            "pressure of the case"
+        ),
+    )  # fmt: skip
+
+
+def _cards(command: _Parser, cards: str) -> None:
+    """The two options of the cards of a simulated pump: in the result, or in a file."""
+    command.take(
+        "--card-points", type=_points, metavar="COUNT",
+        help=(
+            f"how many points of the cycle the result has as {cards}, evenly by their order, "
+            "the first and the last among them, "
+            + _POINTS_HELP.format(most=_MOST_POINTS, part="cards")
+        ),
+    )  # fmt: skip
+    command.take(
+        "--card-csv", metavar="FILE",
+        help=_CSV_HELP.format(
+            part="cards", more="; every point of the cycle, without --card-points"
+        ),
+    )  # fmt: skip
+
+
 def _of_the_library(program: _Parser, commands: Any) -> None:
     """The commands that need no case: the methods and the conversion of a quantity."""
     listing = _command(
@@ -936,6 +1707,7 @@ def parser() -> _Parser:
     )
     _of_the_fluid(program, commands)
     _of_flow(program, commands)
+    _of_the_rod_pump(program, commands)
     _of_the_library(program, commands)
     _of_a_case(program, commands)
     return program

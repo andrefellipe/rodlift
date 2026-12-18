@@ -203,7 +203,7 @@ These are the numbers of the first step of *Getting started*: a bubble point of
 |---|---|
 | `rodlift` | The version of rodlift that computed the answer |
 | `format_version` | The version of the format of the data, which is that of a [case](case.md#the-version-of-the-format) |
-| `command` | The calculation, by its name. The command of this name of the [command-line program](cli.md) gives the same answer, where the program has it: it has `fluid`, `traverse`, `temperature`, `inflow`, `nodal` and `methods`, and not yet those of the rod pump |
+| `command` | The calculation, by its name. The command of this name of the [command-line program](cli.md) gives the same answer: `fluid`, `traverse`, `temperature`, `inflow`, `nodal`, `pump`, `simulate`, `checks`, `diagnose`, `unit` and `methods` |
 | `status` | `"ok"`, or the reason why the calculation did not give what was asked. With another status than `"ok"`, a key `message` comes after it and says the reason in words |
 | `inputs` | What the tool was asked, in the units of the answer |
 | `methods` | The methods that the calculation used, by their names |
