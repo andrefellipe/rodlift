@@ -37,9 +37,11 @@ jobs:
           version: "latest-known"  # as in ci.yml
           python-version: "3.12"
           enable-cache: false  # the output is deployed: no cache poisoning
+      # The group of the documentation alone, as in the job `docs` of ci.yml: `--no-sync`
+      # on every `uv run` below, which would install every development tool without it.
       - run: uv sync --locked --no-default-groups --group docs
       - name: Check the documentation builds without warnings
-        run: uv run mkdocs build --strict
+        run: uv run --no-sync mkdocs build --strict
       - name: Version to publish
         id: version
         env:
@@ -79,10 +81,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --depth=1 origin gh-pages:gh-pages || echo "no gh-pages branch yet"
           if [ -n "$ALIAS" ]; then
-            uv run mike deploy --update-aliases "$NAME" "$ALIAS"
-            uv run mike set-default "$ALIAS"
+            uv run --no-sync mike deploy --update-aliases "$NAME" "$ALIAS"
+            uv run --no-sync mike set-default "$ALIAS"
           else
-            uv run mike deploy "$NAME"
+            uv run --no-sync mike deploy "$NAME"
           fi
       - name: Add the custom domain and the redirect of old addresses
         run: |

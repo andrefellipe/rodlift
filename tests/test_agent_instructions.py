@@ -41,7 +41,13 @@ def test_the_commands_are_those_of_the_guide() -> None:
 
 
 def test_the_checks_are_those_of_the_ci() -> None:
+    """A job that installs less than every development tool passes ``--no-sync``.
+
+    Without it ``uv run`` installs the rest before it runs. The option changes what is
+    installed and not what is run, so the command is the one of the guide.
+    """
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    ci = ci.replace("- run: uv run --no-sync ", "- run: uv run ")
     for command in _commands(AGENTS)[1:]:
         assert f"- run: {command}" in ci, command
 
