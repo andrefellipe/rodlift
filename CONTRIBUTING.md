@@ -509,12 +509,12 @@ Every pull request runs:
 
 | Job | What it checks |
 |---|---|
-| `lint` | `ruff format --check`, `ruff check` and `mypy` |
+| `lint` | `ruff format --check`, `ruff check` and `mypy`, with the dependency groups `lint` and `test` alone |
 | `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each, with every development tool installed |
 | `test-macos` | The test suite on macOS with Python 3.11–3.15, one after another in a single job, with the dependency group `test` alone |
 | `lowest-deps` | The tests with the oldest supported dependency versions, with the dependency group `test` alone |
 | `crosscheck` | The comparisons with other open-source packages (`tests/crosscheck`), with the versions of the lock file |
-| `docs` | `mkdocs build --strict`, with the lists of each page compared with their source |
+| `docs` | `mkdocs build --strict`, with the lists of each page compared with their source, with the dependency group `docs` alone |
 | `build` | Building the sdist and the wheel, and the tests of the sdist against the installed wheel |
 | `pre-commit` | The hooks of `.pre-commit-config.yaml`, on every file |
 | `workflows` | The workflows themselves: zizmor, actionlint and, for the scripts of their steps, shellcheck |
@@ -528,9 +528,13 @@ They skip themselves where griffe, Markdown, Matplotlib, MkDocs or Pillow is not
 installed. The `test` jobs are where they run: those install every development tool, as
 `uv sync` does on your machine, and fail where one of these packages is missing.
 `test-macos` and `lowest-deps` install the dependency group `test` alone, and skip them.
-A `uv run` installs the default groups before it runs, so a step of `ci.yml` that runs
-pytest with less names its groups (`--no-default-groups --group test`), or keeps what its
-job has installed (`--no-sync`); `tests/test_ci_configuration.py` holds both.
+A `uv run` installs the default groups before it runs, so a step of a workflow that
+runs with less names its groups (`--no-default-groups --group test`), or keeps what its
+job has installed (`--no-sync`); `tests/test_ci_configuration.py` holds this for every
+`uv run` of every workflow. `lint` and `docs` keep what they install, so each shows that
+its groups are enough for its checks; the *Docs* workflow publishes the site with the
+group `docs` alone. The *Release* workflow and the second job of *Weekly* install every
+development tool, as the `test` jobs do.
 
 The *Mutation* workflow is not part of a pull request. Once a week, and in a pull request
 that changes `tests/mutation.py`, its plugin, its record or the workflow, its four
@@ -550,6 +554,15 @@ GitHub's macOS runners are scarce, so all macOS versions share one runner. If a 
 not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
 problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
 runner failures* workflow); jobs whose own steps failed are never re-run.
+
+In every workflow, a job that runs the whole suite has a time limit of 45 minutes, and of
+90 where it runs the suite on Windows or more than once (`test` and `test-macos`); the
+weekly run with fifty times the examples has 240. `tests/test_ci_configuration.py` holds
+it. The limit is there to stop a job that hangs, and it has room for a slow runner, on
+which the same job has taken almost twice as long as on a fast one. A job that reaches
+its limit is cancelled, and the *Retry runner failures* workflow leaves it alone, and the
+run with it, as it does a job whose own steps failed: read the log of the job before you
+run it again.
 
 Three more workflows do not decide a merge:
 
