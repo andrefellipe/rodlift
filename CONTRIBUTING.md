@@ -520,6 +520,14 @@ not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
 problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
 runner failures* workflow); jobs whose own steps failed are never re-run.
 
+In every workflow, a job that runs the whole suite has a time limit of 45 minutes, and of
+90 where it runs the suite on Windows or more than once (`test` and `test-macos`); the
+weekly run with fifty times the examples has 240. `tests/test_ci_configuration.py` holds
+it. The limit is there to stop a job that hangs, and it has room for a slow runner, on
+which the same job has taken almost twice as long as on a fast one. A job that reaches
+its limit is cancelled, and its run ends as cancelled, which the *Retry runner failures*
+workflow leaves alone: read the log of the job before you run it again.
+
 Three more workflows do not decide a merge:
 
 - **Scorecard** computes the [OpenSSF Scorecard](https://scorecard.dev/) of the
