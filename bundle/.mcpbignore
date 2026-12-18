@@ -1,0 +1,4 @@
+# What a run of the bundle from this folder leaves behind, which is not part of it.
+.venv/
+__pycache__/
+uv.lock

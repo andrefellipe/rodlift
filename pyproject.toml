@@ -40,13 +40,14 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# The server for AI assistants (rodlift.mcp, the command rodlift-mcp) speaks the Model
-# Context Protocol through its official SDK. The library itself needs NumPy alone.
-mcp = ["mcp>=2.3,<3"]
+# The server for AI assistants (rodlift.mcp) speaks the Model Context Protocol through its
+# official SDK. The distribution rodlift-mcp of the same version (packages/rodlift-mcp)
+# requires the SDK and has the command rodlift-mcp; this extra requires it, so that
+# `pip install "rodlift[mcp]"` installs the server. The library itself needs NumPy alone.
+mcp = ["rodlift-mcp==1.0.0"]
 
 [project.scripts]
 rodlift = "rodlift._cli:main"
-rodlift-mcp = "rodlift.mcp:main"
 
 [project.urls]
 Homepage = "https://github.com/andrefellipe/rodlift"
@@ -57,10 +58,11 @@ Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 # coverage comes with pytest-cov, and is named because tests/mutation.py reads its data.
-# mcp is the requirement of the extra of the same name, written again here: the tests of
-# the server run wherever the tests run, and the type check reads the server with its SDK
-# (tests/test_release_metadata.py holds the two lines to each other).
-test = ["pytest>=8.3", "pytest-cov>=6.0", "coverage>=7.5", "hypothesis>=6.120", "mcp>=2.3,<3"]
+# rodlift-mcp is the distribution of the server, from its folder. With it come the command
+# rodlift-mcp and the SDK of the Model Context Protocol, in the words of its requirement:
+# the tests of the server run wherever the tests run, the type check reads the server
+# with its SDK, and the job with the lowest versions has the oldest SDK that it allows.
+test = ["pytest>=8.3", "pytest-cov>=6.0", "coverage>=7.5", "hypothesis>=6.120", "rodlift-mcp"]
 lint = ["ruff>=0.8", "mypy>=1.13"]
 docs = [
     "mkdocs-material>=9.5",
@@ -93,11 +95,23 @@ dev = [
 required-version = ">=0.7.0"
 default-groups = ["dev"]
 
+# Two projects in one repository: rodlift, and the distribution of its server, which
+# requires it (packages/rodlift-mcp). One lock file holds both. The bundle for desktop
+# assistants (bundle/) has a pyproject.toml for the host that installs it, and is not one.
+[tool.uv.workspace]
+members = ["packages/rodlift-mcp"]
+exclude = ["bundle"]
+
+[tool.uv.sources]
+rodlift-mcp = { workspace = true }
+
 [tool.hatch.build.targets.sdist]
 include = ["src/rodlift", "tests", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "CITATION.cff"]
 # The comparisons with a package under the GPL stay out (crosscheck_gpl/README.md), their
-# README too, which the pattern "README.md" above would take in.
-exclude = ["crosscheck_gpl"]
+# README too, which the pattern "README.md" above would take in. So does the distribution
+# of the server, which has an sdist of its own: the patterns above would take in its
+# README, LICENSE and NOTICE.
+exclude = ["crosscheck_gpl", "/packages"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rodlift"]

@@ -554,9 +554,12 @@ def test_two_calls_at_once_have_each_their_own_warnings(monkeypatch: pytest.Monk
 # Without the SDK
 # --------------------------------------------------------------------------- #
 def test_rodlift_and_the_module_of_the_server_are_imported_without_the_sdk() -> None:
+    """Nor does the command-line program, whose ``rodlift mcp`` imports the server."""
     code = (
         "import sys\n"
         "import rodlift\n"
+        "from rodlift._cli import main as program\n"
+        "assert 'rodlift.mcp' not in sys.modules\n"
         "import rodlift.mcp\n"
         "from rodlift.mcp import main, server\n"
         "print(sorted(name for name in ('mcp', 'pydantic', 'anyio', 'jsonschema', 'httpx2')\n"
@@ -689,6 +692,24 @@ def test_without_a_standard_stream_the_command_does_not_start(
     )
 
 
+@pytest.mark.parametrize("text_alone", ["stdin", "stdout"])
+def test_with_a_stream_of_text_alone_the_command_does_not_start(
+    text_alone: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A stream without bytes beneath it, as a program that calls the command can put in the
+    place of a standard stream: the transport of the SDK reads and writes the bytes."""
+    standard_streams(monkeypatch)
+    monkeypatch.setattr(sys, text_alone, io.StringIO())
+    error = (
+        "error: the server reads and writes bytes on the standard input and output, and in "
+        "this process one of them is a stream of text alone\n"
+    )
+    assert rodlift_mcp.main([]) == 3
+    assert capsys.readouterr() == ("", f"rodlift-mcp: {error}")
+    assert _cli.main(["mcp"]) == 3
+    assert capsys.readouterr() == ("", f"rodlift mcp: {error}")
+
+
 def test_without_a_standard_error_the_command_says_nothing_and_does_not_fail(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -762,11 +783,16 @@ class Failing(io.BufferedIOBase):
         raise self.error
 
 
-def served_with_an_output_that_fails(monkeypatch: pytest.MonkeyPatch, error: OSError) -> int:
+def served_with_an_output_that_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    error: OSError,
+    command: Callable[[], int] = lambda: rodlift_mcp.main([]),
+) -> int:
     """The exit status of the command when the answer to its first request cannot be written.
 
     The input is a pipe that stays open until the server has tried to write, as that of
-    a client is: the server does not end before it has found the error.
+    a client is: the server does not end before it has found the error. ``command`` is
+    ``rodlift-mcp`` unless another is given.
     """
     output = Failing(error)
     read_end, write_end = os.pipe()
@@ -782,7 +808,7 @@ def served_with_an_output_that_fails(monkeypatch: pytest.MonkeyPatch, error: OSE
     thread = threading.Thread(target=client)
     thread.start()
     try:
-        status = rodlift_mcp.main([])
+        status = command()
     finally:
         thread.join(120)
         sys.stdin.close()
@@ -809,14 +835,20 @@ def test_a_client_that_went_away_before_it_read_an_answer_is_no_error(
     assert collections == [None]
 
 
+@pytest.mark.parametrize("name", ["rodlift-mcp", "rodlift mcp"])
 def test_an_output_that_fails_is_said_in_one_line(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    name: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """In the name of the command that was run."""
     collections = collections_of_the_command(monkeypatch)
     full = OSError(errno.ENOSPC, "No space left on device")
-    assert served_with_an_output_that_fails(monkeypatch, full) == 3
+    commands = {
+        "rodlift-mcp": lambda: rodlift_mcp.main([]),
+        "rodlift mcp": lambda: _cli.main(["mcp"]),
+    }
+    assert served_with_an_output_that_fails(monkeypatch, full, commands[name]) == 3
     assert capsys.readouterr().err == (
-        "rodlift-mcp: error: the standard input or output failed: No space left on device\n"
+        f"{name}: error: the standard input or output failed: No space left on device\n"
     )
     assert collections == [None]
 
@@ -903,9 +935,56 @@ def test_the_module_runs_as_the_command(
 
 
 # --------------------------------------------------------------------------- #
+# rodlift mcp: the same server, from the command-line program
+# --------------------------------------------------------------------------- #
+def test_rodlift_mcp_serves_until_its_input_ends_and_says_so_at_a_terminal(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    written = standard_streams(monkeypatch)
+    assert _cli.main(["mcp"]) == 0
+    assert written.getvalue() == b""
+    assert capsys.readouterr().err == ""
+    standard_streams(monkeypatch, terminal=True)
+    assert _cli.main(["mcp"]) == 0
+    assert capsys.readouterr().err == (
+        "rodlift mcp: the server reads the messages of the Model Context Protocol on its "
+        "standard input, where an assistant writes them: it is the assistant that starts "
+        "this command (https://rodlift.andrefellipelabs.com/latest/mcp/). Ctrl-C stops it.\n"
+    )
+
+
+def test_rodlift_mcp_without_the_sdk_or_a_stream_says_why_in_its_own_name(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    standard_streams(monkeypatch)
+    monkeypatch.setattr(sys, "stdout", None)
+    assert _cli.main(["mcp"]) == 3
+    assert capsys.readouterr() == (
+        "",
+        "rodlift mcp: error: the server speaks on the standard input and output, and this "
+        "process has not both\n",
+    )
+    monkeypatch.setitem(sys.modules, "mcp", None)  # as where the SDK is not installed
+    assert _cli.main(["mcp"]) == 3
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert err.startswith(
+        "rodlift mcp: error: the server needs the SDK of the Model Context Protocol, which "
+        'rodlift installs with its extra "mcp": pip install "rodlift[mcp]" ('
+    )
+    assert err.count("\n") == 1
+
+
+def test_the_program_names_the_guide_of_the_server_that_the_server_names() -> None:
+    assert _cli._SERVER_GUIDE == rodlift_mcp._GUIDE
+
+
+# --------------------------------------------------------------------------- #
 # The server as a process, on its standard input and output
 # --------------------------------------------------------------------------- #
 COMMAND: Final = [sys.executable, "-m", "rodlift.mcp"]
+COMMANDS: Final = {"rodlift-mcp": COMMAND, "rodlift mcp": [sys.executable, "-m", "rodlift", "mcp"]}
+"""The two commands that start the server: that of its own, and that of the program."""
 
 
 def started() -> subprocess.Popen[bytes]:
@@ -937,17 +1016,19 @@ def ended(process: subprocess.Popen[bytes]) -> tuple[int, bytes]:
                     stream.close()
 
 
+@pytest.mark.parametrize("command", COMMANDS)
 @pytest.mark.parametrize("mode", MODES)
 def test_the_command_serves_a_client_over_its_standard_input_and_output(
-    mode: str, tmp_path: Path
+    mode: str, command: str, tmp_path: Path
 ) -> None:
     """What the process answers is what this process computes, to the last digit."""
     log = tmp_path / "server.log"
+    started = COMMANDS[command]
 
     async def session() -> tuple[types.ListToolsResult, list[types.CallToolResult], str]:
         with log.open("w", encoding="utf-8") as errors:
             process = stdio_client(
-                StdioServerParameters(command=COMMAND[0], args=COMMAND[1:]), errlog=errors
+                StdioServerParameters(command=started[0], args=started[1:]), errlog=errors
             )
             async with Client(process, mode=mode) as client:
                 listed = await client.list_tools()

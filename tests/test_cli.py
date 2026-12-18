@@ -38,7 +38,7 @@ from typing import Any, NamedTuple
 from unittest import mock
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 import rodlift
@@ -255,13 +255,15 @@ def test_the_help_of_the_program_names_the_commands_and_the_guide(run: Callable[
     words = [
         "fluid", "traverse", "temperature", "inflow", "nodal",
         "pump", "simulate", "checks", "diagnose", "unit",
-        "methods", "convert", "case",
+        "methods", "convert", "case", "mcp",
     ]  # fmt: skip
     # Each at the start of a line of its own, in this order. Python 3.11 writes a name as
     # long as temperature alone on its line, and its help on the next one.
     assert re.findall(r"^ {4}(\S+)", ran.out, flags=re.MULTILINE) == words
     assert GUIDE in ran.out
-    assert list(dict.fromkeys(name.split()[0] for name in COMMANDS)) == words
+    # The commands that compute, which reference() has; mcp starts the server instead.
+    assert list(dict.fromkeys(name.split()[0] for name in COMMANDS)) == words[:-1]
+    assert re.search(r"^ {4}mcp +the server for AI assistants, on the standard", ran.out, re.M)
     of_case = run("case", "--help")
     assert (of_case.status, of_case.err) == (OK, "")
     assert "\n    check " in of_case.out
@@ -280,6 +282,28 @@ def test_the_guide_that_the_help_names_is_a_page_of_the_documentation() -> None:
     site, _, page = GUIDE.partition("latest/")
     assert f"site_url: {site}\n" in (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     assert (ROOT / "docs" / f"{page.strip('/')}.md").is_file()
+
+
+def test_rodlift_mcp_says_that_it_starts_the_server_and_takes_no_argument(
+    run: Callable[..., Ran],
+) -> None:
+    """The server itself, which tests/test_mcp.py runs, is no command that computes."""
+    helped = run("mcp", "--help")
+    assert (helped.status, helped.err) == (OK, "")
+    assert helped.out.startswith("usage: rodlift mcp [-h]\n")
+    for said in (
+        "over the Model Context Protocol:\nthe command rodlift-mcp.",
+        'pip install "rodlift[mcp]"',
+        "https://rodlift.andrefellipelabs.com/latest/mcp/",
+        "and 3 where the server cannot serve",
+    ):
+        assert said in helped.out, said
+    assert helped.out.endswith("\nexample:\n  rodlift mcp\n")
+    assert max(len(line) for line in helped.out.splitlines()) <= 79
+    assert "mcp" not in reference()
+    refused = run("mcp", "--json")
+    assert (refused.status, refused.out) == (REFUSED, "")
+    assert refused.err.splitlines()[-1] == "rodlift: error: unrecognized arguments: --json"
 
 
 @pytest.mark.usefixtures("well")
@@ -1651,6 +1675,7 @@ WORDS = [
     "--counterbalance-phase", "--air-area-factor", "--air-top-pressure", "--strokes-per-minute",
     "--damping-factor", "--service-factor", "5 mPa.s", "4.6 MPa", "8 spm", "50 kN.m", "0.9",
     "C-228D-213-86", "PUMPED", "CARD",
+    "mcp",
 ]  # fmt: skip
 
 
@@ -1681,10 +1706,15 @@ def quietly(stdin: str) -> Iterator[tuple[io.StringIO, io.StringIO]]:
     words=st.lists(st.sampled_from(WORDS) | st.text(max_size=12), max_size=9),
     stdin=st.sampled_from([AS_JSON, "", "{", "[]"]) | st.text(max_size=30),
 )
+@example(words=["mcp"], stdin="")  # the server, which a draw rarely starts
 def test_anything_on_the_command_line_is_computed_or_refused(
     words: list[str], stdin: str, folder: Path
 ) -> None:
-    """A status of the four but the failure, never an exception, and lines of bounded length."""
+    """A status of the four but the failure, never an exception, and lines of bounded length.
+
+    But for ``rodlift mcp``, which computes nothing: it starts the server, which refuses
+    the streams of text alone of this test with the status of the failure.
+    """
     files = {
         "WELL": str(folder / "well.toml"),
         "CSV": str(folder / "written.csv"),
@@ -1694,6 +1724,11 @@ def test_anything_on_the_command_line_is_computed_or_refused(
     arguments = [files.get(word, word) for word in words]
     with quietly(stdin) as (out, err):
         status = main(arguments)
+    if status == FAILED and err.getvalue().startswith("rodlift mcp: error: "):
+        assert "mcp" in arguments
+        assert out.getvalue() == ""
+        assert err.getvalue().count("\n") == 1
+        return
     assert status in (OK, NOT_OK, REFUSED), (arguments, err.getvalue())
     if status == REFUSED:
         assert out.getvalue() == ""

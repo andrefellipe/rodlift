@@ -793,3 +793,12 @@ Every command follows the same rules, so that a program can rely on them:
   are part of the public API, and change as it does
   ([Stability of the API](scope.md#stability-of-the-api)). The words of a table and of
   `--help` are for a person, and may change in any release: a program reads the JSON.
+
+## The server for AI assistants
+
+`rodlift mcp` is no calculation: it starts the [server for AI assistants](mcp.md), the
+command `rodlift-mcp`, which speaks the Model Context Protocol on its standard input and
+output. An assistant that has no shell is given the command, and calls the calculations
+of rodlift as tools, which answer with the JSON of the commands of this page. The server
+needs the SDK of the protocol, which `pip install "rodlift[mcp]"` installs; without it,
+`rodlift mcp` says so and exits with the status 3.

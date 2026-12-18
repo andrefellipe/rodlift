@@ -1,8 +1,8 @@
 # Server for AI assistants
 
-`pip install "rodlift[mcp]"` installs the command `rodlift-mcp`: a server of the
-[Model Context Protocol](https://modelcontextprotocol.io) that gives calculations of
-rodlift to an AI assistant as tools. Its guide is
+`pip install "rodlift[mcp]"`, or `pip install rodlift-mcp`, installs the command
+`rodlift-mcp`: a server of the [Model Context Protocol](https://modelcontextprotocol.io)
+that gives calculations of rodlift to an AI assistant as tools. Its guide is
 [rodlift from an AI assistant](../mcp.md), which says how an assistant starts the server,
 the rules that every tool follows, the form of an answer and what the server does not do.
 

@@ -1,0 +1,95 @@
+{
+  "manifest_version": "0.4",
+  "name": "rodlift",
+  "display_name": "rodlift",
+  "version": "1.0.0",
+  "description": "Calculations of rodlift, a Python library of published methods of production engineering: black-oil fluid properties, multiphase flow in wells, inflow and sucker-rod pumping.",
+  "author": {
+    "name": "Andre Fellipe",
+    "url": "https://github.com/andrefellipe"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/andrefellipe/rodlift"
+  },
+  "homepage": "https://rodlift.andrefellipelabs.com",
+  "documentation": "https://rodlift.andrefellipelabs.com/latest/mcp/",
+  "support": "https://github.com/andrefellipe/rodlift/issues",
+  "license": "Apache-2.0",
+  "keywords": [
+    "petroleum engineering",
+    "artificial lift",
+    "sucker rod pump",
+    "multiphase flow",
+    "PVT"
+  ],
+  "server": {
+    "type": "uv",
+    "entry_point": "src/server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "src/server.py"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "fluid_properties",
+      "description": "Black-oil fluid properties at one pressure and temperature"
+    },
+    {
+      "name": "pressure_traverse",
+      "description": "Pressure at the other end of a well or of a flowline"
+    },
+    {
+      "name": "temperature_profile",
+      "description": "Temperature of the fluid along a well or a flowline"
+    },
+    {
+      "name": "inflow",
+      "description": "Inflow performance of a well: its rate at a flowing pressure"
+    },
+    {
+      "name": "operating_point",
+      "description": "Rate and bottomhole pressure of a flowing well"
+    },
+    {
+      "name": "rod_pump_operating_point",
+      "description": "Rate and pump intake pressure of a rod-pumped well"
+    },
+    {
+      "name": "rod_pump_simulate",
+      "description": "A rod pump at a known intake pressure: loads, strokes and rate"
+    },
+    {
+      "name": "rod_pump_design_checks",
+      "description": "Rods, gearbox torque and unit ratings of a rod-pump design"
+    },
+    {
+      "name": "rod_pump_diagnose",
+      "description": "Pump card from a measured surface card"
+    },
+    {
+      "name": "pumping_unit_kinematics",
+      "description": "Stroke, position, velocity and torque factor of a pumping unit"
+    },
+    {
+      "name": "methods",
+      "description": "The methods of rodlift and their sources"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "python": ">=3.11"
+    }
+  }
+}

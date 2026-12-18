@@ -794,3 +794,12 @@ Todo comando segue as mesmas regras, de modo que um programa pode contar com ela
   fazem parte da API pública, e mudam como ela muda
   ([Estabilidade da API](scope.md#estabilidade-da-api)). As palavras de uma tabela e do
   `--help` são para uma pessoa, e podem mudar em qualquer versão: um programa lê o JSON.
+
+## O servidor para assistentes de IA
+
+`rodlift mcp` não é um cálculo: ele inicia o [servidor para assistentes de IA](mcp.md),
+o comando `rodlift-mcp`, que fala o Model Context Protocol pela sua entrada e pela sua
+saída padrão. Um assistente que não tem shell recebe o comando e chama os cálculos do
+rodlift como ferramentas, que respondem com o JSON dos comandos desta página. O servidor
+precisa do SDK do protocolo, que `pip install "rodlift[mcp]"` instala; sem ele,
+`rodlift mcp` diz isso e termina com o código de saída 3.

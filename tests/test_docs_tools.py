@@ -354,12 +354,43 @@ def test_the_guide_lists_the_tools_of_the_server_and_its_bounds(guide: Path) -> 
 
 @pytest.mark.parametrize("guide", GUIDES, ids=lambda path: path.name)
 def test_the_guide_gives_an_assistant_the_command_that_the_package_installs(guide: Path) -> None:
+    """The command of the distribution ``rodlift-mcp``, which the extra ``mcp`` installs, by
+    each of the ways of the guide: installed, from uv, from the program, in the bundle."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert project["scripts"]["rodlift-mcp"] == "rodlift.mcp:main"
-    assert "mcp" in project["optional-dependencies"]
+    server = ROOT / "packages" / "rodlift-mcp" / "pyproject.toml"
+    distribution = tomllib.loads(server.read_text(encoding="utf-8"))["project"]
+    assert distribution["scripts"]["rodlift-mcp"] == "rodlift.mcp:main"
+    version = distribution["version"]
+    assert project["optional-dependencies"]["mcp"] == [f"rodlift-mcp=={version}"]
     configuration = json.loads(_files(guide)["claude_desktop_config.json"].source)
     assert configuration == {"mcpServers": {"rodlift": {"command": "rodlift-mcp"}}}
     text = guide.read_text(encoding="utf-8")
     assert '\npip install "rodlift[mcp]"\nrodlift-mcp --version\n' in text
     assert "\nclaude mcp add rodlift -- rodlift-mcp\n" in text
-    assert "`--from`, `rodlift[mcp]`" in text
+    words = " ".join(text.split())
+    english = guide.name == "mcp.md"
+    for said in (
+        "`pip install rodlift-mcp`",
+        f"`uvx`, {'with the argument' if english else 'com o argumento'} `rodlift-mcp`.",
+        "**`rodlift mcp`**",
+        "`rodlift-X.Y.Z.mcpb`",
+        "*Settings > Extensions > Advanced settings > Install Extension…*",
+    ):
+        assert said in words, said
+    assert "--from" not in words  # the form of the extra alone, before rodlift-mcp
+
+
+def test_the_guides_say_when_the_command_of_an_assistant_was_tried() -> None:
+    """The day and the version of the assistant with which a command of the guide was
+    tried, the same in both languages: a release updates them (CONTRIBUTING.md)."""
+    said = [
+        re.findall(
+            r"(?:tried on|testado em) (\d{1,2}) (?:de )?\w+ (?:de )?(20\d\d) "
+            r"(?:with|com o) (Claude \w+ \d+\.\d+\.\d+)",
+            " ".join(guide.read_text(encoding="utf-8").split()),
+        )
+        for guide in GUIDES
+    ]
+    english, portuguese = said
+    assert english
+    assert english == portuguese

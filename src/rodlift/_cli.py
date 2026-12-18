@@ -32,6 +32,11 @@ Every command follows the same rules:
   :data:`FAILED`: the program failed for a reason that is not the input: the result
   could not be written, or rodlift has a defect.
 - **No traceback** unless ``--traceback`` asks for it.
+
+``rodlift mcp`` is no calculation: it starts the server for AI assistants of
+:mod:`rodlift.mcp`, the command ``rodlift-mcp``, which speaks on the standard input and
+output and follows the rules of its own guide. Where the SDK of the Model Context
+Protocol is not installed, it says how to install it.
 """
 
 from __future__ import annotations
@@ -132,6 +137,8 @@ EXIT_STATUSES: Final[Mapping[int, str]] = MappingProxyType(
 
 GUIDE: Final = "https://rodlift.andrefellipelabs.com/latest/cli/"
 """The page of the documentation that the help of the program names."""
+_SERVER_GUIDE: Final = "https://rodlift.andrefellipelabs.com/latest/mcp/"
+"""The guide of the server for AI assistants, which the help of ``rodlift mcp`` names."""
 _ISSUES: Final = "https://github.com/andrefellipe/rodlift/issues"
 _STDIN: Final = "-"
 _FIGURES: Final = 6
@@ -1685,6 +1692,29 @@ def _of_a_case(program: _Parser, commands: Any) -> None:
     _for_every_command(schema)
 
 
+def _of_the_server(commands: Any) -> None:
+    """The command that starts the server for AI assistants, which computes nothing itself."""
+    server = commands.add_parser(
+        "mcp", help="the server for AI assistants, on the standard input and output",
+        description=(
+            "The server of rodlift for AI assistants, over the Model Context Protocol:\n"
+            "the command rodlift-mcp. It speaks the protocol on its standard input and\n"
+            "output, and an assistant starts it. It needs the SDK of the protocol:\n"
+            'pip install "rodlift[mcp]".\n'
+            f"{_SERVER_GUIDE}"
+        ),
+        epilog=(
+            "The exit status is 0 when the assistant has closed the input, 2 for a\n"
+            "command line that is refused, and 3 where the server cannot serve: the SDK\n"
+            "is not installed, or the standard input or output is missing, is not a\n"
+            "stream of bytes, or fails.\n"
+            "example:\n"
+            "  rodlift mcp"
+        ),
+    )  # fmt: skip
+    server.set_defaults(command="mcp")
+
+
 def parser() -> _Parser:
     """The parser of the program. Its ``commands`` are those that compute, by their names."""
     program = _Parser(
@@ -1710,6 +1740,7 @@ def parser() -> _Parser:
     _of_the_rod_pump(program, commands)
     _of_the_library(program, commands)
     _of_a_case(program, commands)
+    _of_the_server(commands)
     return program
 
 
@@ -1878,6 +1909,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             reason = _line(f"the output could not be written: {_why(kept_out)}")
             _write(sys.stderr, f"rodlift: error: {reason}")
         return FAILED
+    if arguments.command == "mcp":
+        from rodlift.mcp import _start  # noqa: PLC0415 - the server, where it is asked for
+
+        return _start("rodlift mcp")
     try:
         written = _answered(arguments)
         lines, said = _lines(arguments, written)
