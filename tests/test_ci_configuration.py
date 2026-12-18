@@ -1,11 +1,11 @@
 """The checks of the repository say the same thing in every file that sets them up.
 
 A job of the CI counts only when the required check waits for it, the workflows install
-one version of uv, a step that runs the tests runs them with what its job says, the
-Inspector reads the command that the package installs, and the hooks of pre-commit run
-the ruff that the lock file names: the ``lint`` job and the hooks check the same files,
-and two versions of ruff can ask for two forms of the same line. These tests fail when
-one of the files is left behind.
+one version of uv, a ``uv run`` runs with what its job says, the Inspector reads the
+command that the package installs, and the hooks of pre-commit run the ruff that the lock
+file names: the ``lint`` job and the hooks check the same files, and two versions of ruff
+can ask for two forms of the same line. These tests fail when one of the files is left
+behind.
 """
 
 from __future__ import annotations
@@ -46,35 +46,110 @@ def test_every_workflow_installs_the_uv_that_its_action_knows() -> None:
         assert '\n          version: "latest-known"' in step, step
 
 
-def test_a_step_that_runs_the_tests_runs_them_with_what_its_job_installs() -> None:
+def test_a_uv_run_of_a_workflow_runs_with_what_its_job_installs() -> None:
     """``uv run`` installs the default groups before it runs, whatever was installed before.
 
-    So a step of ``ci.yml`` that runs pytest does one of three things. It names its
-    groups, as the steps of ``test-macos`` do. It passes ``--no-sync`` after a ``uv sync``
-    of its job. Or it is the plain command of the guide, in a job whose ``uv sync`` is
-    plain as well: both install the default groups. The jobs ``test`` did none of these:
-    their first step installed the group of the tests alone, their second every
-    development tool, and the file did not say that the tests ran with them.
+    So a ``uv run`` of a workflow does one of four things. It names its groups, as the
+    steps of ``test-macos`` do. It passes ``--no-sync`` after a ``uv sync`` of its job. It
+    is the plain command of the guide, in a job whose ``uv sync`` is plain as well: both
+    install the default groups. Or it runs outside the project (``--no-project``). Six
+    jobs did none of these: their first step installed one or two groups, their second
+    every development tool, and no file said that they ran with them.
     """
-    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     found = 0
-    for job in re.split(r"\n  (?=[\w-]+:\n)", ci.partition("\njobs:\n")[2]):
-        # The commands of the job, without the comments.
-        lines = [
-            line.partition("  #")[0].strip()
-            for line in job.splitlines()
-            if not line.lstrip().startswith("#")
-        ]
-        for number, line in enumerate(lines):
-            if not re.search(r"\buv run\b.*\bpytest\b", line):
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")[2]
+        for job in re.split(r"\n  (?=[\w-]+:\n)", jobs):
+            # The commands of the job, without the comments.
+            lines = [
+                line.partition("  #")[0].strip()
+                for line in job.splitlines()
+                if not line.lstrip().startswith("#")
+            ]
+            for number, line in enumerate(lines):
+                if not re.search(r"\buv run\b", line) or "--no-project" in line:
+                    continue
+                found += 1
+                where = f"{workflow.name}: {line}"
+                installed = [before for before in lines[:number] if "uv sync" in before]
+                if "--no-sync" in line:
+                    assert installed, where
+                elif "--no-default-groups" not in line and "--only-group" not in line:
+                    assert installed == ["- run: uv sync --locked"], where
+    assert found >= 25  # 30 today: the reading above still finds them
+
+
+def runs_the_whole_suite(line: str) -> bool:
+    """Whether a line of a workflow runs pytest on every test, and not on a part of them."""
+    command = re.search(r"\bpytest\b\"?(?: (.*))?$", line)
+    if command is None:
+        return False
+    named = [word for word in (command[1] or "").split() if not word.startswith("-")]
+    return set(named) <= {"tests", "rodlift"}  # the folder, and the doctests of the package
+
+
+def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
+    """A limit stops a job that hangs, and not one that met a slow runner.
+
+    The same job has taken almost twice as long on one runner as on another. With 15
+    minutes, ``lowest-deps`` was cancelled as pytest wrote that its tests had passed, and
+    with 45 ``test-macos``, which runs the suite five times, ended four seconds before
+    its limit. So a job of any workflow that runs the whole suite has 45 minutes, and 90
+    where it runs it on Windows, the slowest of the runners, or more than once. With
+    fifty times the examples it has 240. A job that is added later is held to the same
+    rule.
+    """
+    limits = {}
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        text = workflow.read_text(encoding="utf-8")
+        for job in re.split(r"\n  (?=[\w-]+:\n)", text.partition("\njobs:\n")[2]):
+            lines = [
+                line.partition("  #")[0].strip()
+                for line in job.splitlines()
+                if not line.lstrip().startswith("#")
+            ]
+            runs = sum(runs_the_whole_suite(line) for line in lines)
+            if not runs:
                 continue
-            found += 1
-            installed = [before for before in lines[:number] if "uv sync" in before]
-            if "--no-sync" in line:
-                assert installed, line
-            elif "--no-default-groups" not in line and "--only-group" not in line:
-                assert installed == ["- run: uv sync --locked"], line
-    assert found >= 8  # test, the five of test-macos, lowest-deps and crosscheck
+            name = f"{workflow.name}, {job.partition(':')[0].strip()}"
+            (limit,) = re.findall(r"^    timeout-minutes: (\d+)\b", job, re.MULTILINE)
+            if "HYPOTHESIS_EXAMPLES_FACTOR" in job:
+                needed = 240
+            elif runs > 1 or "windows" in job:
+                needed = 90
+            else:
+                needed = 45
+            assert int(limit) >= needed, f"{name}: {limit} minutes, and the rule asks for {needed}"
+            limits[name] = int(limit)
+    assert set(limits) == {
+        "ci.yml, test",
+        "ci.yml, test-macos",
+        "ci.yml, lowest-deps",
+        "ci.yml, build",
+        "release.yml, build",
+        "weekly.yml, numpy-prerelease",
+        "weekly.yml, more-examples",
+    }, "a job that runs the whole suite was added or removed: name it here"
+
+
+@pytest.mark.parametrize(
+    ("line", "whole"),
+    [
+        ("- run: uv run pytest", True),
+        ("- run: uv run pytest --cov --cov-report=xml", True),
+        ("run: uv run --locked --python 3.15 --no-default-groups --group test pytest", True),
+        ('"$RUNNER_TEMP/venv/bin/pytest" tests --pyargs rodlift', True),
+        ("- run: uv run --no-sync pytest tests/crosscheck", False),
+        ("- run: uv run --no-sync pytest crosscheck_gpl", False),
+        ("- run: uv run pytest tests/test_inflow.py -k vogel", False),
+        ("- run: uv run mypy", False),
+        ("- run: uv sync --locked --no-default-groups --group test", False),
+    ],
+)
+def test_a_line_that_runs_a_part_of_the_tests_is_told_from_one_that_runs_them_all(
+    line: str, whole: bool
+) -> None:
+    assert runs_the_whole_suite(line) is whole
 
 
 def test_the_tests_that_skip_themselves_run_in_the_jobs_of_linux_and_windows() -> None:

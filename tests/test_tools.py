@@ -1341,8 +1341,8 @@ def answer_or_refusal(name: str, arguments: object) -> dict[str, Any] | InvalidI
 
     At a state far from any well, as a temperature of 3 K, the correlations of the fluid
     let warnings of NumPy through before the library refuses the state or answers it.
-    That is a defect of the library with an issue of its own, and these tests are about
-    the form of the arguments: here, and here alone, NumPy may warn.
+    That is a defect of the library, #417, and these tests are about the form of the
+    arguments: here, and here alone, NumPy may warn.
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
