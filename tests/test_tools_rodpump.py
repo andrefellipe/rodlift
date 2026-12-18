@@ -1730,7 +1730,7 @@ PUMPS: Final[dict[str, dict[str, Any]]] = {
 def reached(name: str, arguments: dict[str, Any], status: str) -> dict[str, Any]:
     """The answer of ``name``, which has the status ``status`` with its meaning."""
     # Where the fluid model has no value NumPy warns before the library says so, which
-    # is an issue of its own (the fluid at a state far from any well).
+    # is #417 (the fluid at a state far from any well).
     with np.errstate(invalid="ignore"):
         written = answered(name, arguments)
     assert written["status"] == status

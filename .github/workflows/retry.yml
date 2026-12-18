@@ -1,7 +1,8 @@
 # Re-runs CI jobs that failed because GitHub could not provide a runner (most often a
 # macOS runner: "The job was not acquired by Runner"), never jobs whose tests or checks
 # failed. A job counts as a runner failure when it failed or was cancelled without any
-# of its steps failing. Up to two automatic retries per run.
+# of its steps failing, and not at its time limit: such a job had a runner, and may have
+# hung. Up to two automatic retries per run.
 name: Retry runner failures
 
 on:
@@ -20,6 +21,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write  # to re-run jobs; no checkout, no code from the run is executed
+      checks: read  # to read whether a job was cancelled at its time limit
     steps:
       - name: Re-run jobs that never got a runner
         env:
@@ -42,7 +44,7 @@ jobs:
           jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
             --jq '.jobs[] | select(.name != "all-green")
                   | select(.conclusion == "failure" or .conclusion == "cancelled")
-                  | {name, real: ([.steps[]? | select(.conclusion == "failure")] | length > 0)}')
+                  | {id, name, real: ([.steps[]? | select(.conclusion == "failure")] | length > 0)}')
           if [ -z "$jobs" ]; then
             echo "No failed jobs besides all-green; nothing to do."
             exit 0
@@ -52,5 +54,15 @@ jobs:
             echo "Some job failed in its own steps: a real failure, not retried."
             exit 0
           fi
+          # A job cancelled at its time limit has no step that failed, but it had a runner:
+          # GitHub says so in an annotation of the job, and such a job is not retried.
+          for id in $(echo "$jobs" | jq -r '.id'); do
+            limit=$(gh api --paginate "repos/$REPO/check-runs/$id/annotations" \
+              --jq '.[].message | select(startswith("The job has exceeded the maximum execution time"))')
+            if [ -n "$limit" ]; then
+              echo "A job reached its time limit ($limit): not retried."
+              exit 0
+            fi
+          done
           echo "Only runner failures: re-running the failed jobs (attempt $ATTEMPT)."
           gh run rerun "$RUN_ID" --repo "$REPO" --failed
