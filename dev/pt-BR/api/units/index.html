@@ -2705,6 +2705,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.units.UNITS_BY_KIND" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UNITS_BY_KIND
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.units.psi_to_pa" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3094,6 +3105,39 @@
     <span class="md-ellipsis">
       
         sg_to_api
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.units.to_si" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_si
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.units.from_si" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        from_si
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.units.parse_quantity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_quantity
       
     </span>
   </a>
@@ -3554,6 +3598,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rodlift.units.UNITS_BY_KIND" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UNITS_BY_KIND
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rodlift.units.psi_to_pa" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3949,6 +4004,39 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#rodlift.units.to_si" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        to_si
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.units.from_si" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        from_si
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rodlift.units.parse_quantity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_quantity
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4015,6 +4103,15 @@ specific gravity relative to air, water specific gravity relative to pure water.
 <p>The factors themselves are constants of the module (<code>PSI</code>, <code>INCH</code>, <code>LBF</code>,
 <code>BBL_PER_DAY</code> and the others listed below). Each is the value of one unit in SI:
 multiply by it to go to SI and divide by it to come back.</p>
+<p>A value that comes with the name of its unit, from a file or from a table, is converted
+by <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a> and <a class="autorefs autorefs-internal" title="from_si" href="#rodlift.units.from_si"><code>from_si</code></a>, and a text such as <code>"150 psi"</code> by
+<a class="autorefs autorefs-internal" title="parse_quantity" href="#rodlift.units.parse_quantity"><code>parse_quantity</code></a>. The names are a closed list, <a class="autorefs autorefs-internal" title="UNITS_BY_KIND
+
+
+  
+      module-attribute
+  " href="#rodlift.units.UNITS_BY_KIND"><code>UNITS_BY_KIND</code></a>, in which
+every unit belongs to a kind of quantity (a pressure, a length, a liquid rate).</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
@@ -4027,6 +4124,14 @@ multiply by it to go to SI and divide by it to come back.</p>
 <span class="go">23.85</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="mf">40_000.0</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">LBF</span><span class="p">)</span>  <span class="c1"># 40 kN in lbf</span>
 <span class="go">8992</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">to_si</span><span class="p">(</span><span class="mf">2.441</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"length"</span><span class="p">),</span> <span class="mi">6</span><span class="p">)</span>
+<span class="go">0.062001</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">units</span><span class="o">.</span><span class="n">from_si</span><span class="p">(</span><span class="mf">288.15</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"temperature"</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">15.0</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">units</span><span class="o">.</span><span class="n">UNITS_BY_KIND</span><span class="p">[</span><span class="s2">"length"</span><span class="p">]</span>
+<span class="go">('m', 'mm', 'cm', 'ft', 'in')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">units</span><span class="o">.</span><span class="n">UNITS_BY_KIND</span><span class="p">[</span><span class="s2">"gas_rate"</span><span class="p">]</span>
+<span class="go">('m3/s', 'm3/d', 'scf/d', 'Mscf/d')</span>
 </code></pre></div>
 
 
@@ -4337,6 +4442,30 @@ multiply by it to go to SI and divide by it to come back.</p>
                 </div>
               </td>
             </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="to_si (rodlift.units.to_si)" href="#rodlift.units.to_si">to_si</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Convert a value in the unit named <code>unit</code> to the unit that rodlift works in.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="from_si (rodlift.units.from_si)" href="#rodlift.units.from_si">from_si</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Convert a value from the unit that rodlift works in to the unit named <code>unit</code>.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="parse_quantity (rodlift.units.parse_quantity)" href="#rodlift.units.parse_quantity">parse_quantity</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Read a number followed by the name of its unit, such as <code>"150 psi"</code>.</p>
+                </div>
+              </td>
+            </tr>
       </tbody>
     </table>
 
@@ -4606,6 +4735,22 @@ multiply by it to go to SI and divide by it to come back.</p>
             <td>
               <div class="doc-md-description">
                 <p>Standard temperature, K (60 °F).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="UNITS_BY_KIND
+
+
+  
+      module-attribute
+   (rodlift.units.UNITS_BY_KIND)" href="#rodlift.units.UNITS_BY_KIND">UNITS_BY_KIND</a></code></td>
+            <td>
+                  <code><span title="typing.Final">Final</span>[<span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="tuple">tuple</span>[<span title="str">str</span>, ...]]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The names of the units that <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a> and <a class="autorefs autorefs-internal" title="from_si" href="#rodlift.units.from_si"><code>from_si</code></a> take, by kind of quantity.</p>
               </div>
             </td>
           </tr>
@@ -5001,6 +5146,41 @@ multiply by it to go to SI and divide by it to come back.</p>
     <div class="doc doc-contents ">
 
         <p>Standard temperature, K (60 °F).</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="rodlift.units.UNITS_BY_KIND" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">UNITS_BY_KIND</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#rodlift.units.UNITS_BY_KIND" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">UNITS_BY_KIND</span><span class="p">:</span> <span class="n">Final</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">MappingProxyType</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="n">kind</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">names</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">names</span> <span class="ow">in</span> <span class="n">_UNITS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The names of the units that <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a> and <a class="autorefs autorefs-internal" title="from_si" href="#rodlift.units.from_si"><code>from_si</code></a> take, by kind of quantity.</p>
+<p>The first unit of each kind is the one that the functions of rodlift take and return:
+<code>Pa</code> for a pressure, <code>K</code> for a temperature, <code>m3/s</code> for a rate, and <code>1/min</code>,
+strokes per minute, for a pumping speed. A pressure is absolute, but for the four names
+that end in <code>g</code> (<code>psig</code>, <code>barg</code>, <code>kPag</code>, <code>kgf/cm2g</code>), which are gauge pressures.</p>
 
     </div>
 
@@ -7938,6 +8118,493 @@ infinite or not positive.</p>
           </tr>
       </tbody>
     </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.units.to_si" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">to_si</span>
+
+
+<a href="#rodlift.units.to_si" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">to_si</span><span class="p">(</span>
+    <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">to_si</span><span class="p">(</span>
+    <span class="n">value</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">to_si</span><span class="p">(</span>
+    <span class="n">value</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Convert a value in the unit named <code>unit</code> to the unit that rodlift works in.</p>
+<p>The names are those of <a class="autorefs autorefs-internal" title="UNITS_BY_KIND
+
+
+  
+      module-attribute
+  " href="#rodlift.units.UNITS_BY_KIND"><code>UNITS_BY_KIND</code></a>, written exactly so (<code>MPa</code> is not
+<code>mPa</code>), and a few other spellings of them: <code>°C</code>, <code>°F</code> and <code>°R</code>, <code>³</code> and
+<code>²</code> for the powers, <code>·</code> for the dot of a product, <code>psia</code> for <code>psi</code>, <code>bpd</code>
+and <code>STB/d</code> for <code>bbl/d</code>, <code>spm</code> for <code>1/min</code>. A name outside the list is
+refused: there is no reading of expressions such as <code>kg/cm2</code> or <code>lb/gal</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>value</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The quantity, in the unit <code>unit</code> (scalar or array).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>unit</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the unit of <code>value</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>kind</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Kind of quantity that <code>value</code> is, one of the keys of <a class="autorefs autorefs-internal" title="UNITS_BY_KIND
+
+
+  
+      module-attribute
+  " href="#rodlift.units.UNITS_BY_KIND"><code>UNITS_BY_KIND</code></a>
+(<code>"pressure"</code>, <code>"length"</code>, <code>"liquid_rate"</code>, ...). A unit of another kind is
+refused, which is how a diameter given in <code>psi</code> is caught. When it is omitted
+the name alone decides, and a name that is converted in two ways is refused:
+<code>degC</code> and <code>degF</code> are a temperature, with an offset, and a difference of
+temperatures, without one.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The quantity in the first unit of its kind: Pa (absolute), K, m, m³/s, m³/m³,
+Pa·s, kg/m³, N, N·m, W, rad, a fraction of 1, 1/Pa, N/m, m/s, Pa/m, m³/s/Pa,
+and strokes per minute for a pumping speed.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>unit</code> is not a name of the list, is not a unit of <code>kind</code>, or is
+converted in two ways and no <code>kind</code> is given; if <code>kind</code> is not a kind; if
+<code>value</code> is not a number or an array of numbers.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A gauge pressure (<code>psig</code>, <code>barg</code>, <code>kPag</code>, <code>kgf/cm2g</code>) is taken above one
+standard atmosphere, <a class="autorefs autorefs-internal" title="P_STANDARD
+
+
+  
+      module-attribute
+  " href="#rodlift.units.P_STANDARD"><code>P_STANDARD</code></a>, and not above the pressure of the air where
+the gauge was read. <code>atm</code> is the standard atmosphere, 101 325 Pa; <code>kgf</code> is the
+weight of one kilogram at standard gravity, 9.806 65 N; <code>hp</code> is the mechanical
+horsepower, 550 ft·lbf/s, and <code>cv</code> the metric one, 75 kgf·m/s. <code>Mscf/d</code> is a
+thousand standard cubic feet per day. The factors are those of <a href="#ref-rodlift.units.to_si-NISTSP811">[NISTSP811]</a>.</p>
+</details>
+
+<details class="references" open>
+  <summary>References</summary>
+  <ul>
+<li><a id="ref-rodlift.units.to_si-NISTSP811"></a><strong>[NISTSP811]</strong> Thompson, A. and Taylor, B.N. (2008). <em>Guide for the Use of the
+   International System of Units (SI)</em>, NIST Special Publication 811, 2008 edition,
+   Appendix B.8, "Factors for units listed alphabetically".</li>
+</ul>
+</details>
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_si</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">to_si</span><span class="p">(</span><span class="mf">150.0</span><span class="p">,</span> <span class="s2">"psig"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"pressure"</span><span class="p">))</span>
+<span class="go">1135539</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">to_si</span><span class="p">([</span><span class="mf">1500.0</span><span class="p">,</span> <span class="mf">2000.0</span><span class="p">],</span> <span class="s2">"bbl/d"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="go">[0.00276, 0.00368]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">to_si</span><span class="p">(</span><span class="mf">35.0</span><span class="p">,</span> <span class="s2">"%"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"fraction"</span><span class="p">)</span>
+<span class="go">0.35</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.units.from_si" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">from_si</span>
+
+
+<a href="#rodlift.units.from_si" class="headerlink" title="Permanent link">&para;</a></h3>
+          <div class="doc-overloads">
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_si</span><span class="p">(</span>
+    <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_si</span><span class="p">(</span>
+    <span class="n">value</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatArray</span>
+</code></pre></div>          </div>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">from_si</span><span class="p">(</span>
+    <span class="n">value</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FloatOrArray</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Convert a value from the unit that rodlift works in to the unit named <code>unit</code>.</p>
+<p>The inverse of <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a>, with the same names and the same rules.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>value</code>
+            </td>
+            <td>
+                  <code><span title="rodlift._typing.ArrayLike">ArrayLike</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The quantity, in the first unit of its kind in <a class="autorefs autorefs-internal" title="UNITS_BY_KIND
+
+
+  
+      module-attribute
+  " href="#rodlift.units.UNITS_BY_KIND"><code>UNITS_BY_KIND</code></a>: Pa
+(absolute), K, m, m³/s, ... (scalar or array).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>unit</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Name of the unit wanted.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>kind</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Kind of quantity that <code>value</code> is, as in <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span> or ndarray</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The quantity in the unit <code>unit</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">from_si</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">from_si</span><span class="p">(</span><span class="mf">101_325.0</span><span class="p">,</span> <span class="s2">"psig"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"pressure"</span><span class="p">),</span> <span class="mi">12</span><span class="p">)</span>
+<span class="go">0.0</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">from_si</span><span class="p">([</span><span class="mf">0.0254</span><span class="p">,</span> <span class="mf">0.3048</span><span class="p">],</span> <span class="s2">"in"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"length"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="go">[1.0, 12.0]</span>
+</code></pre></div>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rodlift.units.parse_quantity" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">parse_quantity</span>
+
+
+<a href="#rodlift.units.parse_quantity" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">parse_quantity</span><span class="p">(</span>
+    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Read a number followed by the name of its unit, such as <code>"150 psi"</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A decimal number, with a point and without separators of thousands (<code>1500</code>,
+<code>2.441</code>, <code>-3.5e-4</code>), then the name of a unit as <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a> takes it. The
+space between the two may be left out.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>kind</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Kind of quantity expected, as in <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The quantity in the first unit of its kind in <a class="autorefs autorefs-internal" title="UNITS_BY_KIND
+
+
+  
+      module-attribute
+  " href="#rodlift.units.UNITS_BY_KIND"><code>UNITS_BY_KIND</code></a>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>text</code> is not a number followed by a unit, and as <a class="autorefs autorefs-internal" title="to_si" href="#rodlift.units.to_si"><code>to_si</code></a> for the
+unit and the kind.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.units</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_quantity</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">parse_quantity</span><span class="p">(</span><span class="s2">"1500 m"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"length"</span><span class="p">)</span>
+<span class="go">1500.0</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">parse_quantity</span><span class="p">(</span><span class="s2">"60 °C"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"temperature"</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">333.15</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">parse_quantity</span><span class="p">(</span><span class="s2">"35%"</span><span class="p">)</span>
+<span class="go">0.35</span>
+</code></pre></div>
 
 
     </div>

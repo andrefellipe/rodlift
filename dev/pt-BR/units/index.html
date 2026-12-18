@@ -497,6 +497,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#um-valor-com-o-nome-da-sua-unidade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um valor com o nome da sua unidade
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nomes-dos-argumentos-e-dos-resultados" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2786,6 +2797,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#um-valor-com-o-nome-da-sua-unidade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um valor com o nome da sua unidade
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#nomes-dos-argumentos-e-dos-resultados" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2904,6 +2926,158 @@ uma unidade em SI (<code>units.PSI</code>, <code>units.INCH</code>, <code>units.
 <code>units.M3_PER_DAY</code>, <code>units.BBL_PER_DAY</code> e outras): multiplique por ela para ir ao SI e
 divida por ela para voltar, como em <code>150 * units.BBL_PER_DAY</code> e
 <code>rate / units.M3_PER_DAY</code>.</p>
+<h2 id="um-valor-com-o-nome-da-sua-unidade">Um valor com o nome da sua unidade<a class="headerlink" href="#um-valor-com-o-nome-da-sua-unidade" title="Permanent link">&para;</a></h2>
+<p>Um valor que vem de um arquivo, de uma tabela ou de um assistente de IA traz consigo o
+nome da sua unidade. <code>units.to_si</code> recebe o valor e o nome e devolve o valor na unidade
+em que o rodlift trabalha, e <code>units.from_si</code> faz o caminho de volta:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">units</span>
+
+<span class="n">units</span><span class="o">.</span><span class="n">to_si</span><span class="p">(</span><span class="mf">2.441</span><span class="p">,</span> <span class="s2">"in"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"length"</span><span class="p">)</span>                 <span class="c1"># m (cerca de 0.0620014)</span>
+<span class="n">units</span><span class="o">.</span><span class="n">to_si</span><span class="p">(</span><span class="mf">150.0</span><span class="p">,</span> <span class="s2">"psig"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"pressure"</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e6</span>       <span class="c1"># MPa, absoluta (cerca de 1.13554)</span>
+<span class="n">units</span><span class="o">.</span><span class="n">from_si</span><span class="p">(</span><span class="mf">288.15</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"temperature"</span><span class="p">)</span>       <span class="c1"># °C (cerca de 15.0)</span>
+<span class="n">units</span><span class="o">.</span><span class="n">parse_quantity</span><span class="p">(</span><span class="s2">"1500 bbl/d"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"liquid_rate"</span><span class="p">)</span>  <span class="c1"># m³/s (cerca de 0.002760196)</span>
+</code></pre></div>
+<p>Os nomes formam uma lista fechada, <code>units.UNITS_BY_KIND</code>, em que cada unidade pertence a
+um tipo de grandeza. A primeira unidade de cada tipo é a das funções públicas.</p>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Unidade do rodlift</th>
+<th>Outras unidades</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pressure</code></td>
+<td><code>Pa</code></td>
+<td><code>kPa</code>, <code>MPa</code>, <code>bar</code>, <code>psi</code>, <code>atm</code>, <code>kgf/cm2</code>; manométricas: <code>psig</code>, <code>barg</code>, <code>kPag</code>, <code>kgf/cm2g</code></td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td><code>K</code></td>
+<td><code>degC</code>, <code>degF</code>, <code>degR</code></td>
+</tr>
+<tr>
+<td><code>temperature_difference</code></td>
+<td><code>K</code></td>
+<td><code>degC</code>, <code>degF</code>, <code>degR</code></td>
+</tr>
+<tr>
+<td><code>length</code></td>
+<td><code>m</code></td>
+<td><code>mm</code>, <code>cm</code>, <code>ft</code>, <code>in</code></td>
+</tr>
+<tr>
+<td><code>liquid_rate</code></td>
+<td><code>m3/s</code></td>
+<td><code>m3/d</code>, <code>bbl/d</code></td>
+</tr>
+<tr>
+<td><code>gas_rate</code></td>
+<td><code>m3/s</code></td>
+<td><code>m3/d</code>, <code>scf/d</code>, <code>Mscf/d</code></td>
+</tr>
+<tr>
+<td><code>gas_oil_ratio</code></td>
+<td><code>m3/m3</code></td>
+<td><code>scf/STB</code></td>
+</tr>
+<tr>
+<td><code>viscosity</code></td>
+<td><code>Pa.s</code></td>
+<td><code>mPa.s</code>, <code>cP</code></td>
+</tr>
+<tr>
+<td><code>density</code></td>
+<td><code>kg/m3</code></td>
+<td><code>g/cm3</code>, <code>lbm/ft3</code></td>
+</tr>
+<tr>
+<td><code>force</code></td>
+<td><code>N</code></td>
+<td><code>kN</code>, <code>lbf</code>, <code>kgf</code></td>
+</tr>
+<tr>
+<td><code>torque</code></td>
+<td><code>N.m</code></td>
+<td><code>kN.m</code>, <code>in.lbf</code></td>
+</tr>
+<tr>
+<td><code>stress</code></td>
+<td><code>Pa</code></td>
+<td><code>MPa</code>, <code>psi</code></td>
+</tr>
+<tr>
+<td><code>pumping_speed</code></td>
+<td><code>1/min</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>power</code></td>
+<td><code>W</code></td>
+<td><code>kW</code>, <code>hp</code>, <code>cv</code></td>
+</tr>
+<tr>
+<td><code>angle</code></td>
+<td><code>rad</code></td>
+<td><code>deg</code></td>
+</tr>
+<tr>
+<td><code>fraction</code></td>
+<td><code>1</code></td>
+<td><code>%</code></td>
+</tr>
+<tr>
+<td><code>compressibility</code></td>
+<td><code>1/Pa</code></td>
+<td><code>1/psi</code></td>
+</tr>
+<tr>
+<td><code>surface_tension</code></td>
+<td><code>N/m</code></td>
+<td><code>mN/m</code>, <code>dyn/cm</code></td>
+</tr>
+<tr>
+<td><code>velocity</code></td>
+<td><code>m/s</code></td>
+<td><code>ft/s</code></td>
+</tr>
+<tr>
+<td><code>pressure_gradient</code></td>
+<td><code>Pa/m</code></td>
+<td><code>kPa/m</code>, <code>psi/ft</code></td>
+</tr>
+<tr>
+<td><code>productivity_index</code></td>
+<td><code>m3/s/Pa</code></td>
+<td><code>m3/d/kPa</code>, <code>bbl/d/psi</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>O tipo é uma verificação.</strong> Com <code>kind="length"</code>, um diâmetro dado em <code>psi</code> é
+  recusado antes de qualquer cálculo, e a mensagem lista as unidades de comprimento. Sem
+  o tipo, só o nome decide.</li>
+<li><strong>Uma temperatura e uma diferença de temperaturas são dois tipos.</strong> 20 °C são
+  293,15 K como temperatura e 20 K como diferença; por isso <code>degC</code> e <code>degF</code> são
+  recusados quando o tipo não é dado.</li>
+<li><strong>Uma pressão manométrica é uma unidade própria.</strong> <code>psi</code> é absoluta, como em
+  <code>units.psi_to_pa</code>. <code>psig</code>, <code>barg</code>, <code>kPag</code> e <code>kgf/cm2g</code> somam uma atmosfera padrão
+  (101 325 Pa), e não a pressão do ar no local em que o manômetro foi lido.</li>
+<li><strong>Um nome é escrito exatamente como na tabela</strong>: <code>MPa</code> não é <code>mPa</code>. Algumas outras
+  grafias também são lidas: <code>°C</code>, <code>°F</code> e <code>°R</code>; <code>³</code> e <code>²</code> nas potências e <code>·</code> no ponto
+  (<code>m³/d</code>, <code>kgf/cm²</code>, <code>N·m</code>); <code>psia</code> para <code>psi</code>; <code>bpd</code> e <code>STB/d</code> para <code>bbl/d</code>; <code>spm</code>
+  para <code>1/min</code>. Qualquer outro nome é recusado: expressões não são lidas, de modo que
+  <code>kg/cm2</code> e <code>lb/gal</code> não são unidades aqui.</li>
+<li><strong>As definições</strong>, da Publicação Especial 811 do NIST: <code>atm</code> é a atmosfera padrão,
+  101 325 Pa; <code>kgf</code> são 9,806 65 N; <code>hp</code> é o <em>horsepower</em> mecânico,
+  550 ft·lbf/s (745,70 W), e <code>cv</code> o cavalo-vapor, 75 kgf·m/s (735,50 W). <code>Mscf/d</code> são mil
+  pés cúbicos padrão por dia. Uma velocidade de bombeio fica em ciclos por minuto, a
+  unidade que as funções do bombeio mecânico recebem.</li>
+</ul>
+<p><code>units.parse_quantity</code> lê um número e a sua unidade de um só texto, <code>"150 psi"</code> ou
+<code>"35%"</code>: um número decimal com ponto e sem separadores de milhar, e depois o nome.</p>
 <h2 id="nomes-dos-argumentos-e-dos-resultados">Nomes dos argumentos e dos resultados<a class="headerlink" href="#nomes-dos-argumentos-e-dos-resultados" title="Permanent link">&para;</a></h2>
 <p>Os nomes dos argumentos são escritos por extenso, em inglês (<code>intake_pressure</code>,
 <code>surface_temperature</code>, <code>tolerance</code>, <code>max_iterations</code>), com o qualificador na frente:
