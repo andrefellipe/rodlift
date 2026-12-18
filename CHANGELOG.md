@@ -46,7 +46,9 @@ All notable changes to this project are documented here. The format follows
   job that runs the whole suite now has 45 minutes, and 90 where it runs it on Windows or
   more than once; the weekly run with fifty times the examples has 240. A test holds the
   rule for a job that is added later, and *Contributing* says what a job that was
-  cancelled at its limit means.
+  cancelled at its limit means. The workflow *Retry runner failures* leaves such a job
+  alone, and the run with it: it had a runner, and may have hung. It had run one again,
+  with a job of macOS that had had no runner.
 - **Five more jobs run with what their steps install** (#410). The library is not
   changed. As the test jobs before #406, they installed one or two dependency groups,
   and then every development tool at their first `uv run`. `lint` in `ci.yml`, `docs`

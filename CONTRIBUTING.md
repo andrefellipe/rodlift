@@ -525,8 +525,9 @@ In every workflow, a job that runs the whole suite has a time limit of 45 minute
 weekly run with fifty times the examples has 240. `tests/test_ci_configuration.py` holds
 it. The limit is there to stop a job that hangs, and it has room for a slow runner, on
 which the same job has taken almost twice as long as on a fast one. A job that reaches
-its limit is cancelled, and its run ends as cancelled, which the *Retry runner failures*
-workflow leaves alone: read the log of the job before you run it again.
+its limit is cancelled, and the *Retry runner failures* workflow leaves it alone, and the
+run with it, as it does a job whose own steps failed: read the log of the job before you
+run it again.
 
 Three more workflows do not decide a merge:
 
