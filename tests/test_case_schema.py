@@ -3,7 +3,8 @@
 :func:`rodlift.case.schema` is generated from the classes, and so is the reader. These
 tests hold the two to each other, with the check of ``tests/schema_check.py``:
 
-- the schema is plain JSON of a few keywords, whose references all lead somewhere;
+- the schema is plain JSON of a few keywords, whose references all lead somewhere, with
+  an object wherever a client expects a schema to be one;
 - ``tests/case_schema.json`` is the schema, so that a change of it shows in a review;
 - what an object writes is valid by the schema;
 - the same data with every quantity in another unit of its kind, as text, as a value
@@ -48,7 +49,16 @@ from rodlift import _data, units
 from rodlift.case import FORMAT_VERSION, Case, schema
 from rodlift.exceptions import InvalidInputError
 from rodlift.units import UNITS_BY_KIND, parse_quantity
-from schema_check import ANNOTATIONS, KEYWORDS, Path, check, keywords, subschemas
+from schema_check import (
+    ANNOTATIONS,
+    BOOLEAN_VALUED,
+    KEYWORDS,
+    Path,
+    bare_booleans,
+    check,
+    keywords,
+    subschemas,
+)
 
 SNAPSHOT: Final = FilePath(__file__).with_name("case_schema.json")
 SCHEMA: Final = schema()
@@ -174,6 +184,52 @@ def test_every_reference_leads_to_a_definition() -> None:
         "TemperatureProfile.for_pipe",
         "UnitRating",
     }
+
+
+def test_a_schema_is_an_object_wherever_a_client_expects_one() -> None:
+    """``true`` and ``false`` stand for a schema after ``additionalProperties`` and its kin alone.
+
+    The tools of the server for AI assistants (#184) take these definitions as they are,
+    and the Inspector of the Model Context Protocol counts a bare boolean in any other
+    place as an error (:func:`schema_check.bare_booleans`).
+    """
+    assert bare_booleans(SCHEMA) == []
+
+
+def test_the_check_of_bare_booleans_finds_each_place_that_the_inspector_counts() -> None:
+    # A row closed by a bare false after the items that it names.
+    row = {"type": "array", "prefixItems": [{"type": "number"}], "items": False, "minItems": 1}
+    assert bare_booleans(row) == ["/items"]
+    assert bare_booleans({"$defs": {"Row": {"anyOf": [row, {"type": "null"}]}}}) == [
+        "/$defs/Row/anyOf/0/items"
+    ]
+    assert bare_booleans(True) == ["."]
+    assert bare_booleans({"properties": {"any": True}, "not": False}) == [
+        "/properties/any",
+        "/not",
+    ]
+    assert bare_booleans({"prefixItems": [False], "items": [True]}) == [
+        "/prefixItems/0",
+        "/items/0",
+    ]
+    # Where a client takes them.
+    closed = dict.fromkeys(BOOLEAN_VALUED, False)
+    assert bare_booleans({"type": "object", **closed, "properties": {"inner": closed}}) == []
+
+
+def test_a_row_takes_the_items_that_it_names_and_no_other() -> None:
+    """A row, such as a measured (temperature, viscosity), has as many items as it names.
+
+    The schema says so by ``minItems`` and ``maxItems``, and the reader refuses a row of
+    another length too (``tests/test_case_data.py``).
+    """
+    rows = [inner for inner in subschemas(SCHEMA) if "prefixItems" in inner]
+    assert rows
+    for row in rows:
+        count = len(row["prefixItems"])
+        for length in range(count + 3):
+            found = check(SCHEMA, row, [1.0] * length)[0]
+            assert bool(found) is (length != count), (row, length, found)
 
 
 def test_where_an_object_is_held_it_may_be_given_in_any_of_its_forms() -> None:

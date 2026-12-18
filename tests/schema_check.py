@@ -7,7 +7,8 @@ and this module has the meaning of each of them. :data:`KEYWORDS` lists them;
 module does not know cannot enter the schema unchecked.
 
 :func:`check` also says where the plain numbers of each kind of quantity are, which the
-tests use to write the same data in other units.
+tests use to write the same data in other units, and :func:`bare_booleans` finds where a
+schema is written ``true`` or ``false`` in a place where a client expects an object.
 """
 
 from __future__ import annotations
@@ -18,7 +19,16 @@ from typing import Any, Final, TypeAlias
 
 from rodlift.units import UNITS_BY_KIND
 
-__all__ = ["ANNOTATIONS", "KEYWORDS", "Path", "check", "keywords", "subschemas"]
+__all__ = [
+    "ANNOTATIONS",
+    "BOOLEAN_VALUED",
+    "KEYWORDS",
+    "Path",
+    "bare_booleans",
+    "check",
+    "keywords",
+    "subschemas",
+]
 
 Path: TypeAlias = tuple[str | int, ...]
 """Where a value is in the data: the keys and the positions that lead to it."""
@@ -94,6 +104,70 @@ def subschemas(schema: object) -> Iterator[dict[str, Any]]:
 def keywords(schema: object) -> set[str]:
     """Every keyword that ``schema`` uses, at any depth."""
     return {keyword for inner in subschemas(schema) for keyword in inner}
+
+
+#: The keywords after which a client takes ``true`` or ``false`` for a schema.
+BOOLEAN_VALUED: Final = frozenset(
+    {"additionalProperties", "unevaluatedProperties", "additionalItems", "unevaluatedItems"}
+)
+# The keywords whose value is a schema, a list of schemas or a map of them, as the
+# Inspector of the Model Context Protocol walks them (version 2.19.0).
+_ONE_SCHEMA: Final = (
+    "items",
+    "contains",
+    "not",
+    "propertyNames",
+    "if",
+    "then",
+    "else",
+    *sorted(BOOLEAN_VALUED),
+    "contentSchema",
+)
+_LIST_OF_SCHEMAS: Final = ("allOf", "anyOf", "oneOf", "prefixItems")
+_MAP_OF_SCHEMAS: Final = (
+    "properties",
+    "patternProperties",
+    "dependentSchemas",
+    "dependencies",
+    "$defs",
+    "definitions",
+)
+
+
+def bare_booleans(schema: object, path: str = "", keyword: str | None = None) -> list[str]:
+    """Where ``schema`` has ``true`` or ``false`` for a schema, and a client expects an object.
+
+    Both are schemas in JSON Schema. The Inspector of the Model Context Protocol, with
+    ``--strict``, takes them after the keywords of :data:`BOOLEAN_VALUED` alone, and counts
+    one in any other place, the whole schema included, as an error: a client that expects
+    an object there refuses the schema. Each place is written as the path of keys and
+    positions that leads to it, ``"."`` for the whole schema.
+    """
+    if isinstance(schema, bool):
+        return [] if keyword in BOOLEAN_VALUED else [path or "."]
+    if not isinstance(schema, dict):
+        return []
+    found: list[str] = []
+    for key in _MAP_OF_SCHEMAS:
+        inner = schema.get(key)
+        if isinstance(inner, dict):
+            for name, one in inner.items():
+                found += bare_booleans(one, f"{path}/{key}/{name}", key)
+    for key in _LIST_OF_SCHEMAS:
+        inner = schema.get(key)
+        if isinstance(inner, list):
+            for index, one in enumerate(inner):
+                found += bare_booleans(one, f"{path}/{key}/{index}", key)
+    for key in _ONE_SCHEMA:
+        if key not in schema:
+            continue
+        inner = schema[key]
+        if key == "items" and isinstance(inner, list):  # the form of the drafts before 2020-12
+            for index, one in enumerate(inner):
+                found += bare_booleans(one, f"{path}/{key}/{index}", key)
+        else:
+            found += bare_booleans(inner, f"{path}/{key}", key)
+    return found
 
 
 def check(root: dict[str, Any], schema: object, value: object, path: Path = ()) -> _Found:

@@ -1251,11 +1251,13 @@ class SchemaBuilder:
         if isinstance(shape, _Several):
             return self._several(shape)
         if isinstance(shape, _Row):
+            # Its items and no other, by the two counts: a bare false in "items" is a
+            # schema that a client of the tools may refuse where it expects an object.
             return {
                 "type": "array",
                 "prefixItems": [self.value(item) for item in shape.items],
-                "items": False,
                 "minItems": len(shape.items),
+                "maxItems": len(shape.items),
             }
         return _any_of(self.value(shape.one), self._several(shape.several))
 
