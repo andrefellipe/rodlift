@@ -8,6 +8,13 @@
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/case/</loc>
+        <lastmod>2026-12-18</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/case/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/case/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/changelog/</loc>
         <lastmod>2026-12-18</lastmod>
         <changefreq>daily</changefreq>
@@ -97,6 +104,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/api/black_oil/"/>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/api/black_oil/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/api/case/</loc>
+        <lastmod>2026-12-18</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/api/case/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/api/case/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/api/exceptions/</loc>
@@ -512,6 +526,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/case/</loc>
+        <lastmod>2026-12-18</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/case/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devcase/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/changelog/</loc>
         <lastmod>2026-12-18</lastmod>
         <changefreq>daily</changefreq>
@@ -601,6 +622,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/black_oil/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devapi/black_oil/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/api/case/</loc>
+        <lastmod>2026-12-18</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/case/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devapi/case/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/api/exceptions/</loc>
