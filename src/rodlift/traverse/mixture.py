@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from rodlift._data import Input
+from rodlift._kinds import of_kind
 from rodlift._typing import FloatOrArray
 from rodlift._validate import number_field, require_number, require_numbers
 from rodlift.exceptions import InvalidInputError
@@ -18,7 +20,7 @@ __all__ = ["Rates", "flow_state"]
 
 
 @dataclass(frozen=True, slots=True)
-class Rates:
+class Rates(Input):
     """Standard-condition volumetric rates, m³/s.
 
     Attributes
@@ -27,8 +29,8 @@ class Rates:
         Stock-tank oil and water rates.
     """
 
-    oil: float
-    water: float
+    oil: float = field(metadata=of_kind("liquid_rate"))
+    water: float = field(metadata=of_kind("liquid_rate"))
 
     def __post_init__(self) -> None:
         for attribute in ("oil", "water"):

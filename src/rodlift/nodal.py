@@ -33,11 +33,12 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import KW_ONLY, dataclass, replace
+from dataclasses import KW_ONLY, dataclass, field, replace
 from typing import Final, Literal, TypeAlias, get_args, overload
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
+from rodlift._kinds import of_kind
 from rodlift._report import collect, distinct, relay, report
 from rodlift._results import Result
 from rodlift._status import raise_for_status, require_status
@@ -148,10 +149,10 @@ class NodalResult(Result):
     """
 
     _: KW_ONLY
-    rate: float
-    pressure: float
+    rate: float = field(metadata=of_kind("liquid_rate"))
+    pressure: float = field(metadata=of_kind("pressure"))
     status: NodalStatus = "ok"
-    last_rate: float = math.nan
+    last_rate: float = field(default=math.nan, metadata=of_kind("liquid_rate"))
     diagnostics: tuple[Diagnostic, ...] = ()
 
     def __post_init__(self) -> None:
@@ -549,13 +550,13 @@ class RodPumpOperatingPoint(Result):
     """
 
     _: KW_ONLY
-    rate: float
-    intake_pressure: float
-    bottomhole_pressure: float
-    slippage: float
+    rate: float = field(metadata=of_kind("liquid_rate"))
+    intake_pressure: float = field(metadata=of_kind("pressure"))
+    bottomhole_pressure: float = field(metadata=of_kind("pressure"))
+    slippage: float = field(metadata=of_kind("liquid_rate"))
     pump: RodPumpResult
     status: OperatingPointStatus = "ok"
-    last_intake_pressure: float = math.nan
+    last_intake_pressure: float = field(default=math.nan, metadata=of_kind("pressure"))
     diagnostics: tuple[Diagnostic, ...] = ()
 
     def __post_init__(self) -> None:

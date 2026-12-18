@@ -34,6 +34,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from rodlift import units
+from rodlift._kinds import declare
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
 from rodlift._validate import (
@@ -90,6 +91,9 @@ class PseudoCritical(NamedTuple, Generic[ValueT_co]):
 
     pressure: ValueT_co
     temperature: ValueT_co
+
+
+declare(PseudoCritical, pressure="pressure", temperature="temperature")
 
 
 def _check_fractions(y_n2: FloatArray, y_co2: FloatArray, y_h2s: FloatArray) -> None:

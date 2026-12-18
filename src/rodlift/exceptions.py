@@ -83,6 +83,10 @@ class InvalidInputError(RodliftError):
     catches ``ValueError`` keeps working.
     """
 
+    _field: str | None = None
+    # The field of an input class that was refused, when the check of one field refused
+    # it: the reading of an object from plain data adds it to the place of its message.
+
 
 class CorrelationDomainError(RodliftError):
     """A correlation cannot be evaluated at the given conditions.

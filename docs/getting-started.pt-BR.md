@@ -378,6 +378,8 @@ warnings.simplefilter("error", RodliftWarning)
 - [Projeto de um poço com bombeio mecânico](well-design.md): a escolha de um diâmetro de
   bomba e de uma velocidade de bombeio para um poço, do teste de produção até a bomba, a
   coluna de hastes e a unidade de bombeio verificadas.
+- [Um poço como dados](case.md): o poço desta página lido de um arquivo TOML ou JSON, e
+  escrito como um.
 - [Escopo e limitações](scope.md): o que os modelos cobrem, e o que não cobrem.
 
 As equações por trás dos cálculos desta página, com as suas hipóteses e a exatidão dos

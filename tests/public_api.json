@@ -1,6 +1,7 @@
 {
  "rodlift": {
   "__version__": "str",
+  "case": "module",
   "exceptions": "module",
   "flow": "module",
   "inflow": "module",
@@ -9,6 +10,95 @@
   "rodpump": "module",
   "traverse": "module",
   "units": "module"
+ },
+ "rodlift.case": {
+  "Case": {
+   "fields": [
+    "fluid:BlackOil | None",
+    "well:Well | None",
+    "inflow:InflowPerformance | None",
+    "rod_pump:RodPumpSystem | None",
+    "options:SimulationOptions | None"
+   ],
+   "init": [
+    "fluid:KEYWORD_ONLY:BlackOil | None=None",
+    "well:KEYWORD_ONLY:Well | None=None",
+    "inflow:KEYWORD_ONLY:InflowPerformance | None=None",
+    "rod_pump:KEYWORD_ONLY:RodPumpSystem | None=None",
+    "options:KEYWORD_ONLY:SimulationOptions | None=None"
+   ],
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "need": [
+     "part:POSITIONAL_OR_KEYWORD:str",
+     "by:KEYWORD_ONLY:str | None=None",
+     "-> Any"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
+  },
+  "FORMAT_VERSION": "int",
+  "SurfaceCard": {
+   "fields": [
+    "position:tuple[float, ...]",
+    "load:tuple[float, ...]",
+    "strokes_per_minute:float"
+   ],
+   "init": [
+    "position:KEYWORD_ONLY:tuple[float, ...]",
+    "load:KEYWORD_ONLY:tuple[float, ...]",
+    "strokes_per_minute:KEYWORD_ONLY:float"
+   ],
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
+  },
+  "Well": {
+   "fields": [
+    "pipe:Pipe",
+    "bottomhole_temperature:float",
+    "surface_temperature:float",
+    "wellhead_pressure:float | None"
+   ],
+   "init": [
+    "pipe:KEYWORD_ONLY:Pipe",
+    "bottomhole_temperature:KEYWORD_ONLY:float",
+    "surface_temperature:KEYWORD_ONLY:float",
+    "wellhead_pressure:KEYWORD_ONLY:float | None=None"
+   ],
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
+  },
+  "load": [
+   "path:POSITIONAL_OR_KEYWORD:str | os.PathLike[str]",
+   "-> Case"
+  ],
+  "loads": [
+   "text:POSITIONAL_OR_KEYWORD:str",
+   "syntax:POSITIONAL_OR_KEYWORD:Literal['toml', 'json']",
+   "-> Case"
+  ],
+  "schema": [
+   "-> dict[str, Any]"
+  ]
  },
  "rodlift.exceptions": {
   "ConvergenceWarning": {
@@ -195,12 +285,19 @@
    ],
    "members": {
     "area": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "mass_flow_gas": "property -> float",
     "mass_flow_liquid": "property -> float",
     "mu_ns": "property -> float",
     "no_slip_holdup": "property -> float",
     "relative_roughness": "property -> float",
     "rho_ns": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ],
     "vm": "property -> float"
    }
   },
@@ -719,12 +816,19 @@
    ],
    "members": {
     "area": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "mass_flow_gas": "property -> float",
     "mass_flow_liquid": "property -> float",
     "mu_ns": "property -> float",
     "no_slip_holdup": "property -> float",
     "relative_roughness": "property -> float",
     "rho_ns": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ],
     "vm": "property -> float"
    }
   },
@@ -769,6 +873,10 @@
    ],
    "members": {
     "bubble_point_rate": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
@@ -787,7 +895,10 @@
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
     ],
-    "slope": "property -> float"
+    "slope": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "FetkovichIPR": {
@@ -802,6 +913,10 @@
     "exponent:KEYWORD_ONLY:float=1.0"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
@@ -822,6 +937,9 @@
     "rate": [
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -853,6 +971,10 @@
     "productivity_index:POSITIONAL_OR_KEYWORD:float"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
@@ -867,6 +989,9 @@
     "rate": [
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -882,6 +1007,10 @@
     "flow_efficiency:KEYWORD_ONLY:float=1.0"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "rate:POSITIONAL_OR_KEYWORD:float",
@@ -897,6 +1026,9 @@
     "rate": [
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -912,6 +1044,10 @@
     "max_water_rate:KEYWORD_ONLY:float=0.0"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "from_test": [
      "reservoir_pressure:POSITIONAL_OR_KEYWORD:float",
      "oil_rate:POSITIONAL_OR_KEYWORD:float",
@@ -931,6 +1067,9 @@
     "rate": [
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ],
     "water_rate": [
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
@@ -1104,11 +1243,18 @@
      "temperature:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
     ],
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "oil_sg": "property -> float",
     "properties": [
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
      "temperature:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FluidProperties"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -1129,7 +1275,15 @@
     "live_oil_viscosity:KEYWORD_ONLY:_oil.LiveOilViscosityMethod='beggs_robinson'",
     "undersaturated_oil_viscosity:KEYWORD_ONLY:_oil.UndersaturatedViscosityMethod='vazquez_beggs'"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "FluidProperties": {
    "fields": [
@@ -1189,7 +1343,15 @@
     "bo:KEYWORD_ONLY:tuple[float, ...]",
     "bubble_point:KEYWORD_ONLY:float"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "Separator": {
    "fields": [
@@ -1200,7 +1362,15 @@
     "pressure:POSITIONAL_OR_KEYWORD:float=790828.661526411",
     "temperature:POSITIONAL_OR_KEYWORD:float=288.7055555555556"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "gas": "module",
   "liquid": "module",
@@ -1247,11 +1417,18 @@
      "temperature:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
     ],
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "oil_sg": "property -> float",
     "properties": [
      "pressure:POSITIONAL_OR_KEYWORD:ArrayLike",
      "temperature:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FluidProperties"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -1272,7 +1449,15 @@
     "live_oil_viscosity:KEYWORD_ONLY:_oil.LiveOilViscosityMethod='beggs_robinson'",
     "undersaturated_oil_viscosity:KEYWORD_ONLY:_oil.UndersaturatedViscosityMethod='vazquez_beggs'"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "FluidProperties": {
    "fields": [
@@ -1332,7 +1517,15 @@
     "bo:KEYWORD_ONLY:tuple[float, ...]",
     "bubble_point:KEYWORD_ONLY:float"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "WATER_DENSITY_STANDARD": "float"
  },
@@ -1484,7 +1677,15 @@
     "pressure:POSITIONAL_OR_KEYWORD:float=790828.661526411",
     "temperature:POSITIONAL_OR_KEYWORD:float=288.7055555555556"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "SolutionGORMethod": {
    "literal": [
@@ -1611,6 +1812,13 @@
     "effect": [
      "position_fraction:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -1647,7 +1855,15 @@
     "max_moment:KEYWORD_ONLY:float",
     "phase:KEYWORD_ONLY:float=0.0"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "DampingCoefficients": {
    "fields": [
@@ -1738,7 +1954,14 @@
     "gas_separation_efficiency:KEYWORD_ONLY:float=0.0"
    ],
    "members": {
-    "area": "property -> float"
+    "area": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "PumpingUnit": {
@@ -1775,12 +1998,19 @@
      "-> FloatOrArray"
     ],
     "bottom_crank_angle": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "period": "property -> float",
     "position": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
     ],
     "stroke_length": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ],
     "top_crank_angle": "property -> float",
     "torque_factor": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
@@ -1909,7 +2139,15 @@
     "motion:KEYWORD_ONLY:PolishedRodMotion",
     "fluid:KEYWORD_ONLY:BlackOil"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "RodSection": {
    "fields": [
@@ -1921,7 +2159,14 @@
     "diameter:KEYWORD_ONLY:float"
    ],
    "members": {
-    "area": "property -> float"
+    "area": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "RodString": {
@@ -1940,8 +2185,15 @@
     "weight_factor:KEYWORD_ONLY:float=1.0868"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "length": "property -> float",
-    "sound_speed": "property -> float"
+    "sound_speed": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "RodStringLoading": {
@@ -1989,7 +2241,15 @@
     "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
     "tubing_roughness:KEYWORD_ONLY:float=4.572e-05"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "SlippageMethod": {
    "literal": [
@@ -2019,6 +2279,10 @@
     "angular_speed": "property -> float",
     "b": "property -> Any",
     "c0": "property -> Any",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "harmonic": [
      "stroke_length:KEYWORD_ONLY:float",
      "strokes_per_minute:KEYWORD_ONLY:float",
@@ -2032,6 +2296,9 @@
     "position": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ],
     "velocity": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
@@ -2100,7 +2367,14 @@
    ],
    "members": {
     "flow_area": "property -> float",
-    "steel_area": "property -> float"
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "steel_area": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "UnitGeometry": {
@@ -2127,8 +2401,15 @@
    ],
    "members": {
     "critical_speed_unit": "property -> Any",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "geometry": "property -> Any",
     "reduction": "property -> Any",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ],
     "unit_geometry": "property -> UnitGeometry | None"
    }
   },
@@ -2547,8 +2828,15 @@
    ],
    "members": {
     "critical_speed_unit": "property -> Any",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "geometry": "property -> Any",
     "reduction": "property -> Any",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ],
     "unit_geometry": "property -> UnitGeometry | None"
    }
   },
@@ -2740,12 +3028,19 @@
      "-> FloatOrArray"
     ],
     "bottom_crank_angle": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "period": "property -> float",
     "position": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
     ],
     "stroke_length": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ],
     "top_crank_angle": "property -> float",
     "torque_factor": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
@@ -2780,7 +3075,14 @@
     "gas_separation_efficiency:KEYWORD_ONLY:float=0.0"
    ],
    "members": {
-    "area": "property -> float"
+    "area": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "RodSection": {
@@ -2793,7 +3095,14 @@
     "diameter:KEYWORD_ONLY:float"
    ],
    "members": {
-    "area": "property -> float"
+    "area": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "RodString": {
@@ -2812,8 +3121,15 @@
     "weight_factor:KEYWORD_ONLY:float=1.0868"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "length": "property -> float",
-    "sound_speed": "property -> float"
+    "sound_speed": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "SurfaceMotion": {
@@ -2836,6 +3152,10 @@
     "angular_speed": "property -> float",
     "b": "property -> Any",
     "c0": "property -> Any",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "harmonic": [
      "stroke_length:KEYWORD_ONLY:float",
      "strokes_per_minute:KEYWORD_ONLY:float",
@@ -2849,6 +3169,9 @@
     "position": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ],
     "velocity": [
      "theta:POSITIONAL_OR_KEYWORD:ArrayLike",
@@ -2871,7 +3194,14 @@
    ],
    "members": {
     "flow_area": "property -> float",
-    "steel_area": "property -> float"
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "steel_area": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   }
  },
@@ -3041,7 +3371,15 @@
     "motion:KEYWORD_ONLY:PolishedRodMotion",
     "fluid:KEYWORD_ONLY:BlackOil"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "SimulationOptions": {
    "fields": [
@@ -3060,7 +3398,15 @@
     "tubing_correlation:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
     "tubing_roughness:KEYWORD_ONLY:float=4.572e-05"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   }
  },
  "rodlift.rodpump.torque": {
@@ -3081,6 +3427,13 @@
     "effect": [
      "position_fraction:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -3099,7 +3452,15 @@
     "max_moment:KEYWORD_ONLY:float",
     "phase:KEYWORD_ONLY:float=0.0"
    ],
-   "members": {}
+   "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
   },
   "TorqueAnalysis": {
    "fields": [
@@ -3199,6 +3560,10 @@
     "sections:POSITIONAL_OR_KEYWORD:tuple[PipeSection, ...]"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "length": "property -> float",
     "rise": "property -> float",
     "straight": [
@@ -3207,6 +3572,9 @@
      "diameter:POSITIONAL_OR_KEYWORD:float",
      "roughness:KEYWORD_ONLY:float=4.572e-05",
      "-> Pipe"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ],
     "uphill_rise": "property -> float",
     "vertical_well": [
@@ -3237,8 +3605,15 @@
    "members": {
     "area": "property -> float",
     "friction_geometry": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "hydraulic_diameter": "property -> float",
-    "rise": "property -> float"
+    "rise": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   },
   "Rates": {
@@ -3251,10 +3626,17 @@
     "water:POSITIONAL_OR_KEYWORD:float"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "from_liquid": [
      "liquid_rate:POSITIONAL_OR_KEYWORD:float",
      "water_cut:POSITIONAL_OR_KEYWORD:float",
      "-> Rates"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -3289,9 +3671,16 @@
      "relaxation_distance:KEYWORD_ONLY:float | Sequence[float] | None=None",
      "-> TemperatureProfile"
     ],
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "surrounding": [
      "distance:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -3424,6 +3813,10 @@
     "sections:POSITIONAL_OR_KEYWORD:tuple[PipeSection, ...]"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "length": "property -> float",
     "rise": "property -> float",
     "straight": [
@@ -3432,6 +3825,9 @@
      "diameter:POSITIONAL_OR_KEYWORD:float",
      "roughness:KEYWORD_ONLY:float=4.572e-05",
      "-> Pipe"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ],
     "uphill_rise": "property -> float",
     "vertical_well": [
@@ -3462,8 +3858,15 @@
    "members": {
     "area": "property -> float",
     "friction_geometry": "property -> float",
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "hydraulic_diameter": "property -> float",
-    "rise": "property -> float"
+    "rise": "property -> float",
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
    }
   }
  },
@@ -3578,10 +3981,17 @@
     "water:POSITIONAL_OR_KEYWORD:float"
    ],
    "members": {
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "from_liquid": [
      "liquid_rate:POSITIONAL_OR_KEYWORD:float",
      "water_cut:POSITIONAL_OR_KEYWORD:float",
      "-> Rates"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },
@@ -3629,9 +4039,16 @@
      "relaxation_distance:KEYWORD_ONLY:float | Sequence[float] | None=None",
      "-> TemperatureProfile"
     ],
+    "from_dict": [
+     "data:POSITIONAL_OR_KEYWORD:Mapping[str, Any]",
+     "-> Self"
+    ],
     "surrounding": [
      "distance:POSITIONAL_OR_KEYWORD:ArrayLike",
      "-> FloatOrArray"
+    ],
+    "to_dict": [
+     "-> dict[str, Any]"
     ]
    }
   },

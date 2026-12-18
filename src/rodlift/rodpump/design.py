@@ -56,7 +56,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, Literal, TypeAlias, overload
 
@@ -64,6 +64,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from rodlift import units
+from rodlift._data import Input
 from rodlift._deprecate import (
     deprecated_names,
     keyword_only_fields,
@@ -71,6 +72,7 @@ from rodlift._deprecate import (
     renamed_attribute,
     renamed_field,
 )
+from rodlift._kinds import of_kind
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import number_field, require_number
@@ -232,12 +234,12 @@ class RodStringLoading(Result):
     """
 
     _: KW_ONLY
-    top_depth: FloatArray
-    max_stress: FloatArray
-    min_stress: FloatArray
-    allowable_stress: FloatArray
-    loading_percent: FloatArray
-    actual_service_factor: FloatArray
+    top_depth: FloatArray = field(metadata=of_kind("length"))
+    max_stress: FloatArray = field(metadata=of_kind("stress"))
+    min_stress: FloatArray = field(metadata=of_kind("stress"))
+    allowable_stress: FloatArray = field(metadata=of_kind("stress"))
+    loading_percent: FloatArray = field(metadata=of_kind(None))
+    actual_service_factor: FloatArray = field(metadata=of_kind(None))
     in_compression: tuple[bool, ...]
 
     def __post_init__(self) -> None:
@@ -619,7 +621,7 @@ def reducer_rating_speed(torque_rating: ArrayLike) -> FloatOrArray:
 
 
 @dataclass(frozen=True, slots=True)
-class UnitRating:
+class UnitRating(Input):
     """Ratings of a beam pumping unit (API Spec 11E designation). SI units.
 
     Attributes
@@ -638,9 +640,9 @@ class UnitRating:
         Letter for the gear reduction (``"D"`` for double reduction), or ``""``.
     """
 
-    torque_rating: float
-    structure_capacity: float
-    max_stroke: float
+    torque_rating: float = field(metadata=of_kind("torque"))
+    structure_capacity: float = field(metadata=of_kind("force"))
+    max_stroke: float = field(metadata=of_kind("length"))
     geometry_letter: str = ""
     reduction_letter: str = ""
 
@@ -753,12 +755,12 @@ class PumpingUnitCheck(Result):
     """
 
     _: KW_ONLY
-    torque_loading_percent: float
-    structure_loading_percent: float
-    stroke_loading_percent: float
-    critical_speed: float
-    rating_speed: float
-    speed_loading_percent: float
+    torque_loading_percent: float = field(metadata=of_kind(None))
+    structure_loading_percent: float = field(metadata=of_kind(None))
+    stroke_loading_percent: float = field(metadata=of_kind(None))
+    critical_speed: float = field(metadata=of_kind("pumping_speed"))
+    rating_speed: float = field(metadata=of_kind("pumping_speed"))
+    speed_loading_percent: float = field(metadata=of_kind(None))
 
     @property
     def ok(self) -> bool:

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Final
 
+from rodlift._data import Input
 from rodlift._deprecate import keyword_only_after
+from rodlift._kinds import of_kind
 from rodlift._validate import as_sections, number_field, require_inclination, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.friction import annulus_friction_geometry
@@ -31,7 +33,7 @@ def _friction_geometry(diameter_ratio: float, eccentricity: float) -> float:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class PipeSection:
+class PipeSection(Input):
     """A straight pipe section, or a straight section of an annulus.
 
     Attributes
@@ -71,12 +73,12 @@ class PipeSection:
     differ in an annulus too.
     """
 
-    length: float
-    inclination: float
-    diameter: float
-    roughness: float = COMMERCIAL_STEEL_ROUGHNESS
-    inner_string_diameter: float = 0.0
-    inner_string_eccentricity: float = 0.0
+    length: float = field(metadata=of_kind("length"))
+    inclination: float = field(metadata=of_kind("angle"))
+    diameter: float = field(metadata=of_kind("length"))
+    roughness: float = field(default=COMMERCIAL_STEEL_ROUGHNESS, metadata=of_kind("length"))
+    inner_string_diameter: float = field(default=0.0, metadata=of_kind("length"))
+    inner_string_eccentricity: float = field(default=0.0, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
         number_field(self, "length", "section length", positive=True)
@@ -142,7 +144,7 @@ class PipeSection:
 
 
 @dataclass(frozen=True, slots=True)
-class Pipe:
+class Pipe(Input):
     """A flow path made of straight sections, ordered from **inlet** to **outlet**.
 
     For a producing well the inlet is the bottom (perforations or pump) and the outlet

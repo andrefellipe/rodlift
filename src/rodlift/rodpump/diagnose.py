@@ -50,7 +50,7 @@ References
 from __future__ import annotations
 
 import math
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from functools import lru_cache
 from typing import Literal, TypeAlias
 
@@ -59,6 +59,7 @@ from numpy.typing import ArrayLike
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._report import once, report
 from rodlift._results import Result, frozen, read_only
 from rodlift._typing import FloatArray, as_array
@@ -72,6 +73,8 @@ DiagnosticMethod: TypeAlias = Literal["finite_difference", "fourier"]
 """Methods of :func:`diagnose` (see the module description)."""
 _G: float = 9.80665
 _P_ATM: float = units.P_STANDARD
+_MIN_CARD_POINTS = 8
+"""Fewest points of a surface card that :func:`diagnose` takes."""
 _CLOSING_POINTS = 24
 """Fewest points of a card whose closing is checked. With fewer, a parabola through three
 of them does not follow the motion, and a whole card can read as an open one."""
@@ -119,17 +122,17 @@ class DiagnosticResult(Result):
     """
 
     _: KW_ONLY
-    pump_position: FloatArray
-    pump_load: FloatArray
-    depth: FloatArray
-    min_load: FloatArray
-    max_load: FloatArray
-    min_stress: FloatArray
-    max_stress: FloatArray
-    damping_coefficient: float
-    polished_rod_power: float
-    pump_power: float
-    min_effective_load: FloatArray | None = None
+    pump_position: FloatArray = field(metadata=of_kind("length"))
+    pump_load: FloatArray = field(metadata=of_kind("force"))
+    depth: FloatArray = field(metadata=of_kind("length"))
+    min_load: FloatArray = field(metadata=of_kind("force"))
+    max_load: FloatArray = field(metadata=of_kind("force"))
+    min_stress: FloatArray = field(metadata=of_kind("stress"))
+    max_stress: FloatArray = field(metadata=of_kind("stress"))
+    damping_coefficient: float = field(metadata=of_kind("damping_coefficient"))
+    polished_rod_power: float = field(metadata=of_kind("power"))
+    pump_power: float = field(metadata=of_kind("power"))
+    min_effective_load: FloatArray | None = field(default=None, metadata=of_kind("force"))
 
     def __post_init__(self) -> None:
         read_only(self)
@@ -539,7 +542,7 @@ def diagnose(
     """
     y = as_array(surface_position, "surface_position")
     load = as_array(surface_load, "surface_load")
-    if y.ndim != 1 or y.shape != load.shape or y.size < 8:
+    if y.ndim != 1 or y.shape != load.shape or y.size < _MIN_CARD_POINTS:
         msg = "surface_position and surface_load must be 1-D arrays of equal length (>= 8)"
         raise InvalidInputError(msg)
     if not (np.all(np.isfinite(y)) and np.all(np.isfinite(load))):

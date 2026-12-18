@@ -62,7 +62,7 @@ from __future__ import annotations
 import math
 from collections import deque
 from collections.abc import Sequence
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from itertools import pairwise
 from typing import Final, Literal, TypeAlias, get_args, overload
 
@@ -70,6 +70,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._report import report
 from rodlift._results import Result, read_only
 from rodlift._status import raise_for_status, require_status
@@ -254,30 +255,30 @@ class RodPumpResult(Result):
     """
 
     _: KW_ONLY
-    surface_position: FloatArray
-    surface_load: FloatArray
-    pump_position: FloatArray
-    pump_load: FloatArray
-    depth: FloatArray
-    min_load: FloatArray
-    max_load: FloatArray
-    min_stress: FloatArray
-    max_stress: FloatArray
-    min_valve_spacing: float
-    pump_displacement: float
-    liquid_rate: float
-    discharge_pressure: float
+    surface_position: FloatArray = field(metadata=of_kind("length"))
+    surface_load: FloatArray = field(metadata=of_kind("force"))
+    pump_position: FloatArray = field(metadata=of_kind("length"))
+    pump_load: FloatArray = field(metadata=of_kind("force"))
+    depth: FloatArray = field(metadata=of_kind("length"))
+    min_load: FloatArray = field(metadata=of_kind("force"))
+    max_load: FloatArray = field(metadata=of_kind("force"))
+    min_stress: FloatArray = field(metadata=of_kind("stress"))
+    max_stress: FloatArray = field(metadata=of_kind("stress"))
+    min_valve_spacing: float = field(metadata=of_kind("length"))
+    pump_displacement: float = field(metadata=of_kind("liquid_rate"))
+    liquid_rate: float = field(metadata=of_kind("liquid_rate"))
+    discharge_pressure: float = field(metadata=of_kind("pressure"))
     status: RodPumpStatus = "ok"
-    min_effective_load: FloatArray | None = None
-    pump_stroke: float = math.nan
-    effective_pump_stroke: float = math.nan
-    respaced_pump_stroke: float = math.nan
-    respaced_effective_pump_stroke: float = math.nan
-    respaced_liquid_rate: float = math.nan
-    crank_angle: FloatArray | None = None
-    time: FloatArray | None = None
-    strokes_per_minute: float = math.nan
-    stroke_length: float = math.nan
+    min_effective_load: FloatArray | None = field(default=None, metadata=of_kind("force"))
+    pump_stroke: float = field(default=math.nan, metadata=of_kind("length"))
+    effective_pump_stroke: float = field(default=math.nan, metadata=of_kind("length"))
+    respaced_pump_stroke: float = field(default=math.nan, metadata=of_kind("length"))
+    respaced_effective_pump_stroke: float = field(default=math.nan, metadata=of_kind("length"))
+    respaced_liquid_rate: float = field(default=math.nan, metadata=of_kind("liquid_rate"))
+    crank_angle: FloatArray | None = field(default=None, metadata=of_kind("angle"))
+    time: FloatArray | None = field(default=None, metadata=of_kind("time"))
+    strokes_per_minute: float = field(default=math.nan, metadata=of_kind("pumping_speed"))
+    stroke_length: float = field(default=math.nan, metadata=of_kind("length"))
     motion: PolishedRodMotion | None = None
     rods: RodString | None = None
 

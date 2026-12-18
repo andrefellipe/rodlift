@@ -1043,6 +1043,9 @@ _SI: Final = _times(1.0)
 _KILO: Final = _times(1.0e3)
 _MEGA: Final = _times(1.0e6)
 _PSI: Final = _times(PSI)
+_BAR: Final = _times(1.0e5)
+_KGF_CM2: Final = _times(_KGF_PER_CM2)
+_MICRO: Final = _over(1.0e6)  # mm²/s and cSt
 _PER_DAY: Final = _over(_DAY)
 _MILLI: Final = _times(1.0e-3)  # cP and dyn/cm, as cp_to_pa_s and dyn_per_cm_to_n_per_m
 _RANKINE: Final = _over(1.8)  # an absolute scale: a temperature and a difference alike
@@ -1052,14 +1055,22 @@ _UNITS: Final[dict[str, dict[str, _Unit]]] = {
         "Pa": _SI,
         "kPa": _KILO,
         "MPa": _MEGA,
-        "bar": _times(1.0e5),
+        "bar": _BAR,
         "psi": _PSI,
         "atm": _times(P_STANDARD),
-        "kgf/cm2": _times(_KGF_PER_CM2),
+        "kgf/cm2": _KGF_CM2,
         "psig": _gauge(PSI),
         "barg": _gauge(1.0e5),
         "kPag": _gauge(1.0e3),
         "kgf/cm2g": _gauge(_KGF_PER_CM2),
+    },
+    "pressure_difference": {
+        "Pa": _SI,
+        "kPa": _KILO,
+        "MPa": _MEGA,
+        "bar": _BAR,
+        "psi": _PSI,
+        "kgf/cm2": _KGF_CM2,
     },
     "temperature": {
         "K": _SI,
@@ -1079,6 +1090,11 @@ _UNITS: Final[dict[str, dict[str, _Unit]]] = {
         "cm": _over(1.0e2),
         "ft": _times(FT),
         "in": _times(INCH),
+    },
+    "area": {
+        "m2": _SI,
+        "cm2": _over(1.0e4),
+        "in2": _times(6.4516e-4),
     },
     "liquid_rate": {
         "m3/s": _SI,
@@ -1100,6 +1116,11 @@ _UNITS: Final[dict[str, dict[str, _Unit]]] = {
         "mPa.s": _MILLI,
         "cP": _MILLI,
     },
+    "kinematic_viscosity": {
+        "m2/s": _SI,
+        "mm2/s": _MICRO,
+        "cSt": _MICRO,
+    },
     "density": {
         "kg/m3": _SI,
         "g/cm3": _KILO,
@@ -1119,10 +1140,17 @@ _UNITS: Final[dict[str, dict[str, _Unit]]] = {
     "stress": {
         "Pa": _SI,
         "MPa": _MEGA,
+        "GPa": _times(1.0e9),
         "psi": _PSI,
     },
     "pumping_speed": {
         "1/min": _SI,
+    },
+    "time": {
+        "s": _SI,
+    },
+    "damping_coefficient": {
+        "1/s": _SI,
     },
     "power": {
         "W": _SI,
@@ -1186,8 +1214,20 @@ _ALIASES: Final[dict[str, str]] = {
     "spm": "1/min",
     "m³/s/Pa": "m3/s/Pa",
     "m³/d/kPa": "m3/d/kPa",
+    "m²": "m2",
+    "cm²": "cm2",
+    "in²": "in2",
+    "m²/s": "m2/s",
+    "mm²/s": "mm2/s",
 }
 """Other spellings that field data use, each with the name that it stands for."""
+
+_ALIAS_KINDS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType({"psia": ("pressure",)})
+"""The spellings that stand for their unit in some of its kinds only.
+
+``psia`` says that a pressure is absolute, which neither a stress nor a difference of
+pressures is: it is read where a pressure is expected, and nowhere else.
+"""
 
 UNITS_BY_KIND: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
     {kind: tuple(names) for kind, names in _UNITS.items()}
@@ -1201,8 +1241,21 @@ that end in ``g`` (``psig``, ``barg``, ``kPag``, ``kgf/cm2g``), which are gauge 
 """
 
 # The number is an atomic group: it is taken whole, and no digit of it is left to be
-# read as a unit ("151" is not 15 with the unit "1").
-_QUANTITY: Final = re.compile(r"\s*((?>[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?))\s*(\S.*?)\s*")
+# read as a unit ("151" is not 15 with the unit "1"). Its digits are 0 to 9, which every
+# program that reads the same text agrees on.
+_QUANTITY: Final = re.compile(
+    r"\s*((?>[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?))\s*(\S.*?)\s*"
+)
+
+
+def _spellings(kind: str) -> tuple[str, ...]:
+    """The other spellings of the units of ``kind``, which are read beside their names."""
+    names = _UNITS[kind]
+    return tuple(
+        other
+        for other, name in _ALIASES.items()
+        if name in names and kind in _ALIAS_KINDS.get(other, (kind,))
+    )
 
 
 def _units_by_kind_text() -> str:
@@ -1219,12 +1272,19 @@ def _find_unit(unit: object, kind: object) -> _Unit:
         msg = f"unit must be the name of a unit, as text, got {unit!r}"
         raise InvalidInputError(msg)
     name = unit.strip()
+    only = _ALIAS_KINDS.get(name)
     name = _ALIASES.get(name, name)
-    found = {k: names[name] for k, names in _UNITS.items() if name in names}
+    found = {
+        k: names[name]
+        for k, names in _UNITS.items()
+        if name in names and (only is None or k in only)
+    }
     if kind is not None:
         if kind in found:
             return found[kind]
-        other = f", which is a unit of {' and of '.join(found)}" if found else ""
+        kinds = list(found)
+        named = " and of ".join([", of ".join(kinds[:-1]), kinds[-1]] if kinds[1:] else kinds)
+        other = f", which is a unit of {named}" if found else ""
         msg = (
             f"unit must be a unit of {kind}, one of {', '.join(UNITS_BY_KIND[kind])}, "
             f"got {unit!r}{other}"
@@ -1252,9 +1312,10 @@ def to_si(value: ArrayLike, unit: str, *, kind: str | None = None) -> FloatOrArr
 
     The names are those of :data:`UNITS_BY_KIND`, written exactly so (``MPa`` is not
     ``mPa``), and a few other spellings of them: ``°C``, ``°F`` and ``°R``, ``³`` and
-    ``²`` for the powers, ``·`` for the dot of a product, ``psia`` for ``psi``, ``bpd``
-    and ``STB/d`` for ``bbl/d``, ``spm`` for ``1/min``. A name outside the list is
-    refused: there is no reading of expressions such as ``kg/cm2`` or ``lb/gal``.
+    ``²`` for the powers, ``·`` for the dot of a product, ``psia`` for the ``psi`` of a
+    pressure, ``bpd`` and ``STB/d`` for ``bbl/d``, ``spm`` for ``1/min``. A name outside
+    the list is refused: there is no reading of expressions such as ``kg/cm2`` or
+    ``lb/gal``.
 
     Parameters
     ----------
@@ -1273,9 +1334,9 @@ def to_si(value: ArrayLike, unit: str, *, kind: str | None = None) -> FloatOrArr
     Returns
     -------
     float or ndarray
-        The quantity in the first unit of its kind: Pa (absolute), K, m, m³/s, m³/m³,
-        Pa·s, kg/m³, N, N·m, W, rad, a fraction of 1, 1/Pa, N/m, m/s, Pa/m, m³/s/Pa,
-        and strokes per minute for a pumping speed.
+        The quantity in the first unit of its kind: Pa (absolute, for a pressure), K, m,
+        m², m³/s, m³/m³, Pa·s, m²/s, kg/m³, N, N·m, s, 1/s, W, rad, a fraction of 1,
+        1/Pa, N/m, m/s, Pa/m, m³/s/Pa, and strokes per minute for a pumping speed.
 
     Raises
     ------
@@ -1288,16 +1349,19 @@ def to_si(value: ArrayLike, unit: str, *, kind: str | None = None) -> FloatOrArr
     -----
     A gauge pressure (``psig``, ``barg``, ``kPag``, ``kgf/cm2g``) is taken above one
     standard atmosphere, :data:`P_STANDARD`, and not above the pressure of the air where
-    the gauge was read. ``atm`` is the standard atmosphere, 101 325 Pa; ``kgf`` is the
-    weight of one kilogram at standard gravity, 9.806 65 N; ``hp`` is the mechanical
-    horsepower, 550 ft·lbf/s, and ``cv`` the metric one, 75 kgf·m/s. ``Mscf/d`` is a
-    thousand standard cubic feet per day. The factors are those of [NISTSP811]_.
+    the gauge was read. A difference of pressures (``kind="pressure_difference"``) has
+    the units of a pressure but those and ``atm``. ``atm`` is the standard atmosphere,
+    101 325 Pa; ``kgf`` is the weight of one kilogram at standard gravity, 9.806 65 N;
+    ``hp`` is the mechanical horsepower, 550 ft·lbf/s, and ``cv`` the metric one,
+    75 kgf·m/s; ``cSt`` is the centistokes, 1 mm²/s. ``Mscf/d`` is a thousand standard
+    cubic feet per day. The factors are those of [NISTSP811]_.
 
     References
     ----------
     .. [NISTSP811] Thompson, A. and Taylor, B.N. (2008). *Guide for the Use of the
        International System of Units (SI)*, NIST Special Publication 811, 2008 edition,
-       Appendix B.8, "Factors for units listed alphabetically".
+       Appendix B.8, "Factors for units listed alphabetically", and Appendix B.9 for
+       the square inch.
 
     Examples
     --------

@@ -164,3 +164,27 @@ path on arrays.
 **What it costs.** Every equation of the fluid properties is written once, in a kernel
 that both paths call, and a test compares the two paths, number by number and warning by
 warning ([CONTRIBUTING](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#fluid-properties-at-one-state)).
+
+## The classes are the data format
+
+**What.** A well as data has the keys that the classes have as fields. A
+[case](case.md) is read by the constructors that Python code calls, and written from
+the fields that the objects hold. A field that holds a number declares its kind of
+quantity once, beside its type, and the reading of a value with its unit, the writing,
+the JSON Schema and the check of the documented units all come from that declaration.
+TOML and JSON are read with the standard library.
+
+**Why.** A second description of the inputs, such as a schema written by hand or a set
+of models beside the classes, would have to follow every change to a class, and would
+differ from it sooner or later. With one description, the values of a case are checked
+by the code that checks them in Python, with the same messages, and a new field is in
+the format when it is in the class. A program that reads a file and a program that
+receives a well from another program then get the numbers that Python code gets. No
+dependency was added.
+
+**What it costs.** The names of the format are the names of the API: a field that is
+renamed breaks files as it breaks code, so the format is bound by the rule of the
+public API. The format says no more than the classes do, and the arguments of a
+calculation that are not fields of a class are not in a case. The schema says the form
+of the data and not the ranges of the values, which the constructors check. The units
+are a closed list.

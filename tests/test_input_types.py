@@ -177,6 +177,22 @@ CALLS: dict[str, Callable[[], tuple[Callable[..., Any], dict[str, Any]]]] = {
         rodlift.flow.oil_water.liquid_mixture_density,
         OIL_WATER,
     ),
+    "rodlift.case.SurfaceCard.__init__": lambda: (
+        rodlift.case.SurfaceCard,
+        {
+            "position": tuple(RESULT.surface_position[::20].tolist()),
+            "load": tuple(RESULT.surface_load[::20].tolist()),
+            "strokes_per_minute": 8.0,
+        },
+    ),
+    "rodlift.case.Well.__init__": lambda: (
+        lambda **kw: rodlift.case.Well(pipe=PIPE, **kw),
+        {
+            "bottomhole_temperature": 350.0,
+            "surface_temperature": 300.0,
+            "wellhead_pressure": 1e6,
+        },
+    ),
     "rodlift.flow.state.FlowState.__init__": lambda: (FlowState, STATE),
     "rodlift.inflow.CompositeIPR.__init__": lambda: (
         CompositeIPR,

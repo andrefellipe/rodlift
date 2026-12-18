@@ -171,3 +171,27 @@ núcleo que os dois caminhos chamam, e um teste compara os dois caminhos, númer
 e aviso a aviso
 ([CONTRIBUTING](https://github.com/andrefellipe/rodlift/blob/main/CONTRIBUTING.md#fluid-properties-at-one-state),
 em inglês).
+
+## As classes são o formato dos dados
+
+**O quê.** Um poço como dados tem as chaves que as classes têm como campos. Um
+[caso](case.md) é lido pelos construtores que o código em Python chama, e escrito a
+partir dos campos que os objetos guardam. Um campo que guarda um número declara o seu
+tipo de grandeza uma só vez, ao lado do seu tipo, e a leitura de um valor com a sua
+unidade, a escrita, o JSON Schema e a verificação das unidades documentadas vêm todos
+dessa declaração. TOML e JSON são lidos com a biblioteca padrão.
+
+**Por quê.** Uma segunda descrição das entradas, como um esquema escrito à mão ou um
+conjunto de modelos ao lado das classes, teria de acompanhar toda mudança em uma classe,
+e cedo ou tarde ficaria diferente dela. Com uma só descrição, os valores de um caso são
+verificados pelo código que os verifica em Python, com as mesmas mensagens, e um campo
+novo está no formato quando está na classe. Um programa que lê um arquivo e um programa
+que recebe um poço de outro programa obtêm então os números que o código em Python
+obtém. Nenhuma dependência foi acrescentada.
+
+**O que custa.** Os nomes do formato são os nomes da API: um campo que muda de nome
+quebra arquivos como quebra código, de modo que o formato fica sujeito à regra da API
+pública. O formato não diz mais do que as classes dizem, e os argumentos de um cálculo
+que não são campos de uma classe não estão em um caso. O esquema diz a forma dos dados,
+e não as faixas dos valores, que os construtores verificam. As unidades são uma lista
+fechada.

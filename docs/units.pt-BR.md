@@ -51,18 +51,23 @@ um tipo de grandeza. A primeira unidade de cada tipo é a das funções pública
 | Tipo | Unidade do rodlift | Outras unidades |
 |---|---|---|
 | `pressure` | `Pa` | `kPa`, `MPa`, `bar`, `psi`, `atm`, `kgf/cm2`; manométricas: `psig`, `barg`, `kPag`, `kgf/cm2g` |
+| `pressure_difference` | `Pa` | `kPa`, `MPa`, `bar`, `psi`, `kgf/cm2` |
 | `temperature` | `K` | `degC`, `degF`, `degR` |
 | `temperature_difference` | `K` | `degC`, `degF`, `degR` |
 | `length` | `m` | `mm`, `cm`, `ft`, `in` |
+| `area` | `m2` | `cm2`, `in2` |
 | `liquid_rate` | `m3/s` | `m3/d`, `bbl/d` |
 | `gas_rate` | `m3/s` | `m3/d`, `scf/d`, `Mscf/d` |
 | `gas_oil_ratio` | `m3/m3` | `scf/STB` |
 | `viscosity` | `Pa.s` | `mPa.s`, `cP` |
+| `kinematic_viscosity` | `m2/s` | `mm2/s`, `cSt` |
 | `density` | `kg/m3` | `g/cm3`, `lbm/ft3` |
 | `force` | `N` | `kN`, `lbf`, `kgf` |
 | `torque` | `N.m` | `kN.m`, `in.lbf` |
-| `stress` | `Pa` | `MPa`, `psi` |
+| `stress` | `Pa` | `MPa`, `GPa`, `psi` |
 | `pumping_speed` | `1/min` |  |
+| `time` | `s` |  |
+| `damping_coefficient` | `1/s` |  |
 | `power` | `W` | `kW`, `hp`, `cv` |
 | `angle` | `rad` | `deg` |
 | `fraction` | `1` | `%` |
@@ -81,19 +86,27 @@ um tipo de grandeza. A primeira unidade de cada tipo é a das funções pública
 - **Uma pressão manométrica é uma unidade própria.** `psi` é absoluta, como em
   `units.psi_to_pa`. `psig`, `barg`, `kPag` e `kgf/cm2g` somam uma atmosfera padrão
   (101 325 Pa), e não a pressão do ar no local em que o manômetro foi lido.
+- **Uma diferença de pressões não tem manômetro.** Uma pressão que sobe 100 psi sobe o
+  mesmo nas duas escalas; por isso `pressure_difference` aceita as unidades de pressão,
+  menos as manométricas e `atm`.
 - **Um nome é escrito exatamente como na tabela**: `MPa` não é `mPa`. Algumas outras
   grafias também são lidas: `°C`, `°F` e `°R`; `³` e `²` nas potências e `·` no ponto
-  (`m³/d`, `kgf/cm²`, `N·m`); `psia` para `psi`; `bpd` e `STB/d` para `bbl/d`; `spm`
-  para `1/min`. Qualquer outro nome é recusado: expressões não são lidas, de modo que
-  `kg/cm2` e `lb/gal` não são unidades aqui.
+  (`m³/d`, `kgf/cm²`, `N·m`); `psia` para o `psi` de uma pressão, que é absoluta (uma
+  tensão e uma diferença de pressões estão em `psi`); `bpd` e `STB/d` para `bbl/d`;
+  `spm` para `1/min`. Qualquer outro nome é recusado: expressões não são lidas, de modo
+  que `kg/cm2` e `lb/gal` não são unidades aqui.
 - **As definições**, da Publicação Especial 811 do NIST: `atm` é a atmosfera padrão,
   101 325 Pa; `kgf` são 9,806 65 N; `hp` é o *horsepower* mecânico,
-  550 ft·lbf/s (745,70 W), e `cv` o cavalo-vapor, 75 kgf·m/s (735,50 W). `Mscf/d` são mil
-  pés cúbicos padrão por dia. Uma velocidade de bombeio fica em ciclos por minuto, a
-  unidade que as funções do bombeio mecânico recebem.
+  550 ft·lbf/s (745,70 W), e `cv` o cavalo-vapor, 75 kgf·m/s (735,50 W); `cSt` é o
+  centistokes, 1 mm²/s, e `in2` a polegada quadrada, 6,4516 cm². `Mscf/d` são mil pés
+  cúbicos padrão por dia. Uma velocidade de bombeio fica em ciclos por minuto, a unidade
+  que as funções do bombeio mecânico recebem.
 
 `units.parse_quantity` lê um número e a sua unidade de um só texto, `"150 psi"` ou
 `"35%"`: um número decimal com ponto e sem separadores de milhar, e depois o nome.
+
+Um poço inteiro é lido da mesma maneira, de um arquivo em que cada valor tem a unidade
+que o seu campo aceita: [Um poço como dados](case.md).
 
 ## Nomes dos argumentos e dos resultados
 

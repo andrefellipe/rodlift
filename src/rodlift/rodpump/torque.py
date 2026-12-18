@@ -39,12 +39,14 @@ References
 from __future__ import annotations
 
 import math
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from typing import Generic, Literal, TypeAlias, overload
 
 import numpy as np
 
+from rodlift._data import Input
 from rodlift._deprecate import keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
 from rodlift._validate import number_field, require_finite, require_number, require_numbers
@@ -68,7 +70,7 @@ __all__ = [
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CrankCounterbalance:
+class CrankCounterbalance(Input):
     """Counterweights on the cranks.
 
     Attributes
@@ -80,8 +82,8 @@ class CrankCounterbalance:
         the weights lag the crank pin, positive for Class III units.
     """
 
-    max_moment: float
-    phase: float = 0.0
+    max_moment: float = field(metadata=of_kind("torque"))
+    phase: float = field(default=0.0, metadata=of_kind("angle"))
 
     def __post_init__(self) -> None:
         number_field(self, "max_moment")
@@ -92,7 +94,7 @@ class CrankCounterbalance:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AirCounterbalance:
+class AirCounterbalance(Input):
     """Air cylinder of an air-balanced unit (API Spec 11E Appendix D).
 
     The counterbalance effect at the polished rod is ``m (p − p_u)`` with the tank gauge
@@ -109,10 +111,10 @@ class AirCounterbalance:
         Tank gauge pressures at the bottom and the top of the stroke, Pa.
     """
 
-    area_factor: float
-    unbalance_pressure: float
-    bottom_pressure: float
-    top_pressure: float
+    area_factor: float = field(metadata=of_kind("area"))
+    unbalance_pressure: float = field(metadata=of_kind("pressure_difference"))
+    bottom_pressure: float = field(metadata=of_kind("pressure_difference"))
+    top_pressure: float = field(metadata=of_kind("pressure_difference"))
 
     def __post_init__(self) -> None:
         number_field(self, "area_factor", positive=True)
@@ -172,10 +174,10 @@ class TorqueComponents(Result, Generic[ValueT_co]):
     """
 
     _: KW_ONLY
-    rod: ValueT_co
-    counterbalance: ValueT_co
-    articulating: ValueT_co
-    net: ValueT_co
+    rod: ValueT_co = field(metadata=of_kind("torque"))
+    counterbalance: ValueT_co = field(metadata=of_kind("torque"))
+    articulating: ValueT_co = field(metadata=of_kind("torque"))
+    net: ValueT_co = field(metadata=of_kind("torque"))
 
     def __post_init__(self) -> None:
         read_only(self)
@@ -455,14 +457,14 @@ class TorqueAnalysis(Result):
     """
 
     _: KW_ONLY
-    theta: FloatArray
-    rod: FloatArray
-    counterbalance: FloatArray
-    articulating: FloatArray
-    net: FloatArray
-    peak: float
-    minimum: float
-    cyclic_load_factor: float
+    theta: FloatArray = field(metadata=of_kind("angle"))
+    rod: FloatArray = field(metadata=of_kind("torque"))
+    counterbalance: FloatArray = field(metadata=of_kind("torque"))
+    articulating: FloatArray = field(metadata=of_kind("torque"))
+    net: FloatArray = field(metadata=of_kind("torque"))
+    peak: float = field(metadata=of_kind("torque"))
+    minimum: float = field(metadata=of_kind("torque"))
+    cyclic_load_factor: float = field(metadata=of_kind(None))
 
     def __post_init__(self) -> None:
         read_only(self)
