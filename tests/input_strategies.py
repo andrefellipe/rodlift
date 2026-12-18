@@ -107,8 +107,8 @@ def just_above_its_pour_point(fluid: BlackOil, temperature: float) -> bool:
     bound as the temperature comes down to it. Up to a few ten-thousandths of a kelvin
     above the pour point, overflow warnings of NumPy leave the library, and nearest to
     it the viscosity that the library gives is infinite. Elsewhere it refuses a state at
-    which a correlation has no finite value: this is a defect of the library, with an
-    issue of its own. A test of something else leaves those states out with ``assume``.
+    which a correlation has no finite value: this is a defect of the library, #426. A
+    test of something else leaves those states out with ``assume``.
     It keeps the pour point itself and what is below it, where the library refuses the
     temperature, and every state from 0.01 K above it.
     """
