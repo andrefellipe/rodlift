@@ -256,8 +256,9 @@ Cada escolha tem um custo, que é dito com ela.
 
 ## O que o rodlift não faz
 
-- **É uma biblioteca, não um programa**: sem interface gráfica, sem banco de dados de
-  poços, sem leitura de arquivos de dinamômetros ou de outros programas.
+- **Sem interface gráfica**: uma biblioteca, e um programa de linha de comando
+  ([O rodlift pela linha de comando](cli.md)); sem banco de dados de poços, sem leitura
+  de arquivos de dinamômetros ou de outros programas.
 - **Só fluidos black-oil**: sem equação de estado e sem modelo composicional.
 - **Regime permanente**: sem escoamento transiente na coluna de produção ou no
   reservatório.
