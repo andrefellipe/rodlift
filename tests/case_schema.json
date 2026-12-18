@@ -145,8 +145,8 @@
           "$ref": "#/$defs/viscosity"
          }
         ],
-        "items": false,
-        "minItems": 2
+        "minItems": 2,
+        "maxItems": 2
        }
       },
       {
@@ -161,8 +161,8 @@
           "$ref": "#/$defs/kinematic_viscosity"
          }
         ],
-        "items": false,
-        "minItems": 2
+        "minItems": 2,
+        "maxItems": 2
        }
       },
       {
@@ -953,8 +953,8 @@
           "$ref": "#/$defs/length"
          }
         ],
-        "items": false,
-        "minItems": 2
+        "minItems": 2,
+        "maxItems": 2
        }
       },
       {
