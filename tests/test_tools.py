@@ -82,7 +82,7 @@ from rodlift.exceptions import (
 from rodlift.pvt import BlackOil, Correlations, FluidProperties
 from rodlift.units import UNITS_BY_KIND
 from schema_check import ANNOTATIONS as SAYING_NOTHING
-from schema_check import KEYWORDS, Path, check, keywords, subschemas
+from schema_check import KEYWORDS, Path, bare_booleans, check, keywords, subschemas
 
 SNAPSHOT: Final = FilePath(__file__).with_name("mcp.json")
 CASE_SCHEMA: Final = schema()
@@ -336,6 +336,16 @@ def test_a_schema_is_plain_json_of_the_keywords_that_these_tests_know(data: Any)
     assert data["additionalProperties"] is False
     # What one client does not send on to its model as it is: a choice at the root.
     assert not {"anyOf", "oneOf", "allOf"} & set(data)
+
+
+@pytest.mark.parametrize("data", SCHEMAS)
+def test_a_schema_is_an_object_wherever_a_client_expects_one(data: Any) -> None:
+    """The rule of the Inspector of the Model Context Protocol on a bare true or false.
+
+    The workflow *Inspector* runs it with ``--strict``, which counts a bare boolean where
+    a schema object is expected as an error (:func:`schema_check.bare_booleans`).
+    """
+    assert bare_booleans(data) == []
 
 
 @pytest.mark.parametrize("data", SCHEMAS)
