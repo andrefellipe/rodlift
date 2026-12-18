@@ -38,10 +38,14 @@ jobs:
       - run: uv run --no-sync ruff check src tests .claude/hooks
       - run: uv run --no-sync mypy
 
+  # A limit stops a job that hangs, and not one that met a slow runner: the same job has
+  # taken almost twice as long on one runner as on another. In every workflow, a job that
+  # runs the whole suite has 45 minutes, and 90 where it runs it on Windows or more than
+  # once (tests/test_ci_configuration.py).
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -79,7 +83,7 @@ jobs:
   test-macos:
     name: test (macos-latest, py3.11-3.15)
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -115,7 +119,7 @@ jobs:
 
   lowest-deps:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -166,7 +170,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

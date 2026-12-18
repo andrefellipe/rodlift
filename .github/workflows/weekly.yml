@@ -47,7 +47,7 @@ jobs:
   more-examples:
     name: tests (fifty times the examples)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240  # it has taken 44 to 95 minutes, with the speed of the runner
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:

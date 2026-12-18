@@ -78,6 +78,79 @@ def test_a_uv_run_of_a_workflow_runs_with_what_its_job_installs() -> None:
     assert found >= 25  # 30 today: the reading above still finds them
 
 
+def runs_the_whole_suite(line: str) -> bool:
+    """Whether a line of a workflow runs pytest on every test, and not on a part of them."""
+    command = re.search(r"\bpytest\b\"?(?: (.*))?$", line)
+    if command is None:
+        return False
+    named = [word for word in (command[1] or "").split() if not word.startswith("-")]
+    return set(named) <= {"tests", "rodlift"}  # the folder, and the doctests of the package
+
+
+def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
+    """A limit stops a job that hangs, and not one that met a slow runner.
+
+    The same job has taken almost twice as long on one runner as on another. With 15
+    minutes, ``lowest-deps`` was cancelled as pytest wrote that its tests had passed, and
+    with 45 ``test-macos``, which runs the suite five times, ended four seconds before
+    its limit. So a job of any workflow that runs the whole suite has 45 minutes, and 90
+    where it runs it on Windows, the slowest of the runners, or more than once. With
+    fifty times the examples it has 240. A job that is added later is held to the same
+    rule.
+    """
+    limits = {}
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        text = workflow.read_text(encoding="utf-8")
+        for job in re.split(r"\n  (?=[\w-]+:\n)", text.partition("\njobs:\n")[2]):
+            lines = [
+                line.partition("  #")[0].strip()
+                for line in job.splitlines()
+                if not line.lstrip().startswith("#")
+            ]
+            runs = sum(runs_the_whole_suite(line) for line in lines)
+            if not runs:
+                continue
+            name = f"{workflow.name}, {job.partition(':')[0].strip()}"
+            (limit,) = re.findall(r"^    timeout-minutes: (\d+)\b", job, re.MULTILINE)
+            if "HYPOTHESIS_EXAMPLES_FACTOR" in job:
+                needed = 240
+            elif runs > 1 or "windows" in job:
+                needed = 90
+            else:
+                needed = 45
+            assert int(limit) >= needed, f"{name}: {limit} minutes, and the rule asks for {needed}"
+            limits[name] = int(limit)
+    assert set(limits) == {
+        "ci.yml, test",
+        "ci.yml, test-macos",
+        "ci.yml, lowest-deps",
+        "ci.yml, build",
+        "release.yml, build",
+        "weekly.yml, numpy-prerelease",
+        "weekly.yml, more-examples",
+    }, "a job that runs the whole suite was added or removed: name it here"
+
+
+@pytest.mark.parametrize(
+    ("line", "whole"),
+    [
+        ("- run: uv run pytest", True),
+        ("- run: uv run pytest --cov --cov-report=xml", True),
+        ("run: uv run --locked --python 3.15 --no-default-groups --group test pytest", True),
+        ('"$RUNNER_TEMP/venv/bin/pytest" tests --pyargs rodlift', True),
+        ("- run: uv run --no-sync pytest tests/crosscheck", False),
+        ("- run: uv run --no-sync pytest crosscheck_gpl", False),
+        ("- run: uv run pytest tests/test_inflow.py -k vogel", False),
+        ("- run: uv run mypy", False),
+        ("- run: uv sync --locked --no-default-groups --group test", False),
+    ],
+)
+def test_a_line_that_runs_a_part_of_the_tests_is_told_from_one_that_runs_them_all(
+    line: str, whole: bool
+) -> None:
+    assert runs_the_whole_suite(line) is whole
+
+
 def test_the_tests_of_the_documentation_run_in_the_jobs_of_linux_and_windows() -> None:
     """They skip themselves where a tool of the documentation cannot be imported.
 
