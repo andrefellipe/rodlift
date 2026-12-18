@@ -1,0 +1,2736 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A well as data for rodlift",
+ "description": "One well for every calculation: the parts that describe it, each one optional.",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "description": "The address of this schema, for an editor.",
+   "type": "string"
+  },
+  "format_version": {
+   "description": "The version of the format of these data.",
+   "const": 1
+  },
+  "fluid": {
+   "description": "The produced fluid.",
+   "$ref": "#/$defs/BlackOil"
+  },
+  "well": {
+   "description": "The pipe of the well, the temperatures at its two ends and the wellhead pressure.",
+   "$ref": "#/$defs/Well"
+  },
+  "inflow": {
+   "description": "The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR.",
+   "$ref": "#/$defs/InflowPerformance"
+  },
+  "rod_pump": {
+   "description": "The rod string, the tubing, the pump and the pumping unit or the motion of the polished rod.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "RodPumpSystem"
+    },
+    "rods": {
+     "description": "Rod string, from the surface down to the pump.",
+     "$ref": "#/$defs/RodString"
+    },
+    "tubing": {
+     "description": "Tubing string.",
+     "$ref": "#/$defs/Tubing"
+    },
+    "pump": {
+     "description": "Downhole pump.",
+     "$ref": "#/$defs/Pump"
+    },
+    "motion": {
+     "description": "Polished-rod motion: a PumpingUnit, a SurfaceMotion, or an object of your own with the members of PolishedRodMotion.",
+     "$ref": "#/$defs/PolishedRodMotion"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "rods",
+    "tubing",
+    "pump",
+    "motion"
+   ]
+  },
+  "options": {
+   "description": "The numerical choices of the rod-pump simulation.",
+   "$ref": "#/$defs/SimulationOptions"
+  }
+ },
+ "required": [
+  "format_version"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "BlackOil": {
+   "description": "A produced black-oil fluid.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "BlackOil"
+    },
+    "api": {
+     "description": "Stock-tank oil gravity, °API.",
+     "type": "number"
+    },
+    "gas_sg": {
+     "description": "Specific gravity (air = 1) of the total gas liberated from the oil, with its non-hydrocarbon components.",
+     "type": "number"
+    },
+    "gor": {
+     "description": "Producing gas-oil ratio, standard m³ of gas per standard m³ of oil.",
+     "$ref": "#/$defs/gas_oil_ratio"
+    },
+    "water_cut": {
+     "description": "Water fraction of the produced liquid at standard conditions, from 0 to 1.",
+     "$ref": "#/$defs/fraction",
+     "default": 0.0
+    },
+    "water_sg": {
+     "description": "Specific gravity of the water relative to pure water at 60 °F, 1 or more.",
+     "type": "number",
+     "default": 1.07
+    },
+    "y_n2": {
+     "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+     "$ref": "#/$defs/fraction",
+     "default": 0.0
+    },
+    "y_co2": {
+     "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+     "$ref": "#/$defs/fraction",
+     "default": 0.0
+    },
+    "y_h2s": {
+     "description": "Mole fractions of nitrogen, carbon dioxide and hydrogen sulfide in the gas.",
+     "$ref": "#/$defs/fraction",
+     "default": 0.0
+    },
+    "separator": {
+     "description": "Separator conditions at which gas_sg was measured.",
+     "$ref": "#/$defs/Separator"
+    },
+    "correlations": {
+     "description": "Correlation choices.",
+     "$ref": "#/$defs/Correlations"
+    },
+    "pour_point": {
+     "description": "Oil pour point, K.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/temperature"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "viscosity_reference": {
+     "description": "Measured dead-oil viscosities ((T_K, μ), ...), in Pa·s: two points at different temperatures for the method \"astm_d341\", one for \"singh\" (see rodlift.pvt.oil.dead_oil_viscosity).",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "prefixItems": [
+         {
+          "$ref": "#/$defs/temperature"
+         },
+         {
+          "$ref": "#/$defs/viscosity"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "prefixItems": [
+         {
+          "$ref": "#/$defs/temperature"
+         },
+         {
+          "$ref": "#/$defs/kinematic_viscosity"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "viscosity_reference_kinematic": {
+     "description": "Whether viscosity_reference holds kinematic viscosities (m²/s).",
+     "type": "boolean",
+     "default": false
+    },
+    "pvt_table": {
+     "description": "Laboratory data replacing the Rs/Bo correlations and the bubble point.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PVTTable"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "api",
+    "gas_sg",
+    "gor"
+   ]
+  },
+  "gas_oil_ratio": {
+   "description": "Gas oil ratio: a number in m3/m3, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:m3/m3|scf/STB|m³/m³)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/gas_oil_ratio_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "gas_oil_ratio_unit": {
+   "enum": [
+    "m3/m3",
+    "scf/STB",
+    "m³/m³"
+   ]
+  },
+  "fraction": {
+   "description": "Fraction: a number in 1, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:1|%)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/fraction_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "fraction_unit": {
+   "enum": [
+    "1",
+    "%"
+   ]
+  },
+  "Separator": {
+   "description": "Separator conditions at which the gas gravity was measured.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Separator"
+    },
+    "pressure": {
+     "description": "Separator pressure, Pa (absolute).",
+     "$ref": "#/$defs/pressure",
+     "default": 790828.661526411
+    },
+    "temperature": {
+     "description": "Separator temperature, K.",
+     "$ref": "#/$defs/temperature",
+     "default": 288.7055555555556
+    }
+   },
+   "additionalProperties": false
+  },
+  "pressure": {
+   "description": "Pressure: a number in Pa, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:Pa|kPa|MPa|bar|psi|atm|kgf/cm2|psig|barg|kPag|kgf/cm2g|psia|kgf/cm²|kgf/cm²g)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/pressure_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "pressure_unit": {
+   "enum": [
+    "Pa",
+    "kPa",
+    "MPa",
+    "bar",
+    "psi",
+    "atm",
+    "kgf/cm2",
+    "psig",
+    "barg",
+    "kPag",
+    "kgf/cm2g",
+    "psia",
+    "kgf/cm²",
+    "kgf/cm²g"
+   ]
+  },
+  "temperature": {
+   "description": "Temperature: a number in K, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:K|degC|degF|degR|°C|°F|°R)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/temperature_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "temperature_unit": {
+   "enum": [
+    "K",
+    "degC",
+    "degF",
+    "degR",
+    "°C",
+    "°F",
+    "°R"
+   ]
+  },
+  "Correlations": {
+   "description": "Choice of correlation for each black-oil property.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Correlations"
+    },
+    "solution_gor": {
+     "description": "Method for the solution gas-oil ratio and the bubble-point pressure (rodlift.pvt.oil.solution_gor).",
+     "enum": [
+      "standing",
+      "lasater",
+      "vazquez_beggs",
+      "glaso",
+      "kartoatmodjo_schmidt"
+     ],
+     "default": "standing"
+    },
+    "oil_fvf": {
+     "description": "Method for the saturated oil formation volume factor (rodlift.pvt.oil.saturated_oil_fvf).",
+     "enum": [
+      "standing",
+      "vazquez_beggs",
+      "glaso",
+      "kartoatmodjo_schmidt"
+     ],
+     "default": "standing"
+    },
+    "oil_compressibility": {
+     "description": "Method for the undersaturated oil compressibility (rodlift.pvt.oil.oil_compressibility).",
+     "enum": [
+      "trube",
+      "vazquez_beggs"
+     ],
+     "default": "vazquez_beggs"
+    },
+    "dead_oil_viscosity": {
+     "description": "Method for the dead-oil viscosity (rodlift.pvt.oil.dead_oil_viscosity).",
+     "enum": [
+      "astm_d341",
+      "beal",
+      "beggs_robinson",
+      "egbogah_ng_pour_point",
+      "egbogah_ng",
+      "glaso",
+      "singh"
+     ],
+     "default": "beggs_robinson"
+    },
+    "live_oil_viscosity": {
+     "description": "Method for the gas-saturated oil viscosity (rodlift.pvt.oil.live_oil_viscosity).",
+     "enum": [
+      "chew_connally",
+      "beggs_robinson"
+     ],
+     "default": "beggs_robinson"
+    },
+    "undersaturated_oil_viscosity": {
+     "description": "Method for the oil viscosity above the bubble point (rodlift.pvt.oil.undersaturated_oil_viscosity).",
+     "enum": [
+      "beal",
+      "vazquez_beggs"
+     ],
+     "default": "vazquez_beggs"
+    }
+   },
+   "additionalProperties": false
+  },
+  "viscosity": {
+   "description": "Viscosity: a number in Pa.s, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:Pa\\.s|mPa\\.s|cP|Pa·s|mPa·s)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/viscosity_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "viscosity_unit": {
+   "enum": [
+    "Pa.s",
+    "mPa.s",
+    "cP",
+    "Pa·s",
+    "mPa·s"
+   ]
+  },
+  "kinematic_viscosity": {
+   "description": "Kinematic viscosity: a number in m2/s, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:m2/s|mm2/s|cSt|m²/s|mm²/s)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/kinematic_viscosity_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "kinematic_viscosity_unit": {
+   "enum": [
+    "m2/s",
+    "mm2/s",
+    "cSt",
+    "m²/s",
+    "mm²/s"
+   ]
+  },
+  "PVTTable": {
+   "description": "Laboratory PVT data used instead of the Rs and Bo correlations.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "PVTTable"
+    },
+    "pressure": {
+     "description": "Absolute pressures, Pa.",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "unit": {
+         "$ref": "#/$defs/pressure_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "rs": {
+     "description": "Solution gas-oil ratio at each pressure, m³/m³.",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/gas_oil_ratio"
+       }
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "unit": {
+         "$ref": "#/$defs/gas_oil_ratio_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "bo": {
+     "description": "Oil formation volume factor at each pressure, m³/m³.",
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "bubble_point": {
+     "description": "Saturation pressure of the sample, Pa.",
+     "$ref": "#/$defs/pressure"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "pressure",
+    "rs",
+    "bo",
+    "bubble_point"
+   ]
+  },
+  "Pipe": {
+   "description": "A flow path made of straight sections, ordered from inlet to outlet.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Pipe"
+    },
+    "sections": {
+     "description": "The straight sections, from inlet to outlet (at least one).",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PipeSection"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "sections"
+   ]
+  },
+  "PipeSection": {
+   "description": "A straight pipe section, or a straight section of an annulus.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "PipeSection"
+    },
+    "length": {
+     "description": "Measured length, m.",
+     "$ref": "#/$defs/length"
+    },
+    "inclination": {
+     "description": "Angle from horizontal in the flow direction, rad (+π/2 for a vertical producing well, flow upward).",
+     "$ref": "#/$defs/angle"
+    },
+    "diameter": {
+     "description": "Inside diameter, m.",
+     "$ref": "#/$defs/length"
+    },
+    "roughness": {
+     "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+     "$ref": "#/$defs/length",
+     "default": 4.572e-05
+    },
+    "inner_string_diameter": {
+     "description": "Outside diameter of a string that runs inside the pipe, m: the rods inside the tubing of a pumping well, or the tubing for flow up the casing-tubing annulus.",
+     "$ref": "#/$defs/length",
+     "default": 0.0
+    },
+    "inner_string_eccentricity": {
+     "description": "Where the inner string lies in the pipe, dimensionless: twice the distance between the two axes over the difference of the diameters. 0, the default, is a string on the axis of the pipe, and 1 one that lies on its wall.",
+     "type": "number",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "length",
+    "inclination",
+    "diameter"
+   ]
+  },
+  "length": {
+   "description": "Length: a number in m, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:m|mm|cm|ft|in)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/length_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "length_unit": {
+   "enum": [
+    "m",
+    "mm",
+    "cm",
+    "ft",
+    "in"
+   ]
+  },
+  "angle": {
+   "description": "Angle: a number in rad, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:rad|deg)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/angle_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "angle_unit": {
+   "enum": [
+    "rad",
+    "deg"
+   ]
+  },
+  "Pipe.vertical_well": {
+   "description": "A vertical well of depth metres, flow upward.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Pipe.vertical_well"
+    },
+    "depth": {
+     "description": "Depth of the bottom of the well (length of the single vertical section), m.",
+     "$ref": "#/$defs/length"
+    },
+    "diameter": {
+     "description": "Inside diameter of the flow conduit, m.",
+     "$ref": "#/$defs/length"
+    },
+    "roughness": {
+     "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+     "$ref": "#/$defs/length",
+     "default": 4.572e-05
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "depth",
+    "diameter"
+   ]
+  },
+  "Pipe.straight": {
+   "description": "A single straight section.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Pipe.straight"
+    },
+    "length": {
+     "description": "Measured length, m.",
+     "$ref": "#/$defs/length"
+    },
+    "inclination": {
+     "description": "Angle from horizontal in the flow direction, rad (positive for uphill flow, within ±π/2).",
+     "$ref": "#/$defs/angle"
+    },
+    "diameter": {
+     "description": "Inside diameter, m.",
+     "$ref": "#/$defs/length"
+    },
+    "roughness": {
+     "description": "Absolute wall roughness, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS).",
+     "$ref": "#/$defs/length",
+     "default": 4.572e-05
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "length",
+    "inclination",
+    "diameter"
+   ]
+  },
+  "Rates": {
+   "description": "Standard-condition volumetric rates, m³/s.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Rates"
+    },
+    "oil": {
+     "description": "Stock-tank oil and water rates.",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "water": {
+     "description": "Stock-tank oil and water rates.",
+     "$ref": "#/$defs/liquid_rate"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "oil",
+    "water"
+   ]
+  },
+  "liquid_rate": {
+   "description": "Liquid rate: a number in m3/s, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:m3/s|m3/d|bbl/d|m³/s|m³/d|bpd|STB/d)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/liquid_rate_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "liquid_rate_unit": {
+   "enum": [
+    "m3/s",
+    "m3/d",
+    "bbl/d",
+    "m³/s",
+    "m³/d",
+    "bpd",
+    "STB/d"
+   ]
+  },
+  "Rates.from_liquid": {
+   "description": "Split a stock-tank liquid rate (m³/s) with the given water cut (0-1).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Rates.from_liquid"
+    },
+    "liquid_rate": {
+     "description": "Stock-tank liquid rate (oil + water), m³/s.",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "water_cut": {
+     "description": "Water fraction of the stock-tank liquid, 0-1.",
+     "$ref": "#/$defs/fraction"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "liquid_rate",
+    "water_cut"
+   ]
+  },
+  "TemperatureProfile": {
+   "description": "Surrounding and flowing temperatures as functions of distance from the pipe inlet.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "TemperatureProfile"
+    },
+    "inlet_temperature": {
+     "description": "Surrounding temperature at the inlet and outlet, K.",
+     "$ref": "#/$defs/temperature"
+    },
+    "outlet_temperature": {
+     "description": "Surrounding temperature at the inlet and outlet, K.",
+     "$ref": "#/$defs/temperature"
+    },
+    "length": {
+     "description": "Pipe length, m.",
+     "$ref": "#/$defs/length"
+    },
+    "rise": {
+     "description": "Net elevation gain from inlet to outlet, m (0 for horizontal pipes).",
+     "$ref": "#/$defs/length",
+     "default": 0.0
+    },
+    "relaxation_distance": {
+     "description": "Ramey relaxation distance, m: one value, or one for each section.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/length"
+      },
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/length"
+       }
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "unit": {
+         "$ref": "#/$defs/length_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "sections": {
+     "description": "(length, rise) of each straight section of the pipe, from inlet to outlet, m.",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "prefixItems": [
+         {
+          "$ref": "#/$defs/length"
+         },
+         {
+          "$ref": "#/$defs/length"
+         }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+       }
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "inlet_temperature",
+    "outlet_temperature",
+    "length"
+   ]
+  },
+  "TemperatureProfile.for_pipe": {
+   "description": "The profile along the sections of a pipe.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "TemperatureProfile.for_pipe"
+    },
+    "pipe": {
+     "description": "The pipe, whose sections give the lengths and rises.",
+     "oneOf": [
+      {
+       "$ref": "#/$defs/Pipe"
+      },
+      {
+       "$ref": "#/$defs/Pipe.vertical_well"
+      },
+      {
+       "$ref": "#/$defs/Pipe.straight"
+      }
+     ]
+    },
+    "inlet_temperature": {
+     "description": "Surrounding temperature at the inlet and outlet, K.",
+     "$ref": "#/$defs/temperature"
+    },
+    "outlet_temperature": {
+     "description": "Surrounding temperature at the inlet and outlet, K.",
+     "$ref": "#/$defs/temperature"
+    },
+    "relaxation_distance": {
+     "description": "Ramey relaxation distance, m: one value, or one for each section of the pipe.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/length"
+      },
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/length"
+       }
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "unit": {
+         "$ref": "#/$defs/length_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "pipe",
+    "inlet_temperature",
+    "outlet_temperature"
+   ]
+  },
+  "Well": {
+   "description": "A well for the calculations of flow: its pipe, its temperatures and its wellhead pressure.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Well"
+    },
+    "pipe": {
+     "description": "The flow path from the bottom of the well (the perforations, or the pump) to the wellhead: the sections of a Pipe from its inlet to its outlet, each with its inclination in the direction of flow (+π/2 rad for a vertical well).",
+     "oneOf": [
+      {
+       "$ref": "#/$defs/Pipe"
+      },
+      {
+       "$ref": "#/$defs/Pipe.vertical_well"
+      },
+      {
+       "$ref": "#/$defs/Pipe.straight"
+      }
+     ]
+    },
+    "bottomhole_temperature": {
+     "description": "Temperature at the bottom of the well, K.",
+     "$ref": "#/$defs/temperature"
+    },
+    "surface_temperature": {
+     "description": "Temperature at the wellhead, K.",
+     "$ref": "#/$defs/temperature"
+    },
+    "wellhead_pressure": {
+     "description": "Flowing pressure at the wellhead, Pa (absolute).",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/pressure"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "pipe",
+    "bottomhole_temperature",
+    "surface_temperature"
+   ]
+  },
+  "LinearIPR": {
+   "description": "Constant productivity index: q = J (p_r − p_wf).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "LinearIPR"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa.",
+     "$ref": "#/$defs/pressure"
+    },
+    "productivity_index": {
+     "description": "Productivity index J, m³/s/Pa.",
+     "$ref": "#/$defs/productivity_index"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "reservoir_pressure",
+    "productivity_index"
+   ]
+  },
+  "productivity_index": {
+   "description": "Productivity index: a number in m3/s/Pa, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:m3/s/Pa|m3/d/kPa|bbl/d/psi|m³/s/Pa|m³/d/kPa)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/productivity_index_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "productivity_index_unit": {
+   "enum": [
+    "m3/s/Pa",
+    "m3/d/kPa",
+    "bbl/d/psi",
+    "m³/s/Pa",
+    "m³/d/kPa"
+   ]
+  },
+  "LinearIPR.from_test": {
+   "description": "Fit to a test rate (m³/s) at a flowing bottomhole pressure (Pa).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "LinearIPR.from_test"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa (absolute).",
+     "$ref": "#/$defs/pressure"
+    },
+    "rate": {
+     "description": "Stock-tank rate measured in the test, m³/s (positive).",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "pressure": {
+     "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+     "$ref": "#/$defs/pressure"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "reservoir_pressure",
+    "rate",
+    "pressure"
+   ]
+  },
+  "VogelIPR": {
+   "description": "Vogel's curve with Standing's flow efficiency.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "VogelIPR"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa, at or below the bubble point.",
+     "$ref": "#/$defs/pressure"
+    },
+    "max_rate_undamaged": {
+     "description": "Maximum oil rate of the well with a flow efficiency of 1 (Standing's normalisation), m³/s.",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "flow_efficiency": {
+     "description": "Standing's flow efficiency FE.",
+     "type": "number",
+     "default": 1.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "reservoir_pressure",
+    "max_rate_undamaged"
+   ]
+  },
+  "VogelIPR.from_test": {
+   "description": "Fit to a test oil rate (m³/s) at a flowing bottomhole pressure (Pa).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "VogelIPR.from_test"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa (absolute).",
+     "$ref": "#/$defs/pressure"
+    },
+    "rate": {
+     "description": "Stock-tank oil rate measured in the test, m³/s (positive).",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "pressure": {
+     "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+     "$ref": "#/$defs/pressure"
+    },
+    "flow_efficiency": {
+     "description": "Standing's flow efficiency FE of the well (1 for an undamaged well).",
+     "type": "number",
+     "default": 1.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "reservoir_pressure",
+    "rate",
+    "pressure"
+   ]
+  },
+  "FetkovichIPR": {
+   "description": "Fetkovich's back-pressure equation, q = q_max (1 − (p_wf/p_r)²)^n.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "FetkovichIPR"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa.",
+     "$ref": "#/$defs/pressure"
+    },
+    "max_rate": {
+     "description": "Absolute open flow q_max, m³/s.",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "exponent": {
+     "description": "Back-pressure exponent n.",
+     "type": "number",
+     "default": 1.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "reservoir_pressure",
+    "max_rate"
+   ]
+  },
+  "FetkovichIPR.from_test": {
+   "description": "Fit q_max to one test with a given exponent.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "FetkovichIPR.from_test"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa (absolute).",
+     "$ref": "#/$defs/pressure"
+    },
+    "rate": {
+     "description": "Stock-tank rate measured in the test, m³/s (positive).",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "pressure": {
+     "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+     "$ref": "#/$defs/pressure"
+    },
+    "exponent": {
+     "description": "Back-pressure exponent n, dimensionless (positive).",
+     "type": "number",
+     "default": 1.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "reservoir_pressure",
+    "rate",
+    "pressure"
+   ]
+  },
+  "FetkovichIPR.from_tests": {
+   "description": "Fit q_max and n to two or more tests (least squares on log q vs log Δp²).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "FetkovichIPR.from_tests"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa (absolute).",
+     "$ref": "#/$defs/pressure"
+    },
+    "rates": {
+     "description": "Stock-tank rates measured in the tests, m³/s (positive).",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/liquid_rate"
+       }
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "unit": {
+         "$ref": "#/$defs/liquid_rate_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "pressures": {
+     "description": "Flowing bottomhole pressure of each test, Pa (absolute), below the reservoir pressure and not all equal; same length as rates.",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/pressure"
+       }
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        },
+        "unit": {
+         "$ref": "#/$defs/pressure_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "reservoir_pressure",
+    "rates",
+    "pressures"
+   ]
+  },
+  "WigginsIPR": {
+   "description": "Wiggins' generalized curves for oil and water in three-phase flow.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "WigginsIPR"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa.",
+     "$ref": "#/$defs/pressure"
+    },
+    "max_oil_rate": {
+     "description": "Rates of each phase at zero flowing pressure, m³/s.",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "max_water_rate": {
+     "description": "Rates of each phase at zero flowing pressure, m³/s.",
+     "$ref": "#/$defs/liquid_rate",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "reservoir_pressure",
+    "max_oil_rate"
+   ]
+  },
+  "WigginsIPR.from_test": {
+   "description": "Fit both curves to the oil and water rates (m³/s) of one test.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "WigginsIPR.from_test"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa (absolute).",
+     "$ref": "#/$defs/pressure"
+    },
+    "oil_rate": {
+     "description": "Stock-tank oil and water rates measured in the test, m³/s (non-negative, not both zero).",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "water_rate": {
+     "description": "Stock-tank oil and water rates measured in the test, m³/s (non-negative, not both zero).",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "pressure": {
+     "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+     "$ref": "#/$defs/pressure"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "reservoir_pressure",
+    "oil_rate",
+    "water_rate",
+    "pressure"
+   ]
+  },
+  "CompositeIPR": {
+   "description": "Brown's composite curve for oil and water, as given by Takacs Eqs. 2.53-2.60.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CompositeIPR"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa.",
+     "$ref": "#/$defs/pressure"
+    },
+    "productivity_index": {
+     "description": "Productivity index J of the straight part, m³/s/Pa (liquid).",
+     "$ref": "#/$defs/productivity_index"
+    },
+    "bubble_point": {
+     "description": "Bubble-point pressure at reservoir temperature, Pa.",
+     "$ref": "#/$defs/pressure"
+    },
+    "water_cut": {
+     "description": "Water fraction of the produced liquid, 0-1.",
+     "$ref": "#/$defs/fraction",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "reservoir_pressure",
+    "productivity_index",
+    "bubble_point"
+   ]
+  },
+  "CompositeIPR.from_test": {
+   "description": "Fit the productivity index to a test liquid rate (m³/s) at a pressure (Pa).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CompositeIPR.from_test"
+    },
+    "reservoir_pressure": {
+     "description": "Average reservoir pressure, Pa (absolute).",
+     "$ref": "#/$defs/pressure"
+    },
+    "rate": {
+     "description": "Stock-tank liquid rate (oil + water) measured in the test, m³/s (positive).",
+     "$ref": "#/$defs/liquid_rate"
+    },
+    "pressure": {
+     "description": "Flowing bottomhole pressure of the test, Pa (absolute), below the reservoir pressure.",
+     "$ref": "#/$defs/pressure"
+    },
+    "bubble_point": {
+     "description": "Bubble-point pressure at reservoir temperature, Pa (absolute).",
+     "$ref": "#/$defs/pressure"
+    },
+    "water_cut": {
+     "description": "Water fraction of the produced liquid, 0-1.",
+     "$ref": "#/$defs/fraction",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "reservoir_pressure",
+    "rate",
+    "pressure",
+    "bubble_point"
+   ]
+  },
+  "RodPumpSystem": {
+   "description": "The parts of a rod-pumped well that a simulation needs.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "RodPumpSystem"
+    },
+    "rods": {
+     "description": "Rod string, from the surface down to the pump.",
+     "$ref": "#/$defs/RodString"
+    },
+    "tubing": {
+     "description": "Tubing string.",
+     "$ref": "#/$defs/Tubing"
+    },
+    "pump": {
+     "description": "Downhole pump.",
+     "$ref": "#/$defs/Pump"
+    },
+    "motion": {
+     "description": "Polished-rod motion: a PumpingUnit, a SurfaceMotion, or an object of your own with the members of PolishedRodMotion.",
+     "$ref": "#/$defs/PolishedRodMotion"
+    },
+    "fluid": {
+     "description": "Produced fluid.",
+     "$ref": "#/$defs/BlackOil"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "rods",
+    "tubing",
+    "pump",
+    "motion",
+    "fluid"
+   ]
+  },
+  "RodString": {
+   "description": "A rod string of one or more sections, listed from the surface down to the pump.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "RodString"
+    },
+    "sections": {
+     "description": "Rod sections, top (polished rod end) first: any number of them.",
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/RodSection"
+     }
+    },
+    "polished_rod_diameter": {
+     "description": "Polished-rod diameter, m (buoyancy correction at the wellhead).",
+     "$ref": "#/$defs/length"
+    },
+    "density": {
+     "description": "Rod material density, kg/m³.",
+     "$ref": "#/$defs/density",
+     "default": 7850.0
+    },
+    "elastic_modulus": {
+     "description": "Young's modulus of the rod material, Pa.",
+     "$ref": "#/$defs/stress",
+     "default": 206842718795.0508
+    },
+    "weight_factor": {
+     "description": "Ratio of the actual rod weight to the weight of the rod bodies alone, to account for couplings and upset ends (default 1.0868: with the default steel density the weight per length is within 0.2 % of Takacs' (2015) API rod data, which add 9 % to the body weight of steel at 487.5 lb/ft³).",
+     "type": "number",
+     "default": 1.0868
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "sections",
+    "polished_rod_diameter"
+   ]
+  },
+  "RodSection": {
+   "description": "One section of a (tapered) rod string.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "RodSection"
+    },
+    "length": {
+     "description": "Section length, m.",
+     "$ref": "#/$defs/length"
+    },
+    "diameter": {
+     "description": "Rod body diameter, m.",
+     "$ref": "#/$defs/length"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "length",
+    "diameter"
+   ]
+  },
+  "density": {
+   "description": "Density: a number in kg/m3, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:kg/m3|g/cm3|lbm/ft3|kg/m³|g/cm³|lbm/ft³)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/density_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "density_unit": {
+   "enum": [
+    "kg/m3",
+    "g/cm3",
+    "lbm/ft3",
+    "kg/m³",
+    "g/cm³",
+    "lbm/ft³"
+   ]
+  },
+  "stress": {
+   "description": "Stress: a number in Pa, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:Pa|MPa|GPa|psi)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/stress_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "stress_unit": {
+   "enum": [
+    "Pa",
+    "MPa",
+    "GPa",
+    "psi"
+   ]
+  },
+  "Tubing": {
+   "description": "Production tubing.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Tubing"
+    },
+    "inner_diameter": {
+     "description": "Tubing diameters, m.",
+     "$ref": "#/$defs/length"
+    },
+    "outer_diameter": {
+     "description": "Tubing diameters, m.",
+     "$ref": "#/$defs/length"
+    },
+    "anchored": {
+     "description": "Whether the tubing is anchored at the pump (no tubing stretch).",
+     "type": "boolean",
+     "default": true
+    },
+    "elastic_modulus": {
+     "description": "Young's modulus of the tubing material, Pa.",
+     "$ref": "#/$defs/stress",
+     "default": 206842718795.0508
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "inner_diameter",
+    "outer_diameter"
+   ]
+  },
+  "Pump": {
+   "description": "Downhole (insert or tubing) pump.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "Pump"
+    },
+    "plunger_diameter": {
+     "description": "Plunger diameter, m.",
+     "$ref": "#/$defs/length"
+    },
+    "dead_space": {
+     "description": "Distance between the travelling and standing valves with the polished rod at the bottom of its stroke and the rod string at rest, m: the pump as it is spaced, with the unit stopped and no fluid load on the rods.",
+     "$ref": "#/$defs/length"
+    },
+    "gas_separation_efficiency": {
+     "description": "Fraction of the free gas at the pump intake that is separated and vented up the casing (0-1).",
+     "$ref": "#/$defs/fraction",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "plunger_diameter",
+    "dead_space"
+   ]
+  },
+  "PolishedRodMotion": {
+   "description": "The motion of the polished rod: a pumping unit by its dimensions, or a Fourier series.",
+   "oneOf": [
+    {
+     "$ref": "#/$defs/PumpingUnit",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/SurfaceMotion",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/SurfaceMotion.harmonic"
+    }
+   ]
+  },
+  "PumpingUnit": {
+   "description": "A beam pumping unit described by its linkage dimensions (API Spec 11E).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "PumpingUnit"
+    },
+    "geometry": {
+     "description": "\"class_i\", \"class_iii\" or \"air_balanced\" (see the module description).",
+     "enum": [
+      "class_i",
+      "class_iii",
+      "air_balanced"
+     ]
+    },
+    "a": {
+     "description": "API Spec 11E dimensions A, C, P, R, K and I, m.",
+     "$ref": "#/$defs/length"
+    },
+    "c": {
+     "description": "API Spec 11E dimensions A, C, P, R, K and I, m.",
+     "$ref": "#/$defs/length"
+    },
+    "p": {
+     "description": "API Spec 11E dimensions A, C, P, R, K and I, m.",
+     "$ref": "#/$defs/length"
+    },
+    "r": {
+     "description": "API Spec 11E dimensions A, C, P, R, K and I, m.",
+     "$ref": "#/$defs/length"
+    },
+    "k": {
+     "description": "API Spec 11E dimensions A, C, P, R, K and I, m.",
+     "$ref": "#/$defs/length"
+    },
+    "i": {
+     "description": "API Spec 11E dimensions A, C, P, R, K and I, m.",
+     "$ref": "#/$defs/length"
+    },
+    "strokes_per_minute": {
+     "description": "Pumping speed (constant crank speed), strokes per minute.",
+     "$ref": "#/$defs/pumping_speed"
+    },
+    "reverse_rotation": {
+     "description": "Turn opposite to the API reference direction (Class I and air-balanced units only; Class III units must turn in the reference direction).",
+     "type": "boolean",
+     "default": false
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "geometry",
+    "a",
+    "c",
+    "p",
+    "r",
+    "k",
+    "i",
+    "strokes_per_minute"
+   ]
+  },
+  "pumping_speed": {
+   "description": "Pumping speed: a number in 1/min, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:1/min|spm)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/pumping_speed_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "pumping_speed_unit": {
+   "enum": [
+    "1/min",
+    "spm"
+   ]
+  },
+  "SurfaceMotion": {
+   "description": "Polished-rod motion described by a Fourier series in the crank angle θ.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "SurfaceMotion"
+    },
+    "stroke_length": {
+     "description": "Polished-rod stroke, m.",
+     "$ref": "#/$defs/length"
+    },
+    "strokes_per_minute": {
+     "description": "Pumping speed, strokes per minute.",
+     "$ref": "#/$defs/pumping_speed"
+    },
+    "cosine_coefficients": {
+     "description": "Fourier coefficients aₙ and bₙ of the normalised velocity, dimensionless (equal length).",
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "default": [
+      0.0078489,
+      0.012368,
+      -0.017086,
+      -0.002505,
+      -0.000555,
+      -0.000123
+     ]
+    },
+    "sine_coefficients": {
+     "description": "Fourier coefficients aₙ and bₙ of the normalised velocity, dimensionless (equal length).",
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "default": [
+      0.4973054,
+      0.0630766,
+      0.0071585,
+      0.0014288,
+      -0.000832,
+      -7e-05
+     ]
+    },
+    "position_offset": {
+     "description": "The offset c₀ of the position, as a fraction of the stroke, that puts the bottom of the stroke at zero.",
+     "type": "number",
+     "default": 0.5314016
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "stroke_length",
+    "strokes_per_minute"
+   ]
+  },
+  "SurfaceMotion.harmonic": {
+   "description": "Simple harmonic polished-rod motion, x = S (1 − cos θ)/2.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "SurfaceMotion.harmonic"
+    },
+    "stroke_length": {
+     "description": "Polished-rod stroke S, m.",
+     "$ref": "#/$defs/length"
+    },
+    "strokes_per_minute": {
+     "description": "Pumping speed, strokes per minute.",
+     "$ref": "#/$defs/pumping_speed"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "stroke_length",
+    "strokes_per_minute"
+   ]
+  },
+  "SimulationOptions": {
+   "description": "Numerical choices of simulate.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "SimulationOptions"
+    },
+    "points_per_cycle": {
+     "description": "Time steps in one pumping cycle.",
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "cycles": {
+     "description": "Number of cycles to simulate.",
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "damping_factor": {
+     "description": "Dimensionless factor of the viscous damping of the rods.",
+     "type": "number",
+     "default": 0.05
+    },
+    "water_compressibility": {
+     "description": "Compressibility of the water in the pump chamber, 1/Pa.",
+     "$ref": "#/$defs/compressibility",
+     "default": 4.9e-10
+    },
+    "tubing_correlation": {
+     "description": "Pressure-gradient correlation of the tubing traverse that gives the discharge pressure, when it is not given (discharge_pressure).",
+     "anyOf": [
+      {
+       "enum": [
+        "poettmann_carpenter",
+        "baxendell_thomas",
+        "fancher_brown",
+        "hagedorn_brown",
+        "hagedorn_brown_modified",
+        "beggs_brill",
+        "beggs_brill_palmer",
+        "orkiszewski",
+        "orkiszewski_modified",
+        "duns_ros",
+        "chierici",
+        "aziz_govier_fogarasi",
+        "pearson",
+        "mukherjee_brill",
+        "hasan_kabir",
+        "dukler",
+        "dukler_eaton",
+        "dukler_hughmark",
+        "dukler_minami",
+        "eaton",
+        "lockhart_martinelli",
+        "olujic",
+        "guzhov",
+        "yocum",
+        "oliemans"
+       ]
+      },
+      {
+       "type": "string"
+      }
+     ],
+     "default": "aziz_govier_fogarasi"
+    },
+    "tubing_roughness": {
+     "description": "Absolute roughness of the tubing in that traverse, m (default: commercial steel, 0.0457 mm, COMMERCIAL_STEEL_ROUGHNESS, as for any pipe).",
+     "$ref": "#/$defs/length",
+     "default": 4.572e-05
+    }
+   },
+   "additionalProperties": false
+  },
+  "compressibility": {
+   "description": "Compressibility: a number in 1/Pa, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:1/Pa|1/psi)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/compressibility_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "compressibility_unit": {
+   "enum": [
+    "1/Pa",
+    "1/psi"
+   ]
+  },
+  "CrankCounterbalance": {
+   "description": "Counterweights on the cranks.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "CrankCounterbalance"
+    },
+    "max_moment": {
+     "description": "Maximum counterbalance moment about the crankshaft M, N·m.",
+     "$ref": "#/$defs/torque"
+    },
+    "phase": {
+     "description": "Crank phase (offset) angle τ, rad: 0 for conventional units, negative when the weights lag the crank pin, positive for Class III units.",
+     "$ref": "#/$defs/angle",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "max_moment"
+   ]
+  },
+  "torque": {
+   "description": "Torque: a number in N.m, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:N\\.m|kN\\.m|in\\.lbf|N·m|kN·m|in·lbf)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/torque_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "torque_unit": {
+   "enum": [
+    "N.m",
+    "kN.m",
+    "in.lbf",
+    "N·m",
+    "kN·m",
+    "in·lbf"
+   ]
+  },
+  "AirCounterbalance": {
+   "description": "Air cylinder of an air-balanced unit (API Spec 11E Appendix D).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "AirCounterbalance"
+    },
+    "area_factor": {
+     "description": "Constant m (API \"M\"): effective piston area referred to the polished rod, m².",
+     "$ref": "#/$defs/area"
+    },
+    "unbalance_pressure": {
+     "description": "Gauge pressure p_u (API \"S\") that balances the beam assembly, Pa.",
+     "$ref": "#/$defs/pressure_difference"
+    },
+    "bottom_pressure": {
+     "description": "Tank gauge pressures at the bottom and the top of the stroke, Pa.",
+     "$ref": "#/$defs/pressure_difference"
+    },
+    "top_pressure": {
+     "description": "Tank gauge pressures at the bottom and the top of the stroke, Pa.",
+     "$ref": "#/$defs/pressure_difference"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "area_factor",
+    "unbalance_pressure",
+    "bottom_pressure",
+    "top_pressure"
+   ]
+  },
+  "area": {
+   "description": "Area: a number in m2, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:m2|cm2|in2|m²|cm²|in²)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/area_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "area_unit": {
+   "enum": [
+    "m2",
+    "cm2",
+    "in2",
+    "m²",
+    "cm²",
+    "in²"
+   ]
+  },
+  "pressure_difference": {
+   "description": "Pressure difference: a number in Pa, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:Pa|kPa|MPa|bar|psi|kgf/cm2|kgf/cm²)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/pressure_difference_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "pressure_difference_unit": {
+   "enum": [
+    "Pa",
+    "kPa",
+    "MPa",
+    "bar",
+    "psi",
+    "kgf/cm2",
+    "kgf/cm²"
+   ]
+  },
+  "UnitRating": {
+   "description": "Ratings of a beam pumping unit (API Spec 11E designation).",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "UnitRating"
+    },
+    "torque_rating": {
+     "description": "Peak torque rating of the gear reducer, N·m.",
+     "$ref": "#/$defs/torque"
+    },
+    "structure_capacity": {
+     "description": "Maximum polished-rod load allowed on the structure, N.",
+     "$ref": "#/$defs/force"
+    },
+    "max_stroke": {
+     "description": "Longest polished-rod stroke available, m.",
+     "$ref": "#/$defs/length"
+    },
+    "geometry_letter": {
+     "description": "Geometry letter(s) of the designation (\"C\", \"B\", \"A\", \"M\", \"RM\"), or \"\" when absent.",
+     "type": "string",
+     "default": ""
+    },
+    "reduction_letter": {
+     "description": "Letter for the gear reduction (\"D\" for double reduction), or \"\".",
+     "type": "string",
+     "default": ""
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "torque_rating",
+    "structure_capacity",
+    "max_stroke"
+   ]
+  },
+  "force": {
+   "description": "Force: a number in N, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:N|kN|lbf|kgf)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/force_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "force_unit": {
+   "enum": [
+    "N",
+    "kN",
+    "lbf",
+    "kgf"
+   ]
+  },
+  "SurfaceCard": {
+   "description": "A measured surface card: the position and the load of the polished rod over one cycle.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "SurfaceCard"
+    },
+    "position": {
+     "description": "Polished-rod position at each point of the card, m, upward.",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/length"
+       },
+       "minItems": 8,
+       "maxItems": 25000
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 8,
+         "maxItems": 25000
+        },
+        "unit": {
+         "$ref": "#/$defs/length_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "load": {
+     "description": "Polished-rod load at each point, N.",
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/force"
+       },
+       "minItems": 8,
+       "maxItems": 25000
+      },
+      {
+       "type": "object",
+       "properties": {
+        "value": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 8,
+         "maxItems": 25000
+        },
+        "unit": {
+         "$ref": "#/$defs/force_unit"
+        }
+       },
+       "required": [
+        "value",
+        "unit"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "strokes_per_minute": {
+     "description": "Pumping speed at which the card was measured, strokes per minute.",
+     "$ref": "#/$defs/pumping_speed"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "position",
+    "load",
+    "strokes_per_minute"
+   ]
+  },
+  "FlowState": {
+   "description": "Gas-liquid flow conditions at one point (or segment mid-point) of a pipe.",
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "FlowState"
+    },
+    "vsl": {
+     "description": "Superficial liquid and gas velocities, m/s.",
+     "$ref": "#/$defs/velocity"
+    },
+    "vsg": {
+     "description": "Superficial liquid and gas velocities, m/s.",
+     "$ref": "#/$defs/velocity"
+    },
+    "rho_l": {
+     "description": "In-situ liquid and gas densities, kg/m³.",
+     "$ref": "#/$defs/density"
+    },
+    "rho_g": {
+     "description": "In-situ liquid and gas densities, kg/m³.",
+     "$ref": "#/$defs/density"
+    },
+    "mu_l": {
+     "description": "Liquid and gas viscosities, Pa·s.",
+     "$ref": "#/$defs/viscosity"
+    },
+    "mu_g": {
+     "description": "Liquid and gas viscosities, Pa·s.",
+     "$ref": "#/$defs/viscosity"
+    },
+    "sigma": {
+     "description": "Gas-liquid surface tension, N/m.",
+     "$ref": "#/$defs/surface_tension"
+    },
+    "diameter": {
+     "description": "Pipe inside diameter, m.",
+     "$ref": "#/$defs/length"
+    },
+    "roughness": {
+     "description": "Absolute pipe roughness, m.",
+     "$ref": "#/$defs/length",
+     "default": 0.0
+    },
+    "inclination": {
+     "description": "Angle from horizontal in the flow direction, rad (+π/2 = vertical upward flow, −π/2 = vertical downward flow).",
+     "$ref": "#/$defs/angle",
+     "default": 1.5707963267948966
+    },
+    "pressure": {
+     "description": "Absolute pressure, Pa.",
+     "$ref": "#/$defs/pressure",
+     "default": 101325.0
+    },
+    "temperature": {
+     "description": "Temperature, K.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/temperature"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "vso": {
+     "description": "Superficial oil and water velocities, m/s, given together and adding up to vsl.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/velocity"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "vsw": {
+     "description": "Superficial oil and water velocities, m/s, given together and adding up to vsl.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/velocity"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "gas_sg": {
+     "description": "Free-gas specific gravity (air = 1), for correlations that use the gas law.",
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "z": {
+     "description": "Gas compressibility factor, for correlations that use the gas law.",
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "gas_liquid_ratio": {
+     "description": "Producing gas-liquid ratio at standard conditions, m³/m³ (correlations based on the total mass per stock-tank barrel).",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/gas_oil_ratio"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "liquid_sg_standard": {
+     "description": "Specific gravity of the stock-tank liquid (oil/water mix, water = 1).",
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "upstream": {
+     "description": "States at the two ends of the segment, used by the correlations that compute the acceleration term from the change in kinetic energy across a segment (those of Dukler and of Eaton).",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/FlowState"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "downstream": {
+     "description": "States at the two ends of the segment, used by the correlations that compute the acceleration term from the change in kinetic energy across a segment (those of Dukler and of Eaton).",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/FlowState"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "segment_length": {
+     "description": "Length of that segment, m.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/length"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "flow_area": {
+     "description": "Cross-sectional area open to the flow, m², when it is not that of a circular pipe of diameter (an annulus): the superficial velocities refer to it, and the correlations that use mass rates get them from it.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/area"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "friction_geometry": {
+     "description": "Friction-geometry parameter F of laminar flow in the conduit, dimensionless: the Fanning friction factor is F/Re on diameter. 16 for a circular pipe; for an annulus the value of rodlift.flow.friction.annulus_friction_geometry.",
+     "type": "number",
+     "default": 16.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "vsl",
+    "vsg",
+    "rho_l",
+    "rho_g",
+    "mu_l",
+    "mu_g",
+    "sigma",
+    "diameter"
+   ]
+  },
+  "velocity": {
+   "description": "Velocity: a number in m/s, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:m/s|ft/s)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/velocity_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "velocity_unit": {
+   "enum": [
+    "m/s",
+    "ft/s"
+   ]
+  },
+  "surface_tension": {
+   "description": "Surface tension: a number in N/m, or a value with its unit, as text or as an object.",
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^[\\s\\u001c-\\u001f\\u0085]*[+\\-]?(?:[0-9]+\\.?[0-9]*|\\.[0-9]+)(?:[eE][+\\-]?[0-9]+)?(?![0-9.])[\\s\\u001c-\\u001f\\u0085]*(?:N/m|mN/m|dyn/cm)[\\s\\u001c-\\u001f\\u0085]*$"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "number"
+      },
+      "unit": {
+       "$ref": "#/$defs/surface_tension_unit"
+      }
+     },
+     "required": [
+      "value",
+      "unit"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "surface_tension_unit": {
+   "enum": [
+    "N/m",
+    "mN/m",
+    "dyn/cm"
+   ]
+  },
+  "InflowPerformance": {
+   "description": "An inflow performance relationship, by its parameters or fitted to tests.",
+   "oneOf": [
+    {
+     "$ref": "#/$defs/LinearIPR",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/LinearIPR.from_test"
+    },
+    {
+     "$ref": "#/$defs/VogelIPR",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/VogelIPR.from_test"
+    },
+    {
+     "$ref": "#/$defs/FetkovichIPR",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/FetkovichIPR.from_test"
+    },
+    {
+     "$ref": "#/$defs/FetkovichIPR.from_tests"
+    },
+    {
+     "$ref": "#/$defs/WigginsIPR",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/WigginsIPR.from_test"
+    },
+    {
+     "$ref": "#/$defs/CompositeIPR",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/CompositeIPR.from_test"
+    }
+   ]
+  },
+  "Counterbalance": {
+   "description": "The counterbalance of a pumping unit: weights on the crank, or an air cylinder.",
+   "oneOf": [
+    {
+     "$ref": "#/$defs/CrankCounterbalance",
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "$ref": "#/$defs/AirCounterbalance",
+     "required": [
+      "type"
+     ]
+    }
+   ]
+  }
+ }
+}

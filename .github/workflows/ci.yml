@@ -66,6 +66,10 @@ jobs:
       # the group of the tests alone. Here a missing tool is a failure.
       - run: uv sync --locked
       - run: uv run python -c "import griffe, markdown, matplotlib, mkdocs, PIL.Image"
+      # One test runs the patterns of the schema of a case in Node.js, which is where
+      # the regular expressions of a JSON Schema come from, and skips itself where
+      # Node.js is not installed. The runners have it: here a missing one is a failure.
+      - run: node --version
       - run: uv run pytest --cov --cov-report=xml
       # Uploads (and must succeed) once the CODECOV_TOKEN secret exists; skipped before.
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1

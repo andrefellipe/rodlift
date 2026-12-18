@@ -17,7 +17,9 @@ from typing import Any, Final, overload
 
 import numpy as np
 
+from rodlift._data import Input
 from rodlift._deprecate import keyword_only_fields, renamed_field, warn_deprecated
+from rodlift._kinds import of_kind
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import as_sections, number_field, require_finite, require_number
 from rodlift.exceptions import InvalidInputError
@@ -36,7 +38,7 @@ _STEEL_RHO = 7850.0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class RodSection:
+class RodSection(Input):
     """One section of a (tapered) rod string.
 
     Attributes
@@ -47,8 +49,8 @@ class RodSection:
         Rod body diameter, m.
     """
 
-    length: float
-    diameter: float
+    length: float = field(metadata=of_kind("length"))
+    diameter: float = field(metadata=of_kind("length"))
 
     def __post_init__(self) -> None:
         number_field(self, "length", "rod section length", positive=True)
@@ -62,7 +64,7 @@ class RodSection:
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
 @dataclass(frozen=True, slots=True)
-class RodString:
+class RodString(Input):
     """A rod string of one or more sections, listed from the **surface down** to the pump.
 
     Attributes
@@ -85,10 +87,10 @@ class RodString:
 
     sections: tuple[RodSection, ...]
     _: KW_ONLY
-    polished_rod_diameter: float
-    density: float = _STEEL_RHO
-    elastic_modulus: float = _STEEL_E
-    weight_factor: float = 1.0868
+    polished_rod_diameter: float = field(metadata=of_kind("length"))
+    density: float = field(default=_STEEL_RHO, metadata=of_kind("density"))
+    elastic_modulus: float = field(default=_STEEL_E, metadata=of_kind("stress"))
+    weight_factor: float = field(default=1.0868, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "sections", as_sections("sections", self.sections, RodSection))
@@ -112,7 +114,7 @@ class RodString:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Tubing:
+class Tubing(Input):
     """Production tubing.
 
     Attributes
@@ -125,10 +127,10 @@ class Tubing:
         Young's modulus of the tubing material, Pa.
     """
 
-    inner_diameter: float
-    outer_diameter: float
+    inner_diameter: float = field(metadata=of_kind("length"))
+    outer_diameter: float = field(metadata=of_kind("length"))
     anchored: bool = True
-    elastic_modulus: float = _STEEL_E
+    elastic_modulus: float = field(default=_STEEL_E, metadata=of_kind("stress"))
 
     def __post_init__(self) -> None:
         number_field(self, "inner_diameter", "tubing inner_diameter", finite=False)
@@ -150,7 +152,7 @@ class Tubing:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Pump:
+class Pump(Input):
     """Downhole (insert or tubing) pump.
 
     Attributes
@@ -175,9 +177,9 @@ class Pump:
         up the casing (0-1).
     """
 
-    plunger_diameter: float
-    dead_space: float
-    gas_separation_efficiency: float = 0.0
+    plunger_diameter: float = field(metadata=of_kind("length"))
+    dead_space: float = field(metadata=of_kind("length"))
+    gas_separation_efficiency: float = field(default=0.0, metadata=of_kind("fraction"))
 
     def __post_init__(self) -> None:
         number_field(self, "plunger_diameter", positive=True)
@@ -247,7 +249,7 @@ average set for conventional (Class I) pumping units of Laine, Cole & Jennings
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class SurfaceMotion:
+class SurfaceMotion(Input):
     """Polished-rod motion described by a Fourier series in the crank angle θ.
 
     Normalised velocity ``T(θ) = Σ aₙ cos nθ + bₙ sin nθ``; polished-rod velocity
@@ -292,11 +294,11 @@ class SurfaceMotion:
     7.5
     """
 
-    stroke_length: float
-    strokes_per_minute: float
-    cosine_coefficients: tuple[float, ...] = field(default=_CONV_A)
-    sine_coefficients: tuple[float, ...] = field(default=_CONV_B)
-    position_offset: float = _CONV_C0
+    stroke_length: float = field(metadata=of_kind("length"))
+    strokes_per_minute: float = field(metadata=of_kind("pumping_speed"))
+    cosine_coefficients: tuple[float, ...] = field(default=_CONV_A, metadata=of_kind(None))
+    sine_coefficients: tuple[float, ...] = field(default=_CONV_B, metadata=of_kind(None))
+    position_offset: float = field(default=_CONV_C0, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
         number_field(self, "stroke_length", positive=True)

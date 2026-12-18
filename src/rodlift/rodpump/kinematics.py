@@ -44,11 +44,13 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
 
 import numpy as np
 
+from rodlift._data import Input
+from rodlift._kinds import of_kind
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import number_field, require_finite
 from rodlift.exceptions import InvalidInputError
@@ -156,7 +158,7 @@ class PolishedRodMotion(Protocol):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class PumpingUnit:
+class PumpingUnit(Input):
     """A beam pumping unit described by its linkage dimensions (API Spec 11E).
 
     Attributes
@@ -203,13 +205,13 @@ class PumpingUnit:
     """
 
     geometry: UnitGeometry
-    a: float
-    c: float
-    p: float
-    r: float
-    k: float
-    i: float
-    strokes_per_minute: float
+    a: float = field(metadata=of_kind("length"))
+    c: float = field(metadata=of_kind("length"))
+    p: float = field(metadata=of_kind("length"))
+    r: float = field(metadata=of_kind("length"))
+    k: float = field(metadata=of_kind("length"))
+    i: float = field(metadata=of_kind("length"))
+    strokes_per_minute: float = field(metadata=of_kind("pumping_speed"))
     reverse_rotation: bool = False
 
     def __post_init__(self) -> None:

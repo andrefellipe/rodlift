@@ -14,6 +14,8 @@ from typing import Any, Final, TypeVar
 
 import numpy as np
 
+from rodlift._data import Input
+
 __all__ = ["Result", "frozen", "read_only"]
 
 T = TypeVar("T")
@@ -39,6 +41,16 @@ def _brief(value: object) -> str:
     return repr(value)
 
 
+def _fields(value: Any) -> Any:
+    """A dataclass as plain data: an input as it writes itself, another field by field."""
+    if isinstance(value, Input):
+        try:
+            return value.to_dict()
+        except (TypeError, ValueError):
+            pass  # it holds what has no description as data: a motion of the user's, a NaN
+    return {f.name: _plain(getattr(value, f.name)) for f in dataclasses.fields(value)}
+
+
 def _plain(value: object) -> Any:
     """``value`` as what JSON has: dict, list, str, int, float, bool and None."""
     if value is None or isinstance(value, str):
@@ -58,7 +70,7 @@ def _plain(value: object) -> Any:
     if isinstance(value, Result):
         return value.to_dict()
     if dataclasses.is_dataclass(value):
-        return {f.name: _plain(getattr(value, f.name)) for f in dataclasses.fields(value)}
+        return _fields(value)
     if isinstance(value, Mapping):
         return {str(key): _plain(item) for key, item in value.items()}
     if isinstance(value, tuple) and hasattr(value, "_asdict"):  # a named tuple
@@ -86,11 +98,12 @@ class Result:
         -------
         dict
             One entry for each field, by its name. An array or a tuple is a list; a
-            flow regime or pattern is its name in lower case (``"slug"``); a result or
-            an input object inside this one (a rod string, a pumping unit) is a dict of
-            its own fields; a number that is NaN or infinite is ``None``, since JSON has
-            neither. An object of your own that is not a dataclass (a motion, for
-            example) is the text of its ``repr``.
+            flow regime or pattern is its name in lower case (``"slug"``); a result
+            inside this one is a dict of its own fields, and an input object (a rod
+            string, a pumping unit) is what its own ``to_dict()`` gives; a number that
+            is NaN or infinite is ``None``, since JSON has neither. An object of your
+            own that is not a dataclass (a motion, for example) is the text of its
+            ``repr``.
         """
         fields = dataclasses.fields(self)  # type: ignore[arg-type]
         return {f.name: _plain(getattr(self, f.name)) for f in fields}

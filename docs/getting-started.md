@@ -370,6 +370,8 @@ warnings.simplefilter("error", RodliftWarning)
   detail.
 - [Designing a rod-pumped well](well-design.md): the choice of a pump size and a pumping
   speed for one well, from the well test to a checked pump, rod string and pumping unit.
+- [A well as data](case.md): the well of this page read from a file of TOML or of JSON,
+  and written as one.
 - [Scope and limitations](scope.md): what the models cover, and what they do not.
 
 The equations behind the calculations of this page, with their assumptions and the

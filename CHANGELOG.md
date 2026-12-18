@@ -6,6 +6,46 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A value with the name of its unit, to SI and back** (#380). `units.to_si(150.0,
+  "psig", kind="pressure")` and `units.from_si` convert a value that comes with the name
+  of its unit, from a file or from a table, and `units.parse_quantity("1500 bbl/d")`
+  reads the two from one text. The names are a closed list, `units.UNITS_BY_KIND`, of 86
+  units in 26 kinds of quantity, with the definitions of NIST SP 811. A unit of another
+  kind than the one expected is refused, a gauge pressure (`psig`, `barg`, `kPag`,
+  `kgf/cm2g`) is a unit of its own, and `degC` and `degF` need the kind, since a
+  temperature has an offset and a difference of temperatures has none. The converters
+  that the module had give the same numbers, to the last bit.
+- **A well as data: the inputs from plain data and back, with a schema** (#381).
+  `rodlift.case.load("well.toml")` reads a *case* from a file of TOML or of JSON: one
+  well with its fluid, its pipe and its temperatures, its inflow relationship, its rod
+  pump and the numerical options of the simulation, each of them optional. `loads` reads
+  a text and `Case.from_dict` a dictionary. The keys are the fields of the classes. A
+  number is in the SI unit of its field, or a value with the name of its unit, as
+  `"2.441 in"` or `{"value": 2.441, "unit": "in"}`, in a unit of the kind of quantity
+  that the field declares. `type` names the class where one of several can stand, or
+  the class method that builds the object, as `Pipe.vertical_well` and
+  `CompositeIPR.from_test`. The classes build and check what is read, so that a case
+  gives the numbers that the same well gives in Python, and a refusal starts with the
+  place in the data, as in `rod_pump.rods.sections[1].diameter: ...`, and is short
+  whatever the data hold. A key that is not a field is refused, with the name that it
+  may have meant. Every input object has `to_dict()` and `from_dict()`, and what the one
+  writes the other reads as an equal object. `rodlift.case.schema()` gives the format as
+  a JSON Schema, for an editor or for another program, and a case states the version of
+  the format, `format_version = 1`. The module also has `Well`, the pipe of a well with
+  its temperatures and its wellhead pressure, and `SurfaceCard`, a measured card. The new
+  page *A well as data* of the documentation is the guide, and *Scope and limitations*
+  says what the format leaves out.
+
+### Changed
+
+- **A rod-pump result writes the class of its motion** (#381). An input object inside a
+  result is written by its own `to_dict()`, so that its `from_dict` reads it again.
+  `RodPumpResult.to_dict()["motion"]` has one key more for it, `"type"`, which is
+  `"PumpingUnit"` or `"SurfaceMotion"`. Its other keys, and those of the rod string,
+  are the same with the same values.
+
 ### Documentation
 
 - **The DOI of the well study, in the paper and on the page *Validation*** (#441). The

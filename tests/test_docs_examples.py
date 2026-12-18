@@ -10,8 +10,13 @@ means the expression is a fraction; ``3.01e6`` is held to half a unit of its las
 goes unchecked without a word. A ``text`` block after the line "which prints" is what the
 block before it prints, to the character. None of the examples needs network access.
 
+A block of TOML or of JSON that has a title, as in ```` ```toml title="well.toml" ````, is
+a file of the page: the examples of the page run in a new folder that holds it under that
+name, so that they read it as a reader would.
+
 A translated page (``page.pt-BR.md``) is not run again: its code must be the code of the
-English page, with only the comments translated and every number in them kept.
+English page, with only the comments translated and every number in them kept, and so
+must its files.
 """
 
 from __future__ import annotations
@@ -33,11 +38,17 @@ PAGES = [
     *sorted(p for p in (ROOT / "docs").rglob("*.md") if p not in TRANSLATIONS),
 ]
 # Pages with rod-pump simulations.
-SLOW_PAGES = {"docs/getting-started.md", "docs/rod-pump-simulation.md", "docs/well-design.md"}
+SLOW_PAGES = {
+    "docs/case.md",
+    "docs/getting-started.md",
+    "docs/rod-pump-simulation.md",
+    "docs/well-design.md",
+}
 # A source distribution holds the tests without the documentation.
 pytestmark = pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
 
 _FENCE = re.compile(r"^(?P<indent>[ \t]*)```python[ \t]*$")
+_FILE = re.compile(r'^(?P<indent>[ \t]*)```(?:toml|json)[ \t]+title="(?P<name>[\w.-]+)"[ \t]*$')
 _SKIP = "<!-- skip-test -->"
 _COMMENT = re.compile(r"\s*#(?P<text>.*)$")
 _NUMBER = re.compile(r"\d[\d.,_]*")
@@ -93,6 +104,23 @@ def _blocks(path: Path) -> list[Block]:
     return blocks
 
 
+def _files(path: Path) -> dict[str, Block]:
+    """The files of a page: its blocks of TOML or of JSON that have a title, by that name."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    files: dict[str, Block] = {}
+    for start, line in enumerate(lines):
+        m = _FILE.match(line)
+        if not m:
+            continue
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].strip() == "```"), None)
+        assert end is not None, f"{path}:{start + 1}: the block is not closed"
+        body = lines[start + 1 : end]
+        assert all(not s or s.startswith(m["indent"]) for s in body), f"{path}:{start + 1}"
+        assert m["name"] not in files, f"{path}:{start + 1}: a second file {m['name']}"
+        files[m["name"]] = Block(start + 1, textwrap.dedent("\n".join(body)) + "\n")
+    return files
+
+
 def _pages() -> list[object]:
     params: list[object] = []
     for page in PAGES:
@@ -105,7 +133,12 @@ def _pages() -> list[object]:
 
 
 @pytest.mark.parametrize("page", _pages())
-def test_page_examples_run(page: Path) -> None:
+def test_page_examples_run(page: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    files = _files(page)
+    for name, file in files.items():
+        (tmp_path / name).write_text(file.source, encoding="utf-8")
+    if files:
+        monkeypatch.chdir(tmp_path)
     namespace: dict[str, object] = {"__name__": "__docs__"}
     with warnings.catch_warnings():  # examples may change the warning filters
         for block in _blocks(page):
@@ -162,6 +195,59 @@ def test_the_value_of_a_comment(comment: str, value: float, half_unit: float) ->
     assert 0.5 * 10.0 ** (int(m["exp"] or 0) - len(m["dec"] or "")) == pytest.approx(half_unit)
 
 
+def test_a_block_with_a_title_is_a_file_of_the_page(tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    page.write_text(
+        "\n".join(
+            [
+                "# A page",
+                "",
+                '```toml title="well.toml"',
+                "format_version = 1  # the first",
+                "",
+                "[fluid]",
+                "api = 30.0",
+                "```",
+                "",
+                "- In a list:",
+                "",
+                '    ```json title="well.json"',
+                '    {"format_version": 1}',
+                "    ```",
+                "",
+                "```toml",
+                'not = "a file"',
+                "```",
+                "",
+                "```python",
+                "x = 1",
+                "```",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    files = _files(page)
+    assert list(files) == ["well.toml", "well.json"]
+    assert files["well.toml"] == Block(
+        3, "format_version = 1  # the first\n\n[fluid]\napi = 30.0\n"
+    )
+    assert files["well.json"] == Block(12, '{"format_version": 1}\n')
+    assert [block.source for block in _blocks(page)] == ["x = 1"]
+    assert _code_and_numbers(files["well.toml"])[0] == ("format_version = 1", [])
+    assert _code_and_numbers(files["well.toml"])[3] == ("api = 30.0", [])
+    twice = tmp_path / "twice.md"
+    twice.write_text(
+        '```toml title="a.toml"\nx = 1\n```\n\n```toml title="a.toml"\nx = 2\n```\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match=r"twice\.md:5: a second file a\.toml"):
+        _files(twice)
+    open_block = tmp_path / "open.md"
+    open_block.write_text('```toml title="a.toml"\nx = 1\n', encoding="utf-8")
+    with pytest.raises(AssertionError, match=r"open\.md:1: the block is not closed"):
+        _files(open_block)
+
+
 def _code_and_numbers(block: Block) -> list[tuple[str, list[str]]]:
     """Each line of a block as its code and the numbers in its comment."""
     out = []
@@ -185,6 +271,10 @@ def test_translation_matches_the_english_page(page: Path) -> None:
     assert _outline(page) == _outline(english), "the sections differ from the English page"
     translated, original = _blocks(page), _blocks(english)
     assert len(translated) == len(original), "the number of examples differs"
+    ours_files, their_files = _files(page), _files(english)
+    assert list(ours_files) == list(their_files), "the files differ from the English page"
+    translated += ours_files.values()
+    original += their_files.values()
     for ours, theirs in zip(translated, original, strict=True):
         where = f"{page.relative_to(ROOT)}:{ours.line}"
         for mine, source in zip(_code_and_numbers(ours), _code_and_numbers(theirs), strict=True):

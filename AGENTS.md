@@ -74,6 +74,9 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   of the path on arrays to the last bit
   ([Fluid properties at one state](CONTRIBUTING.md#fluid-properties-at-one-state)).
 - **Speed is guarded by counting work**, not by timing it (`tests/test_work_budgets.py`).
+- **A number of an input class declares its kind of quantity**, which says the units that
+  the field takes in data, and the schema of the data has a snapshot,
+  `tests/case_schema.json` ([Input classes](CONTRIBUTING.md#input-classes)).
 - **A new property test runs with fifty times its examples** before the pull request, as
   the weekly run of the CI does: `HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`
   ([Tests](CONTRIBUTING.md#tests)).

@@ -89,13 +89,15 @@ References
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final, Literal, TypeAlias, overload
 
 import numpy as np
 
 from rodlift import units
+from rodlift._data import Input
 from rodlift._interp import interp1, interp2, loglog_integral
+from rodlift._kinds import of_kind
 from rodlift._methods import resolve
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
@@ -163,7 +165,7 @@ UndersaturatedViscosityMethod: TypeAlias = Literal["beal", "vazquez_beggs"]
 
 
 @dataclass(frozen=True, slots=True)
-class Separator:
+class Separator(Input):
     """Separator conditions at which the gas gravity was measured.
 
     Used by the Vazquez-Beggs and Kartoatmodjo-Schmidt correlations to normalise the
@@ -196,8 +198,8 @@ class Separator:
         given as an absolute one; a temperature in °C or °F.
     """
 
-    pressure: float = 114.7 * units.PSI
-    temperature: float = units.T_STANDARD
+    pressure: float = field(default=114.7 * units.PSI, metadata=of_kind("pressure"))
+    temperature: float = field(default=units.T_STANDARD, metadata=of_kind("temperature"))
 
     def __post_init__(self) -> None:
         number_field(self, "pressure", "Separator.pressure", positive=True)

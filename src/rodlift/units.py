@@ -30,6 +30,11 @@ The factors themselves are constants of the module (``PSI``, ``INCH``, ``LBF``,
 ``BBL_PER_DAY`` and the others listed below). Each is the value of one unit in SI:
 multiply by it to go to SI and divide by it to come back.
 
+A value that comes with the name of its unit, from a file or from a table, is converted
+by :func:`to_si` and :func:`from_si`, and a text such as ``"150 psi"`` by
+:func:`parse_quantity`. The names are a closed list, :data:`UNITS_BY_KIND`, in which
+every unit belongs to a kind of quantity (a pressure, a length, a liquid rate).
+
 Examples
 --------
 >>> from rodlift import units
@@ -41,10 +46,23 @@ Examples
 23.85
 >>> round(40_000.0 / units.LBF)  # 40 kN in lbf
 8992
+>>> round(units.to_si(2.441, "in", kind="length"), 6)
+0.062001
+>>> round(units.from_si(288.15, "degC", kind="temperature"), 2)
+15.0
+>>> units.UNITS_BY_KIND["length"]
+('m', 'mm', 'cm', 'ft', 'in')
+>>> units.UNITS_BY_KIND["gas_rate"]
+('m3/s', 'm3/d', 'scf/d', 'Mscf/d')
 """
 
 from __future__ import annotations
 
+import math
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Final, overload
 
 import numpy as np
@@ -70,6 +88,7 @@ __all__ = [
     "SCF_PER_DAY",
     "SCF_PER_STB",
     "T_STANDARD",
+    "UNITS_BY_KIND",
     "api_to_sg",
     "bbl_per_day_to_m3_per_s",
     "bbl_per_stb_to_m3_per_m3",
@@ -79,6 +98,7 @@ __all__ = [
     "degf_to_k",
     "degr_to_k",
     "dyn_per_cm_to_n_per_m",
+    "from_si",
     "ft3_per_scf_to_m3_per_m3",
     "ft_to_m",
     "in_lbf_to_n_m",
@@ -100,12 +120,14 @@ __all__ = [
     "n_to_lbf",
     "pa_s_to_cp",
     "pa_to_psi",
+    "parse_quantity",
     "per_pa_to_per_psi",
     "per_psi_to_per_pa",
     "psi_to_pa",
     "scf_per_day_to_m3_per_s",
     "scf_per_stb_to_m3_per_m3",
     "sg_to_api",
+    "to_si",
 ]
 
 # --------------------------------------------------------------------------- #
@@ -972,3 +994,465 @@ def sg_to_api(sg: ArrayLike) -> FloatOrArray:
     """
     require_gravity("sg", sg)
     return to_output(141.5 / as_array(sg, "sg") - 131.5)
+
+
+# --------------------------------------------------------------------------- #
+# Units by name
+# --------------------------------------------------------------------------- #
+_Convert = Callable[[FloatArray], FloatArray]
+
+
+@dataclass(frozen=True, eq=False)
+class _Unit:
+    """One unit of one kind of quantity: how its values go to SI and come back.
+
+    Two names are the same unit when they hold the same object, which is how a name
+    that belongs to two kinds (``Pa`` is a pressure and a stress) is known to mean one
+    thing, and ``degC`` (a temperature, or a difference of temperatures) two.
+    """
+
+    to_si: _Convert
+    from_si: _Convert
+
+
+def _times(factor: float) -> _Unit:
+    """A unit worth ``factor`` in SI."""
+    return _Unit(lambda v: v * factor, lambda v: v / factor)
+
+
+def _over(divisor: float) -> _Unit:
+    """A unit of which ``divisor`` make one in SI."""
+    return _Unit(lambda v: v / divisor, lambda v: v * divisor)
+
+
+def _gauge(factor: float) -> _Unit:
+    """A pressure read by a gauge: above one standard atmosphere, :data:`P_STANDARD`."""
+    return _Unit(lambda v: v * factor + P_STANDARD, lambda v: (v - P_STANDARD) / factor)
+
+
+_KGF: Final = 9.80665
+"""One kilogram-force in newtons: the weight of one kilogram at standard gravity."""
+_KGF_PER_CM2: Final = 98_066.5
+"""One kilogram-force per square centimetre in pascals."""
+_HP: Final = 550.0 * FT * LBF
+"""One mechanical horsepower, 550 ft·lbf/s, in watts."""
+_CV: Final = 75.0 * _KGF
+"""One metric horsepower, 75 kgf·m/s, in watts."""
+
+_SI: Final = _times(1.0)
+_KILO: Final = _times(1.0e3)
+_MEGA: Final = _times(1.0e6)
+_PSI: Final = _times(PSI)
+_BAR: Final = _times(1.0e5)
+_KGF_CM2: Final = _times(_KGF_PER_CM2)
+_MICRO: Final = _over(1.0e6)  # mm²/s and cSt
+_PER_DAY: Final = _over(_DAY)
+_MILLI: Final = _times(1.0e-3)  # cP and dyn/cm, as cp_to_pa_s and dyn_per_cm_to_n_per_m
+_RANKINE: Final = _over(1.8)  # an absolute scale: a temperature and a difference alike
+
+_UNITS: Final[dict[str, dict[str, _Unit]]] = {
+    "pressure": {
+        "Pa": _SI,
+        "kPa": _KILO,
+        "MPa": _MEGA,
+        "bar": _BAR,
+        "psi": _PSI,
+        "atm": _times(P_STANDARD),
+        "kgf/cm2": _KGF_CM2,
+        "psig": _gauge(PSI),
+        "barg": _gauge(1.0e5),
+        "kPag": _gauge(1.0e3),
+        "kgf/cm2g": _gauge(_KGF_PER_CM2),
+    },
+    "pressure_difference": {
+        "Pa": _SI,
+        "kPa": _KILO,
+        "MPa": _MEGA,
+        "bar": _BAR,
+        "psi": _PSI,
+        "kgf/cm2": _KGF_CM2,
+    },
+    "temperature": {
+        "K": _SI,
+        "degC": _Unit(lambda v: v + 273.15, lambda v: v - 273.15),
+        "degF": _Unit(lambda v: (v + 459.67) / 1.8, lambda v: v * 1.8 - 459.67),
+        "degR": _RANKINE,
+    },
+    "temperature_difference": {
+        "K": _SI,
+        "degC": _times(1.0),
+        "degF": _over(1.8),
+        "degR": _RANKINE,
+    },
+    "length": {
+        "m": _SI,
+        "mm": _over(1.0e3),
+        "cm": _over(1.0e2),
+        "ft": _times(FT),
+        "in": _times(INCH),
+    },
+    "area": {
+        "m2": _SI,
+        "cm2": _over(1.0e4),
+        "in2": _times(6.4516e-4),
+    },
+    "liquid_rate": {
+        "m3/s": _SI,
+        "m3/d": _PER_DAY,
+        "bbl/d": _times(BBL_PER_DAY),
+    },
+    "gas_rate": {
+        "m3/s": _SI,
+        "m3/d": _PER_DAY,
+        "scf/d": _times(SCF_PER_DAY),
+        "Mscf/d": _times(1.0e3 * SCF_PER_DAY),
+    },
+    "gas_oil_ratio": {
+        "m3/m3": _SI,
+        "scf/STB": _times(SCF_PER_STB),
+    },
+    "viscosity": {
+        "Pa.s": _SI,
+        "mPa.s": _MILLI,
+        "cP": _MILLI,
+    },
+    "kinematic_viscosity": {
+        "m2/s": _SI,
+        "mm2/s": _MICRO,
+        "cSt": _MICRO,
+    },
+    "density": {
+        "kg/m3": _SI,
+        "g/cm3": _KILO,
+        "lbm/ft3": _times(LBM_PER_FT3),
+    },
+    "force": {
+        "N": _SI,
+        "kN": _KILO,
+        "lbf": _times(LBF),
+        "kgf": _times(_KGF),
+    },
+    "torque": {
+        "N.m": _SI,
+        "kN.m": _KILO,
+        "in.lbf": _times(IN_LBF),
+    },
+    "stress": {
+        "Pa": _SI,
+        "MPa": _MEGA,
+        "GPa": _times(1.0e9),
+        "psi": _PSI,
+    },
+    "pumping_speed": {
+        "1/min": _SI,
+    },
+    "time": {
+        "s": _SI,
+    },
+    "damping_coefficient": {
+        "1/s": _SI,
+    },
+    "power": {
+        "W": _SI,
+        "kW": _KILO,
+        "hp": _times(_HP),
+        "cv": _times(_CV),
+    },
+    "angle": {
+        "rad": _SI,
+        "deg": _times(math.pi / 180.0),
+    },
+    "fraction": {
+        "1": _SI,
+        "%": _over(1.0e2),
+    },
+    "compressibility": {
+        "1/Pa": _SI,
+        "1/psi": _over(PSI),
+    },
+    "surface_tension": {
+        "N/m": _SI,
+        "mN/m": _MILLI,
+        "dyn/cm": _MILLI,
+    },
+    "velocity": {
+        "m/s": _SI,
+        "ft/s": _times(FT),
+    },
+    "pressure_gradient": {
+        "Pa/m": _SI,
+        "kPa/m": _KILO,
+        "psi/ft": _times(PSI / FT),
+    },
+    "productivity_index": {
+        "m3/s/Pa": _SI,
+        "m3/d/kPa": _times(M3_PER_DAY / 1.0e3),
+        "bbl/d/psi": _times(BBL_PER_DAY / PSI),
+    },
+}
+
+_ALIASES: Final[dict[str, str]] = {
+    "psia": "psi",
+    "kgf/cm²": "kgf/cm2",
+    "kgf/cm²g": "kgf/cm2g",
+    "°C": "degC",
+    "°F": "degF",
+    "°R": "degR",
+    "m³/s": "m3/s",
+    "m³/d": "m3/d",
+    "bpd": "bbl/d",
+    "STB/d": "bbl/d",
+    "m³/m³": "m3/m3",
+    "Pa·s": "Pa.s",
+    "mPa·s": "mPa.s",
+    "kg/m³": "kg/m3",
+    "g/cm³": "g/cm3",
+    "lbm/ft³": "lbm/ft3",
+    "N·m": "N.m",
+    "kN·m": "kN.m",
+    "in·lbf": "in.lbf",
+    "spm": "1/min",
+    "m³/s/Pa": "m3/s/Pa",
+    "m³/d/kPa": "m3/d/kPa",
+    "m²": "m2",
+    "cm²": "cm2",
+    "in²": "in2",
+    "m²/s": "m2/s",
+    "mm²/s": "mm2/s",
+}
+"""Other spellings that field data use, each with the name that it stands for."""
+
+_ALIAS_KINDS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType({"psia": ("pressure",)})
+"""The spellings that stand for their unit in some of its kinds only.
+
+``psia`` says that a pressure is absolute, which neither a stress nor a difference of
+pressures is: it is read where a pressure is expected, and nowhere else.
+"""
+
+UNITS_BY_KIND: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {kind: tuple(names) for kind, names in _UNITS.items()}
+)
+"""The names of the units that :func:`to_si` and :func:`from_si` take, by kind of quantity.
+
+The first unit of each kind is the one that the functions of rodlift take and return:
+``Pa`` for a pressure, ``K`` for a temperature, ``m3/s`` for a rate, and ``1/min``,
+strokes per minute, for a pumping speed. A pressure is absolute, but for the four names
+that end in ``g`` (``psig``, ``barg``, ``kPag``, ``kgf/cm2g``), which are gauge pressures.
+"""
+
+# The number is an atomic group: it is taken whole, and no digit of it is left to be
+# read as a unit ("151" is not 15 with the unit "1"). Its digits are 0 to 9, which every
+# program that reads the same text agrees on.
+_QUANTITY: Final = re.compile(
+    r"\s*((?>[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?))\s*(\S.*?)\s*"
+)
+
+
+def _spellings(kind: str) -> tuple[str, ...]:
+    """The other spellings of the units of ``kind``, which are read beside their names."""
+    names = _UNITS[kind]
+    return tuple(
+        other
+        for other, name in _ALIASES.items()
+        if name in names and kind in _ALIAS_KINDS.get(other, (kind,))
+    )
+
+
+def _units_by_kind_text() -> str:
+    """Every name, kind by kind, for the message that refuses a name."""
+    return "; ".join(f"{kind}: {', '.join(names)}" for kind, names in UNITS_BY_KIND.items())
+
+
+def _find_unit(unit: object, kind: object) -> _Unit:
+    """The unit that ``unit`` names, as a quantity of ``kind`` when one is given."""
+    if kind is not None and (not isinstance(kind, str) or kind not in _UNITS):
+        msg = f"kind must be one of {', '.join(_UNITS)}, got {kind!r}"
+        raise InvalidInputError(msg)
+    if not isinstance(unit, str):
+        msg = f"unit must be the name of a unit, as text, got {unit!r}"
+        raise InvalidInputError(msg)
+    name = unit.strip()
+    only = _ALIAS_KINDS.get(name)
+    name = _ALIASES.get(name, name)
+    found = {
+        k: names[name]
+        for k, names in _UNITS.items()
+        if name in names and (only is None or k in only)
+    }
+    if kind is not None:
+        if kind in found:
+            return found[kind]
+        kinds = list(found)
+        named = " and of ".join([", of ".join(kinds[:-1]), kinds[-1]] if kinds[1:] else kinds)
+        other = f", which is a unit of {named}" if found else ""
+        msg = (
+            f"unit must be a unit of {kind}, one of {', '.join(UNITS_BY_KIND[kind])}, "
+            f"got {unit!r}{other}"
+        )
+        raise InvalidInputError(msg)
+    if not found:
+        msg = f"unit must be one of the units of rodlift, got {unit!r}; {_units_by_kind_text()}"
+        raise InvalidInputError(msg)
+    first = next(iter(found.values()))
+    if any(other is not first for other in found.values()):
+        msg = (
+            f"unit {unit!r} is converted in one way as a {' and in another as a '.join(found)}: "
+            f"pass the kind"
+        )
+        raise InvalidInputError(msg)
+    return first
+
+
+@overload
+def to_si(value: float, unit: str, *, kind: str | None = None) -> float: ...
+@overload
+def to_si(value: ArrayLike, unit: str, *, kind: str | None = None) -> FloatArray: ...
+def to_si(value: ArrayLike, unit: str, *, kind: str | None = None) -> FloatOrArray:
+    """Convert a value in the unit named ``unit`` to the unit that rodlift works in.
+
+    The names are those of :data:`UNITS_BY_KIND`, written exactly so (``MPa`` is not
+    ``mPa``), and a few other spellings of them: ``°C``, ``°F`` and ``°R``, ``³`` and
+    ``²`` for the powers, ``·`` for the dot of a product, ``psia`` for the ``psi`` of a
+    pressure, ``bpd`` and ``STB/d`` for ``bbl/d``, ``spm`` for ``1/min``. A name outside
+    the list is refused: there is no reading of expressions such as ``kg/cm2`` or
+    ``lb/gal``.
+
+    Parameters
+    ----------
+    value
+        The quantity, in the unit ``unit`` (scalar or array).
+    unit
+        Name of the unit of ``value``.
+    kind
+        Kind of quantity that ``value`` is, one of the keys of :data:`UNITS_BY_KIND`
+        (``"pressure"``, ``"length"``, ``"liquid_rate"``, ...). A unit of another kind is
+        refused, which is how a diameter given in ``psi`` is caught. When it is omitted
+        the name alone decides, and a name that is converted in two ways is refused:
+        ``degC`` and ``degF`` are a temperature, with an offset, and a difference of
+        temperatures, without one.
+
+    Returns
+    -------
+    float or ndarray
+        The quantity in the first unit of its kind: Pa (absolute, for a pressure), K, m,
+        m², m³/s, m³/m³, Pa·s, m²/s, kg/m³, N, N·m, s, 1/s, W, rad, a fraction of 1,
+        1/Pa, N/m, m/s, Pa/m, m³/s/Pa, and strokes per minute for a pumping speed.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``unit`` is not a name of the list, is not a unit of ``kind``, or is
+        converted in two ways and no ``kind`` is given; if ``kind`` is not a kind; if
+        ``value`` is not a number or an array of numbers.
+
+    Notes
+    -----
+    A gauge pressure (``psig``, ``barg``, ``kPag``, ``kgf/cm2g``) is taken above one
+    standard atmosphere, :data:`P_STANDARD`, and not above the pressure of the air where
+    the gauge was read. A difference of pressures (``kind="pressure_difference"``) has
+    the units of a pressure but those and ``atm``. ``atm`` is the standard atmosphere,
+    101 325 Pa; ``kgf`` is the weight of one kilogram at standard gravity, 9.806 65 N;
+    ``hp`` is the mechanical horsepower, 550 ft·lbf/s, and ``cv`` the metric one,
+    75 kgf·m/s; ``cSt`` is the centistokes, 1 mm²/s. ``Mscf/d`` is a thousand standard
+    cubic feet per day. The factors are those of [NISTSP811]_.
+
+    References
+    ----------
+    .. [NISTSP811] Thompson, A. and Taylor, B.N. (2008). *Guide for the Use of the
+       International System of Units (SI)*, NIST Special Publication 811, 2008 edition,
+       Appendix B.8, "Factors for units listed alphabetically", and Appendix B.9 for
+       the square inch.
+
+    Examples
+    --------
+    >>> from rodlift.units import to_si
+    >>> round(to_si(150.0, "psig", kind="pressure"))
+    1135539
+    >>> to_si([1500.0, 2000.0], "bbl/d").round(6).tolist()
+    [0.00276, 0.00368]
+    >>> to_si(35.0, "%", kind="fraction")
+    0.35
+    """
+    found = _find_unit(unit, kind)
+    return to_output(found.to_si(as_array(value, "value")))
+
+
+@overload
+def from_si(value: float, unit: str, *, kind: str | None = None) -> float: ...
+@overload
+def from_si(value: ArrayLike, unit: str, *, kind: str | None = None) -> FloatArray: ...
+def from_si(value: ArrayLike, unit: str, *, kind: str | None = None) -> FloatOrArray:
+    """Convert a value from the unit that rodlift works in to the unit named ``unit``.
+
+    The inverse of :func:`to_si`, with the same names and the same rules.
+
+    Parameters
+    ----------
+    value
+        The quantity, in the first unit of its kind in :data:`UNITS_BY_KIND`: Pa
+        (absolute), K, m, m³/s, ... (scalar or array).
+    unit
+        Name of the unit wanted.
+    kind
+        Kind of quantity that ``value`` is, as in :func:`to_si`.
+
+    Returns
+    -------
+    float or ndarray
+        The quantity in the unit ``unit``.
+
+    Raises
+    ------
+    InvalidInputError
+        As :func:`to_si`.
+
+    Examples
+    --------
+    >>> from rodlift.units import from_si
+    >>> round(from_si(101_325.0, "psig", kind="pressure"), 12)
+    0.0
+    >>> from_si([0.0254, 0.3048], "in", kind="length").round(12).tolist()
+    [1.0, 12.0]
+    """
+    found = _find_unit(unit, kind)
+    return to_output(found.from_si(as_array(value, "value")))
+
+
+def parse_quantity(text: str, *, kind: str | None = None) -> float:
+    """Read a number followed by the name of its unit, such as ``"150 psi"``.
+
+    Parameters
+    ----------
+    text
+        A decimal number, with a point and without separators of thousands (``1500``,
+        ``2.441``, ``-3.5e-4``), then the name of a unit as :func:`to_si` takes it. The
+        space between the two may be left out.
+    kind
+        Kind of quantity expected, as in :func:`to_si`.
+
+    Returns
+    -------
+    float
+        The quantity in the first unit of its kind in :data:`UNITS_BY_KIND`.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``text`` is not a number followed by a unit, and as :func:`to_si` for the
+        unit and the kind.
+
+    Examples
+    --------
+    >>> from rodlift.units import parse_quantity
+    >>> parse_quantity("1500 m", kind="length")
+    1500.0
+    >>> round(parse_quantity("60 °C", kind="temperature"), 2)
+    333.15
+    >>> parse_quantity("35%")
+    0.35
+    """
+    match = _QUANTITY.fullmatch(text) if isinstance(text, str) else None
+    if match is None:
+        msg = f"a quantity must be a number followed by its unit, as in '150 psi', got {text!r}"
+        raise InvalidInputError(msg)
+    return to_si(float(match.group(1)), match.group(2), kind=kind)

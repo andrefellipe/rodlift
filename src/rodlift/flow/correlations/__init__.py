@@ -18,12 +18,13 @@ import dataclasses
 import importlib
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Final, Literal, TypeAlias, get_args
 
 import numpy as np
 
+from rodlift._kinds import of_kind
 from rodlift._validate import ANGLE_SLACK, _one_number, require_number
 from rodlift.exceptions import InvalidInputError
 from rodlift.flow.state import FlowRegime, FlowState, GradientResult
@@ -151,7 +152,7 @@ class CorrelationLimits:
         The flow that the method was developed for, in a few words.
     """
 
-    inclination: tuple[float, float]
+    inclination: tuple[float, float] = field(metadata=of_kind("angle"))
     developed_for: str
 
     def covers_inclination(self, inclination: float) -> bool:

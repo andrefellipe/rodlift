@@ -36,6 +36,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._kinds import of_kind
 from rodlift._report import collect, distinct, report
 from rodlift._results import Result, frozen, read_only
 from rodlift._status import raise_for_status, require_status
@@ -201,23 +202,23 @@ class TraverseResult(Result):
     """
 
     _: KW_ONLY
-    distance: FloatArray
-    elevation: FloatArray
-    pressure: FloatArray
-    temperature: FloatArray
-    holdup: FloatArray
+    distance: FloatArray = field(metadata=of_kind("length"))
+    elevation: FloatArray = field(metadata=of_kind("length"))
+    pressure: FloatArray = field(metadata=of_kind("pressure"))
+    temperature: FloatArray = field(metadata=of_kind("temperature"))
+    holdup: FloatArray = field(metadata=of_kind("fraction"))
     regime: tuple[FlowRegime, ...]
-    friction: FloatArray
-    elevation_gradient: FloatArray
-    acceleration: FloatArray
-    vsl: FloatArray
-    vsg: FloatArray
-    rho_l: FloatArray
-    rho_g: FloatArray
-    iterations: tuple[int, ...]
+    friction: FloatArray = field(metadata=of_kind("pressure_gradient"))
+    elevation_gradient: FloatArray = field(metadata=of_kind("pressure_gradient"))
+    acceleration: FloatArray = field(metadata=of_kind("pressure_gradient"))
+    vsl: FloatArray = field(metadata=of_kind("velocity"))
+    vsg: FloatArray = field(metadata=of_kind("velocity"))
+    rho_l: FloatArray = field(metadata=of_kind("density"))
+    rho_g: FloatArray = field(metadata=of_kind("density"))
+    iterations: tuple[int, ...] = field(metadata=of_kind(None))
     status: TraverseStatus = "ok"
     pattern: tuple[FlowPattern, ...] | None = field(default=None)
-    pressure_error: float = math.nan
+    pressure_error: float = field(default=math.nan, metadata=of_kind("pressure_difference"))
     start: Literal["inlet", "outlet"] = "inlet"
     diagnostics: tuple[Diagnostic, ...] = ()
 

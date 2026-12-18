@@ -46,12 +46,13 @@ References
 from __future__ import annotations
 
 import math
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from typing import Final, TypeAlias, overload
 
 import numpy as np
 
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
+from rodlift._kinds import of_kind
 from rodlift._report import collect, report
 from rodlift._results import Result
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
@@ -363,9 +364,9 @@ class AnnulusPressure(Result):
     """
 
     _: KW_ONLY
-    intake_pressure: float
-    fluid_level_pressure: float
-    gradient_correction: float
+    intake_pressure: float = field(metadata=of_kind("pressure"))
+    fluid_level_pressure: float = field(metadata=of_kind("pressure"))
+    gradient_correction: float = field(metadata=of_kind(None))
 
 
 @renamed_arguments(since="0.6.0", removal="2.0", steps="segments")
