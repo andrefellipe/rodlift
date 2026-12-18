@@ -277,6 +277,190 @@ $ echo $?
 An error is one line, without a traceback. `--traceback` writes the traceback before the
 line, for the report of a defect.
 
+## A flowing well
+
+Four commands compute the flow of the well of a case: `rodlift inflow` gives what the
+reservoir delivers, `rodlift traverse` the pressure along the tubing, `rodlift
+temperature` the temperatures along it, and `rodlift nodal` the rate at which the well
+flows. The well of `well.toml` has a rod pump for a reason, which `rodlift nodal` gives:
+
+```console
+$ rodlift nodal well.toml --units pressure=MPa,liquid_rate=m3/d
+status: no_flow: the well does not flow
+result
+  relationship                  CompositeIPR
+  rate                          0 m3/d
+  pressure                      9 MPa
+...
+$ echo $?
+1
+```
+
+A well that does not flow is a result, and not an error of the program: the result is
+written with its status, and the exit status is 1.
+
+Years before, the same well flowed. This file has it as the first steps of
+*Getting started* have it, with 10 % of water and a reservoir at 15 MPa:
+
+```toml title="flowing.toml"
+format_version = 1
+
+[fluid]
+api = 30.0
+gas_sg = 0.7
+gor = 60.0
+water_cut = "10 %"
+
+[well]
+bottomhole_temperature = "70 degC"
+surface_temperature = "25 degC"
+wellhead_pressure = "0.5 MPa"
+pipe = { type = "Pipe.vertical_well", depth = 1500.0, diameter = "2.441 in" }
+
+[inflow]
+type = "CompositeIPR.from_test"
+reservoir_pressure = "15 MPa"
+rate = "58 m3/d"
+pressure = "9 MPa"
+bubble_point = "12.233 MPa"
+water_cut = "10 %"
+```
+
+`rodlift inflow` gives the rate that the reservoir delivers at a flowing bottomhole
+pressure, or with `--rate` the pressure at which it delivers a rate. `rodlift nodal`
+gives the operating point: the rate at which the pressure of the inflow curve is the
+pressure that the tubing needs.
+
+```console
+$ rodlift inflow flowing.toml --pressure "12 MPa" --units pressure=MPa,liquid_rate=m3/d
+inputs
+  pressure            12 MPa
+result
+  relationship        CompositeIPR
+  reservoir_pressure  15 MPa
+  max_rate            98.8514 m3/d
+  pressure            12 MPa
+  rate                30.7785 m3/d
+$ rodlift nodal flowing.toml --units pressure=MPa,liquid_rate=m3/d
+result
+  relationship                  CompositeIPR
+  rate                          53.9992 m3/d
+  pressure                      9.48843 MPa
+...
+methods
+  pressure_gradient             aziz_govier_fogarasi
+...
+```
+
+These are the numbers of *Getting started*: 30.8 m³/d at 12 MPa of a maximum of 99, and
+a well that flows at 54.0 m³/d with 9.5 MPa at its bottom.
+
+`rodlift traverse` marches along the pipe of the case from the end that `--start` names,
+where the pressure is that of `--pressure`, and gives the pressure at the other end. Here
+it goes from the wellhead down, at the rate of the operating point, with another
+correlation of the pressure gradient than that of a traverse without `--method`:
+
+```console
+$ rodlift traverse flowing.toml --liquid-rate "54 m3/d" --pressure "0.5 MPa" --start outlet --method hagedorn_brown_modified --units pressure=MPa
+inputs
+  liquid_rate                   0.000625 m3/s
+  pressure                      0.5 MPa
+  start                         outlet
+result
+  end                           inlet
+  end_pressure                  6.09429 MPa
+  pressure_error                2177.58 Pa
+...
+methods
+  pressure_gradient             hagedorn_brown_modified
+...
+```
+
+- **The inlet and the outlet** are the ends of the pipe in the direction of flow: the
+  bottom of a well and its wellhead. The pressure of a traverse is that of `--pressure`,
+  and the wellhead pressure of the case is not used.
+- **One method in a run.** An option that names a method has the default of the function
+  that the command calls: `beggs_brill` for a traverse, which also serves pipelines, and
+  `aziz_govier_fogarasi` for the tubing of `rodlift nodal`. A command does not loop over
+  the methods, and a second method is a second run: this one ends at 6.1 MPa, where the
+  default ends at 8.1.
+- **`pressure_error`** is the estimate of the error that the steps of the march leave
+  in the pressure, and not the error of the correlation.
+- **A march that stops before the other end** has a status that says why, such as
+  `below_atmospheric`. Its `end_pressure` has no value, and `last_pressure` and
+  `last_distance` say where it stopped.
+  [Results that did not succeed](scope.md#results-that-did-not-succeed) lists the
+  statuses of every calculation.
+
+## Profiles and curves
+
+The result of a command is short. A profile along the pipe, or a curve, comes where an
+option asks for it: in the result, or in a CSV file that the option names.
+
+| Command | In the result | In a file |
+|---|---|---|
+| `rodlift traverse` | `--profile-points N`: N nodes of the march | `--profile-csv FILE`: every node of the march, or N of them with `--profile-points N` |
+| `rodlift temperature` | `--profile-points N`: N points, equally spaced along the pipe | `--profile-csv FILE`, with `--profile-points N` |
+| `rodlift inflow` | `--curve-points N`: N points of the curve, at pressures equally spaced from the reservoir pressure down to zero | `--curve-csv FILE`, with `--curve-points N` |
+| `rodlift nodal` | `--curves`: the inflow curve and the outflow curve, at the forty rates that the search scans | `--curves-csv FILE` |
+
+In the result, a profile is a table of columns under its name. This one is of the
+temperatures along the well, with the model of Shiu and Beggs in the place of the
+straight line between the two temperatures of the case:
+
+```console
+$ rodlift temperature flowing.toml --liquid-rate "54 m3/d" --temperature-model shiu_beggs --profile-points 4 --units temperature=degC
+inputs
+  liquid_rate          0.000625 m3/s
+result
+  relaxation_distance  265.847 m
+  outlet_temperature   32.9471 degC
+methods
+  temperature_profile  shiu_beggs
+profile
+  distance (m)  surrounding_temperature (degC)  temperature (degC)
+  0             70                              70
+  500           55                              61.7594
+  1000          40                              47.79
+  1500          25                              32.9471
+```
+
+The fluid reaches the wellhead 8 °C warmer than the ground around it. With a file, the
+result has no profile, and it names the file among its inputs:
+
+```console
+$ rodlift traverse flowing.toml --liquid-rate "54 m3/d" --pressure "0.5 MPa" --start outlet --profile-csv profile.csv --units pressure=MPa
+inputs
+  liquid_rate                   0.000625 m3/s
+  pressure                      0.5 MPa
+  start                         outlet
+  profile_csv                   profile.csv
+result
+  end                           inlet
+  end_pressure                  8.10574 MPa
+...
+the profile is written to profile.csv
+$ head -n 3 profile.csv
+distance (m),elevation (m),pressure (MPa),temperature (K),holdup,regime
+0.0,0.0,8.105740185095604,343.15,0.820470474590664,slug
+18.08168381830569,18.08168381830569,7.9833196383044704,342.6075494854508,0.8145355583303676,slug
+```
+
+- **The first line** names each column, with its unit where it has one. The units are
+  those of the result, which `--units` changes.
+- **One line for each point**, in the order of the result: from the inlet of a pipe to
+  its outlet. A number has every digit, as in the JSON. The fields are separated by
+  commas and the decimal mark is a point, on every computer. A number without a value
+  is an empty field.
+- **The file is replaced** if it exists. It is written after the calculation, also for
+  a result whose status is not `"ok"`, with the points that there are. A command that is
+  refused writes no file.
+- **The name of a file**, and not `-`, since the standard output has the result. Nor
+  the file of the case, which it would replace.
+- **The curves of `rodlift nodal`** are those of the figure of the third step of
+  *Getting started*: for each rate, the pressure of the inflow curve and the pressure
+  that the tubing needs.
+
 ## The methods and their sources
 
 Many calculations of rodlift take a published method by its name. `rodlift methods`
@@ -422,8 +606,8 @@ Every command follows the same rules, so that a program can rely on them:
   one object on one line. Warnings and errors go to the standard error, and a command
   that is refused writes nothing on the standard output.
 - **Small.** A command writes what an engineer would quote of a result. A test holds the
-  table and the JSON of every command below 15,000 characters, but for the schema of a
-  case, which is written only where it is asked for.
+  table and the JSON of every command below 15,000 characters. What is longer is written
+  only where an option asks for it: the schema of a case, a profile, a curve.
 - **Help that is enough.** `rodlift --help` lists the commands, and the `--help` of each
   command has its arguments and one example, which the tests run.
 - **No abbreviations.** An option is written whole: `--temp` is refused, so that a

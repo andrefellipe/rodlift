@@ -138,6 +138,523 @@
     }
    }
   },
+  "traverse": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--liquid-rate": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--pressure": {
+     "value": "QUANTITY",
+     "required": true
+    },
+    "--start": {
+     "value": "{inlet,outlet}",
+     "required": true
+    },
+    "--method": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--temperature-model": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--liquid-viscosity-method": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--liquid-density-method": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--profile-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--profile-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift traverse well.toml --liquid-rate '50 m3/d' --pressure '0.5 MPa' --start outlet --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "liquid_rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "start": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "temperature_profile": "text",
+      "liquid_viscosity": "text",
+      "liquid_density": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "end": "text",
+      "end_pressure": "quantity in Pa",
+      "pressure_error": "quantity in Pa",
+      "last_pressure": "quantity in Pa",
+      "last_distance": "quantity in m",
+      "nodes": "whole number"
+     },
+     "warnings": []
+    },
+    "rodlift traverse well.toml --liquid-rate '50 m3/d' --pressure '0.5 MPa' --start outlet --profile-points 3 --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "liquid_rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "start": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "temperature_profile": "text",
+      "liquid_viscosity": "text",
+      "liquid_density": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "end": "text",
+      "end_pressure": "quantity in Pa",
+      "pressure_error": "quantity in Pa",
+      "last_pressure": "quantity in Pa",
+      "last_distance": "quantity in m",
+      "nodes": "whole number",
+      "profile": {
+       "distance": "quantity in m",
+       "elevation": "quantity in m",
+       "pressure": "quantity in Pa",
+       "temperature": "quantity in K",
+       "holdup": [
+        "number"
+       ],
+       "regime": [
+        "text"
+       ]
+      }
+     },
+     "warnings": []
+    },
+    "rodlift traverse well.toml --liquid-rate '50 m3/d' --pressure '0.5 MPa' --start outlet --profile-csv profile.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "liquid_rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "start": "text",
+      "profile_csv": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "temperature_profile": "text",
+      "liquid_viscosity": "text",
+      "liquid_density": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "end": "text",
+      "end_pressure": "quantity in Pa",
+      "pressure_error": "quantity in Pa",
+      "last_pressure": "quantity in Pa",
+      "last_distance": "quantity in m",
+      "nodes": "whole number"
+     },
+     "warnings": []
+    },
+    "rodlift traverse well.toml --liquid-rate '50 m3/d' --pressure '0.5 MPa' --start inlet --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "message": "text",
+     "inputs": {
+      "liquid_rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "start": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "temperature_profile": "text",
+      "liquid_viscosity": "text",
+      "liquid_density": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "end": "text",
+      "end_pressure": "quantity in Pa",
+      "pressure_error": "quantity in Pa",
+      "last_pressure": "quantity in Pa",
+      "last_distance": "quantity in m",
+      "nodes": "whole number"
+     },
+     "warnings": [
+      {
+       "category": "text",
+       "message": "text"
+      }
+     ]
+    }
+   }
+  },
+  "temperature": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--liquid-rate": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--temperature-model": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--profile-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--profile-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift temperature well.toml --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {
+      "temperature_profile": "text"
+     },
+     "result": {
+      "relaxation_distance": "quantity in m",
+      "outlet_temperature": "quantity in K"
+     },
+     "warnings": []
+    },
+    "rodlift temperature well.toml --profile-points 3 --liquid-rate '50 m3/d' --temperature-model shiu_beggs --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "liquid_rate": "quantity in m3/s"
+     },
+     "methods": {
+      "temperature_profile": "text"
+     },
+     "result": {
+      "relaxation_distance": "quantity in m",
+      "outlet_temperature": "quantity in K",
+      "profile": {
+       "distance": "quantity in m",
+       "surrounding_temperature": "quantity in K",
+       "temperature": "quantity in K"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift temperature well.toml --profile-points 3 --profile-csv profile.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "profile_csv": "text"
+     },
+     "methods": {
+      "temperature_profile": "text"
+     },
+     "result": {
+      "relaxation_distance": "quantity in m",
+      "outlet_temperature": "quantity in K"
+     },
+     "warnings": []
+    }
+   }
+  },
+  "inflow": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--pressure": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--rate": {
+     "value": "QUANTITY",
+     "required": false
+    },
+    "--curve-points": {
+     "value": "COUNT",
+     "required": false
+    },
+    "--curve-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift inflow well.toml --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {},
+     "result": {
+      "relationship": "text",
+      "reservoir_pressure": "quantity in Pa",
+      "max_rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "rate": "quantity in m3/s"
+     },
+     "warnings": []
+    },
+    "rodlift inflow well.toml --pressure '12 MPa' --curve-points 3 --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "pressure": "quantity in Pa"
+     },
+     "methods": {},
+     "result": {
+      "relationship": "text",
+      "reservoir_pressure": "quantity in Pa",
+      "max_rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "rate": "quantity in m3/s",
+      "curve": {
+       "pressure": "quantity in Pa",
+       "rate": "quantity in m3/s"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift inflow well.toml --rate '30 m3/d' --curve-points 3 --curve-csv curve.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "rate": "quantity in m3/s",
+      "curve_csv": "text"
+     },
+     "methods": {},
+     "result": {
+      "relationship": "text",
+      "reservoir_pressure": "quantity in Pa",
+      "max_rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "rate": "quantity in m3/s"
+     },
+     "warnings": []
+    }
+   }
+  },
+  "nodal": {
+   "arguments": {
+    "CASE": {
+     "value": null,
+     "required": true
+    },
+    "--method": {
+     "value": "METHOD",
+     "required": false
+    },
+    "--curves": {
+     "value": null,
+     "required": false
+    },
+    "--curves-csv": {
+     "value": "FILE",
+     "required": false
+    },
+    "--units": {
+     "value": "UNITS",
+     "required": false
+    },
+    "--json": {
+     "value": null,
+     "required": false
+    },
+    "--traceback": {
+     "value": null,
+     "required": false
+    }
+   },
+   "json": {
+    "rodlift nodal well.toml --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {
+      "pressure_gradient": "text",
+      "temperature_profile": "text",
+      "liquid_viscosity": "text",
+      "liquid_density": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "last_rate": "quantity in m3/s",
+      "outflow_pressure": "quantity in Pa",
+      "outflow_evaluations": "whole number"
+     },
+     "warnings": []
+    },
+    "rodlift nodal well.toml --curves --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {},
+     "methods": {
+      "pressure_gradient": "text",
+      "temperature_profile": "text",
+      "liquid_viscosity": "text",
+      "liquid_density": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "last_rate": "quantity in m3/s",
+      "outflow_pressure": "quantity in Pa",
+      "outflow_evaluations": "whole number",
+      "curves": {
+       "rate": "quantity in m3/s",
+       "inflow_pressure": "quantity in Pa",
+       "outflow_pressure": "quantity in Pa"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift nodal well.toml --curves-csv curves.csv --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "inputs": {
+      "curves_csv": "text"
+     },
+     "methods": {
+      "pressure_gradient": "text",
+      "temperature_profile": "text",
+      "liquid_viscosity": "text",
+      "liquid_density": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "pressure": "quantity in Pa",
+      "last_rate": "quantity in m3/s",
+      "outflow_pressure": "quantity in Pa",
+      "outflow_evaluations": "whole number"
+     },
+     "warnings": []
+    }
+   }
+  },
   "methods": {
    "arguments": {
     "KIND": {

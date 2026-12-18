@@ -119,6 +119,25 @@ All notable changes to this project are documented here. The format follows
   a length far from any well is refused, where the library by itself bounds neither the
   time nor the memory of the calculation. *rodlift from an AI assistant* shows a
   rod-pumped well in a call, and *Scope and limitations* says what the tools leave out.
+- **Commands for the flow of a well in the command-line program** (#383). `rodlift` has
+  four more commands, for a well written as a case file.
+  `rodlift traverse well.toml --liquid-rate "50 m3/d" --pressure "0.5 MPa" --start outlet`
+  gives the pressure at the other end of a well or of a flowline, with the estimate of
+  its error; `rodlift temperature`, the temperature of the fluid along the pipe and that
+  of its surroundings; `rodlift inflow well.toml --pressure "12 MPa"`, the rate that the
+  reservoir delivers at a flowing bottomhole pressure, or with `--rate` the pressure for
+  a rate, and the maximum rate; and `rodlift nodal well.toml`, the rate and the
+  bottomhole pressure at which the well flows. `--method` and the other options that name
+  a method have the defaults of the functions of the library, and a command computes with
+  one method: a second one is a second run. A traverse that stopped before the end of
+  the pipe, and a well that does not flow, are results whose `status` says so, with the
+  exit status 1. A profile or a curve comes on request: `--profile-points`,
+  `--curve-points` and `--curves` put it in the result, and `--profile-csv`,
+  `--curve-csv` and `--curves-csv` write it to a CSV file, with the unit of each column
+  in its first line and every digit of each number. A command has the arguments of the
+  tool of the same calculation of the server for AI assistants, and for one well the two
+  write the same JSON. *rodlift from the command line* shows the well of *Getting
+  started* through the commands, and *Scope and limitations* says what they leave out.
 
 ### Changed
 

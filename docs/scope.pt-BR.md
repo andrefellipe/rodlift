@@ -1094,14 +1094,33 @@ poço escrito como um arquivo de caso. [O rodlift pela linha de comando](cli.md)
 e a [referência do programa](api/cli.md) lista os comandos. O que o programa faz, e o
 que ele deixa de fora:
 
-- **Os primeiros comandos, e ainda não todos os cálculos.** O fluido de um caso em um
-  estado, os métodos que são escolhidos por um nome com as suas fontes, a conversão de
-  uma grandeza, e a verificação e o esquema de um arquivo de caso. Um perfil de pressão,
-  um ponto de operação e a simulação de um bombeio mecânico não têm comando: eles são
-  chamados em Python.
-- **Um estado e uma grandeza.** `rodlift fluid` recebe uma pressão e uma temperatura, e
-  `rodlift convert` um número. Uma faixa deles é um laço em um shell, ou um array em
-  Python.
+- **O fluido e o escoamento de um poço, e ainda não o seu bombeio mecânico.** O fluido
+  de um caso em um estado, o perfil de pressão, as temperaturas ao longo do tubo, o
+  influxo e o ponto de operação de um poço surgente, os métodos que são escolhidos por um
+  nome com as suas fontes, a conversão de uma grandeza, e a verificação e o esquema de um
+  arquivo de caso. O ponto de operação, a simulação, as verificações de projeto e o
+  diagnóstico de um bombeio mecânico não têm comando: eles são chamados em Python, ou por
+  um assistente de IA como ferramentas do
+  [servidor](#o-servidor-para-assistentes-de-ia).
+- **Um poço, um estado, uma vazão e um método por execução.** `rodlift fluid` recebe uma
+  pressão e uma temperatura, `rodlift traverse` uma vazão de líquido e uma correlação, e
+  `rodlift convert` um número. Uma faixa deles, um segundo método ou um segundo poço é um
+  laço em um shell, ou um array ou um laço em Python. Nenhum comando lê vários poços em
+  uma execução.
+- **As opções de um comando são os argumentos da sua ferramenta.** Um comando de
+  escoamento recebe o caso e a escolha dos métodos, como a ferramenta do mesmo cálculo. O
+  que essa ferramenta deixa para as funções da biblioteca, o comando deixa também (*Nem
+  toda opção de uma função*, [abaixo](#o-servidor-para-assistentes-de-ia)).
+- **Um perfil e uma curva quando pedidos, no resultado ou em um arquivo CSV.** Um perfil de
+  pressão dá como perfil nós da sua marcha, escolhidos por igual pela sua ordem, e
+  não um ponto em cada profundidade que se pede. As duas curvas de um ponto de operação
+  estão nas 40 vazões que a sua busca percorre. Uma opção recebe de 2 a 10.000 pontos,
+  onde uma ferramenta recebe 100 no máximo, e o arquivo de um perfil de pressão tem todos
+  os nós da marcha quando nenhum número é dado. Um arquivo CSV tem vírgulas entre os seus
+  campos e um ponto como separador decimal, em qualquer computador: a um programa de
+  planilhas que espera outra forma é preciso dizê-lo quando ele abre o arquivo. O arquivo
+  é escrito depois do cálculo, e por isso um nome que não pode ser escrito só é recusado
+  então.
 - **Uma unidade com toda grandeza da linha de comando.** Um número sozinho é recusado
   ali, onde um arquivo de caso o toma como SI. As unidades são a lista fechada de
   `rodlift.units`.

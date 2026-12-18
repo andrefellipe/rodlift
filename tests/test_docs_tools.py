@@ -157,18 +157,28 @@ def test_the_reference_has_every_tool_with_its_arguments_and_its_statuses(
     assert tools.PARTS == ("fluid", "well", "inflow", "rod_pump", "options")
 
 
+_COMMANDS_OF_THE_GUIDE = re.compile(r"^\| `command` \| .*?: (?P<said>.*) \|$", re.MULTILINE)
+
+
+@pytest.mark.parametrize("guide", GUIDES, ids=lambda path: path.name)
+def test_the_guide_names_the_commands_that_the_program_has(guide: Path) -> None:
+    """The row of the key ``command`` lists the tools whose command the program has."""
+    said = _COMMANDS_OF_THE_GUIDE.search(guide.read_text(encoding="utf-8"))
+    assert said is not None
+    named = re.findall(r"`(\w+)`", said["said"].split(", and ")[0].split(", e ")[0])
+    program = commands()
+    has = [tool.command for tool in TOOLS.values() if tool.command in program]
+    assert named == has
+
+
 def test_the_page_names_a_command_only_where_the_program_has_it(tools: ModuleType) -> None:
-    """The commands of the tools of flow and of the rod pump come after the tools (#383, #384).
+    """The commands of the rod pump come after its tools (#384).
 
     Until then the calculation of such a tool has the name that its command is to have,
     and the page of the tool names no command.
     """
     without = {name: tool.command for name, tool in TOOLS.items() if tool.command not in commands()}
     assert without == {
-        "pressure_traverse": "traverse",
-        "temperature_profile": "temperature",
-        "inflow": "inflow",
-        "operating_point": "nodal",
         "rod_pump_operating_point": "pump",
         "rod_pump_simulate": "simulate",
         "rod_pump_design_checks": "checks",
