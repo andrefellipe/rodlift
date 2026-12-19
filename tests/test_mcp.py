@@ -1,4 +1,4 @@
-"""The server of rodlift for AI assistants, through a client of the protocol (#184).
+"""The server of rodlift for AI assistants, through a client of the protocol (#184, #185).
 
 ``rodlift.mcp`` publishes the tools of ``rodlift._tools`` over the Model Context Protocol
 with the SDK of the protocol, which these tests need: without it they are skipped, and
@@ -57,6 +57,8 @@ from rodlift._tools import INSTRUCTIONS, MOST_VALUES, TOOLS, call, text_of
 from rodlift.case import FORMAT_VERSION, Case
 from rodlift.exceptions import InvalidInputError
 from rodlift.pvt import BlackOil
+from tool_arguments import FLUID as FLOWING
+from tool_arguments import RATE, SHALLOW, SHALLOW_INFLOW, VALID_FLOW, WELL
 
 Result = TypeVar("Result")
 
@@ -99,6 +101,16 @@ ARGUMENTS: Final[dict[str, Any]] = {
 IN_OILFIELD_UNITS: Final[dict[str, Any]] = {**ARGUMENTS, "units": {"system": "field"}}
 VERY_HIGH: Final = {"value": 2.0e9, "unit": "Pa"}  # beyond the data of two correlations
 TOO_COLD: Final = {"value": 250.0, "unit": "K"}  # where one correlation has no value
+#: A traverse up the well of *Getting started* from too little pressure at its bottom: it
+#: stops where the pressure would fall below atmospheric.
+OUT_OF_PRESSURE: Final[dict[str, Any]] = {
+    "fluid": FLOWING,
+    "well": WELL,
+    "liquid_rate": RATE,
+    "pressure": {"value": 0.5, "unit": "MPa"},
+    "start": "inlet",
+    "profile_points": 5,
+}
 CALLS: Final[tuple[tuple[str, dict[str, Any] | None], ...]] = (
     ("fluid_properties", ARGUMENTS),
     ("fluid_properties", IN_OILFIELD_UNITS),
@@ -108,6 +120,9 @@ CALLS: Final[tuple[tuple[str, dict[str, Any] | None], ...]] = (
     ("methods", {}),
     ("methods", {"kind": "dead_oil_viscosity"}),
     ("methods", {"kind": "pressure_gradient", "method": "beggs_brill", "units": {"angle": "deg"}}),
+    # The tools of flow, each with and without what it gives on request.
+    *((name, arguments) for name, each in VALID_FLOW.items() for arguments in each),
+    ("pressure_traverse", OUT_OF_PRESSURE),
 )
 
 
@@ -324,6 +339,26 @@ def test_a_status_that_is_not_ok_is_an_answer_and_not_an_error() -> None:
     assert json.loads(text_alone(result)) == written
 
 
+def test_a_traverse_that_stopped_is_an_answer_with_where_it_stopped() -> None:
+    result = called("pressure_traverse", OUT_OF_PRESSURE)
+    assert result.is_error is False
+    written = result.structured_content
+    assert written is not None
+    assert (written["command"], written["status"]) == ("traverse", "below_atmospheric")
+    assert written["message"] == (
+        "the pressure would fall below atmospheric before the end of the pipe"
+    )
+    assert written["result"]["end_pressure"] == {"value": None, "unit": "Pa"}
+    assert 200.0 < written["result"]["last_distance"]["value"] < 300.0
+    assert len(written["result"]["profile"]["pressure"]["value"]) == 5
+    assert [said["category"] for said in written["warnings"]] == ["RodliftWarning"]
+    assert written == call("pressure_traverse", OUT_OF_PRESSURE)
+
+
+def test_every_tool_of_the_server_is_among_the_calls_of_these_tests() -> None:
+    assert {name for name, _ in CALLS} == set(TOOLS)
+
+
 def test_the_warnings_of_the_library_are_in_the_result() -> None:
     result = called("fluid_properties", {**ARGUMENTS, "pressure": VERY_HIGH})
     written = result.structured_content
@@ -367,6 +402,25 @@ def test_the_client_checks_an_answer_against_the_schema_that_the_server_publishe
         ("methods", {"kind": "viscosity"}),
         ("methods", {"method": "standing"}),
         ("methods", {"units": {"system": [0] * MOST_VALUES}}),
+        ("pressure_traverse", {**OUT_OF_PRESSURE, "start": "bottom"}),
+        ("pressure_traverse", {**OUT_OF_PRESSURE, "liquid_rate": 54.0}),
+        ("pressure_traverse", {**OUT_OF_PRESSURE, "method": "beggs"}),
+        ("temperature_profile", {}),
+        ("temperature_profile", {"well": SHALLOW, "liquid_rate": RATE}),
+        ("inflow", {"inflow": SHALLOW_INFLOW, "curve_points": 1000}),
+        ("inflow", {"inflow": {**SHALLOW_INFLOW, "type": "Vogel"}}),
+        (
+            "operating_point",
+            {
+                "fluid": FLOWING,
+                "well": {k: v for k, v in SHALLOW.items() if k != "wellhead_pressure"},
+                "inflow": SHALLOW_INFLOW,
+            },
+        ),
+        (
+            "operating_point",
+            {"fluid": FLOWING, "well": SHALLOW, "inflow": SHALLOW_INFLOW, "curves": 1},
+        ),
     ],
 )
 def test_what_the_library_refuses_is_an_error_with_its_message_and_nothing_else(
@@ -419,10 +473,11 @@ def test_a_defect_of_rodlift_is_an_error_without_the_text_of_the_exception(
     assert result.is_error is True
     assert result.structured_content is None
     assert text_alone(result) == (
-        "rodlift failed in the tool methods, and the arguments are not the reason: this is a "
-        "defect of rodlift, and the same call fails again. The log of the server has the "
-        "error. Please report it at https://github.com/andrefellipe/rodlift/issues, with the "
-        "arguments of the call."
+        "rodlift failed in the tool methods: this is a defect of rodlift, and the same call "
+        "fails again. A value of the arguments that is far from any well, as one given in "
+        "another unit than the unit named, can be what the calculation failed on: check the "
+        "values. The log of the server has the error. Please report it at "
+        "https://github.com/andrefellipe/rodlift/issues, with the arguments of the call."
     )
     (record,) = [each for each in caplog.records if each.name == "rodlift.mcp"]
     assert record.levelno == logging.ERROR

@@ -51,8 +51,9 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
   and the check of a case, as a short table or as JSON for a script or an AI agent.
 - **A server for AI assistants** – `rodlift-mcp`, installed with the extra
   `rodlift[mcp]` from version 1.1 on: a server of the Model Context Protocol whose tools
-  give a model the properties of a fluid and the methods with their sources. Every
-  quantity of a call carries its unit, so that the model does no arithmetic of its own.
+  give a model the properties of a fluid, the pressure traverse, the inflow and the
+  operating point of a flowing well, and the methods with their sources. Every quantity
+  of a call carries its unit, so that the model does no arithmetic of its own.
 - **SI units everywhere**, with explicit converters for oilfield units in
   `rodlift.units`.
 - **Vectorised PVT** – fluid-property functions accept scalars or NumPy arrays; flow

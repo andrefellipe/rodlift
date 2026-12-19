@@ -19,31 +19,38 @@ What an answer has, whatever the calculation:
 - ``result``: the numbers. A quantity is a :class:`Quantity`, a number in the SI unit of
   its kind, until it is written.
 - ``warnings``: what the library reported about the result, each text once, in order.
+  A pressure traverse says the same thing at each of its steps, and the search of an
+  operating point at each of its rates, with the numbers of each: of the reports that
+  differ only in their numbers, the first is kept.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import math
-from collections.abc import Mapping
+import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Final, Literal, NamedTuple, cast
 
 import numpy as np
 
-from rodlift import __version__, units
-from rodlift._catalogue import CITATIONS, KINDS, default_of, with_what_they_cite
+from rodlift import __version__, nodal, traverse, units
+from rodlift._catalogue import CITATIONS, KINDS, Use, default_of, with_what_they_cite
 from rodlift._data import listed, nearest, short
 from rodlift._kinds import kind_of
 from rodlift._report import collect, distinct
 from rodlift._results import Result
 from rodlift._status import MEANINGS
-from rodlift._validate import require_number
+from rodlift._validate import require_count, require_number
 from rodlift.case import FORMAT_VERSION, Case, schema
 from rodlift.exceptions import CorrelationDomainError, Diagnostic, InvalidInputError
 from rodlift.flow import correlation_limits
 from rodlift.pvt import BlackOil
+from rodlift.traverse import TemperatureProfile, TraverseResult
+from rodlift.traverse.march import _check_rate, _temperature_profile
 
 __all__ = [
     "FIELD_UNITS",
@@ -54,7 +61,11 @@ __all__ = [
     "case_schema",
     "convert",
     "fluid_properties",
+    "inflow",
     "methods",
+    "operating_point",
+    "pressure_traverse",
+    "temperature_profile",
 ]
 
 FIELD_UNITS: Final[Mapping[str, str]] = MappingProxyType(
@@ -91,6 +102,8 @@ FIELD_UNITS: Final[Mapping[str, str]] = MappingProxyType(
 
 _SYSTEMS: Final = ("si", "field")
 _NO_UNIT: Final = "1"
+_SCANNED: Final[int] = inspect.signature(nodal.operating_point).parameters["points"].default
+"""How many rates the search of an operating point scans, up to the maximum of the inflow."""
 """The unit of a fraction in SI: a quantity in it is written as a number alone."""
 
 
@@ -336,6 +349,496 @@ def fluid_properties(case: Case, *, pressure: float, temperature: float) -> Answ
         )
     return Answer(
         "fluid", _quantities(properties), inputs=asked, methods=used, warnings=distinct(said)
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Flow: the traverse, the temperatures, the inflow and the operating point
+# --------------------------------------------------------------------------- #
+_TRAVERSE: Final = "rodlift.traverse.pressure_traverse"
+_OUTFLOW: Final = "rodlift.nodal.tubing_outflow"
+_CHOICES: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "method": "pressure_gradient",
+        "temperature_model": "temperature_profile",
+        "liquid_viscosity_method": "liquid_viscosity",
+        "liquid_density_method": "liquid_density",
+    }
+)
+"""The kind of method of each choice that a pressure traverse leaves, by its argument."""
+_DEFAULTS: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
+    {
+        **{(_TRAVERSE, argument): default_of(Use(_TRAVERSE, argument)) for argument in _CHOICES},
+        (_OUTFLOW, "method"): default_of(Use(_OUTFLOW, "method")),
+    }
+)
+"""The method that each function takes when none is named, by the function and its argument."""
+
+
+def _chosen(named: Mapping[str, str | None], *, where: str = _TRAVERSE) -> dict[str, str]:
+    """The method of each choice of a traverse, by its argument: the one named, or the default.
+
+    ``where`` is the function whose default the correlation of the pressure gradient has.
+    The other choices have the defaults of the traverse, which the outflow curve of a
+    well uses too.
+    """
+    chosen: dict[str, str] = {}
+    for argument, kind in _CHOICES.items():
+        name = named.get(argument)
+        if name is None:
+            chosen[argument] = _DEFAULTS[where if argument == "method" else _TRAVERSE, argument]
+        else:
+            chosen[argument] = _one_of(f"a method of the kind {kind}", name, KINDS[kind].names)
+    return chosen
+
+
+def _flow_methods(chosen: Mapping[str, str], fluid: BlackOil) -> dict[str, str]:
+    """The methods of a traverse by their kinds and, after them, those of its fluid."""
+    of_the_traverse = {_CHOICES[argument]: name for argument, name in chosen.items()}
+    return {**of_the_traverse, **_fluid_methods(fluid)}
+
+
+_A_NUMBER: Final = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def _once_whatever_the_numbers(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:
+    """The reports without those that repeat an earlier one with other numbers.
+
+    A traverse reads one chart at each of its steps, and the traverses of one search are
+    of one well at many rates: each step and each rate says what the others say, with its
+    own numbers. These are hundreds of reports that a reader needs once, and the first of
+    them is kept, as it was made.
+    """
+    kept: dict[tuple[type[Warning], str], Diagnostic] = {}
+    for each in reports:
+        kept.setdefault((each.category, _A_NUMBER.sub("0", each.message)), each)
+    return tuple(kept.values())
+
+
+def _some(count: int, of: int) -> list[int]:
+    """``count`` of ``of`` positions, evenly by their order, the first and the last among them.
+
+    Every position where there are no more than ``count`` of them.
+    """
+    if of <= count:
+        return list(range(of))
+    return [round(position * (of - 1) / (count - 1)) for position in range(count)]
+
+
+def _traverse_profile(found: TraverseResult, points: int) -> dict[str, Any]:
+    """Some nodes of a traverse as columns of one length, from the inlet toward the outlet.
+
+    The holdup and the regime of a node are those of the segment that starts there,
+    toward the outlet; those of the last node are those of the segment that ends there.
+    A traverse that stopped in its first segment has one node and neither.
+    """
+    chosen = _some(points, len(found.distance))
+    last = len(found.holdup) - 1
+    in_segments = [min(node, last) for node in chosen]
+    return {
+        "distance": Quantity([float(found.distance[node]) for node in chosen], "length"),
+        "elevation": Quantity([float(found.elevation[node]) for node in chosen], "length"),
+        "pressure": Quantity([float(found.pressure[node]) for node in chosen], "pressure"),
+        "temperature": Quantity([float(found.temperature[node]) for node in chosen], "temperature"),
+        "holdup": Quantity(
+            [None if segment < 0 else float(found.holdup[segment]) for segment in in_segments],
+            "fraction",
+        ),
+        "regime": [
+            None if segment < 0 else str(found.regime[segment].value) for segment in in_segments
+        ],
+    }
+
+
+def pressure_traverse(
+    case: Case,
+    *,
+    liquid_rate: float,
+    pressure: float,
+    start: Literal["inlet", "outlet"],
+    method: str | None = None,
+    temperature_model: str | None = None,
+    liquid_viscosity_method: str | None = None,
+    liquid_density_method: str | None = None,
+    profile_points: int | None = None,
+) -> Answer:
+    """The pressure at the other end of the pipe of a case, for a rate and a pressure at one end.
+
+    :func:`rodlift.traverse.pressure_traverse` with the steps that it chooses, along the
+    pipe of the well and between its two temperatures.
+
+    Parameters
+    ----------
+    case
+        A case with the parts ``fluid`` and ``well``. The wellhead pressure of the well
+        is not used: the pressure of the traverse is ``pressure``.
+    liquid_rate
+        Stock-tank liquid rate (oil and water), m³/s.
+    pressure
+        Absolute pressure at the ``start`` end, Pa.
+    start
+        The end of the pipe where the pressure is known and the march starts:
+        ``"inlet"``, the bottom of a well, or ``"outlet"``, its wellhead.
+    method, temperature_model, liquid_viscosity_method, liquid_density_method
+        The correlation of the pressure gradient, the model of the temperature of the
+        fluid, and the two rules for oil and water flowing together: a method of its
+        kind in ``rodlift._catalogue``. Without one, the default of the traverse.
+    profile_points
+        How many nodes of the march the result has as its profile, 2 at least. Without
+        it, the result has no profile.
+
+    Returns
+    -------
+    Answer
+        With the status of the traverse. The result has ``end``, the end of the pipe that
+        the march goes toward; ``end_pressure``, the pressure there, without a value for
+        a traverse that stopped before it; ``pressure_error``, the estimate of the error
+        that the steps leave in the last pressure; ``last_pressure`` and
+        ``last_distance``, the pressure at the last node that was computed and its
+        distance from the inlet; and ``nodes``, how many nodes the march has. With
+        ``profile_points``, ``profile`` has that many of the nodes, evenly by their
+        order and with the first and the last among them, or every node where there are
+        no more: the distance from the inlet, the elevation above it, the pressure, the
+        temperature, and the liquid holdup and the flow regime of the segment that
+        starts at the node (at the last node, of the one that ends there).
+
+        Of the warnings of the traverse, one that repeats an earlier one with other
+        numbers is left out: a step says what the steps before it said.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``case`` is not a case or lacks a part, if a method is not one of its kind,
+        if ``profile_points`` is not a whole number of 2 at least, or if
+        :func:`~rodlift.traverse.pressure_traverse` refuses the rate, the pressure or
+        ``start``.
+    """
+    case = _a_case(case)
+    fluid = case.need("fluid", by="a pressure traverse")
+    well = case.need("well", by="a pressure traverse")
+    chosen = _chosen(
+        {
+            "method": method,
+            "temperature_model": temperature_model,
+            "liquid_viscosity_method": liquid_viscosity_method,
+            "liquid_density_method": liquid_density_method,
+        }
+    )
+    if profile_points is not None:
+        profile_points = require_count("profile_points", profile_points, minimum=2)
+    with collect() as said:
+        found = traverse.pressure_traverse(
+            well.pipe,
+            fluid,
+            liquid_rate=liquid_rate,
+            pressure=pressure,
+            start=start,
+            inlet_temperature=well.bottomhole_temperature,
+            outlet_temperature=well.surface_temperature,
+            **cast("Any", chosen),  # each one a name of its kind
+        )
+    asked = {
+        "liquid_rate": Quantity(float(liquid_rate), "liquid_rate"),
+        "pressure": Quantity(float(pressure), "pressure"),
+        "start": found.start,
+    }
+    last = -1 if found.start == "inlet" else 0
+    result: dict[str, Any] = {
+        "end": found.end,
+        "end_pressure": Quantity(found.end_pressure, "pressure"),
+        "pressure_error": Quantity(found.pressure_error, "pressure_difference"),
+        "last_pressure": Quantity(found.last_pressure, "pressure"),
+        "last_distance": Quantity(float(found.distance[last]), "length"),
+        "nodes": len(found.distance),
+    }
+    if profile_points is not None:
+        result["profile"] = _traverse_profile(found, profile_points)
+    return Answer(
+        "traverse",
+        result,
+        status=found.status,
+        inputs=asked,
+        methods=_flow_methods(chosen, fluid),
+        warnings=_once_whatever_the_numbers([*said, *found.diagnostics]),
+    )
+
+
+def temperature_profile(
+    case: Case,
+    *,
+    liquid_rate: float | None = None,
+    temperature_model: str | None = None,
+    profile_points: int | None = None,
+) -> Answer:
+    """The temperature of the fluid along the pipe of a case, and that of its surroundings.
+
+    The profile that :func:`rodlift.traverse.pressure_traverse` takes its temperatures
+    from: a :class:`~rodlift.traverse.TemperatureProfile` between the two temperatures
+    of the well.
+
+    Parameters
+    ----------
+    case
+        A case with the part ``well``, and with ``fluid`` for the model ``"shiu_beggs"``.
+    liquid_rate
+        Stock-tank liquid rate (oil and water), m³/s. For the model ``"shiu_beggs"``,
+        whose relaxation distance depends on it, and for no other.
+    temperature_model
+        A method of the kind ``temperature_profile``. Without it, the default of the
+        traverse: the fluid at the temperature of its surroundings.
+    profile_points
+        How many distances the result has as its profile, 2 at least: equally spaced
+        from the inlet to the outlet. Without it, the result has no profile.
+
+    Returns
+    -------
+    Answer
+        The result has ``relaxation_distance``, the relaxation distance of each section
+        of the pipe, an empty list for a model that has none; and
+        ``outlet_temperature``, the temperature of the fluid at the outlet. With
+        ``profile_points``, ``profile`` has the distance from the inlet, the temperature
+        of the surroundings there and the temperature of the fluid.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``case`` is not a case or lacks a part, if the model is not one of its kind,
+        if ``liquid_rate`` is missing for the model ``"shiu_beggs"``, is not a positive
+        number, or is given for a model that does not use it, or if ``profile_points``
+        is not a whole number of 2 at least.
+    """
+    case = _a_case(case)
+    well = case.need("well", by="a temperature profile")
+    model = _chosen({"temperature_model": temperature_model})["temperature_model"]
+    if profile_points is not None:
+        profile_points = require_count("profile_points", profile_points, minimum=2)
+    asked: dict[str, Any] = {}
+    ends = (well.bottomhole_temperature, well.surface_temperature)
+    with collect() as said:
+        if model == "linear":
+            if liquid_rate is not None:
+                names = KINDS[_CHOICES["temperature_model"]].names
+                others = " or ".join(name for name in names if name != model)
+                msg = (
+                    f"liquid_rate is given and the temperature model is {model}, which does "
+                    "not use it: the fluid is at the temperature of its surroundings, "
+                    f"whatever the rate. Name the model {others}, or leave liquid_rate out"
+                )
+                raise InvalidInputError(msg)
+            profile = TemperatureProfile.for_pipe(
+                well.pipe, inlet_temperature=ends[0], outlet_temperature=ends[1]
+            )
+        else:
+            fluid = case.need("fluid", by=f"the temperature model {model}")
+            if liquid_rate is None:
+                msg = f"liquid_rate is missing: the temperature model {model} needs it"
+                raise InvalidInputError(msg)
+            liquid_rate = require_number("liquid_rate", liquid_rate, positive=True)
+            _check_rate("liquid_rate", liquid_rate, well.pipe)
+            profile = _temperature_profile(well.pipe, fluid, liquid_rate, model, *ends)
+            asked["liquid_rate"] = Quantity(liquid_rate, "liquid_rate")
+    relaxation = cast("tuple[float, ...] | None", profile.relaxation_distance)
+    result: dict[str, Any] = {
+        "relaxation_distance": Quantity([] if relaxation is None else list(relaxation), "length"),
+        "outlet_temperature": Quantity(float(profile(profile.length)), "temperature"),
+    }
+    if profile_points is not None:
+        distance = np.linspace(0.0, profile.length, profile_points)
+        result["profile"] = {
+            "distance": Quantity(distance.tolist(), "length"),
+            "surrounding_temperature": Quantity(
+                profile.surrounding(distance).tolist(), "temperature"
+            ),
+            "temperature": Quantity(profile(distance).tolist(), "temperature"),
+        }
+    return Answer(
+        "temperature",
+        result,
+        inputs=asked,
+        methods={_CHOICES["temperature_model"]: model},
+        warnings=distinct(said),
+    )
+
+
+def inflow(
+    case: Case,
+    *,
+    pressure: float | None = None,
+    rate: float | None = None,
+    curve_points: int | None = None,
+) -> Answer:
+    """What the inflow relationship of a case gives: its rate at a pressure, or the reverse.
+
+    Parameters
+    ----------
+    case
+        A case with the part ``inflow``.
+    pressure
+        Flowing bottomhole pressure, Pa (absolute), at which the rate is wanted.
+    rate
+        Stock-tank rate, m³/s, for which the flowing bottomhole pressure is wanted. One
+        of the two, or neither.
+    curve_points
+        How many points the result has as the curve, 2 at least: at pressures equally
+        spaced from the reservoir pressure down to zero. Without it, the result has no
+        curve.
+
+    Returns
+    -------
+    Answer
+        The result has ``relationship``, the name of the class of the inflow
+        relationship; ``reservoir_pressure`` and ``max_rate``, the rate at a flowing
+        pressure of zero; and ``pressure`` and ``rate``, the point of the curve that was
+        asked for, both without a value where neither was given. With ``curve_points``,
+        ``curve`` has the pressures and the rates.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``case`` is not a case or has no inflow, if ``pressure`` and ``rate`` are both
+        given, if one of them is not a number or is outside the curve, or if
+        ``curve_points`` is not a whole number of 2 at least.
+    """
+    relationship = _a_case(case).need("inflow", by="the inflow of a well")
+    if pressure is not None and rate is not None:
+        msg = "give pressure or rate: one of the two, not both"
+        raise InvalidInputError(msg)
+    if curve_points is not None:
+        curve_points = require_count("curve_points", curve_points, minimum=2)
+    asked: dict[str, Any] = {}
+    curve: dict[str, Any] | None = None
+    with collect() as said:
+        if pressure is not None:
+            pressure = require_number("pressure", pressure)
+            rate = float(relationship.rate(pressure))
+            asked["pressure"] = Quantity(pressure, "pressure")
+        elif rate is not None:
+            rate = require_number("rate", rate)
+            pressure = float(relationship.pressure(rate))
+            asked["rate"] = Quantity(rate, "liquid_rate")
+        if curve_points is not None:
+            pressures = np.linspace(relationship.reservoir_pressure, 0.0, curve_points)
+            curve = {
+                "pressure": Quantity(pressures.tolist(), "pressure"),
+                "rate": Quantity(np.asarray(relationship.rate(pressures)).tolist(), "liquid_rate"),
+            }
+    result: dict[str, Any] = {
+        "relationship": type(relationship).__name__,
+        "reservoir_pressure": Quantity(float(relationship.reservoir_pressure), "pressure"),
+        "max_rate": Quantity(float(relationship.max_rate), "liquid_rate"),
+        "pressure": Quantity(pressure, "pressure"),
+        "rate": Quantity(rate, "liquid_rate"),
+    }
+    if curve is not None:
+        result["curve"] = curve
+    return Answer("inflow", result, inputs=asked, warnings=distinct(said))
+
+
+def operating_point(case: Case, *, method: str | None = None, curves: bool = False) -> Answer:
+    """The rate and the bottomhole pressure at which the inflow of a case meets its tubing.
+
+    :func:`rodlift.nodal.operating_point` of the inflow relationship of the case and of
+    the outflow curve of its well (:func:`rodlift.nodal.tubing_outflow`), from its
+    wellhead pressure.
+
+    Parameters
+    ----------
+    case
+        A case with the parts ``fluid``, ``well`` and ``inflow``. The well has its
+        wellhead pressure.
+    method
+        The correlation of the pressure gradient, a method of the kind
+        ``pressure_gradient``. Without it, the default of the outflow curve.
+    curves
+        Whether the result has the two curves, at the rates that the search scans: as
+        many as :func:`~rodlift.nodal.operating_point` takes points, equally spaced up to
+        the maximum rate of the inflow.
+
+    Returns
+    -------
+    Answer
+        With the status of the search. The result has ``relationship``, the name of the
+        class of the inflow relationship; ``rate``, ``pressure`` and ``last_rate`` as in
+        :class:`~rodlift.nodal.NodalResult`; ``outflow_pressure``, the pressure that the
+        tubing needs at ``rate``, by one more traverse, without a value unless the
+        status is ``"ok"``; and ``outflow_evaluations``, how many times the search
+        computed the outflow curve, each time by one pressure traverse. With ``curves``,
+        ``curves`` has the rates, the pressure of the inflow curve at each and that of
+        the outflow curve, without a value where a traverse does not reach the bottom.
+
+        The warnings are those of the well, then those of the traverse at the operating
+        point, then those of the other traverses of the search
+        (:attr:`~rodlift.nodal.NodalResult.diagnostics`). Of the traverses, a report that
+        repeats an earlier one with other numbers is left out: they are of one well at
+        many rates.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``case`` is not a case or lacks a part, if its well has no wellhead pressure,
+        if ``method`` is not a method of its kind, or if ``curves`` is not a boolean.
+    """
+    case = _a_case(case)
+    fluid = case.need("fluid", by="an operating point")
+    well = case.need("well", by="an operating point")
+    relationship = case.need("inflow", by="an operating point")
+    if well.wellhead_pressure is None:
+        msg = "the well of the case has no wellhead_pressure, which an operating point needs"
+        raise InvalidInputError(msg)
+    wanted: object = curves  # checked at run time, whatever its type
+    if not isinstance(wanted, bool):
+        msg = f"curves must be true or false, got {short(wanted)}"
+        raise InvalidInputError(msg)
+    chosen = _chosen({"method": method}, where=_OUTFLOW)
+    computed: dict[float, float] = {}
+    with collect() as said:
+        tubing = nodal.tubing_outflow(
+            well.pipe,
+            fluid,
+            wellhead_pressure=well.wellhead_pressure,
+            bottomhole_temperature=well.bottomhole_temperature,
+            surface_temperature=well.surface_temperature,
+            method=cast("Any", chosen["method"]),  # a name of its kind
+        )
+
+        def outflow(rate: float) -> float:
+            if rate not in computed:
+                computed[rate] = tubing(rate)
+            return computed[rate]
+
+        before = len(said)
+        found = nodal.operating_point(relationship, outflow)
+        evaluations = len(computed)
+        result: dict[str, Any] = {
+            "relationship": type(relationship).__name__,
+            "rate": Quantity(found.rate, "liquid_rate"),
+            "pressure": Quantity(found.pressure, "pressure"),
+            "last_rate": Quantity(found.last_rate, "liquid_rate"),
+            "outflow_pressure": Quantity(outflow(found.rate) if found.ok else math.nan, "pressure"),
+            "outflow_evaluations": evaluations,
+        }
+        if curves:
+            maximum = float(relationship.max_rate)
+            rates = [maximum * (point + 1) / _SCANNED for point in range(_SCANNED)]
+            rates[-1] = maximum
+            result["curves"] = {
+                "rate": Quantity(rates, "liquid_rate"),
+                "inflow_pressure": Quantity(
+                    [float(relationship.pressure(each)) for each in rates], "pressure"
+                ),
+                "outflow_pressure": Quantity([outflow(each) for each in rates], "pressure"),
+            }
+    return Answer(
+        "nodal",
+        result,
+        status=found.status,
+        methods=_flow_methods(chosen, fluid),
+        warnings=distinct(
+            [
+                *said[:before],
+                *_once_whatever_the_numbers([*said[before:], *found.diagnostics]),
+            ]
+        ),
     )
 
 

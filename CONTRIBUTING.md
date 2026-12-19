@@ -512,11 +512,13 @@ the arguments and of the answer, and the instructions of the server with
 writes the snapshot again with `UPDATE_MCP_SNAPSHOT=1 uv run pytest tests/test_tools.py`.
 A new tool is an entry of `TOOLS` in `rodlift._tools`, which calls a function of
 `rodlift._calculations`: the server and the reference page of the documentation list it
-by themselves. Every quantity of its arguments carries its unit, its answer is that of a
-command, and it gets the tests that each tool has: the direct call to the last digit, a
-case that does not succeed, the refusals with their messages, and valid arguments in
-`VALID` of `tests/test_tools.py`, from which the tests that compare the schema with the
-tool start.
+by themselves. Every quantity of its arguments carries its unit, its answer is what that
+function gives, which the command of the same calculation writes too, and it gets the
+tests that each tool has: the direct call to the last digit, a case that does not
+succeed, the refusals with their messages, and valid arguments in `VALID` of
+`tests/test_tools.py`, from which the tests that compare the schema with the tool start.
+The arguments that several test files use, such as the well of *Getting started* as a
+model writes it, are in `tests/tool_arguments.py`.
 
 The warning comes from a helper of `rodlift._deprecate`, never from a `warnings.warn` of
 your own (a test fails on one). Each helper takes the release that deprecates the old form

@@ -1125,19 +1125,48 @@ Protocol que dá cálculos a um assistente de IA como ferramentas.
 [referência das ferramentas](api/mcp.md) as lista. O que o servidor faz, e o que ele
 deixa de fora:
 
-- **As primeiras ferramentas, e ainda não todos os cálculos.** As propriedades de um
-  fluido em um estado, e os métodos que são escolhidos por um nome com as suas fontes.
-  Um perfil de pressão, um ponto de operação e a simulação de um bombeio mecânico não
-  têm ferramenta: eles são chamados em Python.
-- **Um estado por chamada.** `fluid_properties` recebe uma pressão e uma temperatura.
-  Uma faixa delas são outras tantas chamadas, ou um array em Python.
+- **O fluido e o escoamento, e ainda não todos os cálculos.** As propriedades de um
+  fluido em um estado, o perfil de pressão, as temperaturas ao longo de um tubo, o
+  influxo, o ponto de operação de um poço surgente, e os métodos que são escolhidos por
+  um nome com as suas fontes. A simulação de um bombeio mecânico não tem ferramenta: ela
+  é chamada em Python.
+- **Um estado, um poço e uma vazão por chamada.** `fluid_properties` recebe uma pressão
+  e uma temperatura, e `pressure_traverse` uma vazão de líquido. Uma faixa delas são
+  outras tantas chamadas, ou um array em Python.
+- **Nem toda opção de uma função.** As ferramentas de escoamento recebem o fluido, o
+  poço, o influxo, e a escolha dos métodos. As vazões das três fases no lugar de uma
+  vazão de líquido, um perfil de temperatura medido, as subidas de uma linha em terreno
+  acidentado (`flanigan_rise`), o padrão de escoamento mecanicista de cada segmento, os
+  segmentos de uma marcha, as suas tolerâncias e o seu limite de iterações, e os pontos
+  e a tolerância da busca de um ponto de operação são argumentos só das funções da
+  biblioteca.
+- **Um perfil e uma curva quando pedidos, em 100 pontos no máximo.** O perfil de um
+  perfil de pressão tem nós da sua marcha, escolhidos por igual pela sua ordem, e não um
+  ponto em cada profundidade que se pede. As duas curvas de um ponto de operação estão
+  nas 40 vazões que a sua busca percorre.
+- **Um tubo de 50 trechos no máximo.** Um levantamento com mais estações é reunido em
+  menos trechos, ou o cálculo é feito em Python.
+- **Um aviso uma vez.** Um perfil de pressão diz a mesma coisa em cada um dos seus
+  passos, e a busca de um ponto de operação em cada uma das suas vazões, com os números
+  de cada um. Uma resposta tem o primeiro dos avisos que só diferem nos seus números,
+  onde a biblioteca dá todos.
+- **Nenhum limite para o tempo de uma chamada.** Um ponto de operação são uns sessenta
+  perfis de pressão: cerca de um segundo para o poço de *Primeiros passos*. Com números
+  longe de qualquer poço um perfil de pressão pode levar o que permite o limite que a
+  biblioteca põe ao seu próprio trabalho, que são dezenas de segundos, e um ponto de
+  operação pode ser sessenta deles: o mais lento que se encontrou, com uma pressão na
+  cabeça do poço e um diâmetro que nenhum poço tem, levou quarenta minutos em um laptop.
+  O servidor não interrompe um cálculo. Um servidor cujo assistente fecha a sua entrada
+  enquanto uma chamada é calculada termina quando esse cálculo termina; um sinal o
+  encerra na hora.
 - **Uma unidade com toda grandeza de uma chamada.** Um número sozinho é recusado, e
   também um texto como `"15 MPa"`, onde um arquivo de caso aceita os dois. As unidades
   são a lista fechada de `rodlift.units`.
 - **Unidades SI ou de campo para uma resposta**, e a unidade que é indicada para um tipo
   de grandeza. Uma unidade não pode ser indicada para um só campo.
-- **Nada é lido, guardado ou buscado.** Uma chamada leva o seu fluido: o servidor não
-  abre nenhum arquivo, não se lembra de uma chamada anterior e não usa nenhuma rede.
+- **Nada é lido, guardado ou buscado.** Uma chamada leva o seu fluido e o seu poço: o
+  servidor não abre nenhum arquivo, não se lembra de uma chamada anterior e não usa
+  nenhuma rede.
 - **Só a entrada e a saída padrão.** Um assistente inicia o servidor como um processo
   na sua própria máquina. Nenhum servidor escuta em uma rede.
 - **Só ferramentas.** O servidor não tem prompts nem recursos do protocolo.

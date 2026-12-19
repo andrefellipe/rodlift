@@ -79,6 +79,23 @@ All notable changes to this project are documented here. The format follows
   way. The new page *rodlift from an AI assistant* of the documentation is the guide,
   the page *Server for AI assistants* of the API reference lists the tools, and *Scope
   and limitations* says what the server leaves out.
+- **Tools for the flow of a well in the server for AI assistants** (#185). `rodlift-mcp`
+  has four more tools. `pressure_traverse` gives the pressure at the other end of a well
+  or of a flowline from the pressure at one end and the liquid rate, with the estimate of
+  its error. `temperature_profile` gives the temperature of the fluid along the pipe and
+  that of its surroundings. `inflow` gives the rate that a reservoir delivers at a
+  flowing bottomhole pressure, the pressure for a rate and the maximum rate, for each
+  inflow relationship. `operating_point` gives the rate and the bottomhole pressure at
+  which a well flows, where its inflow meets the outflow of its tubing. A well is
+  described once for all of them, as a case describes it: the parts `fluid`, `well` and
+  `inflow`, every quantity with the name of its unit. A traverse that stopped before the
+  end of the pipe, and a search that found no operating point, are answers whose
+  `status` says so and whose result has where they stopped. The profile of a traverse,
+  the temperatures along the pipe, the inflow curve and the two curves of an operating
+  point come on request, at 100 points at most, and the pipe of one call has 50 sections
+  at most. A warning that a traverse repeats at each of its steps, or a search at each
+  of its rates, is in the answer once. *rodlift from an AI assistant* shows a well in a
+  call, and *Scope and limitations* says what the tools leave out.
 
 ### Changed
 
