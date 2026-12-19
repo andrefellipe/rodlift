@@ -50,6 +50,13 @@
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/getting-started/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/mcp/</loc>
+        <lastmod>2026-12-19</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/mcp/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/rod-pump-simulation/</loc>
         <lastmod>2026-12-19</lastmod>
         <changefreq>daily</changefreq>
@@ -330,6 +337,13 @@
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/api/liquid/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/api/mcp/</loc>
+        <lastmod>2026-12-19</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/api/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/api/mcp/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/api/nodal/</loc>
         <lastmod>2026-12-19</lastmod>
         <changefreq>daily</changefreq>
@@ -580,6 +594,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/getting-started/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devgetting-started/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/mcp/</loc>
+        <lastmod>2026-12-19</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devmcp/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/rod-pump-simulation/</loc>
@@ -860,6 +881,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/liquid/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devapi/liquid/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/api/mcp/</loc>
+        <lastmod>2026-12-19</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/api/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devapi/mcp/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/api/nodal/</loc>
