@@ -36,18 +36,18 @@ string [@gibbs1963]: the dynamometer card that is measured on pumped wells. From
 measured at the surface it computes that of the pump [@gibbsneely1966].
 
 Each method is implemented as published and checked against its source, and the
-documentation says what each was checked against and what is still unchecked. Functions
-take and return SI units, NumPy [@harris2020] is the only dependency, and the licence is
-Apache-2.0 [@rodlift].
+documentation says what each was checked against and what is still unchecked. NumPy
+[@harris2020] is the only dependency the user needs, and the license is Apache-2.0
+[@rodlift].
 
 # Statement of need
 
-These methods are decades old and in the open literature. Their implementations mostly
-are not: they are in commercial programs, in spreadsheets, and in programs written
-inside companies and universities, which nobody else can read, test or build upon. A
-study that proposes a new flow correlation, or that needs the loads on a rod string to
-try a method of diagnosis, either runs a program whose equations it cannot show or
-writes the old methods again from the papers.
+The mentioned methods are decades old and in the open literature. Their implementations
+mostly are not: they are in commercial programs, in spreadsheets, and in software
+written inside companies and universities, which nobody else can read, test or build
+upon. A study that proposes a new flow correlation, or that needs the loads on a rod
+string to try a method of diagnosis, either runs a program whose equations it cannot
+show or writes the old methods again from the papers.
 
 Writing them again is where results stop being comparable. A paper gives a method as
 charts, which each program turns into numbers in its own way, and a later, modified form
@@ -59,7 +59,7 @@ rodlift is for researchers who need a baseline that others can reproduce: a new
 correlation compared with the published ones on the same fluid and well, or cards
 computed for known conditions. It is also for production engineers who want these
 calculations in a script, for students and teachers, and for developers who need a
-tested dependency under a permissive licence.
+tested dependency under a permissive license.
 
 # State of the field
 
@@ -70,7 +70,7 @@ the pressure along a well, its traverse, and nodal analysis there are PressureDr
 projects that we found, three model the rod string or the pumping system: ResX, which
 computes a pump card from a measured surface card; PU [@pu; @kopei2017; @kopeietal2017],
 scripts for Python 2 and Modelica under the GPL; and the scripts of @hansen2019, which
-have no licence. In none of them did we find a package that a program can install and
+have no license. In none of them did we find a package that a program can install and
 import with a model that predicts: the pump with its valves and its gas, moved by the
 kinematics of the unit, in the fluid and the flow of its well. The searches of December
 2026 (PyPI, GitHub and this journal) and tables of what they found are in the
@@ -79,10 +79,10 @@ documentation.
 rodlift was written, and not added to one of these projects, for three reasons. First,
 the pump needs its fluid and its well: in rodlift the pump compresses the oil and the
 gas of the fluid model that the traverse uses, and its discharge pressure is a traverse
-of the annulus between the rods and the tubing. ResX, the nearest project in licence and
+of the annulus between the rods and the tubing. ResX, the nearest project in license and
 aim, starts from the measured card; rodlift starts from the well, to predict the card.
-Second, the licence: rodlift is meant to be a dependency of any program, closed ones
-included, and code under the GPL, the LGPL or a non-commercial licence, such as that of
+Second, the license: rodlift is meant to be a dependency of any program, closed ones
+included, and code under the GPL, the LGPL or a non-commercial license, such as that of
 ManyWells [@grimstad2026], cannot become part of it. Third, the record of the evidence:
 rodlift keeps, for each method, the publication that it was checked against, which is
 easier to keep in a package made for it than to bring into another.
@@ -130,9 +130,9 @@ figure.\label{fig:cards}](cards.png){width=100%}
 # Research impact statement
 
 rodlift has been public since 29 November 2026, with its releases on PyPI and archived
-on Zenodo. We know of no publication by others that uses it yet.
+on Zenodo.
 
-What it offers is a benchmark that anyone can run again: a study [@wellstudy] of the 25
+It offers a benchmark that anyone can run again: a study [@wellstudy] of the 25
 pressure-gradient correlations against the measured pressures of 71 flowing oil wells
 from two published tables [@aziz1972; @chierici1974]. It installs rodlift as a user
 would, publishes the transcribed data, and computes every number again in continuous
@@ -157,22 +157,18 @@ last two rows, the printed errors are, on average, those of the modified form
 [@brill1999], not of the original. The study has limits: both papers tested their own
 methods on these wells, and 71 vertical wells say nothing of deviated wells, gas wells
 or high rates. Its first version has already changed rodlift: it chose the default
-method for the tubing of a pumped well.
-
-rodlift is tested on Linux, macOS and Windows with Python 3.11 to 3.15, and documented
-in English and Portuguese.
+method for the tubing of a pumped well. rodlift is documented in English and Portuguese.
 
 # AI usage disclosure
 
 rodlift is developed with AI assistance. Claude Code (Anthropic), with the models Claude
-Opus 5.5 and Claude Fable 5.2, was used to draft much of the code, the tests and the
-documentation; to compare the code with the publications; to review the whole library
-before release 0.7.0; and to draft the study of measured wells and this paper. Commits
-written with it name the model. Correctness does not rest on the assistant: the rules of
-the repository forbid an equation, a constant or an expected value written from memory,
-and every change passes the tests, the type checker and the build of the documentation
-before it can be merged. The author framed the problem, made the design decisions, and
-reviewed and validated every AI-assisted change before it was merged.
+Opus 5.5 and Claude Fable 5.2, was used to draft part of the code and the tests; to
+compare the code with the publications; and to draft the study of measured wells.
+Commits written with it name the model. Correctness does not rest on the assistant: the
+rules of the repository forbid an equation, a constant or an expected value written from
+memory, and every change passes the tests, the type checker and the build of the
+documentation before it can be merged. The author framed the problem, made the design
+decisions, and reviewed and validated every AI-assisted change before it was merged.
 
 # Acknowledgements
 

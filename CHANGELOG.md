@@ -182,6 +182,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **The paper, revised by its author** (#453). The library is not changed. The paper for
+  the Journal of Open Source Software spells *license*, its summary and its research
+  impact statement are shorter, and its AI usage disclosure names the uses of the
+  assistant as drafting part of the code and the tests, comparing the code with the
+  publications, and drafting the study of measured wells.
 - **The DOI of the well study, in the paper and on the page *Validation*** (#441). The
   library is not changed. The study was released as 0.1.0 on 18 December 2026 and
   archived on Zenodo. The paper cites that release by its DOI, and the section
