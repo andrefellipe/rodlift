@@ -4393,8 +4393,10 @@ program does, and what it leaves out:</p>
   the library writes its messages.</li>
 </ul>
 <h2 id="the-server-for-ai-assistants">The server for AI assistants<a class="headerlink" href="#the-server-for-ai-assistants" title="Permanent link">&para;</a></h2>
-<p><code>pip install "rodlift[mcp]"</code> installs the command <code>rodlift-mcp</code>, a server of the Model
-Context Protocol that gives calculations to an AI assistant as tools.
+<p><code>pip install "rodlift[mcp]"</code>, or <code>pip install rodlift-mcp</code>, installs the command
+<code>rodlift-mcp</code>, a server of the Model Context Protocol that gives calculations to an AI
+assistant as tools. <code>rodlift mcp</code> of the command-line program starts the same server,
+and each release has it as a bundle for Claude Desktop.
 <a href="../mcp/">rodlift from an AI assistant</a> is the guide, and the
 <a href="../api/mcp/">reference of the tools</a> lists them. What the server does, and what it leaves
 out:</p>
@@ -4680,9 +4682,10 @@ when a bug is fixed or an equation is corrected; such changes are listed under <
   today 1.26, and the test suite runs with it for every pull request, besides the
   newest. NumPy is the only dependency of the library.</li>
 <li><strong>The SDK of the Model Context Protocol</strong> is needed by the
-  <a href="../mcp/">server for AI assistants</a> alone, and the extra <code>mcp</code> installs it: the
-  package <code>mcp</code> in its version 2, from 2.3 on. The tests of the server run with 2.3.0
-  for every pull request.</li>
+  <a href="../mcp/">server for AI assistants</a> alone: the distribution <code>rodlift-mcp</code>, which the
+  extra <code>mcp</code> installs, requires the package <code>mcp</code> in its version 2, from 2.3 on, and
+  rodlift of its own version. The tests of the server run with 2.3.0 for every pull
+  request.</li>
 <li><strong>Raising a minimum</strong> is a change that a user has to know of: it is made in a minor
   release, never in a patch release, and listed under <em>Changed</em> in the changelog.</li>
 <li><strong>rodlift itself.</strong> Fixes are made on the latest release. There are no maintenance

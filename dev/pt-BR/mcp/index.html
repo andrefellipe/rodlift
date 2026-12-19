@@ -586,6 +586,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Iniciar o servidor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#um-bundle-para-o-claude-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um bundle para o Claude Desktop
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3069,6 +3086,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Iniciar o servidor">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#um-bundle-para-o-claude-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um bundle para o Claude Desktop
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3214,8 +3248,10 @@ converte uma unidade: uma grandeza entra com a unidade que o usuário deu.</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"rodlift[mcp]"</span>
 rodlift-mcp<span class="w"> </span>--version
 </code></pre></div>
-<p>O extra <code>mcp</code> acrescenta o SDK do protocolo, de que o servidor precisa. A biblioteca
-sozinha continua a precisar do NumPy e de nada mais. Um assistente que tem um shell
+<p>O extra <code>mcp</code> instala o <code>rodlift-mcp</code>, uma distribuição da mesma versão que tem o
+comando e o SDK do protocolo, de que o servidor precisa, e nenhum código próprio:
+<code>pip install rodlift-mcp</code> instala o mesmo. A biblioteca sozinha continua a precisar do
+NumPy e de nada mais. Um assistente que tem um shell
 também pode executar o <a href="../cli/">programa de linha de comando</a>, que dá as mesmas
 respostas; o servidor é para os assistentes que não têm um.</p>
 <h2 id="iniciar-o-servidor">Iniciar o servidor<a class="headerlink" href="#iniciar-o-servidor" title="Permanent link">&para;</a></h2>
@@ -3231,21 +3267,44 @@ assistente. Muitos o recebem como JSON, na forma que o Claude Desktop lê do seu
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
+<p>Este arquivo foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+macOS, com o <code>rodlift-mcp</code> instalado pelo <code>uv tool install</code>, que põe o comando em
+<code>~/.local/bin</code>: o aplicativo o encontrou ali, e uma pergunta em um chat foi respondida
+pela ferramenta <code>fluid_properties</code>.</p>
 <p>Outros o recebem em uma linha de comando, como o Claude Code:</p>
 <div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>rodlift<span class="w"> </span>--<span class="w"> </span>rodlift-mcp
 </code></pre></div>
+<p>Este comando foi testado em 18 de dezembro de 2026 com o Claude Code 2.1.351: o
+<code>claude mcp list</code> encontrou então o servidor conectado.</p>
 <ul>
 <li><strong>Onde o assistente não encontra o comando</strong>, dê o seu caminho inteiro, que
   <code>which rodlift-mcp</code> escreve (<code>where rodlift-mcp</code> no Windows). Um aplicativo que não é
   iniciado de um terminal muitas vezes não procura nas pastas em que o terminal procura.</li>
 <li><strong>Sem instalar nada antes</strong>, o <a href="https://docs.astral.sh/uv/">uv</a> executa o servidor de
-  um ambiente temporário: o comando é <code>uvx</code>, com os argumentos <code>--from</code>, <code>rodlift[mcp]</code>
-  e <code>rodlift-mcp</code>.</li>
-<li><strong><code>python -m rodlift.mcp</code></strong> executa o mesmo servidor com o Python em que o rodlift
-  está instalado.</li>
+  um ambiente temporário: o comando é <code>uvx</code>, com o argumento <code>rodlift-mcp</code>.</li>
+<li><strong><code>rodlift mcp</code></strong>, do <a href="../cli/">programa de linha de comando</a>, e
+  <strong><code>python -m rodlift.mcp</code></strong> iniciam o mesmo servidor com o Python em que o rodlift
+  está instalado. Onde o SDK não está instalado, eles dizem como instalá-lo.</li>
 </ul>
 <p>Iniciado em um terminal, o comando espera as mensagens de um assistente e diz isso.
 Ctrl-C o interrompe.</p>
+<h3 id="um-bundle-para-o-claude-desktop">Um bundle para o Claude Desktop<a class="headerlink" href="#um-bundle-para-o-claude-desktop" title="Permanent link">&para;</a></h3>
+<p>A partir da versão 1.1, cada <a href="https://github.com/andrefellipe/rodlift/releases">versão publicada</a>
+do rodlift no GitHub tem, entre os seus arquivos, <code>rodlift-X.Y.Z.mcpb</code>: o servidor como
+um bundle do formato <a href="https://github.com/modelcontextprotocol/mcpb">MCPB</a>, que o Claude
+Desktop instala a partir do arquivo, no macOS e no Windows: abra o arquivo, arraste-o
+para a janela do aplicativo ou escolha-o em <em>Settings &gt; Extensions &gt; Advanced settings &gt;
+Install Extension…</em>. O bundle não tem código do rodlift. Ele nomeia o <code>rodlift-mcp</code> da
+sua própria versão, e o seu manifesto tem o servidor do tipo <code>uv</code>, que o formato
+acrescentou na sua versão 0.4 e chama de experimental: o aplicativo instala o que o
+bundle nomeia com o <a href="https://docs.astral.sh/uv/">uv</a>, e não precisa de um Python seu. O
+GitHub mostra o SHA-256 de cada arquivo de uma versão publicada ao lado dele.</p>
+<p>O bundle foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+macOS: o aplicativo encontrou o uv instalado na máquina, fez um ambiente com um Python
+próprio e listou as ferramentas do servidor, uma das quais respondeu a uma pergunta em
+um chat. Instale o bundle ou escreva o arquivo de configuração, não os dois: com o
+bundle instalado, mesmo desligado, essa versão do aplicativo tomou o servidor <code>rodlift</code>
+do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.</p>
 <h2 id="as-ferramentas">As ferramentas<a class="headerlink" href="#as-ferramentas" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

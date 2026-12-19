@@ -680,6 +680,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-server-for-ai-assistants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The server for AI assistants
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3201,6 +3212,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-server-for-ai-assistants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The server for AI assistants
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4011,6 +4033,13 @@ looks at the exit status. In Python:</p>
   (<a href="../scope/#stability-of-the-api">Stability of the API</a>). The words of a table and of
   <code>--help</code> are for a person, and may change in any release: a program reads the JSON.</li>
 </ul>
+<h2 id="the-server-for-ai-assistants">The server for AI assistants<a class="headerlink" href="#the-server-for-ai-assistants" title="Permanent link">&para;</a></h2>
+<p><code>rodlift mcp</code> is no calculation: it starts the <a href="../mcp/">server for AI assistants</a>, the
+command <code>rodlift-mcp</code>, which speaks the Model Context Protocol on its standard input and
+output. An assistant that has no shell is given the command, and calls the calculations
+of rodlift as tools, which answer with the JSON of the commands of this page. The server
+needs the SDK of the protocol, which <code>pip install "rodlift[mcp]"</code> installs; without it,
+<code>rodlift mcp</code> says so and exits with the status 3.</p>
 
 
 

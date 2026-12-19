@@ -682,6 +682,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#o-servidor-para-assistentes-de-ia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O servidor para assistentes de IA
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3203,6 +3214,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#o-servidor-para-assistentes-de-ia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O servidor para assistentes de IA
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4014,6 +4036,13 @@ o objeto e olha o código de saída. Em Python:</p>
   (<a href="../scope/#estabilidade-da-api">Estabilidade da API</a>). As palavras de uma tabela e do
   <code>--help</code> são para uma pessoa, e podem mudar em qualquer versão: um programa lê o JSON.</li>
 </ul>
+<h2 id="o-servidor-para-assistentes-de-ia">O servidor para assistentes de IA<a class="headerlink" href="#o-servidor-para-assistentes-de-ia" title="Permanent link">&para;</a></h2>
+<p><code>rodlift mcp</code> não é um cálculo: ele inicia o <a href="../mcp/">servidor para assistentes de IA</a>,
+o comando <code>rodlift-mcp</code>, que fala o Model Context Protocol pela sua entrada e pela sua
+saída padrão. Um assistente que não tem shell recebe o comando e chama os cálculos do
+rodlift como ferramentas, que respondem com o JSON dos comandos desta página. O servidor
+precisa do SDK do protocolo, que <code>pip install "rodlift[mcp]"</code> instala; sem ele,
+<code>rodlift mcp</code> diz isso e termina com o código de saída 3.</p>
 
 
 

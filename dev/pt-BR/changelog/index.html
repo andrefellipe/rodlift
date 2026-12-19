@@ -3604,7 +3604,8 @@
   tool of the same calculation of the server for AI assistants, and for one well the two
   write the same JSON. <em>rodlift from the command line</em> shows the well of <em>Getting
   started</em> through the commands, and <em>Scope and limitations</em> says what they leave out.</li>
-<li><strong>Commands for the rod pump in the command-line program</strong> (#384). <code>rodlift</code> has five
+<li>
+<p><strong>Commands for the rod pump in the command-line program</strong> (#384). <code>rodlift</code> has five
   more commands, for a rod-pumped well written as a case file.
   <code>rodlift pump well.toml --damping-viscosity "5 mPa.s"</code> gives the rate that the pump
   produces from the well and its pump intake pressure, with the pumping cycle at that
@@ -3625,7 +3626,20 @@
   the pumping unit, which come from options, from the case and from a file, and for one
   well the two write the same JSON. <em>rodlift from the command line</em> shows the rod-pumped
   well of <em>Getting started</em> through the commands, and <em>Scope and limitations</em> says what
-  they leave out.</li>
+  they leave out.</p>
+</li>
+<li>
+<p><strong>The server for AI assistants by its own name, from the program and as a bundle</strong>
+  (#385). <code>pip install rodlift-mcp</code> installs the server, and <code>uvx rodlift-mcp</code> runs it
+  without installing it first: <code>rodlift-mcp</code> is a distribution of the same version as
+  rodlift, with the command and the SDK of the Model Context Protocol and no code of its
+  own, and the extra <code>rodlift[mcp]</code> installs it. <code>pip install rodlift</code> installs neither.
+  <code>rodlift mcp</code> starts the same server from the command-line program, and says how to
+  install the SDK where it is not installed. Each release has the server as a bundle
+  for Claude Desktop, <code>rodlift-X.Y.Z.mcpb</code>, with which the application installs
+  <code>rodlift-mcp</code> of that version with uv; the format calls its servers of this type
+  experimental. <em>rodlift from an AI assistant</em> says how to install the bundle.</p>
+</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>

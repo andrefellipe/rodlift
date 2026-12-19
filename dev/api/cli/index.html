@@ -3301,6 +3301,12 @@ and every command has <code>--help</code>, with these arguments and this example
 <p>The commands, their arguments, the keys of the JSON and the exit statuses are part of
 the public API, whose stability <a href="../../scope/">Scope and limitations</a> describes. The
 Python module behind the program is private.</p>
+<p><code>rodlift mcp</code> is not listed below: it computes nothing itself, and starts the server for
+AI assistants, the command <code>rodlift-mcp</code> of <a href="../mcp/">its reference</a>, on the standard
+input and output. It takes no argument, and exits with the status 0 when the assistant
+has closed the input, 2 for a command line that is refused, and 3 where the server
+cannot serve: the SDK of the protocol is not installed (<code>pip install "rodlift[mcp]"</code>),
+or the standard input or output is missing, is not a stream of bytes, or fails.</p>
 <h2 id="rodlift-fluid"><code>rodlift fluid</code><a class="headerlink" href="#rodlift-fluid" title="Permanent link">&para;</a></h2>
 <p>The properties of the fluid of a case at one pressure and temperature.</p>
 <div class="highlight"><pre><span></span><code>rodlift fluid CASE --pressure QUANTITY --temperature QUANTITY [--units UNITS] [--json] [--traceback]

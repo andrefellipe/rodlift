@@ -4442,8 +4442,10 @@ que ele deixa de fora:</p>
   como a biblioteca escreve as suas mensagens.</li>
 </ul>
 <h2 id="o-servidor-para-assistentes-de-ia">O servidor para assistentes de IA<a class="headerlink" href="#o-servidor-para-assistentes-de-ia" title="Permanent link">&para;</a></h2>
-<p><code>pip install "rodlift[mcp]"</code> instala o comando <code>rodlift-mcp</code>, um servidor do Model Context
-Protocol que dá cálculos a um assistente de IA como ferramentas.
+<p><code>pip install "rodlift[mcp]"</code>, ou <code>pip install rodlift-mcp</code>, instala o comando
+<code>rodlift-mcp</code>, um servidor do Model Context Protocol que dá cálculos a um assistente de
+IA como ferramentas. <code>rodlift mcp</code>, do programa de linha de comando, inicia o mesmo
+servidor, e cada versão publicada o tem como um bundle para o Claude Desktop.
 <a href="../mcp/">O rodlift por um assistente de IA</a> é o guia, e a
 <a href="../api/mcp/">referência das ferramentas</a> as lista. O que o servidor faz, e o que ele
 deixa de fora:</p>
@@ -4740,9 +4742,10 @@ equação é retificada; essas mudanças são listadas em <em>Fixed</em>.</p>
   1.26, e o conjunto de testes é executado com ele a cada pull request, além do mais
   novo. O NumPy é a única dependência da biblioteca.</li>
 <li><strong>O SDK do Model Context Protocol</strong> só é necessário ao
-  <a href="../mcp/">servidor para assistentes de IA</a>, e o extra <code>mcp</code> o instala: o pacote <code>mcp</code>
-  na sua versão 2, a partir da 2.3. Os testes do servidor são executados com a 2.3.0 a
-  cada pull request.</li>
+  <a href="../mcp/">servidor para assistentes de IA</a>: a distribuição <code>rodlift-mcp</code>, que o extra
+  <code>mcp</code> instala, requer o pacote <code>mcp</code> na sua versão 2, a partir da 2.3, e o rodlift da
+  sua própria versão. Os testes do servidor são executados com a 2.3.0 a cada pull
+  request.</li>
 <li><strong>Elevar um mínimo</strong> é uma mudança que o usuário precisa conhecer: é feita em uma
   versão secundária, nunca em uma versão de correção, e listada em <em>Changed</em> no
   histórico de mudanças.</li>
