@@ -21,7 +21,7 @@ standard output and then its standard error, as a terminal shows them. They are 
 word by word. A number may differ by one unit of its last digit, or of its sixth figure
 where it shows more, because the last figure of a table changes with the platform (the
 allowance is one and a half units, and fifteen parts in a million of the number at most).
-A line that is ``...`` stands for any lines. Four
+A line that is ``...`` stands for any lines. Five
 forms of a command line are read, and any other fails the test, so that no command goes
 unchecked without a word:
 
@@ -29,7 +29,11 @@ unchecked without a word:
 - the same with ``< FILE`` at its end, for a file of the page on the standard input;
 - the same with ``| python -m json.tool`` at its end, which writes the JSON of the
   command on several lines;
-- ``$ echo $?``, which writes the exit status of the command before it.
+- ``$ echo $?``, which writes the exit status of the command before it;
+- ``$ head -n COUNT FILE``, which writes the first lines of a file that a command before
+  it wrote in the folder: values between commas, with every digit. They are compared
+  field by field, a number to nine figures, as an answer of the guide of the server is
+  (``tests/test_docs_tools.py``), because its last digits change with the platform.
 
 The examples of a page of ``NEEDS`` import a package that an extra of rodlift installs,
 and are skipped where it is not installed.
@@ -45,6 +49,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import math
 import re
 import shlex
 import sys
@@ -92,6 +97,7 @@ _PROMPT = "$ "
 _STATUS = "echo $?"
 _FORMATTED = " | python -m json.tool"
 _FROM_A_FILE = re.compile(r" < (?P<name>[\w.-]+)$")
+_FIRST_LINES = re.compile(r"head -n (?P<count>[1-9]\d*) (?P<name>[\w.-]+)")
 _ANY_LINES = "..."
 _SHOWN_NUMBER = re.compile(
     r"(?P<number>[-+]?\d+(?:\.(?P<decimals>\d+))?(?:[eE](?P<exponent>[-+]?\d+))?),?"
@@ -165,15 +171,20 @@ class Command:
 
     line: int  # 1-based line of the command
     text: str  # the command as the page has it, after the prompt
-    arguments: tuple[str, ...] | None  # of rodlift; None for the command that echoes the status
+    arguments: tuple[str, ...] | None  # of rodlift; None for a command that is not of rodlift
     stdin: str | None  # the file of the page that the command reads from its standard input
     formatted: bool  # whether the JSON of the command goes through python -m json.tool
     output: tuple[str, ...]
+    first_lines: tuple[int, str] | None = None  # of head: how many lines, and of which file
 
 
 def _command(line: int, text: str, output: list[str], where: str) -> Command:
     if text == _STATUS:
         return Command(line, text, None, None, False, tuple(output))
+    head = _FIRST_LINES.fullmatch(text)
+    if head:
+        first_lines = (int(head["count"]), head["name"])
+        return Command(line, text, None, None, False, tuple(output), first_lines)
     rest = text.removesuffix(_FORMATTED)
     from_a_file = _FROM_A_FILE.search(rest)
     if from_a_file:
@@ -256,6 +267,21 @@ def _same_output(expected: tuple[str, ...], actual: list[str]) -> bool:
     return any(_same_output(rest, actual[n:]) for n in range(len(head), len(actual) + 1))
 
 
+def _same_fields(expected: str, actual: str) -> bool:
+    """Whether a line of values between commas is the one of the page, a number to nine figures."""
+    ours, theirs = expected.split(","), actual.split(",")
+    if len(ours) != len(theirs):
+        return False
+    for mine, other in zip(ours, theirs, strict=True):
+        if mine == other:
+            continue
+        if _SHOWN_NUMBER.fullmatch(mine) is None or _SHOWN_NUMBER.fullmatch(other) is None:
+            return False
+        if not math.isclose(float(mine), float(other), rel_tol=1.0e-9, abs_tol=0.0):
+            return False
+    return True
+
+
 def _written(command: Command, folder: Path) -> tuple[int, list[str]]:
     """The exit status of a command of rodlift and the lines that it writes."""
     assert command.arguments is not None
@@ -324,23 +350,39 @@ def _sessions() -> list[object]:
     ]
 
 
-@pytest.mark.parametrize("page", _sessions())
-def test_page_commands_run(page: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def _run_sessions(page: Path, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the sessions of a page in ``folder``, which gets the files of the page."""
     for name, file in _files(page).items():
-        (tmp_path / name).write_text(file.source, encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
+        (folder / name).write_text(file.source, encoding="utf-8")
+    monkeypatch.chdir(folder)
     monkeypatch.setenv("PYTHON_COLORS", "0")  # the help of argparse as plain text
+    shown = page.relative_to(ROOT) if page.is_relative_to(ROOT) else page.name
     status: int | None = None
     for command in _commands(page):
-        where = f"{page.relative_to(ROOT)}:{command.line}"
+        where = f"{shown}:{command.line}"
+        if command.first_lines is not None:
+            count, name = command.first_lines
+            assert (folder / name).is_file(), f"{where}: no command before this one wrote {name}"
+            first = (folder / name).read_text(encoding="utf-8").splitlines()[:count]
+            assert len(command.output) == len(first), f"{where}: the file has\n" + "\n".join(first)
+            assert all(map(_same_fields, command.output, first)), (
+                f"{where}: the file has\n" + "\n".join(first)
+            )
+            status = 0  # that of head, as a terminal has it
+            continue
         if command.arguments is None:
             assert status is not None, f"{where}: no command before this one"
             assert command.output == (str(status),), f"{where}: the exit status is {status}"
             continue
-        status, actual = _written(command, tmp_path)
+        status, actual = _written(command, folder)
         assert _same_output(command.output, actual), (
             f"{where}: {command.text} writes\n" + "\n".join(actual)
         )
+
+
+@pytest.mark.parametrize("page", _sessions())
+def test_page_commands_run(page: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _run_sessions(page, tmp_path, monkeypatch)
 
 
 def test_examples_are_found() -> None:
@@ -365,6 +407,7 @@ def test_examples_are_found() -> None:
     assert any(command.formatted for command in commands)
     assert any(command.stdin for command in commands)
     assert any(_ANY_LINES in command.output for command in commands)
+    assert any(command.first_lines for command in commands)
 
 
 @pytest.mark.parametrize("language", ["", ".pt-BR"])
@@ -458,6 +501,120 @@ def test_a_console_block_is_a_session_at_a_terminal(tmp_path: Path) -> None:
     page.write_text("```console\n$ rodlift methods\n", encoding="utf-8")
     with pytest.raises(AssertionError, match="the block is not closed"):
         _commands(page)
+
+
+def test_a_session_shows_the_first_lines_of_a_file_that_a_command_wrote(tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    page.write_text(
+        "```console\n$ head -n 2 profile.csv\ndistance (m),regime\n0.0,slug\n```\n",
+        encoding="utf-8",
+    )
+    assert _commands(page) == [
+        Command(
+            2,
+            "head -n 2 profile.csv",
+            None,
+            None,
+            False,
+            ("distance (m),regime", "0.0,slug"),
+            (2, "profile.csv"),
+        )
+    ]
+    for text in (
+        "$ head profile.csv",
+        "$ head -n 0 profile.csv",
+        "$ head -2 profile.csv",
+        "$ head -n 2 ../profile.csv",
+        "$ head -n 2 profile.csv curves.csv",
+        "$ cat profile.csv",
+    ):
+        page.write_text(f"```console\n{text}\n```\n", encoding="utf-8")
+        with pytest.raises(AssertionError, match="the test cannot run"):
+            _commands(page)
+
+
+#: A page whose session writes the inflow curve of a reservoir to a file and shows the
+#: first lines of the file, as the guide of the command line does with a profile.
+_A_CURVE_IN_A_FILE = """\
+```toml title="well.toml"
+format_version = 1
+
+[inflow]
+type = "LinearIPR"
+reservoir_pressure = "20 MPa"
+productivity_index = "0.003 m3/d/kPa"
+```
+
+```console
+$ rodlift inflow well.toml --curve-points 3 --curve-csv curve.csv
+...
+$ head -n 3 curve.csv
+pressure (Pa),rate (m3/s)
+20000000.0,0.0
+10000000.0,0.0003472222222222222
+```
+"""
+
+
+@pytest.mark.parametrize(
+    ("shown", "right"),
+    [
+        ("10000000.0,0.0003472222222222222", True),
+        ("10000000.0,0.0003472222222222219", True),  # in its last digits, as another platform
+        ("10000000.0,0.00034722223", False),  # in its eighth figure
+        ("10000000.0,0.0003472222222222222,", False),  # with a field more
+        (None, False),  # a line less
+    ],
+)
+def test_a_session_fails_where_the_file_has_other_first_lines(
+    shown: str | None, right: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    last = "10000000.0,0.0003472222222222222\n"
+    assert _A_CURVE_IN_A_FILE.count(last) == 1
+    page = tmp_path / "page.md"
+    if shown is None:
+        text = _A_CURVE_IN_A_FILE.replace(last, "")
+    else:
+        text = _A_CURVE_IN_A_FILE.replace(last, shown + "\n")
+    page.write_text(text, encoding="utf-8")
+    folder = tmp_path / "run"
+    folder.mkdir()
+    if right:
+        _run_sessions(page, folder, monkeypatch)
+    else:
+        with pytest.raises(AssertionError) as failed:
+            _run_sessions(page, folder, monkeypatch)
+        said = str(failed.value)
+        assert said.startswith("page.md:13: the file has\n"), said
+        assert "pressure (Pa),rate (m3/s)" in said
+    assert (
+        (folder / "curve.csv")
+        .read_text(encoding="utf-8")
+        .endswith(last + "0.0,0.0006944444444444444\n")
+    )
+
+
+@pytest.mark.parametrize(
+    ("expected", "actual", "same"),
+    [
+        ("distance (m),pressure (MPa),regime", "distance (m),pressure (MPa),regime", True),
+        ("distance (m),pressure (MPa),regime", "distance (m),pressure (Pa),regime", False),
+        ("0.0,8.105740185095604,slug", "0.0,8.105740185095604,slug", True),
+        ("0.0,8.105740185095604,slug", "0.0,8.105740185095611,slug", True),  # on another platform
+        ("0.0,8.105740185095604,slug", "0.0,8.105740191,slug", True),  # the ninth figure
+        ("0.0,8.105740185095604,slug", "0.0,8.10574027,slug", False),  # the eighth
+        ("0.0,8.105740185095604,slug", "0.0,8.105740185095604,liquid", False),
+        ("0.0,8.105740185095604,slug", "0.0,8.105740185095604", False),
+        ("1500.0,250.0,,", "1500.0,250.0,,", True),
+        ("1500.0,250.0,,", "1500.0,250.0,", False),  # a field less
+        ("1500.0,250.0,,", "1500.0,250.0,0.5,", False),  # a value where the page has none
+        ("0.0,1.0", "1e-300,1.0", False),  # no number is near zero but zero
+    ],
+)
+def test_a_line_of_a_file_is_compared_field_by_field(
+    expected: str, actual: str, same: bool
+) -> None:
+    assert _same_fields(expected, actual) is same
 
 
 @pytest.mark.parametrize(

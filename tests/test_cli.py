@@ -76,13 +76,21 @@ format_version = 1
 api = 30.0
 gas_sg = 0.7
 gor = 60.0
-water_cut = "40 %"
+water_cut = "10 %"
 
 [well]
 bottomhole_temperature = "70 degC"
 surface_temperature = "25 degC"
 wellhead_pressure = "0.5 MPa"
 pipe = { type = "Pipe.vertical_well", depth = 1500.0, diameter = "2.441 in" }
+
+[inflow]
+type = "CompositeIPR.from_test"
+reservoir_pressure = "15 MPa"
+rate = "58 m3/d"
+pressure = "9 MPa"
+bubble_point = "12.233 MPa"
+water_cut = "10 %"
 """
 PRESSURE = units.to_si(150.0, "bar", kind="pressure")
 TEMPERATURE = units.to_si(80.0, "degC", kind="temperature")
@@ -174,10 +182,12 @@ def test_a_command_line_without_its_command_is_refused_with_the_usage(
 def test_the_help_of_the_program_names_the_commands_and_the_guide(run: Callable[..., Ran]) -> None:
     ran = run("--help")
     assert (ran.status, ran.err) == (OK, "")
-    for word in ("fluid", "methods", "convert", "case"):
-        assert f"\n    {word} " in ran.out
+    words = ["fluid", "traverse", "temperature", "inflow", "nodal", "methods", "convert", "case"]
+    # Each at the start of a line of its own, in this order. Python 3.11 writes a name as
+    # long as temperature alone on its line, and its help on the next one.
+    assert re.findall(r"^ {4}(\S+)", ran.out, flags=re.MULTILINE) == words
     assert GUIDE in ran.out
-    assert {name.split()[0] for name in COMMANDS} == {"fluid", "methods", "convert", "case"}
+    assert list(dict.fromkeys(name.split()[0] for name in COMMANDS)) == words
     of_case = run("case", "--help")
     assert (of_case.status, of_case.err) == (OK, "")
     assert "\n    check " in of_case.out
@@ -522,8 +532,8 @@ def test_a_folder_in_the_place_of_the_file_is_refused_in_one_line(
     ("name", "text"),
     [
         ("well.txt", WELL),
-        ("well.toml", WELL.replace("water_cut", "watercut")),
-        ("well.toml", WELL.replace('"40 %"', '"40 psi"')),
+        ("well.toml", WELL.replace("water_cut", "watercut", 1)),
+        ("well.toml", WELL.replace('"10 %"', '"10 psi"', 1)),
         ("well.toml", WELL.replace("gor = 60.0", "gor = -60.0")),
         ("well.toml", WELL + "[fluid]\n"),
         ("well.json", "{"),
@@ -740,7 +750,9 @@ def test_what_is_reported_while_the_case_is_read_is_a_warning_of_the_result(
     assert str(said.message).startswith("bottomhole_temperature = 2000 K is outside 200-700 K")
     ran = run("case", "check", str(path))
     assert ran == Ran(
-        OK, "valid: the case has fluid and well\n", f"warning: UnitsWarning: {said.message}\n"
+        OK,
+        "valid: the case has fluid, well and inflow\n",
+        f"warning: UnitsWarning: {said.message}\n",
     )
     as_json = run("fluid", str(path), "--pressure", "150 bar", "--temperature", "80 degC", "--json")
     assert (as_json.status, as_json.err) == (OK, "")
@@ -795,12 +807,20 @@ def test_the_program_leaves_the_warnings_of_the_process_as_they_were(
 AS_JSON = json.dumps(
     {
         "format_version": 1,
-        "fluid": {"api": 30.0, "gas_sg": 0.7, "gor": 60.0, "water_cut": "40 %"},
+        "fluid": {"api": 30.0, "gas_sg": 0.7, "gor": 60.0, "water_cut": "10 %"},
         "well": {
             "bottomhole_temperature": "70 °C",
             "surface_temperature": "25 °C",
             "wellhead_pressure": "0.5 MPa",
             "pipe": {"type": "Pipe.vertical_well", "depth": 1500.0, "diameter": "2.441 in"},
+        },
+        "inflow": {
+            "type": "CompositeIPR.from_test",
+            "reservoir_pressure": "15 MPa",
+            "rate": "58 m3/d",
+            "pressure": "9 MPa",
+            "bubble_point": "12.233 MPa",
+            "water_cut": "10 %",
         },
     },
     ensure_ascii=False,
@@ -812,7 +832,7 @@ def test_a_case_is_read_from_the_standard_input_as_json(
 ) -> None:
     assert loads(AS_JSON, "json") == well
     monkeypatch.setattr(sys, "stdin", io.StringIO(AS_JSON))
-    assert run("case", "check", "-") == Ran(OK, "valid: the case has fluid and well\n", "")
+    assert run("case", "check", "-") == Ran(OK, "valid: the case has fluid, well and inflow\n", "")
     monkeypatch.setattr(sys, "stdin", io.StringIO(AS_JSON))
     from_stdin = run("fluid", "-", *FLUID[2:], "--json")
     assert from_stdin == run(*FLUID, "--json")
@@ -1178,7 +1198,8 @@ def test_a_quantity_is_converted_as_the_library_converts_it(
 @pytest.mark.parametrize(
     ("text", "said", "parts"),
     [
-        (WELL, "valid: the case has fluid and well", ["fluid", "well"]),
+        (WELL, "valid: the case has fluid, well and inflow", ["fluid", "well", "inflow"]),
+        (WELL.partition("[inflow]")[0], "valid: the case has fluid and well", ["fluid", "well"]),
         ("format_version = 1\n", "valid: the case has no part", []),
         (WELL.partition("[well]")[0], "valid: the case has fluid", ["fluid"]),
     ],
@@ -1198,7 +1219,9 @@ def test_a_valid_case_says_which_parts_it_has(
 def test_a_case_of_json_is_checked_as_one_of_toml(tmp_path: Path, run: Callable[..., Ran]) -> None:
     path = tmp_path / "well.json"
     path.write_text(AS_JSON, encoding="utf-8")
-    assert run("case", "check", str(path)) == Ran(OK, "valid: the case has fluid and well\n", "")
+    assert run("case", "check", str(path)) == Ran(
+        OK, "valid: the case has fluid, well and inflow\n", ""
+    )
 
 
 def test_the_schema_is_described_in_a_few_lines(run: Callable[..., Ran]) -> None:
@@ -1276,11 +1299,51 @@ def test_the_schema_is_not_written_to_a_file_named_as_the_standard_input_is(
 # --------------------------------------------------------------------------- #
 # The commands and what they write, held as the public API is
 # --------------------------------------------------------------------------- #
+DOWN = ("traverse", "well.toml", "--liquid-rate", "50 m3/d", "--pressure", "0.5 MPa")
 FORMS: dict[str, list[tuple[str, ...]]] = {
     "fluid": [
         FLUID,
         ("fluid", "well.toml", "--pressure", "150 bar", "--temperature", "250 K"),
         ("fluid", "well.toml", "--pressure", "2e9 Pa", "--temperature", "350 K"),
+    ],
+    "traverse": [
+        (*DOWN, "--start", "outlet"),
+        (*DOWN, "--start", "outlet", "--profile-points", "3"),
+        (*DOWN, "--start", "outlet", "--profile-csv", "profile.csv"),
+        (*DOWN, "--start", "inlet"),  # which runs out of pressure on its way up
+    ],
+    "temperature": [
+        ("temperature", "well.toml"),
+        (
+            "temperature",
+            "well.toml",
+            "--profile-points",
+            "3",
+            "--liquid-rate",
+            "50 m3/d",
+            "--temperature-model",
+            "shiu_beggs",
+        ),
+        ("temperature", "well.toml", "--profile-points", "3", "--profile-csv", "profile.csv"),
+    ],
+    "inflow": [
+        ("inflow", "well.toml"),
+        ("inflow", "well.toml", "--pressure", "12 MPa", "--curve-points", "3"),
+        (
+            "inflow",
+            "well.toml",
+            "--rate",
+            "30 m3/d",
+            "--curve-points",
+            "3",
+            "--curve-csv",
+            "curve.csv",
+        ),
+    ],
+    "nodal": [
+        ("nodal", "well.toml"),
+        ("nodal", "well.toml", "--curves"),
+        ("nodal", "well.toml", "--curves-csv", "curves.csv"),
     ],
     "methods": [
         ("methods",),
@@ -1427,14 +1490,14 @@ def test_every_command_has_the_options_of_every_command() -> None:
         names = [argument["name"] for argument in described["arguments"]]
         assert len(set(names)) == len(names), name
         assert names[-2:] == ["--json", "--traceback"], name
-        assert ("--units" in names) == (name in ("fluid", "methods")), name
+        assert ("--units" in names) == (name not in ("convert", "case check", "case schema")), name
         assert described["summary"].endswith("."), name
         assert all(argument["help"] for argument in described["arguments"]), name
         for argument in described["arguments"]:
             takes_a_value = argument["value"] is not None
             assert takes_a_value == (
                 argument["name"].startswith("--")
-                and argument["name"] not in ("--json", "--traceback")
+                and argument["name"] not in ("--json", "--traceback", "--curves")
             ), (name, argument["name"])
 
 
@@ -1455,6 +1518,10 @@ WORDS = [
     "field", "si", "pressure=bar", "150 bar", "80 degC", "2500 psi", "-5 degC", "1e999 K", "MPa",
     "degF", "temperature", "pressure_gradient", "solution_gor", "standing", "WELL", "nothing.toml",
     "", " ", "=", ",", "-1", "1e5", "0 Pa", "250 K",
+    "traverse", "inflow", "nodal", "--liquid-rate", "--rate", "--start", "--method",
+    "--temperature-model", "--profile-points", "--profile-csv", "--curve-points", "--curve-csv",
+    "--curves", "--curves-csv", "50 m3/d", "inlet", "outlet", "beggs_brill", "shiu_beggs", "3",
+    "CSV",
 ]  # fmt: skip
 
 
@@ -1487,7 +1554,8 @@ def test_anything_on_the_command_line_is_computed_or_refused(
     words: list[str], stdin: str, folder: Path
 ) -> None:
     """A status of the four but the failure, never an exception, and lines of bounded length."""
-    arguments = [str(folder / "well.toml") if word == "WELL" else word for word in words]
+    files = {"WELL": str(folder / "well.toml"), "CSV": str(folder / "written.csv")}
+    arguments = [files.get(word, word) for word in words]
     with quietly(stdin) as (out, err):
         status = main(arguments)
     assert status in (OK, NOT_OK, REFUSED), (arguments, err.getvalue())
