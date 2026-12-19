@@ -2749,6 +2749,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pressure_traverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pressure_traverse
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#temperature_profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        temperature_profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operating_point
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3042,6 +3086,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pressure_traverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pressure_traverse
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#temperature_profile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        temperature_profile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        operating_point
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3207,6 +3295,302 @@ words of a title and of a description are for a model, and may change in any rel
 </tr>
 </tbody>
 </table>
+<h2 id="pressure_traverse"><code>pressure_traverse</code><a class="headerlink" href="#pressure_traverse" title="Permanent link">&para;</a></h2>
+<p><strong>Pressure at the other end of a well or of a flowline.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>The pressure at the other end of a well or of a flowline that carries oil, gas and water together, from the pressure at one end and the liquid rate: a march along the pipe, by steps that it chooses for their error, with a published correlation for the pressure gradient. Use it for the flowing bottomhole pressure of a well from its wellhead pressure (start outlet), for the wellhead pressure from a bottomhole pressure (start inlet), and for the pressure along a line. It needs fluid, well, liquid_rate, pressure and start. well.pipe has the sections of the pipe in the direction of flow, from the inlet (the bottom of a well) to the outlet (its wellhead), each with its inclination from the horizontal: 90 deg in a vertical well, 0 in a level line, negative where the flow goes down. well.bottomhole_temperature and well.surface_temperature are the temperatures of the surroundings at the inlet and at the outlet. The wellhead pressure of well is not used: the pressure of the traverse is the argument pressure, at the end that start names. Without method the correlation is beggs_brill, where the tool operating_point takes aziz_govier_fogarasi: name the same one in both to compare them. The correlations do not give the same pressure, and in a slow well they can be far apart; the tool methods lists them (kind pressure_gradient) with the flow that each was developed for. In the answer, status is ok; not_converged for a march that reached the other end without meeting its tolerance; or below_atmospheric, out_of_correlation_domain or critical_flow for a march that stopped before the other end: end_pressure is then null, and last_pressure and last_distance say where it stopped. pressure_error is the estimate of the error that the steps leave in the pressure, and not the error of the correlation. A warning that the march makes at many of its steps comes once, with the numbers of the first. profile_points asks for the profile: nodes of the march with their pressure, their temperature, the liquid holdup and the flow regime.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluid</code></td>
+<td>yes</td>
+<td>The produced fluid. It has the form of the part <code>fluid</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>well</code></td>
+<td>yes</td>
+<td>The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most. It has the form of the part <code>well</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>liquid_rate</code></td>
+<td>yes</td>
+<td>The stock-tank liquid rate of the stream: oil and water together, with the water cut of the fluid.</td>
+</tr>
+<tr>
+<td><code>pressure</code></td>
+<td>yes</td>
+<td>The pressure that is known, at the end of the pipe that start names: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g).</td>
+</tr>
+<tr>
+<td><code>start</code></td>
+<td>yes</td>
+<td>The end of the pipe where the pressure is known, from which the march starts: inlet, the bottom of a well, or outlet, its wellhead.</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>no</td>
+<td>The correlation of the pressure gradient. Without it, beggs_brill.</td>
+</tr>
+<tr>
+<td><code>temperature_model</code></td>
+<td>no</td>
+<td>The temperature of the fluid between those of the two ends: linear, that of the surroundings, or shiu_beggs, that of a fluid that cools more slowly than the surroundings on its way up a well. Without it, linear.</td>
+</tr>
+<tr>
+<td><code>liquid_viscosity_method</code></td>
+<td>no</td>
+<td>The rule for the viscosity of oil and water flowing together. Without it, volumetric.</td>
+</tr>
+<tr>
+<td><code>liquid_density_method</code></td>
+<td>no</td>
+<td>The rule for the density of oil and water flowing together. Without it, no_slip.</td>
+</tr>
+<tr>
+<td><code>profile_points</code></td>
+<td>no</td>
+<td>How many nodes of the march the answer has as its profile, from 2 to 100. Without it, the answer has no profile.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, temperature, length, liquid_rate and fraction.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+<tr>
+<td><code>not_converged</code></td>
+<td>An iteration ended without reaching its tolerance.</td>
+</tr>
+<tr>
+<td><code>below_atmospheric</code></td>
+<td>The pressure would fall below atmospheric before the end of the pipe.</td>
+</tr>
+<tr>
+<td><code>out_of_correlation_domain</code></td>
+<td>The correlation or the fluid model cannot be evaluated at conditions that the calculation reaches.</td>
+</tr>
+<tr>
+<td><code>critical_flow</code></td>
+<td>The flow is at or beyond critical (choked) flow.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="temperature_profile"><code>temperature_profile</code><a class="headerlink" href="#temperature_profile" title="Permanent link">&para;</a></h2>
+<p><strong>Temperature of the fluid along a well or a flowline.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>The temperature of the fluid along a well or a flowline, and that of its surroundings, between the temperatures of the surroundings at the two ends of the pipe (well.bottomhole_temperature at the inlet, well.surface_temperature at the outlet): the temperatures that the tool pressure_traverse uses. With the model linear, the default, the fluid is at the temperature of its surroundings, which follows the vertical depth in a well and the distance in a level line. With shiu_beggs the fluid of a well cools on its way up more slowly than its surroundings, by the relaxation distance of Shiu and Beggs: use it for the flowing temperature at the wellhead. It needs fluid and liquid_rate, which the model linear does not take. In the answer, outlet_temperature is the temperature of the fluid at the outlet, and relaxation_distance has one distance for each section of the pipe. profile_points asks for the profile, at distances equally spaced from the inlet to the outlet.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>well</code></td>
+<td>yes</td>
+<td>The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most. It has the form of the part <code>well</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>fluid</code></td>
+<td>no</td>
+<td>The produced fluid. It has the form of the part <code>fluid</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>liquid_rate</code></td>
+<td>no</td>
+<td>The stock-tank liquid rate of the stream, oil and water together. With the model shiu_beggs, and with no other.</td>
+</tr>
+<tr>
+<td><code>temperature_model</code></td>
+<td>no</td>
+<td>The model of the temperature of the fluid: linear or shiu_beggs. Without it, linear.</td>
+</tr>
+<tr>
+<td><code>profile_points</code></td>
+<td>no</td>
+<td>How many points along the pipe the answer has as its profile, from 2 to 100. Without it, the answer has no profile.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: temperature, length and liquid_rate.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inflow"><code>inflow</code><a class="headerlink" href="#inflow" title="Permanent link">&para;</a></h2>
+<p><strong>Inflow performance of a well: its rate at a flowing pressure.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>What an inflow performance relationship (IPR) gives for a well: the stock-tank rate that the reservoir delivers at a flowing bottomhole pressure, or the flowing bottomhole pressure for a rate, and the maximum rate, at a flowing pressure of zero. inflow is the relationship, by its type: LinearIPR (a constant productivity index), VogelIPR (Vogel's curve, with Standing's flow efficiency), FetkovichIPR (the back-pressure equation), WigginsIPR (oil and water, each with its curve) or CompositeIPR (oil and water, above and below the bubble point). Each one is given by its own numbers, or fitted to a well test by the type whose name ends in .from_test: VogelIPR.from_test takes reservoir_pressure and the rate and the pressure of the test. Give pressure for the rate at that pressure, or rate for the pressure at that rate, or neither for the maximum rate alone. A pressure above the reservoir pressure and a rate above the maximum are refused. Pressures are absolute. curve_points asks for the curve: the rates at pressures equally spaced from the reservoir pressure down to zero.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inflow</code></td>
+<td>yes</td>
+<td>The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR. It has the form of the part <code>inflow</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>pressure</code></td>
+<td>no</td>
+<td>The flowing bottomhole pressure at which the rate is wanted: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Not with rate.</td>
+</tr>
+<tr>
+<td><code>rate</code></td>
+<td>no</td>
+<td>The stock-tank rate for which the flowing bottomhole pressure is wanted. Not with pressure.</td>
+</tr>
+<tr>
+<td><code>curve_points</code></td>
+<td>no</td>
+<td>How many points the answer has as the curve, from 2 to 100. Without it, the answer has no curve.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure and liquid_rate.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="operating_point"><code>operating_point</code><a class="headerlink" href="#operating_point" title="Permanent link">&para;</a></h2>
+<p><strong>Rate and bottomhole pressure of a flowing well.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>The stock-tank liquid rate at which a flowing well produces, and its flowing bottomhole pressure: the point where the inflow curve of the reservoir meets the outflow curve of the tubing, which is the bottomhole pressure that the tubing needs to carry each rate to the wellhead (nodal analysis, with the node at the bottom of the well). It needs fluid, inflow and well, and well.wellhead_pressure with them. Each point of the outflow curve is one pressure traverse down the tubing, and the search computes some sixty of them: this is the slowest of the tools, and slower with a pipe of many sections. Without method the correlation is aziz_govier_fogarasi. In the answer, status is ok where the curves meet at rate and pressure; no_flow for a well that does not flow, where the tubing needs more pressure than the reservoir gives at every rate, and rate is 0; inflow_above_outflow, outflow_undefined or discontinuous where the curves were not found to meet: rate and pressure are then null, and last_rate is where the search ended. A warning that the traverses make at many rates comes once, with the numbers of the first. A well that pumps is not this tool: it describes a well that flows by itself. curves asks for the two curves, at the rates that the search scans.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluid</code></td>
+<td>yes</td>
+<td>The produced fluid. It has the form of the part <code>fluid</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>well</code></td>
+<td>yes</td>
+<td>The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most. It has the form of the part <code>well</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>inflow</code></td>
+<td>yes</td>
+<td>The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR. It has the form of the part <code>inflow</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>no</td>
+<td>The correlation of the pressure gradient of the outflow curve. Without it, aziz_govier_fogarasi.</td>
+</tr>
+<tr>
+<td><code>curves</code></td>
+<td>no</td>
+<td>Whether the answer has the two curves, at the rates that the search scans. Without it, false.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure and liquid_rate.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+<tr>
+<td><code>no_flow</code></td>
+<td>The well does not flow.</td>
+</tr>
+<tr>
+<td><code>inflow_above_outflow</code></td>
+<td>The inflow curve lies above the outflow curve at the maximum rate of the inflow, which the well produces once it flows.</td>
+</tr>
+<tr>
+<td><code>outflow_undefined</code></td>
+<td>The outflow curve ends while it is still below the inflow curve, or has a value at no rate.</td>
+</tr>
+<tr>
+<td><code>discontinuous</code></td>
+<td>One curve jumps past the other, so that they do not meet.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="methods"><code>methods</code><a class="headerlink" href="#methods" title="Permanent link">&para;</a></h2>
 <p><strong>The methods of rodlift and their sources.</strong> What a model reads of the tool:</p>
 <blockquote>
@@ -3254,7 +3638,7 @@ words of a title and of a description are for a model, and may change in any rel
 </tbody>
 </table>
 <h2 id="the-size-of-a-call">The size of a call<a class="headerlink" href="#the-size-of-a-call" title="Permanent link">&para;</a></h2>
-<p>The arguments of one call hold 10,000 values at most: every number, text, list and object counts for one. A call with more is refused.</p>
+<p>The arguments of one call hold 10,000 values at most: every number, text, list and object counts for one. The pipe of a well has 50 sections at most, and a profile or a curve 100 points. A call with more is refused.</p>
 <h2 id="the-python-module">The Python module<a class="headerlink" href="#the-python-module" title="Permanent link">&para;</a></h2>
 <p>The command is <code>rodlift.mcp.main</code>, and <code>rodlift.mcp.server</code> builds the same server for a
 program that runs it in another way.</p>

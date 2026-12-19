@@ -4366,19 +4366,44 @@ Context Protocol that gives calculations to an AI assistant as tools.
 <a href="../api/mcp/">reference of the tools</a> lists them. What the server does, and what it leaves
 out:</p>
 <ul>
-<li><strong>The first tools, and not yet every calculation.</strong> The properties of a fluid at one
-  state, and the methods that are chosen by a name with their sources. A pressure
-  traverse, an operating point and the simulation of a rod pump have no tool: they are
-  called from Python.</li>
-<li><strong>One state for a call.</strong> <code>fluid_properties</code> takes one pressure and one temperature. A
-  range of them is as many calls, or an array in Python.</li>
+<li><strong>The fluid and the flow, and not yet every calculation.</strong> The properties of a fluid at
+  one state, the pressure traverse, the temperatures along a pipe, the inflow, the
+  operating point of a flowing well, and the methods that are chosen by a name with their
+  sources. The simulation of a rod pump has no tool: it is called from Python.</li>
+<li><strong>One state, one well and one rate for a call.</strong> <code>fluid_properties</code> takes one pressure
+  and one temperature, and <code>pressure_traverse</code> one liquid rate. A range of them is as
+  many calls, or an array in Python.</li>
+<li><strong>Not every option of a function.</strong> The tools of flow take the fluid, the well, the
+  inflow, and the choice of the methods. The rates of the three phases in the place of a
+  liquid rate, a measured temperature log, the rises of a pipeline over hills
+  (<code>flanigan_rise</code>), the mechanistic flow pattern of each segment, the segments of a
+  march, its tolerances and its limit of iterations, and the points and the tolerance of
+  the search of an operating point are arguments of the functions of the library alone.</li>
+<li><strong>A profile and a curve on request, at 100 points at most.</strong> The profile of a traverse
+  has nodes of its march, chosen evenly by their order, and not a point at each depth
+  that is asked for. The two curves of an operating point are at the 40 rates that its
+  search scans.</li>
+<li><strong>A pipe of 50 sections at most.</strong> A survey with more stations is joined into fewer
+  sections, or the calculation is run from Python.</li>
+<li><strong>A warning once.</strong> A traverse says the same thing at each of its steps, and the search
+  of an operating point at each of its rates, with the numbers of each. An answer has
+  the first of the warnings that differ only in their numbers, where the library gives
+  them all.</li>
+<li><strong>No limit on the time of a call.</strong> An operating point is some sixty traverses: about
+  a second for the well of <em>Getting started</em>. With numbers far from any well a traverse
+  can take what the bound of the library on its own work allows, which is tens of
+  seconds, and an operating point can be sixty of those: the slowest that was found,
+  with a wellhead pressure and a diameter that no well has, took forty minutes on a
+  laptop. The server does not stop a calculation. A server whose assistant closes its
+  input while a call is being computed ends when that calculation does; a signal ends it
+  at once.</li>
 <li><strong>A unit with every quantity of a call.</strong> A number alone is refused, and so is a text
   such as <code>"15 MPa"</code>, where a case file takes both. The units are the closed list of
   <code>rodlift.units</code>.</li>
 <li><strong>SI or oilfield units for an answer</strong>, and the unit that is named for a kind of
   quantity. A unit cannot be named for one field alone.</li>
-<li><strong>Nothing is read, kept or fetched.</strong> A call carries its fluid: the server opens no
-  file, remembers no earlier call and uses no network.</li>
+<li><strong>Nothing is read, kept or fetched.</strong> A call carries its fluid and its well: the
+  server opens no file, remembers no earlier call and uses no network.</li>
 <li><strong>The standard input and output alone.</strong> An assistant starts the server as a process
   on its own machine. No server listens on a network.</li>
 <li><strong>Tools alone.</strong> The server has no prompts and no resources of the protocol.</li>

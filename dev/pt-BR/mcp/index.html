@@ -622,6 +622,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-em-uma-chamada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço em uma chamada
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#uma-resposta-sem-resultado-e-um-erro" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3083,6 +3094,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-em-uma-chamada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço em uma chamada
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#uma-resposta-sem-resultado-e-um-erro" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3214,6 +3236,22 @@ Ctrl-C o interrompe.</p>
 <tr>
 <td><code>fluid_properties</code></td>
 <td>As propriedades de um fluido black-oil em uma pressão e uma temperatura: o ponto de bolha, e o gás em solução, o fator volume de formação, a massa específica e a viscosidade de cada fase</td>
+</tr>
+<tr>
+<td><code>pressure_traverse</code></td>
+<td>A pressão na outra ponta de um poço ou de uma linha de produção, a partir da pressão em uma ponta e da vazão de líquido, com a estimativa do seu erro; o perfil ao longo do tubo quando pedido</td>
+</tr>
+<tr>
+<td><code>temperature_profile</code></td>
+<td>A temperatura do fluido ao longo de um poço ou de uma linha de produção, e a do meio em volta</td>
+</tr>
+<tr>
+<td><code>inflow</code></td>
+<td>A vazão que um reservatório entrega a uma pressão de fluxo no fundo do poço, a pressão para uma vazão e a vazão máxima, para cada curva de desempenho do influxo; a curva quando pedida</td>
+</tr>
+<tr>
+<td><code>operating_point</code></td>
+<td>A vazão e a pressão de fluxo no fundo de um poço surgente, onde o influxo do reservatório encontra a pressão requerida pela coluna de produção; as duas curvas quando pedidas</td>
 </tr>
 <tr>
 <td><code>methods</code></td>
@@ -3357,11 +3395,11 @@ fator volume de formação do óleo de 1,18 e uma viscosidade do óleo de 1,33 m
 </tr>
 <tr>
 <td><code>command</code></td>
-<td>O comando do <a href="../cli/">programa de linha de comando</a> que dá a mesma resposta</td>
+<td>O cálculo, pelo seu nome. O comando com esse nome do <a href="../cli/">programa de linha de comando</a> dá a mesma resposta, onde o programa o tem: ele tem <code>fluid</code> e <code>methods</code>, e ainda não os das outras ferramentas</td>
 </tr>
 <tr>
 <td><code>status</code></td>
-<td><code>"ok"</code>, ou o motivo pelo qual o cálculo não dá um resultado. Com um status que não é <code>"ok"</code>, uma chave <code>message</code> vem depois dele e diz o motivo em palavras</td>
+<td><code>"ok"</code>, ou o motivo pelo qual o cálculo não deu o que foi pedido. Com um status que não é <code>"ok"</code>, uma chave <code>message</code> vem depois dele e diz o motivo em palavras</td>
 </tr>
 <tr>
 <td><code>inputs</code></td>
@@ -3409,6 +3447,152 @@ para cada tipo de grandeza, e o esquema de uma ferramenta dá a lista ao modelo.
 <li><strong>As unidades da resposta</strong> são as do SI. O argumento <code>units</code> as muda:
   <code>{"system": "field"}</code> escreve a resposta em unidades de campo, e um tipo de grandeza
   indica a unidade desse tipo, como <code>"pressure": "MPa"</code> na chamada acima.</li>
+</ul>
+<h2 id="um-poco-em-uma-chamada">Um poço em uma chamada<a class="headerlink" href="#um-poco-em-uma-chamada" title="Permanent link">&para;</a></h2>
+<p>As ferramentas de escoamento recebem um poço como um <a href="../case/">caso</a> o descreve, em três
+partes: <code>fluid</code>, <code>well</code> e <code>inflow</code>, cada uma com o nome e a forma dessa parte de um caso.
+<code>well</code> tem o tubo, do fundo do poço até a sua cabeça, as temperaturas do meio nas duas
+pontas, e a pressão na cabeça do poço. Quando lhe perguntam com que vazão o poço de
+<em>Primeiros passos</em> surge, um modelo chama <code>operating_point</code> com as três:</p>
+<div class="highlight"><span class="filename">well-call.json</span><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"operating_point"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"fluid"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"api"</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"gas_sg"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"gor"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/m3"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"water_cut"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"%"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"well"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"pipe"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Pipe.vertical_well"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"depth"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">1500</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.441</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"bottomhole_temperature"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">70</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"degC"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"surface_temperature"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"degC"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"wellhead_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"inflow"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR.from_test"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"reservoir_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"rate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">58</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"bubble_point"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">12.23</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"water_cut"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"%"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"units"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"pressure"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"liquid_rate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>O ponto de bolha do influxo é o que <code>fluid_properties</code> deu para este óleo. A resposta tem
+as chaves de toda resposta:</p>
+<div class="highlight"><span class="filename">well-answer.json</span><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"format_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nodal"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="nt">"methods"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"pressure_gradient"</span><span class="p">:</span><span class="w"> </span><span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"temperature_profile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linear"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"liquid_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"volumetric"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"liquid_density"</span><span class="p">:</span><span class="w"> </span><span class="s2">"no_slip"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"solution_gor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"standing"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"oil_fvf"</span><span class="p">:</span><span class="w"> </span><span class="s2">"standing"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"oil_compressibility"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vazquez_beggs"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dead_oil_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"beggs_robinson"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"live_oil_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"beggs_robinson"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"undersaturated_oil_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vazquez_beggs"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"relationship"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"rate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">53.99848144047943</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">9.488471286972125</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"last_rate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">53.99848144047943</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"outflow_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">9.488470091491674</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"outflow_evaluations"</span><span class="p">:</span><span class="w"> </span><span class="mi">56</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>O poço surge com 54,0 m³/d e 9,5 MPa no fundo, como em <em>Primeiros passos</em>.
+<code>outflow_pressure</code> é a pressão que a coluna de produção requer nessa vazão, por mais um
+perfil de pressão: ela concorda com <code>pressure</code>, a da curva de influxo, e portanto as duas
+curvas se encontram ali. A busca calculou a curva de pressão requerida 56 vezes, cada vez
+por um perfil de pressão.</p>
+<ul>
+<li><strong>As partes são as mesmas em toda ferramenta.</strong> <code>pressure_traverse</code> recebe <code>fluid</code> e
+  <code>well</code>, <code>temperature_profile</code> recebe <code>well</code>, e <code>inflow</code> recebe <code>inflow</code>. Uma chamada
+  não guarda nada para a seguinte, e por isso cada chamada leva as suas partes.</li>
+<li><strong>O tubo é escrito do fundo para cima</strong>: os seus trechos no sentido do escoamento,
+  cada um com o seu comprimento, a sua inclinação a partir da horizontal e o seu
+  diâmetro. Uma linha de produção também é um <code>well</code>, com a sua entrada no lugar do
+  fundo.</li>
+<li><strong>Um perfil e uma curva vêm quando pedidos.</strong> Uma resposta tem os números que um
+  engenheiro citaria. <code>profile_points</code>, <code>curve_points</code> e <code>curves</code> pedem a pressão ao
+  longo do tubo, as temperaturas, a curva de influxo e as duas curvas do ponto de
+  operação.</li>
+<li><strong>A correlação está na resposta.</strong> <code>operating_point</code> usa <code>aziz_govier_fogarasi</code> onde
+  nenhuma é indicada e <code>pressure_traverse</code> usa <code>beggs_brill</code>, como fazem as funções da
+  biblioteca, e as correlações não dão a mesma pressão: os quatro perfis de pressão de
+  <em>Primeiros passos</em> terminam entre 6,1 e 9,5 MPa. <code>methods</code> as lista com o escoamento
+  para o qual cada uma foi desenvolvida.</li>
+<li><strong>Um cálculo que parou tem um resultado mesmo assim.</strong> Um perfil de pressão ao qual
+  falta pressão tem o status <code>below_atmospheric</code>: o seu <code>end_pressure</code> é <code>null</code>, e
+  <code>last_pressure</code> e <code>last_distance</code> dizem onde ele parou. Para o poço de <em>Primeiros
+  passos</em> anos depois, <code>operating_point</code> tem o status <code>no_flow</code> e uma vazão de 0.</li>
 </ul>
 <h2 id="uma-resposta-sem-resultado-e-um-erro">Uma resposta sem resultado, e um erro<a class="headerlink" href="#uma-resposta-sem-resultado-e-um-erro" title="Permanent link">&para;</a></h2>
 <p>Um cálculo que rodou e não tem resultado diz isso em <code>status</code>. A 250 K a correlação
@@ -3522,11 +3706,13 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.</p>
   que calculou.</li>
 <li><strong>Os avisos fazem parte da resposta.</strong> O que a biblioteca diz sobre um resultado, como
   uma pressão fora dos dados de uma correlação, está na lista <code>warnings</code>.</li>
-<li><strong>Pequeno.</strong> Uma resposta tem o que um engenheiro citaria de um resultado. Um teste
-  mantém o texto das respostas abaixo de 25.000 bytes, onde um cliente corta o resultado
-  de uma ferramenta em 25.000 tokens.</li>
-<li><strong>Limitado.</strong> Uma chamada é um cálculo em um estado, e os seus argumentos guardam
-  10.000 valores no máximo.</li>
+<li><strong>Pequeno.</strong> Uma resposta tem o que um engenheiro citaria de um resultado, e um perfil
+  ou uma curva só quando pedidos, com 100 pontos no máximo. Um aviso que um perfil de
+  pressão repete em cada um dos seus passos, ou uma busca em cada uma das suas vazões,
+  vem uma vez. Um teste mantém o texto das respostas abaixo de 25.000 bytes, onde um
+  cliente corta o resultado de uma ferramenta em 25.000 tokens.</li>
+<li><strong>Limitado.</strong> Uma chamada é um cálculo de um poço. Os seus argumentos guardam 10.000
+  valores no máximo, e o tubo do seu poço 50 trechos.</li>
 <li><strong>Estável.</strong> Os nomes das ferramentas, os seus argumentos, as chaves de uma resposta e
   os status fazem parte da API pública, e mudam como ela muda
   (<a href="../scope/#estabilidade-da-api">Estabilidade da API</a>). As palavras de uma descrição
@@ -3534,16 +3720,29 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.</p>
 </ul>
 <h2 id="o-que-o-servidor-nao-faz">O que o servidor não faz<a class="headerlink" href="#o-que-o-servidor-nao-faz" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Nem todo cálculo.</strong> Esta versão tem o fluido em um estado e a lista dos métodos. Um
-  perfil de pressão, um ponto de operação e a simulação de um bombeio mecânico não têm
-  ferramenta: são chamados do Python.</li>
+<li><strong>Nem todo cálculo.</strong> Esta versão tem o fluido em um estado, o perfil de pressão, as
+  temperaturas, o influxo, o ponto de operação de um poço surgente e a lista dos
+  métodos. A simulação de um bombeio mecânico não tem ferramenta: é chamada do Python.</li>
+<li><strong>Nem toda opção.</strong> Uma ferramenta recebe o que uma pergunta costuma dar. As vazões das
+  três fases no lugar de uma vazão de líquido, um perfil de temperatura medido, o
+  número de segmentos de uma marcha e as suas tolerâncias são argumentos das funções da
+  biblioteca, e de nenhuma ferramenta.</li>
+<li><strong>Nenhum limite para o tempo de uma chamada.</strong> Um perfil de pressão de um poço como o
+  desta página leva alguns centésimos de segundo, e um ponto de operação cerca de um
+  segundo. Com números longe de qualquer poço, como uma vazão um milhão de vezes grande
+  demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que
+  a biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
+  marchas: em um laptop, o perfil mais lento que se encontrou levou uns 40 s, e o ponto
+  de operação mais lento quarenta minutos. O servidor não interrompe um cálculo que
+  começou. Quando o assistente fecha o servidor durante um cálculo, o servidor termina
+  quando o cálculo termina; um sinal o encerra na hora.</li>
 <li><strong>Ele não escolhe os números.</strong> O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.</li>
 <li><strong>Ele não escreve a réplica.</strong> O modelo escreve a frase que o usuário lê. Um número
   nela vale o que vale quando é o número da resposta.</li>
 <li><strong>Nenhum poço é guardado.</strong> Não há arquivo nem memória de uma chamada anterior: toda
-  chamada leva o seu fluido.</li>
+  chamada leva o seu fluido e o seu poço.</li>
 <li><strong>Só a entrada e a saída padrão.</strong> O assistente inicia o servidor na sua própria
   máquina. Esta versão não tem um servidor que escute em uma rede.</li>
 <li><strong>Só ferramentas.</strong> O servidor não oferece prompts nem recursos do protocolo.</li>
