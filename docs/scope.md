@@ -1106,8 +1106,10 @@ program does, and what it leaves out:
 
 ## The server for AI assistants
 
-`pip install "rodlift[mcp]"` installs the command `rodlift-mcp`, a server of the Model
-Context Protocol that gives calculations to an AI assistant as tools.
+`pip install "rodlift[mcp]"`, or `pip install rodlift-mcp`, installs the command
+`rodlift-mcp`, a server of the Model Context Protocol that gives calculations to an AI
+assistant as tools. `rodlift mcp` of the command-line program starts the same server,
+and each release has it as a bundle for Claude Desktop.
 [rodlift from an AI assistant](mcp.md) is the guide, and the
 [reference of the tools](api/mcp.md) lists them. What the server does, and what it leaves
 out:
@@ -1327,9 +1329,10 @@ when a bug is fixed or an equation is corrected; such changes are listed under *
   today 1.26, and the test suite runs with it for every pull request, besides the
   newest. NumPy is the only dependency of the library.
 - **The SDK of the Model Context Protocol** is needed by the
-  [server for AI assistants](mcp.md) alone, and the extra `mcp` installs it: the
-  package `mcp` in its version 2, from 2.3 on. The tests of the server run with 2.3.0
-  for every pull request.
+  [server for AI assistants](mcp.md) alone: the distribution `rodlift-mcp`, which the
+  extra `mcp` installs, requires the package `mcp` in its version 2, from 2.3 on, and
+  rodlift of its own version. The tests of the server run with 2.3.0 for every pull
+  request.
 - **Raising a minimum** is a change that a user has to know of: it is made in a minor
   release, never in a patch release, and listed under *Changed* in the changelog.
 - **rodlift itself.** Fixes are made on the latest release. There are no maintenance

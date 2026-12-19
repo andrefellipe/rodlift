@@ -52,7 +52,8 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
   diagnosis of its rod pump, the methods with their sources, units and the check of a
   case, as a short table or as JSON for a script or an AI agent.
 - **A server for AI assistants** – `rodlift-mcp`, installed with the extra
-  `rodlift[mcp]` from version 1.1 on: a server of the Model Context Protocol whose tools
+  `rodlift[mcp]` or as `rodlift-mcp` itself from version 1.1 on, and as a bundle for
+  Claude Desktop with each release: a server of the Model Context Protocol whose tools
   give a model the properties of a fluid, the pressure traverse, the inflow and the
   operating point of a flowing well, the operating point, the simulation, the design
   checks and the diagnosis of a rod pump, and the methods with their sources. Every

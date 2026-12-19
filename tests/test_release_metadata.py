@@ -7,13 +7,15 @@ of the command-line program and of the server for AI assistants show the JSON of
 answer, which begins with the version. These tests catch a file left behind when the pull
 request is opened, not when the release is published.
 
-They also hold what the package installs beside the library: its commands, and the SDK
-of the Model Context Protocol, which the extra ``mcp`` and the environment of the tests
-ask for in the same words.
+They also hold what is released beside the library: the distribution ``rodlift-mcp``
+(``packages/rodlift-mcp``), which the extra ``mcp`` requires and which has the command
+of the server and the SDK of the Model Context Protocol, and the bundle for desktop
+assistants (``bundle/``). Each names the version of rodlift.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -21,18 +23,36 @@ from typing import Any
 
 import pytest
 
+from rodlift import mcp
+from rodlift._tools import TOOLS
+
 ROOT = Path(__file__).resolve().parent.parent
 CITATION = ROOT / "CITATION.cff"
 CHANGELOG = ROOT / "CHANGELOG.md"
 GUIDES = [ROOT / "docs" / name for name in ("cli.md", "cli.pt-BR.md", "mcp.md", "mcp.pt-BR.md")]
+SERVER = ROOT / "packages" / "rodlift-mcp"
+"""The folder of the distribution of the server."""
+BUNDLE = ROOT / "bundle"
+"""The folder of the bundle for desktop assistants, which the build packs."""
+REGISTRY_NAME = "io.github.andrefellipe/rodlift"
+"""The name of the server in the official MCP registry (#187)."""
 # A source distribution holds the tests without these files.
 pytestmark = pytest.mark.skipif(
     not (CITATION.exists() and (ROOT / "uv.lock").exists()), reason="not a checkout"
 )
 
 
+def _toml(path: Path) -> dict[str, Any]:
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
 def _pyproject() -> dict[str, Any]:
-    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return _toml(ROOT / "pyproject.toml")
+
+
+def _manifest() -> dict[str, Any]:
+    loaded: dict[str, Any] = json.loads((BUNDLE / "manifest.json").read_text(encoding="utf-8"))
+    return loaded
 
 
 def _version() -> str:
@@ -45,9 +65,10 @@ def test_citation_file_has_the_package_version() -> None:
     assert re.search(r'^date-released: "\d{4}-\d{2}-\d{2}"$', text, re.MULTILINE)
 
 
-def test_lock_file_has_the_package_version() -> None:
-    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
-    (package,) = [p for p in lock["package"] if p["name"] == "rodlift"]
+@pytest.mark.parametrize("name", ["rodlift", "rodlift-mcp"])
+def test_lock_file_has_the_package_version(name: str) -> None:
+    lock = _toml(ROOT / "uv.lock")
+    (package,) = [p for p in lock["package"] if p["name"] == name]
     assert package["version"] == _version()
 
 
@@ -70,25 +91,103 @@ def test_a_guide_that_shows_the_json_of_an_answer_shows_the_package_version(guid
     assert set(shown) == {_version()}, f"set the version in the JSON that {guide.name} shows"
 
 
-def test_the_package_installs_its_two_commands() -> None:
-    assert _pyproject()["project"]["scripts"] == {
-        "rodlift": "rodlift._cli:main",
-        "rodlift-mcp": "rodlift.mcp:main",
+def test_the_package_and_the_distribution_of_the_server_install_a_command_each() -> None:
+    assert _pyproject()["project"]["scripts"] == {"rodlift": "rodlift._cli:main"}
+    server = _toml(SERVER / "pyproject.toml")["project"]
+    assert server["scripts"] == {"rodlift-mcp": "rodlift.mcp:main"}
+
+
+def test_the_extra_of_the_server_is_its_distribution_which_is_rodlift_and_the_sdk() -> None:
+    """``pip install "rodlift[mcp]"`` and ``pip install rodlift-mcp`` install the same.
+
+    The extra requires the distribution of the server of its own version, which requires
+    rodlift of the same version and the SDK, and has no code of its own: a wheel of
+    metadata alone. In the repository the two are one workspace of uv. The tests name the
+    distribution, which brings the SDK in the words of its own requirement: every job of
+    CI that runs the tests runs those of the server, and the job with the lowest versions
+    runs them with the oldest SDK that it allows.
+    """
+    project, server, version = _pyproject(), _toml(SERVER / "pyproject.toml"), _version()
+    assert server["project"]["name"] == "rodlift-mcp"
+    assert server["project"]["version"] == version
+    assert project["project"]["optional-dependencies"] == {"mcp": [f"rodlift-mcp=={version}"]}
+    rodlift_itself, sdk = server["project"]["dependencies"]
+    assert rodlift_itself == f"rodlift=={version}"
+    assert re.fullmatch(r"mcp>=2\.\d+,<3", sdk)
+    assert server["tool"]["hatch"]["build"]["targets"]["wheel"] == {"bypass-selection": True}
+    assert "rodlift-mcp" in project["dependency-groups"]["test"]
+    assert not [each for each in project["dependency-groups"]["test"] if each.startswith("mcp")]
+    (needed,) = project["project"]["dependencies"]  # the library alone needs NumPy
+    assert needed.startswith("numpy>=")
+    workspace = project["tool"]["uv"]["workspace"]
+    assert workspace == {"members": ["packages/rodlift-mcp"], "exclude": ["bundle"]}
+    assert project["tool"]["uv"]["sources"] == {"rodlift-mcp": {"workspace": True}}
+    assert server["tool"]["uv"]["sources"] == {"rodlift": {"workspace": True}}
+
+
+def test_the_distribution_of_the_server_is_described_as_rodlift_is() -> None:
+    """Its license files are those of rodlift, which a test holds to the letter: a file of
+    a distribution comes from its own folder. So are its Python and its classifiers, but
+    for the types that a distribution without code does not have."""
+    project, server = _pyproject()["project"], _toml(SERVER / "pyproject.toml")["project"]
+    for name in ("LICENSE", "NOTICE"):
+        assert (SERVER / name).read_bytes() == (ROOT / name).read_bytes(), name
+    for key in ("license", "license-files", "authors", "requires-python"):
+        assert server[key] == project[key], key
+    assert server["classifiers"] == [c for c in project["classifiers"] if c != "Typing :: Typed"]
+    assert server["urls"] == {
+        **project["urls"],
+        "Documentation": f"{project['urls']['Documentation']}/latest/mcp/",
     }
 
 
-def test_the_tests_install_the_sdk_that_the_extra_of_the_server_installs() -> None:
-    """One requirement, written twice: an extra cannot be named in a dependency group.
+def test_the_page_of_the_server_on_pypi_has_the_name_that_the_registry_checks() -> None:
+    """The official MCP registry takes a package of PyPI as a server's where the description
+    of the package has ``mcp-name:`` and the name of the server: this README (#187)."""
+    text = (SERVER / "README.md").read_text(encoding="utf-8")
+    assert _toml(SERVER / "pyproject.toml")["project"]["readme"] == "README.md"
+    assert re.findall(r"mcp-name:\s*(\S+)", text) == [REGISTRY_NAME]
+    assert text.endswith(f"\n<!-- mcp-name: {REGISTRY_NAME} -->\n")
 
-    Every job of CI that runs the tests installs the group ``test``, and so none of them
-    skips the tests of the server. The job with the lowest versions then runs them with
-    the oldest SDK that the extra allows.
-    """
-    project = _pyproject()
-    extras = project["project"]["optional-dependencies"]
-    assert list(extras) == ["mcp"]
-    (requirement,) = extras["mcp"]
-    assert re.fullmatch(r"mcp>=2\.\d+,<3", requirement)
-    assert requirement in project["dependency-groups"]["test"]
-    (needed,) = project["project"]["dependencies"]  # the library alone needs NumPy
-    assert needed.startswith("numpy>=")
+
+def test_the_bundle_installs_the_server_of_its_version() -> None:
+    """A host installs what ``pyproject.toml`` of the bundle asks for: the server of the
+    version that the manifest has, which is that of rodlift, under the same Python."""
+    manifest, bundled, project = _manifest(), _toml(BUNDLE / "pyproject.toml"), _pyproject()
+    version = _version()
+    assert manifest["version"] == bundled["project"]["version"] == version
+    assert bundled["project"]["dependencies"] == [f"rodlift-mcp=={version}"]
+    python = project["project"]["requires-python"]
+    assert bundled["project"]["requires-python"] == python
+    assert manifest["compatibility"] == {
+        "platforms": ["darwin", "win32", "linux"],
+        "runtimes": {"python": python},
+    }
+
+
+def test_the_bundle_starts_the_server_with_uv_and_lists_its_tools() -> None:
+    """The manifest of a bundle of the server type ``uv`` (version 0.4 of the format), as the
+    example of the format starts one; its tools and its description are the server's."""
+    manifest = _manifest()
+    started = manifest["server"]
+    assert (manifest["manifest_version"], manifest["name"], started["type"]) == (
+        "0.4",
+        "rodlift",
+        "uv",
+    )
+    assert started["mcp_config"] == {
+        "command": "uv",
+        "args": ["run", "--directory", "${__dirname}", started["entry_point"]],
+    }
+    entry = (BUNDLE / started["entry_point"]).read_text(encoding="utf-8")
+    assert "\nfrom rodlift.mcp import main\n" in entry
+    assert entry.endswith('\nif __name__ == "__main__":\n    sys.exit(main())\n')
+    assert manifest["description"] == mcp._DESCRIPTION
+    assert manifest["tools"] == [
+        {"name": tool.name, "description": tool.title} for tool in TOOLS.values()
+    ]
+    assert (BUNDLE / ".mcpbignore").read_text(encoding="utf-8").splitlines()[1:] == [
+        ".venv/",
+        "__pycache__/",
+        "uv.lock",
+    ]

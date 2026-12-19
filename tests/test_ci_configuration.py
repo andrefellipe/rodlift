@@ -18,6 +18,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
+SERVER = ROOT / "packages" / "rodlift-mcp"
 # A source distribution holds the tests without the workflows and the lock file.
 pytestmark = pytest.mark.skipif(not WORKFLOWS.is_dir(), reason="not a checkout")
 
@@ -197,12 +198,14 @@ def test_the_inspector_reads_the_command_that_the_package_installs() -> None:
     It installs the package with the extra of the server and nothing else, and it names
     the version of the Inspector that it runs: without one, npx installs the newest of
     the day of the run. It runs when what the server lists changes, which is what
-    ``tests/mcp.json`` holds.
+    ``tests/mcp.json`` holds, and when what installs the command does: the extra is the
+    distribution ``rodlift-mcp``, which has the command.
     """
     workflow = (WORKFLOWS / "inspector.yml").read_text(encoding="utf-8")
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert "rodlift-mcp" in project["scripts"]
-    assert "mcp" in project["optional-dependencies"]
+    server = tomllib.loads((SERVER / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert "rodlift-mcp" in server["scripts"]
+    assert project["optional-dependencies"]["mcp"] == [f"rodlift-mcp=={server['version']}"]
     assert "\n      - run: uv sync --locked --no-default-groups --extra mcp\n" in workflow
     (version,) = re.findall(r"npx --yes @modelcontextprotocol/inspector@(\S+)\n", workflow)
     assert re.fullmatch(r"\d+\.\d+\.\d+", version)
@@ -212,11 +215,45 @@ def test_the_inspector_reads_the_command_that_the_package_installs() -> None:
         "tests/mcp.json",
         "src/rodlift/mcp.py",
         "pyproject.toml",
+        "packages/rodlift-mcp/pyproject.toml",
         "uv.lock",
         ".github/workflows/inspector.yml",
     ]
     assert (ROOT / "tests" / "mcp.json").is_file()
     assert (ROOT / "src" / "rodlift" / "mcp.py").is_file()
+
+
+def test_what_a_user_installs_is_checked_on_each_system_from_the_files_of_the_build() -> None:
+    """The job ``install`` takes the wheels and the bundle that ``build`` made, on the three
+    systems, and checks each with ``tests/installed.py``: the library alone, the server by
+    its two commands, and the bundle. The bundle is packed apart from ``dist/``, whose files
+    the release uploads to PyPI, by the same command in both workflows."""
+    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    build = ci.partition("\n  build:\n")[2].partition("\n  install:\n")[0]
+    install = ci.partition("\n  install:\n")[2].partition("\n  pre-commit:\n")[0]
+    assert "\n      - run: uv build --all-packages\n" in build
+    assert "--no-emit-workspace" in build  # the test tools, without the two projects
+    assert "    needs: build\n" in install
+    assert "        os: [ubuntu-latest, windows-latest, macos-latest]\n" in install
+    checks = re.findall(r"tests/installed\.py (\w+)", install)
+    assert checks == ["library", "server", "server", "bundle"]
+    assert re.findall(r"tests/installed\.py server (.+)$", install, re.MULTILINE) == [
+        "rodlift-mcp",
+        "rodlift mcp",
+    ]
+    pack = (
+        "        run: >-\n"
+        "          npx --yes @anthropic-ai/mcpb@2.1.2 pack bundle\n"
+        '          "bundle-dist/rodlift-$(uv version --short).mcpb"\n'
+    )
+    assert build.count(pack) == 1
+    assert release.count(pack) == 1
+    assert release.count("\n      - run: uv build --all-packages") == 1
+    attach = release.partition("\n  bundle:\n")[2]
+    assert "    needs: publish\n" in attach
+    assert "      contents: write" in attach
+    assert (ROOT / "tests" / "installed.py").is_file()
 
 
 def test_the_hooks_run_the_locked_ruff() -> None:

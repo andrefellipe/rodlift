@@ -76,12 +76,15 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `src/rodlift/inflow.py`, `src/rodlift/nodal.py` | Inflow performance relationships and nodal analysis |
 | `src/rodlift/units.py` | Unit conversions (the public API is SI) |
 | `src/rodlift/_cli.py`, `src/rodlift/_calculations.py`, `src/rodlift/_catalogue.py` | The command-line program `rodlift`, the calculations that it writes as data, and the methods that are chosen by a name, with their sources |
-| `src/rodlift/mcp.py`, `src/rodlift/_tools.py` | The server for AI assistants `rodlift-mcp`, which needs the extra `mcp`, and its tools as data that need no SDK: their descriptions, their schemas and their calls |
+| `src/rodlift/mcp.py`, `src/rodlift/_tools.py` | The server for AI assistants `rodlift-mcp`, which needs the SDK of the protocol, and its tools as data that need no SDK: their descriptions, their schemas and their calls |
+| `packages/rodlift-mcp/` | The distribution `rodlift-mcp`, which the extra `mcp` installs: the command of the server, with rodlift and the SDK as its requirements and no code of its own |
+| `bundle/` | The server as a bundle for Claude Desktop (MCPB): its manifest, the version of `rodlift-mcp` that it installs with uv, and the script that starts it |
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `tests/crosscheck/` | Comparisons with other open-source packages, and with one installed from its repository by a workflow of its own (see [Tests](#tests)) |
 | `crosscheck_gpl/` | Comparisons with a package under the GPL, kept out of the distributions (see [Tests](#tests)) |
 | `tests/mutation.py`, `tests/mutation_contexts.py`, `tests/mutation_record.json` | The check that the tests notice a changed constant, its plugin for pytest, and the constants that the tests do not hold (see [Tests](#tests)) |
+| `tests/installed.py` | The check of what a user installs, from the files of a build (see [Continuous integration](#continuous-integration) and [Releases](#releases)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `mkdocs_figures.py` | The figures of the guides, drawn from their examples when the documentation is built |
@@ -558,7 +561,8 @@ Every pull request runs:
 | `lowest-deps` | The tests with the oldest supported dependency versions, with the dependency group `test` alone |
 | `crosscheck` | The comparisons with other open-source packages (`tests/crosscheck`), with the versions of the lock file |
 | `docs` | `mkdocs build --strict`, with the lists of each page compared with their source, with the dependency group `docs` alone |
-| `build` | Building the sdist and the wheel, and the tests of the sdist against the installed wheel |
+| `build` | Building the sdists and the wheels of rodlift and of `rodlift-mcp`, the tests of the sdist of rodlift against the installed wheels, and the bundle of the server (`bundle/`), which the tool of the format checks as it packs it |
+| `install` | The wheels and the bundle of `build` on Linux, Windows and macOS, each in an environment that has nothing else (`tests/installed.py`): the library alone, the server by `rodlift-mcp` and by `rodlift mcp`, and the bundle as its manifest says that an assistant starts it |
 | `pre-commit` | The hooks of `.pre-commit-config.yaml`, on every file |
 | `workflows` | The workflows themselves: zizmor, actionlint and, for the scripts of their steps, shellcheck |
 | `codecov/patch` | Coverage of the changed lines |
@@ -574,9 +578,10 @@ installed. The `test` jobs are where they run: those install every development t
 The tests of the server for AI assistants (`tests/test_mcp.py`) skip themselves where the
 SDK of the Model Context Protocol is not installed, as for someone who runs the tests of
 a source distribution without the extra `mcp`. In CI they run in every job that runs the
-tests: the group `test` names the SDK in the words of the extra, which
-`tests/test_release_metadata.py` holds, and `lowest-deps` runs them with the oldest SDK
-that the extra allows.
+tests: the group `test` names `rodlift-mcp`, the distribution of the server in the
+workspace, which brings the SDK in the words of its own requirement
+(`tests/test_release_metadata.py` holds both), and `lowest-deps` runs them with the
+oldest SDK that it allows.
 A `uv run` installs the default groups before it runs, so a step of a workflow that
 runs with less names its groups (`--no-default-groups --group test`), or keeps what its
 job has installed (`--no-sync`); `tests/test_ci_configuration.py` holds this for every
@@ -672,21 +677,57 @@ Releases are made by the maintainers, with a pull request and then a GitHub rele
 
 The pull request:
 
-1. sets the version in `pyproject.toml`, and runs `uv lock` so that `uv.lock` carries
-   it too;
+1. sets the version in `pyproject.toml`, in its extra `mcp`, and in
+   `packages/rodlift-mcp/pyproject.toml` with the rodlift that it requires, and runs
+   `uv lock` so that `uv.lock` carries it too;
 2. sets `version` and `date-released` in `CITATION.cff`;
 3. in `CHANGELOG.md`, turns *Unreleased* into `## [X.Y.Z] - YYYY-MM-DD` under a new,
    empty *Unreleased* heading, and at the end of the file adds the link `[X.Y.Z]` and
    points `[Unreleased]` at `vX.Y.Z...HEAD`;
 4. sets the version in the JSON that the guides of the command-line program and of the
    server for AI assistants show (`docs/cli.md`, `docs/mcp.md` and their translations),
-   which begins with the version of rodlift that wrote it.
+   which begins with the version of rodlift that wrote it;
+5. sets the version in the bundle of the server: `version` in `bundle/manifest.json`,
+   and the `rodlift-mcp` that `bundle/pyproject.toml` requires.
 
 A test (`tests/test_release_metadata.py`) fails while these files disagree.
 
-Publishing a GitHub release tagged `vX.Y.Z` on `main` then builds the package, checks
-the tag against those files, tests the built wheel and, after a maintainer's approval,
-publishes it to PyPI with trusted publishing. The same release publishes the versioned
+Before the release is published, a maintainer tries the server by hand in Claude
+Desktop, on macOS or on Windows, from the branch of that pull request:
+
+```bash
+uv build --all-packages
+npx --yes @anthropic-ai/mcpb@2.1.2 pack bundle bundle-dist/rodlift-X.Y.Z.mcpb
+uv run python -I tests/installed.py local-bundle bundle-dist/rodlift-X.Y.Z.mcpb \
+  dist/rodlift-X.Y.Z-py3-none-any.whl dist/rodlift_mcp-X.Y.Z-py3-none-any.whl
+```
+
+The last command writes `bundle-dist/rodlift-X.Y.Z-local.mcpb`: the bundle of the
+release, which installs rodlift and `rodlift-mcp` from the two wheels of this machine,
+where the bundle of the release installs them from PyPI, which has the version only once
+it is published. Claude Desktop installs it as it installs the bundle of a release. Its
+settings then list the tools of the server, and a question that needs one, such as the
+bubble point of a fluid, is answered by it. The same is done with the configuration
+file of Claude Desktop and the command of Claude Code that the guide of the server gives
+(`docs/mcp.md`), with the command installed from the two wheels:
+
+```bash
+uv tool install dist/rodlift_mcp-X.Y.Z-py3-none-any.whl \
+  --with dist/rodlift-X.Y.Z-py3-none-any.whl
+```
+
+The bundle is removed first, and not only turned off: Claude Desktop 19.28495.1 took
+the server `rodlift` of its configuration file for the bundle of the same name, and
+could not start it. The guide and its translation then say the date on which each was
+tried, with the versions of the assistants; `uv tool uninstall rodlift-mcp` removes the
+command.
+
+Publishing a GitHub release tagged `vX.Y.Z` on `main` then builds the two
+distributions, checks the tag against those files, tests the built wheels and, after a
+maintainer's approval, publishes both to PyPI with trusted publishing: each of the two
+projects on PyPI names the workflow *Release* as its publisher. The bundle of the server
+is then added to the files of the release, where GitHub shows its SHA-256. The same
+release publishes the versioned
 documentation and is archived by Zenodo under the project's DOI. The alias `latest` of
 the documentation moves to the release when it is the newest version, and stays where it
 is for a patch of an older one.

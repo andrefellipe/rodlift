@@ -15,8 +15,10 @@ pip install "rodlift[mcp]"
 rodlift-mcp --version
 ```
 
-The extra `mcp` adds the SDK of the protocol, which the server needs. The library alone
-still needs NumPy and nothing else. An assistant that has a shell can also run the
+The extra `mcp` installs `rodlift-mcp`, a distribution of the same version that has the
+command and the SDK of the protocol, which the server needs, and no code of its own:
+`pip install rodlift-mcp` installs the same. The library alone still needs NumPy and
+nothing else. An assistant that has a shell can also run the
 [command-line program](cli.md), which gives the same answers; the server is for the
 assistants that have none.
 
@@ -37,24 +39,53 @@ the command. Many of them take it as JSON, in the form that Claude Desktop reads
 }
 ```
 
+This file was tried on 18 December 2026 with Claude Desktop 19.28495.1, on macOS, with
+`rodlift-mcp` installed by `uv tool install`, which puts the command in `~/.local/bin`:
+the application found it there, and a question in a chat was answered by the tool
+`fluid_properties`.
+
 Others take it on a command line, as Claude Code does:
 
 ```bash
 claude mcp add rodlift -- rodlift-mcp
 ```
 
+This command was tried on 18 December 2026 with Claude Code 2.1.351: `claude mcp list`
+then found the server connected.
+
 - **Where the assistant does not find the command**, give its whole path, which
   `which rodlift-mcp` writes (`where rodlift-mcp` on Windows). An application that is
   not started from a terminal often does not search the folders that the terminal
   searches.
 - **Without installing anything first**, [uv](https://docs.astral.sh/uv/) runs the
-  server from a temporary environment: the command is `uvx`, with the arguments
-  `--from`, `rodlift[mcp]` and `rodlift-mcp`.
-- **`python -m rodlift.mcp`** runs the same server with the Python that has rodlift
-  installed.
+  server from a temporary environment: the command is `uvx`, with the argument
+  `rodlift-mcp`.
+- **`rodlift mcp`**, of the [command-line program](cli.md), and
+  **`python -m rodlift.mcp`** start the same server with the Python that has rodlift
+  installed. Where the SDK is not installed, they say how to install it.
 
 Started at a terminal, the command waits for the messages of an assistant and says so.
 Ctrl-C stops it.
+
+### A bundle for Claude Desktop
+
+From version 1.1 on, each [release](https://github.com/andrefellipe/rodlift/releases) of
+rodlift has among its files `rodlift-X.Y.Z.mcpb`: the server as a bundle of the format
+[MCPB](https://github.com/modelcontextprotocol/mcpb), which Claude Desktop installs from
+the file, on macOS and on Windows: open the file, drag it into the window of the
+application, or choose it in *Settings > Extensions > Advanced settings > Install
+Extension…*. The bundle has no code of rodlift. It names `rodlift-mcp` of its own
+version, and its manifest has the server of the type `uv`, which the format added in
+its version 0.4 and calls experimental: the application installs what the bundle names
+with [uv](https://docs.astral.sh/uv/), and needs no Python of yours. GitHub shows the
+SHA-256 of each file of a release beside it.
+
+The bundle was tried on 18 December 2026 with Claude Desktop 19.28495.1, on macOS: the
+application found the uv installed on the machine, made an environment with a Python of
+its own, and listed the tools of the server, one of which answered a question in a
+chat. Install the bundle or write the configuration file, not both: with the bundle
+installed, even turned off, that version of the application took the server `rodlift`
+of the configuration file for the bundle, and could not start it.
 
 ## The tools
 

@@ -2,12 +2,14 @@
 
 An assistant that has this server calls the calculations of rodlift as tools: it fills in
 the arguments, rodlift computes, and the answer carries the method, its status and its
-warnings. ``pip install "rodlift[mcp]"`` adds the SDK of the protocol, which this module
-needs when it runs and the rest of rodlift never imports.
+warnings. ``pip install rodlift-mcp``, or ``pip install "rodlift[mcp]"``, adds the SDK of
+the protocol, which this module needs when it runs and the rest of rodlift never
+imports, and the command ``rodlift-mcp``: the distribution ``rodlift-mcp`` has no code of
+its own, and its command is this module.
 
 - The command ``rodlift-mcp``, or ``python -m rodlift.mcp``, is :func:`main`: the server
   on the standard input and output, which is how an assistant starts a server on the
-  user's machine.
+  user's machine. ``rodlift mcp``, of the command-line program, starts the same.
 - :func:`server` gives the same server to a program that runs it some other way, over a
   transport of the SDK or in memory in a test.
 
@@ -73,13 +75,17 @@ of 1e300 m³/d, where the library would refuse the number or answer with a statu
 arguments can be the reason, and the text says what to look at.
 """
 _AT_A_TERMINAL: Final = (
-    "rodlift-mcp: the server reads the messages of the Model Context Protocol on its "
-    "standard input, where an assistant writes them: it is the assistant that starts "
-    f"this command ({_GUIDE}). Ctrl-C stops it."
+    "the server reads the messages of the Model Context Protocol on its standard input, "
+    "where an assistant writes them: it is the assistant that starts this command "
+    f"({_GUIDE}). Ctrl-C stops it."
 )
 
 _NO_STREAMS: Final = (
     "the server speaks on the standard input and output, and this process has not both"
+)
+_TEXT_ALONE: Final = (
+    "the server reads and writes bytes on the standard input and output, and in this "
+    "process one of them is a stream of text alone"
 )
 
 _OK: Final = 0
@@ -188,7 +194,7 @@ async def _serve(built: Server[Any]) -> None:
         await built.run(read, write, built.create_initialization_options())
 
 
-def _served(built: Server[Any]) -> int:
+def _served(built: Server[Any], program: str) -> int:
     """Serve on the standard input and output, and return the exit status of the command.
 
     The errors of the two streams come out of the tasks that read and write them, in a
@@ -210,7 +216,7 @@ def _served(built: Server[Any]) -> int:
         a_stream_failed = True
     except* OSError as failed:
         reasons = dict.fromkeys(_why(error) for error in _leaves(failed))  # each once
-        _say(f"rodlift-mcp: error: the standard input or output failed: {'; '.join(reasons)}")
+        _say(f"{program}: error: the standard input or output failed: {'; '.join(reasons)}")
         status = _CANNOT_SERVE
         a_stream_failed = True
     if a_stream_failed:  # after the handlers, which keep the frames of the transport alive
@@ -308,8 +314,8 @@ def _parser() -> argparse.ArgumentParser:
             "error: an assistant starts it, and it runs until the assistant closes its\n"
             "input. The exit status is 0 then, 2 for a command line that is refused, 3\n"
             "where the server cannot serve (the SDK of the protocol is not installed:\n"
-            'pip install "rodlift[mcp]"; or the standard input or output is missing or\n'
-            "fails). Ctrl-C ends the process at once."
+            'pip install "rodlift[mcp]"; or the standard input or output is missing, is\n'
+            "not a stream of bytes, or fails). Ctrl-C ends the process at once."
         ),
     )
     parser.add_argument("--version", action="version", version=_versions())
@@ -331,7 +337,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         0 when the client has closed the standard input or has gone away, or after
         ``--help`` and ``--version``; 2 for a command line that is refused; 3 if the
         server cannot serve, with one line on the standard error that says why: the SDK
-        is not installed, or the standard input or output is missing or fails.
+        is not installed, or the standard input or output is missing, is not a stream
+        of bytes, or fails.
 
     Notes
     -----
@@ -347,18 +354,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         _parser().parse_args(argv)
     except SystemExit as stop:  # of argparse: 0 after --help and --version, 2 for an error
         return stop.code if isinstance(stop.code, int) else _REFUSED
+    return _start("rodlift-mcp")
+
+
+def _start(program: str) -> int:
+    """Serve on the standard input and output, as the command ``program``: its exit status.
+
+    What :func:`main` does once its command line is read, and what ``rodlift mcp`` of the
+    command-line program does: ``program`` begins each line that is written for a person.
+    """
     try:
         built = server()
     except ImportError as error:
-        _say(f"rodlift-mcp: error: {error}")
+        _say(f"{program}: error: {error}")
         return _CANNOT_SERVE
     if sys.stdin is None or sys.stdout is None:
-        _say(f"rodlift-mcp: error: {_NO_STREAMS}")
+        _say(f"{program}: error: {_NO_STREAMS}")
+        return _CANNOT_SERVE
+    if not (hasattr(sys.stdin, "buffer") and hasattr(sys.stdout, "buffer")):
+        _say(f"{program}: error: {_TEXT_ALONE}")  # the transport of the SDK takes the bytes
         return _CANNOT_SERVE
     if sys.stdin.isatty():
-        _say(_AT_A_TERMINAL)
+        _say(f"{program}: {_AT_A_TERMINAL}")
     with _stopped_by_an_interrupt():
-        return _served(built)
+        return _served(built, program)
 
 
 if __name__ == "__main__":

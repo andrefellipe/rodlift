@@ -14,4 +14,11 @@ The commands, their arguments, the keys of the JSON and the exit statuses are pa
 the public API, whose stability [Scope and limitations](../scope.md) describes. The
 Python module behind the program is private.
 
+`rodlift mcp` is not listed below: it computes nothing itself, and starts the server for
+AI assistants, the command `rodlift-mcp` of [its reference](mcp.md), on the standard
+input and output. It takes no argument, and exits with the status 0 when the assistant
+has closed the input, 2 for a command line that is refused, and 3 where the server
+cannot serve: the SDK of the protocol is not installed (`pip install "rodlift[mcp]"`),
+or the standard input or output is missing, is not a stream of bytes, or fails.
+
 <!-- commands of rodlift -->

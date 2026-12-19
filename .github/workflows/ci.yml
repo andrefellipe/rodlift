@@ -185,22 +185,25 @@ jobs:
         with:
           version: "latest-known"
           python-version: "3.12"
-      - run: uv build
+      # The two distributions of the workspace: rodlift, and rodlift-mcp, which has the
+      # command of the server and requires rodlift and the SDK (packages/rodlift-mcp).
+      - run: uv build --all-packages
       - run: uvx twine==7.0.0 check --strict dist/*
       # What a user installs is the wheel, and what a packager tests is the sdist: the
-      # tests that the sdist holds run from it against the installed wheel, with the
-      # locked test tools. The source tree of the sdist is put aside, so that the tests
-      # and the doctests (--pyargs) find the package in the wheel and nowhere else.
+      # tests that the sdist of rodlift holds run from it against the installed wheels,
+      # with the locked test tools. The source tree of the sdist is put aside, so that the
+      # tests and the doctests (--pyargs) find the package in the wheel and nowhere else.
       - name: The tests of the sdist pass against the wheel
         run: |
-          uv export --quiet --locked --no-emit-project --no-default-groups --group test \
+          uv export --quiet --locked --no-emit-workspace --no-default-groups --group test \
             --output-file "$RUNNER_TEMP/requirements.txt"
           uv venv "$RUNNER_TEMP/venv"
           uv pip install --python "$RUNNER_TEMP/venv" --requirements "$RUNNER_TEMP/requirements.txt"
           uv pip install --python "$RUNNER_TEMP/venv" --no-deps dist/*.whl
           mkdir "$RUNNER_TEMP/sdist"
-          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/sdist" --strip-components=1
+          tar -xzf dist/rodlift-[0-9]*.tar.gz -C "$RUNNER_TEMP/sdist" --strip-components=1
           cd "$RUNNER_TEMP/sdist"
+          test ! -e packages  # the files of rodlift-mcp are in its own sdist (pyproject.toml)
           mv src "$RUNNER_TEMP/src-of-the-sdist"
           "$RUNNER_TEMP/venv/bin/python" -c "import rodlift; print(rodlift.__version__, rodlift.__file__)"
           "$RUNNER_TEMP/venv/bin/pytest" tests --pyargs rodlift
@@ -208,6 +211,76 @@ jobs:
         with:
           name: dist
           path: dist/
+      # The bundle for desktop assistants: the folder bundle/, packed by the tool of the
+      # format (MCPB), which checks the manifest against the schema of its version first.
+      # A program of Node.js, which npx installs for the run at the version named here.
+      # Apart from dist/, whose files the release uploads to PyPI.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
+      - name: The bundle
+        env:
+          npm_config_ignore_scripts: "true"
+        run: >-
+          npx --yes @anthropic-ai/mcpb@2.1.2 pack bundle
+          "bundle-dist/rodlift-$(uv version --short).mcpb"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: bundle
+          path: bundle-dist/
+
+  # What a user installs, on each system: the wheels and the bundle of the build job, in
+  # environments that have nothing else (tests/installed.py). The library alone has no
+  # SDK of the Model Context Protocol and no server, and `rodlift mcp` says how to install
+  # it. With rodlift-mcp, the server starts and lists its tools by its command and by
+  # `rodlift mcp`. The bundle starts as its manifest says that a host starts it, with the
+  # wheels of the build in the place of those of PyPI.
+  install:
+    name: install (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      BIN: ${{ matrix.os == 'windows-latest' && 'Scripts' || 'bin' }}  # of a virtual environment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: bundle
+          path: bundle-dist/
+      - name: The library alone
+        run: |
+          uv venv "$RUNNER_TEMP/library"
+          uv pip install --python "$RUNNER_TEMP/library" dist/rodlift-[0-9]*.whl
+          "$RUNNER_TEMP/library/$BIN/python" -I tests/installed.py library
+      - name: The server, by its command and by the program
+        run: |
+          uv venv "$RUNNER_TEMP/server"
+          uv pip install --python "$RUNNER_TEMP/server" dist/rodlift-[0-9]*.whl dist/rodlift_mcp-*.whl
+          "$RUNNER_TEMP/server/$BIN/python" -I tests/installed.py server rodlift-mcp
+          "$RUNNER_TEMP/server/$BIN/python" -I tests/installed.py server rodlift mcp
+      - name: The bundle, as a host starts it
+        run: >-
+          "$RUNNER_TEMP/server/$BIN/python" -I tests/installed.py bundle
+          bundle-dist/rodlift-*.mcpb dist/rodlift-[0-9]*.whl dist/rodlift_mcp-*.whl
 
   # The hooks of .pre-commit-config.yaml, on every file: a contributor who has not
   # installed them meets them here.
@@ -251,7 +324,7 @@ jobs:
   # Single required check for branch protection: passes only if every job above passed.
   all-green:
     if: always()
-    needs: [lint, test, test-macos, lowest-deps, crosscheck, docs, build, pre-commit, workflows]
+    needs: [lint, test, test-macos, lowest-deps, crosscheck, docs, build, install, pre-commit, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

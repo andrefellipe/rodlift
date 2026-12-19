@@ -1,0 +1,10 @@
+# What the host of the bundle installs with uv before it starts the server, as
+# manifest.json says: rodlift-mcp of the version of the bundle, from PyPI, with what it
+# requires. The bundle holds no code of rodlift. tests/test_release_metadata.py holds the
+# two versions to that of rodlift.
+[project]
+name = "rodlift-bundle"
+version = "1.0.0"
+description = "The server of rodlift for AI assistants, as a bundle for desktop assistants."
+requires-python = ">=3.11"
+dependencies = ["rodlift-mcp==1.0.0"]

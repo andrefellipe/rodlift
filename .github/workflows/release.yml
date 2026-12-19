@@ -1,9 +1,12 @@
 name: Release
 
 # Publishes to PyPI with Trusted Publishing (no API tokens) when a GitHub release
-# is published. One-time setup on pypi.org: add a "pending publisher" for project
-# `rodlift`, owner `andrefellipe`, repository `rodlift`, workflow `release.yml`,
-# environment `pypi`.
+# is published: rodlift, and rodlift-mcp, the distribution of its server, of the same
+# version. One-time setup on pypi.org, for each of the two projects: a publisher with
+# owner `andrefellipe`, repository `rodlift`, workflow `release.yml`, environment
+# `pypi` (a "pending publisher" for a project that is not yet on PyPI). Then the
+# bundle for desktop assistants, which installs that version from PyPI, is added to
+# the page of the release.
 
 on:
   release:
@@ -49,24 +52,49 @@ jobs:
       - run: uv run pytest
         env:
           HYPOTHESIS_PROFILE: release  # fixed examples: see tests/conftest.py
-      - run: uv build
+      - run: uv build --all-packages  # rodlift and rodlift-mcp, as in ci.yml
       - run: uvx twine==7.0.0 check --strict dist/*
       - name: The built wheel installs and runs outside the source tree
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           cd "$RUNNER_TEMP"
-          uv run --isolated --no-project --with "$GITHUB_WORKSPACE"/dist/*.whl python -c "
+          uv run --isolated --no-project --with "$GITHUB_WORKSPACE"/dist/rodlift-[0-9]*.whl python -c "
           import os, rodlift
           from rodlift.pvt import BlackOil
           assert 'v' + rodlift.__version__ == os.environ['TAG'], rodlift.__version__
           assert 'site-packages' in rodlift.__file__, rodlift.__file__
           print(rodlift.__version__, float(BlackOil(api=30.0, gas_sg=0.7, gor=80.0).bubble_point(350.0)))
           "
+      # The server from its two wheels, which the version of the tag joins: rodlift-mcp
+      # requires rodlift of its own version, which PyPI does not have yet.
+      - name: The server installs from the built wheels and starts
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd "$RUNNER_TEMP"
+          uv run --isolated --no-project --with "$GITHUB_WORKSPACE"/dist/rodlift-[0-9]*.whl \
+            --with "$GITHUB_WORKSPACE"/dist/rodlift_mcp-*.whl rodlift-mcp --version | tee version.txt
+          grep -q "^rodlift-mcp ${TAG#v} (mcp " version.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist
           path: dist/
+      # The bundle for desktop assistants, as ci.yml packs it, apart from dist/.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
+      - name: The bundle
+        env:
+          npm_config_ignore_scripts: "true"
+        run: >-
+          npx --yes @anthropic-ai/mcpb@2.1.2 pack bundle
+          "bundle-dist/rodlift-$(uv version --short).mcpb"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: bundle
+          path: bundle-dist/
 
   publish:
     needs: build
@@ -83,3 +111,24 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+
+  # The bundle on the page of the release, once PyPI has the version that it installs.
+  # GitHub shows the SHA-256 of every file of a release beside it.
+  bundle:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # to add a file to the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: bundle
+          path: bundle-dist/
+      - name: Add the bundle to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          sha256sum bundle-dist/*.mcpb | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" bundle-dist/*.mcpb --repo "$GITHUB_REPOSITORY"

@@ -1153,8 +1153,10 @@ que ele deixa de fora:
 
 ## O servidor para assistentes de IA
 
-`pip install "rodlift[mcp]"` instala o comando `rodlift-mcp`, um servidor do Model Context
-Protocol que dá cálculos a um assistente de IA como ferramentas.
+`pip install "rodlift[mcp]"`, ou `pip install rodlift-mcp`, instala o comando
+`rodlift-mcp`, um servidor do Model Context Protocol que dá cálculos a um assistente de
+IA como ferramentas. `rodlift mcp`, do programa de linha de comando, inicia o mesmo
+servidor, e cada versão publicada o tem como um bundle para o Claude Desktop.
 [O rodlift por um assistente de IA](mcp.md) é o guia, e a
 [referência das ferramentas](api/mcp.md) as lista. O que o servidor faz, e o que ele
 deixa de fora:
@@ -1385,9 +1387,10 @@ equação é retificada; essas mudanças são listadas em *Fixed*.
   1.26, e o conjunto de testes é executado com ele a cada pull request, além do mais
   novo. O NumPy é a única dependência da biblioteca.
 - **O SDK do Model Context Protocol** só é necessário ao
-  [servidor para assistentes de IA](mcp.md), e o extra `mcp` o instala: o pacote `mcp`
-  na sua versão 2, a partir da 2.3. Os testes do servidor são executados com a 2.3.0 a
-  cada pull request.
+  [servidor para assistentes de IA](mcp.md): a distribuição `rodlift-mcp`, que o extra
+  `mcp` instala, requer o pacote `mcp` na sua versão 2, a partir da 2.3, e o rodlift da
+  sua própria versão. Os testes do servidor são executados com a 2.3.0 a cada pull
+  request.
 - **Elevar um mínimo** é uma mudança que o usuário precisa conhecer: é feita em uma
   versão secundária, nunca em uma versão de correção, e listada em *Changed* no
   histórico de mudanças.

@@ -161,6 +161,17 @@ All notable changes to this project are documented here. The format follows
   well of *Getting started* through the commands, and *Scope and limitations* says what
   they leave out.
 
+- **The server for AI assistants by its own name, from the program and as a bundle**
+  (#385). `pip install rodlift-mcp` installs the server, and `uvx rodlift-mcp` runs it
+  without installing it first: `rodlift-mcp` is a distribution of the same version as
+  rodlift, with the command and the SDK of the Model Context Protocol and no code of its
+  own, and the extra `rodlift[mcp]` installs it. `pip install rodlift` installs neither.
+  `rodlift mcp` starts the same server from the command-line program, and says how to
+  install the SDK where it is not installed. Each release has the server as a bundle
+  for Claude Desktop, `rodlift-X.Y.Z.mcpb`, with which the application installs
+  `rodlift-mcp` of that version with uv; the format calls its servers of this type
+  experimental. *rodlift from an AI assistant* says how to install the bundle.
+
 ### Changed
 
 - **A rod-pump result writes the class of its motion** (#381). An input object inside a

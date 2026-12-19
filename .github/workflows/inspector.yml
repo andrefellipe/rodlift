@@ -12,6 +12,7 @@ on:
       - "tests/mcp.json"  # what the server lists: a test holds the two to each other
       - "src/rodlift/mcp.py"
       - "pyproject.toml"
+      - "packages/rodlift-mcp/pyproject.toml"  # the distribution that has the command
       - "uv.lock"
       - ".github/workflows/inspector.yml"
   workflow_dispatch:
@@ -42,7 +43,8 @@ jobs:
           node-version: "24.22.3"
           package-manager-cache: false
       # The package with its extra and nothing else: what `pip install "rodlift[mcp]"`
-      # gives, with the versions of the lock file.
+      # gives, with the versions of the lock file. The extra is the distribution
+      # rodlift-mcp, which has the command.
       - run: uv sync --locked --no-default-groups --extra mcp
       - run: .venv/bin/rodlift-mcp --version
       # Exit status 6 where a schema has a problem that the Inspector counts as an error;

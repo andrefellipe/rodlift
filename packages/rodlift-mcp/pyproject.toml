@@ -1,0 +1,62 @@
+# The distribution rodlift-mcp: the server for AI assistants by the name that a person, or
+# an assistant, would install it by. It has no code of its own: the server is the module
+# rodlift.mcp of rodlift, of the same version, and this distribution adds the SDK of the
+# Model Context Protocol and the command rodlift-mcp. The extra "mcp" of rodlift requires
+# it, so `pip install "rodlift[mcp]"` and `pip install rodlift-mcp` give the same.
+# tests/test_release_metadata.py holds its version and its files to those of rodlift.
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rodlift-mcp"
+version = "1.0.0"
+description = "The server of rodlift for AI assistants: sucker-rod pumping, multiphase well flow and black-oil fluid properties as tools of the Model Context Protocol."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Andre Fellipe" }]
+requires-python = ">=3.11"
+dependencies = ["rodlift==1.0.0", "mcp>=2.3,<3"]
+keywords = [
+    "petroleum engineering",
+    "artificial lift",
+    "sucker rod pump",
+    "multiphase flow",
+    "PVT",
+    "MCP",
+    "Model Context Protocol",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.scripts]
+rodlift-mcp = "rodlift.mcp:main"
+
+[project.urls]
+Homepage = "https://github.com/andrefellipe/rodlift"
+Documentation = "https://rodlift.andrefellipelabs.com/latest/mcp/"
+Repository = "https://github.com/andrefellipe/rodlift"
+Issues = "https://github.com/andrefellipe/rodlift/issues"
+Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
+
+# A wheel of metadata alone: the command and the requirements, and no package.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+# In the repository, rodlift is the project of the folder above (a workspace of uv).
+[tool.uv.sources]
+rodlift = { workspace = true }
