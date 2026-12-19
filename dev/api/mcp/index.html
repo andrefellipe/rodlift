@@ -2791,6 +2791,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rod_pump_operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_operating_point
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rod_pump_simulate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_simulate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rod_pump_design_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_design_checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rod_pump_diagnose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_diagnose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pumping_unit_kinematics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pumping_unit_kinematics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3121,6 +3176,61 @@
     <span class="md-ellipsis">
       
         operating_point
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rod_pump_operating_point" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_operating_point
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rod_pump_simulate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_simulate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rod_pump_design_checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_design_checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rod_pump_diagnose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rod_pump_diagnose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pumping_unit_kinematics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pumping_unit_kinematics
       
     </span>
   </a>
@@ -3589,6 +3699,469 @@ words of a title and of a description are for a model, and may change in any rel
 </tr>
 </tbody>
 </table>
+<h2 id="rod_pump_operating_point"><code>rod_pump_operating_point</code><a class="headerlink" href="#rod_pump_operating_point" title="Permanent link">&para;</a></h2>
+<p><strong>Rate and pump intake pressure of a rod-pumped well.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>The stock-tank liquid rate that a sucker-rod pump (a beam pump) produces from a well, and its pump intake pressure: the point where the liquid that the pump delivers equals what the reservoir supplies at the same pressure. The search simulates the pumping cycle at each trial pressure, by the wave equation of the rod string with the pump at its lower end, and the answer has the simulation at the point: the peak and the minimum polished-rod load, the stroke of the plunger (pump_stroke) and the part of it that takes in fluid (effective_pump_stroke). It needs fluid, well, inflow, rod_pump and damping_viscosity. rod_pump has the rod string from the surface down (rods), the tubing, the pump, and motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions (type PumpingUnit), or a motion without a unit (types SurfaceMotion.harmonic and SurfaceMotion). The pump is at the depth of the rod string, in a vertical tubing: of well the tool reads wellhead_pressure, surface_temperature and bottomhole_temperature, which is taken at the pump, and not well.pipe. options has the numerical choices of the simulation. pressure_below_pump is the bottomhole pressure less the intake pressure, for a pump above the perforations. plunger_clearance and plunger_length, given together, take the slippage past the plunger from what the pump delivers. In the answer, status is ok at a balance of the pump and the reservoir. With pumped_off the pump could lift more than the reservoir supplies at the lowest intake pressure: the well produces what the reservoir delivers there, and the pump runs partly empty. With flowing the well flows through the pump, and rate is a lower bound. With pump_tagging the plunger reaches the standing valve: the point is that of the same pump with the valve spacing that it lacks, which is pump.min_valve_spacing without its sign. With not_pumping no fluid goes through the valves of the pump at any intake pressure, as in a gas-locked pump. With not_converged no balance was found, and rate, intake_pressure and bottomhole_pressure are null. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. For the checks of the rods and of the unit at the point, give its intake_pressure to the tool rod_pump_design_checks. A well that flows by itself is the tool operating_point. card_points asks for the surface card and the pump card.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluid</code></td>
+<td>yes</td>
+<td>The produced fluid. It has the form of the part <code>fluid</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>well</code></td>
+<td>yes</td>
+<td>The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most. It has the form of the part <code>well</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>inflow</code></td>
+<td>yes</td>
+<td>The inflow performance relationship of the reservoir: a LinearIPR, VogelIPR, FetkovichIPR, WigginsIPR or CompositeIPR. It has the form of the part <code>inflow</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>rod_pump</code></td>
+<td>yes</td>
+<td>The rod string, the tubing, the pump and the pumping unit or the motion of the polished rod. Its rod string has 50 sections at most. It has the form of the part <code>rod_pump</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>no</td>
+<td>The numerical choices of the rod-pump simulation. Its cycles are 100 at most. It has the form of the part <code>options</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>damping_viscosity</code></td>
+<td>yes</td>
+<td>The viscosity of the fluid around the rods, for the damping of the rod string by the fluid.</td>
+</tr>
+<tr>
+<td><code>pressure_below_pump</code></td>
+<td>no</td>
+<td>The flowing bottomhole pressure less the pump intake pressure: the pressure of the fluid between the pump and the perforations, negative for a pump below them. Without it, 0.</td>
+</tr>
+<tr>
+<td><code>minimum_intake_pressure</code></td>
+<td>no</td>
+<td>The lowest pump intake pressure that the search considers: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, one standard atmosphere.</td>
+</tr>
+<tr>
+<td><code>plunger_clearance</code></td>
+<td>no</td>
+<td>The diametral clearance between the plunger and the barrel of the pump, for the slippage past the plunger. With plunger_length.</td>
+</tr>
+<tr>
+<td><code>plunger_length</code></td>
+<td>no</td>
+<td>The length of the plunger. With plunger_clearance.</td>
+</tr>
+<tr>
+<td><code>slippage_method</code></td>
+<td>no</td>
+<td>The method of the slippage past the plunger. Only with plunger_clearance and plunger_length. Without it, patterson_2007.</td>
+</tr>
+<tr>
+<td><code>slippage_viscosity</code></td>
+<td>no</td>
+<td>The viscosity of the liquid that slips, at the pump. Without it, damping_viscosity. Only with plunger_clearance and plunger_length.</td>
+</tr>
+<tr>
+<td><code>card_points</code></td>
+<td>no</td>
+<td>How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100. Without it, the answer has no cards.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, length, liquid_rate, viscosity, force and pumping_speed.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+<tr>
+<td><code>pumped_off</code></td>
+<td>The pump could lift more than the reservoir supplies at the lowest intake pressure allowed.</td>
+</tr>
+<tr>
+<td><code>flowing</code></td>
+<td>The well flows through the pump, which the simulator does not model.</td>
+</tr>
+<tr>
+<td><code>pump_tagging</code></td>
+<td>The plunger reaches the standing valve: the pump lacks valve spacing.</td>
+</tr>
+<tr>
+<td><code>not_pumping</code></td>
+<td>No fluid goes through the valves of the pump.</td>
+</tr>
+<tr>
+<td><code>not_converged</code></td>
+<td>An iteration ended without reaching its tolerance.</td>
+</tr>
+<tr>
+<td><code>out_of_correlation_domain</code></td>
+<td>The correlation or the fluid model cannot be evaluated at conditions that the calculation reaches.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rod_pump_simulate"><code>rod_pump_simulate</code><a class="headerlink" href="#rod_pump_simulate" title="Permanent link">&para;</a></h2>
+<p><strong>A rod pump at a known intake pressure: loads, strokes and rate.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>One pumping cycle of a sucker-rod pump at a pump intake pressure that is known, by the wave equation of the rod string with the pump at its lower end: the peak and the minimum polished-rod load, the stroke of the plunger in the barrel (pump_stroke), the part of it that takes in fluid (effective_pump_stroke), the displacement of the pump and the stock-tank liquid rate that it delivers. Use it where the intake pressure is known, as from a fluid level; where it is not, the tool rod_pump_operating_point finds the one at which the pump balances the inflow of the well. It needs fluid, well, rod_pump, intake_pressure and damping_viscosity. rod_pump has the rod string from the surface down (rods), the tubing, the pump, and motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions (type PumpingUnit), or a motion without a unit (types SurfaceMotion.harmonic and SurfaceMotion). The pump is at the depth of the rod string, in a vertical tubing: of well the tool reads wellhead_pressure, surface_temperature and bottomhole_temperature, which is taken at the pump, and not well.pipe. options has the numerical choices of the simulation. Without discharge_pressure, the pressure above the pump is that of a pressure traverse down the tubing from the wellhead pressure, with the correlation options.tubing_correlation. In the answer, status is ok for a normal cycle. With pump_tagging the plunger reaches the standing valve: pump_stroke, effective_pump_stroke, pump_displacement and liquid_rate are null, min_valve_spacing is negative by the valve spacing that the pump lacks, and the numbers whose names start with respaced are those of the same pump with that spacing. With not_pumping no fluid goes through the valves, and liquid_rate is 0: a warning says why. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. card_points asks for the surface card and the pump card.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluid</code></td>
+<td>yes</td>
+<td>The produced fluid. It has the form of the part <code>fluid</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>well</code></td>
+<td>yes</td>
+<td>The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most. It has the form of the part <code>well</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>rod_pump</code></td>
+<td>yes</td>
+<td>The rod string, the tubing, the pump and the pumping unit or the motion of the polished rod. Its rod string has 50 sections at most. It has the form of the part <code>rod_pump</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>no</td>
+<td>The numerical choices of the rod-pump simulation. Its cycles are 100 at most. It has the form of the part <code>options</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>intake_pressure</code></td>
+<td>yes</td>
+<td>The pressure at the intake of the pump: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g).</td>
+</tr>
+<tr>
+<td><code>damping_viscosity</code></td>
+<td>yes</td>
+<td>The viscosity of the fluid around the rods, for the damping of the rod string by the fluid.</td>
+</tr>
+<tr>
+<td><code>discharge_pressure</code></td>
+<td>no</td>
+<td>The pressure above the pump, in the tubing: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, that of a pressure traverse down the tubing from the wellhead pressure.</td>
+</tr>
+<tr>
+<td><code>card_points</code></td>
+<td>no</td>
+<td>How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100. Without it, the answer has no cards.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, liquid_rate, viscosity, force and pumping_speed.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+<tr>
+<td><code>pump_tagging</code></td>
+<td>The plunger reaches the standing valve: the pump lacks valve spacing.</td>
+</tr>
+<tr>
+<td><code>not_pumping</code></td>
+<td>No fluid goes through the valves of the pump.</td>
+</tr>
+<tr>
+<td><code>out_of_correlation_domain</code></td>
+<td>The correlation or the fluid model cannot be evaluated at conditions that the calculation reaches.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rod_pump_design_checks"><code>rod_pump_design_checks</code><a class="headerlink" href="#rod_pump_design_checks" title="Permanent link">&para;</a></h2>
+<p><strong>Rods, gearbox torque and unit ratings of a rod-pump design.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>The checks of a sucker-rod pumping design for one simulated cycle: whether the rods, the gear reducer and the structure of the pumping unit carry it. It needs fluid, well, rod_pump, intake_pressure and damping_viscosity, which are those of the tool rod_pump_simulate: the pump is simulated in the same way at intake_pressure. For the checks at the operating point of a well, give the intake_pressure that rod_pump_operating_point returned. rod_string has the stresses of each section of the rod string on the modified Goodman diagram, from the top section down: loading_percent is the maximum stress as a percent of the allowable one, and in_compression says whether the section tends to buckle. tensile_strength is the minimum tensile strength of the rods, and service_factor lowers the allowable stress in a corrosive well. torque has the net torque of the gear reducer over the cycle, where rod_pump.motion is a pumping unit: with counterbalance, or without it with the crank counterweights whose moment makes the peaks of the upstroke and of the downstroke equal, which max_moment gives. An air-balanced unit has its torque with counterbalance alone. pumping_unit, with unit_rating, has the torque, the peak polished-rod load, the stroke and the pumping speed as percents of the ratings of the unit. unit_rating is the API Spec 11E designation of the unit as text, as C-228D-213-86 (a gear reducer of 228,000 in.lbf, a structure of 21,300 lbf and a stroke of 86 in), or the three ratings. A loading of 100 or less passes, and a stroke up to 105, since the stroke of a designation is nominal; each ok says whether its checks pass. In the answer, status is that of the simulation: ok for a normal cycle. With pump_tagging or not_pumping the checks are of the cycle that was simulated, which is not a normal one. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. torque_points asks for the torque over the cycle.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fluid</code></td>
+<td>yes</td>
+<td>The produced fluid. It has the form of the part <code>fluid</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>well</code></td>
+<td>yes</td>
+<td>The pipe of the well, the temperatures at its two ends and the wellhead pressure. Its pipe has 50 sections at most. It has the form of the part <code>well</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>rod_pump</code></td>
+<td>yes</td>
+<td>The rod string, the tubing, the pump and the pumping unit or the motion of the polished rod. Its rod string has 50 sections at most. It has the form of the part <code>rod_pump</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>no</td>
+<td>The numerical choices of the rod-pump simulation. Its cycles are 100 at most. It has the form of the part <code>options</code> of a <a href="../../case/">case</a>.</td>
+</tr>
+<tr>
+<td><code>intake_pressure</code></td>
+<td>yes</td>
+<td>The pressure at the intake of the pump: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g).</td>
+</tr>
+<tr>
+<td><code>damping_viscosity</code></td>
+<td>yes</td>
+<td>The viscosity of the fluid around the rods, for the damping of the rod string by the fluid.</td>
+</tr>
+<tr>
+<td><code>discharge_pressure</code></td>
+<td>no</td>
+<td>The pressure above the pump, in the tubing: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, that of a pressure traverse down the tubing from the wellhead pressure.</td>
+</tr>
+<tr>
+<td><code>unit_rating</code></td>
+<td>no</td>
+<td>The ratings of the pumping unit: its API Spec 11E designation as text, as C-228D-213-86, of 40 characters at most, or an object with torque_rating, structure_capacity and max_stroke. Without it, the unit is not checked against ratings.</td>
+</tr>
+<tr>
+<td><code>counterbalance</code></td>
+<td>no</td>
+<td>The counterbalance of the unit: crank counterweights by their maximum moment (type CrankCounterbalance), or the air cylinder of an air-balanced unit (type AirCounterbalance). Without it, the crank counterweights whose moment makes the two peaks of the net torque equal.</td>
+</tr>
+<tr>
+<td><code>counterbalance_phase</code></td>
+<td>no</td>
+<td>The phase angle of those crank counterweights: 0 for a conventional unit, positive for a Class III unit. Without it, 0. Not with counterbalance, which has its own.</td>
+</tr>
+<tr>
+<td><code>structural_unbalance</code></td>
+<td>no</td>
+<td>The structural unbalance of the unit, positive downward, with the sign that its maker gives. Without it, 0. Not for an air-balanced unit.</td>
+</tr>
+<tr>
+<td><code>tensile_strength</code></td>
+<td>no</td>
+<td>The minimum tensile strength of the rods, one value for the string. API grades: K 90,000 psi, C 90,000 psi, D 115,000 psi. Without it, that of Grade D.</td>
+</tr>
+<tr>
+<td><code>service_factor</code></td>
+<td>no</td>
+<td>The service factor of the rods, which lowers the allowable stress in a corrosive well. Generally accepted values: Grade C, 1 noncorrosive, 0.65 salt water, 0.5 hydrogen sulfide; Grade D, 1 noncorrosive, 0.9 salt water, 0.7 hydrogen sulfide. Without it, 1.</td>
+</tr>
+<tr>
+<td><code>goodman_method</code></td>
+<td>no</td>
+<td>The line of the allowable stress on the modified Goodman diagram: the tool methods lists them (kind allowable_rod_stress). Without it, api.</td>
+</tr>
+<tr>
+<td><code>derating</code></td>
+<td>no</td>
+<td>A factor on the allowable stress, above 0 and up to 1, as for slimhole couplings: one value for the string. Without it, 1.</td>
+</tr>
+<tr>
+<td><code>torque_points</code></td>
+<td>no</td>
+<td>How many points of the cycle the answer has as the torque over the cycle, from 2 to 100. Without it, the answer has no torque over the cycle.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, viscosity, force, torque, stress, pumping_speed and angle.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+<tr>
+<td><code>pump_tagging</code></td>
+<td>The plunger reaches the standing valve: the pump lacks valve spacing.</td>
+</tr>
+<tr>
+<td><code>not_pumping</code></td>
+<td>No fluid goes through the valves of the pump.</td>
+</tr>
+<tr>
+<td><code>out_of_correlation_domain</code></td>
+<td>The correlation or the fluid model cannot be evaluated at conditions that the calculation reaches.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rod_pump_diagnose"><code>rod_pump_diagnose</code><a class="headerlink" href="#rod_pump_diagnose" title="Permanent link">&para;</a></h2>
+<p><strong>Pump card from a measured surface card.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>The pump card that a measured surface card (a dynamometer card) gives: the load on the bottom rod against the position of the plunger, by the wave equation of the rod string solved from the surface down. Use it for a card that was measured on a well; the tool rod_pump_simulate computes the cards of a pump that is described. It needs rods, card and discharge_pressure. rods is the rod string from the surface down, as rod_pump.rods in the other tools. card has position and load, those of the polished rod at points equally spaced in time over one whole cycle, the point after the last being the first, and strokes_per_minute. A column is a list of values each with its unit, or one object with the values and their unit, as {"value": [0, 0.1], "unit": "m"}. A card has from 8 to 2,000 points. discharge_pressure is the pressure in the tubing at the pump, as rod_pump_simulate gives it. In the answer, pump_stroke is the travel of the plunger; peak_pump_load and minimum_pump_load are the largest and the smallest load on the bottom rod, whose difference is the fluid load on the plunger; and polished_rod_power and pump_power are the mean powers of the two cards. A card that is not one whole cycle gives a warning. card_points asks for the pump card.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rods</code></td>
+<td>yes</td>
+<td>The rod string of the well, from the surface down to the pump. It has 50 sections at most.</td>
+</tr>
+<tr>
+<td><code>card</code></td>
+<td>yes</td>
+<td>The measured surface card: the position and the load of the polished rod at points equally spaced in time over one cycle, and the pumping speed. It has 2,000 points at most.</td>
+</tr>
+<tr>
+<td><code>discharge_pressure</code></td>
+<td>yes</td>
+<td>The pressure in the tubing at the pump: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g).</td>
+</tr>
+<tr>
+<td><code>wellhead_pressure</code></td>
+<td>no</td>
+<td>The tubing-head pressure: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, one standard atmosphere.</td>
+</tr>
+<tr>
+<td><code>damping_factor</code></td>
+<td>no</td>
+<td>Gibbs' dimensionless damping factor of the rod string. Without it, 0.05. Not with damping_coefficient.</td>
+</tr>
+<tr>
+<td><code>damping_coefficient</code></td>
+<td>no</td>
+<td>The damping coefficient of the rod string, in place of damping_factor.</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>no</td>
+<td>How the wave equation is solved: by finite differences, or by a Fourier series. Without it, finite_difference.</td>
+</tr>
+<tr>
+<td><code>card_points</code></td>
+<td>no</td>
+<td>How many points of the cycle the answer has as the pump card, from 2 to 100. Without it, the answer has no card.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, force, damping_coefficient and power.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pumping_unit_kinematics"><code>pumping_unit_kinematics</code><a class="headerlink" href="#pumping_unit_kinematics" title="Permanent link">&para;</a></h2>
+<p><strong>Stroke, position, velocity and torque factor of a pumping unit.</strong> What a model reads of the tool:</p>
+<blockquote>
+<p>The motion that a beam pumping unit gives the polished rod, from its geometry and its API Spec 11E dimensions (a, c, p, r, k and i) at a constant crank speed: the length of the stroke, the time of one cycle, the turn of the crank during the upstroke, and the API crank angles at the bottom and at the top of the stroke. It needs pumping_unit, whose geometry is class_i for a conventional unit, class_iii for a front-mounted unit with crank counterweights, or air_balanced. cycle_points asks for one turn of the crank: the position of the polished rod above the bottom of its stroke, its velocity and the torque factor, which is the torque on the crankshaft for each unit of polished-rod load, at crank angles equally spaced from the bottom of the stroke and back to it, with the same angles in the convention of API Spec 11E. Use it for the stroke that the dimensions of a unit give, and to compare a unit with the table of its maker.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pumping_unit</code></td>
+<td>yes</td>
+<td>The pumping unit: its geometry, its API Spec 11E dimensions and its pumping speed.</td>
+</tr>
+<tr>
+<td><code>cycle_points</code></td>
+<td>no</td>
+<td>How many crank angles the answer has as one turn of the crank, from 2 to 100. Without it, the answer has no cycle.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td>no</td>
+<td>The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: length, time, angle and velocity.</td>
+</tr>
+</tbody>
+</table>
+<p>The statuses that its answer may have:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td>The calculation succeeded.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="methods"><code>methods</code><a class="headerlink" href="#methods" title="Permanent link">&para;</a></h2>
 <p><strong>The methods of rodlift and their sources.</strong> What a model reads of the tool:</p>
 <blockquote>
@@ -3636,7 +4209,7 @@ words of a title and of a description are for a model, and may change in any rel
 </tbody>
 </table>
 <h2 id="the-size-of-a-call">The size of a call<a class="headerlink" href="#the-size-of-a-call" title="Permanent link">&para;</a></h2>
-<p>The arguments of one call hold 10,000 values at most: every number, text, list and object counts for one. The pipe of a well has 50 sections at most, and a profile or a curve 100 points. A call with more is refused.</p>
+<p>The arguments of one call hold 10,000 values at most: every number, text, list and object counts for one. The pipe of a well has 50 sections at most, and so does the rod string of a pump. A measured card has 2,000 points at most. A simulation of a rod pump runs 100 cycles at most, and the rod string of a simulation or of a diagnosis is one that a stress wave travels within a cycle of the pump. A profile, a curve, a card or a cycle of an answer has 100 points at most. A call beyond one of these is refused.</p>
 <h2 id="the-python-module">The Python module<a class="headerlink" href="#the-python-module" title="Permanent link">&para;</a></h2>
 <p>The command is <code>rodlift.mcp.main</code>, and <code>rodlift.mcp.server</code> builds the same server for a
 program that runs it in another way.</p>

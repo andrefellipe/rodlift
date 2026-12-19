@@ -633,6 +633,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-com-bombeio-mecanico-em-uma-chamada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço com bombeio mecânico em uma chamada
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#uma-resposta-sem-resultado-e-um-erro" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3105,6 +3116,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-com-bombeio-mecanico-em-uma-chamada" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço com bombeio mecânico em uma chamada
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#uma-resposta-sem-resultado-e-um-erro" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3252,6 +3274,26 @@ Ctrl-C o interrompe.</p>
 <tr>
 <td><code>operating_point</code></td>
 <td>A vazão e a pressão de fluxo no fundo de um poço surgente, onde o influxo do reservatório encontra a pressão requerida pela coluna de produção; as duas curvas quando pedidas</td>
+</tr>
+<tr>
+<td><code>rod_pump_operating_point</code></td>
+<td>A vazão que um bombeio mecânico produz de um poço e a sua pressão de sucção, onde a vazão entregue pela bomba encontra o influxo do reservatório, com as cargas e os cursos do ciclo nesse ponto; a carta de superfície e a carta de fundo quando pedidas</td>
+</tr>
+<tr>
+<td><code>rod_pump_simulate</code></td>
+<td>Um ciclo de um bombeio mecânico com uma pressão de sucção conhecida: as cargas na haste polida, o curso do pistão e a vazão que a bomba entrega; as duas cartas quando pedidas</td>
+</tr>
+<tr>
+<td><code>rod_pump_design_checks</code></td>
+<td>Se as hastes, o redutor e a estrutura da unidade de bombeio suportam um ciclo simulado: as tensões das hastes no diagrama de Goodman modificado, o torque no redutor, e a unidade diante das capacidades nominais da sua designação API; o torque ao longo do ciclo quando pedido</td>
+</tr>
+<tr>
+<td><code>rod_pump_diagnose</code></td>
+<td>A carta de fundo que uma carta de superfície medida dá, com o curso do pistão e as cargas na base da coluna de hastes</td>
+</tr>
+<tr>
+<td><code>pumping_unit_kinematics</code></td>
+<td>O curso que as dimensões de uma unidade de bombeio dão; a posição, a velocidade e o fator de torque ao longo de uma volta da manivela quando pedidos</td>
 </tr>
 <tr>
 <td><code>methods</code></td>
@@ -3594,6 +3636,328 @@ por um perfil de pressão.</p>
   <code>last_pressure</code> e <code>last_distance</code> dizem onde ele parou. Para o poço de <em>Primeiros
   passos</em> anos depois, <code>operating_point</code> tem o status <code>no_flow</code> e uma vazão de 0.</li>
 </ul>
+<h2 id="um-poco-com-bombeio-mecanico-em-uma-chamada">Um poço com bombeio mecânico em uma chamada<a class="headerlink" href="#um-poco-com-bombeio-mecanico-em-uma-chamada" title="Permanent link">&para;</a></h2>
+<p>Anos depois, o poço de <em>Primeiros passos</em> não produz mais por surgência, e recebe um
+bombeio mecânico. A bomba é mais uma parte do caso, <code>rod_pump</code>: a coluna de hastes da
+superfície para baixo, a coluna de produção, a bomba, e o movimento da haste polida, que
+aqui é uma unidade de bombeio pelas suas dimensões. Quando lhe perguntam o que a bomba
+produz, um modelo chama <code>rod_pump_operating_point</code> com as quatro partes, a viscosidade
+que amortece as hastes, e a folga e o comprimento do pistão:</p>
+<div class="highlight"><span class="filename">pump-call.json</span><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"rod_pump_operating_point"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"fluid"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"api"</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"gas_sg"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"gor"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/m3"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"water_cut"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"%"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"well"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"pipe"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Pipe.vertical_well"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"depth"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">1500</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.441</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"bottomhole_temperature"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">70</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"degC"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"surface_temperature"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"degC"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"wellhead_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"inflow"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR.from_test"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"reservoir_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"rate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"bubble_point"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">12.23</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"water_cut"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"%"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"rod_pump"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"rods"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"sections"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"length"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">            </span><span class="p">},</span>
+<span class="w">            </span><span class="nt">"diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.875</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">"length"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">900</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">            </span><span class="p">},</span>
+<span class="w">            </span><span class="nt">"diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.75</span><span class="p">,</span>
+<span class="w">              </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">],</span>
+<span class="w">        </span><span class="nt">"polished_rod_diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.25</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"tubing"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"inner_diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.441</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"outer_diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.875</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"anchored"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"pump"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"plunger_diameter"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.75</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"dead_space"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"motion"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"PumpingUnit"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"geometry"</span><span class="p">:</span><span class="w"> </span><span class="s2">"class_i"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"a"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">111</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"c"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">96.05</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"p"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">114</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"r"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">37</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"k"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">151.34</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"i"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">96</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">        </span><span class="p">},</span>
+<span class="w">        </span><span class="nt">"strokes_per_minute"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span>
+<span class="w">          </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1/min"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"damping_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mPa.s"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"plunger_clearance"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.004</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"plunger_length"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mi">48</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"in"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"units"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"pressure"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"liquid_rate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"force"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kN"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">pump-answer.json</span><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"format_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pump"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"damping_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.005</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Pa.s"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"plunger_clearance"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0001016</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"plunger_length"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.2191999999999998</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"methods"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"pressure_gradient"</span><span class="p">:</span><span class="w"> </span><span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"plunger_slippage"</span><span class="p">:</span><span class="w"> </span><span class="s2">"patterson_2007"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"solution_gor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"standing"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"oil_fvf"</span><span class="p">:</span><span class="w"> </span><span class="s2">"standing"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"oil_compressibility"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vazquez_beggs"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dead_oil_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"beggs_robinson"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"live_oil_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"beggs_robinson"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"undersaturated_oil_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vazquez_beggs"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"relationship"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"rate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">21.408494551309374</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"intake_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">4.637563623046875</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"bottomhole_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">4.637563623046875</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"slippage"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.26103915567003616</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"last_intake_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">4.637563623046875</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"pump"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"peak_polished_rod_load"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">53.836069833927965</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kN"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"minimum_polished_rod_load"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">28.681690874286925</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kN"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"stroke_length"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.243993677346874</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"strokes_per_minute"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">8.0</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1/min"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"pump_stroke"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.1175098160345827</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"effective_pump_stroke"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.9921496006475377</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"pump_displacement"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">37.853960386685316</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"liquid_rate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">21.578726740773753</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"discharge_pressure"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">11.773815365771227</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"min_valve_spacing"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.4131642467179832</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"respaced_pump_stroke"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.1175098160345827</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"respaced_effective_pump_stroke"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.9921496006475377</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"respaced_liquid_rate"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">21.578726740773753</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"points_per_cycle"</span><span class="p">:</span><span class="w"> </span><span class="mi">1500</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>O poço volta a 21,4 m³/d com 4,6 MPa na sucção da bomba, entre uma carga máxima de 54 kN
+na haste polida e uma mínima de 29 kN, como em <em>Primeiros passos</em>. <code>pump</code> é a simulação
+nessa pressão de sucção, com um <code>status</code> próprio.</p>
+<ul>
+<li><strong>Três ferramentas simulam a bomba.</strong> <code>rod_pump_operating_point</code> busca a pressão de
+  sucção em que a bomba entrega o que o reservatório fornece. <code>rod_pump_simulate</code> roda um
+  ciclo com uma pressão de sucção conhecida, como a de um nível de fluido, e não recebe
+  <code>inflow</code>. <code>rod_pump_design_checks</code> simula do mesmo modo, e diz se as hastes, o redutor
+  e a estrutura da unidade suportam esse ciclo: para as verificações no ponto de
+  operação, ela recebe a <code>intake_pressure</code> da resposta acima.</li>
+<li><strong>De <code>well</code>, a pressão na cabeça do poço e as duas temperaturas.</strong> A bomba fica na
+  profundidade da coluna de hastes, em uma coluna de produção vertical, e
+  <code>bottomhole_temperature</code> é tomada na bomba. O tubo do poço não é lido. <code>options</code> tem as
+  escolhas numéricas da simulação, como em um caso.</li>
+<li><strong>Um status é um resultado.</strong> Com <code>pumped_off</code>, <code>flowing</code>, <code>pump_tagging</code> e
+  <code>not_pumping</code>, a resposta tem o ponto que a biblioteca devolve com cada um, que a
+  descrição da ferramenta explica. Com <code>not_converged</code>, a vazão e as pressões do ponto
+  são <code>null</code>.</li>
+<li><strong>As cartas e o torque vêm quando pedidos.</strong> <code>card_points</code> pede a carta de superfície
+  e a carta de fundo, e <code>torque_points</code> o torque ao longo do ciclo: 100 pontos no
+  máximo, distribuídos por igual entre os do ciclo. As cargas e os cursos de uma resposta
+  são do ciclo inteiro, que aqui tem 1.500 pontos.</li>
+<li><strong>A unidade pela sua designação.</strong> <code>rod_pump_design_checks</code> recebe <code>unit_rating</code> como
+  a designação API da unidade, como <code>"C-228D-213-86"</code>, ou como as suas três capacidades
+  nominais, cada uma com a sua unidade de medida. <code>service_factor</code> e <code>derating</code> são
+  números sem unidade.</li>
+<li><strong>Uma carta medida é o único argumento grande.</strong> <code>rod_pump_diagnose</code> recebe uma coluna
+  de hastes e uma carta de superfície de 8 a 2.000 pontos, e dá a carta de fundo. O
+  melhor é dar a posição e a carga da carta cada uma como um objeto com os seus valores e
+  a unidade deles, como <code>{"value": [0.0, 0.31, …], "unit": "m"}</code>: com uma unidade em
+  cada ponto, uma carta de 1.700 pontos guarda mais do que os 10.000 valores de uma
+  chamada. As cartas de uma simulação voltam com 100 pontos no máximo, e por isso esta
+  ferramenta é para uma carta que foi medida.</li>
+<li><strong>Uma unidade de bombeio sozinha.</strong> <code>pumping_unit_kinematics</code> recebe a geometria, as
+  seis dimensões e a velocidade de uma unidade. Ela dá o curso e, quando pedidos, a
+  posição da haste polida, a sua velocidade e o fator de torque ao longo de uma volta da
+  manivela.</li>
+</ul>
 <h2 id="uma-resposta-sem-resultado-e-um-erro">Uma resposta sem resultado, e um erro<a class="headerlink" href="#uma-resposta-sem-resultado-e-um-erro" title="Permanent link">&para;</a></h2>
 <p>Um cálculo que rodou e não tem resultado diz isso em <code>status</code>. A 250 K a correlação
 padrão para a viscosidade do óleo morto não tem valor, e por isso o fluido não tem
@@ -3698,7 +4062,10 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.</p>
   resposta. Ela não lê nenhum arquivo, não escreve nenhum, não busca nada em uma rede e
   não guarda nada entre duas chamadas: os mesmos argumentos dão a mesma resposta. Toda
   ferramenta diz isso ao assistente, nas anotações do protocolo (somente leitura, mundo
-  fechado).</li>
+  fechado). Sabe-se de uma resposta que varia, em um último dígito: com o NumPy 1.26, uma
+  segunda chamada de <code>rod_pump_diagnose</code> com o método <code>fourier</code> pode diferir no último
+  dígito de um número, porque esse NumPy arredonda um produto de números complexos
+  conforme o lugar dele na memória.</li>
 <li><strong>Nenhuma aritmética de unidades para o modelo.</strong> Uma grandeza vem com a sua unidade,
   e a resposta tem a unidade de todo valor.</li>
 <li><strong>O método e a versão em toda resposta.</strong> <code>methods</code> dá o nome do método publicado por
@@ -3706,13 +4073,21 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.</p>
   que calculou.</li>
 <li><strong>Os avisos fazem parte da resposta.</strong> O que a biblioteca diz sobre um resultado, como
   uma pressão fora dos dados de uma correlação, está na lista <code>warnings</code>.</li>
-<li><strong>Pequeno.</strong> Uma resposta tem o que um engenheiro citaria de um resultado, e um perfil
-  ou uma curva só quando pedidos, com 100 pontos no máximo. Um aviso que um perfil de
-  pressão repete em cada um dos seus passos, ou uma busca em cada uma das suas vazões,
-  vem uma vez. Um teste mantém o texto das respostas abaixo de 25.000 bytes, onde um
-  cliente corta o resultado de uma ferramenta em 25.000 tokens.</li>
+<li><strong>Pequeno.</strong> Uma resposta tem o que um engenheiro citaria de um resultado, e um
+  perfil, uma curva, uma carta ou o torque de um ciclo só quando pedidos, com 100 pontos
+  no máximo. Um aviso que um perfil de pressão repete em cada um dos seus passos, ou uma
+  busca em cada uma das suas vazões, vem uma vez. Um teste mantém o texto das respostas
+  abaixo de 25.000 bytes, onde um cliente corta o resultado de uma ferramenta em
+  25.000 tokens.</li>
 <li><strong>Limitado.</strong> Uma chamada é um cálculo de um poço. Os seus argumentos guardam 10.000
-  valores no máximo, e o tubo do seu poço 50 trechos.</li>
+  valores no máximo, o tubo do seu poço 50 trechos, e a coluna de hastes da sua bomba 50
+  seções. Uma carta medida tem 2.000 pontos no máximo. Uma simulação roda 100 ciclos no
+  máximo: as suas opções não pedem mais, e uma velocidade de bombeio a partir de 400
+  ciclos/min, em que uma simulação roda mais por si mesma, é recusada, a menos que as
+  opções deem os ciclos. A coluna de hastes de uma simulação ou de um diagnóstico é uma
+  que uma onda de tensão percorre dentro de um ciclo da bomba, o que a 8 ciclos/min é uma
+  coluna de 38 km no máximo: a malha do cálculo não tem então mais células do que o ciclo
+  tem pontos.</li>
 <li><strong>Estável.</strong> Os nomes das ferramentas, os seus argumentos, as chaves de uma resposta e
   os status fazem parte da API pública, e mudam como ela muda
   (<a href="../scope/#estabilidade-da-api">Estabilidade da API</a>). As palavras de uma descrição
@@ -3721,21 +4096,36 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.</p>
 <h2 id="o-que-o-servidor-nao-faz">O que o servidor não faz<a class="headerlink" href="#o-que-o-servidor-nao-faz" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Nem todo cálculo.</strong> Esta versão tem o fluido em um estado, o perfil de pressão, as
-  temperaturas, o influxo, o ponto de operação de um poço surgente e a lista dos
-  métodos. A simulação de um bombeio mecânico não tem ferramenta: é chamada do Python.</li>
+  temperaturas, o influxo, o ponto de operação de um poço surgente, o bombeio mecânico e
+  a lista dos métodos. Do bombeio mecânico ela tem o ponto de operação, a simulação com
+  uma pressão de sucção, as verificações de um projeto, a carta de fundo de uma carta
+  medida e o movimento de uma unidade de bombeio. A pressão de sucção a partir de um
+  nível de fluido no anular, o gás livre na sucção, o escorregamento no pistão sozinho,
+  o amortecimento que uma carta dá e as cargas que um redutor permite são funções da
+  biblioteca sem ferramenta: são chamadas do Python.</li>
 <li><strong>Nem toda opção.</strong> Uma ferramenta recebe o que uma pergunta costuma dar. As vazões das
   três fases no lugar de uma vazão de líquido, um perfil de temperatura medido, o
   número de segmentos de uma marcha e as suas tolerâncias são argumentos das funções da
-  biblioteca, e de nenhuma ferramenta.</li>
+  biblioteca, e de nenhuma ferramenta. Também o são, para o bombeio mecânico, a inércia
+  da viga no torque no redutor, o outro critério do contrabalanceio ótimo, um grau de
+  hastes para cada seção da coluna, os harmônicos que um diagnóstico guarda de uma
+  carta, e a tolerância da busca de um ponto de operação.</li>
 <li><strong>Nenhum limite para o tempo de uma chamada.</strong> Um perfil de pressão de um poço como o
   desta página leva alguns centésimos de segundo, e um ponto de operação cerca de um
   segundo. Com números longe de qualquer poço, como uma vazão um milhão de vezes grande
-  demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que
-  a biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
+  demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que a
+  biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
   marchas: em um laptop, o perfil mais lento que se encontrou levou uns 40 s, e o ponto
-  de operação mais lento quarenta minutos. O servidor não interrompe um cálculo que
-  começou. Quando o assistente fecha o servidor durante um cálculo, o servidor termina
-  quando o cálculo termina; um sinal o encerra na hora.</li>
+  de operação mais lento quarenta minutos. O ponto de operação do bombeio mecânico desta
+  página são dez simulações do seu ciclo, em menos de um segundo. As opções de uma
+  simulação podem pedir uma malha de 25.000 pontos em um ciclo e 100 ciclos: uma
+  simulação assim levou 13 s, e o ponto de operação desta página dois minutos com elas,
+  ou seis e meio com uma coluna de hastes de 50 seções. Uma busca que termina sem um
+  equilíbrio roda 31 simulações, que é o máximo. A simulação mais pesada que os limites
+  de uma chamada deixam, nessa malha com uma coluna de hastes de 50 seções que uma onda
+  de tensão percorre em um ciclo, levou dois minutos. O servidor não interrompe um
+  cálculo que começou. Quando o assistente fecha o servidor durante um cálculo, o
+  servidor termina quando o cálculo termina; um sinal o encerra na hora.</li>
 <li><strong>Ele não escolhe os números.</strong> O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.</li>

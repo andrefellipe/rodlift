@@ -4414,40 +4414,90 @@ Protocol que dá cálculos a um assistente de IA como ferramentas.
 <a href="../api/mcp/">referência das ferramentas</a> as lista. O que o servidor faz, e o que ele
 deixa de fora:</p>
 <ul>
-<li><strong>O fluido e o escoamento, e ainda não todos os cálculos.</strong> As propriedades de um
-  fluido em um estado, o perfil de pressão, as temperaturas ao longo de um tubo, o
-  influxo, o ponto de operação de um poço surgente, e os métodos que são escolhidos por
-  um nome com as suas fontes. A simulação de um bombeio mecânico não tem ferramenta: ela
-  é chamada em Python.</li>
+<li><strong>O fluido, o escoamento e o bombeio mecânico, e não todos os cálculos.</strong> As
+  propriedades de um fluido em um estado, o perfil de pressão, as temperaturas ao longo
+  de um tubo, o influxo, o ponto de operação de um poço surgente, e os métodos que são
+  escolhidos por um nome com as suas fontes. Do bombeio mecânico: o seu ponto de
+  operação, a simulação com uma pressão de sucção conhecida, as verificações das hastes
+  e da unidade, a carta de fundo de uma carta medida, e o movimento de uma unidade de
+  bombeio. A pressão de sucção a partir de um nível de fluido (<code>pump_intake_pressure</code>),
+  o gás livre na sucção, o escorregamento no pistão sozinho, o amortecimento que uma
+  carta dá (<code>estimate_damping</code>) e as cargas que um redutor permite (<code>permissible_load</code>)
+  não têm ferramenta: são chamados em Python.</li>
 <li><strong>Um estado, um poço e uma vazão por chamada.</strong> <code>fluid_properties</code> recebe uma pressão
-  e uma temperatura, e <code>pressure_traverse</code> uma vazão de líquido. Uma faixa delas são
-  outras tantas chamadas, ou um array em Python.</li>
+  e uma temperatura, <code>pressure_traverse</code> uma vazão de líquido, e <code>rod_pump_simulate</code> uma
+  pressão de sucção. Uma faixa delas são outras tantas chamadas, ou um array ou um laço
+  em Python.</li>
 <li><strong>Nem toda opção de uma função.</strong> As ferramentas de escoamento recebem o fluido, o
   poço, o influxo, e a escolha dos métodos. As vazões das três fases no lugar de uma
   vazão de líquido, um perfil de temperatura medido, as subidas de uma linha em terreno
   acidentado (<code>flanigan_rise</code>), o padrão de escoamento mecanicista de cada segmento, os
-  segmentos de uma marcha, as suas tolerâncias e o seu limite de iterações, e os pontos
-  e a tolerância da busca de um ponto de operação são argumentos só das funções da
-  biblioteca.</li>
+  segmentos de uma marcha, as suas tolerâncias e o seu limite de iterações, e os pontos e
+  a tolerância da busca de um ponto de operação são argumentos só das funções da
+  biblioteca. Também o são, para o bombeio mecânico, a inércia da viga no torque no
+  redutor (<code>beam_inertia</code>), o critério do contrabalanceio ótimo, que é o dos picos
+  iguais, uma resistência à tração e um fator de redução para cada seção da coluna de
+  hastes, os harmônicos da posição, os termos de Fourier e a reamostragem de um
+  diagnóstico, e a tolerância da busca do ponto de operação de uma bomba. O movimento de
+  uma unidade de bombeio tem a sua posição, a sua velocidade e o seu fator de torque, e
+  não a sua aceleração (<code>PumpingUnit.acceleration</code>). Um método é um dos que <code>methods</code>
+  lista: uma função sua no lugar de uma correlação, e uma correlação que um programa
+  registrou, não são aceitas.</li>
+<li><strong>As verificações de um projeto são de um ciclo simulado.</strong> <code>rod_pump_design_checks</code>
+  simula a bomba com a pressão de sucção que recebe, e verifica esse ciclo. O torque
+  precisa de uma unidade de bombeio como movimento da haste polida, e para uma unidade
+  balanceada a ar do seu contrabalanceio. As hastes de uma carta medida não são
+  verificadas: <code>rod_pump_diagnose</code> dá a carta de fundo, e <code>rod_string_loading</code> de um
+  diagnóstico é chamada em Python.</li>
 <li><strong>Um perfil e uma curva quando pedidos, em 100 pontos no máximo.</strong> O perfil de um
   perfil de pressão tem nós da sua marcha, escolhidos por igual pela sua ordem, e não um
   ponto em cada profundidade que se pede. As duas curvas de um ponto de operação estão
-  nas 40 vazões que a sua busca percorre.</li>
-<li><strong>Um tubo de 50 trechos no máximo.</strong> Um levantamento com mais estações é reunido em
-  menos trechos, ou o cálculo é feito em Python.</li>
+  nas 40 vazões que a sua busca percorre. As cartas de uma simulação, a carta de fundo
+  de um diagnóstico e o torque de um ciclo são pontos do ciclo, escolhidos por igual
+  pela sua ordem: as cargas e os cursos da resposta são os do ciclo inteiro.</li>
+<li><strong>Um tubo de 50 trechos no máximo</strong>, e uma coluna de hastes de outras tantas seções.
+  Um levantamento com mais estações é reunido em menos trechos, ou o cálculo é feito em
+  Python.</li>
+<li><strong>Uma carta medida de 2.000 pontos no máximo</strong>, e de 8 no mínimo. Uma carta com mais é
+  dada com menos pontos, igualmente espaçados no tempo ao longo do ciclo, ou
+  diagnosticada em Python.</li>
+<li><strong>Uma simulação de 100 ciclos no máximo.</strong> As opções de uma simulação não pedem mais.
+  Sem elas uma simulação roda até que o seu ciclo se repita: por 100 ciclos no máximo, ou
+  pelos 15 s do poço que simula no mínimo, que são mais ciclos a partir de 400
+  ciclos/min. Nessa velocidade uma chamada é recusada, a menos que as suas opções deem os
+  ciclos.</li>
+<li><strong>Uma coluna de hastes que uma onda de tensão percorre dentro de um ciclo.</strong> Uma
+  simulação e um diagnóstico dividem a coluna de hastes em células que uma onda de tensão
+  atravessa em um passo de tempo. Elas são tantas quantos os passos que uma onda leva ao
+  longo da coluna: mais com uma coluna mais longa e com uma velocidade de bombeio maior,
+  e a biblioteca não as limita. Um diagnóstico com uma coluna de hastes de 10⁹ km tomou
+  1,5 GB de memória em menos de um segundo, quando foi interrompido. Uma ferramenta
+  recusa uma coluna de hastes que uma onda leva mais tempo para percorrer do que dura o
+  ciclo da bomba, ou da carta: a 8 ciclos/min, uma coluna de mais de 38 km. A malha não
+  tem então mais células do que o ciclo tem pontos. Uma onda percorre a coluna de hastes
+  de <em>Primeiros passos</em> em 0,04 do seu ciclo.</li>
 <li><strong>Um aviso uma vez.</strong> Um perfil de pressão diz a mesma coisa em cada um dos seus
   passos, e a busca de um ponto de operação em cada uma das suas vazões, com os números
   de cada um. Uma resposta tem o primeiro dos avisos que só diferem nos seus números,
-  onde a biblioteca dá todos.</li>
+  onde a biblioteca dá todos. Os avisos do ponto de operação de um bombeio mecânico são
+  os da simulação no ponto que é devolvido: o que as simulações do caminho disseram fica
+  de fora, e também os diagnósticos da busca.</li>
 <li><strong>Nenhum limite para o tempo de uma chamada.</strong> Um ponto de operação são uns sessenta
   perfis de pressão: cerca de um segundo para o poço de <em>Primeiros passos</em>. Com números
   longe de qualquer poço um perfil de pressão pode levar o que permite o limite que a
   biblioteca põe ao seu próprio trabalho, que são dezenas de segundos, e um ponto de
   operação pode ser sessenta deles: o mais lento que se encontrou, com uma pressão na
   cabeça do poço e um diâmetro que nenhum poço tem, levou quarenta minutos em um laptop.
-  O servidor não interrompe um cálculo. Um servidor cujo assistente fecha a sua entrada
-  enquanto uma chamada é calculada termina quando esse cálculo termina; um sinal o
-  encerra na hora.</li>
+  O ponto de operação de um bombeio mecânico são umas dez simulações do seu ciclo, e 31
+  no máximo: menos de um segundo para a bomba de <em>Primeiros passos</em>, e dois minutos com a
+  malha mais fina e o maior número de ciclos que as opções de uma simulação aceitam, ou
+  seis e meio com uma coluna de hastes de 50 seções. A simulação mais pesada que os
+  limites de uma chamada deixam, nessa malha com uma coluna de hastes de 50 seções que
+  uma onda de tensão percorre em um ciclo, levou dois minutos, e uma busca pode ser 31
+  delas. Sem os limites dos ciclos e da coluna de hastes, uma simulação a 100.000
+  ciclos/min levou doze minutos. O servidor não interrompe um cálculo. Um servidor cujo
+  assistente fecha a sua entrada enquanto uma chamada é calculada termina quando esse
+  cálculo termina; um sinal o encerra na hora.</li>
 <li><strong>Uma unidade com toda grandeza de uma chamada.</strong> Um número sozinho é recusado, e
   também um texto como <code>"15 MPa"</code>, onde um arquivo de caso aceita os dois. As unidades
   são a lista fechada de <code>rodlift.units</code>.</li>
