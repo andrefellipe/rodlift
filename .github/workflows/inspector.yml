@@ -1,0 +1,52 @@
+name: Inspector
+
+# The tools of the server for AI assistants (rodlift-mcp) as another client than the SDK
+# of the tests reads them: the Inspector of the Model Context Protocol starts the server,
+# lists its tools and checks their schemas for what clients refuse (--strict).
+# Apart from CI on purpose: the Inspector is a program of Node.js, which npx installs
+# here for the run alone, at the version that this file names. It is not in
+# pyproject.toml or uv.lock, and this workflow is not one of the required checks.
+on:
+  pull_request:
+    paths:
+      - "tests/mcp.json"  # what the server lists: a test holds the two to each other
+      - "src/rodlift/mcp.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/inspector.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  inspector:
+    name: Inspector
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"
+          python-version: "3.12"
+      # A Node.js that this version of the Inspector asks for (its "engines").
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24.22.3"
+          package-manager-cache: false
+      # The package with its extra and nothing else: what `pip install "rodlift[mcp]"`
+      # gives, with the versions of the lock file.
+      - run: uv sync --locked --no-default-groups --extra mcp
+      - run: .venv/bin/rodlift-mcp --version
+      # Exit status 6 where a schema has a problem that the Inspector counts as an error;
+      # its standard error then has the place, the problem and what to do about it.
+      - run: >-
+          npx --yes @modelcontextprotocol/inspector@2.19.0
+          --cli .venv/bin/rodlift-mcp --method tools/list --strict

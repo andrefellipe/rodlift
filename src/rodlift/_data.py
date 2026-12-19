@@ -57,10 +57,12 @@ __all__ = [
     "listed",
     "nearest",
     "read",
+    "read_quantity",
     "refuse",
     "require_class",
     "short",
     "shown",
+    "unit_name",
     "whole",
     "write",
 ]
@@ -70,6 +72,8 @@ TYPE: Final = "type"
 
 _VALUE: Final = "value"
 _UNIT: Final = "unit"
+_NO_UNIT: Final = "1"
+"""The unit of a fraction: a number of that kind says all that there is to say."""
 _UNDECLARED: Final = object()
 """The kind of a field that declares none: a number there is a defect of the class."""
 
@@ -178,6 +182,8 @@ class _Formats:
     methods: Mapping[type, tuple[_Form, ...]]  # the class methods that build each class
     families: tuple[_Family, ...]
     typed: frozenset[type]  # the classes that say their type when they are written
+    units_required: bool = False
+    """Whether a quantity that has a unit is refused without it (see :func:`read`)."""
 
     def forms(self, classes: tuple[type, ...]) -> dict[str, _Form]:
         """The forms that may stand where an object of ``classes`` is expected, by name."""
@@ -631,6 +637,19 @@ def _is_quantity(value: object) -> bool:
     return isinstance(value, Mapping) and (_VALUE in value or _UNIT in value)
 
 
+def unit_name(unit: object, path: str) -> str:
+    """``unit``, which is the name of a unit alone, as the schema lists them, or its refusal.
+
+    Whether it is a unit of the kind is for the units to say.
+    """
+    if not isinstance(unit, str):  # which the units would write whole into their message
+        raise refuse(path, f"must be the name of a unit, as text, got {shown(unit)}")
+    if unit != unit.strip() or len(unit) > _LONGEST_QUANTITY:
+        # Text has room for a space between the number and its unit; a name alone has none.
+        raise refuse(path, f"must be the name of a unit alone, got {shown(unit)}")
+    return unit
+
+
 def _with_unit(value: Mapping[Any, Any], kind: str, path: str, *, several: bool) -> Any:
     """The numbers of ``{"value": ..., "unit": ...}`` in the unit of rodlift."""
     if set(value) != {_VALUE, _UNIT}:
@@ -640,12 +659,7 @@ def _with_unit(value: Mapping[Any, Any], kind: str, path: str, *, several: bool)
         raise refuse(
             path, f"a value with its unit has the keys 'value' and 'unit': this one {detail}"
         )
-    unit = value[_UNIT]
-    if not isinstance(unit, str):  # which the units would write whole into their message
-        raise refuse(_at(path, _UNIT), f"must be the name of a unit, as text, got {shown(unit)}")
-    if unit != unit.strip() or len(unit) > _LONGEST_QUANTITY:
-        # Text has room for a space between the number and its unit; a name alone has none.
-        raise refuse(_at(path, _UNIT), f"must be the name of a unit alone, got {shown(unit)}")
+    unit = unit_name(value[_UNIT], _at(path, _UNIT))
     given = value[_VALUE]
     if several:
         if not isinstance(given, (list, tuple)) or not all(_is_number(item) for item in given):
@@ -676,37 +690,61 @@ def _after_name(message: str, name: str) -> str:
     return message[len(name) + 1 :] if message.startswith(f"{name} ") else message
 
 
-def _number_forms(kind: str) -> str:
+def _needs_unit(formats: _Formats, kind: str | None) -> bool:
+    """Whether a number of ``kind`` is refused without its unit, where the data ask for one."""
+    return formats.units_required and kind is not None and units.UNITS_BY_KIND[kind][0] != _NO_UNIT
+
+
+def _number_forms(formats: _Formats, kind: str) -> str:
     """How a number of ``kind`` may be written, for the message that refuses another form."""
     names = units.UNITS_BY_KIND[kind]
     other = names[1] if len(names) > 1 else names[0]
-    return (
-        f"a number in {names[0]}, or a value with its unit, as '2.5 {other}' or "
-        f"{{'value': 2.5, 'unit': '{other}'}}"
-    )
+    with_unit = f"{{'value': 2.5, 'unit': '{other}'}}"
+    if _needs_unit(formats, kind):
+        return f"a value with its unit, as {with_unit}"
+    if formats.units_required:  # a fraction: its number, or its value in another unit
+        return f"a number, or a value with its unit, as {with_unit}"
+    return f"a number in {names[0]}, or a value with its unit, as '2.5 {other}' or {with_unit}"
 
 
 _FINITE: Final = "data hold finite numbers, neither NaN nor infinity"
 
 
-def _read_number(shape: _Number, value: object, path: str) -> float | int:
+def _read_whole(value: object, path: str) -> int:
+    integer = whole(value)
+    if integer is None:
+        raise refuse(path, f"must be an integer, got {shown(value)}")
+    if integer not in _WHOLE:
+        # Python holds a larger one, and beyond 4300 digits it writes neither the
+        # number nor the object that has it: what was read could not be written.
+        raise refuse(path, f"must be an integer that 64 bits hold, got {shown(value)}")
+    return integer
+
+
+def _lacks_its_unit(formats: _Formats, kind: str | None, value: object) -> bool:
+    """Whether ``value`` is refused where every quantity comes with its unit.
+
+    The data of one call have no page that says the unit of a number alone, and their
+    schema has no text form. A fraction is its own number.
+    """
+    if kind is None or not formats.units_required or _is_quantity(value):
+        return False
+    return _needs_unit(formats, kind) or not _is_number(value)
+
+
+def _read_number(formats: _Formats, shape: _Number, value: object, path: str) -> float | int:
     if shape.whole:
-        integer = whole(value)
-        if integer is None:
-            raise refuse(path, f"must be an integer, got {shown(value)}")
-        if integer not in _WHOLE:
-            # Python holds a larger one, and beyond 4300 digits it writes neither the
-            # number nor the object that has it: what was read could not be written.
-            raise refuse(path, f"must be an integer that 64 bits hold, got {shown(value)}")
-        return integer
+        return _read_whole(value, path)
     kind = shape.kind
+    if kind is not None and _lacks_its_unit(formats, kind, value):
+        raise refuse(path, f"must be {_number_forms(formats, kind)}, got {shown(value)}")
     if _is_number(value):
         number = _as_float(value, path)
     elif kind is None:
         raise refuse(path, f"must be a number, got {shown(value)}")
     elif isinstance(value, str):
         if len(value.strip()) > _LONGEST_QUANTITY:  # which the units would echo whole
-            raise refuse(path, f"must be {_number_forms(kind)}, got {shown(value)}")
+            raise refuse(path, f"must be {_number_forms(formats, kind)}, got {shown(value)}")
         try:
             with np.errstate(over="ignore"):  # a value beyond a float is refused below
                 number = units.parse_quantity(value, kind=kind)
@@ -717,7 +755,7 @@ def _read_number(shape: _Number, value: object, path: str) -> float | int:
         given = typing.cast("Mapping[Any, Any]", value)
         number = float(_with_unit(given, kind, path, several=False))
     else:
-        raise refuse(path, f"must be {_number_forms(kind)}, got {shown(value)}")
+        raise refuse(path, f"must be {_number_forms(formats, kind)}, got {shown(value)}")
     if not math.isfinite(number):
         # Read, it could not be written again: the data of an object hold finite numbers.
         raise refuse(path, f"{_FINITE}, got {shown(value)}")
@@ -735,7 +773,9 @@ def _read_several(formats: _Formats, shape: _Several, value: object, path: str) 
         return numbers
     if not isinstance(value, (list, tuple)):
         what = "a list"
-        if isinstance(item, _Number) and item.kind is not None:
+        if isinstance(item, _Number) and _needs_unit(formats, item.kind):
+            what = "numbers with their unit, as {'value': [...], 'unit': ...}"
+        elif isinstance(item, _Number) and item.kind is not None:
             unit = units.UNITS_BY_KIND[item.kind][0]
             what = f"a list of numbers in {unit}, or {{'value': [...], 'unit': ...}}"
         raise refuse(path, f"must be {what}, got {shown(value)}")
@@ -749,7 +789,7 @@ def _read_value(formats: _Formats, shape: _Shape, value: object, path: str) -> A
     if isinstance(shape, _Maybe):
         return None if value is None else _read_value(formats, shape.inner, value, path)
     if isinstance(shape, _Number):
-        return _read_number(shape, value, path)
+        return _read_number(formats, shape, value, path)
     if isinstance(shape, _Flag):
         if not isinstance(value, bool):
             raise refuse(path, f"must be true or false, got {shown(value)}")
@@ -775,7 +815,7 @@ def _read_value(formats: _Formats, shape: _Shape, value: object, path: str) -> A
     )
     if several:
         return _read_several(formats, shape.several, value, path)
-    return _read_number(shape.one, value, path)
+    return _read_number(formats, shape.one, value, path)
 
 
 def _some(names: list[str]) -> str:
@@ -886,13 +926,23 @@ def read(
     path: str = "",
     *,
     given: Mapping[str, Any] | None = None,
+    units_required: bool = False,
 ) -> Any:
     """The object of one of ``classes`` that the plain data ``data`` describe.
 
     ``path`` is where the data are in a larger description, for the messages. ``given``
     are arguments that the data do not hold and must not: the caller has them.
+
+    With ``units_required``, a quantity that has a unit comes with it. The file of a case
+    takes a number alone as one in the unit of rodlift, which the format says. The data
+    that a program writes for one call, as the arguments of a tool of a server for AI
+    assistants, have no such page beside them: there a number alone is refused, and so
+    is the text form, which the schema of such data does not have
+    (``SchemaBuilder(units_required=True)``). A fraction has no unit, and stays a number.
     """
     formats = _formats()
+    if units_required:
+        formats = dataclasses.replace(formats, units_required=True)
     unknown = [cls.__name__ for cls in classes if cls not in formats.own]
     if unknown:
         msg = f"{listed(unknown)} has no description as data"
@@ -901,6 +951,17 @@ def read(
         return _read_object(formats, classes, data, path, given or {})
     except RecursionError:
         raise refuse(path, "the data are too deep, one object inside the other") from None
+
+
+def read_quantity(value: object, kind: str, path: str) -> float:
+    """The number in SI of one quantity of ``kind`` that is given with its unit, at ``path``.
+
+    For a quantity that is not a field of a class, as the pressure of one state among the
+    arguments of a tool. It is read as :func:`read` reads the quantity of a field with
+    ``units_required``, and its schema is ``SchemaBuilder(units_required=True).quantity``.
+    """
+    formats = dataclasses.replace(_formats(), units_required=True)
+    return float(_read_number(formats, _Number(kind), value, path))
 
 
 # --------------------------------------------------------------------------- #
@@ -1114,10 +1175,15 @@ def _any_of(*options: dict[str, Any]) -> dict[str, Any]:
 
 
 class SchemaBuilder:
-    """The JSON Schema of the forms: a definition for each class, each family and each kind."""
+    """The JSON Schema of the forms: a definition for each class, each family and each kind.
 
-    def __init__(self) -> None:
-        self._formats = _formats()
+    With ``units_required``, the schema is that of the data that :func:`read` takes with
+    the same argument: a quantity that has a unit is the object with its value and its
+    unit, and neither a number alone nor a text.
+    """
+
+    def __init__(self, *, units_required: bool = False) -> None:
+        self._formats = dataclasses.replace(_formats(), units_required=units_required)
         self.definitions: dict[str, Any] = {}
 
     def _reference(self, name: str, make: Callable[[], dict[str, Any]]) -> dict[str, Any]:
@@ -1131,17 +1197,27 @@ class SchemaBuilder:
 
     def _quantity(self, kind: str) -> dict[str, Any]:
         def make() -> dict[str, Any]:
+            first = units.UNITS_BY_KIND[kind][0]
+            name = kind.replace("_", " ").capitalize()
+            with_unit = self._with_unit(kind, {"type": "number"})
+            if _needs_unit(self._formats, kind):
+                return {"description": f"{name}: a value with its unit.", **with_unit}
+            if self._formats.units_required:  # a fraction, which is its own number
+                return {
+                    "description": f"{name}: a number, or a value with its unit.",
+                    "anyOf": [{"type": "number"}, with_unit],
+                }
             names = "|".join(_SYNTAX.sub(r"\\\g<0>", name) for name in _unit_names(kind))
-            first, space, number = units.UNITS_BY_KIND[kind][0], _SPACE_PATTERN, _NUMBER_PATTERN
+            space, number = _SPACE_PATTERN, _NUMBER_PATTERN
             return {
                 "description": (
-                    f"{kind.replace('_', ' ').capitalize()}: a number in {first}, or a value "
-                    "with its unit, as text or as an object."
+                    f"{name}: a number in {first}, or a value with its unit, as text or as "
+                    "an object."
                 ),
                 "anyOf": [
                     {"type": "number"},
                     {"type": "string", "pattern": f"^{space}{number}{space}(?:{names}){space}$"},
-                    self._with_unit(kind, {"type": "number"}),
+                    with_unit,
                 ],
             }
 
@@ -1232,7 +1308,7 @@ class SchemaBuilder:
                 schema = _any_of(schema, self.value(argument.switch[1]))
             if argument.description:
                 schema = {"description": argument.description, **schema}
-            default = _plain_default(argument.default)
+            default = self._default(argument)
             if default is not dataclasses.MISSING:
                 schema = {**schema, "default": default}
             properties[argument.name] = schema
@@ -1242,6 +1318,31 @@ class SchemaBuilder:
         if required:
             schema["required"] = required
         return {"description": form.description, **schema} if form.description else schema
+
+    def _default(self, argument: _Argument) -> object:
+        """The default of an argument as the schema takes the value: with its unit, if so."""
+        default = _plain_default(argument.default)
+        shape: _Shape = argument.shape
+        if isinstance(shape, _Maybe):
+            shape = shape.inner
+        if isinstance(shape, _OneOrSeveral):
+            shape = shape.one
+        if isinstance(shape, _Several):
+            shape = shape.item
+        if default is None or default is dataclasses.MISSING or not isinstance(shape, _Number):
+            return default
+        kind = shape.kind
+        if kind is None or not _needs_unit(self._formats, kind):
+            return default
+        return {_VALUE: default, _UNIT: units.UNITS_BY_KIND[kind][0]}
+
+    def quantity(self, kind: str) -> dict[str, Any]:
+        """The schema of one quantity of ``kind``, which is not a field of a class."""
+        return self._quantity(kind)
+
+    def unit(self, kind: str) -> dict[str, Any]:
+        """The schema of the name of a unit of ``kind``."""
+        return self._unit(kind)
 
     def own_form(self, cls: type, given: tuple[str, ...] = ()) -> dict[str, Any]:
         """The schema of an object of ``cls`` by its fields, without the fields ``given``."""

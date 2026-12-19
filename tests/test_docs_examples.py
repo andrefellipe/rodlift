@@ -31,6 +31,9 @@ unchecked without a word:
   command on several lines;
 - ``$ echo $?``, which writes the exit status of the command before it.
 
+The examples of a page of ``NEEDS`` import a package that an extra of rodlift installs,
+and are skipped where it is not installed.
+
 A translated page (``page.pt-BR.md``) is not run again: its code must be the code of the
 English page, with only the comments translated and every number in them kept, and so
 must its files. Its sessions at a terminal are those of the English page, to the letter.
@@ -39,6 +42,7 @@ must its files. Its sessions at a terminal are those of the English page, to the
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import json
 import re
@@ -67,6 +71,8 @@ SLOW_PAGES = {
     "docs/rod-pump-simulation.md",
     "docs/well-design.md",
 }
+# Pages whose examples import a package that an extra of rodlift installs.
+NEEDS = {"docs/mcp.md": "mcp"}
 # A source distribution holds the tests without the documentation.
 pytestmark = pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
 
@@ -274,6 +280,8 @@ def _pages() -> list[object]:
             continue
         name = page.relative_to(ROOT).as_posix()
         marks = [pytest.mark.slow] if name in SLOW_PAGES else []
+        if name in NEEDS and importlib.util.find_spec(NEEDS[name]) is None:
+            marks.append(pytest.mark.skip(reason=f"the examples need {NEEDS[name]}"))
         params.append(pytest.param(page, id=name, marks=marks))
     return params
 

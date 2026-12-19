@@ -244,8 +244,9 @@ Each choice has a cost, which is named with it.
 
 ## What rodlift does not do
 
-- **No graphical interface**: a library, and a program for the command line
-  ([rodlift from the command line](cli.md)); no database of wells, no reading of the
+- **No graphical interface**: a library, a program for the command line
+  ([rodlift from the command line](cli.md)) and a server for AI assistants
+  ([rodlift from an AI assistant](mcp.md)); no database of wells, no reading of the
   files of dynamometers or of other programs.
 - **Black-oil fluids only**: no equation of state and no compositional model.
 - **Steady state**: no transient flow in the tubing or in the reservoir.

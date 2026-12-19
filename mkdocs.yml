@@ -31,6 +31,7 @@ hooks:
   - mkdocs_hooks.py
   - mkdocs_figures.py  # draws the figures of the guides from their examples
   - mkdocs_commands.py  # writes the reference of the command-line program from its parser
+  - mkdocs_tools.py  # writes the reference of the tools for AI assistants from the server
 
 plugins:
   - i18n:
@@ -56,6 +57,7 @@ plugins:
             Units: Unidades
             A well as data: Um poço como dados
             rodlift from the command line: O rodlift pela linha de comando
+            rodlift from an AI assistant: O rodlift por um assistente de IA
             Scope and limitations: Escopo e limitações
             Theory: Teoria
             Fluid properties: Propriedades dos fluidos
@@ -131,6 +133,7 @@ nav:
   - Units: units.md
   - A well as data: case.md
   - rodlift from the command line: cli.md
+  - rodlift from an AI assistant: mcp.md
   - Scope and limitations: scope.md
   - Theory:
       - Fluid properties: theory/fluid-properties.md
@@ -200,6 +203,7 @@ nav:
       - Type aliases: api/typing.md
       - Warnings and errors: api/exceptions.md
       - Command-line program: api/cli.md
+      - Server for AI assistants: api/mcp.md
   - Validation: validation.md
   - Verification status: verification.md
   - Design decisions: design.md

@@ -39,8 +39,14 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+# The server for AI assistants (rodlift.mcp, the command rodlift-mcp) speaks the Model
+# Context Protocol through its official SDK. The library itself needs NumPy alone.
+mcp = ["mcp>=2.3,<3"]
+
 [project.scripts]
 rodlift = "rodlift._cli:main"
+rodlift-mcp = "rodlift.mcp:main"
 
 [project.urls]
 Homepage = "https://github.com/andrefellipe/rodlift"
@@ -51,7 +57,10 @@ Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 # coverage comes with pytest-cov, and is named because tests/mutation.py reads its data.
-test = ["pytest>=8.3", "pytest-cov>=6.0", "coverage>=7.5", "hypothesis>=6.120"]
+# mcp is the requirement of the extra of the same name, written again here: the tests of
+# the server run wherever the tests run, and the type check reads the server with its SDK
+# (tests/test_release_metadata.py holds the two lines to each other).
+test = ["pytest>=8.3", "pytest-cov>=6.0", "coverage>=7.5", "hypothesis>=6.120", "mcp>=2.3,<3"]
 lint = ["ruff>=0.8", "mypy>=1.13"]
 docs = [
     "mkdocs-material>=9.5",
