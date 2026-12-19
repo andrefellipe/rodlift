@@ -39,6 +39,11 @@ the command. Many of them take it as JSON, in the form that Claude Desktop reads
 }
 ```
 
+This file was tried on 18 December 2026 with Claude Desktop 19.28495.1, on macOS, with
+`rodlift-mcp` installed by `uv tool install`, which puts the command in `~/.local/bin`:
+the application found it there, and a question in a chat was answered by the tool
+`fluid_properties`.
+
 Others take it on a command line, as Claude Code does:
 
 ```bash
@@ -74,6 +79,13 @@ version, and its manifest has the server of the type `uv`, which the format adde
 its version 0.4 and calls experimental: the application installs what the bundle names
 with [uv](https://docs.astral.sh/uv/), and needs no Python of yours. GitHub shows the
 SHA-256 of each file of a release beside it.
+
+The bundle was tried on 18 December 2026 with Claude Desktop 19.28495.1, on macOS: the
+application found the uv installed on the machine, made an environment with a Python of
+its own, and listed the tools of the server, one of which answered a question in a
+chat. Install the bundle or write the configuration file, not both: with the bundle
+installed, even turned off, that version of the application took the server `rodlift`
+of the configuration file for the bundle, and could not start it.
 
 ## The tools
 

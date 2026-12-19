@@ -40,6 +40,11 @@ assistente. Muitos o recebem como JSON, na forma que o Claude Desktop lê do seu
 }
 ```
 
+Este arquivo foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+macOS, com o `rodlift-mcp` instalado pelo `uv tool install`, que põe o comando em
+`~/.local/bin`: o aplicativo o encontrou ali, e uma pergunta em um chat foi respondida
+pela ferramenta `fluid_properties`.
+
 Outros o recebem em uma linha de comando, como o Claude Code:
 
 ```bash
@@ -73,6 +78,13 @@ sua própria versão, e o seu manifesto tem o servidor do tipo `uv`, que o forma
 acrescentou na sua versão 0.4 e chama de experimental: o aplicativo instala o que o
 bundle nomeia com o [uv](https://docs.astral.sh/uv/), e não precisa de um Python seu. O
 GitHub mostra o SHA-256 de cada arquivo de uma versão publicada ao lado dele.
+
+O bundle foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+macOS: o aplicativo encontrou o uv instalado na máquina, fez um ambiente com um Python
+próprio e listou as ferramentas do servidor, uma das quais respondeu a uma pergunta em
+um chat. Instale o bundle ou escreva o arquivo de configuração, não os dois: com o
+bundle instalado, mesmo desligado, essa versão do aplicativo tomou o servidor `rodlift`
+do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.
 
 ## As ferramentas
 

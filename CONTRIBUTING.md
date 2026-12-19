@@ -709,8 +709,18 @@ it is published. Claude Desktop installs it as it installs the bundle of a relea
 settings then list the tools of the server, and a question that needs one, such as the
 bubble point of a fluid, is answered by it. The same is done with the configuration
 file of Claude Desktop and the command of Claude Code that the guide of the server gives
-(`docs/mcp.md`), and the guide and its translation say the date on which they were
-tried, with the versions of the assistants.
+(`docs/mcp.md`), with the command installed from the two wheels:
+
+```bash
+uv tool install dist/rodlift_mcp-X.Y.Z-py3-none-any.whl \
+  --with dist/rodlift-X.Y.Z-py3-none-any.whl
+```
+
+The bundle is removed first, and not only turned off: Claude Desktop 19.28495.1 took
+the server `rodlift` of its configuration file for the bundle of the same name, and
+could not start it. The guide and its translation then say the date on which each was
+tried, with the versions of the assistants; `uv tool uninstall rodlift-mcp` removes the
+command.
 
 Publishing a GitHub release tagged `vX.Y.Z` on `main` then builds the two
 distributions, checks the tag against those files, tests the built wheels and, after a
