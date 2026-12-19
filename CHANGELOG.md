@@ -90,6 +90,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **The DOI of the well study, in the paper and on the page *Validation*** (#441). The
+  library is not changed. The study was released as 0.1.0 on 18 December 2026 and
+  archived on Zenodo. The paper cites that release by its DOI, and the section
+  *Measured wells* says that the numbers it quotes are those of that release, with its
+  DOI.
 - **The *Verification* page names the damping of the comparison with API RP 11L**
   (#405). The library is not changed. Examples 4.5 and 4.6 of Takacs (2015), which the
   handbook solves by API RP 11L, give no damping, and the tests of the rod pump take a
