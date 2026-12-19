@@ -205,7 +205,9 @@ concordam melhor: para o método de Orkiszewski, o de Aziz et al. e o de Espanol
 & Brown (1969) diferem em 2,8 pontos na mediana em 35 desses poços, onde o `orkiszewski`
 fica a 2,6 pontos do primeiro. O `chierici` não fica tão perto dos erros que Chierici et
 al. trazem, 6,4 % contra 4,4 % com uma diferença mediana de 3,4 pontos: o fluido do
-estudo não é ajustado aos óleos que o artigo mediu.
+estudo não é ajustado aos óleos que o artigo mediu. Esses números são os da versão 0.1.0
+do estudo, arquivada no Zenodo como
+[10.5281/zenodo.25386603](https://doi.org/10.5281/zenodo.25386603).
 
 O que ele encontrou para os métodos para poços, e para os erros que o primeiro artigo
 traz com o nome de Hagedorn & Brown, está em *O método padrão para poços*, em
