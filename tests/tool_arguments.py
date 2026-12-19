@@ -4,7 +4,9 @@ The well of *Getting started*, whose numbers the documentation gives, and a shal
 whose calculations are quick: an operating point is some sixty pressure traverses, and the
 tests that put anything in the place of an argument run it many times.
 :data:`VALID_FLOW` has, for each tool of flow, arguments that its schema takes and that it
-answers.
+answers, and :data:`VALID_ROD_PUMP` those of the tools of the rod pump: the rod-pumped
+well of *Getting started* (:data:`PUMPED`), and a pump at 300 m on a coarse grid, whose
+operating point is quick.
 
 For the property tests, :func:`with_units` writes what an object of the library wrote, in
 SI, with a unit of its kind for every quantity, and :func:`shown_units` draws the argument
@@ -31,14 +33,24 @@ from rodlift.units import UNITS_BY_KIND
 from schema_check import Path, check
 
 __all__ = [
+    "A_CARD",
     "CASE",
+    "DAMPING",
     "FLUID",
+    "FOURIER_REPEATS",
     "INFLOW",
     "LATER",
+    "PUMPED",
+    "PUMPING_UNIT",
     "RATE",
+    "RODS",
+    "ROD_PUMP",
     "SHALLOW",
     "SHALLOW_INFLOW",
+    "SHALLOW_PUMPED",
+    "UNIT_DESIGNATION",
     "VALID_FLOW",
+    "VALID_ROD_PUMP",
     "WELL",
     "at",
     "put",
@@ -75,8 +87,8 @@ CASE: Final = Case(
 )
 
 
-def quantity(value: float, unit: str) -> dict[str, Any]:
-    """A value with the name of its unit, as an argument of a tool has it."""
+def quantity(value: float | list[float], unit: str) -> dict[str, Any]:
+    """A value with the name of its unit, or a column of them, as an argument of a tool has it."""
     return {"value": value, "unit": unit}
 
 
@@ -231,6 +243,217 @@ VALID_FLOW: Final[dict[str, list[dict[str, Any]]]] = {
             "method": "beggs_brill",
             "curves": True,
             "units": {"system": "field", "pressure": "bar"},
+        },
+    ],
+}
+
+
+#: The pumping unit of *Getting started*: a conventional unit by its API dimensions.
+PUMPING_UNIT: Final[dict[str, Any]] = {
+    "geometry": "class_i",
+    "a": quantity(111.0, "in"),
+    "c": quantity(96.05, "in"),
+    "p": quantity(114.0, "in"),
+    "r": quantity(37.0, "in"),
+    "k": quantity(151.34, "in"),
+    "i": quantity(96.0, "in"),
+    "strokes_per_minute": quantity(8.0, "1/min"),
+}
+#: Its API Spec 11E designation (*Getting started*, section 6).
+UNIT_DESIGNATION: Final = "C-228D-213-86"
+#: The rod string of *Getting started*: 7/8 in over 3/4 in, as a model writes it.
+RODS: Final[dict[str, Any]] = {
+    "sections": [
+        {"length": quantity(600.0, "m"), "diameter": quantity(0.875, "in")},
+        {"length": quantity(900.0, "m"), "diameter": quantity(0.75, "in")},
+    ],
+    "polished_rod_diameter": quantity(1.25, "in"),
+}
+#: The rod pump of *Getting started* (section 5).
+ROD_PUMP: Final[dict[str, Any]] = {
+    "rods": RODS,
+    "tubing": {
+        "inner_diameter": quantity(2.441, "in"),
+        "outer_diameter": quantity(2.875, "in"),
+        "anchored": True,
+    },
+    "pump": {"plunger_diameter": quantity(1.75, "in"), "dead_space": quantity(0.5, "m")},
+    "motion": {"type": "PumpingUnit", **PUMPING_UNIT},
+}
+#: The viscosity of the fluid around the rods that *Getting started* takes.
+DAMPING: Final = quantity(0.005, "Pa.s")
+#: The rod-pumped well of *Getting started*: the well years later, with its pump.
+PUMPED: Final[dict[str, Any]] = {**LATER, "rod_pump": ROD_PUMP}
+
+_SHALLOW_PUMP: Final[dict[str, Any]] = {
+    "rods": {
+        "sections": [{"length": quantity(300.0, "m"), "diameter": quantity(0.75, "in")}],
+        "polished_rod_diameter": quantity(1.25, "in"),
+    },
+    "tubing": {"inner_diameter": quantity(62.0, "mm"), "outer_diameter": quantity(73.0, "mm")},
+    "pump": {"plunger_diameter": quantity(1.5, "in"), "dead_space": quantity(0.3, "m")},
+    "motion": {**ROD_PUMP["motion"], "strokes_per_minute": quantity(12.0, "1/min")},
+}
+#: A pump at 300 m on a grid of 200 points: its operating point takes a quarter of a second.
+SHALLOW_PUMPED: Final[dict[str, Any]] = {
+    "fluid": FLUID,
+    "well": {
+        "pipe": {
+            "type": "Pipe.vertical_well",
+            "depth": quantity(300.0, "m"),
+            "diameter": quantity(62.0, "mm"),
+        },
+        "bottomhole_temperature": quantity(40.0, "degC"),
+        "surface_temperature": quantity(25.0, "degC"),
+        "wellhead_pressure": quantity(3.0, "bar"),
+    },
+    "inflow": {
+        "type": "LinearIPR",
+        "reservoir_pressure": quantity(12.0, "bar"),
+        "productivity_index": quantity(0.02, "m3/d/kPa"),
+    },
+    "rod_pump": _SHALLOW_PUMP,
+    "options": {"points_per_cycle": 200},
+}
+_SHALLOW_SIMULATED: Final[dict[str, Any]] = {
+    **{name: part for name, part in SHALLOW_PUMPED.items() if name != "inflow"},
+    "intake_pressure": quantity(10.0, "bar"),
+    "damping_viscosity": quantity(2.0, "cP"),
+}
+
+
+def _a_product_is_one_wherever_it_lies() -> bool:
+    """Whether NumPy rounds the product of two complex arrays the same wherever it lies.
+
+    The product is computed away from its factors, and against each of them in memory.
+    """
+    count = 32
+    step = np.arange(1.0, count + 1.0)
+    first, second = step / 7.0 + 1j * step / 3.0, step / 11.0 - 1j * step / 13.0
+
+    def product(of_first: int, of_second: int, of_product: int) -> bytes:
+        room = np.empty(4 * count, dtype=complex)
+        x, y, out = (room[start : start + count] for start in (of_first, of_second, of_product))
+        x[:], y[:] = first, second
+        return np.multiply(x, y, out=out).tobytes()
+
+    apart = product(0, count + 1, 2 * count + 2)
+    return all(
+        product(*places) == apart
+        for places in (
+            (0, count + 1, 2 * count + 1),  # the product right after the second factor
+            (0, 2 * count + 1, count),  # right after the first
+            (count, 2 * count + 1, 0),  # right before the first
+        )
+    )
+
+
+#: Whether a second run of the Fourier solution of a diagnosis gives the numbers of the first
+#: to the last bit. With NumPy 1.26 it need not: that NumPy rounds the product of two complex
+#: arrays in one way where the product lies in memory against one of its factors, and in
+#: another way elsewhere, and the place of an array is not the same in a second run (measured
+#: on Apple silicon: NumPy 1.26.0 and 1.26.4 give two products; 2.0.0 and the last version of
+#: each minor one up to 2.5 give one). The Fourier solution multiplies complex amplitudes,
+#: and the finite differences have no complex number. Where the product is not one, the
+#: tests compare two runs of the Fourier solution within rounding, and a call that is
+#: compared to the last bit names the other method.
+FOURIER_REPEATS: Final = _a_product_is_one_wherever_it_lies()
+
+#: A measured card of eight points, each column in one of the two forms that it takes.
+A_CARD: Final[dict[str, Any]] = {
+    "position": quantity([0.0, 0.5, 1.0, 1.5, 2.0, 1.5, 1.0, 0.5], "m"),
+    "load": [quantity(load, "kN") for load in (30.0, 45.0, 50.0, 52.0, 50.0, 35.0, 30.0, 29.0)],
+    "strokes_per_minute": quantity(8.0, "1/min"),
+}
+
+#: For each tool of the rod pump, arguments that its schema takes and that it answers.
+VALID_ROD_PUMP: Final[dict[str, list[dict[str, Any]]]] = {
+    "rod_pump_operating_point": [
+        {**SHALLOW_PUMPED, "damping_viscosity": quantity(2.0, "cP")},
+        {
+            **SHALLOW_PUMPED,
+            "options": {"points_per_cycle": 200, "tubing_correlation": "beggs_brill"},
+            "damping_viscosity": quantity(2.0, "cP"),
+            "pressure_below_pump": quantity(5.0, "psi"),
+            "minimum_intake_pressure": quantity(2.0, "bar"),
+            "plunger_clearance": quantity(0.004, "in"),
+            "plunger_length": quantity(48.0, "in"),
+            "slippage_method": "patterson_2000",
+            "slippage_viscosity": quantity(1.0, "cP"),
+            "card_points": 4,
+            "units": {"system": "field", "force": "kN"},
+        },
+    ],
+    "rod_pump_simulate": [
+        _SHALLOW_SIMULATED,
+        {
+            **_SHALLOW_SIMULATED,
+            "rod_pump": {
+                **_SHALLOW_PUMP,
+                "motion": {
+                    "type": "SurfaceMotion.harmonic",
+                    "stroke_length": quantity(60.0, "in"),
+                    "strokes_per_minute": quantity(12.0, "1/min"),
+                },
+            },
+            "discharge_pressure": quantity(400.0, "psig"),
+            "card_points": 5,
+            "units": {"system": "field", "length": "m"},
+        },
+    ],
+    "rod_pump_design_checks": [
+        _SHALLOW_SIMULATED,
+        {
+            **_SHALLOW_SIMULATED,
+            "unit_rating": UNIT_DESIGNATION,
+            "counterbalance_phase": quantity(0.0, "deg"),
+            "structural_unbalance": quantity(-500.0, "lbf"),
+            "tensile_strength": quantity(90_000.0, "psi"),
+            "service_factor": 0.65,
+            "goodman_method": "api",
+            "derating": 0.9,
+            "torque_points": 4,
+            "units": {"system": "field", "torque": "kN.m"},
+        },
+        {
+            **_SHALLOW_SIMULATED,
+            "unit_rating": {
+                "torque_rating": quantity(228_000.0, "in.lbf"),
+                "structure_capacity": quantity(21_300.0, "lbf"),
+                "max_stroke": quantity(86.0, "in"),
+            },
+            "counterbalance": {
+                "type": "CrankCounterbalance",
+                "max_moment": quantity(30.0, "kN.m"),
+            },
+        },
+    ],
+    "rod_pump_diagnose": [
+        {"rods": RODS, "card": A_CARD, "discharge_pressure": quantity(11.77, "MPa")},
+        {
+            "rods": RODS,
+            "card": A_CARD,
+            "discharge_pressure": quantity(1700.0, "psig"),
+            "wellhead_pressure": quantity(70.0, "psig"),
+            "damping_coefficient": quantity(0.3, "1/s"),
+            # A method by its name: the Fourier solution, where two runs of it are one.
+            "method": "fourier" if FOURIER_REPEATS else "finite_difference",
+            "card_points": 4,
+            "units": {"system": "field", "power": "kW"},
+        },
+        {
+            "rods": RODS,
+            "card": A_CARD,
+            "discharge_pressure": quantity(11.77, "MPa"),
+            "damping_factor": 0.1,
+        },
+    ],
+    "pumping_unit_kinematics": [
+        {"pumping_unit": PUMPING_UNIT},
+        {
+            "pumping_unit": {**PUMPING_UNIT, "geometry": "class_iii"},
+            "cycle_points": 5,
+            "units": {"length": "in", "angle": "deg", "velocity": "ft/s"},
         },
     ],
 }

@@ -1079,37 +1079,82 @@ Context Protocol that gives calculations to an AI assistant as tools.
 [reference of the tools](api/mcp.md) lists them. What the server does, and what it leaves
 out:
 
-- **The fluid and the flow, and not yet every calculation.** The properties of a fluid at
-  one state, the pressure traverse, the temperatures along a pipe, the inflow, the
-  operating point of a flowing well, and the methods that are chosen by a name with their
-  sources. The simulation of a rod pump has no tool: it is called from Python.
+- **The fluid, the flow and the rod pump, and not every calculation.** The properties of
+  a fluid at one state, the pressure traverse, the temperatures along a pipe, the inflow,
+  the operating point of a flowing well, and the methods that are chosen by a name with
+  their sources. Of the rod pump: its operating point, the simulation at an intake
+  pressure that is known, the checks of the rods and of the unit, the pump card of a
+  measured card, and the motion of a pumping unit. The pump intake pressure from a fluid
+  level (`pump_intake_pressure`), the free gas at the intake, the slippage past a plunger
+  by itself, the damping that a card gives (`estimate_damping`) and the loads that a
+  gear reducer permits (`permissible_load`) have no tool: they are called from Python.
 - **One state, one well and one rate for a call.** `fluid_properties` takes one pressure
-  and one temperature, and `pressure_traverse` one liquid rate. A range of them is as
-  many calls, or an array in Python.
+  and one temperature, `pressure_traverse` one liquid rate, and `rod_pump_simulate` one
+  intake pressure. A range of them is as many calls, or an array or a loop in Python.
 - **Not every option of a function.** The tools of flow take the fluid, the well, the
   inflow, and the choice of the methods. The rates of the three phases in the place of a
   liquid rate, a measured temperature log, the rises of a pipeline over hills
   (`flanigan_rise`), the mechanistic flow pattern of each segment, the segments of a
   march, its tolerances and its limit of iterations, and the points and the tolerance of
   the search of an operating point are arguments of the functions of the library alone.
+  So are, for the rod pump, the inertia of the beam in the gearbox torque
+  (`beam_inertia`), the criterion of the optimum counterbalance, which is that of equal
+  peaks, a tensile strength and a derating for each section of the rod string, the
+  harmonics of the position, the Fourier terms and the resampling of a diagnosis, and the
+  tolerance of the search of the operating point of a pump. The motion of a pumping unit
+  has its position, its velocity and its torque factor, and not its acceleration
+  (`PumpingUnit.acceleration`). A method is one of those that `methods` lists: a function
+  of your own in the place of a correlation, and a correlation that a program registered,
+  are not taken.
+- **The checks of a design are of a simulated cycle.** `rod_pump_design_checks` simulates
+  the pump at the intake pressure that it is given, and checks that cycle. The torque
+  needs a pumping unit as the motion of the polished rod, and for an air-balanced unit
+  its counterbalance. The rods of a measured card are not checked: `rod_pump_diagnose`
+  gives the pump card, and `rod_string_loading` of a diagnosis is called from Python.
 - **A profile and a curve on request, at 100 points at most.** The profile of a traverse
   has nodes of its march, chosen evenly by their order, and not a point at each depth
   that is asked for. The two curves of an operating point are at the 40 rates that its
-  search scans.
-- **A pipe of 50 sections at most.** A survey with more stations is joined into fewer
-  sections, or the calculation is run from Python.
+  search scans. The cards of a simulation, the pump card of a diagnosis and the torque
+  of a cycle are points of the cycle, chosen evenly by their order: the loads and the
+  strokes of the answer are those of the whole cycle.
+- **A pipe of 50 sections at most**, and a rod string of as many. A survey with more
+  stations is joined into fewer sections, or the calculation is run from Python.
+- **A measured card of 2,000 points at most**, and of 8 at least. A card with more is
+  given with fewer points, equally spaced in time over the cycle, or diagnosed from
+  Python.
+- **A simulation of 100 cycles at most.** The options of a simulation ask for no more.
+  Without them a simulation runs until its cycle repeats: for 100 cycles at most, or for
+  the 15 s of the well that it simulates at least, which are more cycles from 400
+  strokes/min. At such a speed a call is refused unless its options give the cycles.
+- **A rod string that a stress wave travels within a cycle.** A simulation and a
+  diagnosis divide the rod string into cells that a stress wave crosses in one step of
+  time. They are as many as the steps that a wave takes along the string: more with a
+  longer string and with a higher pumping speed, and the library does not bound them. A
+  diagnosis with a rod string of 10⁹ km took 1.5 GB of memory in less than a second,
+  where it was stopped. A tool refuses a rod string that a wave takes longer to travel
+  than the cycle of the pump, or of the card, lasts: at 8 strokes/min, a string of more
+  than 38 km. The grid then has no more cells than the cycle has points. A wave travels
+  the rod string of *Getting started* in 0.04 of its cycle.
 - **A warning once.** A traverse says the same thing at each of its steps, and the search
   of an operating point at each of its rates, with the numbers of each. An answer has
   the first of the warnings that differ only in their numbers, where the library gives
-  them all.
-- **No limit on the time of a call.** An operating point is some sixty traverses: about
-  a second for the well of *Getting started*. With numbers far from any well a traverse
-  can take what the bound of the library on its own work allows, which is tens of
-  seconds, and an operating point can be sixty of those: the slowest that was found,
-  with a wellhead pressure and a diameter that no well has, took forty minutes on a
-  laptop. The server does not stop a calculation. A server whose assistant closes its
-  input while a call is being computed ends when that calculation does; a signal ends it
-  at once.
+  them all. The warnings of the operating point of a rod pump are those of the
+  simulation at the point that is returned: what the simulations on the way said is
+  left out, and so are the diagnostics of the search.
+- **No limit on the time of a call.** An operating point is some sixty traverses: about a
+  second for the well of *Getting started*. With numbers far from any well a traverse can
+  take what the bound of the library on its own work allows, which is tens of seconds,
+  and an operating point can be sixty of those: the slowest that was found, with a
+  wellhead pressure and a diameter that no well has, took forty minutes on a laptop. The
+  operating point of a rod pump is some ten simulations of its cycle, and 31 at most:
+  less than a second for the pump of *Getting started*, and two minutes with the finest
+  grid and the most cycles that the options of a simulation take, or six and a half with
+  a rod string of 50 sections. The heaviest simulation that the bounds of a call leave,
+  on that grid with a rod string of 50 sections that a stress wave travels in one cycle,
+  took two minutes, and a search can be 31 of those. Without the bounds on the cycles and
+  on the rod string, one simulation at 100,000 strokes/min took twelve minutes. The
+  server does not stop a calculation. A server whose assistant closes its input while a
+  call is being computed ends when that calculation does; a signal ends it at once.
 - **A unit with every quantity of a call.** A number alone is refused, and so is a text
   such as `"15 MPa"`, where a case file takes both. The units are the closed list of
   `rodlift.units`.

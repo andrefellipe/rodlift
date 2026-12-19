@@ -88,6 +88,7 @@ from schema_check import ANNOTATIONS as SAYING_NOTHING
 from schema_check import KEYWORDS, Path, bare_booleans, check, keywords, subschemas
 from tool_arguments import (
     VALID_FLOW,
+    VALID_ROD_PUMP,
     at,
     put,
     quantity_in,
@@ -168,7 +169,8 @@ def test_the_reference_lists_the_tools_in_their_order_with_every_argument() -> N
     listed = reference()
     assert list(listed) == list(TOOLS) == [
         "fluid_properties", "pressure_traverse", "temperature_profile", "inflow",
-        "operating_point", "methods",
+        "operating_point", "rod_pump_operating_point", "rod_pump_simulate",
+        "rod_pump_design_checks", "rod_pump_diagnose", "pumping_unit_kinematics", "methods",
     ]  # fmt: skip
     for name, tool in TOOLS.items():
         entry = listed[name]
@@ -465,8 +467,13 @@ def test_the_answer_has_the_same_keys_for_every_tool(name: str) -> None:
     assert tool.statuses[0] == "ok"
     result = said["properties"]["result"]
     may_be_null = {"type": "null"} in result.get("anyOf", [])
-    assert may_be_null == tool.no_result
-    assert not tool.no_result or len(tool.statuses) > 1
+    assert may_be_null == bool(tool.no_result)
+    others = set(tool.statuses) - {"ok"}
+    assert set(tool.no_result) <= others
+    described = result.get("description", "")
+    for status in tool.no_result:  # the description says with which statuses it is null
+        every_other = set(tool.no_result) == others and "the status is not ok" in described
+        assert status in described or every_other, status
 
 
 @with_documentation
@@ -848,9 +855,11 @@ def test_the_list_of_the_tools_is_no_longer_than_it_was() -> None:
 
     A tool that takes a part of a case has the schema of that part among its own: the
     list of the protocol has a schema for each tool, and no field for what several tools
-    share. So the fluid is written four times, the well three and the inflow twice. The
-    list was 102,344 characters when the tools of flow came, of which 71,031 are the
-    schemas of the arguments. It grows on purpose, with this number.
+    share. So the fluid is written seven times, the well six, and the inflow, the rod pump
+    and the options of its simulation three times each. The list was 102,344 characters
+    when the tools of flow came, of which 71,031 are the schemas of the arguments, and
+    235,709 when those of the rod pump came, of which 165,958. It grows on purpose, with
+    this number.
     """
     sizes = {
         name: {
@@ -860,8 +869,14 @@ def test_the_list_of_the_tools_is_no_longer_than_it_was() -> None:
         for name, entry in reference().items()
     }
     total = sum(sum(each.values()) for each in sizes.values())
-    assert total <= 104_000, sizes
-    assert max(sizes, key=lambda name: sizes[name]["input_schema"]) == "operating_point"
+    assert total <= 238_000, sizes
+    largest = max(sizes, key=lambda name: sizes[name]["input_schema"])
+    assert largest == "rod_pump_operating_point"
+    written = {
+        part: sum(part in {each.name for each in tool.arguments} for tool in TOOLS.values())
+        for part in ("fluid", "well", "inflow", "rod_pump", "options")
+    }
+    assert written == {"fluid": 7, "well": 6, "inflow": 3, "rod_pump": 3, "options": 3}
     assert len(INSTRUCTIONS) <= 1600
 
 
@@ -1031,7 +1046,9 @@ def test_the_file_of_a_case_still_takes_a_number_in_the_unit_of_the_library() ->
 # --------------------------------------------------------------------------- #
 ALL: Final = "fluid, pressure, temperature and units"
 EVERY_TOOL: Final = (
-    "fluid_properties, pressure_traverse, temperature_profile, inflow, operating_point and methods"
+    "fluid_properties, pressure_traverse, temperature_profile, inflow, operating_point, "
+    "rod_pump_operating_point, rod_pump_simulate, rod_pump_design_checks, rod_pump_diagnose, "
+    "pumping_unit_kinematics and methods"
 )
 KINDS_OF_METHOD: Final = ", ".join(KINDS)
 
@@ -1380,6 +1397,7 @@ VALID: Final[dict[str, list[dict[str, Any]]]] = {
         {"kind": "pressure_gradient", "method": "beggs_brill", "units": {"angle": "deg"}},
     ],
     **VALID_FLOW,
+    **VALID_ROD_PUMP,
 }
 
 

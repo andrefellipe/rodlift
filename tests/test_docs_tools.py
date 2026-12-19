@@ -35,6 +35,9 @@ from rodlift._cli import reference as commands
 from rodlift._status import MEANINGS
 from rodlift._tools import (
     _GAUGE,
+    LONGEST_TRAVEL,
+    MOST_CARD_POINTS,
+    MOST_CYCLES,
     MOST_POINTS,
     MOST_SECTIONS,
     MOST_VALUES,
@@ -43,6 +46,7 @@ from rodlift._tools import (
     reference,
 )
 from rodlift.exceptions import InvalidInputError
+from rodlift.rodpump import RodSection, RodString
 from test_docs_examples import _files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,27 +145,37 @@ def test_the_reference_has_every_tool_with_its_arguments_and_its_statuses(
         assert sum(line.startswith(command) for line in section) == has_the_command
         assert ("The statuses that its answer may have:" in section) == (not has_the_command)
     assert lines[-1] == (
-        f"The arguments of one call hold {MOST_VALUES:,} values at most: every number, text, "
-        f"list and object counts for one. The pipe of a well has {MOST_SECTIONS} sections at "
-        f"most, and a profile or a curve {MOST_POINTS} points. A call with more is refused."
+        "The arguments of one call hold 10,000 values at most: every number, text, list and "
+        "object counts for one. The pipe of a well has 50 sections at most, and so does the "
+        "rod string of a pump. A measured card has 2,000 points at most. A simulation of a rod "
+        "pump runs 100 cycles at most, and the rod string of a simulation or of a diagnosis is "
+        "one that a stress wave travels within a cycle of the pump. A profile, a curve, a card "
+        "or a cycle of an answer has 100 points at most. A call beyond one of these is refused."
     )
+    assert (MOST_VALUES, MOST_SECTIONS, MOST_CARD_POINTS) == (10_000, 50, 2_000)
+    assert (MOST_CYCLES, MOST_POINTS, LONGEST_TRAVEL) == (100, 100, 1.0)
     assert tools.PARTS == ("fluid", "well", "inflow", "rod_pump", "options")
 
 
 def test_the_page_names_a_command_only_where_the_program_has_it(tools: ModuleType) -> None:
-    """The commands of the tools of flow come after the tools (#383).
+    """The commands of the tools of flow and of the rod pump come after the tools (#383, #384).
 
     Until then the calculation of such a tool has the name that its command is to have,
     and the page of the tool names no command.
     """
-    without = [name for name, tool in TOOLS.items() if tool.command not in commands()]
-    assert without == ["pressure_traverse", "temperature_profile", "inflow", "operating_point"]
-    assert [TOOLS[name].command for name in without] == [
-        "traverse",
-        "temperature",
-        "inflow",
-        "nodal",
-    ]
+    without = {name: tool.command for name, tool in TOOLS.items() if tool.command not in commands()}
+    assert without == {
+        "pressure_traverse": "traverse",
+        "temperature_profile": "temperature",
+        "inflow": "inflow",
+        "operating_point": "nodal",
+        "rod_pump_operating_point": "pump",
+        "rod_pump_simulate": "simulate",
+        "rod_pump_design_checks": "checks",
+        "rod_pump_diagnose": "diagnose",
+        "pumping_unit_kinematics": "unit",
+    }
+    assert list(without) == [name for name in TOOLS if name in without]
     assert frozenset(commands()) == tools.COMMANDS
     written = tools.written()
     assert written.count("The answer is that of the command") == len(TOOLS) - len(without)
@@ -255,7 +269,13 @@ def calls_of(guide: Path) -> dict[str, tuple[dict[str, Any], str, Any]]:
 @pytest.mark.parametrize("guide", GUIDES, ids=lambda path: path.name)
 def test_a_call_of_the_guide_gives_what_the_guide_shows(guide: Path) -> None:
     calls = calls_of(guide)
-    assert list(calls) == ["call.json", "well-call.json", "cold-call.json", "wrong-call.json"]
+    assert list(calls) == [
+        "call.json",
+        "well-call.json",
+        "pump-call.json",
+        "cold-call.json",
+        "wrong-call.json",
+    ]
     kinds = []
     for name, (asked, kind, shown) in calls.items():
         assert list(asked) == ["name", "arguments"], name
@@ -267,9 +287,16 @@ def test_a_call_of_the_guide_gives_what_the_guide_shows(guide: Path) -> None:
             call(asked["name"], asked["arguments"])
         text = {"type": "text", "text": str(refusal.value)}
         assert shown == {"isError": True, "content": [text]}, name
-    assert kinds == ["answer", "answer", "answer", "error"]
+    assert kinds == ["answer", "answer", "answer", "answer", "error"]
     statuses = [shown["status"] for _, kind, shown in calls.values() if kind == "answer"]
-    assert statuses == ["ok", "ok", "out_of_correlation_domain"]
+    assert statuses == ["ok", "ok", "ok", "out_of_correlation_domain"]
+    assert [asked["name"] for asked, _, _ in calls.values()] == [
+        "fluid_properties",
+        "operating_point",
+        "rod_pump_operating_point",
+        "fluid_properties",
+        "fluid_properties",
+    ]
 
 
 def test_the_comparison_of_an_answer_is_to_nine_figures_and_of_everything_else_exact() -> None:
@@ -293,9 +320,32 @@ def test_the_guide_lists_the_tools_of_the_server_and_its_bounds(guide: Path) -> 
     thousands = "," if guide.name == "mcp.md" else "."
     most = f"{MOST_VALUES:,}".replace(",", thousands)
     assert re.search(rf"\s{re.escape(most)}\s", text), most
-    sections, points = ("sections", "points") if guide.name == "mcp.md" else ("trechos", "pontos")
+    english = guide.name == "mcp.md"
+    sections, points = ("sections", "points") if english else ("trechos", "pontos")
     assert f" {MOST_SECTIONS} {sections}" in text
     assert f" {MOST_POINTS} {points}" in text
+    # The rod string of a pump, a measured card and the cycles of a simulation.
+    of_the_rods = "so does the rod string of its pump" if english else f"{MOST_SECTIONS} seções"
+    assert " ".join(of_the_rods.split()) in " ".join(text.split())
+    card = f"{MOST_CARD_POINTS:,}".replace(",", thousands)
+    assert f" {card} {points}" in text
+    whole = " ".join(text.split())
+    runs, travels = (
+        ("A simulation runs 100 cycles at most", "a stress wave travels within a cycle of the pump")
+        if english
+        else (
+            "Uma simulação roda 100 ciclos no máximo",
+            "uma onda de tensão percorre dentro de um ciclo da bomba",
+        )
+    )
+    assert runs.replace("100", str(MOST_CYCLES)) in whole
+    assert travels in whole
+    # The longest rod string at the 8 strokes/min of the page, by the speed of a wave in steel.
+    wave = RodString(
+        (RodSection(length=1.0, diameter=0.02),), polished_rod_diameter=0.03
+    ).sound_speed
+    assert LONGEST_TRAVEL * wave * 60.0 / 8.0 == pytest.approx(38_498.7, abs=0.1)
+    assert f"{'a string of' if english else 'uma coluna de'} 38 km" in whole
     assert ", ".join(f"`{unit}`" for unit in _GAUGE[:-1]) + " " in text
     assert f"`{_GAUGE[-1]}`" in text
 

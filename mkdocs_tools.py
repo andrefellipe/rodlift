@@ -25,7 +25,16 @@ from typing import TYPE_CHECKING, Any
 
 from rodlift._cli import reference as commands
 from rodlift._status import MEANINGS
-from rodlift._tools import MOST_POINTS, MOST_SECTIONS, MOST_VALUES, TOOLS, Tool, reference
+from rodlift._tools import (
+    MOST_CARD_POINTS,
+    MOST_CYCLES,
+    MOST_POINTS,
+    MOST_SECTIONS,
+    MOST_VALUES,
+    TOOLS,
+    Tool,
+    reference,
+)
 from rodlift.case import Case
 
 if TYPE_CHECKING:
@@ -100,7 +109,7 @@ def tool(described: Tool, said: Mapping[str, Any]) -> list[str]:
 
 
 def written() -> str:
-    """The reference of the tools as Markdown: the tools in their order, then the bound."""
+    """The reference of the tools as Markdown: the tools in their order, then the bounds."""
     lines: list[str] = []
     said = reference()
     for name, described in TOOLS.items():
@@ -110,7 +119,11 @@ def written() -> str:
         "",
         f"The arguments of one call hold {MOST_VALUES:,} values at most: every number, text, "
         f"list and object counts for one. The pipe of a well has {MOST_SECTIONS} sections at "
-        f"most, and a profile or a curve {MOST_POINTS} points. A call with more is refused.",
+        f"most, and so does the rod string of a pump. A measured card has {MOST_CARD_POINTS:,} "
+        f"points at most. A simulation of a rod pump runs {MOST_CYCLES} cycles at most, and the "
+        "rod string of a simulation or of a diagnosis is one that a stress wave travels within "
+        "a cycle of the pump. A profile, a curve, a card or a cycle of an answer has "
+        f"{MOST_POINTS} points at most. A call beyond one of these is refused.",
     ]
     return "\n".join(lines)
 

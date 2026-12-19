@@ -37,18 +37,28 @@ from typing import Any, Final, Literal, NamedTuple, cast
 
 import numpy as np
 
-from rodlift import __version__, nodal, traverse, units
+from rodlift import __version__, nodal, rodpump, traverse, units
 from rodlift._catalogue import CITATIONS, KINDS, Use, default_of, with_what_they_cite
 from rodlift._data import listed, nearest, short
 from rodlift._kinds import kind_of
 from rodlift._report import collect, distinct
 from rodlift._results import Result
 from rodlift._status import MEANINGS
-from rodlift._validate import require_count, require_number
-from rodlift.case import FORMAT_VERSION, Case, schema
+from rodlift._validate import require_count, require_instance, require_number
+from rodlift.case import FORMAT_VERSION, Case, SurfaceCard, schema
 from rodlift.exceptions import CorrelationDomainError, Diagnostic, InvalidInputError
 from rodlift.flow import correlation_limits
 from rodlift.pvt import BlackOil
+from rodlift.rodpump import (
+    AirCounterbalance,
+    CrankCounterbalance,
+    PumpingUnit,
+    RodPumpResult,
+    RodPumpSystem,
+    RodString,
+    SimulationOptions,
+    UnitRating,
+)
 from rodlift.traverse import TemperatureProfile, TraverseResult
 from rodlift.traverse.march import _check_rate, _temperature_profile
 
@@ -65,6 +75,11 @@ __all__ = [
     "methods",
     "operating_point",
     "pressure_traverse",
+    "pumping_unit_kinematics",
+    "rod_pump_design_checks",
+    "rod_pump_diagnose",
+    "rod_pump_operating_point",
+    "rod_pump_simulate",
     "temperature_profile",
 ]
 
@@ -842,7 +857,896 @@ def operating_point(case: Case, *, method: str | None = None, curves: bool = Fal
     )
 
 
-def _one_of(what: str, name: str, names: Mapping[str, object] | tuple[str, ...]) -> str:
+# --------------------------------------------------------------------------- #
+# The rod pump: its simulation, its operating point, its checks, a card, the unit
+# --------------------------------------------------------------------------- #
+_SLIPPAGE: Final = Use("rodlift.nodal.rod_pump_operating_point", "slippage_method")
+_GOODMAN: Final = Use("rodlift.rodpump.rod_string_loading", "method")
+_PUMP_CARD: Final = Use("rodlift.rodpump.diagnose", "method")
+_CARDS: Final = ("surface_position", "surface_load", "pump_position", "pump_load")
+"""The columns of the two cards of a simulation: those of the surface, then those of the pump."""
+_PUMP_NUMBERS: Final = (
+    "stroke_length",
+    "strokes_per_minute",
+    "pump_stroke",
+    "effective_pump_stroke",
+    "pump_displacement",
+    "liquid_rate",
+    "discharge_pressure",
+    "min_valve_spacing",
+    "respaced_pump_stroke",
+    "respaced_effective_pump_stroke",
+    "respaced_liquid_rate",
+)
+"""The fields of a :class:`~rodlift.rodpump.RodPumpResult` that are one number of an answer."""
+_OF_A_PUMP: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        each.name: cast("str", kind_of(each))
+        for each in dataclasses.fields(RodPumpResult)
+        if each.name in (*_CARDS, *_PUMP_NUMBERS)
+    }
+)
+"""The kind of quantity of each of these columns and numbers."""
+_ROD_LOADING: Final[Mapping[str, float]] = MappingProxyType(
+    {
+        name: float(inspect.signature(rodpump.rod_string_loading).parameters[name].default)
+        for name in ("tensile_strength", "service_factor", "derating")
+    }
+)
+"""What the check of a rod string takes for each of these numbers when it is not given."""
+_TORQUE: Final = ("rod", "counterbalance", "net")
+"""The torques of a cycle that an answer has: the two parts of the net torque, then their sum."""
+
+
+class _Pumped(NamedTuple):
+    """The rod pump of a case, what a simulation takes of its well, and its options."""
+
+    system: RodPumpSystem
+    wellhead_pressure: float
+    pump_temperature: float
+    surface_temperature: float
+    options: SimulationOptions | None
+
+
+def _pumped(case: Case, by: str) -> _Pumped:
+    """The rod pump of ``case`` with the wellhead pressure and the temperatures of its well.
+
+    The temperature at the bottom of the well is that at the pump. ``by`` is what needs
+    them, for the message of a case that lacks one.
+    """
+    system = case.need("rod_pump", by=by)
+    well = case.need("well", by=by)
+    if well.wellhead_pressure is None:
+        msg = f"the well of the case has no wellhead_pressure, which {by} needs"
+        raise InvalidInputError(msg)
+    if case.options is not None:
+        # The library reads the name only where it traverses the tubing, and its refusal
+        # repeats the whole of it. Here the name is one of the catalogue, as the method of
+        # a traverse is, whether the tubing is traversed or not, and is shown up to a length.
+        kind, named = "pressure_gradient", case.options.tubing_correlation
+        try:
+            _one_of(f"a method of the kind {kind}", named, KINDS[kind].names)
+        except InvalidInputError as error:
+            msg = f"options.tubing_correlation: {error}"
+            raise InvalidInputError(msg) from None
+    return _Pumped(
+        system,
+        wellhead_pressure=well.wellhead_pressure,
+        pump_temperature=well.bottomhole_temperature,
+        surface_temperature=well.surface_temperature,
+        options=case.options,
+    )
+
+
+def _named(name: str | None, use: Use, kind: str) -> str:
+    """The method of ``kind`` that is named or, without a name, the default of ``use``."""
+    if name is None:
+        return default_of(use)
+    return _one_of(f"a method of the kind {kind}", name, KINDS[kind].names)
+
+
+def _those_given(**named: Any) -> dict[str, Any]:
+    """The arguments that were given, by name: those that are not ``None``."""
+    return {name: value for name, value in named.items() if value is not None}
+
+
+def _is_or_are(names: list[str]) -> str:
+    return f"{listed(names)} {'is' if len(names) == 1 else 'are'}"
+
+
+def _asked(kinds: Mapping[str, str | None], given: Mapping[str, Any]) -> dict[str, Any]:
+    """What was asked, as an answer writes it: each number a quantity of its kind, or alone."""
+    asked: dict[str, Any] = {}
+    for name, kind in kinds.items():
+        if name in given:
+            number = float(given[name])
+            asked[name] = number if kind is None else Quantity(number, kind)
+    return asked
+
+
+def _pump_methods(pumped: _Pumped, *, tubing: bool, **more: str) -> dict[str, str]:
+    """The methods of a simulation: the correlation of its tubing, ``more``, those of its fluid.
+
+    ``tubing`` says whether the discharge pressure comes from a traverse of the tubing:
+    it does not where the pressure is given. ``more`` are the other methods of the
+    calculation, by their kinds.
+    """
+    used: dict[str, str] = {}
+    if tubing:
+        options = SimulationOptions() if pumped.options is None else pumped.options
+        used["pressure_gradient"] = str(options.tubing_correlation)
+    return {**used, **more, **_fluid_methods(pumped.system.fluid)}
+
+
+def _pump_summary(found: RodPumpResult, card_points: int | None) -> dict[str, Any]:
+    """What an answer has of a simulated pump and, with ``card_points``, its two cards.
+
+    The cards have that many of the points of the cycle, evenly by their order, the first
+    and the last among them.
+    """
+    summary: dict[str, Any] = {
+        "peak_polished_rod_load": Quantity(float(found.peak_polished_rod_load), "force"),
+        "minimum_polished_rod_load": Quantity(float(found.minimum_polished_rod_load), "force"),
+    }
+    for name in _PUMP_NUMBERS:
+        summary[name] = Quantity(float(getattr(found, name)), _OF_A_PUMP[name])
+    summary["points_per_cycle"] = len(found.surface_load)
+    if card_points is not None:
+        chosen = _some(card_points, len(found.surface_load))
+        summary["cards"] = {
+            name: Quantity([float(getattr(found, name)[point]) for point in chosen], kind)
+            for name, kind in _OF_A_PUMP.items()
+            if name in _CARDS
+        }
+    return summary
+
+
+def _simulated(
+    pumped: _Pumped,
+    *,
+    intake_pressure: float,
+    damping_viscosity: float,
+    discharge_pressure: float | None,
+) -> tuple[RodPumpResult | None, str | None]:
+    """The simulation of the pump of a case at an intake pressure.
+
+    Without a result where the fluid model has no value at a pressure of the pump
+    chamber: the second item then says why.
+    """
+    try:
+        found = rodpump.simulate(
+            pumped.system,
+            intake_pressure=intake_pressure,
+            wellhead_pressure=pumped.wellhead_pressure,
+            pump_temperature=pumped.pump_temperature,
+            surface_temperature=pumped.surface_temperature,
+            damping_viscosity=damping_viscosity,
+            discharge_pressure=discharge_pressure,
+            options=pumped.options,
+        )
+    except CorrelationDomainError as error:
+        return None, str(error)
+    return found, None
+
+
+_OF_A_SIMULATION: Final[Mapping[str, str | None]] = MappingProxyType(
+    {
+        "intake_pressure": "pressure",
+        "damping_viscosity": "viscosity",
+        "discharge_pressure": "pressure",
+    }
+)
+"""The kind of quantity of each number that a simulation is asked with."""
+
+
+def rod_pump_simulate(
+    case: Case,
+    *,
+    intake_pressure: float,
+    damping_viscosity: float,
+    discharge_pressure: float | None = None,
+    card_points: int | None = None,
+) -> Answer:
+    """The rod pump of a case at a pump intake pressure: its loads, its strokes and its rate.
+
+    :func:`rodlift.rodpump.simulate` of the rod pump of the case, with the numerical
+    choices of the case, and with the wellhead pressure and the two temperatures of its
+    well: the temperature at the bottom of the well is that at the pump. The pipe of the
+    well is not used. The pump is at the depth of the rod string, in a vertical tubing.
+
+    Parameters
+    ----------
+    case
+        A case with the parts ``rod_pump`` and ``well``, whose well has its wellhead
+        pressure. ``options`` are the numerical choices of the simulation.
+    intake_pressure
+        Pump intake pressure, Pa (absolute).
+    damping_viscosity
+        Viscosity of the fluid around the rods, Pa·s.
+    discharge_pressure
+        Pump discharge pressure, Pa (absolute). Without it, the pressure that a traverse
+        down the tubing gives, from the wellhead pressure.
+    card_points
+        How many points of the cycle the result has as its two cards, 2 at least.
+        Without it, the result has no cards.
+
+    Returns
+    -------
+    Answer
+        With the status of the simulation, or ``"out_of_correlation_domain"`` and no
+        result where the fluid model has no value at a pressure of the pump chamber. The
+        result has the peak and the minimum polished-rod load; the stroke and the speed
+        of the motion; the fields of :class:`~rodlift.rodpump.RodPumpResult` that are
+        one number of the pump, under their names; and ``points_per_cycle``, how many
+        points each card of the simulation has. With
+        ``card_points``, ``cards`` has that many of them, evenly by their order, the
+        first and the last among them: the position and the load of the polished rod,
+        and those of the plunger.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``case`` is not a case or lacks a part, if its well has no wellhead pressure,
+        if ``card_points`` is not a whole number of 2 at least, or if
+        :func:`~rodlift.rodpump.simulate` refuses a value.
+    """
+    pumped = _pumped(_a_case(case), "the simulation of a rod pump")
+    if card_points is not None:
+        card_points = require_count("card_points", card_points, minimum=2)
+    given = _those_given(
+        intake_pressure=intake_pressure,
+        damping_viscosity=damping_viscosity,
+        discharge_pressure=discharge_pressure,
+    )
+    with collect() as said:
+        found, message = _simulated(
+            pumped,
+            intake_pressure=intake_pressure,
+            damping_viscosity=damping_viscosity,
+            discharge_pressure=discharge_pressure,
+        )
+    asked = _asked(_OF_A_SIMULATION, given)
+    used = _pump_methods(pumped, tubing=discharge_pressure is None)
+    if found is None:
+        return Answer(
+            "simulate",
+            status="out_of_correlation_domain",
+            message=message,
+            inputs=asked,
+            methods=used,
+            warnings=distinct(said),
+        )
+    return Answer(
+        "simulate",
+        _pump_summary(found, card_points),
+        status=found.status,
+        inputs=asked,
+        methods=used,
+        warnings=distinct(said),
+    )
+
+
+_OF_AN_OPERATING_POINT: Final[Mapping[str, str | None]] = MappingProxyType(
+    {
+        "damping_viscosity": "viscosity",
+        "pressure_below_pump": "pressure_difference",
+        "minimum_intake_pressure": "pressure",
+        "plunger_clearance": "length",
+        "plunger_length": "length",
+        "slippage_viscosity": "viscosity",
+    }
+)
+"""The kind of quantity of each number that the operating point of a rod pump is asked with."""
+
+
+def rod_pump_operating_point(
+    case: Case,
+    *,
+    damping_viscosity: float,
+    pressure_below_pump: float | None = None,
+    minimum_intake_pressure: float | None = None,
+    plunger_clearance: float | None = None,
+    plunger_length: float | None = None,
+    slippage_method: str | None = None,
+    slippage_viscosity: float | None = None,
+    card_points: int | None = None,
+) -> Answer:
+    """The rate and the intake pressure at which the rod pump of a case balances its inflow.
+
+    :func:`rodlift.nodal.rod_pump_operating_point` of the inflow relationship and of the
+    rod pump of the case, with the well and the numerical choices of the case as
+    :func:`rod_pump_simulate` takes them.
+
+    Parameters
+    ----------
+    case
+        A case with the parts ``rod_pump``, ``well`` and ``inflow``, whose well has its
+        wellhead pressure. ``options`` are the numerical choices of every simulation of
+        the search.
+    damping_viscosity
+        Viscosity of the fluid around the rods, Pa·s.
+    pressure_below_pump
+        Bottomhole pressure minus pump intake pressure, Pa. Without it, 0: the pump is
+        at the perforations.
+    minimum_intake_pressure
+        Lowest pump intake pressure that the search considers, Pa (absolute). Without
+        it, one standard atmosphere.
+    plunger_clearance, plunger_length
+        Diametral clearance between the plunger and the barrel, and the length of the
+        plunger, m: both, for the slippage past the plunger, or neither.
+    slippage_method
+        A method of the kind ``plunger_slippage``. Without it, the default of the
+        search. Only with the fit of the plunger.
+    slippage_viscosity
+        Viscosity of the liquid that slips, Pa·s. Without it, ``damping_viscosity``.
+        Only with the fit of the plunger.
+    card_points
+        How many points of the cycle the result has as the two cards of the pump, 2 at
+        least. Without it, the result has no cards.
+
+    Returns
+    -------
+    Answer
+        With the status of the search, or ``"out_of_correlation_domain"`` and no result
+        where the fluid model has no value at a pressure of the pump chamber in one of
+        its simulations. The result has ``relationship``, the name of the class of the
+        inflow relationship; ``rate``, ``intake_pressure``, ``bottomhole_pressure``,
+        ``slippage`` and ``last_intake_pressure`` as in
+        :class:`~rodlift.nodal.RodPumpOperatingPoint`; and ``pump``, the simulation at
+        ``last_intake_pressure`` as :func:`rod_pump_simulate` gives one, with its own
+        ``status``.
+
+        The warnings are those of the simulation that is returned. What the other
+        simulations of the search reported
+        (:attr:`~rodlift.nodal.RodPumpOperatingPoint.diagnostics`) is left out: they are
+        of intake pressures far from the point, and say nothing of it.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``case`` is not a case or lacks a part, if its well has no wellhead pressure,
+        if ``slippage_method`` is not a method of its kind, if it or
+        ``slippage_viscosity`` is given without the fit of the plunger, if
+        ``card_points`` is not a whole number of 2 at least, or if
+        :func:`~rodlift.nodal.rod_pump_operating_point` refuses a value.
+    """
+    case = _a_case(case)
+    by = "the operating point of a rod pump"
+    pumped = _pumped(case, by)
+    relationship = case.need("inflow", by=by)
+    if card_points is not None:
+        card_points = require_count("card_points", card_points, minimum=2)
+    of_the_slippage = list(
+        _those_given(slippage_method=slippage_method, slippage_viscosity=slippage_viscosity)
+    )
+    if of_the_slippage and plunger_clearance is None and plunger_length is None:
+        msg = (
+            f"{_is_or_are(of_the_slippage)} given without plunger_clearance and "
+            "plunger_length, which the slippage past the plunger needs"
+        )
+        raise InvalidInputError(msg)
+    method = _named(slippage_method, _SLIPPAGE, "plunger_slippage")
+    given = _those_given(
+        damping_viscosity=damping_viscosity,
+        pressure_below_pump=pressure_below_pump,
+        minimum_intake_pressure=minimum_intake_pressure,
+        plunger_clearance=plunger_clearance,
+        plunger_length=plunger_length,
+        slippage_viscosity=slippage_viscosity,
+    )
+    found = None
+    message = None
+    with collect() as said:
+        try:
+            found = nodal.rod_pump_operating_point(
+                relationship,
+                pumped.system,
+                wellhead_pressure=pumped.wellhead_pressure,
+                pump_temperature=pumped.pump_temperature,
+                surface_temperature=pumped.surface_temperature,
+                slippage_method=cast("Any", method),  # a name of its kind
+                options=pumped.options,
+                **given,
+            )
+        except CorrelationDomainError as error:
+            message = str(error)
+    asked = _asked(_OF_AN_OPERATING_POINT, given)
+    slips = {} if plunger_clearance is None else {"plunger_slippage": method}
+    used = _pump_methods(pumped, tubing=True, **slips)
+    if found is None:
+        return Answer(
+            "pump",
+            status="out_of_correlation_domain",
+            message=message,
+            inputs=asked,
+            methods=used,
+            warnings=distinct(said),
+        )
+    result: dict[str, Any] = {
+        "relationship": type(relationship).__name__,
+        "rate": Quantity(found.rate, "liquid_rate"),
+        "intake_pressure": Quantity(found.intake_pressure, "pressure"),
+        "bottomhole_pressure": Quantity(found.bottomhole_pressure, "pressure"),
+        "slippage": Quantity(found.slippage, "liquid_rate"),
+        "last_intake_pressure": Quantity(found.last_intake_pressure, "pressure"),
+        "pump": {"status": found.pump.status, **_pump_summary(found.pump, card_points)},
+    }
+    return Answer(
+        "pump",
+        result,
+        status=found.status,
+        inputs=asked,
+        methods=used,
+        warnings=distinct(said),
+    )
+
+
+_OF_THE_CHECKS: Final[Mapping[str, str | None]] = MappingProxyType(
+    {
+        **_OF_A_SIMULATION,
+        "counterbalance_phase": "angle",
+        "structural_unbalance": "force",
+        "tensile_strength": "stress",
+        "service_factor": None,
+        "derating": None,
+    }
+)
+"""The kind of quantity of each number that the checks of a design are asked with."""
+
+
+def _columns(result: Result) -> dict[str, Any]:
+    """The fields of a result of columns: each a list, of quantities of its kind or alone."""
+    values: dict[str, Any] = {}
+    for each in dataclasses.fields(result):  # type: ignore[arg-type]
+        kind = kind_of(each)
+        column = np.asarray(getattr(result, each.name)).tolist()
+        values[each.name] = Quantity(column, kind) if isinstance(kind, str) else column
+    return values
+
+
+def rod_pump_design_checks(
+    case: Case,
+    *,
+    intake_pressure: float,
+    damping_viscosity: float,
+    discharge_pressure: float | None = None,
+    unit_rating: UnitRating | str | None = None,
+    counterbalance: CrankCounterbalance | AirCounterbalance | None = None,
+    counterbalance_phase: float | None = None,
+    structural_unbalance: float | None = None,
+    tensile_strength: float | None = None,
+    service_factor: float | None = None,
+    goodman_method: str | None = None,
+    derating: float | None = None,
+    torque_points: int | None = None,
+) -> Answer:
+    """The checks of a design: the rods, the gearbox torque and the ratings of the unit.
+
+    The rod pump of a case is simulated at a pump intake pressure, as by
+    :func:`rod_pump_simulate`, and the cycle is checked: the stresses of each section
+    of the rod string on the modified Goodman diagram
+    (:func:`~rodlift.rodpump.rod_string_loading`); the net torque of the gear reducer
+    over the cycle (:func:`~rodlift.rodpump.torque_analysis`), with the counterbalance
+    that is given or with the crank counterweights that make its two peaks equal
+    (:func:`~rodlift.rodpump.optimum_counterbalance`); and, with ``unit_rating``, the
+    torque, the peak polished-rod load, the stroke and the speed against the ratings of
+    the unit (:func:`~rodlift.rodpump.check_pumping_unit`).
+
+    Parameters
+    ----------
+    case
+        A case with the parts ``rod_pump`` and ``well``, as :func:`rod_pump_simulate`
+        takes it.
+    intake_pressure, damping_viscosity, discharge_pressure
+        As in :func:`rod_pump_simulate`.
+    unit_rating
+        The ratings of the pumping unit: its API Spec 11E designation, as
+        ``"C-228D-213-86"``, or a :class:`~rodlift.rodpump.UnitRating`. Without it, the
+        unit is not checked against ratings.
+    counterbalance
+        The counterbalance of the unit: a :class:`~rodlift.rodpump.CrankCounterbalance`
+        or, for an air-balanced unit, an :class:`~rodlift.rodpump.AirCounterbalance`.
+        Without it, crank counterweights whose moment makes the two peaks of the net
+        torque equal. An air-balanced unit has no such optimum here: its torque is
+        computed with ``counterbalance`` alone.
+    counterbalance_phase
+        Phase angle of the crank counterweights of that optimum, rad. Without it, 0.
+        Not with ``counterbalance``, which has its own.
+    structural_unbalance
+        Structural unbalance of the unit, N, positive downward. Without it, 0. Not for
+        an air-balanced unit, whose unbalance pressure plays its part.
+    tensile_strength
+        Minimum tensile strength of the rods, Pa: one value for the string. Without
+        it, that of API Grade D rods.
+    service_factor
+        Service factor of the rods, positive. Without it, 1.
+    goodman_method
+        A method of the kind ``allowable_rod_stress``. Without it, the default of
+        :func:`~rodlift.rodpump.rod_string_loading`.
+    derating
+        Factor on the allowable stress, above 0 and up to 1: one value for the string.
+        Without it, 1.
+    torque_points
+        How many points of the cycle the result has as its torques, 2 at least.
+        Without it, the result has no torque over the cycle.
+
+    Returns
+    -------
+    Answer
+        With the status of the simulation, or ``"out_of_correlation_domain"`` and no
+        result, as :func:`rod_pump_simulate`. The result has the peak and the minimum
+        polished-rod load, and the stroke and the speed of the motion; ``rod_string``,
+        with the tensile strength, the service factor and the derating that were used,
+        the fields of :class:`~rodlift.rodpump.RodStringLoading` as columns, one entry
+        for each section from the top, and ``ok``; ``torque``, where the motion of the
+        rod pump is a pumping unit that has its counterbalance, with ``counterbalance``
+        (``"optimum"`` or ``"given"``), ``max_moment`` (the moment of the crank
+        counterweights, without a value for an air counterbalance), ``peak``,
+        ``minimum`` and ``cyclic_load_factor`` and, with ``torque_points``, ``cycle``:
+        the crank angle from the bottom of the stroke, the torque of the rod load, that
+        of the counterbalance and the net torque at that many points of the cycle,
+        evenly by their order; and, with ``unit_rating``, ``pumping_unit``: the three
+        ratings, the fields of :class:`~rodlift.rodpump.PumpingUnitCheck` and ``ok``.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``case`` is not a case or lacks a part, or the simulation refuses a value, as
+        in :func:`rod_pump_simulate`; if ``goodman_method`` is not a method of its kind;
+        if ``tensile_strength``, ``service_factor`` or ``derating`` is not one positive
+        number, or ``torque_points`` not a whole number of 2 at least; if
+        ``unit_rating`` is neither a designation nor a rating; if ``counterbalance``,
+        ``counterbalance_phase``, ``structural_unbalance`` or ``torque_points`` is given
+        where the torque is not computed, for a motion that is not a pumping unit or an
+        air-balanced unit without its counterbalance; if ``counterbalance_phase`` is
+        given with ``counterbalance``, or ``structural_unbalance`` for an air-balanced
+        unit; or if a check of the library refuses a value.
+    """
+    pumped = _pumped(_a_case(case), "the checks of a rod-pump design")
+    motion = pumped.system.motion
+    unit = motion if isinstance(motion, PumpingUnit) else None
+    method = _named(goodman_method, _GOODMAN, "allowable_rod_stress")
+    if torque_points is not None:
+        torque_points = require_count("torque_points", torque_points, minimum=2)
+    of_the_rods = {
+        name: require_number(name, value, positive=True)
+        for name, value in _those_given(
+            tensile_strength=tensile_strength, service_factor=service_factor, derating=derating
+        ).items()
+    }
+    rating = (
+        rodpump.parse_unit_designation(unit_rating) if isinstance(unit_rating, str) else unit_rating
+    )
+    if rating is not None:
+        require_instance("unit_rating", rating, UnitRating)
+    air_balanced = unit is not None and unit.geometry == "air_balanced"
+    of_the_torque = _those_given(
+        counterbalance=counterbalance,
+        counterbalance_phase=counterbalance_phase,
+        structural_unbalance=structural_unbalance,
+        torque_points=torque_points,
+    )
+    has_torque = unit is not None and (counterbalance is not None or not air_balanced)
+    if of_the_torque and not has_torque:
+        why = (
+            "rod_pump.motion is not a pumping unit, and the torque needs its linkage"
+            if unit is None
+            else "the torque of an air-balanced unit needs counterbalance, an "
+            "AirCounterbalance, and has no optimum here"
+        )
+        msg = (
+            f"{_is_or_are(list(of_the_torque))} given and the gearbox torque is not computed: {why}"
+        )
+        raise InvalidInputError(msg)
+    if counterbalance is not None and counterbalance_phase is not None:
+        msg = (
+            "counterbalance_phase is the phase of the optimum counterweights: not with "
+            "counterbalance, which has its own"
+        )
+        raise InvalidInputError(msg)
+    if air_balanced and structural_unbalance is not None:
+        msg = (
+            "structural_unbalance is given for an air-balanced unit, which does not use "
+            "it: the unbalance_pressure of its counterbalance plays that part"
+        )
+        raise InvalidInputError(msg)
+    given = _those_given(
+        intake_pressure=intake_pressure,
+        damping_viscosity=damping_viscosity,
+        discharge_pressure=discharge_pressure,
+        counterbalance_phase=counterbalance_phase,
+        structural_unbalance=structural_unbalance,
+        **of_the_rods,
+    )
+    # A designation without a geometry letter leaves the geometry to the unit of the
+    # case. With a letter, the library compares it with that unit.
+    geometry = None
+    if unit is not None and rating is not None and not rating.geometry_letter:
+        geometry = unit.geometry
+    result = None
+    with collect() as said:
+        found, message = _simulated(
+            pumped,
+            intake_pressure=intake_pressure,
+            damping_viscosity=damping_viscosity,
+            discharge_pressure=discharge_pressure,
+        )
+        if found is not None:
+            result = _checked(
+                found,
+                rods={**_ROD_LOADING, **of_the_rods, "method": method},
+                unit=unit if has_torque else None,
+                counterbalance=counterbalance,
+                phase=0.0 if counterbalance_phase is None else counterbalance_phase,
+                unbalance=0.0 if structural_unbalance is None else structural_unbalance,
+                torque_points=torque_points,
+                rating=rating,
+                geometry=geometry,
+            )
+    return Answer(
+        "checks",
+        result,
+        status="out_of_correlation_domain" if found is None else found.status,
+        message=message,
+        inputs=_asked(_OF_THE_CHECKS, given),
+        methods=_pump_methods(
+            pumped, tubing=discharge_pressure is None, allowable_rod_stress=method
+        ),
+        warnings=distinct(said),
+    )
+
+
+def _checked(
+    found: RodPumpResult,
+    *,
+    rods: Mapping[str, Any],
+    unit: PumpingUnit | None,
+    counterbalance: CrankCounterbalance | AirCounterbalance | None,
+    phase: float,
+    unbalance: float,
+    torque_points: int | None,
+    rating: UnitRating | None,
+    geometry: str | None,
+) -> dict[str, Any]:
+    """The checks of one simulated cycle, as the result of an answer.
+
+    ``rods`` are the arguments of the check of the rod string. ``unit`` is the pumping
+    unit whose torque is computed, or none: with ``counterbalance``, or with crank
+    counterweights of the phase ``phase`` whose moment makes the two peaks of the net
+    torque equal. ``rating`` are the ratings that the unit is checked against, or none,
+    and ``geometry`` the geometry of the unit for its critical speed, where the rating
+    does not name one.
+    """
+    loading = rodpump.rod_string_loading(found, **rods)
+    result: dict[str, Any] = {
+        "peak_polished_rod_load": Quantity(float(found.peak_polished_rod_load), "force"),
+        "minimum_polished_rod_load": Quantity(float(found.minimum_polished_rod_load), "force"),
+        "stroke_length": Quantity(float(found.stroke_length), "length"),
+        "strokes_per_minute": Quantity(float(found.strokes_per_minute), "pumping_speed"),
+        "rod_string": {
+            "tensile_strength": Quantity(rods["tensile_strength"], "stress"),
+            "service_factor": rods["service_factor"],
+            "derating": rods["derating"],
+            **_columns(loading),
+            "ok": bool(loading.ok),
+        },
+    }
+    torque = None
+    if unit is not None:
+        balanced_by = "given"
+        if counterbalance is None:
+            balanced_by = "optimum"
+            moment = rodpump.optimum_counterbalance(
+                found, unit, phase=phase, structural_unbalance=unbalance
+            )
+            counterbalance = CrankCounterbalance(max_moment=moment, phase=phase)
+        torque = rodpump.torque_analysis(
+            found, unit, counterbalance, structural_unbalance=unbalance
+        )
+        result["torque"] = {
+            "counterbalance": balanced_by,
+            "max_moment": Quantity(
+                float(getattr(counterbalance, "max_moment", math.nan)), "torque"
+            ),
+            "peak": Quantity(float(torque.peak), "torque"),
+            "minimum": Quantity(float(torque.minimum), "torque"),
+            "cyclic_load_factor": float(torque.cyclic_load_factor),
+        }
+        if torque_points is not None:
+            chosen = _some(torque_points, len(torque.theta))
+            result["torque"]["cycle"] = {
+                "crank_angle": Quantity([float(torque.theta[point]) for point in chosen], "angle"),
+                **{
+                    name: Quantity(
+                        [float(getattr(torque, name)[point]) for point in chosen], "torque"
+                    )
+                    for name in _TORQUE
+                },
+            }
+    if rating is not None:
+        check = rodpump.check_pumping_unit(rating, found, torque, geometry=cast("Any", geometry))
+        result["pumping_unit"] = {
+            "torque_rating": Quantity(float(rating.torque_rating), "torque"),
+            "structure_capacity": Quantity(float(rating.structure_capacity), "force"),
+            "max_stroke": Quantity(float(rating.max_stroke), "length"),
+            **_quantities(check),
+            "ok": bool(check.ok),
+        }
+    return result
+
+
+_OF_A_DIAGNOSIS: Final[Mapping[str, str | None]] = MappingProxyType(
+    {
+        "discharge_pressure": "pressure",
+        "wellhead_pressure": "pressure",
+        "damping_factor": None,
+        "damping_coefficient": "damping_coefficient",
+    }
+)
+"""The kind of quantity of each number that the diagnosis of a card is asked with."""
+
+
+def rod_pump_diagnose(
+    rods: RodString,
+    card: SurfaceCard,
+    *,
+    discharge_pressure: float,
+    wellhead_pressure: float | None = None,
+    damping_factor: float | None = None,
+    damping_coefficient: float | None = None,
+    method: str | None = None,
+    card_points: int | None = None,
+) -> Answer:
+    """The pump card that a measured surface card gives through a rod string.
+
+    :func:`rodlift.rodpump.diagnose` of the card, with the position harmonics that it
+    takes by itself.
+
+    Parameters
+    ----------
+    rods
+        The rod string of the well.
+    card
+        The measured card: the position and the load of the polished rod over one
+        cycle, equally spaced in time, and the pumping speed.
+    discharge_pressure
+        Pressure in the tubing at the pump, Pa (absolute).
+    wellhead_pressure
+        Tubing-head pressure, Pa (absolute). Without it, one standard atmosphere.
+    damping_factor
+        Gibbs' dimensionless damping factor. Without it, the default of the diagnosis.
+        One of the two, or neither.
+    damping_coefficient
+        Damping coefficient, 1/s, in place of ``damping_factor``.
+    method
+        A method of the kind ``pump_card``. Without it, the default of the diagnosis.
+    card_points
+        How many points of the cycle the result has as the pump card, 2 at least.
+        Without it, the result has no card.
+
+    Returns
+    -------
+    Answer
+        The result has ``pump_stroke``, the travel of the plunger; ``peak_pump_load``
+        and ``minimum_pump_load``, the largest and the smallest load on the bottom rod
+        in the cycle; ``damping_coefficient``, the one used; ``polished_rod_power`` and
+        ``pump_power``; and ``points``, how many points the card has. With
+        ``card_points``, ``card`` has the position of the plunger and the load on the
+        bottom rod at that many of them, evenly by their order, the first and the last
+        among them.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``rods`` is not a rod string or ``card`` not a measured card, if ``method``
+        is not a method of its kind, if ``damping_factor`` and ``damping_coefficient``
+        are both given, if ``card_points`` is not a whole number of 2 at least, or if
+        :func:`~rodlift.rodpump.diagnose` refuses a value.
+    """
+    require_instance("rods", rods, RodString)
+    require_instance("card", card, SurfaceCard)
+    chosen_method = _named(method, _PUMP_CARD, "pump_card")
+    if card_points is not None:
+        card_points = require_count("card_points", card_points, minimum=2)
+    if damping_factor is not None and damping_coefficient is not None:
+        msg = "give damping_factor or damping_coefficient: one of the two, not both"
+        raise InvalidInputError(msg)
+    given = _those_given(
+        discharge_pressure=discharge_pressure,
+        wellhead_pressure=wellhead_pressure,
+        damping_factor=damping_factor,
+        damping_coefficient=damping_coefficient,
+    )
+    with collect() as said:
+        found = rodpump.diagnose(
+            rods,
+            card.position,
+            card.load,
+            strokes_per_minute=card.strokes_per_minute,
+            method=cast("Any", chosen_method),  # a name of its kind
+            **given,
+        )
+    result: dict[str, Any] = {
+        "pump_stroke": Quantity(float(found.pump_stroke), "length"),
+        "peak_pump_load": Quantity(float(np.max(found.pump_load)), "force"),
+        "minimum_pump_load": Quantity(float(np.min(found.pump_load)), "force"),
+        "damping_coefficient": Quantity(float(found.damping_coefficient), "damping_coefficient"),
+        "polished_rod_power": Quantity(float(found.polished_rod_power), "power"),
+        "pump_power": Quantity(float(found.pump_power), "power"),
+        "points": len(found.pump_load),
+    }
+    if card_points is not None:
+        chosen = _some(card_points, len(found.pump_load))
+        result["card"] = {
+            "pump_position": Quantity(
+                [float(found.pump_position[point]) for point in chosen], "length"
+            ),
+            "pump_load": Quantity([float(found.pump_load[point]) for point in chosen], "force"),
+        }
+    return Answer(
+        "diagnose",
+        result,
+        inputs=_asked(_OF_A_DIAGNOSIS, given),
+        methods={"pump_card": chosen_method},
+        warnings=distinct(said),
+    )
+
+
+def pumping_unit_kinematics(unit: PumpingUnit, *, cycle_points: int | None = None) -> Answer:
+    """The stroke of a pumping unit and, over one turn of its crank, its motion.
+
+    The members of :class:`~rodlift.rodpump.PumpingUnit`, at its constant crank speed.
+
+    Parameters
+    ----------
+    unit
+        The pumping unit: its geometry, its API Spec 11E dimensions and its speed.
+    cycle_points
+        How many crank angles the result has as its cycle, 2 at least: equally spaced
+        over one turn, from the bottom of the stroke and back to it. Without it, the
+        result has no cycle.
+
+    Returns
+    -------
+    Answer
+        The result has ``stroke_length``; ``period``, the time of one cycle;
+        ``upstroke_angle``, the turn of the crank during the upstroke; and
+        ``bottom_crank_angle`` and ``top_crank_angle``, the API crank angles at the two
+        ends of the stroke. With ``cycle_points``, ``cycle`` has ``crank_angle``, from
+        the bottom of the stroke in the direction of rotation; ``api_crank_angle``, the
+        same angles in the convention of API Spec 11E; and the ``position`` of the
+        polished rod above the bottom of its stroke, its ``velocity`` and the
+        ``torque_factor`` at each.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``unit`` is not a pumping unit, or ``cycle_points`` not a whole number of 2
+        at least.
+    """
+    require_instance("unit", unit, PumpingUnit)
+    if cycle_points is not None:
+        cycle_points = require_count("cycle_points", cycle_points, minimum=2)
+    result: dict[str, Any] = {
+        "stroke_length": Quantity(float(unit.stroke_length), "length"),
+        "period": Quantity(float(unit.period), "time"),
+        "upstroke_angle": Quantity(float(unit.upstroke_angle), "angle"),
+        "bottom_crank_angle": Quantity(float(unit.bottom_crank_angle), "angle"),
+        "top_crank_angle": Quantity(float(unit.top_crank_angle), "angle"),
+    }
+    if cycle_points is not None:
+        angle = np.linspace(0.0, 2.0 * math.pi, cycle_points)
+        result["cycle"] = {
+            "crank_angle": Quantity(angle.tolist(), "angle"),
+            "api_crank_angle": Quantity(np.asarray(unit.api_crank_angle(angle)).tolist(), "angle"),
+            "position": Quantity(np.asarray(unit.position(angle)).tolist(), "length"),
+            "velocity": Quantity(np.asarray(unit.velocity(angle)).tolist(), "velocity"),
+            "torque_factor": Quantity(np.asarray(unit.torque_factor(angle)).tolist(), "length"),
+        }
+    return Answer("unit", result)
+
+
+def _one_of(what: str, name: object, names: Mapping[str, object] | tuple[str, ...]) -> str:
     """``name``, which is one of ``names``, or the refusal that lists them."""
     known = list(names)
     if not isinstance(name, str) or name not in known:
