@@ -3583,6 +3583,25 @@
   a length far from any well is refused, where the library by itself bounds neither the
   time nor the memory of the calculation. <em>rodlift from an AI assistant</em> shows a
   rod-pumped well in a call, and <em>Scope and limitations</em> says what the tools leave out.</li>
+<li><strong>Commands for the flow of a well in the command-line program</strong> (#383). <code>rodlift</code> has
+  four more commands, for a well written as a case file.
+  <code>rodlift traverse well.toml --liquid-rate "50 m3/d" --pressure "0.5 MPa" --start outlet</code>
+  gives the pressure at the other end of a well or of a flowline, with the estimate of
+  its error; <code>rodlift temperature</code>, the temperature of the fluid along the pipe and that
+  of its surroundings; <code>rodlift inflow well.toml --pressure "12 MPa"</code>, the rate that the
+  reservoir delivers at a flowing bottomhole pressure, or with <code>--rate</code> the pressure for
+  a rate, and the maximum rate; and <code>rodlift nodal well.toml</code>, the rate and the
+  bottomhole pressure at which the well flows. <code>--method</code> and the other options that name
+  a method have the defaults of the functions of the library, and a command computes with
+  one method: a second one is a second run. A traverse that stopped before the end of
+  the pipe, and a well that does not flow, are results whose <code>status</code> says so, with the
+  exit status 1. A profile or a curve comes on request: <code>--profile-points</code>,
+  <code>--curve-points</code> and <code>--curves</code> put it in the result, and <code>--profile-csv</code>,
+  <code>--curve-csv</code> and <code>--curves-csv</code> write it to a CSV file, with the unit of each column
+  in its first line and every digit of each number. A command has the arguments of the
+  tool of the same calculation of the server for AI assistants, and for one well the two
+  write the same JSON. <em>rodlift from the command line</em> shows the well of <em>Getting
+  started</em> through the commands, and <em>Scope and limitations</em> says what they leave out.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>

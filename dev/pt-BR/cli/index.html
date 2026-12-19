@@ -606,6 +606,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-surgente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço surgente
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#perfis-e-curvas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perfis e curvas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#os-metodos-e-as-suas-fontes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3094,6 +3116,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-surgente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço surgente
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#perfis-e-curvas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perfis e curvas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#os-metodos-e-as-suas-fontes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3451,6 +3495,193 @@ viscosidade do óleo morto não tem valor, e por isso o fluido não tem propried
 </code></pre></div>
 <p>Um erro é uma linha, sem traceback. <code>--traceback</code> escreve o traceback antes da linha,
 para o relato de um defeito.</p>
+<h2 id="um-poco-surgente">Um poço surgente<a class="headerlink" href="#um-poco-surgente" title="Permanent link">&para;</a></h2>
+<p>Quatro comandos calculam o escoamento do poço de um caso: <code>rodlift inflow</code> dá o que o
+reservatório entrega, <code>rodlift traverse</code> a pressão ao longo da coluna de produção,
+<code>rodlift temperature</code> as temperaturas ao longo dela, e <code>rodlift nodal</code> a vazão com que o
+poço surge. O poço de <code>well.toml</code> tem bombeio mecânico por um motivo, que
+<code>rodlift nodal</code> dá:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>nodal<span class="w"> </span>well.toml<span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d
+<span class="go">status: no_flow: the well does not flow</span>
+<span class="go">result</span>
+<span class="go">  relationship                  CompositeIPR</span>
+<span class="go">  rate                          0 m3/d</span>
+<span class="go">  pressure                      9 MPa</span>
+<span class="go">...</span>
+<span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
+<span class="go">1</span>
+</code></pre></div>
+<p>Um poço que não surge é um resultado, e não um erro do programa: o resultado é escrito
+com o seu status, e o código de saída é 1.</p>
+<p>Anos antes, o mesmo poço surgia. Este arquivo o tem como os primeiros passos de
+<em>Primeiros passos</em> o têm, com 10 % de água e um reservatório a 15 MPa:</p>
+<div class="highlight"><span class="filename">flowing.toml</span><pre><span></span><code><span class="n">format_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+
+<span class="k">[fluid]</span>
+<span class="n">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">30.0</span>
+<span class="n">gas_sg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.7</span>
+<span class="n">gor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">60.0</span>
+<span class="n">water_cut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10 %"</span>
+
+<span class="k">[well]</span>
+<span class="n">bottomhole_temperature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"70 degC"</span>
+<span class="n">surface_temperature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"25 degC"</span>
+<span class="n">wellhead_pressure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.5 MPa"</span>
+<span class="n">pipe</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">type</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Pipe.vertical_well"</span><span class="p">,</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mf">1500.0</span><span class="p">,</span><span class="w"> </span><span class="n">diameter</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2.441 in"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">[inflow]</span>
+<span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"CompositeIPR.from_test"</span>
+<span class="n">reservoir_pressure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"15 MPa"</span>
+<span class="n">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"58 m3/d"</span>
+<span class="n">pressure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"9 MPa"</span>
+<span class="n">bubble_point</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"12.233 MPa"</span>
+<span class="n">water_cut</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"10 %"</span>
+</code></pre></div>
+<p><code>rodlift inflow</code> dá a vazão que o reservatório entrega a uma pressão de fluxo no fundo
+do poço, ou com <code>--rate</code> a pressão em que ele entrega uma vazão. <code>rodlift nodal</code> dá o
+ponto de operação: a vazão em que a pressão da curva de influxo é a pressão que a coluna
+de produção requer.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>inflow<span class="w"> </span>flowing.toml<span class="w"> </span>--pressure<span class="w"> </span><span class="s2">"12 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d
+<span class="go">inputs</span>
+<span class="go">  pressure            12 MPa</span>
+<span class="go">result</span>
+<span class="go">  relationship        CompositeIPR</span>
+<span class="go">  reservoir_pressure  15 MPa</span>
+<span class="go">  max_rate            98.8514 m3/d</span>
+<span class="go">  pressure            12 MPa</span>
+<span class="go">  rate                30.7785 m3/d</span>
+<span class="gp">$ </span>rodlift<span class="w"> </span>nodal<span class="w"> </span>flowing.toml<span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d
+<span class="go">result</span>
+<span class="go">  relationship                  CompositeIPR</span>
+<span class="go">  rate                          53.9992 m3/d</span>
+<span class="go">  pressure                      9.48843 MPa</span>
+<span class="go">...</span>
+<span class="go">methods</span>
+<span class="go">  pressure_gradient             aziz_govier_fogarasi</span>
+<span class="go">...</span>
+</code></pre></div>
+<p>Estes são os números de <em>Primeiros passos</em>: 30,8 m³/d a 12 MPa de um máximo de 99, e um
+poço que surge com 54,0 m³/d e 9,5 MPa no seu fundo.</p>
+<p><code>rodlift traverse</code> marcha ao longo do tubo do caso a partir da ponta que <code>--start</code>
+indica, onde a pressão é a de <code>--pressure</code>, e dá a pressão na outra ponta. Aqui ele vai
+da cabeça do poço para baixo, na vazão do ponto de operação, com outra correlação do
+gradiente de pressão que não a de um perfil de pressão sem <code>--method</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>traverse<span class="w"> </span>flowing.toml<span class="w"> </span>--liquid-rate<span class="w"> </span><span class="s2">"54 m3/d"</span><span class="w"> </span>--pressure<span class="w"> </span><span class="s2">"0.5 MPa"</span><span class="w"> </span>--start<span class="w"> </span>outlet<span class="w"> </span>--method<span class="w"> </span>hagedorn_brown_modified<span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa
+<span class="go">inputs</span>
+<span class="go">  liquid_rate                   0.000625 m3/s</span>
+<span class="go">  pressure                      0.5 MPa</span>
+<span class="go">  start                         outlet</span>
+<span class="go">result</span>
+<span class="go">  end                           inlet</span>
+<span class="go">  end_pressure                  6.09429 MPa</span>
+<span class="go">  pressure_error                2177.58 Pa</span>
+<span class="go">...</span>
+<span class="go">methods</span>
+<span class="go">  pressure_gradient             hagedorn_brown_modified</span>
+<span class="go">...</span>
+</code></pre></div>
+<ul>
+<li><strong>A entrada e a saída</strong> (<code>inlet</code> e <code>outlet</code>) são as pontas do tubo no sentido do
+  escoamento: o fundo de um poço e a sua cabeça. A pressão de um perfil de pressão é a
+  de <code>--pressure</code>, e a pressão na cabeça do poço do caso não é usada.</li>
+<li><strong>Um método por execução.</strong> Uma opção que indica um método tem o padrão da função que
+  o comando chama: <code>beggs_brill</code> em um perfil de pressão, que também serve a dutos, e
+  <code>aziz_govier_fogarasi</code> na coluna de produção de <code>rodlift nodal</code>. Um comando não
+  percorre os métodos, e um segundo método é uma segunda execução: este termina em
+  6,1 MPa, onde o padrão termina em 8,1.</li>
+<li><strong><code>pressure_error</code></strong> é a estimativa do erro que os passos da marcha deixam na pressão,
+  e não o erro da correlação.</li>
+<li><strong>Uma marcha que para antes da outra ponta</strong> tem um status que diz por quê, como
+  <code>below_atmospheric</code>. O seu <code>end_pressure</code> não tem valor, e <code>last_pressure</code> e
+  <code>last_distance</code> dizem onde ela parou.
+  <a href="../scope/#resultados-sem-exito">Resultados sem êxito</a> lista os status de todo cálculo.</li>
+</ul>
+<h2 id="perfis-e-curvas">Perfis e curvas<a class="headerlink" href="#perfis-e-curvas" title="Permanent link">&para;</a></h2>
+<p>O resultado de um comando é curto. Um perfil ao longo do tubo, ou uma curva, vem onde
+uma opção o pede: no resultado, ou em um arquivo CSV que a opção indica.</p>
+<table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>No resultado</th>
+<th>Em um arquivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rodlift traverse</code></td>
+<td><code>--profile-points N</code>: N nós da marcha</td>
+<td><code>--profile-csv FILE</code>: todos os nós da marcha, ou N deles com <code>--profile-points N</code></td>
+</tr>
+<tr>
+<td><code>rodlift temperature</code></td>
+<td><code>--profile-points N</code>: N pontos, igualmente espaçados ao longo do tubo</td>
+<td><code>--profile-csv FILE</code>, com <code>--profile-points N</code></td>
+</tr>
+<tr>
+<td><code>rodlift inflow</code></td>
+<td><code>--curve-points N</code>: N pontos da curva, em pressões igualmente espaçadas da pressão do reservatório até zero</td>
+<td><code>--curve-csv FILE</code>, com <code>--curve-points N</code></td>
+</tr>
+<tr>
+<td><code>rodlift nodal</code></td>
+<td><code>--curves</code>: a curva de influxo e a curva de pressão requerida, nas quarenta vazões que a busca percorre</td>
+<td><code>--curves-csv FILE</code></td>
+</tr>
+</tbody>
+</table>
+<p>No resultado, um perfil é uma tabela de colunas sob o seu nome. Este é o das
+temperaturas ao longo do poço, com o modelo de Shiu e Beggs no lugar da linha reta entre
+as duas temperaturas do caso:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>temperature<span class="w"> </span>flowing.toml<span class="w"> </span>--liquid-rate<span class="w"> </span><span class="s2">"54 m3/d"</span><span class="w"> </span>--temperature-model<span class="w"> </span>shiu_beggs<span class="w"> </span>--profile-points<span class="w"> </span><span class="m">4</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">temperature</span><span class="o">=</span>degC
+<span class="go">inputs</span>
+<span class="go">  liquid_rate          0.000625 m3/s</span>
+<span class="go">result</span>
+<span class="go">  relaxation_distance  265.847 m</span>
+<span class="go">  outlet_temperature   32.9471 degC</span>
+<span class="go">methods</span>
+<span class="go">  temperature_profile  shiu_beggs</span>
+<span class="go">profile</span>
+<span class="go">  distance (m)  surrounding_temperature (degC)  temperature (degC)</span>
+<span class="go">  0             70                              70</span>
+<span class="go">  500           55                              61.7594</span>
+<span class="go">  1000          40                              47.79</span>
+<span class="go">  1500          25                              32.9471</span>
+</code></pre></div>
+<p>O fluido chega à cabeça do poço 8 °C mais quente do que o meio em volta dele. Com um
+arquivo, o resultado não tem perfil, e indica o arquivo entre as suas entradas:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>traverse<span class="w"> </span>flowing.toml<span class="w"> </span>--liquid-rate<span class="w"> </span><span class="s2">"54 m3/d"</span><span class="w"> </span>--pressure<span class="w"> </span><span class="s2">"0.5 MPa"</span><span class="w"> </span>--start<span class="w"> </span>outlet<span class="w"> </span>--profile-csv<span class="w"> </span>profile.csv<span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa
+<span class="go">inputs</span>
+<span class="go">  liquid_rate                   0.000625 m3/s</span>
+<span class="go">  pressure                      0.5 MPa</span>
+<span class="go">  start                         outlet</span>
+<span class="go">  profile_csv                   profile.csv</span>
+<span class="go">result</span>
+<span class="go">  end                           inlet</span>
+<span class="go">  end_pressure                  8.10574 MPa</span>
+<span class="go">...</span>
+<span class="go">the profile is written to profile.csv</span>
+<span class="gp">$ </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">3</span><span class="w"> </span>profile.csv
+<span class="go">distance (m),elevation (m),pressure (MPa),temperature (K),holdup,regime</span>
+<span class="go">0.0,0.0,8.105740185095604,343.15,0.820470474590664,slug</span>
+<span class="go">18.08168381830569,18.08168381830569,7.9833196383044704,342.6075494854508,0.8145355583303676,slug</span>
+</code></pre></div>
+<ul>
+<li><strong>A primeira linha</strong> dá o nome de cada coluna, com a sua unidade onde ela tem uma. As
+  unidades são as do resultado, que <code>--units</code> muda.</li>
+<li><strong>Uma linha para cada ponto</strong>, na ordem do resultado: da entrada de um tubo até a sua
+  saída. Um número tem todos os dígitos, como no JSON. Os campos são separados por
+  vírgulas e o separador decimal é um ponto, em qualquer computador. Um número sem valor
+  é um campo vazio.</li>
+<li><strong>O arquivo é substituído</strong> se existir. Ele é escrito depois do cálculo, também para
+  um resultado cujo status não é <code>"ok"</code>, com os pontos que houver. Um comando que é
+  recusado não escreve nenhum arquivo.</li>
+<li><strong>O nome de um arquivo</strong>, e não <code>-</code>, já que a saída padrão tem o resultado. Nem o
+  arquivo do caso, que ele substituiria.</li>
+<li><strong>As curvas de <code>rodlift nodal</code></strong> são as da figura do terceiro passo de <em>Primeiros
+  passos</em>: para cada vazão, a pressão da curva de influxo e a pressão que a coluna de
+  produção requer.</li>
+</ul>
 <h2 id="os-metodos-e-as-suas-fontes">Os métodos e as suas fontes<a class="headerlink" href="#os-metodos-e-as-suas-fontes" title="Permanent link">&para;</a></h2>
 <p>Muitos cálculos do rodlift recebem um método publicado pelo seu nome. <code>rodlift methods</code>
 lista os tipos de método, <code>rodlift methods KIND</code> os métodos de um tipo com as suas
@@ -3570,8 +3801,8 @@ o objeto e olha o código de saída. Em Python:</p>
   objeto em uma linha. Os avisos e os erros vão para a saída de erro padrão, e um comando
   que é recusado não escreve nada na saída padrão.</li>
 <li><strong>Pequeno.</strong> Um comando escreve o que um engenheiro citaria de um resultado. Um teste
-  mantém a tabela e o JSON de todo comando abaixo de 15.000 caracteres, menos o esquema
-  de um caso, que só é escrito onde é pedido.</li>
+  mantém a tabela e o JSON de todo comando abaixo de 15.000 caracteres. O que é mais
+  longo só é escrito onde uma opção o pede: o esquema de um caso, um perfil, uma curva.</li>
 <li><strong>Ajuda que basta.</strong> <code>rodlift --help</code> lista os comandos, e o <code>--help</code> de cada comando
   tem os seus argumentos e um exemplo, que os testes executam.</li>
 <li><strong>Sem abreviações.</strong> Uma opção é escrita inteira: <code>--temp</code> é recusada, de modo que um
