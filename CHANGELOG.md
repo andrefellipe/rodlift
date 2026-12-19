@@ -37,6 +37,26 @@ All notable changes to this project are documented here. The format follows
   its temperatures and its wellhead pressure, and `SurfaceCard`, a measured card. The new
   page *A well as data* of the documentation is the guide, and *Scope and limitations*
   says what the format leaves out.
+- **A command-line program, `rodlift`** (#382). `pip install rodlift` installs the
+  command `rodlift`, and `python -m rodlift` runs the same program: calculations for a
+  well written as a case file, with no Python to write around them. A result is a short
+  table, or with `--json` one JSON object on one line: the version of rodlift, the
+  status, the inputs, the methods, the result with the unit of each quantity, and the
+  warnings. `--units` writes a result in SI or in oilfield units, or in the unit that is
+  named for a kind of quantity, as in `--units field,viscosity=cP`. The first commands
+  are `rodlift fluid well.toml --pressure "15 MPa" --temperature "70 degC"`, the
+  properties of the fluid of a case at one state; `rodlift methods`, the methods that
+  are chosen by a name, with their sources and, for the correlations of the pressure
+  gradient, what each one was developed for; `rodlift convert "2500 psi" --to MPa`;
+  `rodlift case check`, whether a file is a valid case, with the place of what is wrong;
+  and `rodlift case schema`, the JSON Schema of the format. A case can also come as JSON
+  on the standard input. The exit status is 0 for a result that is ok, 1 for a result
+  with another status, 2 for an input that is refused, with one line that says why, and
+  3 where the result could not be written or rodlift has a defect. The commands, their
+  arguments, the keys of the JSON and the exit statuses follow the rules of the public
+  API. The new page *rodlift from the command line* of the documentation is the guide,
+  the page *Command-line program* of the API reference lists the commands, and *Scope
+  and limitations* says what the program leaves out.
 
 ### Changed
 

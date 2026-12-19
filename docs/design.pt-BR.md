@@ -195,3 +195,27 @@ pública. O formato não diz mais do que as classes dizem, e os argumentos de um
 que não são campos de uma classe não estão em um caso. O esquema diz a forma dos dados,
 e não as faixas dos valores, que os construtores verificam. As unidades são uma lista
 fechada.
+
+## Um comando é uma função que devolve dados
+
+**O quê.** O [programa de linha de comando](cli.md) está no pacote, escrito com o
+`argparse` da biblioteca padrão. Atrás de cada comando há uma função que recebe um caso e
+devolve dados simples: o status, as entradas, os métodos, o resultado com o tipo de cada
+grandeza, e os avisos. O programa lê a linha de comando, chama a função e escreve o que
+ela devolve, como uma tabela ou como JSON. Os seus comandos, os argumentos deles, as
+chaves do JSON e os códigos de saída são públicos, e um registro os guarda
+(`tests/cli.json`); o seu módulo é privado.
+
+**Por quê.** Um engenheiro com um poço em um arquivo, um script em outra linguagem e um
+agente de IA com um shell obtêm os números que o código em Python obtém, porque o comando
+chama o código que o Python chama: os testes comparam cada resultado com a chamada
+direta, até o último dígito. Os dados ficam separados do modo como são escritos, de modo
+que outra porta de entrada, como um servidor para os assistentes que não têm um shell,
+chama as mesmas funções e devolve os mesmos dados. Nenhuma dependência foi acrescentada,
+e assim não há um extra cuja falta um comando teria de explicar.
+
+**O que custa.** O `argparse` não escreve o autocompletar de um shell, e a sua ajuda muda
+com a versão do Python, de modo que as palavras da ajuda não são guardadas como os
+argumentos são. Um comando dá um resultado de um cálculo: um estudo sobre muitos poços é
+um laço em um shell, ou algumas linhas de Python. Todo comando é mais uma coisa pública:
+um argumento que muda de nome quebra um script como quebra código.

@@ -14,22 +14,45 @@ A block of TOML or of JSON that has a title, as in ```` ```toml title="well.toml
 a file of the page: the examples of the page run in a new folder that holds it under that
 name, so that they read it as a reader would.
 
+A ``console`` block is a session at a terminal with the command-line program. Each line
+that begins with ``$ rodlift`` is run, in the process of the tests, in the folder that
+holds the files of the page, and the lines after it are what the command writes: its
+standard output and then its standard error, as a terminal shows them. They are compared
+word by word. A number may differ by one unit of its last digit, or of its sixth figure
+where it shows more, because the last figure of a table changes with the platform (the
+allowance is one and a half units, and fifteen parts in a million of the number at most).
+A line that is ``...`` stands for any lines. Four
+forms of a command line are read, and any other fails the test, so that no command goes
+unchecked without a word:
+
+- ``$ rodlift ARGUMENTS``;
+- the same with ``< FILE`` at its end, for a file of the page on the standard input;
+- the same with ``| python -m json.tool`` at its end, which writes the JSON of the
+  command on several lines;
+- ``$ echo $?``, which writes the exit status of the command before it.
+
 A translated page (``page.pt-BR.md``) is not run again: its code must be the code of the
 English page, with only the comments translated and every number in them kept, and so
-must its files.
+must its files. Its sessions at a terminal are those of the English page, to the letter.
 """
 
 from __future__ import annotations
 
 import contextlib
 import io
+import json
 import re
+import shlex
+import sys
 import textwrap
 import warnings
 from dataclasses import dataclass
 from pathlib import Path
+from unittest import mock
 
 import pytest
+
+from rodlift._cli import EXIT_STATUSES, main
 
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = sorted((ROOT / "docs").rglob("*.pt-BR.md"))
@@ -58,6 +81,15 @@ _ABOUT = re.compile(
     r"(?P<value>[-+]?\d+(?:\.(?P<dec>\d+))?(?:e(?P<exp>[-+]?\d+))?)\s*(?P<pct>%)?\)"
 )
 _PRINTS = "which prints"
+_CONSOLE = re.compile(r"^(?P<indent>[ \t]*)```console[ \t]*$")
+_PROMPT = "$ "
+_STATUS = "echo $?"
+_FORMATTED = " | python -m json.tool"
+_FROM_A_FILE = re.compile(r" < (?P<name>[\w.-]+)$")
+_ANY_LINES = "..."
+_SHOWN_NUMBER = re.compile(
+    r"(?P<number>[-+]?\d+(?:\.(?P<decimals>\d+))?(?:[eE](?P<exponent>[-+]?\d+))?),?"
+)
 
 
 @dataclass(frozen=True)
@@ -121,6 +153,120 @@ def _files(path: Path) -> dict[str, Block]:
     return files
 
 
+@dataclass(frozen=True)
+class Command:
+    """One command of a session at a terminal, with what the page says that it writes."""
+
+    line: int  # 1-based line of the command
+    text: str  # the command as the page has it, after the prompt
+    arguments: tuple[str, ...] | None  # of rodlift; None for the command that echoes the status
+    stdin: str | None  # the file of the page that the command reads from its standard input
+    formatted: bool  # whether the JSON of the command goes through python -m json.tool
+    output: tuple[str, ...]
+
+
+def _command(line: int, text: str, output: list[str], where: str) -> Command:
+    if text == _STATUS:
+        return Command(line, text, None, None, False, tuple(output))
+    rest = text.removesuffix(_FORMATTED)
+    from_a_file = _FROM_A_FILE.search(rest)
+    if from_a_file:
+        rest = rest[: from_a_file.start()]
+    words = shlex.split(rest)
+    assert words[:1] == ["rodlift"], f"{where}: the test cannot run {text!r}"
+    assert not {"|", "<", ">", "&&", ";"} & set(words), f"{where}: the test cannot run {text!r}"
+    return Command(
+        line,
+        text,
+        tuple(words[1:]),
+        from_a_file["name"] if from_a_file else None,
+        text.endswith(_FORMATTED),
+        tuple(output),
+    )
+
+
+def _commands(path: Path) -> list[Command]:
+    """The commands of the ``console`` blocks of a page, each with the lines after it."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    commands: list[Command] = []
+    i = 0
+    while i < len(lines):
+        m = _CONSOLE.match(lines[i])
+        i += 1
+        if not m:
+            continue
+        indent = m["indent"]
+        body: list[str] = []
+        start = i
+        while i < len(lines) and lines[i].strip() != "```":
+            body.append(lines[i])
+            i += 1
+        assert i < len(lines), f"{path}:{start}: the block is not closed"
+        assert all(not s or s.startswith(indent) for s in body), f"{path}:{start}"
+        body = [s[len(indent) :] for s in body]
+        assert body, f"{path}:{start}: the block is empty"
+        assert body[0].startswith(_PROMPT), f"{path}:{start + 1}: a session begins with a command"
+        starts = [n for n, s in enumerate(body) if s.startswith(_PROMPT)]
+        for n, end in zip(starts, [*starts[1:], len(body)], strict=True):
+            where = f"{path.name}:{start + n + 1}"
+            text = body[n].removeprefix(_PROMPT)
+            commands.append(_command(start + n + 1, text, body[n + 1 : end], where))
+    return commands
+
+
+def _allowed(shown: re.Match[str]) -> float:
+    """How far a number may be from the one that the page shows."""
+    unit = 10.0 ** (int(shown["exponent"] or 0) - len(shown["decimals"] or ""))
+    return float(min(1.5 * unit, 1.5e-5 * abs(float(shown["number"]))))
+
+
+def _same_line(expected: str, actual: str) -> bool:
+    """Whether a line is the one of the page, with its numbers as near as :func:`_allowed`."""
+    if expected == actual:
+        return True
+    ours, theirs = expected.split(), actual.split()
+    indent = len(expected) - len(expected.lstrip())
+    if len(ours) != len(theirs) or indent != len(actual) - len(actual.lstrip()):
+        return False
+    for mine, other in zip(ours, theirs, strict=True):
+        if mine == other:
+            continue
+        shown, written = _SHOWN_NUMBER.fullmatch(mine), _SHOWN_NUMBER.fullmatch(other)
+        if shown is None or written is None or mine.endswith(",") != other.endswith(","):
+            return False
+        if abs(float(shown["number"]) - float(written["number"])) > _allowed(shown):
+            return False
+    return True
+
+
+def _same_output(expected: tuple[str, ...], actual: list[str]) -> bool:
+    """Whether the lines are those of the page, where ``...`` stands for any lines."""
+    if _ANY_LINES not in expected:
+        return len(expected) == len(actual) and all(map(_same_line, expected, actual))
+    cut = expected.index(_ANY_LINES)
+    head, rest = expected[:cut], expected[cut + 1 :]
+    if len(actual) < len(head) or not all(map(_same_line, head, actual)):
+        return False
+    return any(_same_output(rest, actual[n:]) for n in range(len(head), len(actual) + 1))
+
+
+def _written(command: Command, folder: Path) -> tuple[int, list[str]]:
+    """The exit status of a command of rodlift and the lines that it writes."""
+    assert command.arguments is not None
+    stdin = (folder / command.stdin).read_text(encoding="utf-8") if command.stdin else ""
+    out, err = io.StringIO(), io.StringIO()
+    with (
+        contextlib.redirect_stdout(out),
+        contextlib.redirect_stderr(err),
+        mock.patch.object(sys, "stdin", io.StringIO(stdin)),
+    ):
+        status = main(command.arguments)
+    text = out.getvalue()
+    if command.formatted:  # what python -m json.tool writes
+        text = json.dumps(json.loads(text), indent=4) + "\n"
+    return status, (text + err.getvalue()).splitlines()
+
+
 def _pages() -> list[object]:
     params: list[object] = []
     for page in PAGES:
@@ -162,6 +308,33 @@ def test_page_examples_run(page: Path, tmp_path: Path, monkeypatch: pytest.Monke
                 assert actual == pytest.approx(value, abs=half_unit), f"{where}: {line.strip()}"
 
 
+def _sessions() -> list[object]:
+    return [
+        pytest.param(page, id=page.relative_to(ROOT).as_posix())
+        for page in PAGES
+        if _commands(page)
+    ]
+
+
+@pytest.mark.parametrize("page", _sessions())
+def test_page_commands_run(page: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, file in _files(page).items():
+        (tmp_path / name).write_text(file.source, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PYTHON_COLORS", "0")  # the help of argparse as plain text
+    status: int | None = None
+    for command in _commands(page):
+        where = f"{page.relative_to(ROOT)}:{command.line}"
+        if command.arguments is None:
+            assert status is not None, f"{where}: no command before this one"
+            assert command.output == (str(status),), f"{where}: the exit status is {status}"
+            continue
+        status, actual = _written(command, tmp_path)
+        assert _same_output(command.output, actual), (
+            f"{where}: {command.text} writes\n" + "\n".join(actual)
+        )
+
+
 def test_examples_are_found() -> None:
     blocks = {p.relative_to(ROOT).as_posix(): _blocks(p) for p in PAGES}
     assert len(blocks["README.md"]) >= 3
@@ -178,6 +351,152 @@ def test_examples_are_found() -> None:
     assert len(checked) >= 3
     outputs = [b.output for page in blocks.values() for b in page if b.output is not None]
     assert any("179.5 bbl/d" in output for output in outputs)  # the table of well-design
+    commands = _commands(ROOT / "docs/cli.md")
+    assert len(commands) >= 12
+    assert sum(command.arguments is None for command in commands) >= 2
+    assert any(command.formatted for command in commands)
+    assert any(command.stdin for command in commands)
+    assert any(_ANY_LINES in command.output for command in commands)
+
+
+@pytest.mark.parametrize("language", ["", ".pt-BR"])
+def test_the_guide_of_the_command_line_has_the_well_of_the_page_on_a_case(language: str) -> None:
+    """One well in the two pages: a number of one is a number of the other."""
+    assert _files(ROOT / f"docs/cli{language}.md")["well.toml"].source == (
+        _files(ROOT / f"docs/case{language}.md")["well.toml"].source
+    )
+
+
+_STATUS_ROW = re.compile(r"^\| (?P<status>\d) \| (?P<meaning>.+) \|$", re.MULTILINE)
+
+
+def test_the_guide_of_the_command_line_has_the_exit_statuses_of_the_program() -> None:
+    """The table of the guide has the words of the program, which its reference page has too."""
+    rows = _STATUS_ROW.findall((ROOT / "docs/cli.md").read_text(encoding="utf-8"))
+    said = {int(status): meaning.replace('`"ok"`', "ok") for status, meaning in rows}
+    assert said == dict(EXIT_STATUSES)
+    translated = _STATUS_ROW.findall((ROOT / "docs/cli.pt-BR.md").read_text(encoding="utf-8"))
+    assert [int(status) for status, _ in translated] == list(EXIT_STATUSES)
+
+
+def test_a_console_block_is_a_session_at_a_terminal(tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    page.write_text(
+        "\n".join(
+            [
+                "# A page",
+                "",
+                "```console",
+                '$ rodlift convert "2500 psi" --to MPa',
+                "17.23689323 MPa",
+                "$ echo $?",
+                "0",
+                "```",
+                "",
+                "- In a list:",
+                "",
+                "    ```console",
+                "    $ rodlift case check - < well.json",
+                "    valid: the case has no part",
+                '    $ rodlift convert "1 in" --to mm --json | python -m json.tool',
+                "    {",
+                "    ...",
+                "    }",
+                "    ```",
+                "",
+                "```bash",
+                "$ not a session",
+                "```",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    commands = _commands(page)
+    assert [command.line for command in commands] == [4, 6, 13, 15]
+    assert commands[0] == Command(
+        4,
+        'rodlift convert "2500 psi" --to MPa',
+        ("convert", "2500 psi", "--to", "MPa"),
+        None,
+        False,
+        ("17.23689323 MPa",),
+    )
+    assert commands[1] == Command(6, "echo $?", None, None, False, ("0",))
+    assert (commands[2].arguments, commands[2].stdin) == (("case", "check", "-"), "well.json")
+    assert (commands[3].formatted, commands[3].output) == (True, ("{", "...", "}"))
+    (tmp_path / "well.json").write_text('{"format_version": 1}', encoding="utf-8")
+    assert _written(commands[0], tmp_path) == (0, ["17.23689323 MPa"])
+    assert _written(commands[2], tmp_path) == (0, ["valid: the case has no part"])
+    status, lines = _written(commands[3], tmp_path)
+    assert (status, lines[0], lines[1], lines[-1]) == (
+        0,
+        "{",
+        '    "rodlift": ' + lines[1][15:],
+        "}",
+    )
+    assert _same_output(commands[3].output, lines)
+    for text in (
+        "$ pip install rodlift",
+        "$ rodlift methods | head -1",
+        "$ rodlift case schema > schema.json",
+        "$ rodlift methods && echo done",
+    ):
+        page.write_text(f"```console\n{text}\n```\n", encoding="utf-8")
+        with pytest.raises(AssertionError, match="the test cannot run"):
+            _commands(page)
+    page.write_text("```console\noutput first\n```\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="a session begins with a command"):
+        _commands(page)
+    page.write_text("```console\n$ rodlift methods\n", encoding="utf-8")
+    with pytest.raises(AssertionError, match="the block is not closed"):
+        _commands(page)
+
+
+@pytest.mark.parametrize(
+    ("expected", "actual", "same"),
+    [
+        ("  bo  1.18327", "  bo  1.18327", True),
+        ("  bo  1.18327", "  bo  1.18328", True),  # the last digit, on another platform
+        ("  bo  1.18327", "  bo  1.18329", False),
+        ("  bo  1.18327", "  bo  1.1833", False),
+        ("  rs  60 m3/m3", "  rs  60.0001 m3/m3", True),  # six figures, of which the page shows two
+        ("  rs  60 m3/m3", "  rs  60.01 m3/m3", False),
+        ("definitions  81", "definitions  82", False),
+        ("  rw  0 m3/m3", "  rw  1e-12 m3/m3", False),
+        ("  bo  1.18327", "   bo  1.18327", False),
+        ("  bo  1.18327", "  bo  1.18327 1", False),
+        ("  pressure  1.5e+07 Pa", "  pressure  1.5e+07 Pa", True),
+        ("  pressure  1.22334e+07 Pa", "  pressure  1.22335e+07 Pa", True),
+        ("  pressure  1.22334e+07 Pa", "  pressure  1.22434e+07 Pa", False),
+        ("  pressure  1.22334e+07 Pa", "  pressure  1.22334e+07 psi", False),
+        ('    "value": 17.236893232920902,', '    "value": 17.236893232920903,', True),
+        ('    "value": 17.236893232920902,', '    "value": 17.236893232920902', False),
+        ('    "value": 17.236893232920902,', '    "value": 17.2369,', False),
+        ("valid: the case has fluid", "valid: the case has well", False),
+        ("0", "1", False),
+    ],
+)
+def test_a_line_of_a_session_is_compared_word_by_word(
+    expected: str, actual: str, same: bool
+) -> None:
+    assert _same_line(expected, actual) is same
+
+
+def test_the_lines_of_a_session_are_compared_with_what_stands_for_any_lines() -> None:
+    actual = ["inputs", "  a  1", "result", "  b  2", "  c  3"]
+    assert _same_output(tuple(actual), actual)
+    assert not _same_output(tuple(actual[:-1]), actual)
+    assert not _same_output((*actual, "more"), actual)
+    assert _same_output(("inputs", "...", "  c  3"), actual)
+    assert _same_output(("inputs", "...", "result", "...", "  c  3"), actual)
+    assert _same_output(("...",), actual)
+    assert _same_output((*actual, "..."), actual)
+    assert _same_output(("...", *actual), actual)
+    assert not _same_output(("inputs", "...", "  b  2"), actual)
+    assert not _same_output(("result", "...", "  c  3"), actual)
+    assert not _same_output(("inputs", "...", "nothing", "...", "  c  3"), actual)
+    assert _same_output((), [])
+    assert not _same_output((), ["a"])
 
 
 @pytest.mark.parametrize(
@@ -279,6 +598,10 @@ def test_translation_matches_the_english_page(page: Path) -> None:
         where = f"{page.relative_to(ROOT)}:{ours.line}"
         for mine, source in zip(_code_and_numbers(ours), _code_and_numbers(theirs), strict=True):
             assert mine == source, f"{where}: differs from {english.name}:{theirs.line}"
+    sessions = [(command.text, command.output) for command in _commands(page)]
+    assert sessions == [(command.text, command.output) for command in _commands(english)], (
+        "the sessions at a terminal differ from the English page"
+    )
 
 
 def test_translations_are_found() -> None:

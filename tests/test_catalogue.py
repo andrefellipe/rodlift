@@ -1,0 +1,336 @@
+"""The methods of ``rodlift methods`` are those of the API, with the sources of its docstrings.
+
+``rodlift._catalogue`` lists the methods that are chosen by a name, kind by kind, with
+the references that each one cites. Nothing of it is kept by hand alone: the names are
+those of the ``Literal`` aliases of the public API, the places where a method is chosen
+are arguments and fields that take those names, and the sources are the references that
+the documentation of each method cites, in the words of the docstring that defines them.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import importlib
+import inspect
+import json
+import pkgutil
+import re
+import types
+import typing
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import rodlift
+from rodlift import _catalogue
+from rodlift._catalogue import CITATIONS, KINDS, Use, default_of, with_what_they_cite
+from rodlift.case import Case
+from rodlift.flow import available_correlations, get_correlation, holdup
+from rodlift.flow.correlations import CorrelationName
+from rodlift.flow.oil_water import LiquidDensityMethod
+from rodlift.pvt.liquid import LiquidViscosityMethod
+from rodlift.pvt.oil import (
+    DeadOilViscosityMethod,
+    LiveOilViscosityMethod,
+    OilCompressibilityMethod,
+    OilFVFMethod,
+    SolutionGORMethod,
+    UndersaturatedViscosityMethod,
+)
+from rodlift.rodpump.design import GoodmanMethod
+from rodlift.rodpump.diagnose import DiagnosticMethod
+from rodlift.rodpump.slippage import SlippageMethod
+from rodlift.traverse.temperature import TemperatureModel
+
+ALIASES: dict[str, Any] = {
+    "pressure_gradient": CorrelationName,
+    "liquid_holdup": holdup.HoldupMethod,
+    "solution_gor": SolutionGORMethod,
+    "oil_fvf": OilFVFMethod,
+    "oil_compressibility": OilCompressibilityMethod,
+    "dead_oil_viscosity": DeadOilViscosityMethod,
+    "live_oil_viscosity": LiveOilViscosityMethod,
+    "undersaturated_oil_viscosity": UndersaturatedViscosityMethod,
+    "liquid_viscosity": LiquidViscosityMethod,
+    "liquid_density": LiquidDensityMethod,
+    "temperature_profile": TemperatureModel,
+    "plunger_slippage": SlippageMethod,
+    "allowable_rod_stress": GoodmanMethod,
+    "pump_card": DiagnosticMethod,
+}
+"""The alias of the public API whose names are the methods of each kind."""
+
+DESCRIBED_IN: dict[str, str] = {
+    "solution_gor": "rodlift.pvt.oil:solution_gor",
+    "oil_fvf": "rodlift.pvt.oil:saturated_oil_fvf",
+    "oil_compressibility": "rodlift.pvt.oil:oil_compressibility",
+    "dead_oil_viscosity": "rodlift.pvt.oil:dead_oil_viscosity",
+    "live_oil_viscosity": "rodlift.pvt.oil:live_oil_viscosity",
+    "undersaturated_oil_viscosity": "rodlift.pvt.oil:undersaturated_oil_viscosity",
+    "liquid_viscosity": "rodlift.pvt.liquid:liquid_viscosity",
+    "liquid_density": "rodlift.flow.oil_water:in_situ_water_holdup",
+    "plunger_slippage": "rodlift.rodpump.slippage",
+    "pump_card": "rodlift.rodpump.diagnose",
+}
+"""Where each method of a kind is said with its reference: ``module:function``, or a module."""
+
+DEFINED_IN: dict[str, str] = {
+    "temperature_profile": "rodlift.traverse.temperature",
+    "allowable_rod_stress": "rodlift.rodpump.design",
+}
+"""The module of a kind whose docstring names the references before the methods, in prose."""
+
+_DEFINITION = re.compile(
+    r"^\.\. \[(?P<key>\w+)\] (?P<text>.*?)(?=^\.\. \[|^\S|\Z)", re.MULTILINE | re.DOTALL
+)
+_CITED = re.compile(r"\[(\w+)\]_")
+PUBLIC = json.loads(Path(__file__).with_name("public_api.json").read_text(encoding="utf-8"))
+
+
+def _defined(module: types.ModuleType) -> dict[str, str]:
+    """The references that the docstring of a module defines, each in one line."""
+    doc = module.__doc__ or ""
+    return {found["key"]: " ".join(found["text"].split()) for found in _DEFINITION.finditer(doc)}
+
+
+def _every_definition() -> dict[str, set[str]]:
+    """Every text that a docstring of the package gives for a key."""
+    texts: dict[str, set[str]] = {}
+    for info in pkgutil.walk_packages(rodlift.__path__, "rodlift."):
+        for key, text in _defined(importlib.import_module(info.name)).items():
+            texts.setdefault(key, set()).add(text)
+    return texts
+
+
+def _cited(text: str) -> tuple[str, ...]:
+    """The keys that a text cites, each once, in the order in which they come first."""
+    return tuple(dict.fromkeys(_CITED.findall(text)))
+
+
+def _named(path: str) -> Any:
+    """What a public name is: ``rodlift.rodpump.diagnose`` is the function, not its module."""
+    module, _, name = path.rpartition(".")
+    return getattr(importlib.import_module(module), name)
+
+
+def _text_of(place: str) -> tuple[str, types.ModuleType]:
+    """The docstring of ``module:function`` or of a module, and the module."""
+    name, _, function = place.partition(":")
+    module = importlib.import_module(name)
+    doc = inspect.getdoc(getattr(module, function)) if function else module.__doc__
+    assert doc, place
+    return doc, module
+
+
+def _names_taken(hint: Any) -> set[str]:
+    """Every name that a type hint takes: the values of the ``Literal`` inside it."""
+    if typing.get_origin(hint) is typing.Literal:
+        return {value for value in typing.get_args(hint) if isinstance(value, str)}
+    return set().union(*(_names_taken(inner) for inner in typing.get_args(hint)))
+
+
+USES = [(kind, use) for kind, entry in KINDS.items() for use in entry.uses]
+METHODS = [(kind, name) for kind, entry in KINDS.items() for name in entry.names]
+
+
+def test_the_kinds_are_those_that_the_tests_know() -> None:
+    assert list(KINDS) == list(ALIASES)
+    assert set(DESCRIBED_IN) | set(DEFINED_IN) | {"pressure_gradient", "liquid_holdup"} == set(
+        KINDS
+    )
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_methods_of_a_kind_are_the_names_of_its_alias(kind: str) -> None:
+    names = typing.get_args(ALIASES[kind])
+    assert KINDS[kind].names == names
+    assert tuple(KINDS[kind].sources) == names
+    assert KINDS[kind].what
+    assert KINDS[kind].what[0].islower()
+    assert not KINDS[kind].what.endswith(".")
+
+
+def test_the_flow_correlations_are_those_of_the_package() -> None:
+    assert list(KINDS["pressure_gradient"].names) == available_correlations()
+    assert KINDS["liquid_holdup"].names == holdup.HOLDUP_METHODS
+
+
+@pytest.mark.parametrize(("kind", "use"), USES, ids=lambda value: getattr(value, "where", value))
+def test_a_method_is_chosen_where_the_catalogue_says(kind: str, use: Use) -> None:
+    """The place is public, takes the names of the kind, and has one of them as its default."""
+    module, _, name = use.where.rpartition(".")
+    assert name in PUBLIC[module], f"{use.where} is not in the public API"
+    owner = _named(use.where)
+    hints = typing.get_type_hints(owner)
+    assert _names_taken(hints[use.argument]) == set(KINDS[kind].names)
+    assert default_of(use) in KINDS[kind].names
+    if dataclasses.is_dataclass(owner):
+        assert use.argument in {field.name for field in dataclasses.fields(owner)}
+    else:
+        assert use.argument in inspect.signature(owner).parameters
+
+
+def test_the_first_place_of_each_kind_is_the_one_that_a_calculation_uses() -> None:
+    """A fluid takes its correlations from ``Correlations``, which a case has."""
+    for kind in ("solution_gor", "oil_fvf", "oil_compressibility", "dead_oil_viscosity",
+                 "live_oil_viscosity", "undersaturated_oil_viscosity"):  # fmt: skip
+        first = KINDS[kind].uses[0]
+        assert first == Use("rodlift.pvt.Correlations", kind, f"fluid.correlations.{kind}")
+
+
+def _class_of(hint: Any) -> type:
+    """The one class of a type hint of a part of a case: ``BlackOil | None`` is ``BlackOil``."""
+    classes = [inner for inner in typing.get_args(hint) if inner is not type(None)] or [hint]
+    assert len(classes) == 1, hint
+    found: type = classes[0]
+    return found
+
+
+@pytest.mark.parametrize(
+    "use", [use for _, use in USES if use.in_a_case], ids=lambda use: use.in_a_case
+)
+def test_a_place_in_a_case_is_the_field_of_that_class(use: Use) -> None:
+    assert use.in_a_case is not None
+    *parts, last = use.in_a_case.split(".")
+    owner: type = Case
+    for part in parts:
+        owner = _class_of(typing.get_type_hints(owner)[part])
+    assert owner is _named(use.where)
+    assert last == use.argument
+
+
+@pytest.mark.parametrize("name", available_correlations())
+def test_a_flow_correlation_has_the_sources_that_its_documentation_cites(name: str) -> None:
+    function = get_correlation(name)
+    cited = _cited(inspect.getdoc(function) or "")
+    assert cited, name
+    assert KINDS["pressure_gradient"].sources[name] == cited
+    assert set(cited) <= set(_defined(importlib.import_module(function.__module__)))
+
+
+@pytest.mark.parametrize("name", holdup.HOLDUP_METHODS)
+def test_a_holdup_method_has_the_sources_that_its_documentation_cites(name: str) -> None:
+    cited = _cited(inspect.getdoc(getattr(holdup, name)) or "")
+    assert cited, name
+    assert KINDS["liquid_holdup"].sources[name] == cited
+    assert set(cited) <= set(_defined(holdup))
+
+
+def _said_of(name: str, names: tuple[str, ...], text: str) -> str:
+    """What a text says of one method: from its name to the next method, or to a blank line."""
+
+    def quoted(method: str) -> str:
+        return f'``"{method}"``'
+
+    start = text.index(quoted(name))
+    ends = [text.find(quoted(other), start + 1) for other in names if other != name]
+    ends.append(text.find("\n\n", start))
+    return text[start : min((end for end in ends if end > start), default=len(text))]
+
+
+@pytest.mark.parametrize(
+    ("kind", "name"), [(kind, name) for kind, name in METHODS if kind in DESCRIBED_IN]
+)
+def test_a_method_has_the_sources_that_follow_its_name_in_the_documentation(
+    kind: str, name: str
+) -> None:
+    text, module = _text_of(DESCRIBED_IN[kind])
+    assert KINDS[kind].sources[name] == _cited(_said_of(name, KINDS[kind].names, text))
+    assert set(KINDS[kind].sources[name]) <= set(_defined(module))
+
+
+def test_what_is_said_of_a_method_ends_at_the_next_one() -> None:
+    text = 'One of ``"a"`` [A1]_ (as [B2]_ gives it), ``"a_b"`` or\n``"c"`` [C3]_.\n\nSee [D4]_.'
+    assert _cited(_said_of("a", ("a", "a_b", "c"), text)) == ("A1", "B2")
+    assert _cited(_said_of("a_b", ("a", "a_b", "c"), text)) == ()
+    assert _cited(_said_of("c", ("a", "a_b", "c"), text)) == ("C3",)
+
+
+@pytest.mark.parametrize(
+    ("kind", "name"), [(kind, name) for kind, name in METHODS if kind in DEFINED_IN]
+)
+def test_a_method_described_in_prose_cites_references_of_its_module(kind: str, name: str) -> None:
+    """Two kinds name their references before their methods: the keys are held to the module."""
+    module = importlib.import_module(DEFINED_IN[kind])
+    assert set(KINDS[kind].sources[name]) <= set(_defined(module))
+
+
+def test_the_two_kinds_described_in_prose_have_these_sources() -> None:
+    """Read in the docstrings on 17 December 2026; a change here is made on purpose."""
+    assert dict(KINDS["temperature_profile"].sources) == {
+        "linear": (),
+        "shiu_beggs": ("ShiuBeggs1980", "Ramey1962"),
+    }
+    assert dict(KINDS["allowable_rod_stress"].sources) == {
+        "api": ("API11BR", "Takacs2015"),
+        "high_strength": ("Takacs2015",),
+        "premium_connection": ("Takacs2015",),
+    }
+
+
+def _cited_by_a_method() -> set[str]:
+    return {key for entry in KINDS.values() for keys in entry.sources.values() for key in keys}
+
+
+def test_every_citation_is_written_as_a_docstring_writes_it() -> None:
+    definitions = _every_definition()
+    assert set(CITATIONS) == set(with_what_they_cite(sorted(_cited_by_a_method())))
+    for key, text in CITATIONS.items():
+        assert text in definitions[key], key
+        assert text == " ".join(text.split())
+
+
+def test_a_reference_that_another_one_cites_is_listed_too() -> None:
+    for key, text in CITATIONS.items():
+        assert set(_cited(text)) <= set(CITATIONS), key
+    assert with_what_they_cite([]) == ()
+    assert with_what_they_cite(["Standing1947"]) == ("Standing1947",)
+    assert with_what_they_cite(["Olujic1985"]) == ("Olujic1985", "Awad2007", "MorenoQuiben2005")
+    # each key once, where it comes first, and the keys that were given before the others
+    assert with_what_they_cite(iter(["Awad2007", "Olujic1985", "Awad2007"])) == (
+        "Awad2007",
+        "Olujic1985",
+        "MorenoQuiben2005",
+    )
+    assert with_what_they_cite(["Glaso1980", "Kartoatmodjo1994"]) == (
+        "Glaso1980",
+        "Kartoatmodjo1994",
+        "Paternina2017",
+        "DiazReina2012",
+        "Ramli",
+    )
+    # Read in the docstrings on 17 December 2026: what only another reference cites.
+    cited_by_a_reference = {key for text in CITATIONS.values() for key in _cited(text)}
+    assert cited_by_a_reference - _cited_by_a_method() == {
+        "DiazReina2012",
+        "Garcia2005",
+        "Mathure2010",
+        "Paternina2017",
+        "Ramli",
+    }
+
+
+def test_what_a_cited_reference_cites_is_listed_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    chain = {"A": "as in [B]_", "B": "from [C]_, also in [A]_ and [C]_", "C": "the source", "D": ""}
+    monkeypatch.setattr(_catalogue, "CITATIONS", chain)
+    assert with_what_they_cite(["A"]) == ("A", "B", "C")
+    assert with_what_they_cite(["D", "B"]) == ("D", "B", "C", "A")
+    assert with_what_they_cite(["C"]) == ("C",)
+
+
+def test_the_catalogue_cannot_be_changed() -> None:
+    with pytest.raises(TypeError):
+        KINDS["pump_card"] = KINDS["pump_card"]  # type: ignore[index]
+    with pytest.raises(TypeError):
+        CITATIONS["Ramey1962"] = ""  # type: ignore[index]
+    with pytest.raises(TypeError):
+        KINDS["pump_card"].sources["fourier"] = ()  # type: ignore[index]
+    assert _catalogue.__all__ == [
+        "CITATIONS",
+        "KINDS",
+        "Kind",
+        "Use",
+        "default_of",
+        "with_what_they_cite",
+    ]

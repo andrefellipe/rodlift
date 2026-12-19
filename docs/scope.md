@@ -1042,6 +1042,35 @@ Every input object reads and writes itself as plain data, with `from_dict` and
 - **The format has a version**, 1, which a case states. A field, a unit, a class or a
   class method that a later release adds does not change it.
 
+## The command-line program
+
+`pip install rodlift` installs the program `rodlift`, which gives calculations as
+commands for a well written as a case file. [rodlift from the command line](cli.md) is
+the guide, and the [reference of the program](api/cli.md) lists the commands. What the
+program does, and what it leaves out:
+
+- **The first commands, and not yet every calculation.** The fluid of a case at one
+  state, the methods that are chosen by a name with their sources, the conversion of a
+  quantity, and the check and the schema of a case file. A pressure traverse, an
+  operating point and the simulation of a rod pump have no command: they are called
+  from Python.
+- **One state and one quantity.** `rodlift fluid` takes one pressure and one
+  temperature, and `rodlift convert` one number. A range of them is a loop in a shell,
+  or an array in Python.
+- **A unit with every quantity of the command line.** A number alone is refused there,
+  where a case file takes it as SI. The units are the closed list of `rodlift.units`.
+- **SI or oilfield units for a result**, and the unit that is named for a kind of
+  quantity. A unit cannot be named for one field alone.
+- **The ranges of a method are listed for the pressure gradient alone.** Its
+  correlations declare what they were developed for (`correlation_limits`). The methods
+  of the other kinds are listed with their sources, and their ranges are in this page
+  and in their warnings.
+- **The words of a table and of `--help` may change in any release.** They are for a
+  person. A program reads the JSON, whose keys are held with the commands, their
+  arguments and the exit statuses ([Stability of the API](#stability-of-the-api)).
+- **English.** The program writes its tables, its help and its errors in English, as
+  the library writes its messages.
+
 ## Your own correlation and temperature profile
 
 - **A pressure-gradient correlation of your own** is a function of a `FlowState` that
@@ -1126,7 +1155,10 @@ A name means the same in every result that has it:
 
 The public API is what the [API reference](api/units.md) shows: the names that a module
 lists in its `__all__`. A name that is not there is private, also when it has no leading
-underscore, and can change in any release.
+underscore, and can change in any release. The command-line program is public as the
+names are: its commands, their arguments, the keys of the JSON that they write and the
+exit statuses, which the [reference of the program](api/cli.md) lists. A command or an
+argument is renamed or removed as a function or an argument is.
 
 From 1.0 on, rodlift follows semantic versioning: a breaking change comes only in a new
 major version. A public function or argument is renamed or removed only there, and never

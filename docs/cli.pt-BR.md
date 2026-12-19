@@ -1,0 +1,432 @@
+# O rodlift pela linha de comando
+
+`pip install rodlift` instala um programa ao lado da biblioteca: `rodlift`. Um poço
+entra como um arquivo, e um resultado sai como uma tabela curta para ler ou como JSON
+para passar adiante, sem Python a escrever em volta. O programa serve a um engenheiro em
+um terminal, a um script em outra linguagem, a uma tarefa agendada e a um agente de IA
+que tem um shell.
+
+```bash
+pip install rodlift
+rodlift --help
+```
+
+`python -m rodlift` executa o mesmo programa com o Python em que o rodlift está
+instalado, e `rodlift --version` escreve a versão. Todo comando tem `--help`, que termina
+com um exemplo, e a [referência do programa](api/cli.md) (em inglês) lista os comandos
+com os seus argumentos.
+
+## O poço como um arquivo
+
+Um comando lê o seu poço de um *caso*: um arquivo TOML ou JSON com o fluido, o poço, a
+curva de influxo e o bombeio mecânico. Este é o poço de
+[Primeiros passos](getting-started.md) como ele está anos depois, com o seu bombeio
+mecânico, no arquivo de [Um poço como dados](case.md), que descreve o formato:
+
+```toml title="well.toml"
+format_version = 1
+
+[fluid]
+api = 30.0
+gas_sg = 0.7
+gor = 60.0                # m3/m3: um número sozinho está na unidade SI do seu campo
+water_cut = "40 %"
+
+[well]
+bottomhole_temperature = "70 degC"
+surface_temperature = "25 degC"
+wellhead_pressure = "0.5 MPa"
+pipe = { type = "Pipe.vertical_well", depth = 1500.0, diameter = "2.441 in" }
+
+[inflow]
+type = "CompositeIPR.from_test"
+reservoir_pressure = "9 MPa"
+rate = "20 m3/d"
+pressure = "5 MPa"
+bubble_point = "12.233 MPa"
+water_cut = "40 %"
+
+[rod_pump.rods]
+polished_rod_diameter = "1.25 in"
+sections = [              # a seção de cima vem primeiro
+    { length = 600.0, diameter = "0.875 in" },
+    { length = 900.0, diameter = "0.75 in" },
+]
+
+[rod_pump.tubing]
+inner_diameter = "2.441 in"
+outer_diameter = "2.875 in"
+anchored = true
+
+[rod_pump.pump]
+plunger_diameter = "1.75 in"
+dead_space = 0.5
+
+[rod_pump.motion]
+type = "PumpingUnit"
+geometry = "class_i"
+a = "111 in"
+c = "96.05 in"
+p = "114 in"
+r = "37 in"
+k = "151.34 in"
+i = "96 in"
+strokes_per_minute = 8.0
+```
+
+`rodlift case check` lê o arquivo como todo comando o lê, e diz quais partes o caso tem:
+
+```console
+$ rodlift case check well.toml
+valid: the case has fluid, well, inflow and rod_pump
+```
+
+Um arquivo que não é um caso é recusado em uma linha, que começa pelo lugar do que está
+errado. Neste arquivo um nome está escrito errado:
+
+```toml title="typo.toml"
+format_version = 1
+
+[fluid]
+api = 30.0
+gas_sg = 0.7
+gor = 60.0
+watercut = "40 %"
+```
+
+```console
+$ rodlift case check typo.toml
+rodlift case check: error: typo.toml: fluid: BlackOil has no field 'watercut': did you mean 'water_cut'? it has api, gas_sg, gor, water_cut, water_sg, y_n2, y_co2, y_h2s, separator, correlations, pour_point, viscosity_reference, viscosity_reference_kinematic and pvt_table
+$ echo $?
+2
+```
+
+## O fluido em um estado
+
+`rodlift fluid` dá as propriedades do fluido de um caso em uma pressão e uma
+temperatura. Uma grandeza de uma opção traz a sua unidade, uma das
+[unidades que o rodlift lê pelo nome](units.md#um-valor-com-o-nome-da-sua-unidade):
+
+```console
+$ rodlift fluid well.toml --pressure "15 MPa" --temperature "70 degC"
+inputs
+  pressure                      1.5e+07 Pa
+  temperature                   343.15 K
+result
+  bubble_point                  1.22334e+07 Pa
+  rs                            60 m3/m3
+  bo                            1.18327
+  oil_compressibility           1.68085e-09 1/Pa
+  dead_oil_viscosity            0.00447885 Pa.s
+  oil_viscosity                 0.00133356 Pa.s
+  oil_density                   783.137 kg/m3
+  rw                            0 m3/m3
+  bw                            1.01412
+  water_viscosity               0.000521364 Pa.s
+  water_density                 1054.06 kg/m3
+  free_gas_sg                   0.7
+  dissolved_gas_sg              0.7
+  z                             0.817069
+  bg                            0.00656013
+  gas_viscosity                 1.75517e-05 Pa.s
+  gas_density                   130.485 kg/m3
+methods
+  solution_gor                  standing
+  oil_fvf                       standing
+  oil_compressibility           vazquez_beggs
+  dead_oil_viscosity            beggs_robinson
+  live_oil_viscosity            beggs_robinson
+  undersaturated_oil_viscosity  vazquez_beggs
+```
+
+O óleo do arquivo é o óleo de *Primeiros passos*, e estes são os números do seu primeiro
+passo: um ponto de bolha de 12,2 MPa e, a 15 MPa e 70 °C, um fator volume de formação do
+óleo de 1,18 e uma viscosidade do óleo de 1,33 mPa·s. Os nomes são os campos de
+[`FluidProperties`][rodlift.pvt.FluidProperties], onde a referência diz o que é cada um.
+Em `methods` estão as correlações do fluido do caso. Um número que não tem valor no
+estado é escrito `-`: a compressibilidade de um óleo abaixo do seu ponto de bolha é um
+deles.
+
+- **Uma pressão é absoluta**, como em todo o rodlift. Uma pressão manométrica é escrita
+  com uma unidade manométrica, como em `--pressure "2000 psig"`.
+- **Um valor que começa com um sinal de menos** é escrito com um espaço antes da sua
+  unidade, `--temperature "-5 degC"`, ou depois de um sinal de igual,
+  `--temperature=-5degC`.
+- **Um número sozinho é recusado.** O programa não adivinha a unidade de
+  `--pressure 150`.
+
+## As unidades do resultado
+
+Um resultado é escrito em unidades SI, que são as da biblioteca. `--units field` o
+escreve em unidades de campo, e `kind=unit` dá a unidade de um tipo de grandeza, com
+vírgulas entre os itens:
+
+```console
+$ rodlift fluid well.toml --pressure "15 MPa" --temperature "70 degC" --units field,viscosity=cP
+inputs
+  pressure                      2175.57 psi
+  temperature                   158 degF
+result
+  bubble_point                  1774.3 psi
+  rs                            336.875 scf/STB
+  bo                            1.18327
+  oil_compressibility           1.15891e-05 1/psi
+  dead_oil_viscosity            4.47885 cP
+...
+```
+
+Os tipos de grandeza, e as unidades de cada um, são os da tabela de
+[Unidades](units.md#um-valor-com-o-nome-da-sua-unidade).
+`--units pressure=MPa,temperature=degC` muda esses dois tipos e mantém o SI nos outros.
+
+## JSON para outro programa
+
+Com `--json` um comando escreve um objeto JSON, em uma linha da saída padrão. Aqui
+`python -m json.tool` o escreve em várias linhas:
+
+```console
+$ rodlift convert "2500 psi" --to MPa --json | python -m json.tool
+{
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "convert",
+    "status": "ok",
+    "inputs": {
+        "value": {
+            "value": 2500.0,
+            "unit": "psi"
+        },
+        "kind": "pressure"
+    },
+    "methods": {},
+    "result": {
+        "value": 17.236893232920902,
+        "unit": "MPa"
+    },
+    "warnings": []
+}
+```
+
+Todo comando escreve as mesmas chaves:
+
+| Chave | O que ela guarda |
+|---|---|
+| `rodlift` | A versão do rodlift que calculou o resultado |
+| `format_version` | A versão do formato dos dados, que é a de um [caso](case.md#a-versao-do-formato) |
+| `command` | O comando |
+| `status` | `"ok"`, ou o motivo pelo qual o cálculo não dá um resultado, ou dá só uma parte dele. Com um status que não é `"ok"`, uma chave `message` vem depois dele e diz o motivo em palavras |
+| `inputs` | O que foi pedido ao comando, nas unidades do resultado |
+| `methods` | Os métodos que o cálculo usou, pelos seus nomes |
+| `result` | O resultado. Uma grandeza é o seu `value` e a sua `unit`; um número sem unidade, como um fator volume de formação, é o número sozinho; um número sem valor é `null` |
+| `warnings` | O que a biblioteca disse sobre o resultado: a `category` e a `message` de cada aviso |
+
+- **A saída é JSON estrito.** Ela não tem `NaN` nem `Infinity`, que muitos
+  interpretadores recusam, e nenhum caractere fora do ASCII.
+- **Todos os dígitos.** Os números do JSON são os que a biblioteca calculou. A tabela os
+  arredonda para seis algarismos significativos.
+- **As unidades do JSON** são as da tabela: `--units` muda as duas.
+
+## Os avisos e o código de saída
+
+O que a biblioteca diz sobre um resultado, como uma temperatura fora dos dados de uma
+correlação, faz parte do resultado. Com a tabela, cada aviso é uma linha da saída de erro
+padrão, depois da tabela:
+
+```console
+$ rodlift fluid well.toml --pressure "15 MPa" --temperature "10 degC"
+inputs
+  pressure                      1.5e+07 Pa
+  temperature                   283.15 K
+...
+warning: CorrelationRangeWarning: Beggs-Robinson dead-oil viscosity evaluated outside 70 to 295 °F (294.3 to 419.3 K), the temperatures of its data; below them it rises steeply (thousands of Pa·s for a heavy oil at 10 °C)
+```
+
+Com `--json` os avisos estão na lista `warnings` do objeto, e nada vai para a saída de
+erro padrão.
+
+O código de saída diz o que aconteceu:
+
+| Código | Significado |
+|---|---|
+| 0 | O resultado está escrito, e o seu status é `"ok"`. |
+| 1 | O cálculo foi feito, e o status do seu resultado é outro. O resultado é escrito mesmo assim. |
+| 2 | A entrada foi recusada: a linha de comando, um arquivo que ela nomeia (um caso que não pode ser lido, uma saída que não pode ser escrita) ou um valor que a biblioteca não aceita. Uma linha da saída de erro padrão diz por quê, depois do modo de usar o comando quando o que foi recusado é a linha de comando. |
+| 3 | Não foi possível escrever na saída padrão, ou o rodlift tem um defeito. Uma linha da saída de erro padrão diz qual dos dois, e a de um defeito pede que ele seja relatado. |
+
+Um código 1 vem com o resultado que houver. A 20 °C abaixo de zero a correlação da
+viscosidade do óleo morto não tem valor, e por isso o fluido não tem propriedades:
+
+```console
+$ rodlift fluid well.toml --pressure "15 MPa" --temperature "-20 degC"
+status: out_of_correlation_domain: Beggs-Robinson dead-oil viscosity has no finite value at 253.15 K: it is written in the temperature in °F, which must be above 0 °F (255.37 K), and is meant for the temperatures of its data, far above that
+inputs
+  pressure                      1.5e+07 Pa
+  temperature                   253.15 K
+methods
+  solution_gor                  standing
+  oil_fvf                       standing
+  oil_compressibility           vazquez_beggs
+  dead_oil_viscosity            beggs_robinson
+  live_oil_viscosity            beggs_robinson
+  undersaturated_oil_viscosity  vazquez_beggs
+$ echo $?
+1
+```
+
+Um erro é uma linha, sem traceback. `--traceback` escreve o traceback antes da linha,
+para o relato de um defeito.
+
+## Os métodos e as suas fontes
+
+Muitos cálculos do rodlift recebem um método publicado pelo seu nome. `rodlift methods`
+lista os tipos de método, `rodlift methods KIND` os métodos de um tipo com as suas
+fontes, e `rodlift methods KIND METHOD` um método:
+
+```console
+$ rodlift methods solution_gor
+solution_gor: solution gas-oil ratio and bubble-point pressure of an oil
+  chosen in rodlift.pvt.Correlations(solution_gor="standing"), in a case fluid.correlations.solution_gor
+  chosen in rodlift.pvt.oil.solution_gor(method="standing")
+  chosen in rodlift.pvt.oil.bubble_point_pressure(method="standing")
+
+method                sources
+standing              Standing1947
+lasater               Lasater1958
+vazquez_beggs         VazquezBeggs1980
+glaso                 Glaso1980
+kartoatmodjo_schmidt  Kartoatmodjo1994
+
+references
+  Standing1947      Standing, M.B. (1947). "A pressure-volume-temperature correlation for mixtures of California oils and gases." *Drilling and Production Practice*, API, 275-287.
+  Lasater1958       Lasater, J.A. (1958). "Bubble point pressure correlation." *Trans. AIME*, 213, 379-381.
+  VazquezBeggs1980  Vazquez, M. and Beggs, H.D. (1980). "Correlations for fluid physical property prediction." *J. Pet. Technol.*, 32(6), 968-970.
+  Glaso1980         Glasø, Ø. (1980). "Generalized pressure-volume-temperature correlations." *J. Pet. Technol.*, 32(5), 785-795. Bubble point, Rs and FVF constants as reproduced in [Paternina2017]_ and [DiazReina2012]_ (FVF: [Paternina2017]_ and [Ramli]_).
+  Kartoatmodjo1994  Kartoatmodjo, T. and Schmidt, Z. (1994). "Large data bank improves crude physical property correlations." *Oil & Gas J.*, 92(27), 51-55. Rs/bubble-point constants as reproduced in [DiazReina2012]_ and [Ramli]_; the separator correction in [Paternina2017]_ and the FVF in [Ramli]_ (one reproduction each).
+  Paternina2017     Paternina Vergara, A.P. and Sierra Pérez, J.D. (2017). Undergraduate thesis, Universidad Industrial de Santander, eqs. 29-30, 40-41, 46-47, 61.
+  DiazReina2012     Díaz Reina, C.A. and Pedraza Velandia, J.J. (2012). *Análisis de sensibilidades para correlaciones PVT: aplicación a aceites negros*. Undergraduate thesis, Universidad Industrial de Santander, eqs. 3.27-3.28, 3.52-3.53, 3.59.
+  Ramli             Ramli, N. *Development of Fluid Properties Correlation for Malaysian Crude*. Final-year project report, UTP (Malaysia), eqs. 2.17-2.20, 2.30-2.32.
+```
+
+- **`chosen in`** dá cada lugar em que um método do tipo é escolhido, com o padrão desse
+  lugar. Para um arquivo de caso ele dá a chave: `fluid.correlations.solution_gor` é a
+  chave `solution_gor` da tabela `[fluid.correlations]`.
+- **As fontes** de um método são as publicações que a sua documentação cita, e as
+  referências são escritas como a documentação as escreve, com as suas marcas: um título
+  entre asteriscos, e outra referência como `[Key]_`. Uma referência que outra cita
+  também está na lista.
+- **Uma linha para cada item.** Uma linha não é quebrada, de modo que o `grep` encontra
+  um método ou uma referência.
+
+Os métodos do gradiente de pressão dizem também para que cada um foi desenvolvido, e as
+inclinações do tubo em que ele é usado sem um aviso, a partir da horizontal e no sentido
+do escoamento:
+
+```console
+$ rodlift methods pressure_gradient hagedorn_brown --units angle=deg
+pressure_gradient: pressure gradient of gas and liquid flowing together in a pipe
+  chosen in rodlift.traverse.pressure_traverse(method="beggs_brill")
+  chosen in rodlift.flow.pressure_gradient(method="beggs_brill")
+  chosen in rodlift.nodal.tubing_outflow(method="aziz_govier_fogarasi")
+  chosen in rodlift.rodpump.discharge_pressure(method="aziz_govier_fogarasi")
+  chosen in rodlift.rodpump.SimulationOptions(tubing_correlation="aziz_govier_fogarasi"), in a case options.tubing_correlation
+
+method          developed for                  inclination   sources
+hagedorn_brown  upward flow in vertical wells  45 to 90 deg  HagedornBrown1965, BrillMukherjee1999
+
+references
+  HagedornBrown1965   Hagedorn, A.R. and Brown, K.E. (1965). "Experimental study of pressure gradients occurring during continuous two-phase flow in small-diameter vertical conduits." *J. Pet. Technol.*, 17(4), 475-484.
+  BrillMukherjee1999  Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph 17, Society of Petroleum Engineers, Richardson, TX.
+```
+
+## Converter uma grandeza
+
+`rodlift convert` escreve uma grandeza em outra unidade do seu tipo, com os fatores de
+[`rodlift.units`](units.md):
+
+```console
+$ rodlift convert "2500 psi" --to MPa
+17.23689323 MPa
+$ rodlift convert "80 degC" --to degF
+rodlift convert: error: 'degC' to 'degF' is converted in one way as a temperature and in another as a temperature_difference: name the kind
+$ rodlift convert "80 degC" --to degF --kind temperature
+176 degF
+$ rodlift convert "80 degC" --to degF --kind temperature_difference
+144 degF
+```
+
+Uma temperatura e uma diferença de temperaturas têm as mesmas unidades e são convertidas
+de dois modos, e por isso o comando pergunta qual das duas se quer. A tabela arredonda o
+resultado para dez algarismos significativos.
+
+## O esquema de um caso
+
+`rodlift case schema` descreve o [JSON Schema](case.md#o-esquema) de um caso em poucas
+linhas, e escreve o esquema em si no arquivo que `--output` indica:
+
+```console
+$ rodlift case schema --output case.schema.json
+title           A well as data for rodlift
+dialect         https://json-schema.org/draft/2020-12/schema
+format_version  1
+parts           fluid, well, inflow, rod_pump, options
+definitions     81
+the schema is written to case.schema.json
+```
+
+`rodlift case schema --json` escreve o mesmo objeto dos outros comandos, com o esquema
+como o seu `result`.
+
+## De um script, de uma tarefa agendada ou de um agente
+
+O caso pode vir pela entrada padrão, como JSON em UTF-8, quando a linha de comando tem
+`-` no lugar do arquivo:
+
+```json title="fluid.json"
+{"format_version": 1, "fluid": {"api": 30.0, "gas_sg": 0.7, "gor": 60.0, "water_cut": 0.4}}
+```
+
+```console
+$ rodlift case check - < fluid.json
+valid: the case has fluid
+```
+
+Um programa em qualquer linguagem então não precisa de um arquivo: ele escreve o caso, lê
+o objeto e olha o código de saída. Em Python:
+
+```python
+import json
+import subprocess
+import sys
+
+case = {"format_version": 1, "fluid": {"api": 30.0, "gas_sg": 0.7, "gor": 60.0, "water_cut": 0.4}}
+command = ["fluid", "-", "--pressure", "15 MPa", "--temperature", "70 degC", "--json"]
+ran = subprocess.run(
+    [sys.executable, "-m", "rodlift", *command],
+    input=json.dumps(case), capture_output=True, text=True, check=False,
+)
+answer = json.loads(ran.stdout)
+ran.returncode                                     # 0
+answer["status"]                                   # "ok"
+answer["result"]["bubble_point"]["value"] / 1e6    # MPa (cerca de 12.2)
+answer["result"]["bo"]                             # fator volume de formação do óleo, m³/m³ (cerca de 1.18)
+```
+
+Todo comando segue as mesmas regras, de modo que um programa pode contar com elas:
+
+- **Um cálculo e nada mais.** Um comando lê o seu caso e escreve o seu resultado. Ele não
+  escreve nenhum arquivo que uma opção não indique, não pergunta nada no terminal e não
+  busca nada em uma rede.
+- **O resultado na saída padrão, e só o resultado.** Uma tabela, ou com `--json` um
+  objeto em uma linha. Os avisos e os erros vão para a saída de erro padrão, e um comando
+  que é recusado não escreve nada na saída padrão.
+- **Pequeno.** Um comando escreve o que um engenheiro citaria de um resultado. Um teste
+  mantém a tabela e o JSON de todo comando abaixo de 15.000 caracteres, menos o esquema
+  de um caso, que só é escrito onde é pedido.
+- **Ajuda que basta.** `rodlift --help` lista os comandos, e o `--help` de cada comando
+  tem os seus argumentos e um exemplo, que os testes executam.
+- **Sem abreviações.** Uma opção é escrita inteira: `--temp` é recusada, de modo que um
+  script não quebra quando uma opção é acrescentada.
+- **Estável.** Os comandos, os seus argumentos, as chaves do JSON e os códigos de saída
+  fazem parte da API pública, e mudam como ela muda
+  ([Estabilidade da API](scope.md#estabilidade-da-api)). As palavras de uma tabela e do
+  `--help` são para uma pessoa, e podem mudar em qualquer versão: um programa lê o JSON.

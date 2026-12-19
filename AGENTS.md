@@ -53,7 +53,8 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   or change one, `tests/mutation.py --only <module> --check` says whether that is so
   ([Tests](CONTRIBUTING.md#tests)).
 - The public API is typed, documented with the unit of every parameter, and exported. A
-  change to it is deliberate and updates `tests/public_api.json`
+  change to it is deliberate and updates `tests/public_api.json`, or `tests/cli.json`
+  for the command-line program
   ([Changing the public API](CONTRIBUTING.md#changing-the-public-api)).
 - The documentation says what the code does: `docs/verification.md`, `docs/scope.md`, and
   the Portuguese version of every guide page that changed

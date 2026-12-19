@@ -75,6 +75,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `src/rodlift/rodpump/` | Sucker-rod pumping: simulation, kinematics, torque, diagnostics, slippage |
 | `src/rodlift/inflow.py`, `src/rodlift/nodal.py` | Inflow performance relationships and nodal analysis |
 | `src/rodlift/units.py` | Unit conversions (the public API is SI) |
+| `src/rodlift/_cli.py`, `src/rodlift/_calculations.py`, `src/rodlift/_catalogue.py` | The command-line program `rodlift`, the calculations that it writes as data, and the methods that are chosen by a name, with their sources |
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `tests/crosscheck/` | Comparisons with other open-source packages, and with one installed from its repository by a workflow of its own (see [Tests](#tests)) |
@@ -83,6 +84,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
 | `mkdocs_figures.py` | The figures of the guides, drawn from their examples when the documentation is built |
+| `mkdocs_commands.py` | The reference page of the command-line program, written from its parser when the documentation is built |
 | `paper/` | The paper for the Journal of Open Source Software (`paper.md`), its bibliography (`paper.bib`), and its figure (`cards.png`) with the script that draws it (`figure.py`) |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
 | `.claude/` | Settings shared by those who use Claude Code here, and the hook that they start |
@@ -150,6 +152,12 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       package, and the build fails when a path of `rodlift` names nothing. Write a list
       with `*` or `-`: Markdown also reads a line that begins with `+`, or with a number
       and a full stop, as an item of a list.
+- [ ] **List a method that is chosen by a name.** A method that a caller chooses by
+      its name, such as a correlation of the pressure gradient or a method of the
+      dead-oil viscosity, gets its line in `rodlift._catalogue`, with the keys of the
+      references that its documentation cites and each new reference as the docstring
+      writes it. `rodlift methods` lists it from there, and `tests/test_catalogue.py`
+      fails until the catalogue and the docstrings agree.
 - [ ] **Record the verification.** Add or update the method's row in
       `docs/verification.md` (what it was checked against) and, if it has limits, in
       `docs/scope.md`.
@@ -442,7 +450,10 @@ is `FORMAT_VERSION` in `rodlift.case`.
 
 A function that has something to say about its result calls
 `rodlift._report.report(message, category)`. It does not call `warnings.warn`, count a
-`stacklevel` or change the warning filters: a test fails on any of them.
+`stacklevel` or change the warning filters: a test fails on any of them. The test names
+one exception, the command-line program (`rodlift._cli`), which is a process of its own
+and no function of the library: while a command runs it records every warning of Python,
+to write those that the library did not report among the warnings of the result.
 
 - `report` issues the warning at the first line outside rodlift, found by walking the
   stack. A helper or a wrapper more between your function and the user changes nothing.
@@ -481,6 +492,14 @@ something, keep the old form working with a `DeprecationWarning` for at least on
 release, test it in `tests/test_deprecations.py`, list it under *Deprecated* in the
 changelog, and update the snapshot with
 `UPDATE_API_SNAPSHOT=1 uv run pytest tests/test_public_api.py`.
+
+The command-line program is public too: its commands, their arguments, the keys and the
+forms of the JSON that they write, and the exit statuses. `tests/test_cli.py` compares
+them with `tests/cli.json`, and a deliberate change writes the snapshot again with
+`UPDATE_CLI_SNAPSHOT=1 uv run pytest tests/test_cli.py`. The words of `--help` and of a
+table are not held: they are for a person, and `argparse` writes the help in another way
+in another version of Python. A new command gets one example in its `--help`, which the
+tests run, and the reference page of the documentation lists it by itself.
 
 The warning comes from a helper of `rodlift._deprecate`, never from a `warnings.warn` of
 your own (a test fails on one). Each helper takes the release that deprecates the old form
@@ -620,7 +639,9 @@ The pull request:
 2. sets `version` and `date-released` in `CITATION.cff`;
 3. in `CHANGELOG.md`, turns *Unreleased* into `## [X.Y.Z] - YYYY-MM-DD` under a new,
    empty *Unreleased* heading, and at the end of the file adds the link `[X.Y.Z]` and
-   points `[Unreleased]` at `vX.Y.Z...HEAD`.
+   points `[Unreleased]` at `vX.Y.Z...HEAD`;
+4. sets the version in the JSON that `docs/cli.md` and `docs/cli.pt-BR.md` show, which
+   begins with the version of rodlift that wrote it.
 
 A test (`tests/test_release_metadata.py`) fails while these files disagree.
 
