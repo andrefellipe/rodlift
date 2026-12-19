@@ -203,7 +203,7 @@ fator volume de formação do óleo de 1,18 e uma viscosidade do óleo de 1,33 m
 |---|---|
 | `rodlift` | A versão do rodlift que calculou a resposta |
 | `format_version` | A versão do formato dos dados, que é a de um [caso](case.md#a-versao-do-formato) |
-| `command` | O cálculo, pelo seu nome. O comando com esse nome do [programa de linha de comando](cli.md) dá a mesma resposta, onde o programa o tem: ele tem `fluid`, `traverse`, `temperature`, `inflow`, `nodal` e `methods`, e ainda não os do bombeio mecânico |
+| `command` | O cálculo, pelo seu nome. O comando com esse nome do [programa de linha de comando](cli.md) dá a mesma resposta: `fluid`, `traverse`, `temperature`, `inflow`, `nodal`, `pump`, `simulate`, `checks`, `diagnose`, `unit` e `methods` |
 | `status` | `"ok"`, ou o motivo pelo qual o cálculo não deu o que foi pedido. Com um status que não é `"ok"`, uma chave `message` vem depois dele e diz o motivo em palavras |
 | `inputs` | O que foi pedido à ferramenta, nas unidades da resposta |
 | `methods` | Os métodos que o cálculo usou, pelos seus nomes |

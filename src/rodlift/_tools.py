@@ -299,14 +299,13 @@ class Tool:
 
     ``arguments`` are those of the calculation; every tool takes ``units`` besides.
     ``run`` reads them and computes. ``command`` is the name of the calculation in the
-    answer: that of the command of the program ``rodlift`` that gives the same answer,
-    which the program has for some of the tools and not yet for the others. ``statuses``
-    are those that its answer may have, ``kinds`` the kinds of quantity that the answer
-    may hold, and ``inputs`` and ``result`` the schemas of these two parts of the answer.
-    ``no_result`` are the statuses with which an answer has no result at all. ``sized``
-    refuses arguments that are too large for the tool in its own words, before the
-    refusal of every tool for too many values: it is given the arguments as they came,
-    and whether they hold more values than one call takes.
+    answer: that of the command of the program ``rodlift`` that gives the same answer.
+    ``statuses`` are those that its answer may have, ``kinds`` the kinds of quantity that
+    the answer may hold, and ``inputs`` and ``result`` the schemas of these two parts of
+    the answer. ``no_result`` are the statuses with which an answer has no result at all.
+    ``sized`` refuses arguments that are too large for the tool in its own words, before
+    the refusal of every tool for too many values: it is given the arguments as they
+    came, and whether they hold more values than one call takes.
     """
 
     name: str

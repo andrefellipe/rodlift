@@ -22,6 +22,7 @@ import errno
 import importlib.metadata
 import io
 import json
+import math
 import os
 import re
 import runpy
@@ -92,6 +93,64 @@ pressure = "9 MPa"
 bubble_point = "12.233 MPa"
 water_cut = "10 %"
 """
+PUMPED = """\
+format_version = 1
+
+[fluid]
+api = 30.0
+gas_sg = 0.7
+gor = 60.0
+water_cut = "40 %"
+
+[well]
+bottomhole_temperature = "70 degC"
+surface_temperature = "25 degC"
+wellhead_pressure = "0.5 MPa"
+pipe = { type = "Pipe.vertical_well", depth = 1500.0, diameter = "2.441 in" }
+
+[inflow]
+type = "CompositeIPR.from_test"
+reservoir_pressure = "9 MPa"
+rate = "20 m3/d"
+pressure = "5 MPa"
+bubble_point = "12.233 MPa"
+water_cut = "40 %"
+
+[rod_pump.rods]
+polished_rod_diameter = "1.25 in"
+sections = [
+    { length = 600.0, diameter = "0.875 in" },
+    { length = 900.0, diameter = "0.75 in" },
+]
+
+[rod_pump.tubing]
+inner_diameter = "2.441 in"
+outer_diameter = "2.875 in"
+anchored = true
+
+[rod_pump.pump]
+plunger_diameter = "1.75 in"
+dead_space = 0.5
+
+[rod_pump.motion]
+type = "PumpingUnit"
+geometry = "class_i"
+a = "111 in"
+c = "96.05 in"
+p = "114 in"
+r = "37 in"
+k = "151.34 in"
+i = "96 in"
+strokes_per_minute = 8.0
+"""
+"""The same well years later, with its rod pump: the well of the guide of the program."""
+CARD = "position (m),load (N)\n" + "".join(
+    f"{1.2 * (1.0 - math.cos(angle))!r},{30e3 + 12e3 * math.sin(angle)!r}\n"
+    for angle in (2.0 * math.pi * point / 16 for point in range(16))
+)
+"""A measured card of sixteen points, equally spaced in time over one cycle."""
+ROD_PUMP = ("pump", "simulate", "checks", "diagnose", "unit")
+"""The commands of the rod pump, whose examples are of a well that has one."""
 PRESSURE = units.to_si(150.0, "bar", kind="pressure")
 TEMPERATURE = units.to_si(80.0, "degC", kind="temperature")
 FLUID = ("fluid", "well.toml", "--pressure", "150 bar", "--temperature", "80 degC")
@@ -133,10 +192,21 @@ def run(capsys: pytest.CaptureFixture[str]) -> Callable[..., Ran]:
 
 @pytest.fixture
 def well(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Case:
-    """The case of ``well.toml``, a file of the working directory of the test."""
+    """The case of ``well.toml``, a file of the working directory of the test.
+
+    Beside it are ``pumped.toml``, the well with a rod pump, and ``card.csv``, a card.
+    """
     (tmp_path / "well.toml").write_text(WELL, encoding="utf-8")
+    (tmp_path / "pumped.toml").write_text(PUMPED, encoding="utf-8")
+    (tmp_path / "card.csv").write_text(CARD, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     return loads(WELL, "toml")
+
+
+def with_a_rod_pump(command: str) -> None:
+    """For a command of the rod pump, ``well.toml`` is the well with its pump, as in its example."""
+    if command in ROD_PUMP:
+        Path("well.toml").write_text(PUMPED, encoding="utf-8")
 
 
 def strict(text: str) -> Any:
@@ -182,7 +252,11 @@ def test_a_command_line_without_its_command_is_refused_with_the_usage(
 def test_the_help_of_the_program_names_the_commands_and_the_guide(run: Callable[..., Ran]) -> None:
     ran = run("--help")
     assert (ran.status, ran.err) == (OK, "")
-    words = ["fluid", "traverse", "temperature", "inflow", "nodal", "methods", "convert", "case"]
+    words = [
+        "fluid", "traverse", "temperature", "inflow", "nodal",
+        "pump", "simulate", "checks", "diagnose", "unit",
+        "methods", "convert", "case",
+    ]  # fmt: skip
     # Each at the start of a line of its own, in this order. Python 3.11 writes a name as
     # long as temperature alone on its line, and its help on the next one.
     assert re.findall(r"^ {4}(\S+)", ran.out, flags=re.MULTILINE) == words
@@ -219,6 +293,7 @@ def test_the_help_of_a_command_ends_with_an_example_that_runs(
     assert helped.out.endswith(f"\nexample:\n  {example}\n")
     words = shlex.split(example)
     assert words[: 1 + len(name.split())] == ["rodlift", *name.split()]
+    with_a_rod_pump(name)
     ran = run(*words[1:])
     assert (ran.status, ran.err) == (OK, "")
     assert ran.out
@@ -238,6 +313,7 @@ def test_what_a_command_writes_is_small(
     arguments: tuple[str, ...], run: Callable[..., Ran]
 ) -> None:
     """Far below what an agent reads of a command, as a table and as JSON."""
+    with_a_rod_pump(arguments[0])
     table = run(*arguments)
     assert table.status == OK
     assert len(table.out) + len(table.err) <= SMALL
@@ -1300,6 +1376,12 @@ def test_the_schema_is_not_written_to_a_file_named_as_the_standard_input_is(
 # The commands and what they write, held as the public API is
 # --------------------------------------------------------------------------- #
 DOWN = ("traverse", "well.toml", "--liquid-rate", "50 m3/d", "--pressure", "0.5 MPa")
+POINT = ("pump", "pumped.toml", "--damping-viscosity", "5 mPa.s")
+AT_THE_PUMP = ("pumped.toml", "--intake-pressure", "4.6 MPa", "--damping-viscosity", "5 mPa.s")
+DIAGNOSIS = (
+    "diagnose", "pumped.toml", "card.csv", "--strokes-per-minute", "8 spm",
+    "--discharge-pressure", "11.8 MPa",
+)  # fmt: skip
 FORMS: dict[str, list[tuple[str, ...]]] = {
     "fluid": [
         FLUID,
@@ -1344,6 +1426,47 @@ FORMS: dict[str, list[tuple[str, ...]]] = {
         ("nodal", "well.toml"),
         ("nodal", "well.toml", "--curves"),
         ("nodal", "well.toml", "--curves-csv", "curves.csv"),
+    ],
+    "pump": [
+        (*POINT,),
+        (
+            *POINT,
+            "--plunger-clearance",
+            "0.004 in",
+            "--plunger-length",
+            "48 in",
+            "--card-points",
+            "3",
+        ),
+        (*POINT, "--card-csv", "cards.csv"),
+        (*POINT, "--minimum-intake-pressure", "8 MPa"),  # which pumps the well off
+    ],
+    "simulate": [
+        ("simulate", *AT_THE_PUMP),
+        ("simulate", *AT_THE_PUMP, "--card-points", "3"),
+        ("simulate", *AT_THE_PUMP, "--card-csv", "cards.csv"),
+    ],
+    "checks": [
+        ("checks", *AT_THE_PUMP),
+        ("checks", *AT_THE_PUMP, "--unit-rating", "C-228D-213-86", "--torque-points", "3"),
+        (
+            "checks",
+            *AT_THE_PUMP,
+            "--counterbalance-moment",
+            "50 kN.m",
+            "--torque-csv",
+            "torque.csv",
+        ),
+    ],
+    "diagnose": [
+        (*DIAGNOSIS,),
+        (*DIAGNOSIS, "--card-points", "3"),
+        (*DIAGNOSIS, "--card-csv", "pump_card.csv"),
+    ],
+    "unit": [
+        ("unit", "pumped.toml"),
+        ("unit", "pumped.toml", "--cycle-points", "3"),
+        ("unit", "pumped.toml", "--cycle-points", "3", "--cycle-csv", "cycle.csv"),
     ],
     "methods": [
         ("methods",),
@@ -1522,14 +1645,22 @@ WORDS = [
     "--temperature-model", "--profile-points", "--profile-csv", "--curve-points", "--curve-csv",
     "--curves", "--curves-csv", "50 m3/d", "inlet", "outlet", "beggs_brill", "shiu_beggs", "3",
     "CSV",
+    "pump", "simulate", "checks", "diagnose", "unit", "--damping-viscosity", "--intake-pressure",
+    "--discharge-pressure", "--card-points", "--card-csv", "--torque-points", "--torque-csv",
+    "--cycle-points", "--cycle-csv", "--unit-rating", "--counterbalance-moment",
+    "--counterbalance-phase", "--air-area-factor", "--air-top-pressure", "--strokes-per-minute",
+    "--damping-factor", "--service-factor", "5 mPa.s", "4.6 MPa", "8 spm", "50 kN.m", "0.9",
+    "C-228D-213-86", "PUMPED", "CARD",
 ]  # fmt: skip
 
 
 @pytest.fixture(scope="module")
 def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A folder with ``well.toml`` for the whole module, which a test of many examples needs."""
+    """A folder with the files of ``well`` for the module, which a test of many examples needs."""
     path = tmp_path_factory.mktemp("cli")
     (path / "well.toml").write_text(WELL, encoding="utf-8")
+    (path / "pumped.toml").write_text(PUMPED, encoding="utf-8")
+    (path / "card.csv").write_text(CARD, encoding="utf-8")
     return path
 
 
@@ -1554,7 +1685,12 @@ def test_anything_on_the_command_line_is_computed_or_refused(
     words: list[str], stdin: str, folder: Path
 ) -> None:
     """A status of the four but the failure, never an exception, and lines of bounded length."""
-    files = {"WELL": str(folder / "well.toml"), "CSV": str(folder / "written.csv")}
+    files = {
+        "WELL": str(folder / "well.toml"),
+        "CSV": str(folder / "written.csv"),
+        "PUMPED": str(folder / "pumped.toml"),
+        "CARD": str(folder / "card.csv"),
+    }
     arguments = [files.get(word, word) for word in words]
     with quietly(stdin) as (out, err):
         status = main(arguments)

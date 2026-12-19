@@ -1094,33 +1094,48 @@ poço escrito como um arquivo de caso. [O rodlift pela linha de comando](cli.md)
 e a [referência do programa](api/cli.md) lista os comandos. O que o programa faz, e o
 que ele deixa de fora:
 
-- **O fluido e o escoamento de um poço, e ainda não o seu bombeio mecânico.** O fluido
-  de um caso em um estado, o perfil de pressão, as temperaturas ao longo do tubo, o
-  influxo e o ponto de operação de um poço surgente, os métodos que são escolhidos por um
-  nome com as suas fontes, a conversão de uma grandeza, e a verificação e o esquema de um
-  arquivo de caso. O ponto de operação, a simulação, as verificações de projeto e o
-  diagnóstico de um bombeio mecânico não têm comando: eles são chamados em Python, ou por
-  um assistente de IA como ferramentas do
-  [servidor](#o-servidor-para-assistentes-de-ia).
+- **O fluido, o escoamento e o bombeio mecânico de um poço.** O fluido de um caso em um
+  estado, o perfil de pressão, as temperaturas ao longo do tubo, o influxo e o ponto de
+  operação de um poço surgente, o ponto de operação, a simulação, as verificações de
+  projeto e o diagnóstico de um bombeio mecânico, o movimento da sua unidade de bombeio,
+  os métodos que são escolhidos por um nome com as suas fontes, a conversão de uma
+  grandeza, e a verificação e o esquema de um arquivo de caso.
 - **Um poço, um estado, uma vazão e um método por execução.** `rodlift fluid` recebe uma
   pressão e uma temperatura, `rodlift traverse` uma vazão de líquido e uma correlação, e
   `rodlift convert` um número. Uma faixa deles, um segundo método ou um segundo poço é um
   laço em um shell, ou um array ou um laço em Python. Nenhum comando lê vários poços em
-  uma execução.
-- **As opções de um comando são os argumentos da sua ferramenta.** Um comando de
-  escoamento recebe o caso e a escolha dos métodos, como a ferramenta do mesmo cálculo. O
-  que essa ferramenta deixa para as funções da biblioteca, o comando deixa também (*Nem
-  toda opção de uma função*, [abaixo](#o-servidor-para-assistentes-de-ia)).
-- **Um perfil e uma curva quando pedidos, no resultado ou em um arquivo CSV.** Um perfil de
-  pressão dá como perfil nós da sua marcha, escolhidos por igual pela sua ordem, e
-  não um ponto em cada profundidade que se pede. As duas curvas de um ponto de operação
-  estão nas 40 vazões que a sua busca percorre. Uma opção recebe de 2 a 10.000 pontos,
-  onde uma ferramenta recebe 100 no máximo, e o arquivo de um perfil de pressão tem todos
-  os nós da marcha quando nenhum número é dado. Um arquivo CSV tem vírgulas entre os seus
-  campos e um ponto como separador decimal, em qualquer computador: a um programa de
-  planilhas que espera outra forma é preciso dizê-lo quando ele abre o arquivo. O arquivo
-  é escrito depois do cálculo, e por isso um nome que não pode ser escrito só é recusado
-  então.
+  uma execução. A bomba, as hastes e a velocidade de um bombeio mecânico são campos do
+  seu caso, e por isso um estudo de projetos é um caso para cada projeto.
+- **As opções de um comando são os argumentos da sua ferramenta.** Um comando recebe o
+  caso e a escolha dos métodos, como a ferramenta do mesmo cálculo. O que essa
+  ferramenta deixa para as funções da biblioteca, o comando deixa também (*Nem toda
+  opção de uma função*, [abaixo](#o-servidor-para-assistentes-de-ia)). Alguns argumentos
+  de uma ferramenta são dados de outro modo: o contrabalanceio de `rodlift checks` por
+  duas opções de contrapesos na manivela ou por quatro de um cilindro a ar, onde a
+  ferramenta recebe um objeto, e as capacidades nominais de uma unidade só pela sua
+  designação; as hastes de `rodlift diagnose` e a unidade de bombeio de `rodlift unit`
+  são as do caso, e a carta medida é um arquivo CSV.
+- **Um perfil, uma curva, as cartas e um ciclo quando pedidos, no resultado ou em um
+  arquivo CSV.** Um perfil de pressão dá como perfil nós da sua marcha, escolhidos por
+  igual pela sua ordem, e não um ponto em cada profundidade que se pede. As duas curvas
+  de um ponto de operação estão nas 40 vazões que a sua busca percorre. As cartas de um
+  bombeio mecânico e o seu torque no redutor têm pontos do ciclo, escolhidos por igual
+  pela sua ordem também, e o ciclo de uma unidade está em ângulos da manivela espalhados
+  por igual em uma volta. Uma opção recebe de 2 a 10.000 pontos, onde uma ferramenta
+  recebe 100 no máximo. Quando nenhum número é dado, um arquivo tem todos os nós da
+  marcha ou todos os pontos do ciclo; o ciclo de uma unidade não tem pontos próprios, e
+  o seu arquivo precisa do número. Um resultado sem a sua parte, como o de uma bomba cujo
+  fluido está fora da faixa de uma correlação, não escreve arquivo, e um arquivo com esse
+  nome fica como estava. Um arquivo CSV tem vírgulas entre os seus campos e um ponto como
+  separador decimal, em qualquer computador: a um programa de planilhas que espera outra
+  forma é preciso dizê-lo quando ele abre o arquivo. O arquivo é escrito depois do
+  cálculo, e por isso um nome que não pode ser escrito só é recusado então.
+- **Uma carta medida em uma só forma.** `rodlift diagnose` lê um ciclo em pontos
+  igualmente espaçados no tempo, de 8 a 25.000 deles, onde uma ferramenta recebe 2.000:
+  um arquivo CSV cuja primeira linha nomeia as colunas `position` e `load`, cada uma com
+  a sua unidade, ou as colunas `surface_position` e `surface_load` das cartas que
+  `rodlift simulate` escreve. O programa não lê os arquivos de um dinamômetro em outras
+  formas, e não recorta um ciclo de um registro mais longo.
 - **Uma unidade com toda grandeza da linha de comando.** Um número sozinho é recusado
   ali, onde um arquivo de caso o toma como SI. As unidades são a lista fechada de
   `rodlift.units`.

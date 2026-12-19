@@ -1463,7 +1463,7 @@ def test_the_standard_input_is_the_file_of_the_case_where_it_has_an_identity(
         mock.patch.object(os, "fstat", return_value=of_the_input),
         mock.patch.object(os, "stat", return_value=of_the_name),
     ):
-        assert _cli._the_file_of_the_case("named.csv", "-") is the_case
+        assert _cli._one_file("named.csv", "-") is the_case
 
 
 @pytest.mark.parametrize(

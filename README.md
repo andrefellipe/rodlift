@@ -48,8 +48,9 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
   composite, Wiggins) and the operating point of a flowing or a rod-pumped well.
 - **A command-line program** – `rodlift`, installed with the library from version 1.1
   on: the fluid, the pressure traverse, the inflow and the operating point of a well
-  written as a case file, the methods with their sources, units and the check of a case,
-  as a short table or as JSON for a script or an AI agent.
+  written as a case file, the operating point, the simulation, the design checks and the
+  diagnosis of its rod pump, the methods with their sources, units and the check of a
+  case, as a short table or as JSON for a script or an AI agent.
 - **A server for AI assistants** – `rodlift-mcp`, installed with the extra
   `rodlift[mcp]` from version 1.1 on: a server of the Model Context Protocol whose tools
   give a model the properties of a fluid, the pressure traverse, the inflow and the

@@ -171,25 +171,17 @@ def test_the_guide_names_the_commands_that_the_program_has(guide: Path) -> None:
     assert named == has
 
 
-def test_the_page_names_a_command_only_where_the_program_has_it(tools: ModuleType) -> None:
-    """The commands of the rod pump come after its tools (#384).
+def test_the_page_names_the_command_of_every_tool(tools: ModuleType) -> None:
+    """Since the commands of the rod pump (#384), the program has the command of each tool.
 
-    Until then the calculation of such a tool has the name that its command is to have,
-    and the page of the tool names no command.
+    The page of a tool without its command would say so, as those of the rod pump did
+    before their commands came.
     """
-    without = {name: tool.command for name, tool in TOOLS.items() if tool.command not in commands()}
-    assert without == {
-        "rod_pump_operating_point": "pump",
-        "rod_pump_simulate": "simulate",
-        "rod_pump_design_checks": "checks",
-        "rod_pump_diagnose": "diagnose",
-        "pumping_unit_kinematics": "unit",
-    }
-    assert list(without) == [name for name in TOOLS if name in without]
+    assert [tool.command for tool in TOOLS.values() if tool.command not in commands()] == []
     assert frozenset(commands()) == tools.COMMANDS
     written = tools.written()
-    assert written.count("The answer is that of the command") == len(TOOLS) - len(without)
-    assert written.count("The statuses that its answer may have:") == len(without)
+    assert written.count("The answer is that of the command") == len(TOOLS)
+    assert "The statuses that its answer may have:" not in written
 
 
 def test_the_reference_has_no_list_and_no_line_of_its_own(tools: ModuleType) -> None:
