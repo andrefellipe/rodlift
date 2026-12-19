@@ -201,7 +201,9 @@ for the method of Orkiszewski, that of Aziz et al. and that of Espanol, Holmes &
 (1969) differ by a median of 2.8 points in 35 of these wells, where `orkiszewski` is 2.6
 points from the first. `chierici` is not as close to the errors that Chierici et al.
 print, 6.4 % against 4.4 % with a median difference of 3.4 points: the fluid of the study
-is not fitted to the oils that the paper measured.
+is not fitted to the oils that the paper measured. These numbers are those of the
+release 0.1.0 of the study, archived on Zenodo as
+[10.5281/zenodo.25386603](https://doi.org/10.5281/zenodo.25386603).
 
 What it found for the methods for wells, and for the errors that the first paper prints
 under the name of Hagedorn & Brown, is under *The default method for wells* in
